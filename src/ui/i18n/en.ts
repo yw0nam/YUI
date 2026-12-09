@@ -152,6 +152,8 @@ const en: Record<string, string> = {
   "status.focus_left": "Focus · {n} min left",
   "status.quiet_until": "Quiet · until {time}",
   "status.quiet": "Quiet",
+  "status.click_through": "Click-through",
+  "status.click_through_long_hint": "Click-through · Off in tray",
 
   // cue-list internal labels
   "cue.time_aria": "Time",
@@ -190,6 +192,10 @@ const en: Record<string, string> = {
   "character_menu.quiet_at": "Quiet · {time}",
   "character_menu.quiet": "Quiet",
   "character_menu.resting_until": "Resting until {time}",
+  "character_menu.step_aside": "Step aside",
+  "character_menu.step_aside_aria": "Step aside, hides every character window until you resume",
+  "character_menu.click_through": "Click-through",
+  "character_menu.click_through_aria": "Click-through, pass mouse clicks through the character",
   "character_menu.listen": "Listen",
   "character_menu.settings": "Settings",
   "character_menu.body": "Body",
@@ -807,6 +813,10 @@ const en: Record<string, string> = {
   "perf.idle_sub":
     "Lowers the frame rate while the character is still to save power. It smooths out automatically when speaking or moving.",
   "perf.idle_aria": "Power saving when idle",
+  "presentation.label": "Step aside in presentations",
+  "presentation.sub":
+    "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
+  "presentation.aria": "Step aside in presentations",
   "gaze.label": "Follow cursor",
   "gaze.sub": "The character turns its eyes and head to follow your mouse cursor.",
   "gaze.aria": "Follow cursor",
@@ -1349,7 +1359,10 @@ const en: Record<string, string> = {
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
 
   // system tray
-  "tray.toggle": "Show / Hide Character",
+  "tray.step_aside": "Step aside",
+  "tray.resume": "Resume",
+  "tray.click_through": "Click-through",
+  "tray.tooltip_stepped_aside": "YUI · Stepped aside (click to Resume)",
   "tray.dnd": "Do Not Disturb",
   "tray.settings": "Settings…",
   "tray.terminal": "Terminal",

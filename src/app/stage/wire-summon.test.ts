@@ -21,7 +21,9 @@ describe("wirePeek", () => {
 describe("wirePeekExitTriggers", () => {
   const setup = async () => {
     let focusHandler: ((event: { payload: boolean }) => void) | undefined;
-    let trayHandler: (() => void) | undefined;
+    let awayHandler:
+      | ((event: { payload: { manual: boolean; presentation: boolean } }) => void)
+      | undefined;
     let active = true;
     const exit = vi.fn(async () => {
       active = false;
@@ -36,7 +38,7 @@ describe("wirePeekExitTriggers", () => {
           return vi.fn();
         }),
         listen: vi.fn(async (_event, handler) => {
-          trayHandler = handler;
+          awayHandler = handler;
           return vi.fn();
         }),
       },
@@ -46,7 +48,8 @@ describe("wirePeekExitTriggers", () => {
       push,
       dispose,
       focus: (focused: boolean) => focusHandler?.({ payload: focused }),
-      tray: () => trayHandler?.(),
+      away: (state: { manual: boolean; presentation: boolean }) =>
+        awayHandler?.({ payload: state }),
       setActive: (next: boolean) => {
         active = next;
       },
@@ -75,18 +78,21 @@ describe("wirePeekExitTriggers", () => {
     s.dispose();
   });
 
-  it("exits for either tray visibility toggle", async () => {
+  it("exits only when the state turns hidden", async () => {
     const s = await setup();
-    s.tray();
+    s.away({ manual: false, presentation: false });
+    await Promise.resolve();
+    expect(s.exit).not.toHaveBeenCalled();
+    s.away({ manual: true, presentation: false });
     await Promise.resolve();
     expect(s.exit).toHaveBeenCalledTimes(1);
     expect(s.push).toHaveBeenCalledTimes(1);
     s.dispose();
   });
 
-  it("removes the focus listener when tray listener setup fails", async () => {
+  it("removes the focus listener when the Step aside listener setup fails", async () => {
     const unlistenFocus = vi.fn();
-    const failure = new Error("tray listen failed");
+    const failure = new Error("step aside listen failed");
 
     await expect(
       wirePeekExitTriggers({
@@ -110,6 +116,9 @@ describe("showAndFocusFromSummon", () => {
     const push = vi.fn(() => order.push("push"));
     await showAndFocusFromSummon({
       bus: { push } as never,
+      resume: vi.fn(async () => {
+        order.push("resume");
+      }),
       peek: {
         active: () => true,
         exit: vi.fn(async () => {
@@ -127,7 +136,51 @@ describe("showAndFocusFromSummon", () => {
         }),
       },
     });
-    expect(order).toEqual(["show", "exit-start", "exit-end", "push", "focus"]);
+    expect(order).toEqual(["resume", "show", "exit-start", "exit-end", "push", "focus"]);
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ event_name: "user.peek_exit" }));
+  });
+
+  it("still shows and focuses when clearing the holds fails", async () => {
+    const order: string[] = [];
+    await expect(
+      showAndFocusFromSummon({
+        bus: { push: vi.fn() } as never,
+        resume: vi.fn(async () => {
+          throw new Error("step aside unavailable");
+        }),
+        peek: { active: () => false, exit: vi.fn(async () => {}) },
+        win: {
+          show: vi.fn(async () => {
+            order.push("show");
+          }),
+          setFocus: vi.fn(async () => {
+            order.push("focus");
+          }),
+        },
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(order).toEqual(["show", "focus"]);
+  });
+
+  it("a summon resumes before it shows", async () => {
+    const order: string[] = [];
+    await showAndFocusFromSummon({
+      bus: { push: vi.fn() } as never,
+      resume: vi.fn(async () => {
+        order.push("resume");
+      }),
+      peek: { active: () => false, exit: vi.fn(async () => {}) },
+      win: {
+        show: vi.fn(async () => {
+          order.push("show");
+        }),
+        setFocus: vi.fn(async () => {
+          order.push("focus");
+        }),
+      },
+    });
+
+    expect(order).toEqual(["resume", "show", "focus"]);
   });
 });

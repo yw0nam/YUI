@@ -23,13 +23,15 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function build() {
+function build(windows = false) {
   setLocale("en");
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger;
   const onPreviewEnd = vi.fn();
   const page = renderPage(
     createMotionPage({
+      windows,
       idleThrottleSettings: createFlagSettings(true),
+      stepAsidePresentationsSettings: createFlagSettings(true),
       lipsync: createLipsyncSettings({ storage: { load: () => null, save: () => {} } }),
       onPreview: vi.fn(),
       onPreviewEnd,
@@ -39,8 +41,17 @@ function build() {
   pages.push(page);
   const slider = within(page.el).getByRole("slider");
   act(() => slider.focus());
-  return { log, onPreviewEnd, slider };
+  return { log, onPreviewEnd, slider, el: page.el };
 }
+
+it("shows the presentation row only on Windows", () => {
+  expect(
+    within(build(true).el).queryByRole("switch", { name: "Step aside in presentations" }),
+  ).not.toBeNull();
+  expect(
+    within(build(false).el).queryByRole("switch", { name: "Step aside in presentations" }),
+  ).toBeNull();
+});
 
 it("keeps a keyboard preview running until blur, which ends it and logs the gain", () => {
   const { log, onPreviewEnd, slider } = build();

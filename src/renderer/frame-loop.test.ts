@@ -44,7 +44,7 @@ function setup(): Harness {
   ];
   const hooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
-  const log = { error: vi.fn() } as unknown as Logger;
+  const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
   const loop = createFrameLoop({
     participants,
     motion: { isConverging: () => false, step: () => order.push("motion") },
@@ -167,7 +167,7 @@ describe("createFrameLoop", () => {
       boneOffsets,
       getVrm: () => vrm,
       render: () => {},
-      log: { error: vi.fn() } as unknown as Logger,
+      log: { error: vi.fn(), info: vi.fn() } as unknown as Logger,
     });
     loop.start();
     vi.advanceTimersByTime(1500);
@@ -205,7 +205,7 @@ describe("createFrameLoop", () => {
       boneOffsets,
       getVrm: () => vrm,
       render: () => {},
-      log: { error: vi.fn() } as unknown as Logger,
+      log: { error: vi.fn(), info: vi.fn() } as unknown as Logger,
     });
     expect(() => loop.start()).toThrow("boom");
     expect(headDeg()).toBeCloseTo(21, 2);
@@ -244,6 +244,76 @@ describe("createFrameLoop", () => {
     expect(h.order).toContain("render");
     vi.advanceTimersByTime(FRAME_MS);
     for (const dt of h.dts.slice(-2)) expect(dt).toBeLessThan(0.1);
+    h.loop.dispose();
+  });
+
+  it("draws no frame while suspended and draws again on resume", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.order.length = 0;
+
+    vi.advanceTimersByTime(1000);
+    expect(h.order).toEqual([]);
+
+    h.loop.resume();
+    expect(h.order).toContain("render");
+    vi.advanceTimersByTime(FRAME_MS);
+    expect(h.order).toContain("render");
+    h.loop.dispose();
+  });
+
+  it("resume() while the document is hidden draws nothing until it is visible", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.order.length = 0;
+    vi.advanceTimersByTime(100);
+    expect(h.order).toEqual([]);
+
+    h.setVisibility("hidden");
+    h.loop.resume();
+    vi.advanceTimersByTime(1000);
+    expect(h.order).toEqual([]);
+
+    h.setVisibility("visible");
+    vi.advanceTimersByTime(FRAME_MS);
+    expect(h.order).toContain("render");
+    h.loop.dispose();
+  });
+
+  it("resume() after dispose() does not restart the loop", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.loop.dispose();
+    h.order.length = 0;
+
+    h.loop.resume();
+    vi.advanceTimersByTime(1000);
+
+    expect(h.order).toEqual([]);
+  });
+
+  it("a visibility change while suspended draws nothing", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.order.length = 0;
+
+    h.setVisibility("hidden");
+    h.setVisibility("visible");
+    vi.advanceTimersByTime(1000);
+
+    expect(h.order).toEqual([]);
     h.loop.dispose();
   });
 

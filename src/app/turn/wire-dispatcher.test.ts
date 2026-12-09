@@ -142,6 +142,11 @@ describe("wireDispatcher", () => {
         subscribe: vi.fn(() => guardrailsOverrideDisposer),
       } as never,
       activeHours,
+      hold: {
+        held: () => activeHours.dnd.get().enabled,
+        suspended: () => false,
+        subscribe: () => () => {},
+      },
       oneVoiceSettings: { get: () => ({ enabled: false }) } as never,
       proactiveSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
@@ -484,6 +489,8 @@ describe("wireDispatcher", () => {
       s.guardrailsOverrideDisposer,
       // the window's presence
       expect.any(Function),
+      expect.any(Function),
+      // the hold's release edge
       expect.any(Function),
       s.busyUnsubscribe,
     ]);

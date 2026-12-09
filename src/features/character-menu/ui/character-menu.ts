@@ -31,6 +31,8 @@ type Done = void | Promise<void>;
 export interface MenuActions {
   talk(open: boolean): Done;
   rest(choice: RestChoice | "end"): Done;
+  stepAside(): Done;
+  clickThrough(on: boolean): Done;
   listen(on: boolean): Done;
   settings(page?: "body" | "voice"): Done;
   body(id: string): Done;
@@ -67,7 +69,7 @@ export function createCharacterMenu(deps: {
   /** Places and shows the window for the measured columns and says where the menu draws. */
   place(widths: MenuWidths): Promise<MenuPlacement>;
   /** Hides the window once the menu has left the screen. */
-  restore(): Promise<void>;
+  restore(opts?: { refocus?: boolean }): Promise<void>;
   actions: MenuActions;
   onBlur(cb: () => void): () => void;
 }): {
@@ -199,8 +201,8 @@ export function createCharacterMenu(deps: {
   }
 
   /** Closes, then runs `after` once the window is hidden, or failed to hide. */
-  function closeThen(after: () => void): void {
-    void close().then(after);
+  function closeThen(after: () => void, opts?: { refocus?: boolean }): void {
+    void close(opts).then(after);
   }
 
   /** The picks that close the menu, each run once the window is hidden. */
@@ -215,6 +217,15 @@ export function createCharacterMenu(deps: {
   function pick(id: string, animate: boolean): void {
     const state = drawn();
     const [chosen, value] = id.split(":") as [string, string | undefined];
+    if (id === "step_aside") {
+      closeThen(() => actions.stepAside(), { refocus: false });
+      return;
+    }
+    if (id === "click_through") {
+      actions.clickThrough(!state.clickThrough);
+      void close();
+      return;
+    }
     const after = closing[id] ?? (id === "talk" && !state.talk ? () => actions.talk(true) : null);
     if (after) closeThen(after);
     else if (id === "back") back(animate);
@@ -347,9 +358,9 @@ export function createCharacterMenu(deps: {
   }
 
   /** Hides the window; a failed hide still leaves the menu closed, and close() never rejects. */
-  function settle(): Promise<void> {
+  function settle(opts?: { refocus?: boolean }): Promise<void> {
     return deps
-      .restore()
+      .restore(opts)
       .catch((err) => log.warn("restore_failed", { error: String(err) }))
       .finally(() => {
         phase = "closed";
@@ -424,13 +435,13 @@ export function createCharacterMenu(deps: {
   }
 
   /** Closes at once, ending any exit still running, and hides the window. */
-  async function close(): Promise<void> {
+  async function close(opts?: { refocus?: boolean }): Promise<void> {
     if (phase === "opening") phase = "closing";
     if (phase !== "open" && phase !== "leaving") return pending;
     phase = "closing";
     motion.stop();
     store.set({ hidden: true, columns: [], plate: null });
-    pending = settle();
+    pending = settle(opts);
     return pending;
   }
 

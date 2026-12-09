@@ -50,3 +50,28 @@ body {
   width: 100%;
   height: 100%;
 }
+
+/* Step aside: the stage fades out before the shell hides the window and back in on Resume. */
+.yui-stage {
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-stage.is-away {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition-duration: var(--yui-dur-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-stage {
+    transition: opacity var(--yui-dur) var(--yui-ease);
+  }
+
+  .yui-stage.is-away {
+    transform: none;
+    transition-duration: var(--yui-dur-fast);
+  }
+}

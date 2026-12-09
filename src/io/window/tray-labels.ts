@@ -4,8 +4,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../tauri-env";
 
 export interface TrayLabels {
-  toggle: string;
+  step_aside: string;
+  resume: string;
   dnd: string;
+  click_through: string;
+  tooltip_stepped_aside: string;
   settings: string;
   terminal: string;
   quit: string;

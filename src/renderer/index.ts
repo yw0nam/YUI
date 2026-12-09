@@ -416,6 +416,12 @@ export function createRenderer(options: RendererOptions): Renderer {
     setIdleThrottleEnabled(enabled) {
       frameLoop.setIdleThrottleEnabled(enabled);
     },
+    suspend() {
+      frameLoop.suspend();
+    },
+    resume() {
+      frameLoop.resume();
+    },
     setGaze(next) {
       gaze.setConfig(next);
     },

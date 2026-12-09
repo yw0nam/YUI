@@ -124,6 +124,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const idleThrottleSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.idle-throttle"),
   });
+  // Step aside while Windows reports a presentation. Default ON.
+  const stepAsidePresentationsSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.step-aside-presentations"),
+  });
   // Proactive-reaction (no interaction for N min → proactive.<id>) settings. Gates only source firing — subscriptions aren't stopped.
   const proactiveSettings = createProactiveSettings({
     storage: localStorageProactiveStorage(),
@@ -264,6 +268,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     oneVoiceSettings,
     sttSettings,
     idleThrottleSettings,
+    stepAsidePresentationsSettings,
     proactiveSettings,
     scheduleSettings,
     workflowSettings,
@@ -328,6 +333,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   oneVoiceSettings: "broadcast",
   sttSettings: "local",
   idleThrottleSettings: "broadcast",
+  stepAsidePresentationsSettings: "broadcast",
   proactiveSettings: "broadcast",
   scheduleSettings: "broadcast",
   workflowSettings: "broadcast",

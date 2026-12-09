@@ -22,7 +22,7 @@ import {
   SIGNAL_ENVELOPE,
   userEnv,
 } from "./test-helpers";
-import { createTurnLog } from "./turn/turn";
+import { createTurnLog, type TurnLog } from "./turn/turn";
 
 const PEEK_CONFIG: PeekConfig = {
   side_out_frac: 0.28,
@@ -80,6 +80,7 @@ const addressedLine = (ts: number): BusEnvelope => ({
 const group: SignalGroup = { envelope: SIGNAL_ENVELOPE, items: [{ text: "done" }] };
 
 let bus: EventBus;
+let turnLog: TurnLog;
 let callDeferred: DeferredCall[];
 let backendCaller: BackendCaller;
 let dispatcher: Dispatcher;
@@ -107,7 +108,7 @@ function make(
     } as never,
     backendCaller,
     guardrails: createGuardrails(guardrails, { now: () => Date.now() }),
-    turnLog: createTurnLog(),
+    turnLog,
     hasOutstandingSpeech: () => speaking,
     addressedChain: createDefaultAddressedChain(),
     logger: makeLogger(),
@@ -139,6 +140,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   bus = createEventBus();
+  turnLog = createTurnLog();
   callDeferred = [];
   backendCaller = makeDeferredBackendCaller(callDeferred);
   dndOn = false;
@@ -645,5 +647,108 @@ describe("dispatcher — focus.ended", () => {
     expect(trigger.payload?.signals).toBeUndefined();
     expect(buffered).toEqual([group]);
     expect(urgentBuffered).toEqual([urgentGroup]);
+  });
+
+  it("holds a focus.ended queued while she is suspended until she is back", async () => {
+    let suspended = true;
+    make(permissiveGuardrailsConfig(), { isSuspended: () => suspended });
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    suspended = false;
+    dispatcher.releaseWaiting();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(triggerOf(0).event_name).toBe("focus.ended");
+  });
+
+  it("a Focus turn cut before it spoke is sent once more after she is back", async () => {
+    let suspended = false;
+    make(permissiveGuardrailsConfig(), { isSuspended: () => suspended });
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+
+    suspended = true;
+    dispatcher.cancel({ keepWaiting: true });
+    suspended = false;
+    dispatcher.releaseWaiting();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(backendCaller.call).toHaveBeenCalledTimes(2);
+    expect(triggerOf(1).event_name).toBe("focus.ended");
+  });
+
+  it("a Focus turn cut after it spoke is not sent again", async () => {
+    let suspended = false;
+    make(permissiveGuardrailsConfig(), { isSuspended: () => suspended });
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    turnLog.setSpokeText(turnLog.current()!.id, true);
+
+    suspended = true;
+    dispatcher.cancel({ keepWaiting: true });
+    suspended = false;
+    dispatcher.releaseWaiting();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+  });
+
+  it("puts a cut turn's rider back only when the turn had not spoken", async () => {
+    let suspended = false;
+    make(permissiveGuardrailsConfig(), { isSuspended: () => suspended });
+    // The Focus pops first by priority, then rides the idle cue that was still waiting.
+    bus.push(idleCue(NOW));
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(waitedOf(triggerOf(0))).toEqual(["proactive.stretch"]);
+
+    suspended = true;
+    dispatcher.cancel({ keepWaiting: true });
+    expect(dispatcher.waiting().map((w) => w.env.event_name)).toEqual(["proactive.stretch"]);
+
+    suspended = false;
+    dispatcher.releaseWaiting();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backendCaller.call).toHaveBeenCalledTimes(2);
+    turnLog.setSpokeText(turnLog.current()!.id, true);
+
+    suspended = true;
+    dispatcher.cancel({ keepWaiting: true });
+    expect(dispatcher.waiting()).toEqual([]);
+  });
+
+  it("does not queue a user turn that the hold cuts", async () => {
+    make(permissiveGuardrailsConfig(), { isSuspended: () => true });
+    bus.push({ ...userEnv("hello"), ts: NOW + 1 });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+
+    dispatcher.cancel({ keepWaiting: true });
+
+    expect(dispatcher.queue()).toEqual([]);
+  });
+
+  it("the hold's cut aborts the running turn and leaves the Focus queue and the Waiting list alone", async () => {
+    make(permissiveGuardrailsConfig(), { isSuspended: () => true });
+    bus.push({ ...userEnv("hello"), ts: NOW + 1 });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+
+    bus.push(idleCue(NOW + 2));
+    bus.push(focusEnded(NOW + 3));
+    await vi.advanceTimersByTimeAsync(20);
+
+    dispatcher.cancel({ keepWaiting: true });
+
+    expect(dispatcher.inFlight()).toBeNull();
+    expect(dispatcher.waiting().map((w) => w.env.event_name)).toEqual(["proactive.stretch"]);
+    expect(dispatcher.queue().map((e) => e.event_name)).toEqual([
+      "focus.ended",
+      "proactive.stretch",
+    ]);
   });
 });

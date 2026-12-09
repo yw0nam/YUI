@@ -28,7 +28,7 @@ import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
-import { isTauri } from "../../tauri-env";
+import { isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
 import { createImportGate } from "../card-io/import-gate";
@@ -111,6 +111,7 @@ export async function wireSettingsWindow(deps: {
   const {
     screenshotSettings,
     idleThrottleSettings,
+    stepAsidePresentationsSettings,
     proactiveSettings,
     scheduleSettings,
     workflowSettings,
@@ -247,6 +248,8 @@ export async function wireSettingsWindow(deps: {
       textSizeSettings,
       settings: screenshotSettings,
       idleThrottleSettings,
+      stepAsidePresentationsSettings,
+      windows: isTauri() && isWindows(),
       gazeSettings,
       climbSettings,
       fallSettings,

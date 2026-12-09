@@ -12,6 +12,8 @@
  *   (src/io/window/pet/cursor-source.ts) delivers the window-local cursor, and
  *   debounce_samples consecutive interactive samples → ignore=false, CAPTURE.
  *   A null sample (cursor unavailable, document hidden) returns to CAPTURE at once.
+ * - Passthrough hold (`setPassthrough(true)`): stops toggling (including `suspend`)
+ *   and holds `ignore=true` until cleared, while leaving the shared cursor source running.
  *
  * Hysteresis: leaving CAPTURE rejects only when the cursor is outside the box
  * OUTSET by hysteresis_margin_px (within-margin counts as still interactive);
@@ -84,6 +86,8 @@ export interface HitTestController {
   suspend(): void;
   /** Resume normal toggling. */
   resume(): void;
+  /** Hold the window in passthrough while on; off returns to cursor-driven toggling. */
+  setPassthrough(on: boolean): void;
   /** Forwarded to the cursor source, which re-reads the window origin every tick while moving. */
   setMoving(moving: boolean): void;
 }
@@ -119,7 +123,14 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   // Mirror window-drag.ts: inert in a plain browser so Vite/browser dev still boots.
   if (!isTauri()) {
     log.debug("hit_test_disabled", { reason: "non_tauri" });
-    return { start() {}, stop() {}, suspend() {}, resume() {}, setMoving() {} };
+    return {
+      start() {},
+      stop() {},
+      suspend() {},
+      resume() {},
+      setPassthrough() {},
+      setMoving() {},
+    };
   }
 
   const getWindow = opts.getWindow ?? createTauriHitTestWindow;
@@ -132,6 +143,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   let ignore = false;
   let running = false;
   let suspended = false;
+  let passthrough = false;
   let unsubscribe: (() => void) | null = null;
   let ignoreChain = Promise.resolve();
 
@@ -181,13 +193,14 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
 
   // PASSTHROUGH source: the shared cursor. Entering CAPTURE uses the tight box (margin 0).
   function onCursor(pos: Vec2 | null): void {
+    if (!running || suspended || passthrough) return;
     if (pos === null) toCapture();
     else applySample(opts.isOverInteractive(pos.x, pos.y, 0));
   }
 
   // CAPTURE source: pointermove on the stage/window. Outset box (leaving).
   function onPointerMove(e: Event): void {
-    if (!running || suspended || state !== "capture") return;
+    if (!running || suspended || passthrough || state !== "capture") return;
     const pe = e as PointerEvent;
     applySample(opts.isOverInteractive(pe.clientX, pe.clientY, margin()));
   }
@@ -196,18 +209,19 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
     if (running) return;
     running = true;
     win = getWindow();
-    state = "capture";
+    state = passthrough ? "passthrough" : "capture";
     counter = 0;
-    // The OS-level flag outlives the page (webview crash / full reload), so push CAPTURE instead
-    // of assuming it — a click-through window delivers no pointermove to correct the assumption.
-    ignore = true;
-    setIgnore(false);
+    // The OS-level flag outlives the page (webview crash / full reload), so push the desired state
+    // instead of assuming it — a click-through window delivers no pointermove to correct it.
+    ignore = !passthrough;
+    setIgnore(passthrough);
     suspended = false;
     moveTarget.addEventListener("pointermove", onPointerMove);
   }
 
   function stop(): void {
     running = false;
+    passthrough = false;
     release();
     moveTarget.removeEventListener("pointermove", onPointerMove);
     // Leave the window interactive so teardown never strands click-through on.
@@ -217,14 +231,42 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
 
   function suspend(): void {
     suspended = true;
-    toCapture();
+    if (!passthrough) toCapture();
   }
 
   function resume(): void {
     if (!suspended) return;
     suspended = false;
-    toCapture();
+    if (!passthrough) toCapture();
   }
 
-  return { start, stop, suspend, resume, setMoving: (moving) => opts.cursor.setMoving(moving) };
+  function setPassthrough(on: boolean): void {
+    if (passthrough === on) return;
+    passthrough = on;
+    if (!running) return;
+    if (on) {
+      release();
+      state = "passthrough";
+      counter = 0;
+      setIgnore(true);
+      return;
+    }
+    if (suspended) {
+      toCapture();
+      return;
+    }
+    state = "passthrough";
+    counter = 0;
+    unsubscribe = opts.cursor.subscribe(onCursor);
+    if (state !== "passthrough") release();
+  }
+
+  return {
+    start,
+    stop,
+    suspend,
+    resume,
+    setPassthrough,
+    setMoving: (moving) => opts.cursor.setMoving(moving),
+  };
 }

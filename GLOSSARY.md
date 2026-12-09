@@ -63,7 +63,7 @@ The gate a trigger passes on arrival and before it takes a turn's slot: a deboun
 _Avoid_: filter, policy, throttle
 
 **Do-not-disturb**:
-The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, the dropped cue of a fall she started herself, and signals, urgent ones included. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started push turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet.
+The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, the dropped cue of a fall she started herself, and signals, urgent ones included. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started push turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb: they never write it.
 _Avoid_: quiet mode, mute
 
 **Rest**:
@@ -79,7 +79,7 @@ A Rest choice of 25 or 50 minutes. It holds her own turns for that long, and the
 _Avoid_: focus mode, pomodoro, session
 
 **Waiting list**:
-The dispatcher's one ranked list of self-started candidates that cannot speak now, because do-not-disturb, the proactive gap, absence, a running turn or the rate limit holds them. Entries rank by class (now, scheduled, room), then by age, and at most 10 wait. Each expires by its own rule: a first meeting or addressed line at the end of its day, a schedule cue after its grace window, an idle or screen reaction on the user's next activity. At a free slot the admissible entries go out together. Signal groups wait in their own buffers, not in this list.
+The dispatcher's one ranked list of self-started candidates that cannot speak now, because do-not-disturb, Step aside, the screen lock, the proactive gap, absence, a running turn or the rate limit holds them. Entries rank by class (now, scheduled, room), then by age, and at most 10 wait. Each expires by its own rule: a first meeting or addressed line at the end of its day, a schedule cue after its grace window, an idle or screen reaction on the user's next activity. At a free slot the admissible entries go out together. Signal groups wait in their own buffers, not in this list.
 _Avoid_: queue, backlog, pending list
 
 **Waited turn**:
@@ -176,6 +176,14 @@ _Avoid_: entry type, entry family
 **Page reaction**:
 The short reaction she plays once when she enters a settings page, and again when a shown change (body, voice or pace) appears. Idling follows it.
 _Avoid_: cue, page animation
+
+**Step aside**:
+She leaves the screen. Every open character window and its floating companions (the popped-out message window, the Character menu window and the Ask window) leave the screen where they stand, rendering stops, her locomotion stops, her speech is cut, and her self-started turns wait. It never writes Do-not-disturb. It starts from the Character menu's Step aside item or the tray's first item. **Resume** (the tray's first item once she has stepped aside, or the summon hotkey) brings her back where she was. A manual Step aside is not kept across a restart. On Windows, "Step aside in presentations" (Motion and desktop settings page; not shown on macOS) also steps her aside while the OS reports presentation mode, and that ends at the presentation's end or on Resume. The screen lock is a separate hold: while the screen is locked every character window suspends (rendering, locomotion, speech, self-started turns) but does not hide.
+_Avoid_: hide, minimize, away mode, pause
+
+**Click-through**:
+Her window ignores the mouse, so clicks reach the app behind her. It is kept per character window across a restart. The Character menu's Click-through item turns it on or off for that window, and the tray's Click-through check does so for every window: a click on the check sets each character window to the check's new state. The check is on while any character window has Click-through on. While it is on, the status label shows "Click-through". The mouse cannot reach her, so the way to type is the summon hotkey (CmdOrCtrl+Shift+Y by default, set in `configs/hotkeys.json`): it shows and focuses her window, then you type. The local `/` key works only while her window already has focus.
+_Avoid_: passthrough, ghost mode, mouse-through
 
 ### Relations
 

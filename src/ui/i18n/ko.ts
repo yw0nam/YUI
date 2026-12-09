@@ -151,6 +151,8 @@ const ko: Record<string, string> = {
   "status.focus_left": "집중 · {n}분 남음",
   "status.quiet_until": "조용히 · {time}까지",
   "status.quiet": "조용히",
+  "status.click_through": "마우스 투과",
+  "status.click_through_long_hint": "마우스 투과 · 트레이에서 끄기",
 
   // cue-list internal labels
   "cue.time_aria": "시각",
@@ -189,6 +191,10 @@ const ko: Record<string, string> = {
   "character_menu.quiet_at": "조용히 · {time}",
   "character_menu.quiet": "조용히",
   "character_menu.resting_until": "{time}까지 쉬는 중",
+  "character_menu.step_aside": "자리 비우기",
+  "character_menu.step_aside_aria": "자리 비우기, 복귀할 때까지 모든 캐릭터 창 숨기기",
+  "character_menu.click_through": "마우스 투과",
+  "character_menu.click_through_aria": "마우스 투과, 캐릭터 뒤의 창으로 클릭 통과",
   "character_menu.listen": "듣기",
   "character_menu.settings": "설정",
   "character_menu.body": "몸",
@@ -805,6 +811,10 @@ const ko: Record<string, string> = {
   "perf.idle_sub":
     "캐릭터가 가만히 있을 때 프레임을 낮춰 전력을 아낍니다. 말하거나 움직일 땐 자동으로 부드러워집니다.",
   "perf.idle_aria": "유휴 시 절전",
+  "presentation.label": "발표 중 자리 비우기",
+  "presentation.sub":
+    "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춥니다. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있습니다.",
+  "presentation.aria": "발표 중 자리 비우기",
   "gaze.label": "커서 따라보기",
   "gaze.sub": "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
   "gaze.aria": "커서 따라보기",
@@ -1337,7 +1347,10 @@ const ko: Record<string, string> = {
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
 
   // system tray
-  "tray.toggle": "캐릭터 보이기 / 숨기기",
+  "tray.step_aside": "자리 비우기",
+  "tray.resume": "복귀",
+  "tray.click_through": "마우스 투과",
+  "tray.tooltip_stepped_aside": "YUI · 자리 비우기 중 (클릭해서 복귀)",
   "tray.dnd": "방해 금지",
   "tray.settings": "설정…",
   "tray.terminal": "터미널",

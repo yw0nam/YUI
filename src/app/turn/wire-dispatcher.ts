@@ -20,6 +20,7 @@ import type { QuotedTurn } from "../../dispatcher/turn/quoted-turn";
 import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WindowActiveHours } from "../../features/active-hours";
+import type { EffectiveHold } from "../../features/step-aside";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
@@ -118,7 +119,9 @@ export function wireDispatcher(deps: {
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
-  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "dnd" | "rest">;
+  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
+  /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
+  hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
   proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;
   scheduleSettings: Pick<SettingsStores["scheduleSettings"], "get" | "setEnabled">;
@@ -175,6 +178,7 @@ export function wireDispatcher(deps: {
     getCardText,
     guardrailsSettings,
     activeHours,
+    hold,
     oneVoiceSettings,
     screenshotSettings,
     screenCapturer,
@@ -322,7 +326,8 @@ export function wireDispatcher(deps: {
     turnGate: createTurnGate({ enabled: () => oneVoiceSettings.get().enabled }),
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),
     pacer,
-    isDndOn: () => activeHours.dnd.get().enabled,
+    isDndOn: () => hold.held(),
+    isSuspended: () => hold.suspended(),
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
@@ -345,6 +350,12 @@ export function wireDispatcher(deps: {
     },
   });
   register(() => dispatcher.stop());
+  // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.
+  register(
+    hold.subscribe(() => {
+      if (!hold.suspended()) dispatcher.releaseWaiting();
+    }),
+  );
   register(
     dispatcher.subscribeBusy((busy) => {
       surfaces.setBusy(busy);

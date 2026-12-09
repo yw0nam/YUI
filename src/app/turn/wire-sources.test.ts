@@ -98,7 +98,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => screenConfig,
       pipelineBusy,
       pacer: fakePacer(),
-      dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} },
+      hold: { held: () => false, subscribe: () => () => {} },
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},
@@ -154,7 +154,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => screenConfig,
       pipelineBusy: { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) },
       pacer: fakePacer(),
-      dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} },
+      hold: { held: () => false, subscribe: () => () => {} },
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},
@@ -184,7 +184,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => screenConfig,
       pipelineBusy: { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) },
       pacer: fakePacer(),
-      dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} },
+      hold: { held: () => false, subscribe: () => () => {} },
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},
@@ -204,6 +204,10 @@ describe("wireDispatcherSources", () => {
 
   it("hands the gestures a drain that leaves the signals buffered while DND is on", () => {
     const dnd = createFlagSettings(true);
+    const hold = {
+      held: () => dnd.get().enabled,
+      subscribe: (cb: () => void) => dnd.subscribe(cb),
+    };
     const result = wireDispatcherSources({
       bus: {} as never,
       presenceSettings: { get: () => ({ value: 5000 }) },
@@ -214,7 +218,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => screenConfig,
       pipelineBusy: { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) },
       pacer: fakePacer(),
-      dnd: dnd,
+      hold,
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},
@@ -242,7 +246,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => screenConfig,
       pipelineBusy: { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) },
       pacer: fakePacer(),
-      dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} },
+      hold: { held: () => false, subscribe: () => () => {} },
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},
@@ -279,7 +283,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => mergeScreen(screenConfig, knobs.get()),
       pipelineBusy: { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) },
       pacer: fakePacer(),
-      dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} },
+      hold: { held: () => false, subscribe: () => () => {} },
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},
@@ -307,7 +311,7 @@ describe("wireDispatcherSources", () => {
       getScreenConfig: () => screenConfig,
       pipelineBusy: { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) },
       pacer,
-      dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} },
+      hold: { held: () => false, subscribe: () => () => {} },
       paceFactor: () => 1,
       onCharacterAddressed: () => () => {},
       onUserTurnRouted: () => () => {},

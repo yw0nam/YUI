@@ -7,7 +7,7 @@ const {
   createMessageBridge,
   createRemoteSurfaces,
   createMessageWindowController,
-  listenTrayToggle,
+  listenStepAside,
   wireMessageWindowMode,
 } = vi.hoisted(() => ({
   createSurfaces: vi.fn(),
@@ -15,7 +15,7 @@ const {
   createMessageBridge: vi.fn(),
   createRemoteSurfaces: vi.fn(),
   createMessageWindowController: vi.fn(),
-  listenTrayToggle: vi.fn(),
+  listenStepAside: vi.fn(),
   wireMessageWindowMode: vi.fn(),
 }));
 
@@ -25,7 +25,7 @@ vi.mock("../../io/bridge/message/message-bridge", () => ({ createMessageBridge }
 vi.mock("../../io/bridge/message/message-remote", () => ({ createRemoteSurfaces }));
 vi.mock("../../io/window/openers/message-window", () => ({
   createMessageWindowController,
-  listenTrayToggle,
+  listenStepAside,
 }));
 vi.mock("../../io/window/openers/message-window-mode", () => ({ wireMessageWindowMode }));
 
@@ -108,12 +108,12 @@ describe("wireMessageSurfaces", () => {
     expect(remote.setName).toHaveBeenLastCalledWith("Perlica");
   });
 
-  it("builds the bound remote half and targets its companion", () => {
+  it("builds the bound remote half and targets its companion, which hears Step aside too", () => {
     const { result, remote, surfaces, messageWindowSettings } = setup("popped", true);
     expect(result.surfaces).toBe(surfaces);
     expect(result.remote).toBe(remote);
     expect(createMessageWindowController).toHaveBeenCalledWith(messageWindowSettings, "a");
-    expect(wireMessageWindowMode.mock.calls[0]![0].listenTrayToggle).toBeUndefined();
+    expect(wireMessageWindowMode.mock.calls[0]![0].listenStepAside).toBe(listenStepAside);
   });
   it("pins the effective mode to docked where there is no second window", () => {
     const { result } = setup("popped");
@@ -127,7 +127,7 @@ describe("wireMessageSurfaces", () => {
     expect(result.local).toBe(local);
     expect(result.remote).toBe(remote);
     expect(result.surfaces).toBe(surfaces);
-    expect(wireMessageWindowMode.mock.calls[0]![0].listenTrayToggle).toBe(listenTrayToggle);
+    expect(wireMessageWindowMode.mock.calls[0]![0].listenStepAside).toBe(listenStepAside);
   });
 
   it("registers the name subscription, the bridge, the router, the stream, then the window-mode teardown", () => {

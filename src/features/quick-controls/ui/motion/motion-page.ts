@@ -16,13 +16,20 @@ export interface MotionPage extends PageView {
 
 export function createMotionPage(
   deps: Parameters<typeof createMotionPorts>[0] & {
+    /** The presentation signal exists on Windows only. */
+    windows: boolean;
     /** Opens the avatar's mouth to this amount while the gain slider moves. */
     onPreview: (mouthOpen: number) => void;
     onPreviewEnd: () => void;
     log: Logger;
   },
 ): MotionPage {
-  const props = { ports: createMotionPorts(deps), preview: createGainPreview(deps), log: deps.log };
+  const props = {
+    ports: createMotionPorts(deps),
+    preview: createGainPreview(deps),
+    log: deps.log,
+    windows: deps.windows,
+  };
   const revision = createPageRevision();
   return {
     view: () =>

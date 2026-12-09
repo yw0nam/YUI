@@ -152,6 +152,8 @@ const ja: Record<string, string> = {
   "status.focus_left": "集中 · 残り{n}分",
   "status.quiet_until": "静か · {time}まで",
   "status.quiet": "静か",
+  "status.click_through": "クリック透過",
+  "status.click_through_long_hint": "クリック透過 · トレイでオフ",
 
   // cue-list internal labels
   "cue.time_aria": "時刻",
@@ -190,6 +192,10 @@ const ja: Record<string, string> = {
   "character_menu.quiet_at": "静か · {time}",
   "character_menu.quiet": "静か",
   "character_menu.resting_until": "{time}まで休憩中",
+  "character_menu.step_aside": "席を外す",
+  "character_menu.step_aside_aria": "席を外す、復帰するまで全てのキャラクターウィンドウを隠す",
+  "character_menu.click_through": "クリック透過",
+  "character_menu.click_through_aria": "クリック透過、マウスクリックを後ろのウィンドウに通す",
   "character_menu.listen": "聞き取り",
   "character_menu.settings": "設定",
   "character_menu.body": "体",
@@ -810,6 +816,10 @@ const ja: Record<string, string> = {
   "perf.idle_sub":
     "キャラクターが静止しているときにフレームレートを下げて電力を節約します。話したり動いたりすると自動でなめらかに戻ります。",
   "perf.idle_aria": "待機中の省電力",
+  "presentation.label": "プレゼン中は席を外す",
+  "presentation.sub":
+    "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
+  "presentation.aria": "プレゼン中は席を外す",
   "gaze.label": "カーソルを追う",
   "gaze.sub": "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
   "gaze.aria": "カーソルを追う",
@@ -1358,7 +1368,10 @@ const ja: Record<string, string> = {
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
 
   // system tray
-  "tray.toggle": "キャラクターを表示 / 非表示",
+  "tray.step_aside": "席を外す",
+  "tray.resume": "復帰",
+  "tray.click_through": "クリック透過",
+  "tray.tooltip_stepped_aside": "YUI · 離席中（クリックで復帰）",
   "tray.dnd": "おやすみモード",
   "tray.settings": "設定…",
   "tray.terminal": "ターミナル",

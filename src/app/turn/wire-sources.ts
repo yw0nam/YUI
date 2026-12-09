@@ -20,13 +20,14 @@ import {
   type ScreenSource,
 } from "../../features/proactive";
 import { createSignalsSource, type SignalsSource } from "../../features/signals";
+import type { EffectiveHold } from "../../features/step-aside";
 import { createRoutedUserSource } from "../../features/unified";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
 import { appendRecord } from "../../io/chat/record/turn-record-log";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";
 import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
-import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../settings/persisted-store";
+import type { ClampedIntSettingsStore } from "../../settings/persisted-store";
 import type { LastTogetherStore } from "../../settings/presence/last-together-settings";
 
 /**
@@ -47,8 +48,8 @@ export function wireDispatcherSources(deps: {
   pipelineBusy: PacedPipelineBusy;
   /** This pet window's proactive gap — a hold reads as busy to the batched signals timer. */
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
-  /** Do-not-disturb — reads as busy to both signals inboxes, and empties the gestures' drain. */
-  dnd: Pick<FlagSettingsStore, "get" | "subscribe">;
+  /** The effective hold — reads as busy to both signals inboxes, and empties the gestures' drain. */
+  hold: Pick<EffectiveHold, "held" | "subscribe">;
   /** This pet window's pace factor now — scales the proactive cues' idle_min, re-read on each call. */
   paceFactor: () => number;
   /** Subscribes to the character-addressed bridge events this preset is named in. */
@@ -84,19 +85,19 @@ export function wireDispatcherSources(deps: {
     getScreenConfig,
     pipelineBusy,
     pacer,
-    dnd,
+    hold,
     paceFactor,
     lastTogetherSettings,
   } = deps;
-  const dndHold = {
-    isHolding: () => dnd.get().enabled,
-    subscribe: (cb: (holding: boolean) => void) => dnd.subscribe(() => cb(dnd.get().enabled)),
+  const holdBusy = {
+    isHolding: () => hold.held(),
+    subscribe: (cb: (holding: boolean) => void) => hold.subscribe(() => cb(hold.held())),
   };
   const pacedPipelineBusy = composePacedPipelineBusy({
     pipelineBusy: composePacedPipelineBusy({ pipelineBusy, hold: pacer }),
-    hold: dndHold,
+    hold: holdBusy,
   });
-  const urgentPipelineBusy = composePacedPipelineBusy({ pipelineBusy, hold: dndHold });
+  const urgentPipelineBusy = composePacedPipelineBusy({ pipelineBusy, hold: holdBusy });
   const proactiveSource = createProactiveSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -166,6 +167,6 @@ export function wireDispatcherSources(deps: {
     screenSource,
     addressedSource,
     routedUserSource,
-    drainSignals: () => (dnd.get().enabled ? [] : signalsSource.drain()),
+    drainSignals: () => (hold.held() ? [] : signalsSource.drain()),
   };
 }

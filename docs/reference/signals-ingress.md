@@ -157,17 +157,17 @@ A group a Thread reaction holds survives that removal, and leaves when its react
 
 ### Drains
 
-The batch buffer has no catch-up of its own: the dispatcher drains it, in arrival order. At every free slot (no call in flight, no speech owed, do-not-disturb off), the drained groups ride the turn that slot starts, beside the self-started lines that waited for it.
+The batch buffer has no catch-up of its own: the dispatcher drains it, in arrival order. At every free slot (no call in flight, no speech owed, do-not-disturb, Step aside and the screen lock all off), the drained groups ride the turn that slot starts, beside the self-started lines that waited for it.
 
 With no line waiting, they go out alone as one `signals.catchup` turn, with room under the hourly cap, and only on the edge into a free slot:
 
 - the pipeline goes from busy to idle
-- a do-not-disturb or proactive-gap hold ends
+- a do-not-disturb, Step aside, screen-lock or proactive-gap hold ends
 - the user returns to present
 
 Inside a free stretch, a batched group waits for a turn to ride or for its batch timer.
 
-A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb included.
+A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb, Step aside and the screen lock included.
 
 Two client-fired candidates also drain the buffer when they arise: a `proactive.tap_bored` turn and the `time_milestone.first_activity` turn. Each takes every pending batched group that no Thread reaction holds; a candidate that has to wait puts them back.
 
@@ -188,7 +188,7 @@ Groups go back to the front of their buffers, and the next urgent edge or drain 
 - a candidate that carries groups has to wait
 - a `signals.*` turn cannot go out now
 - the user's message cancels the turn that carries them
-- do-not-disturb turns on while the turn waits for the turn lock
+- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock
 - a guardrail debounce or a degraded backend drops the turn
 - the bus refuses the push
 - the call fails in transport or at the backend

@@ -25,6 +25,7 @@ describe("createSettingsStores", () => {
       "oneVoiceSettings",
       "sttSettings",
       "idleThrottleSettings",
+      "stepAsidePresentationsSettings",
       "proactiveSettings",
       "scheduleSettings",
       "workflowSettings",
@@ -118,6 +119,19 @@ describe("createSettingsStores", () => {
     expect(store.get()).toEqual({ enabled: true });
     store.setEnabled(false);
     expect(localStorage.getItem("yui.thread-reactions")).toBe(JSON.stringify({ enabled: false }));
+    localStorage.clear();
+  });
+
+  it("binds stepAsidePresentationsSettings to yui.step-aside-presentations, on by default", () => {
+    localStorage.clear();
+    const store = createSettingsStores().stepAsidePresentationsSettings;
+
+    expect(store).toBeDefined();
+    expect(store.get()).toEqual({ enabled: true });
+    store.setEnabled(false);
+    expect(localStorage.getItem("yui.step-aside-presentations")).toBe(
+      JSON.stringify({ enabled: false }),
+    );
     localStorage.clear();
   });
 

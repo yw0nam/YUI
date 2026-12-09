@@ -29,6 +29,16 @@ import {
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
+import {
+  createClickThroughTray,
+  createEffectiveHold,
+  createScreenLock,
+  createStepAsideClient,
+  createSuspension,
+  type EffectiveHold,
+  wireClickThrough,
+  wirePresentationHold,
+} from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
 import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
@@ -57,6 +67,7 @@ import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
 import { mergeScreen } from "../settings/capture/screen-settings";
 import { createActiveMood } from "../settings/mood/active-mood";
+import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
@@ -127,6 +138,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   emitUserTurnDone(event: UserTurnDone): void;
   /** What the Character menu reaches outside this window's stores. */
   menuHost: CharacterMenuHost;
+  /** This window's per-label Click-through flag. */
+  clickThroughSettings: ClickThroughSettings;
   /** This window's side of the Character menu window's channel. */
   characterMenu: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   /** Subscribes to the unified chat window's messages routed to a preset. */
@@ -165,6 +178,8 @@ export interface ConfiguredBootstrapHandles {
   chipFold: DelegationChipSettingsStore;
   /** A Thread's buffered turn, by Thread id: Thread reactions hold it, fire it, or release it. */
   threadTurn: ThreadReactionDeps["turn"];
+  /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
+  hold: EffectiveHold;
   dispose(): void;
 }
 
@@ -251,12 +266,35 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(mcpHost.dispose);
     register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
+    const stepAside = createStepAsideClient();
+    register(stepAside.dispose);
+    await stepAside.ready;
+    const screenLock = createScreenLock();
+    register(screenLock.dispose);
+    await screenLock.ready;
+    const hold = createEffectiveHold({
+      rest: {
+        get: () => phase1.activeHours.dnd.get().enabled,
+        subscribe: (cb) =>
+          phase1.activeHours.dnd.subscribe(() => cb(phase1.activeHours.dnd.get().enabled)),
+      },
+      away: { get: stepAside.get, subscribe: stepAside.subscribe },
+      lock: { get: screenLock.get, subscribe: screenLock.subscribe },
+    });
     const askBridge = createAskBridge(undefined, { windowKind: "pet" });
     register(askBridge.dispose);
     const askWindow = createAskWindowController({
       presetId: phase1.bound ? presetIdForWindow() : null,
       rect: askRectBesidePet,
       bridge: askBridge,
+      away: {
+        get: () => {
+          const { manual, presentation } = stepAside.get();
+          return manual || presentation;
+        },
+        subscribe: (cb) =>
+          stepAside.subscribe(({ manual, presentation }) => cb(manual || presentation)),
+      },
     });
     register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
@@ -348,6 +386,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onTurnClosed: userTurnDone.onTurnClosed,
       addressedTo: addressed.targetOf,
       asks,
+      hold,
       readSkill: (call) => mcpHost.skill(call.name, call.pluginId),
       voicePersistence: {
         get: () => settings.sttSettings.get().enabled,
@@ -426,7 +465,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         subscribe: dispatcher.subscribePipelineBusy,
       },
       pacer,
-      dnd: phase1.activeHours.dnd,
+      hold,
       paceFactor: phase1.activeHours.paceFactor,
       onCharacterAddressed: phase1.onCharacterAddressed,
       onUserTurnRouted: phase1.onUserTurnRouted,
@@ -460,8 +499,16 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       cursor,
       getConfig: () => config.get().avatar.hit_test,
+      passthrough: phase1.clickThroughSettings.get().enabled,
     });
     register(hitTest.stop);
+    register(
+      wireClickThrough({
+        store: phase1.clickThroughSettings,
+        hitTest,
+        tray: createClickThroughTray(),
+      }),
+    );
     wireGaze({ renderer, gazeSettings, cursor, register });
     const shiftStaging = wireShiftStaging({
       root,
@@ -487,7 +534,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       peekActive: () => peekState?.active() ?? false,
       fallSettings,
       climbSettings,
-      dnd: phase1.activeHours.dnd,
+      hold,
       agentNotifySettings,
       vrmSelection,
       onStrollEnd: (bodyReleased) => {
@@ -517,6 +564,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         active: () => peekState?.active() ?? false,
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
+      away: hold.away,
       renderer,
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
@@ -562,6 +610,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       bound: phase1.bound,
       surfaces,
       bus,
+      resume: stepAside.resume,
       peek: {
         active: () => peekState?.active() ?? false,
         exit: () => peekState?.exit() ?? Promise.resolve(),
@@ -585,15 +634,37 @@ const realFactories: ConfiguredBootstrapFactories = {
       );
       register(wireTrayDnd({ rest: phase1.activeHours, restSettings: settings.restSettings, log }));
       register(wireTrayLabels({ log }));
+      register(
+        wirePresentationHold({
+          client: stepAside,
+          setting: settings.stepAsidePresentationsSettings,
+          log,
+        }),
+      );
     }
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.
     register(wireDndRoot({ dnd: phase1.activeHours.dnd, root: document.documentElement }));
     register(wireIngressDeadNotice({ surfaces, t }));
-    const { vocabulary, stopTurn } = await core.connect({
+    const { vocabulary, stopTurn, cutTurn } = await core.connect({
       onSubmit: () => {
         proactiveSource.noteInteraction();
       },
     });
+    // Away or locked: cut the turn, hold locomotion, fade out and suspend; Resume undoes each.
+    register(
+      createSuspension({
+        hold,
+        frameLoop: { suspend: () => renderer.suspend(), resume: () => renderer.resume() },
+        locomotion: { hold: (holder, on) => locomotion.hold(holder, on) },
+        cutTurn: () => {
+          cutTurn();
+        },
+        stage: {
+          leave: () => stage.classList.add("is-away"),
+          arrive: () => stage.classList.remove("is-away"),
+        },
+      }).dispose,
+    );
     const greeting = wireGreeting({
       onSessionReset: phase1.onSessionReset,
       presetId: presetIdForWindow(),
@@ -626,6 +697,8 @@ const realFactories: ConfiguredBootstrapFactories = {
           host: phase1.menuHost,
           stores: settings,
           rest: phase1.activeHours.rest,
+          stepAside: stepAside.stepAside,
+          clickThrough: phase1.clickThroughSettings,
           attitude: relationShift.shown,
           surfaces,
           voiceInputStatus: phase1.voiceInputStatus,
@@ -689,6 +762,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       noteInteraction: () => proactiveSource.noteInteraction(),
       greetLocal: greeting.greetLocal,
       chipFold: signalChips.collapsed,
+      hold,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),

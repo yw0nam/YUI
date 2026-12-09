@@ -327,7 +327,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse. While Click-through is on for the window, it adds a still cursor-pass icon and label, with no dot and no pulse: for the first 5 s (the `--yui-dwell` token) it reads "Click-through · Off in tray", then settles to "Click-through" with no transition under reduced motion.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`

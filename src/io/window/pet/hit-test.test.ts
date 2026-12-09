@@ -377,6 +377,72 @@ describe("createHitTestController — suspend/resume", () => {
   });
 });
 
+describe("createHitTestController — setPassthrough", () => {
+  beforeEach(() => {
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+  });
+  afterEach(() => {
+    delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  });
+
+  it("holds the window in passthrough once and ignores interactive cursor moves while on", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+
+    s.c.setPassthrough(true);
+    await flushIpc();
+    s.c.setPassthrough(true);
+    s.move(40, 50);
+    s.move(40, 50);
+    s.cursor.send({ x: 40, y: 50 });
+    s.cursor.send({ x: 40, y: 50 });
+    await flushIpc();
+
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    expect(s.cursor.subscribers).toBe(0);
+    s.c.stop();
+  });
+
+  it("suspend() while passthrough is on does not capture", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+    s.c.setPassthrough(true);
+    await flushIpc();
+
+    s.c.suspend();
+    await flushIpc();
+
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    s.c.stop();
+  });
+
+  it("turning passthrough off captures again over an interactive point", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+    s.c.setPassthrough(true);
+    await flushIpc();
+    s.win.setIgnoreCursorEvents.mockClear();
+
+    s.c.setPassthrough(false);
+    s.cursor.send({ x: 40, y: 50 });
+    s.cursor.send({ x: 40, y: 50 });
+    await flushIpc();
+
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[false]]);
+    s.c.stop();
+  });
+
+  it("passthrough set before start() sends ignore: true and never false", async () => {
+    const s = setup({ interactive: () => true });
+    s.c.setPassthrough(true);
+    s.c.start();
+    await flushIpc();
+
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    s.c.stop();
+  });
+});
+
 // ─── createTauriHitTestWindow — IPC contract ──────────────────────────────────
 
 describe("createTauriHitTestWindow — routes setIgnoreCursorEvents through set_click_through", () => {

@@ -76,9 +76,11 @@ function setup(
     withToggle?: boolean;
     withMicSettings?: boolean;
     rest?: ReturnType<typeof fakeRest>;
+    clickThrough?: ReturnType<typeof createFlagSettings>;
   } = {},
 ) {
   const rest = opts.rest;
+  const clickThrough = opts.clickThrough;
   const notice = fakeNotice();
   // The pet window mounts the label in its root.
   const mount = document.createElement("div");
@@ -101,6 +103,7 @@ function setup(
     ...(opts.withToggle ? { onToggleVoice } : {}),
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
     ...(rest ? { rest } : {}),
+    ...(clickThrough ? { clickThrough } : {}),
   });
   created.push(statusLabel);
   flushFrames();
@@ -870,6 +873,169 @@ describe("status label — teardown", () => {
     vi.advanceTimersByTime(2600);
 
     expect(dot.dataset.tool).toBe("done");
+    expect(root.isConnected).toBe(false);
+  });
+});
+
+describe("status label — Click-through", () => {
+  it("shows the 5 s exit hint when Click-through turns on, then Click-through, and hides when turned off", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ clickThrough });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    expect(p.root().hidden).toBe(false);
+    expect(p.mount.querySelector<HTMLElement>(".yui-status__passthrough")?.hidden).toBe(false);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    expectSegmentHidden(p);
+
+    vi.advanceTimersByTime(4999);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+
+    vi.advanceTimersByTime(1);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
+
+    clickThrough.setEnabled(false);
+    opacityTransitionEnd(p.root());
+    expect(p.root().hidden).toBe(true);
+  });
+
+  it("drops sibling text when listening and Click-through hit the pill width limit, keeping Click-through whole", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ clickThrough });
+    p.voice.set("listening");
+    flushFrames();
+
+    Object.defineProperty(p.label(), "scrollWidth", { value: 94, configurable: true });
+    Object.defineProperty(p.label(), "clientWidth", { value: 37, configurable: true });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(true);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    expect(p.mic().hidden).toBe(false);
+    expect(p.dot().hidden).toBe(false);
+
+    Object.defineProperty(p.label(), "clientWidth", { value: 94, configurable: true });
+    vi.advanceTimersByTime(5000);
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
+  });
+
+  it("never hides a failed-turn notice or tool name at the width limit, shortening Click-through first", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ clickThrough });
+    p.notice.set({ message: "Auth failed · check API key" });
+    flushFrames();
+
+    Object.defineProperty(p.label(), "scrollWidth", { value: 200, configurable: true });
+    Object.defineProperty(p.label(), "clientWidth", { value: 120, configurable: true });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
+    expect(p.label().hidden).toBe(false);
+    expect(p.label().textContent).toBe("Auth failed · check API key");
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
+    expect(p.root().classList.contains("is-truncate-passthrough")).toBe(true);
+
+    p.notice.set(null);
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
+    expect(p.label().hidden).toBe(false);
+    expect(p.label().textContent).toBe("Searching…");
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
+  });
+
+  it("gives the collapsed Rest moon an accessible name equal to the dropped Rest text", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const at = (h: number, m: number) => new Date(2026, 10, 27, h, m).getTime();
+    const rest = fakeRest({
+      kind: "rest",
+      choice: "morning",
+      startedAt: Date.now(),
+      endsAt: at(8, 0),
+    });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ rest, clickThrough });
+
+    const dndLbl = p.mount.querySelector<HTMLElement>(".yui-status__dnd-label")!;
+    Object.defineProperty(dndLbl, "scrollWidth", { value: 160, configurable: true });
+    Object.defineProperty(dndLbl, "clientWidth", { value: 90, configurable: true });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    const dnd = p.mount.querySelector<HTMLElement>(".yui-status__dnd")!;
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(true);
+    expect(dnd.getAttribute("role")).toBe("img");
+    expect(dnd.getAttribute("aria-label")).toBe("Resting · until 08:00");
+
+    Object.defineProperty(dndLbl, "clientWidth", { value: 160, configurable: true });
+    vi.advanceTimersByTime(5000);
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
+    expect(dnd.getAttribute("aria-label")).toBeNull();
+  });
+
+  it("restarts the 5 s exit hint on a second turn-on inside the dwell and clears the timer on dispose", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ clickThrough });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+    vi.advanceTimersByTime(3000);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+
+    clickThrough.setEnabled(false);
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    vi.advanceTimersByTime(2000);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    vi.advanceTimersByTime(2999);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    vi.advanceTimersByTime(1);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
+
+    clickThrough.setEnabled(false);
+    clickThrough.setEnabled(true);
+    const root = p.root();
+    p.statusLabel.dispose();
+    vi.advanceTimersByTime(5000);
+    expect(vi.getTimerCount()).toBe(0);
     expect(root.isConnected).toBe(false);
   });
 });

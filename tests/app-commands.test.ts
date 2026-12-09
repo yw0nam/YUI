@@ -53,6 +53,24 @@ describe("app command permissions", () => {
     ).toEqual([]);
   });
 
+  it("grants the Step aside and Click-through commands to exactly the pet windows", () => {
+    const commands = [
+      "step_aside",
+      "step_aside_resume",
+      "step_aside_presentation",
+      "step_aside_state",
+      "screen_lock_state",
+      "set_tray_click_through",
+    ];
+    for (const command of commands) {
+      expect(granting(`allow-${command.replaceAll("_", "-")}`)).toEqual(["step-aside.json"]);
+    }
+    const stepAside = JSON.parse(read("src-tauri/capabilities/step-aside.json")) as {
+      windows: string[];
+    };
+    expect(stepAside.windows).toEqual(["main", "pet-*"]);
+  });
+
   it("grants the commands that act on the user's terminals only to the Threads window", () => {
     const commands = [
       "terminal_open",

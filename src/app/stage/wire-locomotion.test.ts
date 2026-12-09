@@ -246,7 +246,7 @@ describe("wireLocomotion", () => {
           return () => climbSubscribers.delete(cb);
         },
       } as never,
-      dnd: { get: () => ({ enabled: false }) } as never,
+      hold: { held: () => false },
       agentNotifySettings: { get: () => ({ enabled: false, port: 8770 }) } as never,
       vrmSelection: { getActive: () => ({ id: "test", url: "/vrms/test.vrm" }) } as never,
       onStrollEnd: (bodyReleased: boolean) => strollEnds.push(bodyReleased),

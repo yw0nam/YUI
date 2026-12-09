@@ -10,7 +10,6 @@ import { effectiveFillerPool } from "../../../../io/voice/filler/filler-pool";
 import type { SpeechPlayback } from "../../../../io/voice/tts/speech-playback";
 import type { ThreadsWindowController } from "../../../../io/window/openers/threads-window";
 import type { Renderer } from "../../../../renderer";
-import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import type { SettingsStores } from "../../../../settings/settings-stores";
 import { createThreadReaction, type ThreadReactionDeps } from "../../ambient/thread-reaction";
 
@@ -35,8 +34,8 @@ export function wireThreadReactions(deps: {
     | "presenceSettings"
     | "fillerSettings"
   >;
-  /** This pet window's do-not-disturb: the device switch, or an off span now. */
-  dnd: Pick<FlagSettingsStore, "get">;
+  /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
+  hold: { held(): boolean };
   config: Pick<ConfigStore, "get">;
   threadTurn: ThreadReactionDeps["turn"];
 }): () => void {
@@ -59,7 +58,7 @@ export function wireThreadReactions(deps: {
     enabled: settings.threadReactionsSettings,
     thresholds: settings.threadReactionThresholdsSettings,
     isPresent: () => presence.isPresent(),
-    isDndOn: () => deps.dnd.get().enabled,
+    isDndOn: () => deps.hold.held(),
     chipTaps,
     isPipelineBusy: deps.dispatcher.isPipelineBusy,
     hasOutstandingSpeech: () => speechPlayback.hasOutstandingSpeech(),

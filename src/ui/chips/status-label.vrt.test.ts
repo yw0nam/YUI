@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "../../styles.css";
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
+import { createFlagSettings } from "../../settings/persisted-store";
 import { setLocale } from "../i18n";
 import { createStatusLabel } from "./status-label";
 import { createTurnNotice } from "./turn-notice";
@@ -19,6 +20,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   for (const dispose of disposers.splice(0).reverse()) dispose();
+  document.documentElement.style.removeProperty("--yui-text-scale");
 });
 
 async function settle(): Promise<void> {
@@ -70,4 +72,45 @@ it.each([
   expect(actionRect.right).toBeLessThanOrEqual(rootRect.right);
   expect(rootRect.right - actionRect.right).toBeLessThanOrEqual(24);
   expect(actionRect.left).toBeGreaterThan(labelRect.left);
+});
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("keeps Click-through whole and never clips listening text at 140% in %s inside 400px", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const voice = createVoiceInputStatus();
+  const clickThrough = createFlagSettings(false);
+  const statusLabel = createStatusLabel({ mount, voice, clickThrough });
+  disposers.push(
+    () => statusLabel.dispose(),
+    () => clickThrough.dispose(),
+  );
+
+  voice.set("listening");
+  clickThrough.setEnabled(true);
+  await settle();
+
+  const root = statusLabel.el;
+  const label = root.querySelector<HTMLElement>(".yui-status__label")!;
+  const mic = root.querySelector<HTMLElement>(".yui-status__voice")!;
+  const dot = root.querySelector<HTMLElement>(".yui-status__dot")!;
+  const ptLabel = root.querySelector<HTMLElement>(".yui-status__passthrough-label")!;
+  const rootRect = root.getBoundingClientRect();
+
+  const compact = root.classList.contains("is-compact-siblings");
+  expect(rootRect.left).toBeGreaterThanOrEqual(0);
+  expect(rootRect.right).toBeLessThanOrEqual(400);
+  expect(rootRect.width).toBeLessThanOrEqual(377);
+  expect(ptLabel.scrollWidth).toBeLessThanOrEqual(ptLabel.clientWidth + 1);
+  expect(getComputedStyle(mic).display).not.toBe("none");
+  expect(getComputedStyle(dot).display).not.toBe("none");
+  if (compact) {
+    expect(getComputedStyle(label).display).toBe("none");
+  } else {
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+  }
 });
