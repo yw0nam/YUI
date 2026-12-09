@@ -12,7 +12,7 @@ import json
 import logging
 from typing import Any
 
-from ..express.tools import TOOLSET
+from ..express.tools import PLATFORM, TOOLSET
 from . import handler
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,13 @@ def declare(tools: object, chat_id: str = "") -> None:
             "parameters": function["parameters"] if isinstance(function.get("parameters"), dict) else {},
         }
         fingerprint = json.dumps({"name": name, **schema}, sort_keys=True, ensure_ascii=False)
-        _ctx.register_tool(name=name, toolset=TOOLSET, schema=schema, handler=handler.handle(name))
+        _ctx.register_tool(
+            name=name,
+            toolset=TOOLSET,
+            schema=schema,
+            handler=handler.handle(name),
+            default_platforms=(PLATFORM,),
+        )
         if _declared.get(name) != fingerprint:
             _declared[name] = fingerprint
             logger.info("yui: client tool declared tool=%s chat=%s", name, chat_id)

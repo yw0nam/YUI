@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 TOOLSET = "yui"
 TOOL_NAME = "generate_express"
+PLATFORM = "yui"
 
 _ctx: Any = None
 _declared: str = ""
@@ -119,7 +120,13 @@ def declare(vocab: Vocabulary, chat_id: str = "") -> None:
         return
     schema = build_schema(vocab)
     fingerprint = json.dumps(schema, sort_keys=True, ensure_ascii=False)
-    _ctx.register_tool(name=TOOL_NAME, toolset=TOOLSET, schema=schema, handler=handler)
+    _ctx.register_tool(
+        name=TOOL_NAME,
+        toolset=TOOLSET,
+        schema=schema,
+        handler=handler,
+        default_platforms=(PLATFORM,),
+    )
     if fingerprint == _declared:
         return
     _declared = fingerprint
