@@ -6,7 +6,7 @@
 <title>Step aside, Click-through, Lock and Presentation Holds Mock (#2351)</title>
 <!-- Storyboard mock for issue #2351 (decisions in #2339, OS findings in #2338).
      Links the app's real tokens and component stylesheets; only mock-only staging
-     (desktop backdrop, native tray sketches, storyboard controls, captions) lives below. -->
+     (plain desktop backdrop, native tray/tooltip sketches, storyboard controls, captions) lives below. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
 <link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
@@ -34,15 +34,13 @@
 
 /* Mock-only staging tokens (OKLCH warm neutrals, never pure black or white). */
 :root {
-  --mock-desk-a: oklch(0.86 0.01 250);
-  --mock-desk-b: oklch(0.42 0.05 240);
-  --mock-desk-game-a: oklch(0.26 0.035 255);
-  --mock-desk-game-b: oklch(0.32 0.045 215);
+  --mock-desk: oklch(0.87 0.008 82);
+  --mock-desk-game: oklch(0.24 0.025 255);
   --mock-desk-slide: oklch(0.95 0.008 82);
   --mock-desk-lock: oklch(0.2 0.015 260);
   --mock-sil: oklch(0.45 0.02 60 / 0.34);
   --mock-sil-dark: oklch(0.76 0.02 75 / 0.42);
-  --mock-win-edge: oklch(0.25 0.01 250 / 0.5);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.38);
   --mock-mac-bg: oklch(0.97 0.004 250 / 0.96);
   --mock-mac-fg: oklch(0.2 0.008 250);
   --mock-mac-sep: oklch(0.2 0.008 250 / 0.14);
@@ -55,11 +53,10 @@
   --mock-win-bar: oklch(0.93 0.006 250);
 }
 :root[data-theme="hearth"] {
-  --mock-desk-a: oklch(0.3 0.008 250);
-  --mock-desk-b: oklch(0.56 0.05 230);
+  --mock-desk: oklch(0.25 0.01 72);
   --mock-desk-slide: oklch(0.24 0.012 72);
   --mock-sil: oklch(0.72 0.02 72 / 0.44);
-  --mock-win-edge: oklch(0.95 0.01 250 / 0.45);
+  --mock-win-edge: oklch(0.92 0.01 80 / 0.36);
   --mock-mac-bg: oklch(0.25 0.006 250 / 0.96);
   --mock-mac-fg: oklch(0.95 0.006 250);
   --mock-mac-sep: oklch(0.95 0.006 250 / 0.14);
@@ -203,18 +200,22 @@ html, body {
   color: var(--yui-text-mute);
 }
 
-/* Open-choice variant bar (shown on frames with an active A/B/C decision) */
+/* Open-choice variant bar */
 .mock-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  align-items: center;
+  display: grid;
+  gap: 10px;
   padding: 10px 14px;
   border: 1px solid var(--yui-accent-soft);
   border-radius: var(--yui-radius-group);
   background: var(--yui-accent-faint);
 }
 .mock-choice[hidden] { display: none; }
+.mock-choice__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
 .mock-choice__tag {
   font-size: var(--yui-fs-sub);
   font-weight: 600;
@@ -223,28 +224,24 @@ html, body {
 .mock-choice__rec {
   font-size: var(--yui-fs-sub);
   color: var(--yui-text-dim);
-  max-width: 72ch;
+  max-width: 76ch;
 }
 
 /* Real-size stage wrapper: scales down only if narrower than viewport so page never overflows */
 .mock-stagewrap { width: 100%; overflow: hidden; }
 .mock-scaler { transform-origin: 0 0; width: max-content; }
 
-/* Desktop stage for pet window and tray sketches */
+/* Plain neutral desktop stage (no two-tone split) */
 .mock-desk {
   position: relative;
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--yui-edge-strong);
-  background: var(--mock-desk-a);
+  background: var(--mock-desk);
 }
-.mock-desk__b { position: absolute; inset: 0 0 0 54%; background: var(--mock-desk-b); }
-.mock-desk[data-scene="game"] { background: var(--mock-desk-game-a); }
-.mock-desk[data-scene="game"] .mock-desk__b { background: var(--mock-desk-game-b); }
+.mock-desk[data-scene="game"] { background: var(--mock-desk-game); }
 .mock-desk[data-scene="slide"] { background: var(--mock-desk-slide); }
-.mock-desk[data-scene="slide"] .mock-desk__b { display: none; }
 .mock-desk[data-scene="lock"] { background: var(--mock-desk-lock); }
-.mock-desk[data-scene="lock"] .mock-desk__b { display: none; }
 
 /* Scene props inside desktop backdrop */
 .mock-backdrop-prop {
@@ -255,12 +252,12 @@ html, body {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  padding: 52px 44px;
+  padding: 52px 40px;
   gap: 10px;
 }
 .mock-prop-card {
-  max-width: 360px;
-  padding: 18px 20px;
+  max-width: 340px;
+  padding: 16px 18px;
   border-radius: 12px;
   border: 1px solid var(--yui-edge-strong);
   background: var(--yui-scrim);
@@ -273,12 +270,12 @@ html, body {
 .mock-desk[data-scene="game"] .mock-backdrop-prop {
   color: oklch(0.92 0.01 250);
   justify-content: flex-start;
-  padding: 36px 20px;
+  padding: 38px 20px;
 }
 .mock-game-hud {
   display: grid;
   gap: 4px;
-  max-width: 216px;
+  max-width: 214px;
   padding: 10px 12px;
   border-radius: 8px;
   background: oklch(0.16 0.02 255 / 0.78);
@@ -288,7 +285,7 @@ html, body {
 }
 .mock-slide-canvas {
   position: absolute;
-  inset: 38px 44px 48px;
+  inset: 38px 44px 44px;
   border-radius: 10px;
   border: 1px solid var(--yui-edge-strong);
   background: var(--yui-panel-bg);
@@ -350,6 +347,7 @@ html, body {
 .mock-win.is-hidden-slot {
   opacity: 0;
   pointer-events: none;
+  outline-color: transparent;
 }
 .mock-win.is-cut { transition: none !important; }
 .mock-root {
@@ -372,38 +370,17 @@ html, body {
   pointer-events: none;
 }
 .mock-desk[data-scene="game"] .mock-sil { color: var(--mock-sil-dark); }
-.mock-ghost-box {
-  position: absolute;
-  width: 400px;
-  height: 600px;
-  outline: 1px dashed var(--yui-edge-strong);
-  outline-offset: -1px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 18px;
-  text-align: center;
-  color: var(--yui-text-dim);
-  background: var(--yui-scrim);
-  border-radius: 6px;
-  pointer-events: none;
-}
-.mock-ghost-box b { font-size: var(--yui-fs-body); font-weight: 600; color: var(--yui-text); }
-.mock-ghost-box span { font-size: var(--yui-fs-sub); max-width: 30ch; }
 
-/* Target reticles for storyboard steps */
+/* Target reticles live in .mock-desk above .mock-win so .mock-win overflow never clips their labels */
 .mock-hit {
   position: absolute;
-  left: calc(var(--yui-box-left, 0px) + 200px);
-  top: 290px;
   width: 34px;
   height: 34px;
   margin: -17px 0 0 -17px;
   border-radius: 50%;
   border: 2px dashed var(--yui-accent);
   pointer-events: none;
+  z-index: 6;
 }
 .mock-hit::after {
   content: attr(data-label);
@@ -417,16 +394,33 @@ html, body {
   padding: 4px 8px;
   border-radius: 6px;
   white-space: nowrap;
+  box-shadow: var(--yui-float);
 }
-.mock-hit--pass {
-  border-color: var(--yui-danger);
-}
-.mock-hit--pass::after {
-  color: var(--yui-danger);
-}
+.mock-hit--pass { border-color: var(--yui-danger); }
+.mock-hit--pass::after { color: var(--yui-danger); }
 .mock-target {
   outline: 2px dashed var(--yui-accent) !important;
   outline-offset: 3px !important;
+}
+
+/* Optional non-capturing pointer-adjacent cue (Choice 3b Variant B) */
+.mock-ptr-cue {
+  position: absolute;
+  pointer-events: none;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 /* Proposed Click-through segment on status label (matches .yui-status__dnd family) */
@@ -434,12 +428,22 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  flex: none;
 }
 .yui-status__passthrough .yui-status__icon {
   color: var(--yui-text-mute);
 }
+/* Proposed compact-siblings rule for status-label.css: when Click-through hint fills the 376 px pill,
+   sibling segments keep their icon and dot and drop their text first so nothing truncates to "Li…". */
+.yui-status.is-compact-siblings .yui-status__label,
+.yui-status.is-compact-siblings .yui-status__sep[data-voice-sep] {
+  display: none;
+}
+.yui-status.is-compact-siblings .yui-status__dnd-label {
+  display: none;
+}
 
-/* Native tray sketches (macOS menu bar + Windows taskbar flyout) */
+/* Native tray bar, tooltips, and menu sketches (macOS + Windows) */
 .mock-menubar {
   position: absolute;
   inset: 0 0 auto;
@@ -477,8 +481,8 @@ html, body {
 }
 .mock-tray-sketch {
   display: grid;
-  gap: 6px;
-  width: 248px;
+  gap: 8px;
+  width: 264px;
   pointer-events: auto;
 }
 .mock-tray-sketch__cap {
@@ -490,6 +494,38 @@ html, body {
   border-radius: var(--yui-radius-compact);
   padding: 3px 8px;
   justify-self: start;
+}
+/* Native tooltip sketch (hovering tray icon without clicking) */
+.mock-tip-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--mock-mac-bg);
+  color: var(--mock-mac-fg);
+  box-shadow: 0 6px 18px oklch(0.15 0.01 250 / 0.18);
+  font: 12px/1.35 -apple-system, system-ui, sans-serif;
+  display: grid;
+  gap: 8px;
+}
+.mock-tip-bubble {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--mock-win-bg);
+  border: 1px solid var(--mock-mac-sep);
+  color: var(--mock-mac-fg);
+  font-size: 12px;
+  justify-self: end;
+}
+.mock-tip-strip {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--mock-win-bar);
+  font-size: 11px;
+  color: var(--mock-win-fg);
 }
 /* macOS-style native menu sketch */
 .mock-macmenu {
@@ -521,10 +557,7 @@ html, body {
 .mock-macmenu__sep { height: 1px; margin: 5px 10px; background: var(--mock-mac-sep); }
 
 /* Windows-style native tray flyout sketch */
-.mock-winmenu-shell {
-  display: grid;
-  gap: 6px;
-}
+.mock-winmenu-shell { display: grid; gap: 6px; }
 .mock-winmenu {
   padding: 4px;
   border-radius: 6px;
@@ -733,7 +766,7 @@ html, body {
   <header class="mock-header">
     <span class="mock-mute">mocks/character-window · Issue #2351 (Decisions #2339 · OS research #2338)</span>
     <h1>Step aside, Click-through, Screen lock and Presentation holds</h1>
-    <p class="mock-lede">Frame-by-frame storyboard across the real 400 × 600 pet window (widening for the Character menu), native macOS and Windows tray menu sketches in <code>tray.rs</code> item order, and the real 1160 × 680 Settings window. Open choices and issue contradictions appear as switchable A / B / C variants on the frames where they occur.</p>
+    <p class="mock-lede">Frame-by-frame storyboard across the real 400 × 600 pet window (widening for the Character menu), native macOS and Windows tray and tooltip sketches in <code>tray.rs</code> item order, and the real 1160 × 680 / 880 × 640 Settings window. Every hint lives on UI chrome (status label, tray, Settings), never in client-written character speech.</p>
   </header>
 
   <section class="mock-bar" aria-label="Display controls">
@@ -775,6 +808,13 @@ html, body {
       <div class="mock-seg" id="segWinSize" role="group" aria-label="Settings window size">
         <button type="button" data-v="default" aria-pressed="true">1160 × 680</button>
         <button type="button" data-v="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+    <div class="mock-bar__group" id="grpDPhase" hidden>
+      <span class="mock-bar__lbl">Variant D phase</span>
+      <div class="mock-seg" id="segDPhase" role="group" aria-label="Variant D phase">
+        <button type="button" data-v="onset" aria-pressed="true">0–5 s onset</button>
+        <button type="button" data-v="settled" aria-pressed="false">After 5 s</button>
       </div>
     </div>
   </section>
@@ -820,7 +860,7 @@ html, body {
 
   <section class="mock-ref" aria-label="Proposed strings">
     <h2>Proposed new strings (en / ko / ja)</h2>
-    <p>Existing UI labels come verbatim from <code>src/ui/i18n/{en,ko,ja}.ts</code>. New keys proposed for #2351 are listed below.</p>
+    <p>Existing UI labels come verbatim from <code>src/ui/i18n/{en,ko,ja}.ts</code>. New keys proposed for #2351 are checked against existing ko and ja strings for collisions (Japanese Resume uses <code>復帰</code> instead of <code>戻る</code>, which is already Back; Korean tooltip uses <code>자리 비우기 중</code> instead of <code>자리 비움</code>, which is already user absence in <code>reactions.presence_label</code>).</p>
     <div class="mock-tablewrap">
       <table class="mock-table" id="stringsTable"></table>
     </div>
@@ -884,7 +924,6 @@ html, body {
   };
   const SMALL_CHEV = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg>`;
   const MOUTH_ICON = icon('<path d="M4 10c2.4-2.4 4.9-3.6 8-3.6s5.6 1.2 8 3.6c-2.4 1.1-4.9 1.7-8 1.7s-5.6-.6-8-1.7Z"/><path d="M4 14c2.4 2.4 4.9 3.6 8 3.6s5.6-1.2 8-3.6c-2.4-1.1-4.9-1.7-8-1.7s-5.6.6-8 1.7Z"/>');
-  /* Warm attitude hearts matching src/ui/relation-icon/hearts.ts */
   const HEART_PATH = "M12 20.4c-1-.8-8-5.7-8-11.2A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8 3.2c0 5.5-7 10.4-8 11.2Z";
   const WARM_HEARTS = `<span class="yui-hearts" data-attitude="warm" aria-hidden="true">
     <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__rose" d="${HEART_PATH}"/></svg>
@@ -894,7 +933,7 @@ html, body {
     <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__outline" d="${HEART_PATH}"/></svg>
   </span>`;
 
-  /* ── Strings: existing ones verbatim from src/ui/i18n/{en,ko,ja}.ts; new ones proposed ── */
+  /* ── Strings: existing ones verbatim from src/ui/i18n/{en,ko,ja}.ts; new ones checked for collisions ── */
   const L = {
     en: {
       talk: "Talk", rest: "Rest", restAt: "Rest · 08:00", listen: "Listen", settings: "Settings",
@@ -903,19 +942,25 @@ html, body {
       reset: "Reset chat", turnOff: "Turn off",
       stepAside: "Step aside", resume: "Resume", clickThrough: "Click-through",
       trayDnd: "Do Not Disturb", traySettings: "Settings…", trayTerminal: "Terminal", trayQuit: "Quit YUI",
+      trayTipDefault: "YUI",
+      trayTipSteppedAside: "YUI · Stepped aside (click to Resume)",
       statusResting: "Resting · until 08:00", statusListening: "Listening…",
-      statusClickThrough: "Click-through", statusClickThroughHint: "Click-through · Off in tray",
+      statusClickThrough: "Click-through",
+      statusClickThroughShortHint: "Click-through · tray",
+      statusClickThroughLongHint: "Click-through · Off in tray",
+      ptrCue: "Click-through · Off in tray",
       attitudeWarm: "warm",
       scopeEvery: "Applies to every character", search: "Search settings",
       tabMotion: "Motion and desktop", tabGeneral: "General",
-      exprSection: "Expression", mouthLabel: "Mouth movement", mouthSub: "How wide the mouth opens with voice volume",
-      idleSection: "Idle motion", expressSection: "Expression motion",
+      exprSection: "Expression", mouthLabel: "Mouth movement", mouthSub: "How wide the mouth opens with voice volume", mouthHint: "Dragging opens the character's mouth that much in real time",
+      idleSection: "Idle motion", expressSection: "Expression motion", expressSub: "Motions she may pick while talking. Turning one off drops it from her vocabulary",
       gazeLabel: "Follow cursor", gazeSub: "The character turns its eyes and head to follow your mouse cursor.",
       climbLabel: "Window climbing", climbSub: "Climbs up and sits on other windows now and then (in development).",
       fallLabel: "Falling", fallSub: "Released in mid-air, she falls to the window or floor below.",
       perfLabel: "Power saving when idle (30fps)", perfSub: "Lowers the frame rate while the character is still to save power. It smooths out automatically when speaking or moving.",
       presLabel: "Step aside in presentations",
       presSub: "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
+      presSubMacOnly: "Works on Windows only. On macOS, use Step aside from the Character menu or tray before presenting.",
       genLang: "Language", genLangSub: "Display language for this app",
       genApp: "Appearance", genAppSub: "Dawn is light glass, Hearth is the dark scrim",
       genText: "Text size", genTextSub: "Bubbles, chips, Threads and settings. The terminal keeps its own size.",
@@ -930,19 +975,25 @@ html, body {
       reset: "대화 초기화", turnOff: "끄기",
       stepAside: "자리 비우기", resume: "복귀", clickThrough: "마우스 투과",
       trayDnd: "방해 금지", traySettings: "설정…", trayTerminal: "터미널", trayQuit: "YUI 종료",
+      trayTipDefault: "YUI",
+      trayTipSteppedAside: "YUI · 자리 비우기 중 (클릭해서 복귀)",
       statusResting: "쉬는 중 · 08:00까지", statusListening: "듣는 중…",
-      statusClickThrough: "마우스 투과", statusClickThroughHint: "마우스 투과 · 트레이에서 끄기",
+      statusClickThrough: "마우스 투과",
+      statusClickThroughShortHint: "마우스 투과 · 트레이",
+      statusClickThroughLongHint: "마우스 투과 · 트레이에서 끄기",
+      ptrCue: "마우스 투과 · 트레이에서 끄기",
       attitudeWarm: "호감",
       scopeEvery: "모든 캐릭터에 적용", search: "설정 검색",
       tabMotion: "움직임과 데스크톱", tabGeneral: "일반",
-      exprSection: "표정", mouthLabel: "입 움직임", mouthSub: "목소리 크기에 맞춰 입이 열리는 정도",
-      idleSection: "대기 모션", expressSection: "표현 모션",
+      exprSection: "표정", mouthLabel: "입 움직임", mouthSub: "목소리 크기에 맞춰 입이 열리는 정도", mouthHint: "드래그하는 만큼 캐릭터의 입이 실시간으로 열립니다",
+      idleSection: "대기 모션", expressSection: "표현 모션", expressSub: "대화 중 캐릭터가 고를 수 있는 모션입니다. 끄면 선택지에서 제외됩니다",
       gazeLabel: "커서 따라보기", gazeSub: "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
       climbLabel: "창 오르기", climbSub: "가끔 다른 창을 타고 올라가 앉습니다. (개발 중 기능)",
       fallLabel: "떨어지기", fallSub: "허공에 놓으면 아래 창이나 바닥까지 떨어집니다.",
       perfLabel: "유휴 시 절전 (30fps)", perfSub: "캐릭터가 가만히 있을 때 프레임을 낮춰 전력을 아낍니다. 말하거나 움직일 땐 자동으로 부드러워집니다.",
       presLabel: "발표 중 자리 비우기",
       presSub: "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춥니다. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있습니다.",
+      presSubMacOnly: "Windows에서만 동작합니다. macOS에서는 발표 전에 캐릭터 메뉴나 트레이의 자리 비우기를 사용하세요.",
       genLang: "언어", genLangSub: "이 앱의 표시 언어",
       genApp: "화면 테마", genAppSub: "Dawn은 밝은 유리, Hearth는 어두운 스크림",
       genText: "글자 크기", genTextSub: "말풍선, 칩, 스레드, 설정에 적용돼요. 터미널은 따로 설정해요.",
@@ -955,21 +1006,27 @@ html, body {
       body: "体", voice: "声", pace: "ペース", more: "その他", back: "戻る", on: "オン",
       threads: "スレッド", bubble: "吹き出し保持", unified: "統合チャット", terminal: "ターミナル",
       reset: "会話リセット", turnOff: "オフにする",
-      stepAside: "席を外す", resume: "戻る", clickThrough: "クリック透過",
+      stepAside: "席を外す", resume: "復帰", clickThrough: "クリック透過",
       trayDnd: "おやすみモード", traySettings: "設定…", trayTerminal: "ターミナル", trayQuit: "YUI を終了",
+      trayTipDefault: "YUI",
+      trayTipSteppedAside: "YUI · 離席中（クリックで復帰）",
       statusResting: "休憩中 · 08:00まで", statusListening: "聞き取り中…",
-      statusClickThrough: "クリック透過", statusClickThroughHint: "クリック透過 · トレイでオフ",
+      statusClickThrough: "クリック透過",
+      statusClickThroughShortHint: "クリック透過 · トレイ",
+      statusClickThroughLongHint: "クリック透過 · トレイでオフ",
+      ptrCue: "クリック透過 · トレイでオフ",
       attitudeWarm: "好感",
       scopeEvery: "すべてのキャラクターに適用", search: "設定を検索",
       tabMotion: "動きとデスクトップ", tabGeneral: "一般",
-      exprSection: "表情", mouthLabel: "口の動き", mouthSub: "声の大きさに合わせて口が開く幅",
-      idleSection: "待機モーション", expressSection: "表現モーション",
+      exprSection: "表情", mouthLabel: "口の動き", mouthSub: "声の大きさに合わせて口が開く幅", mouthHint: "ドラッグした分だけリアルタイムで口が開きます",
+      idleSection: "待機モーション", expressSection: "表現モーション", expressSub: "会話中にキャラクターが選べるモーションです。オフにすると候補から外れます",
       gazeLabel: "カーソルを追う", gazeSub: "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
       climbLabel: "ウィンドウ登り", climbSub: "ときどき他のウィンドウをよじ登って座ります。(開発中の機能)",
       fallLabel: "落下", fallSub: "空中で放すと、下のウィンドウや床まで落ちます。",
       perfLabel: "待機中の省電力 (30fps)", perfSub: "キャラクターが静止しているときにフレームレートを下げて電力を節約します。話したり動いたりすると自動でなめらかに戻ります。",
       presLabel: "プレゼン中は席を外す",
       presSub: "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
+      presSubMacOnly: "Windowsでのみ動作します。macOSではプレゼン前にキャラクターメニューかトレイの「席を外す」を使ってください。",
       genLang: "言語", genLangSub: "このアプリの表示言語",
       genApp: "外観", genAppSub: "Dawnは明るいガラス、Hearthは暗いスクリム",
       genText: "文字サイズ", genTextSub: "吹き出し、チップ、スレッド、設定に適用。ターミナルは独自サイズです。",
@@ -979,7 +1036,7 @@ html, body {
     },
   };
 
-  /* ── Open choices registry (A / B / C variants + one-line recommendations) ── */
+  /* ── Open choices registry ── */
   const CHOICES = {
     c1: {
       id: "c1",
@@ -1003,11 +1060,21 @@ html, body {
       id: "c3",
       title: "Choice 3: Status label while Click-through is on",
       options: [
-        { v: "A", label: "A: Still Click-through segment (Recommended)" },
-        { v: "B", label: "B: Click-through · Off in tray" },
-        { v: "C", label: "C: No indicator (tray only)" },
+        { v: "A", label: "A: Bare Click-through" },
+        { v: "B", label: "B: Short hint (Click-through · tray) + icon collapse" },
+        { v: "C", label: "C: No indicator" },
+        { v: "D", label: "D: 5 s exit hint -> settles to Click-through (Recommended)" },
       ],
-      rec: "Recommend A: explains why clicks pass through without crowding the 400 px pill at 140% text or breaking the One-Pulse Rule.",
+      rec: "Recommend D: names the way out for 5 s (--yui-dwell) on activation while collapsing sibling voice text to icon + dot so nothing truncates, then settles to quiet Click-through (instant swap under reduced motion).",
+    },
+    c3b: {
+      id: "c3b",
+      title: "Choice 3b: Failed right-click cue at 3.3",
+      options: [
+        { v: "A", label: "A: No pointer cue; top status label + tray (Recommended)" },
+        { v: "B", label: "B: Non-capturing hover hint beside pointer" },
+      ],
+      rec: "Recommend A: OS click-through delivers zero clicks to the pet window (intercepting clicks would need new OS permissions rejected in #2339), and a hover cue adds noise during gameplay.",
     },
     c4: {
       id: "c4",
@@ -1027,6 +1094,25 @@ html, body {
       ],
       rec: "Recommend A: Motion and desktop already owns every character's desktop-presence and power-saving switches beside Power saving when idle (30fps).",
     },
+    c6: {
+      id: "c6",
+      title: "Choice 6: Tray icon tooltip while stepped aside (no click, no OS notification)",
+      options: [
+        { v: "A", label: "A: Stepped-aside tooltip via TrayIcon::set_tooltip (Recommended)" },
+        { v: "B", label: "B: Unchanged tooltip (YUI)" },
+      ],
+      rec: "Recommend A: tells the user she stepped aside and how to Resume on pointer hover with zero OS permissions and no notification prompt.",
+    },
+    c7: {
+      id: "c7",
+      title: "Choice 7: macOS presentation row in Settings (no zero-permission macOS signal)",
+      options: [
+        { v: "W", label: "Windows: Active toggle (ON by default)" },
+        { v: "A", label: "macOS A: Omit row on macOS (Recommended)" },
+        { v: "B", label: "macOS B: Disabled row noting Windows only" },
+      ],
+      rec: "Recommend macOS A: matches YUI's rule of hiding controls that cannot act on the platform so macOS users never see a no-op switch (manual Step aside covers presentations).",
+    },
   };
 
   /* ── Motion beat tables ── */
@@ -1034,10 +1120,10 @@ html, body {
     leaveA: [
       ["1. Cut audio & overlays", "Character menu closes; active and queued unprompted TTS stops; speech bubble hides with window.", "0 ms", "Cut to beat 2", "No (closing)"],
       ["2. Settle fade", "Pet window content fades opacity 1 to 0 with translateY(0 to 6 px) on --yui-ease (opacity-only under reduced motion).", "140 ms", "Cut to beat 3", "No (leaving)"],
-      ["3. OS hide & suspend", "OS window.hide() preserves exact position/size; frame-loop.ts suspends at 0 fps; walk/climb/perch pause.", "Instant", "Holds until Resume", "Tray + CmdOrCtrl+Shift+Y only"],
+      ["3. OS hide & suspend", "OS window.hide() preserves exact position/size; frame-loop.ts suspends at 0 fps; walk/climb/perch pause; desktop is empty.", "Instant", "Holds until Resume", "Tray + CmdOrCtrl+Shift+Y only"],
     ],
     leaveB: [
-      ["1. Hard cut & suspend", "Menu closes, audio/bubble cut, OS window.hide() in place, frame-loop.ts at 0 fps, locomotion paused.", "0 ms", "Cut", "Tray + CmdOrCtrl+Shift+Y only"],
+      ["1. Hard cut & suspend", "Menu closes, audio/bubble cut, OS window.hide() in place, frame-loop.ts at 0 fps, locomotion paused; desktop is empty.", "0 ms", "Cut", "Tray + CmdOrCtrl+Shift+Y only"],
     ],
     returnA: [
       ["1. OS show & resume loop", "OS window.show() at exact saved position/size; frame-loop.ts and locomotion resume from paused state.", "0 ms", "Cut to beat 2", "Yes, immediately"],
@@ -1048,7 +1134,7 @@ html, body {
     ],
   };
 
-  /* ── Journeys & 24 Storyboard Frames ── */
+  /* ── Journeys & 25 Storyboard Frames ── */
   const JOURNEYS = [
     { id: "J1", label: "J1 Meeting" },
     { id: "J2", label: "J2 Forgot / Hotkey" },
@@ -1065,7 +1151,7 @@ html, body {
       id: "1.1", journey: "J1", pill: "1.1 Desktop", title: "J1.1 Before a meeting: character on desktop",
       kind: "pet", winSize: "400 × 600 pet window", scene: "desk", clock: "09:58",
       hit: { label: "Right-click" },
-      shows: "Yui stands in her 400 × 600 transparent pet window over the desktop. No status label is showing.",
+      shows: "Yui stands in her 400 × 600 transparent pet window over a plain desktop. No status label is showing.",
       does: "Right-clicks her before joining a video call.",
       next: "The Character menu opens around her chest over 200 ms (scale from 0.92 + opacity; opacity-only under reduced motion).",
     },
@@ -1078,19 +1164,18 @@ html, body {
       next: "The menu closes at once and the leaving beats run.",
     },
     {
-      id: "1.3", journey: "J1", pill: "1.3 Leave beats", title: "J1.3 Leaving beats: fade, hide in place, 0 fps",
-      kind: "pet", winSize: "400 × 600 pet window -> hidden", scene: "desk", clock: "09:58",
+      id: "1.3", journey: "J1", pill: "1.3 Leave beats", title: "J1.3 Leaving beats: empty desktop at 0 fps",
+      kind: "pet", winSize: "Empty desktop (400 × 600 window hidden in place)", scene: "desk", clock: "09:58",
       motion: "leave", choices: ["c4"],
-      shows: "Active and queued unprompted TTS cuts at 0 ms, any open bubble hides with her, and the window leaves in place (Variant A: 140 ms ease-out fade + 6 px settle down; Variant B: 0 ms cut). WebGL stops at 0 fps and locomotion pauses.",
-      does: "Joins the meeting (click Replay beats to watch the exit).",
-      next: "Desktop stays completely clear of all open pet windows and overlays.",
+      shows: "The real end state is an empty desktop with no ghost box and no faded silhouette. Active and queued unprompted TTS cut at 0 ms, any open bubble hid with her, WebGL suspended at 0 fps, and locomotion paused. Click Replay beats to watch the exit transition into this empty desktop.",
+      does: "Joins the meeting (or clicks Replay beats to preview Variant A vs B).",
+      next: "Desktop stays completely clear of all open pet windows and overlays until Resume.",
     },
     {
       id: "1.4", journey: "J1", pill: "1.4 Tray Resume", title: "J1.4 Meeting ends: Resume in native system tray",
       kind: "tray", winSize: "Desktop + native tray sketches (macOS & Windows)", scene: "desk", clock: "10:30",
-      propCard: { title: "Team stand-up ended", sub: "All open character windows and overlays stayed hidden in place at 0 fps." },
       tray: { steppedAside: true, dnd: false, clickThrough: false, highlight: "toggle" },
-      shows: "No pet window on screen. Both native tray sketches (macOS menu bar and Windows taskbar flyout, real tray.rs order) show Resume at the top in place of Show / Hide Character.",
+      shows: "Empty desktop. Both native tray sketches (macOS menu bar and Windows taskbar flyout, real tray.rs order) show Resume at the top in place of Show / Hide Character.",
       does: "Clicks Resume in the tray, or presses CmdOrCtrl+Shift+Y.",
       next: "The manual hold clears and the returning beats restore every open pet window in place.",
     },
@@ -1105,27 +1190,30 @@ html, body {
     /* J2 */
     {
       id: "2.1", journey: "J2", pill: "2.1 Hotkey fail", title: "J2.1 Failure path: forgot where she went and hotkey failed",
-      kind: "tray", winSize: "Desktop (failure path: CmdOrCtrl+Shift+Y unavailable)", scene: "desk", clock: "15:10",
-      propCard: {
-        title: "CmdOrCtrl+Shift+Y did nothing",
-        sub: "Another app held CmdOrCtrl+Shift+Y at startup (hotkey.register_failed was shown once at boot). She is stepped aside, not quit: the YUI tray icon is still active in the menu bar / taskbar.",
-      },
+      kind: "tray", winSize: "Empty desktop (failure path: CmdOrCtrl+Shift+Y unavailable)", scene: "desk", clock: "15:10",
       tray: null, trayHighlightIcon: true,
-      shows: "Empty desktop with no pet window. Pressing CmdOrCtrl+Shift+Y does not bring her back because global hotkey registration failed at startup.",
-      does: "Looks at the OS menu bar (macOS) or system tray (Windows) and clicks the YUI silhouette icon.",
+      shows: "An empty desktop. Pressing CmdOrCtrl+Shift+Y shows nothing at press time because another app holds the shortcut and YUI never receives the keystroke (only the one-time boot notice hotkey.register_failed existed at startup). The YUI icon in the OS menu bar / system tray is the standing way back.",
+      does: "Looks up at the OS menu bar (macOS) or taskbar tray (Windows) and moves the pointer over the YUI icon.",
+      next: "Hovering the tray icon reveals its stepped-aside tooltip before clicking.",
+    },
+    {
+      id: "2.2", journey: "J2", pill: "2.2 Tray hover", title: "J2.2 Discovery without a click: tray icon tooltip",
+      kind: "tray", winSize: "Desktop + native tray tooltip sketches (macOS & Windows)", scene: "desk", clock: "15:10",
+      trayTooltip: true, choices: ["c6"],
+      shows: "Before clicking, hovering the YUI tray icon shows its native tooltip (Choice 6 Variant A: \"YUI · Stepped aside (click to Resume)\" via TrayIcon::set_tooltip, zero OS permissions, no OS notification; Variant B: plain \"YUI\").",
+      does: "Clicks the YUI tray icon.",
       next: "The native tray menu opens showing Resume at the top.",
     },
     {
-      id: "2.2", journey: "J2", pill: "2.2 Tray recovery", title: "J2.2 Recovery: Resume from the system tray",
+      id: "2.3", journey: "J2", pill: "2.3 Tray Resume", title: "J2.3 Recovery: Resume from the system tray",
       kind: "tray", winSize: "Desktop + native tray sketches (macOS & Windows)", scene: "desk", clock: "15:10",
-      propCard: { title: "Tray confirms she is stepped aside", sub: "The first item reads Resume rather than Step aside, giving a one-click recovery path even without a working global shortcut." },
       tray: { steppedAside: true, dnd: false, clickThrough: false, highlight: "toggle" },
-      shows: "Native tray menu sketches (macOS and Windows) with Resume highlighted at the top.",
+      shows: "Native tray menu sketches (macOS and Windows) with Resume highlighted as the first item.",
       does: "Clicks Resume.",
-      next: "Manual hold clears and every open pet window restores in place.",
+      next: "Manual hold clears, tooltip resets to YUI, and every open pet window restores in place.",
     },
     {
-      id: "2.3", journey: "J2", pill: "2.3 Restored", title: "J2.3 Restored in place",
+      id: "2.4", journey: "J2", pill: "2.4 Restored", title: "J2.4 Restored in place",
       kind: "pet", winSize: "400 × 600 pet window (restored)", scene: "desk", clock: "15:10",
       shows: "Yui is back at her exact prior position and size; rendering and locomotion resume; tray flips back to Step aside.",
       does: "Continues normally (or frees the conflicting shortcut in the other app).",
@@ -1138,23 +1226,23 @@ html, body {
       menu: { list: "auto-c2", target: "click-through" }, choices: ["c2"],
       shows: "Character menu over a game window. Variant A puts Click-through directly in the top-level right column (6 rows in main, 5 in bound). Variant B puts it inside More › (7 rows in main, 8 rows in a bound pet window, exceeding the 7-row cap).",
       does: "Clicks Click-through, then closes the menu or clicks into the game.",
-      next: "Per-pixel hit-testing yields to 100% passthrough; every click passes through her to the game behind.",
+      next: "Per-pixel hit-testing yields to 100% passthrough; the Character menu can no longer open while Click-through is on. The system tray Click-through item and CmdOrCtrl+Shift+Y are the only routes while it is on.",
     },
     {
-      id: "3.2", journey: "J3", pill: "3.2 Co-play", title: "J3.2 Game running with Click-through on",
+      id: "3.2", journey: "J3", pill: "3.2 Co-play onset", title: "J3.2 Click-through turns on: user learns the way out on the status label",
       kind: "pet", winSize: "400 × 600 pet window (click-through active)", scene: "game", clock: "21:20",
       status: { voice: "listening", clickThrough: true }, choices: ["c3"],
-      shows: "Yui stays visible and animated over the game; voice input (Listening…) and CmdOrCtrl+Shift+Y keep working. Status label shows Choice 3: Variant A still Click-through segment (no dot/pulse), Variant B Click-through · Off in tray, or Variant C no indicator.",
-      does: "Plays the game normally; mouse clicks over her pixels pass straight to the game.",
+      shows: "Yui stays visible over the game with voice input (Listening…) and CmdOrCtrl+Shift+Y active. Right as Click-through turns on, the status label teaches the exit (Choice 3 Variant D recommended: \"Click-through · Off in tray\" for 5 s matching --yui-dwell, collapsing sibling voice text to icon + dot so nothing truncates to \"Li…\", then settling to quiet \"Click-through\"; Variant B keeps short \"Click-through · tray\" with sibling collapse; Variant A shows bare \"Click-through\"; Variant C shows nothing).",
+      does: "Plays the game; mouse clicks over her pixels pass straight to the game behind.",
       next: "Later, user tries to right-click her without remembering Click-through is on.",
     },
     {
       id: "3.3", journey: "J3", pill: "3.3 Right-click fail", title: "J3.3 Failure path: right-click passes through while Click-through is on",
       kind: "pet", winSize: "400 × 600 pet window (failure path)", scene: "game", clock: "22:05",
-      status: { clickThrough: true }, choices: ["c3"],
+      status: { clickThrough: true }, choices: ["c3", "c3b"],
       hit: { label: "Right-click passes through to game", pass: true },
-      shows: "User right-clicks Yui to open the Character menu, but the click lands in the game behind her and no menu opens. Under Variant A/B, the top status label tells the user Click-through is active (under Variant C there is no on-screen cue).",
-      does: "Opens the system tray (or presses CmdOrCtrl+Shift+Y to talk) to turn Click-through off.",
+      shows: "User right-clicks Yui, and the click passes through to the game behind; no Character menu opens. Because OS click-through delivers zero clicks to the pet window, Choice 3b Variant A (recommended) relies on the top status label (Choice 3 B/D/A) and tray rather than capturing clicks; Variant B illustrates a non-capturing pointer-adjacent hover cue (pointer-events: none) if cursor proximity is polled, noting gameplay hover noise.",
+      does: "Reads the status label, then opens the system tray (or presses CmdOrCtrl+Shift+Y to talk).",
       next: "Native tray menu opens with Click-through checked.",
     },
     {
@@ -1175,11 +1263,11 @@ html, body {
     },
     /* J4 */
     {
-      id: "4.1", journey: "J4", pill: "4.1 Pres ON", title: "J4.1 Presentation starts (Step aside in presentations ON)",
-      kind: "pet", winSize: "Fullscreen presentation (toggle ON, default)", scene: "slide", clock: "14:00",
-      hiddenSlot: { title: "Auto-stepped aside (Presentation mode)", sub: "QUNS_PRESENTATION_MODE / OS presentation probe fired (~1 s cadence). Hidden in place at 0 fps; ordinary fullscreen games do not trigger this." },
-      shows: "With Step aside in presentations ON (default), the OS presentation hold hides every pet window and overlay in place, cuts unprompted playback, and suspends rendering at 0 fps.",
-      does: "Presents slides with zero interruption.",
+      id: "4.1", journey: "J4", pill: "4.1 Pres ON (Win)", title: "J4.1 Windows presentation starts (Step aside in presentations ON)",
+      kind: "pet", winSize: "Fullscreen presentation (Windows, toggle ON by default)", scene: "slide", clock: "14:00",
+      emptyPresentation: true,
+      shows: "The real presentation view: clean fullscreen slide deck with every pet window and overlay hidden in place at 0 fps (Windows QUNS_PRESENTATION_MODE probed on a ~1 s cadence). Ordinary fullscreen apps and games never trigger this.",
+      does: "Presents slides with zero visual or audio interruption.",
       next: "When presentation mode ends, the automatic hold clears on its own.",
     },
     {
@@ -1194,22 +1282,22 @@ html, body {
       kind: "pet", winSize: "400 × 600 pet window over slide deck (toggle OFF)", scene: "slide", clock: "14:00",
       shows: "User previously turned Step aside in presentations OFF in Settings. Presentation starts and Yui stays visible on screen, rendering normally.",
       does: "Presents with her visible, or manually clicks Step aside from the Character menu or tray at any time.",
-      next: "See platform-limit fallback on the next frame.",
+      next: "See the macOS path on the next frame.",
     },
     {
-      id: "4.4", journey: "J4", pill: "4.4 macOS limit", title: "J4.4 Failure / platform-limit path: macOS app without presentation signal",
-      kind: "pet", winSize: "400 × 600 pet window + Character menu fallback", scene: "slide", clock: "14:01",
-      menu: { list: "top", target: "step-aside" },
-      shows: "On macOS, if the presenting app emits no zero-permission presentation signal, the automatic toggle has no effect and YUI never triggers a TCC/Focus permission prompt. She stays visible on screen.",
-      does: "Right-clicks her and picks Step aside (or uses tray Step aside) to cover the presentation manually.",
-      next: "Manual Step aside hides her cleanly until Resume.",
+      id: "4.4", journey: "J4", pill: "4.4 macOS manual", title: "J4.4 macOS presentation: no OS signal, manual Step aside instead",
+      kind: "pet", winSize: "400 × 600 pet window + Character menu on macOS", scene: "slide", clock: "14:01",
+      menu: { list: "top", target: "step-aside" }, choices: ["c7"],
+      shows: "macOS provides no zero-permission presentation signal (and YUI never requests TCC or Focus permissions). She remains visible when slides start, and Choice 7 sets whether Settings hides the Windows-only toggle on macOS (Variant A, recommended) or shows it disabled (Variant B).",
+      does: "Right-clicks her and clicks Step aside (or uses tray Step aside) before sharing the screen.",
+      next: "Manual Step aside hides her cleanly until tray Resume or CmdOrCtrl+Shift+Y.",
     },
     /* J5 */
     {
-      id: "5.1", journey: "J5", pill: "5.1 Speaking", title: "J5.1 Screen lock while speaking: mid-utterance",
+      id: "5.1", journey: "J5", pill: "5.1 Speaking", title: "J5.1 Screen lock while speaking: mid-utterance (example backend reply)",
       kind: "pet", winSize: "400 × 600 pet window (speaking)", scene: "desk", clock: "17:42",
-      bubble: "You've been at that branch for two hours. Want to wrap up the notes before you step out for coffee?",
-      shows: "Yui is speaking a reply aloud with her cloud speech bubble visible.",
+      bubble: "Example backend reply mid-utterance: the TTS audio and speech bubble are active when the user locks the screen.",
+      shows: "Yui is mid-reply from the backend, with her cloud speech bubble visible and TTS audio playing. (The client never writes character speech; this text is a neutral stand-in for an active backend reply.)",
       does: "Locks the screen (Cmd+Ctrl+Q / Win+L).",
       next: "OS emits os_screen_lock (always active, no setting, zero permissions).",
     },
@@ -1236,33 +1324,32 @@ html, body {
       menu: { list: "top", restOn: true, target: "step-aside" },
       shows: "A timed Rest (Until tomorrow morning) is running: status label reads Resting · until 08:00, and the Character menu shows Rest · 08:00 in Amber ON state beside Step aside.",
       does: "Clicks Step aside before a late call.",
-      next: "Pet window and status label hide in place; yui.dnd is not overwritten.",
+      next: "Pet window and status label hide in place; the running Rest in yui.dnd is kept untouched.",
     },
     {
       id: "6.2", journey: "J6", pill: "6.2 Both held", title: "J6.2 Stepped aside while Rest keeps its 08:00 end time",
       kind: "tray", winSize: "Desktop + native tray sketches (macOS & Windows)", scene: "desk", clock: "21:45",
-      propCard: { title: "Effective hold = Step aside ∪ Rest (until 08:00)", sub: "Both holds stay independent in memory/storage. Clearing Step aside never clears the running Rest." },
       tray: { steppedAside: true, dnd: true, clickThrough: false, highlight: "toggle" },
-      shows: "Desktop clear at 0 fps. Native tray sketches show Resume at the top AND Do Not Disturb checked.",
-      does: "Clicks Resume in the tray (or presses CmdOrCtrl+Shift+Y) after the call.",
-      next: "Only manual Step aside clears; Rest continues until 08:00.",
+      shows: "Empty desktop at 0 fps. Native tray sketches show Resume at the top AND Do Not Disturb checked, confirming both holds stay active independently.",
+      does: "Clicks Resume in the tray (or presses CmdOrCtrl+Shift+Y) after the call (still before 08:00).",
+      next: "Resume ends only the Step aside hold; the timed Rest continues running until 08:00.",
     },
     {
-      id: "6.3", journey: "J6", pill: "6.3 Rest intact", title: "J6.3 Resumed before 08:00: Rest pill and status label intact",
+      id: "6.3", journey: "J6", pill: "6.3 Rest intact", title: "J6.3 Resumed before 08:00: Resume ended only Step aside; Rest still runs",
       kind: "pet", winSize: "Character menu window + status label (restored)", scene: "desk", clock: "22:10",
       status: { rest: true },
       menu: { list: "top", restOn: true },
-      shows: "Yui returns in place; the status label immediately reads Resting · until 08:00, and the Character menu still shows Rest · 08:00 in Amber ON state.",
-      does: "Closes the menu (or ends Rest via Rest › End now).",
+      shows: "Yui returns in place. Resume cleared only the manual Step aside hold, so the timed Rest still runs to 08:00: the status label immediately reads Resting · until 08:00 and the Character menu keeps Rest · 08:00 ON in Amber.",
+      does: "Closes the menu to let Rest finish at 08:00, or opens Rest › End now to stop Rest early.",
       next: "End of J6.",
     },
     /* J7 */
     {
       id: "7.1", journey: "J7", pill: "7.1 Settings", title: "J7.1 Find the setting: Step aside in presentations",
-      kind: "settings", winSize: "Settings window (1160 × 680 / 880 × 640)", choices: ["c5"],
-      shows: "Real Settings window with the Settings stage on the left (placeholder silhouette in 400 × 600 spot, Yui · Main window foot) and the panel on the right. Variant A places Step aside in presentations (default ON) in Settings › Motion and desktop beside Power saving when idle (30fps); Variant B places it in Settings › General.",
-      does: "Toggles Step aside in presentations (switch works live in this mock) or switches window size between 1160 × 680 and 880 × 640.",
-      next: "Change persists device-wide and applies to every character immediately.",
+      kind: "settings", winSize: "Settings window (1160 × 680 / 880 × 640)", choices: ["c5", "c7"],
+      shows: "Real Settings window with the Settings stage on the left (placeholder silhouette, Yui · Main window foot) and the panel on the right. Choice 5 compares Motion and desktop (Variant A, recommended, scrolled down to the bottom desktop switch group beside Power saving when idle) against General (Variant B). Choice 7 compares Windows active toggle vs macOS Variant A (row omitted) and macOS Variant B (disabled row noting Windows only).",
+      does: "Toggles Step aside in presentations, switches Choice 5 / Choice 7 variants, or switches window size between 1160 × 680 and 880 × 640.",
+      next: "On Windows, change persists device-wide and applies to every character immediately.",
     },
   ];
 
@@ -1357,12 +1444,17 @@ html, body {
     reduced: qs.get("rm") === "1",
     locale: ["en", "ko", "ja"].includes(qs.get("locale")) ? qs.get("locale") : "en",
     winSize: qs.get("size") === "min" ? "min" : "default",
+    dPhase: qs.get("dphase") === "settled" ? "settled" : "onset",
+    noAutoScroll: qs.get("noscroll") === "1",
     v: {
       c1: qs.get("c1") === "B" ? "B" : "A",
       c2: qs.get("c2") === "B" ? "B" : "A",
-      c3: ["A", "B", "C"].includes(qs.get("c3")) ? qs.get("c3") : "A",
+      c3: ["A", "B", "C", "D"].includes(qs.get("c3")) ? qs.get("c3") : "D",
+      c3b: qs.get("c3b") === "B" ? "B" : "A",
       c4: qs.get("c4") === "B" ? "B" : "A",
       c5: qs.get("c5") === "B" ? "B" : "A",
+      c6: qs.get("c6") === "B" ? "B" : "A",
+      c7: ["W", "A", "B"].includes(qs.get("c7")) ? qs.get("c7") : "W",
     },
     presOn: true,
     timers: [],
@@ -1426,7 +1518,7 @@ html, body {
     return `<button type="button" class="${cls}" data-id="${esc(item.id)}" role="${item.role === "toggle" ? "menuitemcheckbox" : "menuitem"}">${G[item.glyph] || ""}<span class="yui-cmenu__label">${esc(item.label)}</span>${chev}${onSpan}</button>`;
   }
 
-  /* ── Native tray sketches (macOS & Windows, exact tray.rs order) ── */
+  /* ── Native tray menu and tooltip sketches (macOS & Windows, exact tray.rs order) ── */
   function traySketchesHTML(tray, t, clock) {
     const toggleLabel = tray.steppedAside ? t.resume : t.stepAside;
     const macItem = (text, check, hi) =>
@@ -1471,14 +1563,42 @@ html, body {
     </div>`;
   }
 
-  /* ── Status label HTML (exact src/ui/chips/status-label-view.tsx markup) ── */
+  function trayTooltipsHTML(t, clock) {
+    const tipText = state.v.c6 === "A" ? t.trayTipSteppedAside : t.trayTipDefault;
+    return `<div class="mock-trays-grid">
+      <div class="mock-tray-sketch">
+        <span class="mock-tray-sketch__cap">Sketch of native hover tooltip (macOS)</span>
+        <div class="mock-tip-box">
+          <div class="mock-tip-strip">
+            <span>Wi-Fi</span>
+            <span class="mock-taskbar__tray mock-target" aria-label="Hovered YUI icon">${TRAY_GLYPH}</span>
+            <span>${esc(clock)}</span>
+          </div>
+          <div class="mock-tip-bubble" role="tooltip">${esc(tipText)}</div>
+        </div>
+      </div>
+      <div class="mock-tray-sketch">
+        <span class="mock-tray-sketch__cap">Sketch of native hover tooltip (Windows)</span>
+        <div class="mock-tip-box">
+          <div class="mock-tip-bubble" role="tooltip">${esc(tipText)}</div>
+          <div class="mock-tip-strip">
+            <span>ENG</span>
+            <span class="mock-taskbar__tray mock-target" aria-label="Hovered YUI icon">${TRAY_GLYPH}</span>
+            <span>${esc(clock)}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ── Status label HTML (exact src/ui/chips/status-label-view.tsx markup + Choice 3) ── */
   function statusLabelHTML(cfg, t) {
     if (!cfg) return "";
     const segs = [];
     if (cfg.voice === "listening") {
       segs.push(
         `<button class="yui-status__voice" type="button" data-voice="listening" aria-label="${esc(t.statusListening)}">${VOICE_STATUS}</button>`,
-        `<span class="yui-status__sep" aria-hidden="true"></span>`,
+        `<span class="yui-status__sep" data-voice-sep="" aria-hidden="true"></span>`,
         `<span class="yui-status__dot" data-voice="listening" aria-hidden="true"></span>`,
         `<span class="yui-status__label">${esc(t.statusListening)}</span>`,
       );
@@ -1489,11 +1609,44 @@ html, body {
     }
     if (cfg.clickThrough && state.v.c3 !== "C") {
       if (segs.length) segs.push(`<span class="yui-status__sep" aria-hidden="true"></span>`);
-      const text = state.v.c3 === "B" ? t.statusClickThroughHint : t.statusClickThrough;
-      segs.push(`<span class="yui-status__passthrough">${PASS_STATUS}<span>${esc(text)}</span></span>`);
+      let text = t.statusClickThrough;
+      if (state.v.c3 === "B") text = t.statusClickThroughShortHint;
+      else if (state.v.c3 === "D") text = state.dPhase === "onset" ? t.statusClickThroughLongHint : t.statusClickThrough;
+      segs.push(`<span class="yui-status__passthrough">${PASS_STATUS}<span class="yui-status__passthrough-label">${esc(text)}</span></span>`);
     }
     if (!segs.length) return "";
-    return `<div class="yui-status is-visible" role="status">${segs.join("")}</div>`;
+    return `<div class="yui-status is-visible" id="mockStatus" role="status">${segs.join("")}</div>`;
+  }
+
+  /* Measure whether the status label overflows 376 px or truncates any label; for Choice 3 B and D,
+     collapse sibling text first (keeping voice mic + dot) so nothing clips to "Li…". */
+  function applyStatusCollapse(st) {
+    if (!st) return null;
+    const canCollapse = state.v.c3 === "B" || state.v.c3 === "D";
+    const checkClip = () => {
+      const lbl = st.querySelector(".yui-status__label");
+      const pt = st.querySelector(".yui-status__passthrough-label");
+      const lblClip = lbl && lbl.offsetWidth > 0 ? lbl.scrollWidth > lbl.clientWidth + 1 : false;
+      const ptClip = pt && pt.offsetWidth > 0 ? pt.scrollWidth > pt.clientWidth + 1 : false;
+      const pillOver = st.scrollWidth > st.clientWidth + 1;
+      return {
+        pillW: Math.round(st.getBoundingClientRect().width),
+        capW: 376,
+        lblScroll: lbl ? Math.round(lbl.scrollWidth) : 0,
+        lblClient: lbl ? Math.round(lbl.clientWidth) : 0,
+        ptScroll: pt ? Math.round(pt.scrollWidth) : 0,
+        ptClient: pt ? Math.round(pt.clientWidth) : 0,
+        clipped: lblClip || ptClip || pillOver,
+      };
+    };
+    let m = checkClip();
+    let collapsed = false;
+    if (canCollapse && m.clipped) {
+      st.classList.add("is-compact-siblings");
+      collapsed = true;
+      m = checkClip();
+    }
+    return { ...m, collapsed };
   }
 
   /* ── Settings window HTML (real 1160 x 680 or 880 x 640 content size) ── */
@@ -1530,13 +1683,25 @@ html, body {
       </div>
     </div>`;
 
-    const presRow = `<div class="yui-row mock-row-highlight">
-      <div class="yui-row__main">
-        <span class="yui-row__label">${esc(t.presLabel)}</span>
-        <span class="yui-row__sub">${esc(t.presSub)}</span>
-      </div>
-      <button class="yui-switch" id="swPres" type="button" role="switch" aria-checked="${state.presOn}" aria-label="${esc(t.presLabel)}"></button>
-    </div>`;
+    let presRow = "";
+    if (state.v.c7 === "W") {
+      presRow = `<div class="yui-row mock-row-highlight" id="presRow">
+        <div class="yui-row__main">
+          <span class="yui-row__label">${esc(t.presLabel)}</span>
+          <span class="yui-row__sub">${esc(t.presSub)}</span>
+        </div>
+        <button class="yui-switch" id="swPres" type="button" role="switch" aria-checked="${state.presOn}" aria-label="${esc(t.presLabel)}"></button>
+      </div>`;
+    } else if (state.v.c7 === "B") {
+      presRow = `<div class="yui-row mock-row-highlight" id="presRow">
+        <div class="yui-row__main">
+          <span class="yui-row__label">${esc(t.presLabel)}</span>
+          <span class="yui-row__sub">${esc(t.presSubMacOnly)}</span>
+        </div>
+        <button class="yui-switch" id="swPres" type="button" role="switch" aria-checked="false" disabled aria-label="${esc(t.presLabel)}"></button>
+      </div>`;
+    }
+    // Choice 7 Variant A (macOS): row omitted completely.
 
     const motionBody = `
       <div class="yui-sec">
@@ -1549,6 +1714,7 @@ html, body {
             </div>
             <span class="yui-gain__sub">${esc(t.mouthSub)}</span>
             <div class="yui-slider" aria-hidden="true"><div class="yui-slider__control"><div class="yui-slider__track" style="position:relative"><div class="yui-slider__fill" style="position:absolute;inset:0 auto 0 0;width:35%"></div><div class="yui-slider__thumb" style="position:absolute;top:50%;left:35%;transform:translate(-50%,-50%)"></div></div></div></div>
+            <span class="yui-gain__hint">${esc(t.mouthHint)}</span>
           </div>
         </div>
       </div>
@@ -1557,6 +1723,15 @@ html, body {
         <div class="yui-group yui-express">
           <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Close</span><span class="yui-express__count">4/4 on</span></span></div></div>
           <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Neutral</span><span class="yui-express__count">5/5 on</span></span></div></div>
+          <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Distant</span><span class="yui-express__count">3/3 on</span></span></div></div>
+        </div>
+      </div>
+      <div class="yui-sec yui-express-motion">
+        <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.expressSection)}</h2></div>
+        <p class="yui-sec__note">${esc(t.expressSub)}</p>
+        <div class="yui-group yui-express">
+          <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Emotional reactions</span><span class="yui-express__count">6/6 on</span></span></div></div>
+          <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Actions · states</span><span class="yui-express__count">2/2 on</span></span></div></div>
         </div>
       </div>
       <div class="yui-sec yui-motion-switches">
@@ -1639,7 +1814,9 @@ html, body {
     syncSeg("segMotion", state.reduced ? "reduced" : "normal");
     syncSeg("segLocale", state.locale);
     syncSeg("segWinSize", state.winSize);
+    syncSeg("segDPhase", state.dPhase);
     $("grpWinSize").hidden = f.kind !== "settings";
+    $("grpDPhase").hidden = !(f.status?.clickThrough && state.v.c3 === "D");
     $("btnReplay").hidden = !f.motion;
 
     // Step pills for active journey
@@ -1660,7 +1837,7 @@ html, body {
         const btns = c.options.map((o) =>
           `<button type="button" data-cid="${cid}" data-cv="${o.v}" aria-pressed="${state.v[cid] === o.v}">${esc(o.label)}</button>`
         ).join("");
-        return `<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;width:100%">
+        return `<div class="mock-choice__row">
           <span class="mock-choice__tag">${esc(c.title)}</span>
           <div class="mock-seg" role="group" aria-label="${esc(c.title)}">${btns}</div>
           <span class="mock-choice__rec">${esc(c.rec)}</span>
@@ -1676,25 +1853,37 @@ html, body {
     let stageW = 920;
     let stageH = 640;
     let measureNote = "";
+    let measureOver = false;
 
     if (f.kind === "settings") {
       const sw = settingsWindowHTML(t);
       stageW = sw.width;
       stageH = sw.height;
       scaler.innerHTML = sw.html;
-      // Scroll Motion switches into view so the new presentation row is immediately visible
       const body = $("settingsBody");
-      if (body && state.v.c5 === "A") body.scrollTop = body.scrollHeight;
+      const row = $("presRow");
+      let visAtZero = "n/a (omitted on macOS)";
+      let scrolledPx = 0;
+      if (body && row) {
+        body.scrollTop = 0;
+        const br = body.getBoundingClientRect();
+        const rr = row.getBoundingClientRect();
+        const fitsUnscrolled = rr.bottom <= br.bottom + 1;
+        visAtZero = fitsUnscrolled ? "visible at scrollTop 0" : `needs scroll (+${Math.ceil(rr.bottom - br.bottom)}px)`;
+        if (!fitsUnscrolled && !state.noAutoScroll) {
+          body.scrollTop = body.scrollHeight;
+          scrolledPx = Math.round(body.scrollTop);
+        }
+      }
       const swBtn = $("swPres");
-      if (swBtn) {
+      if (swBtn && !swBtn.disabled) {
         swBtn.addEventListener("click", () => {
           state.presOn = !state.presOn;
           swBtn.setAttribute("aria-checked", String(state.presOn));
         });
       }
-      measureNote = `Settings content ${state.winSize === "min" ? "880 × 640" : "1160 × 680"}`;
+      measureNote = `Settings ${state.winSize === "min" ? "880 × 640" : "1160 × 680"} · Row: ${visAtZero}${scrolledPx ? ` · shown scrolled ${scrolledPx}px` : ""}`;
     } else {
-      // Desktop stage holding real 400 x 600 pet window (widening for Character menu) and/or tray sketches
       const BOX_W = 400, BOX_H = 600, GUTTER = 88, MARGIN = 16, HEAD = 172, SIL_TOP = 80;
       const scene = f.scene || "desk";
       let deskW = 920, deskH = 648;
@@ -1703,7 +1892,6 @@ html, body {
 
       if (f.menu) {
         cols = buildMenuColumns(f.menu, t);
-        // Measure real column widths using .yui-cmenu__measure
         const probe = document.createElement("div");
         probe.className = "yui-cmenu";
         probe.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden";
@@ -1723,9 +1911,9 @@ html, body {
         deskW = Math.max(920, reachL + reachR + 64);
         measureNote = `Menu window ${reachL + reachR} × 600 · L ${cols.left.length} rows (${leftW}px), R ${cols.right.length} rows (${rightW}px)`;
       } else if (f.kind === "pet") {
-        measureNote = "Pet window 400 × 600";
+        measureNote = f.emptyPresentation || f.motion === "leave" ? "Empty desktop / slide (0 fps)" : "Pet window 400 × 600";
       } else {
-        measureNote = "Desktop 920 × 648 · macOS + Windows tray sketches";
+        measureNote = f.trayTooltip ? "Desktop 920 × 648 · macOS + Windows tray tooltip sketches" : "Desktop 920 × 648 · macOS + Windows tray sketches";
       }
 
       stageW = deskW;
@@ -1737,7 +1925,7 @@ html, body {
 
       const menubarHTML = `<div class="mock-menubar">
         <span>Wi-Fi</span>
-        <span class="mock-menubar__tray${f.tray || f.trayHighlightIcon ? " is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
+        <span class="mock-menubar__tray${f.tray || f.trayTooltip || f.trayHighlightIcon ? " is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
         <span>${esc(f.clock || "10:00")}</span>
       </div>`;
 
@@ -1745,102 +1933,99 @@ html, body {
       if (scene === "game") {
         propHTML = `<div class="mock-backdrop-prop"><div class="mock-game-hud"><b>Borderless Game</b><span>144 FPS · Clicks pass through character when Click-through is ON</span></div></div>`;
       } else if (scene === "slide") {
-        propHTML = `<div class="mock-slide-canvas"><h2>Q4 Architecture Review</h2><p>Presentation mode active. Ordinary fullscreen games never trigger automatic Step aside.</p><div class="mock-slide-bars"><i style="height:44px"></i><i style="height:76px"></i><i style="height:62px"></i><i style="height:90px"></i></div></div>`;
+        propHTML = `<div class="mock-slide-canvas"><h2>Q4 Architecture Review</h2><p>Slide 4 of 12</p><div class="mock-slide-bars"><i style="height:44px"></i><i style="height:76px"></i><i style="height:62px"></i><i style="height:90px"></i></div></div>`;
       } else if (f.lockScreen) {
-        propHTML = `<div class="mock-lock-screen"><div class="mock-lock-time">${esc(f.clock)}</div><div class="mock-lock-sub">Screen locked</div><div class="mock-lock-pill">os_screen_lock · playback cut at 0 ms · WebGL 0 fps · locomotion paused</div></div>`;
-      } else if (f.propCard) {
-        propHTML = `<div class="mock-backdrop-prop"><div class="mock-prop-card"><b>${esc(f.propCard.title)}</b><span>${esc(f.propCard.sub)}</span></div></div>`;
+        propHTML = `<div class="mock-lock-screen"><div class="mock-lock-time">${esc(f.clock)}</div><div class="mock-lock-sub">Screen locked</div><div class="mock-lock-pill">Playback cut at 0 ms · WebGL 0 fps · locomotion paused</div></div>`;
       }
 
       let winHTML = "";
-      if (f.kind === "pet" && !f.lockScreen) {
-        if (f.hiddenSlot) {
-          winHTML = `<div class="mock-ghost-box" style="left:${centreX - 200}px;top:36px"><b>${esc(f.hiddenSlot.title)}</b><span>${esc(f.hiddenSlot.sub)}</span></div>`;
-        } else {
-          const menuHTML = cols ? `<div class="yui-cmenu" role="menu" aria-label="Character menu for Yui">
-            <div class="yui-cmenu__plate" style="top:${SIL_TOP}px">
-              <p class="yui-cmenu__name">Yui</p>
-              <span class="yui-cmenu__attitude" role="note">${WARM_HEARTS}<span class="yui-cmenu__attitude-word">${esc(t.attitudeWarm)}</span></span>
-            </div>
-            <div class="yui-cmenu__col yui-cmenu__col--left" role="group" style="left:${boxLeft + BOX_W / 2 - GUTTER - leftW}px;top:${colTop}px;width:${leftW}px">
-              ${cols.left.map((item) => pillHTML(item, f.menu.target)).join("")}
-            </div>
-            <div class="yui-cmenu__col yui-cmenu__col--right" role="group" style="left:${boxLeft + BOX_W / 2 + GUTTER}px;top:${colTop}px;width:${rightW}px">
-              ${cols.right.map((item) => pillHTML(item, f.menu.target)).join("")}
-            </div>
-          </div>` : "";
+      if (f.kind === "pet" && !f.lockScreen && !f.emptyPresentation) {
+        const menuHTML = cols ? `<div class="yui-cmenu" role="menu" aria-label="Character menu for Yui">
+          <div class="yui-cmenu__plate" style="top:${SIL_TOP}px">
+            <p class="yui-cmenu__name">Yui</p>
+            <span class="yui-cmenu__attitude" role="note">${WARM_HEARTS}<span class="yui-cmenu__attitude-word">${esc(t.attitudeWarm)}</span></span>
+          </div>
+          <div class="yui-cmenu__col yui-cmenu__col--left" role="group" style="left:${boxLeft + BOX_W / 2 - GUTTER - leftW}px;top:${colTop}px;width:${leftW}px">
+            ${cols.left.map((item) => pillHTML(item, f.menu.target)).join("")}
+          </div>
+          <div class="yui-cmenu__col yui-cmenu__col--right" role="group" style="left:${boxLeft + BOX_W / 2 + GUTTER}px;top:${colTop}px;width:${rightW}px">
+            ${cols.right.map((item) => pillHTML(item, f.menu.target)).join("")}
+          </div>
+        </div>` : "";
 
-          const bubbleHTML = f.bubble ? `<div class="yui-bubble is-visible is-typing">
-            <div class="yui-bubble__float">
-              <div class="yui-bubble__frame">
-                <div class="yui-bubble__box" id="mockBubbleBox">
-                  <div class="yui-bubble__scroll">
-                    <span class="yui-bubble__text"><span><p>${esc(f.bubble)}</p></span></span><span class="yui-bubble__caret" aria-hidden="true">|</span>
-                  </div>
+        const bubbleHTML = f.bubble ? `<div class="yui-bubble is-visible is-typing">
+          <div class="yui-bubble__float">
+            <div class="yui-bubble__frame">
+              <div class="yui-bubble__box" id="mockBubbleBox">
+                <div class="yui-bubble__scroll">
+                  <span class="yui-bubble__text"><span><p>${esc(f.bubble)}</p></span></span><span class="yui-bubble__caret" aria-hidden="true">|</span>
                 </div>
-                <div class="yui-plate"><span class="yui-plate__face" style="background:oklch(0.55 0.12 62)" aria-hidden="true"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state">Responding</span></div>
               </div>
+              <div class="yui-plate"><span class="yui-plate__face" style="background:oklch(0.55 0.12 62)" aria-hidden="true"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state">Responding</span></div>
             </div>
-          </div>` : "";
+          </div>
+        </div>` : "";
 
-          const hitHTML = f.hit
-            ? `<div class="mock-hit${f.hit.pass ? " mock-hit--pass" : ""}" data-label="${esc(f.hit.label)}"></div>`
-            : "";
-
-          const ghostBehind = f.motion === "leave"
-            ? `<div class="mock-ghost-box" style="left:${centreX - 200}px;top:36px"><b>Hidden in place (0 fps)</b><span>Position and size preserved; audio cut at 0 ms; locomotion paused.</span></div>`
-            : "";
-
-          winHTML = `${ghostBehind}<div class="mock-win${f.motion && state.v.c4 === "B" ? " is-cut" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
-            <div class="mock-root" style="--yui-box-left:${boxLeft}px;--yui-box-width:${BOX_W}px">
-              ${SILHOUETTE_SVG("mock-sil")}
-              ${hitHTML}
-              ${statusLabelHTML(f.status, t)}
-              <div class="yui-ui">
-                ${bubbleHTML}
-                ${menuHTML}
-              </div>
+        // Frame 1.3 resting end state is an empty desktop (is-hidden-slot); Replay plays leave beats live.
+        const hiddenAtRest = f.motion === "leave" && !opts.playMotion;
+        winHTML = `<div class="mock-win${f.motion && state.v.c4 === "B" ? " is-cut" : ""}${hiddenAtRest ? " is-hidden-slot" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
+          <div class="mock-root" style="--yui-box-left:${boxLeft}px;--yui-box-width:${BOX_W}px">
+            ${SILHOUETTE_SVG("mock-sil")}
+            ${statusLabelHTML(f.status, t)}
+            <div class="yui-ui">
+              ${bubbleHTML}
+              ${menuHTML}
             </div>
-          </div>`;
-        }
+          </div>
+        </div>`;
       }
 
-      const trayHTML = f.tray ? traySketchesHTML(f.tray, t, f.clock || "10:00") : "";
+      // Reticles sit in .mock-desk above .mock-win so .mock-win overflow never clips their labels
+      const hitX = winLeft + boxLeft + 200;
+      const hitY = 36 + 290;
+      const hitHTML = f.hit
+        ? `<div class="mock-hit${f.hit.pass ? " mock-hit--pass" : ""}" style="left:${hitX}px;top:${hitY}px" data-label="${esc(f.hit.label)}"></div>`
+        : "";
+      const ptrCueHTML = f.id === "3.3" && state.v.c3b === "B"
+        ? `<div class="mock-ptr-cue" style="left:${hitX + 24}px;top:${hitY + 26}px">${PASS_STATUS}<span>${esc(t.ptrCue)}</span></div>`
+        : "";
+
+      const trayHTML = f.tray
+        ? traySketchesHTML(f.tray, t, f.clock || "10:00")
+        : f.trayTooltip
+          ? trayTooltipsHTML(t, f.clock || "15:10")
+          : "";
 
       scaler.innerHTML = `<div class="mock-desk" data-scene="${scene}" style="width:${deskW}px;height:${deskH}px">
-        <div class="mock-desk__b"></div>
         ${menubarHTML}
         ${propHTML}
         ${winHTML}
+        ${hitHTML}
+        ${ptrCueHTML}
         ${trayHTML}
       </div>`;
 
       const bubbleBox = $("mockBubbleBox");
       if (bubbleBox) mountCloud(bubbleBox);
 
-      // Check status label pill width cap on pet frames
-      const st = scaler.querySelector(".yui-status");
+      const st = $("mockStatus");
       if (st) {
-        const sw = Math.round(st.getBoundingClientRect().width);
-        const cap = Math.round(400 - 24);
-        measureNote += ` · Status pill ${sw}px / ${cap}px`;
+        const sm = applyStatusCollapse(st);
+        measureOver = sm.clipped;
+        measureNote += ` · Status pill ${sm.pillW}px / ${sm.capW}px${sm.collapsed ? " (sibling text collapsed)" : ""}${sm.clipped ? " CLIPPED" : " (no clip)"}`;
       }
 
       if (f.motion && opts.playMotion) runMotion(f.motion);
-      else if (f.motion === "leave") {
-        // Default static preview of 1.3 shows mid-fade / hidden state cleanly; replay animates live.
-        const pw = $("petWin");
-        if (pw) pw.style.opacity = state.v.c4 === "B" ? "0" : "0.28";
-      }
     }
 
-    // Fit stage into viewport without horizontal overflow
     fitStage(stageW, stageH);
 
     // Caption & beats
     $("capTitle").textContent = f.title;
     $("capMeta").textContent = f.winSize;
-    $("capMeasure").textContent = measureNote;
+    const capMeasure = $("capMeasure");
+    capMeasure.textContent = measureNote;
+    capMeasure.classList.toggle("is-over", measureOver);
     $("capShows").textContent = f.shows;
     $("capDoes").textContent = f.does;
     $("capNext").textContent = f.next;
@@ -1860,16 +2045,20 @@ html, body {
   function runMotion(kind) {
     const pw = $("petWin");
     if (!pw) return;
-    pw.style.opacity = "";
     pw.classList.remove("is-leaving", "is-entering", "is-hidden-slot");
     const isCut = state.v.c4 === "B";
     pw.classList.toggle("is-cut", isCut);
     if (kind === "leave") {
+      // Briefly show her before leaving, then settle into the real empty desktop
       void pw.offsetWidth;
       state.timers.push(setTimeout(() => {
-        if (isCut) pw.classList.add("is-hidden-slot");
-        else pw.classList.add("is-leaving");
-      }, 120));
+        if (isCut) {
+          pw.classList.add("is-hidden-slot");
+        } else {
+          pw.classList.add("is-leaving");
+          state.timers.push(setTimeout(() => pw.classList.add("is-hidden-slot"), 220));
+        }
+      }, 260));
     } else {
       pw.classList.add(isCut ? "is-hidden-slot" : "is-entering");
       void pw.offsetWidth;
@@ -1911,12 +2100,15 @@ html, body {
       ["character_menu.step_aside", "Step aside", "자리 비우기", "席を外す"],
       ["character_menu.click_through", "Click-through", "마우스 투과", "クリック透過"],
       ["tray.step_aside", "Step aside", "자리 비우기", "席を外す"],
-      ["tray.resume", "Resume", "복귀", "戻る"],
+      ["tray.resume", "Resume", "복귀", "復帰"],
       ["tray.click_through", "Click-through", "마우스 투과", "クリック透過"],
-      ["status.click_through (A)", "Click-through", "마우스 투과", "クリック透過"],
-      ["status.click_through_hint (B)", "Click-through · Off in tray", "마우스 투과 · 트레이에서 끄기", "クリック透過 · トレイでオフ"],
-      ["presentation.label", "Step aside in presentations", "발표 중 자리 비우기", "プレゼン中は席を外す"],
+      ["tray.tooltip_stepped_aside", L.en.trayTipSteppedAside, L.ko.trayTipSteppedAside, L.ja.trayTipSteppedAside],
+      ["status.click_through (A / D settled)", L.en.statusClickThrough, L.ko.statusClickThrough, L.ja.statusClickThrough],
+      ["status.click_through_short_hint (B)", L.en.statusClickThroughShortHint, L.ko.statusClickThroughShortHint, L.ja.statusClickThroughShortHint],
+      ["status.click_through_long_hint (D 0–5 s)", L.en.statusClickThroughLongHint, L.ko.statusClickThroughLongHint, L.ja.statusClickThroughLongHint],
+      ["presentation.label", L.en.presLabel, L.ko.presLabel, L.ja.presLabel],
       ["presentation.sub", L.en.presSub, L.ko.presSub, L.ja.presSub],
+      ["presentation.sub_windows_only (Choice 7 B)", L.en.presSubMacOnly, L.ko.presSubMacOnly, L.ja.presSubMacOnly],
     ];
     $("stringsTable").innerHTML = `<thead><tr><th>Key</th><th>en</th><th>ko</th><th>ja</th></tr></thead>
       <tbody>${STRINGS.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody>`;
@@ -1941,18 +2133,19 @@ html, body {
   bindSeg("segMotion", (v) => { state.reduced = v === "reduced"; render(); });
   bindSeg("segLocale", (v) => { state.locale = v; render(); });
   bindSeg("segWinSize", (v) => { state.winSize = v; render(); });
+  bindSeg("segDPhase", (v) => { state.dPhase = v; render(); });
 
   $("stepPills").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     state.frameIdx = Number(b.dataset.idx);
-    render({ playMotion: true });
+    render();
   });
   $("btnPrev").addEventListener("click", () => {
-    if (state.frameIdx > 0) { state.frameIdx--; render({ playMotion: true }); }
+    if (state.frameIdx > 0) { state.frameIdx--; render(); }
   });
   $("btnNext").addEventListener("click", () => {
-    if (state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render({ playMotion: true }); }
+    if (state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render(); }
   });
   $("btnReplay").addEventListener("click", () => {
     const f = FRAMES[state.frameIdx];
@@ -1962,15 +2155,14 @@ html, body {
     const b = e.target.closest("button[data-cid]");
     if (!b) return;
     state.v[b.dataset.cid] = b.dataset.cv;
-    render({ playMotion: true });
+    render();
   });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea")) return;
-    if (e.key === "ArrowLeft" && state.frameIdx > 0) { state.frameIdx--; render({ playMotion: true }); }
-    if (e.key === "ArrowRight" && state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render({ playMotion: true }); }
+    if (e.key === "ArrowLeft" && state.frameIdx > 0) { state.frameIdx--; render(); }
+    if (e.key === "ArrowRight" && state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render(); }
   });
   window.addEventListener("resize", () => {
-    const f = FRAMES[state.frameIdx];
     const el = $("scaler").firstElementChild;
     if (el) fitStage(el.offsetWidth, el.offsetHeight);
   });
