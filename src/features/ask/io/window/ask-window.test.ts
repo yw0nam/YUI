@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   created: [] as string[],
   reportWindow: false,
   destroyed: [] as string[],
+  shows: [] as string[],
+  hides: [] as string[],
   onCreated: [] as Array<() => void>,
   errors: [] as Array<(event: { payload: unknown }) => void>,
   position: { x: 0, y: 0 },
@@ -25,6 +27,12 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
           ? {
               destroy: async () => {
                 mocks.destroyed.push(label);
+              },
+              show: async () => {
+                mocks.shows.push(label);
+              },
+              hide: async () => {
+                mocks.hides.push(label);
               },
               setSize: async (size: { width: number; height: number }) => {
                 mocks.sizes.push({ width: size.width, height: size.height });
@@ -48,6 +56,10 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
     destroy() {
       return Promise.resolve();
     }
+    hide() {
+      mocks.hides.push("created");
+      return Promise.resolve();
+    }
   },
 }));
 
@@ -61,6 +73,8 @@ afterEach(() => {
   vi.useRealTimers();
   mocks.reportWindow = false;
   mocks.destroyed.length = 0;
+  mocks.shows.length = 0;
+  mocks.hides.length = 0;
   vi.unstubAllGlobals();
   mocks.created.length = 0;
   mocks.onCreated.length = 0;
@@ -204,5 +218,126 @@ it("keeps a dragged Ask window where the user put it, and re-places one still on
   );
   expect(mocks.sizes).toHaveLength(3);
 
+  controller.dispose();
+});
+
+it("shows a card that arrived while she was away, with its entrance, on Resume", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  let away: ((hidden: boolean) => void) | undefined;
+  let hidden = true;
+  const enter = vi.fn();
+  const ops = new Set<(op: AskOp) => void>();
+  const controller = createAskWindowController({
+    presetId: null,
+    rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "right" }),
+    bridge: {
+      emitFrames: vi.fn(),
+      emitEnter: enter,
+      onOp: (cb) => {
+        ops.add(cb);
+        return () => ops.delete(cb);
+      },
+    },
+    away: {
+      get: () => hidden,
+      subscribe: (cb) => {
+        away = cb;
+        return () => {
+          away = undefined;
+        };
+      },
+    },
+  });
+  const cards = {
+    frames: [
+      {
+        type: "ask" as const,
+        ask: { ask_id: "a1", questions: [] },
+      },
+    ],
+    name: "Rin",
+  };
+
+  controller.prepare();
+  await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
+  mocks.reportWindow = true;
+  mocks.onCreated[0]!();
+  controller.send(cards);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  for (const op of ops) op({ op: "ready" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  controller.resize(300);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(enter).not.toHaveBeenCalled();
+  expect(mocks.shows).toEqual([]);
+
+  hidden = false;
+  away?.(false);
+  await vi.waitFor(() => expect(mocks.shows).toEqual(["ask"]));
+  expect(enter).toHaveBeenCalledExactlyOnceWith("ask", "right");
+  controller.dispose();
+});
+
+it("plays the entrance again on Resume for a card that had already entered", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  let away: ((hidden: boolean) => void) | undefined;
+  let hidden = false;
+  const enter = vi.fn();
+  const ops = new Set<(op: AskOp) => void>();
+  const controller = createAskWindowController({
+    presetId: null,
+    rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "right" }),
+    bridge: {
+      emitFrames: vi.fn(),
+      emitEnter: enter,
+      onOp: (cb) => {
+        ops.add(cb);
+        return () => ops.delete(cb);
+      },
+    },
+    away: {
+      get: () => hidden,
+      subscribe: (cb) => {
+        away = cb;
+        return () => {
+          away = undefined;
+        };
+      },
+    },
+  });
+  const shown: boolean[] = [];
+  controller.onShown((next) => shown.push(next));
+  const cards = {
+    frames: [
+      {
+        type: "ask" as const,
+        ask: { ask_id: "a1", questions: [] },
+      },
+    ],
+    name: "Rin",
+  };
+
+  controller.prepare();
+  await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
+  mocks.reportWindow = true;
+  mocks.onCreated[0]!();
+  controller.send(cards);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  for (const op of ops) op({ op: "ready" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  controller.resize(300);
+  await vi.waitFor(() => expect(shown).toEqual([true]));
+  expect(enter).toHaveBeenCalledExactlyOnceWith("ask", "right");
+
+  hidden = true;
+  away?.(true);
+  expect(shown).toEqual([true, false]);
+
+  hidden = false;
+  away?.(false);
+  await vi.waitFor(() => expect(mocks.shows).toEqual(["ask"]));
+  expect(enter).toHaveBeenCalledTimes(2);
+  expect(shown).toEqual([true, false, true]);
   controller.dispose();
 });

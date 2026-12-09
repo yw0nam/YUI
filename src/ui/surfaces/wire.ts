@@ -10,7 +10,7 @@ import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import {
   createMessageWindowController,
-  listenTrayToggle,
+  listenStepAside,
 } from "../../io/window/openers/message-window";
 import { wireMessageWindowMode } from "../../io/window/openers/message-window-mode";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
@@ -97,7 +97,7 @@ export function wireMessageSurfaces(deps: {
     store: deps.messageWindowSettings,
     remote,
     window: createMessageWindowController(deps.messageWindowSettings, deps.boundId),
-    listenTrayToggle: deps.boundId == null ? listenTrayToggle : undefined,
+    listenStepAside,
     shown: deps.shown,
     getMode,
   });

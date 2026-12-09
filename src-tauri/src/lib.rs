@@ -68,6 +68,10 @@ mod threads;
 #[cfg(desktop)]
 mod tray;
 
+// The manual and presentation holds that hide every character window.
+#[cfg(desktop)]
+mod step_aside;
+
 // Lifts AppKit's frame-constrain-to-screen on the pet window (macOS only).
 mod window_frame;
 
@@ -109,6 +113,8 @@ pub fn run() {
             window_dock::on_window_event(_window, _event);
             #[cfg(desktop)]
             local_access::on_window_event(_window, _event);
+            #[cfg(desktop)]
+            tray::on_window_event(_window, _event);
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

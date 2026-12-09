@@ -6,8 +6,11 @@ import { subscribe as subscribeAppLocale, t } from "../../ui/i18n";
 
 function currentTrayLabels(): TrayLabels {
   return {
-    toggle: t("tray.toggle"),
+    step_aside: t("tray.step_aside"),
+    resume: t("tray.resume"),
     dnd: t("tray.dnd"),
+    click_through: t("tray.click_through"),
+    tooltip_stepped_aside: t("tray.tooltip_stepped_aside"),
     settings: t("tray.settings"),
     terminal: t("tray.terminal"),
     quit: t("tray.quit"),

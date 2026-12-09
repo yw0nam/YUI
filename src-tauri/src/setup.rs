@@ -14,6 +14,11 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(crate::agent_ingress::PresetIds::default());
     app.manage(crate::dropped_files::DroppedFiles::default());
+    // The Step aside holds live in memory only, so a restart shows her.
+    #[cfg(desktop)]
+    app.manage(crate::step_aside::StepAsideHold::default());
+    #[cfg(desktop)]
+    crate::step_aside::watch_created_windows(app.handle());
 
     let (log_dir, log_offset) = app_log::init(app)?;
     crate::threads::setup(app, log_offset)?;

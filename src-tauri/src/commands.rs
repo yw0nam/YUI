@@ -37,6 +37,16 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::tray::set_tray_dnd,
         #[cfg(desktop)]
         crate::tray::set_tray_labels,
+        #[cfg(desktop)]
+        crate::tray::set_tray_click_through,
+        #[cfg(desktop)]
+        crate::step_aside::step_aside,
+        #[cfg(desktop)]
+        crate::step_aside::step_aside_resume,
+        #[cfg(desktop)]
+        crate::step_aside::step_aside_presentation,
+        #[cfg(desktop)]
+        crate::step_aside::step_aside_state,
         crate::agent_ingress::start_agent_ingress,
         crate::agent_ingress::sync_preset_ids,
         crate::agent_ingress::avatar_rpc::avatar_rpc_response,

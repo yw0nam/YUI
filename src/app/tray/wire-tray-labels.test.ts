@@ -3,16 +3,22 @@ import type { TrayLabels } from "../../io/window/tray-labels";
 import { wireTrayLabels } from "./wire-tray-labels";
 
 const EN: TrayLabels = {
-  toggle: "Show / Hide Character",
+  step_aside: "Step aside",
+  resume: "Resume",
   dnd: "Do Not Disturb",
+  click_through: "Click-through",
+  tooltip_stepped_aside: "YUI · Stepped aside (click to Resume)",
   settings: "Settings…",
   terminal: "Terminal",
   quit: "Quit YUI",
 };
 
 const KO: TrayLabels = {
-  toggle: "캐릭터 보이기 / 숨기기",
+  step_aside: "자리 비우기",
+  resume: "복귀",
   dnd: "방해 금지",
+  click_through: "마우스 투과",
+  tooltip_stepped_aside: "YUI · 자리 비우기 중 (클릭해서 복귀)",
   settings: "설정…",
   terminal: "터미널",
   quit: "YUI 종료",
@@ -51,13 +57,13 @@ function setup(initial: TrayLabels = EN) {
 }
 
 describe("wireTrayLabels", () => {
-  it("sends the 5 tray labels immediately on boot", () => {
+  it("sends the tray labels immediately on boot", () => {
     const { setLabels } = setup(EN);
 
     expect(setLabels).toHaveBeenCalledExactlyOnceWith(EN);
   });
 
-  it("re-sends the 5 tray labels whenever the locale changes", () => {
+  it("re-sends the tray labels whenever the locale changes", () => {
     const { setLabels, switchTo } = setup(EN);
 
     switchTo(KO);

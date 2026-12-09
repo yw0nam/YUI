@@ -1310,7 +1310,10 @@ const ko: Record<string, string> = {
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
 
   // system tray
-  "tray.toggle": "캐릭터 보이기 / 숨기기",
+  "tray.step_aside": "자리 비우기",
+  "tray.resume": "복귀",
+  "tray.click_through": "마우스 투과",
+  "tray.tooltip_stepped_aside": "YUI · 자리 비우기 중 (클릭해서 복귀)",
   "tray.dnd": "방해 금지",
   "tray.settings": "설정…",
   "tray.terminal": "터미널",

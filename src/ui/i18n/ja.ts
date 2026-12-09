@@ -1331,7 +1331,10 @@ const ja: Record<string, string> = {
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
 
   // system tray
-  "tray.toggle": "キャラクターを表示 / 非表示",
+  "tray.step_aside": "席を外す",
+  "tray.resume": "復帰",
+  "tray.click_through": "クリック透過",
+  "tray.tooltip_stepped_aside": "YUI · 離席中（クリックで復帰）",
   "tray.dnd": "おやすみモード",
   "tray.settings": "設定…",
   "tray.terminal": "ターミナル",
