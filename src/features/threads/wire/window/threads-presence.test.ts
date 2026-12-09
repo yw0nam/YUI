@@ -163,7 +163,12 @@ it.each([
     { focus: false, present: "p3" },
     ["raise", "hop", "presented:p3"],
   ],
-  ["a user's open of a shown window brings it forward without a hop", CHIP, {}, ["focus"]],
+  [
+    "a user's open of a shown window stops a live bounce, then brings it forward",
+    CHIP,
+    {},
+    ["cancel", "focus"],
+  ],
 ] as const)("%s", async (_name, chip, opts, expected) => {
   const order: string[] = [];
   const view = {
@@ -172,6 +177,9 @@ it.each([
     select: vi.fn(),
     hop: vi.fn(async () => {
       order.push("hop");
+    }),
+    cancelBounce: vi.fn(() => {
+      order.push("cancel");
     }),
   };
   const presence = createThreadsPresence({
