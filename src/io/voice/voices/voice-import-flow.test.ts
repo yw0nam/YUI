@@ -287,6 +287,29 @@ describe("createVoiceImportFlow", () => {
 
       expect(removeUserVoice).toHaveBeenCalledWith(pickVoiceFile.mock.calls[0][0]);
     });
+
+    it("blocks an id another provider holds in any case, and clears its own provider's id", async () => {
+      const held: SpeakerOption = {
+        id: "Natsume",
+        label: "natsume",
+        ref_url: "",
+        source: "user",
+        provider: "fish",
+      };
+      const own: SpeakerOption = {
+        id: "ayase",
+        label: "ayase",
+        ref_url: "",
+        source: "user",
+        provider: "irodori",
+      };
+      const { pickVoiceImport } = build("http://localhost:8091", "irodori", [held, own]);
+
+      const picked = (await pickVoiceImport())!;
+
+      expect(picked.isIdBlocked("natsume")).toBe(true);
+      expect(picked.isIdBlocked("ayase")).toBe(false);
+    });
   });
 
   describe("dropVoiceImport", () => {
