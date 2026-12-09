@@ -110,6 +110,24 @@ it("fades the ring as the hold folds the chip, and swallows that click once", ()
   expect(fold.swallowClick()).toBe(false);
 });
 
+it("a fold that completes with no release lets the next press hold again and fold again", () => {
+  vi.useFakeTimers();
+  const el = chip();
+  const collapsed = { setCollapsed: vi.fn() };
+  holdToFold(el, collapsed);
+
+  press(el);
+  vi.advanceTimersByTime(500);
+  expect(collapsed.setCollapsed).toHaveBeenCalledExactlyOnceWith(true);
+
+  const drawn = traces.length;
+  press(el);
+  expect(traces).toHaveLength(drawn + 1);
+  vi.advanceTimersByTime(500);
+
+  expect(collapsed.setCollapsed).toHaveBeenCalledTimes(2);
+});
+
 it.each([
   ["the dismiss cross", "yui-sigchip__x"],
   ["the group's +N", "yui-sigchip__more"],

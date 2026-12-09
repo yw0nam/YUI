@@ -99,3 +99,67 @@ it("starts the hop from where a live jelly left the panel", async () => {
   expect(traces[0]?.frames.at(-1)?.transform).toBe("translateY(0px)");
   expect(el.style.transformOrigin).toBe("");
 });
+
+/** A panel carrying a live jelly (560ms, never finished) and a hop (480ms) the test settles itself. */
+function jellyPanel() {
+  const el = document.createElement("section");
+  const traces: Trace[] = [];
+  const hops: (() => void)[] = [];
+  el.animate = vi.fn((frames: Keyframe[], options: KeyframeAnimationOptions) => {
+    traces.push({ frames, options });
+    const finished =
+      options.duration === 560
+        ? new Promise<Animation>(() => {})
+        : options.duration === 480
+          ? new Promise<Animation>((resolve) => {
+              hops.push(() => resolve({} as Animation));
+            })
+          : Promise.resolve<Animation>({} as Animation);
+    return { finished, cancel: vi.fn() } as unknown as Animation;
+  }) as never;
+  el.getBoundingClientRect = () =>
+    ({
+      x: 8,
+      y: 8,
+      left: 8,
+      top: 8,
+      right: 888,
+      bottom: 688,
+      width: 880,
+      height: 680,
+    }) as DOMRect;
+  const real = globalThis.getComputedStyle;
+  vi.stubGlobal("getComputedStyle", (target: Element, pseudo?: string | null) => {
+    const style = real(target, pseudo);
+    if (target !== el) return style;
+    return {
+      transform: "matrix(1, 0, 0, 1, 0, 0)",
+      borderTopLeftRadius: style.borderTopLeftRadius,
+      getPropertyValue: (name: string) => style.getPropertyValue(name),
+    } as unknown as CSSStyleDeclaration;
+  });
+  const root = document.createElement("div");
+  const content = document.createElement("div");
+  content.animate = vi.fn(() => ({
+    finished: Promise.resolve(),
+    cancel: vi.fn(),
+  })) as never;
+  const settleHop = (): void => {
+    for (const settle of hops.splice(0)) settle();
+  };
+  return { el, traces, root, content, settleHop };
+}
+
+it("replays the sampled jelly about its origin, then clears the origin once the hop settles", async () => {
+  const { el, root, content, settleHop } = jellyPanel();
+  await growOpen({ root, panel: el, content }, CHIP, { jelly: true });
+  expect(el.style.transformOrigin).toBe("50% 0%");
+
+  const running = hop(el);
+  expect(el.style.transformOrigin).toBe("50% 0%");
+
+  settleHop();
+  await running;
+
+  expect(el.style.transformOrigin).toBe("");
+});
