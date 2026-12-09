@@ -234,7 +234,7 @@ export async function wireSettingsWindow(deps: {
       settings: screenshotSettings,
       idleThrottleSettings,
       stepAsidePresentationsSettings,
-      windows: isWindows(),
+      windows: isTauri() && isWindows(),
       gazeSettings,
       climbSettings,
       fallSettings,
