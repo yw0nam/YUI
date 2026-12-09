@@ -1,16 +1,24 @@
-/** The stage's foot: the window's own character's name over her window state. */
+/** The stage's foot: the window's own character's name, window state, and active Mood with its reason popover. */
 
+import { Popover } from "@base-ui/react/popover";
+import { useEffect, useRef, useState } from "react";
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
+import type { ActiveMood } from "../../../../settings/mood/mood-store";
 import { presetEntryFor, presetIdForWindow } from "../../../../settings/preset/active-preset";
 import { isPresetOpen, type PetWindows } from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
-import { subscribe as subscribeLocale } from "../../../../ui/i18n";
+import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { presetDisplayName } from "../../../../ui/preset-display-name";
 import { useNotify } from "../../../../ui/use-snapshot/use-notify";
 import { characterMeta } from "../preset/character-meta";
 
 type Subscribe = (cb: () => void) => () => void;
+
+export interface MoodReader {
+  read(nowMs: number): ActiveMood | null;
+  subscribe: Subscribe;
+}
 
 /** Storage events and focus: another window may have written her card or preset name. */
 const onWindowCue: Subscribe = (cb) => {
@@ -31,32 +39,101 @@ export interface StageFootProps {
   getPersona?: () => PersonaConfig | undefined;
   /** Another window's settings change. */
   onSettingsChanged: Subscribe;
+  /** The active Mood reader for the character this foot names. */
+  mood?: MoodReader;
 }
 
-export function StageFoot(p: StageFootProps) {
-  useNotify(p.presetRegistry.subscribe);
-  useNotify(p.petWindows.subscribe);
+export function StageFoot({
+  presetRegistry,
+  petWindows,
+  boundId,
+  agentSettings,
+  getPersona,
+  onSettingsChanged,
+  mood,
+}: StageFootProps) {
+  useNotify(presetRegistry.subscribe);
+  useNotify(petWindows.subscribe);
   useNotify(subscribeLocale);
-  useNotify(p.agentSettings?.subscribe);
-  useNotify(p.onSettingsChanged);
+  useNotify(agentSettings?.subscribe);
+  useNotify(onSettingsChanged);
   useNotify(onWindowCue);
-  const state = p.presetRegistry.get();
-  const entry = presetEntryFor(state, p.boundId);
-  const open = p.petWindows.get();
+  useNotify(mood?.subscribe);
+  const [, setFloorTick] = useState(0);
+  const footRef = useRef<HTMLDivElement>(null);
+
+  const now = Date.now();
+  const activeMood = mood?.read(now) ?? null;
+  const floorAt = activeMood?.floor_at;
+  // One timeout re-renders the Mood away when read-time decay crosses the floor; nothing is written.
+  useEffect(() => {
+    if (floorAt === undefined) return;
+    const delay = Math.max(0, floorAt - Date.now());
+    const timer = setTimeout(() => setFloorTick((n) => n + 1), delay);
+    return () => clearTimeout(timer);
+  }, [floorAt]);
+
+  const state = presetRegistry.get();
+  const entry = presetEntryFor(state, boundId);
+  const open = petWindows.get();
   const { line } = characterMeta({
     id: entry.id,
     main: state.active,
     isOpen: (id) => isPresetOpen(open, id),
   });
   const ownCard =
-    p.agentSettings && entry.id === presetIdForWindow()
-      ? p.agentSettings.current().card
+    agentSettings && entry.id === presetIdForWindow() ? agentSettings.current().card : undefined;
+  const name = presetDisplayName(entry, { card: ownCard, persona: getPersona?.() });
+  const moodLabel = activeMood ? t(`mood.label.${activeMood.emotion_id}.${activeMood.band}`) : null;
+  const moodAriaName =
+    moodLabel && activeMood
+      ? activeMood.reason
+        ? `${moodLabel}, ${activeMood.reason}`
+        : moodLabel
       : undefined;
-  const name = presetDisplayName(entry, { card: ownCard, persona: p.getPersona?.() });
+
   return (
-    <div className="yui-settings-stage__foot">
-      <span className="yui-settings-stage__name">{name}</span>
-      <span className="yui-settings-stage__meta">{line}</span>
+    <div ref={footRef} className="yui-settings-stage__foot">
+      <div className="yui-settings-stage__row1">
+        <span className="yui-settings-stage__name">{name}</span>
+        <span className="yui-settings-stage__meta">{line}</span>
+      </div>
+      {activeMood && moodLabel ? (
+        <Popover.Root>
+          <Popover.Trigger className="yui-settings-stage__mood" aria-label={moodAriaName}>
+            <span className="yui-settings-stage__mood-label">{moodLabel}</span>
+            {activeMood.reason ? (
+              <>
+                <span className="yui-settings-stage__mood-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span className="yui-settings-stage__mood-reason">{activeMood.reason}</span>
+              </>
+            ) : null}
+          </Popover.Trigger>
+          {/* Portaled outside the overflow-hidden stage column and anchored to the foot so it clears the docked pet window. */}
+          <Popover.Portal>
+            <Popover.Positioner
+              className="yui-settings-stage__mood-pos"
+              anchor={footRef}
+              side="right"
+              align="end"
+              sideOffset={8}
+              collisionPadding={8}
+              collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
+            >
+              <Popover.Popup className="yui-settings-stage__mood-pop">
+                <Popover.Title className="yui-settings-stage__mood-pop-title">
+                  {moodLabel}
+                </Popover.Title>
+                <Popover.Description className="yui-settings-stage__mood-pop-reason">
+                  {activeMood.reason}
+                </Popover.Description>
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      ) : null}
     </div>
   );
 }

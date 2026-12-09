@@ -20,8 +20,14 @@
   flex-direction: column;
   justify-content: center;
   min-width: 0;
+  min-height: 0;
   padding: 0 1.5rem;
   border-top: 1px solid var(--yui-edge);
+}
+
+/* Unfolded, name and window state stack directly inside the foot. */
+.yui-settings-stage__row1 {
+  display: contents;
 }
 
 .yui-settings-stage__name,
@@ -44,18 +50,153 @@
   color: var(--yui-text-mute);
 }
 
-/* A window under 680px tall leaves the foot one line: the name, then the state after a dot. */
+/* Tightened three-line metrics when a Mood sits on line 3 keep >= 4px headroom at 140% text inside the 80px foot. */
+.yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__name {
+  line-height: 1.04;
+}
+
+.yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__meta {
+  line-height: 1.12;
+}
+
+.yui-settings-stage__mood {
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: calc(100% + 8px);
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--yui-radius-link);
+  background: transparent;
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.15;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-settings-stage__mood:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-settings-stage__mood:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-settings-stage__mood-label {
+  flex: 0 0 auto;
+  max-width: 68%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+
+.yui-settings-stage__mood-label:only-child {
+  max-width: 100%;
+}
+
+.yui-settings-stage__mood-sep {
+  flex: none;
+  color: var(--yui-text-mute);
+}
+
+.yui-settings-stage__mood-reason {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--yui-text-mute);
+}
+
+/* Reason popover: portaled to the right of the foot over the settings panel, clear of the docked pet window. */
+.yui-settings-stage__mood-pos {
+  z-index: 100;
+  outline: none;
+}
+
+.yui-settings-stage__mood-pop {
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.25rem;
+  max-width: min(22.5rem, var(--available-width, 22.5rem));
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-settings-stage__mood-pop[data-starting-style],
+.yui-settings-stage__mood-pop[data-ending-style] {
+  opacity: 0;
+  transform: translateX(-4px) scale(0.96);
+}
+
+.yui-settings-stage__mood-pop-title {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--yui-text);
+}
+
+.yui-settings-stage__mood-pop-reason {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  color: var(--yui-text-dim);
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-settings-stage__mood-pop {
+    transition: opacity var(--yui-dur) var(--yui-ease);
+  }
+
+  .yui-settings-stage__mood-pop[data-starting-style],
+  .yui-settings-stage__mood-pop[data-ending-style] {
+    transform: none;
+  }
+}
+
+/* Under 680px tall, the 80px foot folds to two lines: name · state, then Mood · reason. */
 @media (height < 680px) {
   .yui-settings-stage__foot {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
     padding: 0 1rem;
+  }
+
+  .yui-settings-stage__row1 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-width: 0;
   }
 
   .yui-settings-stage__name {
     flex: 0 1 auto;
+    max-width: 55%;
     font-size: var(--yui-fs-head);
     letter-spacing: 0;
   }
@@ -68,5 +209,9 @@
 
   .yui-settings-stage__meta::before {
     content: "· ";
+  }
+
+  .yui-settings-stage__mood {
+    line-height: 1.25;
   }
 }

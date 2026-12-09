@@ -378,6 +378,30 @@ const ko: Record<string, string> = {
   "relations.set_by_you": "직접 정함",
   "relations.slider_aria": "{target}을(를) 향한 {name}의 마음",
 
+  // mood
+  "mood.switch_label": "기분",
+  "mood.switch_sub":
+    "각 캐릭터의 기분을 이름 아래와 평소 표정에 보여 줍니다. 끄면 모든 캐릭터가 기본 표정을 유지합니다.",
+  "mood.switch_aria": "기분 켜기/끄기",
+  "mood.label.happy.low": "조금 기쁨",
+  "mood.label.happy.medium": "기쁨",
+  "mood.label.happy.high": "아주 기쁨",
+  "mood.label.sad.low": "조금 슬픔",
+  "mood.label.sad.medium": "슬픔",
+  "mood.label.sad.high": "아주 슬픔",
+  "mood.label.relaxed.low": "조금 편안함",
+  "mood.label.relaxed.medium": "편안함",
+  "mood.label.relaxed.high": "아주 편안함",
+  "mood.label.sleepy.low": "조금 졸림",
+  "mood.label.sleepy.medium": "졸림",
+  "mood.label.sleepy.high": "아주 졸림",
+  "mood.label.angry.low": "조금 화남",
+  "mood.label.angry.medium": "화남",
+  "mood.label.angry.high": "아주 화남",
+  "mood.label.embarrassed.low": "조금 부끄러움",
+  "mood.label.embarrassed.medium": "부끄러움",
+  "mood.label.embarrassed.high": "아주 부끄러움",
+
   // reasoning effort segment
   "reasoning.label": "추론 강도",
   "reasoning.sub": "답변 전 얼마나 깊게 생각할지",
