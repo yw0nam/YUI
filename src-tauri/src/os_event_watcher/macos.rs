@@ -1,8 +1,63 @@
 //! macOS OS polling — idle (CGEventSource FFI), window enumeration
 //! (CGWindowList raw FFI), camera best-effort.
 
-use super::{pure_helpers::idle_ms_from_secs, WindowAtPoint};
+use super::{
+    emit_os_event, epoch_ms, pure_helpers::idle_ms_from_secs, OsEventData, OsEventPayload,
+    WindowAtPoint,
+};
+use block2::RcBlock;
+use objc2::rc::Retained;
+use objc2::runtime::{NSObjectProtocol, ProtocolObject};
+use objc2_foundation::{NSDistributedNotificationCenter, NSNotification, NSString};
+use std::cell::RefCell;
 use std::ffi::c_void;
+use std::ptr::NonNull;
+
+// ─── Session lock probe ──────────────────────────────────────────────────────
+//
+// The distributed notifications the login session posts when it locks or unlocks.
+
+const LOCK_NOTIFICATIONS: [(&str, &str); 2] = [
+    ("com.apple.screenIsLocked", "os_screen_lock"),
+    ("com.apple.screenIsUnlocked", "os_screen_unlock"),
+];
+
+type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
+
+thread_local! {
+    /// The lock observers, kept alive for the app's lifetime; registered on the main thread only.
+    static LOCK_OBSERVERS: RefCell<Vec<Observer>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Emits `os_screen_lock` / `os_screen_unlock` each time the session locks or unlocks.
+pub(super) fn start_lock_probe(app: &super::AppHandle) {
+    LOCK_OBSERVERS.with(|observers| {
+        let mut observers = observers.borrow_mut();
+        if !observers.is_empty() {
+            return;
+        }
+        let center = NSDistributedNotificationCenter::defaultCenter();
+        for (name, event_name) in LOCK_NOTIFICATIONS {
+            let app = app.clone();
+            let block = RcBlock::new(move |_: NonNull<NSNotification>| {
+                let _ = emit_os_event(
+                    &app,
+                    OsEventPayload {
+                        event_name: event_name.into(),
+                        ts: epoch_ms(),
+                        data: OsEventData::default(),
+                    },
+                );
+            });
+            let name = NSString::from_str(name);
+            // SAFETY: registered once on the main thread, and the token lives for the app's lifetime.
+            let token = unsafe {
+                center.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block)
+            };
+            observers.push(token);
+        }
+    });
+}
 
 // ─── Raw Core Foundation + Core Graphics FFI ─────────────────────────────────
 

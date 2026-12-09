@@ -16,6 +16,7 @@ export interface OsEventPayload {
     os_idle_ms?: number | null;
     frontmost_app?: string | null;
     frontmost_title?: string | null;
+    presenting?: boolean | null;
   };
 }
 

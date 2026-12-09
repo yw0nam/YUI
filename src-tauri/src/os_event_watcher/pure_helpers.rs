@@ -1,25 +1,40 @@
-//! Idle conversion, frontmost-window pick, the listed windows' keep rule for the Threads window, and the lock and presentation mappings behind `os_event`.
-use super::{OsEventPayload, WindowAtPoint};
+//! Pure helpers for idle, frontmost window, listed windows, lock and presentation.
+use super::{epoch_ms, OsEventData, OsEventPayload, WindowAtPoint};
+
+const QUNS_PRESENTATION_MODE: i32 = 4;
+const WTS_SESSION_LOCK: u32 = 7;
+const WTS_SESSION_UNLOCK: u32 = 8;
 
 /// Presentation mode from a `QUERY_USER_NOTIFICATION_STATE` value (4 is `QUNS_PRESENTATION_MODE`).
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(super) fn presenting_from_query_state(_state: i32) -> bool {
-    false
+pub(super) fn presenting_from_query_state(state: i32) -> bool {
+    state == QUNS_PRESENTATION_MODE
 }
 
 /// `os_event` name for a `WM_WTSSESSION_CHANGE` code (7 is lock, 8 is unlock).
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(super) fn session_event_name(_code: u32) -> Option<&'static str> {
-    None
+pub(super) fn session_event_name(code: u32) -> Option<&'static str> {
+    match code {
+        WTS_SESSION_LOCK => Some("os_screen_lock"),
+        WTS_SESSION_UNLOCK => Some("os_screen_unlock"),
+        _ => None,
+    }
 }
 
 /// The presentation event a sample produces: the first sample and every change emit, a repeat stays silent.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(super) fn presentation_event(
-    _previous: Option<bool>,
-    _current: bool,
-) -> Option<OsEventPayload> {
-    None
+pub(super) fn presentation_event(previous: Option<bool>, current: bool) -> Option<OsEventPayload> {
+    if previous == Some(current) {
+        return None;
+    }
+    Some(OsEventPayload {
+        event_name: "os_presentation_mode".into(),
+        ts: epoch_ms(),
+        data: OsEventData {
+            presenting: Some(current),
+            ..Default::default()
+        },
+    })
 }
 
 /// Converts idle seconds (f64) to milliseconds (u64), clamping negative to 0.

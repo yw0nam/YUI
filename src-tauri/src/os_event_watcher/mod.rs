@@ -1,7 +1,8 @@
 //! OS event watcher — Tauri main(Rust) side OS API access.
 //!
-//! Polls OS-wide idle state and the frontmost window, appends the transitions
-//! to the witness log, then emits `os_event` IPC events to the webview.
+//! Polls OS-wide idle state and the frontmost window, watches screen lock and
+//! presentation mode, appends the transitions to the witness log, then emits
+//! `os_event` IPC events to the webview.
 //!
 //! Platform support:
 //!   macOS  — fully implemented (CGEventSource, CGWindowList)
@@ -30,7 +31,7 @@ const POLL_INTERVAL: Duration = Duration::from_secs(5);
 /// `os_event` channel payload — "Rust → Webview" handoff.
 #[derive(Debug, Clone, Serialize)]
 pub struct OsEventPayload {
-    /// "os_idle_tick"
+    /// "os_idle_tick", "os_screen_lock", "os_screen_unlock" or "os_presentation_mode"
     pub event_name: String,
     /// client epoch ms
     pub ts: i64,
@@ -234,6 +235,15 @@ fn start_polling(app: AppHandle) {
 pub fn start(app: &AppHandle) {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     start_polling(app.clone());
+
+    #[cfg(target_os = "macos")]
+    macos::start_lock_probe(app);
+
+    #[cfg(target_os = "windows")]
+    windows::start_lock_probe(app);
+
+    #[cfg(target_os = "windows")]
+    windows::start_presentation_probe(app);
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
