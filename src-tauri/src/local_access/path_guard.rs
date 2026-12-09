@@ -84,9 +84,15 @@ fn parent_missing() -> LocalOpResponse {
     }
 }
 
-/// Maps an OS I/O error into `OsPermissionDenied` or `Error`.
+/// Maps an OS I/O error; on Unix only `EPERM` raises `OsPermissionDenied`.
 pub fn map_io_error(path: &Path, err: std::io::Error) -> LocalOpResponse {
     if err.kind() == ErrorKind::PermissionDenied {
+        #[cfg(unix)]
+        if err.raw_os_error() != Some(nix::errno::Errno::EPERM as i32) {
+            return LocalOpResponse::Error {
+                message: format!("error: permission denied: {}", display_path(path)),
+            };
+        }
         LocalOpResponse::OsPermissionDenied {
             path: display_path(path),
         }
