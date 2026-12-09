@@ -1029,6 +1029,10 @@ describe("createProactivePage — the source groups", () => {
     });
 
     it("posts without reading the response body and shows success feedback", async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+      }));
       const fetchFn = vi.fn().mockResolvedValue({ ok: true, status: 200 });
       vi.stubGlobal("fetch", fetchFn);
       const { page, workflowSettings } = buildSources();
@@ -1042,12 +1046,24 @@ describe("createProactivePage — the source groups", () => {
         await Promise.resolve();
       });
 
-      expect(page.el.querySelector(".yui-wf")?.classList.contains("yui-wf--fired-ok")).toBe(true);
+      const row = page.el.querySelector(".yui-wf")!;
+      expect(row.classList.contains("yui-wf--fired-ok")).toBe(true);
       expect(fetchFn).toHaveBeenCalledWith(
         WORKFLOW.url,
         expect.objectContaining({ method: "POST", body: "{}" }),
       );
       expect(fetchFn.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+
+      // WCAG 2.3.3: reduced motion does not shorten the confirmation's hold.
+      act(() => {
+        vi.advanceTimersByTime(1499);
+      });
+      expect(row.classList.contains("yui-wf--fired-ok")).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(row.classList.contains("yui-wf--fired-ok")).toBe(false);
     });
 
     it("logs an HTTP error status and shows error feedback", async () => {

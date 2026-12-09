@@ -309,6 +309,7 @@
 @media (prefers-reduced-motion: reduce) {
   .yui-plugin-card__spin {
     animation: none;
+    border-top-color: var(--yui-edge-strong);
   }
 
   .yui-plugin-card__toggle svg {

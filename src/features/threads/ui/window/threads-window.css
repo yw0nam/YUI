@@ -58,9 +58,3 @@
   border-radius: 50%;
   background: var(--yui-accent);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-threads__tab {
-    transition: none;
-  }
-}

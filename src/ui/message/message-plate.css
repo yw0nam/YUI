@@ -39,7 +39,7 @@
 .yui-plate[data-state="responding"] .yui-plate__dot {
   background: var(--yui-accent);
   opacity: 1;
-  animation: yui-plate-pulse 1.6s var(--yui-ease) infinite;
+  animation: yui-plate-pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes yui-plate-pulse {

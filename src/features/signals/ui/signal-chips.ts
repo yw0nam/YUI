@@ -87,6 +87,7 @@ export function createSignalChips({
   let order: string[] = [];
   let openId: string | null = null;
   let cancelHide: (() => void) | null = null;
+  let showFrame: number | null = null;
   // One pill per event id: a render updates it in place, so focus and the urgent pulse survive.
   const pills = new Map<string, Pill>();
   const rows = new Map<string, Row>();
@@ -128,8 +129,15 @@ export function createSignalChips({
     cancelHide?.();
     if (next) {
       el.hidden = false;
-      requestAnimationFrame(() => el.classList.add("is-visible"));
+      showFrame = requestAnimationFrame(() => {
+        showFrame = null;
+        el.classList.add("is-visible");
+      });
       return;
+    }
+    if (showFrame !== null) {
+      cancelAnimationFrame(showFrame);
+      showFrame = null;
     }
     el.classList.remove("is-visible");
     cancelHide = afterFadeOut(el, () => {
@@ -352,6 +360,10 @@ export function createSignalChips({
     dispose(): void {
       for (const pill of pills.values()) pill.fold.dispose();
       cancelHide?.();
+      if (showFrame !== null) {
+        cancelAnimationFrame(showFrame);
+        showFrame = null;
+      }
       document.removeEventListener("keydown", onKeydown);
       resizes.disconnect();
       moves.disconnect();

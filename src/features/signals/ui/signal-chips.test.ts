@@ -382,6 +382,24 @@ describe("createSignalChips", () => {
     expect(chipEls()[1]!.querySelector(".yui-sigchip__more")!.textContent).toBe("+1");
   });
 
+  it("cannot re-add is-visible after the chips empty before the queued frame runs", () => {
+    const queued = new Map<number, FrameRequestCallback>();
+    let frameId = 0;
+    vi.mocked(globalThis.requestAnimationFrame).mockImplementation((cb) => {
+      queued.set(++frameId, cb);
+      return frameId;
+    });
+    vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+      queued.delete(id);
+    });
+
+    const { model } = build([group(1)]);
+    model.dismiss("e1");
+
+    for (const cb of queued.values()) cb(0);
+    expect(mount.querySelector(".yui-sigchips")!.classList.contains("is-visible")).toBe(false);
+  });
+
   it("the details take focus on the close button and give it back to the chip without scrolling", () => {
     build([group(1)]);
     const focus = vi.spyOn(HTMLElement.prototype, "focus");

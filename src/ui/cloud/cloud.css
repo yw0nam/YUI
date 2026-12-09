@@ -77,8 +77,4 @@
   .yui-bubble.is-visible .yui-cloud__puff {
     animation-name: yui-cloud-puff-fade;
   }
-
-  .yui-cloud-glow {
-    transition: none;
-  }
 }

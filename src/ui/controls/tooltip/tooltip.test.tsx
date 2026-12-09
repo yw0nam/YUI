@@ -93,6 +93,20 @@ describe("Tip", () => {
     expect(document.querySelectorAll(".yui-hint-tip")).toHaveLength(1);
   });
 
+  it("moving to a second trigger inside the warm window opens its tip at once", () => {
+    const { a, b } = mount();
+    hoverTip(a);
+    tick(150);
+    expect(shownTip()).toBe("Rename");
+    act(() => {
+      fireEvent.pointerLeave(a);
+      fireEvent.mouseLeave(a);
+    });
+    hoverTip(b);
+    tick(0);
+    expect(shownTip()).toBe("Remove");
+  });
+
   it("names the open tip as a tooltip describing its trigger, and drops the description on close", () => {
     const { a, b } = mount();
     keyboardFocus(a);

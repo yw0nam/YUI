@@ -51,9 +51,3 @@
   font-size: var(--yui-fs-caption);
   color: var(--yui-text-mute);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-num-input {
-    transition-duration: 0ms !important;
-  }
-}

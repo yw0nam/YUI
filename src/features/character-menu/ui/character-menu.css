@@ -33,6 +33,9 @@
 }
 
 .yui-cmenu__pill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -55,8 +58,27 @@
   transition: background-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-cmenu__pill:hover {
-  background-image: linear-gradient(var(--yui-hover), var(--yui-hover));
+/* The hover wash fades over the fill, so the tint never snaps in; it sits behind the pill's text
+   and icons instead of tinting them. */
+.yui-cmenu__pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--yui-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-cmenu__pill:hover::before {
+  opacity: 1;
+}
+
+/* An ON pill keeps its amber fill: the wash would tint it. */
+.yui-cmenu__pill.is-on::before {
+  display: none;
 }
 
 .yui-cmenu__pill:focus {
