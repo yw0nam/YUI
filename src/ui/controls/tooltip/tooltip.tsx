@@ -70,31 +70,33 @@ export function TooltipHost({
   }, []);
 
   return (
-    <HandleContext.Provider value={{ handle, keyboard }}>
-      {children}
-      <Tooltip.Root
-        handle={handle}
-        disableHoverablePopup
-        onOpenChange={(open, details) => {
-          if (open && details.reason === "trigger-focus" && !keyboard.current) details.cancel();
-        }}
-      >
-        {({ payload }) => (
-          <Tooltip.Portal>
-            <Tooltip.Positioner
-              className="yui-hint-tip-pos"
-              side="bottom"
-              sideOffset={6}
-              collisionPadding={8}
-            >
-              <Tooltip.Popup className="yui-hint-tip" id={TIP_ID} role="tooltip">
-                {payload}
-              </Tooltip.Popup>
-            </Tooltip.Positioner>
-          </Tooltip.Portal>
-        )}
-      </Tooltip.Root>
-    </HandleContext.Provider>
+    <Tooltip.Provider delay={OPEN_DELAY_MS}>
+      <HandleContext.Provider value={{ handle, keyboard }}>
+        {children}
+        <Tooltip.Root
+          handle={handle}
+          disableHoverablePopup
+          onOpenChange={(open, details) => {
+            if (open && details.reason === "trigger-focus" && !keyboard.current) details.cancel();
+          }}
+        >
+          {({ payload }) => (
+            <Tooltip.Portal>
+              <Tooltip.Positioner
+                className="yui-hint-tip-pos"
+                side="bottom"
+                sideOffset={6}
+                collisionPadding={8}
+              >
+                <Tooltip.Popup className="yui-hint-tip" id={TIP_ID} role="tooltip">
+                  {payload}
+                </Tooltip.Popup>
+              </Tooltip.Positioner>
+            </Tooltip.Portal>
+          )}
+        </Tooltip.Root>
+      </HandleContext.Provider>
+    </Tooltip.Provider>
   );
 }
 

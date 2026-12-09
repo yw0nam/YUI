@@ -165,15 +165,15 @@
 /* ── Motion gated behind prefers-reduced-motion ── */
 @media (prefers-reduced-motion: no-preference) {
   .yui-spk[aria-busy="true"] .yui-spk__tick::after {
-    animation: yui-spk-spin 0.7s linear infinite;
+    animation: yui-spk-spin var(--yui-dur-spin) linear infinite;
   }
 
   .yui-spk__preview.is-playing {
-    animation: yui-spk-pulse 1.4s var(--yui-ease) infinite;
+    animation: yui-spk-pulse 1.4s ease-in-out infinite;
   }
 
   .yui-spk__refresh.is-refreshing svg {
-    animation: yui-spk-spin 0.7s linear infinite;
+    animation: yui-spk-spin var(--yui-dur-spin) linear infinite;
     transform-origin: 50% 50%;
   }
 }
@@ -191,6 +191,13 @@
   }
   50% {
     opacity: 0.5;
+  }
+}
+
+/* The busy tick's ring holds a closed circle while it is not spinning. */
+@media (prefers-reduced-motion: reduce) {
+  .yui-spk[aria-busy="true"] .yui-spk__tick::after {
+    border-top-color: var(--yui-accent);
   }
 }
 

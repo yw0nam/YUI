@@ -99,13 +99,6 @@
   line-height: 1.45;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .yui-wf__delete,
-  .yui-wf__fire {
-    transition-duration: 0ms !important;
-  }
-}
-
 /* The add form: its rows share the fold body's hairline, and its fields take the inset Hairline. */
 .yui-wf-form > * + * {
   border-top: 1px solid var(--yui-edge);

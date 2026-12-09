@@ -148,7 +148,7 @@
 
 .yui-status__dot[data-voice="listening"],
 .yui-status__dot[data-voice="asr"] {
-  animation: yui-status-pulse 1.4s var(--yui-ease) infinite;
+  animation: yui-status-pulse 1.4s ease-in-out infinite;
 }
 
 .yui-status__dot[data-voice="fired"] {
@@ -161,7 +161,7 @@
 
 .yui-status__dot[data-tool="running"] {
   background: var(--yui-text-dim);
-  animation: yui-status-pulse 1.4s var(--yui-ease) infinite;
+  animation: yui-status-pulse 1.4s ease-in-out infinite;
 }
 
 /* done — the dot solidifies into a checkmark (rotated box + two-side border) in ok green. */
@@ -268,14 +268,6 @@
 
   .yui-status__dot {
     animation: none !important;
-  }
-
-  .yui-status__screen,
-  .yui-status__capture,
-  .yui-status__voice,
-  .yui-status__action,
-  .yui-status__action-glyph {
-    transition: none;
   }
 }
 

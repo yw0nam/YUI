@@ -24,8 +24,7 @@
   opacity: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .yui-hint-tip {
-    transition: none;
-  }
+/* A tip that swaps to another trigger in the warm window appears without the fade. */
+.yui-hint-tip[data-instant="delay"] {
+  transition-duration: 0ms;
 }

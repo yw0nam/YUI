@@ -115,12 +115,3 @@
   font-weight: 600;
   color: var(--yui-text-dim);
 }
-
-/* Reduced motion — the ghosts appear without the fade. */
-@media (prefers-reduced-motion: reduce) {
-  .yui-preset-row__photo,
-  .yui-preset-row__rename,
-  .yui-preset-row__remove {
-    transition: none;
-  }
-}
