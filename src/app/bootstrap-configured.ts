@@ -29,6 +29,7 @@ import {
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
+import { createStepAsideClient } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
 import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
@@ -249,12 +250,22 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(mcpHost.dispose);
     register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
+    const stepAside = createStepAsideClient();
+    await stepAside.ready;
     const askBridge = createAskBridge(undefined, { windowKind: "pet" });
     register(askBridge.dispose);
     const askWindow = createAskWindowController({
       presetId: phase1.bound ? presetIdForWindow() : null,
       rect: askRectBesidePet,
       bridge: askBridge,
+      away: {
+        get: () => {
+          const { manual, presentation } = stepAside.get();
+          return manual || presentation;
+        },
+        subscribe: (cb) =>
+          stepAside.subscribe(({ manual, presentation }) => cb(manual || presentation)),
+      },
     });
     register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.

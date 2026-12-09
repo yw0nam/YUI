@@ -3,7 +3,7 @@
  * message-window-mode.test.ts — the pet side of the mode.
  *
  * Keeps the message window's existence in step with the stored mode, the dock
- * request raised from its plate, and the tray's show/hide of the character.
+ * request raised from its plate, and her Step aside hide.
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
@@ -17,7 +17,7 @@ describe("wireMessageWindowMode", () => {
   let store: MessageWindowSettingsStore;
   let messageWindow: { open: Mock<() => void>; hide: Mock<() => void> };
   let dockHandlers: Array<() => void>;
-  let trayHandlers: Array<(visible: boolean) => void>;
+  let awayHandlers: Array<(hidden: boolean) => void>;
   let shown: boolean;
   let shownHandlers: Array<(shown: boolean) => void>;
 
@@ -30,10 +30,10 @@ describe("wireMessageWindowMode", () => {
         },
       },
       window: messageWindow,
-      listenTrayToggle: (cb) => {
-        trayHandlers.push(cb);
+      listenStepAside: (cb) => {
+        awayHandlers.push(cb);
         return () => {
-          trayHandlers = trayHandlers.filter((h) => h !== cb);
+          awayHandlers = awayHandlers.filter((h) => h !== cb);
         };
       },
       shown: {
@@ -55,7 +55,7 @@ describe("wireMessageWindowMode", () => {
     store = createMessageWindowSettings();
     messageWindow = { open: vi.fn<() => void>(), hide: vi.fn<() => void>() };
     dockHandlers = [];
-    trayHandlers = [];
+    awayHandlers = [];
     shown = false;
     shownHandlers = [];
   });
@@ -106,39 +106,39 @@ describe("wireMessageWindowMode", () => {
     expect(messageWindow.hide).toHaveBeenCalled();
   });
 
-  it("follows the character out of sight and back when the tray toggles", () => {
+  it("follows the character out of sight and back when she steps aside", () => {
     store.setMode("popped");
     wire();
     messageWindow.open.mockClear();
 
-    for (const cb of trayHandlers) cb(false);
+    for (const cb of awayHandlers) cb(true);
     expect(messageWindow.hide).toHaveBeenCalledTimes(1);
 
-    for (const cb of trayHandlers) cb(true);
+    for (const cb of awayHandlers) cb(false);
     expect(messageWindow.open).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the window hidden when the tray shows a character in docked mode", () => {
+  it("leaves the window hidden when a Resume finds docked mode", () => {
     wire();
     messageWindow.hide.mockClear();
 
-    for (const cb of trayHandlers) cb(true);
+    for (const cb of awayHandlers) cb(false);
 
     expect(messageWindow.open).not.toHaveBeenCalled();
     expect(messageWindow.hide).toHaveBeenCalledTimes(1);
   });
 
-  it("stops following the store and the tray once disposed", () => {
+  it("stops following the store and Step aside once disposed", () => {
     const dispose = wire();
     dispose();
     messageWindow.open.mockClear();
     messageWindow.hide.mockClear();
 
     store.setMode("popped");
-    for (const cb of trayHandlers) cb(false);
+    for (const cb of awayHandlers) cb(true);
 
     expect(messageWindow.open).not.toHaveBeenCalled();
     expect(messageWindow.hide).not.toHaveBeenCalled();
-    expect(trayHandlers).toHaveLength(0);
+    expect(awayHandlers).toHaveLength(0);
   });
 });

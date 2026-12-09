@@ -11,7 +11,10 @@ export async function wirePeekExitTriggers(deps: {
   peek: { active(): boolean; exit(): Promise<void> };
   win: {
     onFocusChanged(handler: (event: { payload: boolean }) => void): Promise<() => void>;
-    listen(event: "tray_toggle", handler: () => void): Promise<() => void>;
+    listen(
+      event: "step_aside",
+      handler: (event: { payload: { manual: boolean; presentation: boolean } }) => void,
+    ): Promise<() => void>;
   };
 }): Promise<() => void> {
   const exitPeek = async (): Promise<void> => {
@@ -26,16 +29,18 @@ export async function wirePeekExitTriggers(deps: {
   const unlistenFocus = await deps.win.onFocusChanged((event) => {
     if (event.payload) void exitPeek();
   });
-  let unlistenTray: (() => void) | undefined;
+  let unlistenAway: (() => void) | undefined;
   try {
-    unlistenTray = await deps.win.listen("tray_toggle", () => void exitPeek());
+    unlistenAway = await deps.win.listen("step_aside", (event) => {
+      if (event.payload.manual || event.payload.presentation) void exitPeek();
+    });
   } catch (error) {
     unlistenFocus();
     throw error;
   }
   return () => {
     unlistenFocus();
-    unlistenTray?.();
+    unlistenAway?.();
   };
 }
 

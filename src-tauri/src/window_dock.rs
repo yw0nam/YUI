@@ -161,6 +161,10 @@ mod macos {
 pub fn window_dock_attach<R: Runtime>(window: WebviewWindow<R>) -> Result<bool, String> {
     let parent_label = parent_label(window.label())
         .ok_or_else(|| format!("{} docks into no settings window", window.label()))?;
+    // Attaching a child window shows it, which would put her on screen while she is away.
+    if crate::step_aside::is_hidden(window.app_handle()) {
+        return Err("the character is stepped aside".into());
+    }
     let parent = window
         .get_webview_window(&parent_label)
         .ok_or_else(|| format!("no window {parent_label}"))?;

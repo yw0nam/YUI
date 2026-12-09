@@ -1322,7 +1322,10 @@ const en: Record<string, string> = {
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
 
   // system tray
-  "tray.toggle": "Show / Hide Character",
+  "tray.step_aside": "Step aside",
+  "tray.resume": "Resume",
+  "tray.click_through": "Click-through",
+  "tray.tooltip_stepped_aside": "YUI · Stepped aside (click to Resume)",
   "tray.dnd": "Do Not Disturb",
   "tray.settings": "Settings…",
   "tray.terminal": "Terminal",

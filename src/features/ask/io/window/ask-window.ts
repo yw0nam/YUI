@@ -83,6 +83,8 @@ export function createAskWindowController(deps: {
   /** The window's box for a content height beside her pet window, and the side of her it sits on. */
   rect(height: number): Promise<ScreenRect & { side: "left" | "right" }>;
   bridge: Pick<AskBridge, "emitFrames" | "emitEnter" | "onOp">;
+  /** Her Step aside state: the window waits while hidden and shows a held card again on Resume. */
+  away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): AskWindowController {
   const label = askWindowLabel(deps.presetId);
   const url =
@@ -97,6 +99,9 @@ export function createAskWindowController(deps: {
   // The screen point this open's placement last put the window at, so a resize can tell the user moved it.
   let placed: { x: number; y: number } | null = null;
   let leaving: ReturnType<typeof setTimeout> | undefined;
+  /** The last send carried a card, so a Resume has something to show. */
+  let holds = false;
+  let awayHidden = deps.away?.get() ?? false;
   // A window left by this pet window's previous page, such as before a reload, goes first.
   if (isTauri()) queue(destroy);
 
@@ -105,6 +110,22 @@ export function createAskWindowController(deps: {
     shown = next;
     for (const cb of listeners) cb(next);
   }
+
+  const offAway = deps.away?.subscribe((hidden) => {
+    awayHidden = hidden;
+    if (hidden) {
+      // The shell hides her companions with her; the chip learns it is not on screen.
+      if (shown) notify(false);
+      return;
+    }
+    if (!ready || !holds || later || shown) return;
+    queue(async () => {
+      const win = await windowOf(label);
+      if (!win) return;
+      await win.show();
+      notify(true);
+    });
+  });
 
   function failed(error: unknown): void {
     log.error("ask_window_open_failed", { label, error: String(error) });
@@ -157,6 +178,12 @@ export function createAskWindowController(deps: {
           acceptFirstMouse: true,
         });
         await waitForCreate(win);
+        // A window born while she is away starts hidden too.
+        if (awayHidden) {
+          await win
+            .hide()
+            .catch((error) => log.warn("ask_window_hide_failed", { label, error: String(error) }));
+        }
       } catch (error) {
         if (ready === life) failed(error);
       }
@@ -177,6 +204,7 @@ export function createAskWindowController(deps: {
   }
 
   function close(): void {
+    holds = false;
     if (!ready || leaving !== undefined) return;
     if (!shown) {
       end();
@@ -190,6 +218,7 @@ export function createAskWindowController(deps: {
   return {
     prepare,
     send(frames) {
+      holds = frames.frames.length > 0;
       prepare();
       if (!ready) return;
       const back = leaving !== undefined;
@@ -201,7 +230,7 @@ export function createAskWindowController(deps: {
       if (back) deps.bridge.emitEnter(label, side);
     },
     show() {
-      if (!ready) return;
+      if (!ready || awayHidden) return;
       later = false;
       queue(async () => {
         await (await windowOf(label))?.show();
@@ -240,7 +269,7 @@ export function createAskWindowController(deps: {
         }
         side = at.side;
         // The first size after an open shows the cards: the page plays its entrance.
-        if (!ready || later || shown) return;
+        if (!ready || later || shown || awayHidden) return;
         deps.bridge.emitEnter(label, side);
         notify(true);
       });
@@ -256,6 +285,7 @@ export function createAskWindowController(deps: {
       return () => listeners.delete(cb);
     },
     dispose() {
+      offAway?.();
       end();
       listeners.clear();
     },

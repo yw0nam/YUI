@@ -85,18 +85,22 @@ async function createTauriMessageWindow(
   );
 }
 
-/** Pet-window tray visibility signal. Returns a no-op disposer outside Tauri. */
-export function listenTrayToggle(cb: (visible: boolean) => void): () => void {
+/** Step aside signal: true while every character window hides. Returns a no-op disposer outside Tauri. */
+export function listenStepAside(cb: (hidden: boolean) => void): () => void {
   if (!isTauri()) return () => {};
   let unlisten: (() => void) | null = null;
   let disposed = false;
   void import("@tauri-apps/api/event")
-    .then((m) => m.listen<boolean>("tray_toggle", (event) => cb(!!event.payload)))
+    .then((m) =>
+      m.listen<{ manual: boolean; presentation: boolean }>("step_aside", (event) =>
+        cb(event.payload.manual || event.payload.presentation),
+      ),
+    )
     .then((un) => {
       if (disposed) un();
       else unlisten = un;
     })
-    .catch((error) => log.warn("tray_toggle_listen_failed", { error: String(error) }));
+    .catch((error) => log.warn("step_aside_listen_failed", { error: String(error) }));
   return () => {
     disposed = true;
     unlisten?.();
