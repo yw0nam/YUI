@@ -1,8 +1,8 @@
 /**
  * settings-visit — one settings window's session on its pet window. On the window's first stage spot
  * she leaves her desktop spot, travels onto the stage spot and docks: as a native child where the shell links one,
- * else by following each later stage spot herself, then plays one entry clip of her last backend emotion's
- * Entry set. On the stage her window is the stage spot, framed by the renderer's stage framing (her
+ * else by following each later stage spot herself, then plays one entry clip of the Entry set of her Mood in
+ * force. On the stage her window is the stage spot, framed by the renderer's stage framing (her
  * height alone, head-on, no wheel zoom), her feet on its bottom edge, and follows every stage spot the
  * settings window sends. A null stage spot or the close sends her home at her desktop size and framing.
  * She is picked up and carried on her own monitor, her size and framing easing with her, vanishes

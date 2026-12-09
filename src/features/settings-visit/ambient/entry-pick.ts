@@ -1,4 +1,4 @@
-/** Picks her entry clip from the Entry set of her last backend emotion. */
+/** Picks her entry clip from the Entry set of her Mood in force. */
 import type { StageConfig } from "../../../config/validators/avatar/types";
 
 /**
