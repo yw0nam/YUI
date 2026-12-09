@@ -311,7 +311,7 @@ The result is `<emotion> (<band>)` after a set, such as `happy (medium)`, where 
 
 One committed call per turn: a second call with the same arguments answers the first result again, and one with other arguments answers `ignored: mood already set this turn` and changes nothing. A call that fails validation spends no allowance, so a valid call may follow it in the same turn.
 
-A call on a turn the user stopped answers `error: turn stopped` and commits nothing. On the push transport a call that arrives after the stopped turn's `turn_end` is not caught yet ([#2474](https://github.com/yw0nam/YUI/issues/2474)).
+A call on a turn the user stopped answers `error: turn stopped` and commits nothing.
 
 A refusal is one of these strings:
 

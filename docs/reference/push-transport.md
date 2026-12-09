@@ -364,7 +364,7 @@ The client sends the frame in two cases:
 
 - A turn that is not named, one the backend started after the client's stop, keeps running.
 - A backend that cannot stop the named turns without also stopping an unnamed one ignores the frame.
-- A backend that ignores `stop` stays correct. The client drops the frames of the newest 200 stopped turns until their `turn_end`, as it does without it.
+- A backend that ignores `stop` stays correct. The client drops the frames of the newest 200 stopped turns, as it does without it.
 - Whether stopping a turn also ends work that turn delegated is the backend's decision. A delegation it ends is reported through `delegations`.
 
 ### `playback` (client → backend)
@@ -443,7 +443,7 @@ A `render` plays after the speech already queued, in the order the frames arrive
 3. The stop button.
 4. The user starts speaking, with barge-in on, while the unified chat window shows and a character has a turn running.
 
-The `render`, `speech` and `tool_status` frames still to come for a turn stopped that way are dropped for the newest 200 stopped turns. Its `turn_end` is the frame on which the client forgets the turn.
+The `render`, `speech` and `tool_status` frames still to come for a turn stopped that way are dropped for the newest 200 stopped turns. Its `turn_end` does not lift the stop; the frames stay dropped while the id is among those 200.
 
 #### Unsolicited turns during a hold
 
@@ -591,14 +591,14 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 
 #### The client's rules
 
-1. Calls of one chat run one at a time, in arrival order. The client's wait starts when the call starts running.
-2. A `tool_call` is answered at once with `error: unknown tool` when its `name` is not declared. It is answered with `error: turn stopped` when its `turn_id` is a stopped turn.
+1. Calls of one chat run one at a time, in arrival order; the client's wait starts when the call runs.
+2. A `tool_call` with an undeclared `name` is answered at once `error: unknown tool`. A stopped `turn_id` is answered `error: turn stopped`, before or after the turn's `turn_end`. A turn that ended without a stop runs its call, as an empty `turn_id` does.
    - Its `arguments` are checked after the call queues. The tool then answers `error: missing field <name>`, `error: invalid field <name>`, or its own error text.
-3. A `tool_call` whose `id` repeats one queued or running is dropped with a log line and not answered. An answer would resolve the original call's waiter.
-4. A result whose frame would pass its applicable size limit is answered `error: result too large` instead. A result the client cannot send (the socket is not ready) is logged and dropped.
-5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line. It gets no `tool_result`, and the backend's wait answers it.
-6. The status label takes its tool state from the backend's `tool_status` frames. The client emits no `tool_status` of its own for these calls.
-   - `yui_run` is the exception. The client runs it itself and shows its running and terminal state locally, labelled with the namespace its script's yui call started last, or the plugin tool a `yui.plugins.call` names. A backend `tool_status` naming it does not change the status label. It still counts as a frame of the turn for the frame wait.
+3. A `tool_call` whose `id` repeats one queued or running is dropped with a log line: an answer would resolve the original call's waiter.
+4. A result whose frame would pass its size limit is answered `error: result too large`. A result the client cannot send (the socket is not ready) is logged and dropped.
+5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line: no `tool_result`, and the backend's wait answers it.
+6. The status label takes its tool state from the backend's `tool_status` frames; the client emits none of its own for these calls.
+   - `yui_run` is the exception: the client runs it itself and shows its running and terminal state locally, labelled by the last namespace its script started, or the plugin tool a `yui.plugins.call` names. A backend `tool_status` naming it leaves the label alone but still counts for the frame wait.
 
 #### Image results
 
