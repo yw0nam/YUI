@@ -1,5 +1,6 @@
 /** vLLM-Omni's Base voice registry. Only uploaded references can speak on this checkpoint. */
 
+import { joinUrl } from "../../../config/server-url";
 import { createLogger } from "../../../logger";
 import { createDeadlineSignal, untilAborted } from "../deadline";
 import { fetchReferenceClip } from "./reference-clip";
@@ -20,7 +21,7 @@ export function listQwenVoices(opts: VoicesRequestOptions) {
     "Qwen voice list timed out",
     opts.logger ?? createLogger("qwen-voices"),
     async (fetchPage) => {
-      const body = (await fetchPage(`${opts.baseUrl.replace(/\/+$/, "")}/v1/audio/voices`)) as {
+      const body = (await fetchPage(joinUrl(opts.baseUrl, "/v1/audio/voices"))) as {
         uploaded_voices: { id: string; name: string }[];
       };
       return {
@@ -51,7 +52,7 @@ export async function uploadQwenVoice(opts: UpsertVoiceOptions) {
     form.append("consent", consent);
     if (opts.refText?.trim()) form.append("ref_text", opts.refText.trim());
     const res = await untilAborted(
-      (opts.fetch ?? globalThis.fetch)(`${opts.baseUrl.replace(/\/+$/, "")}/v1/audio/voices`, {
+      (opts.fetch ?? globalThis.fetch)(joinUrl(opts.baseUrl, "/v1/audio/voices"), {
         method: "POST",
         headers: await authHeaders(opts.getApiKey),
         body: form,

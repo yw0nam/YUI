@@ -1,5 +1,6 @@
 /** Qwen3-TTS Base on vLLM-Omni. Uploaded references are local to the serving endpoint. */
 
+import { trimTrailingSlashes } from "../../../config/server-url";
 import { voiceIdFromName } from "../../assets/safe-id";
 import { listQwenVoices, uploadQwenVoice } from "../voices/qwen-voices";
 import {
@@ -29,7 +30,7 @@ export class Qwen3TtsAdapter extends TtsProviderAdapter {
   voiceIdEndpoint(baseUrl: string | undefined) {
     if (!baseUrl || !URL.canParse(baseUrl)) return undefined;
     const url = new URL(baseUrl);
-    return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+    return trimTrailingSlashes(`${url.origin}${url.pathname}`);
   }
 
   takesPastedVoiceId() {

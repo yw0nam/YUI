@@ -514,5 +514,24 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2430"
+  },
+  {
+    "id": "server-url-join",
+    "concept": "joining a server base URL with a request path",
+    "owner": "src/config/server-url.ts:joinUrl",
+    "patterns": [
+      {
+        "regex": "\\.replace(All)?\\(/\\\\/[+*?]?\\$/",
+        "paths": ["src/**"],
+        "exclude": ["src/config/server-url.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      },
+      {
+        "regex": "\\$\\{[A-Za-z_]+\\.[A-Za-z_]*([bB]aseUrl|base_url)\\}/",
+        "paths": ["src/**"],
+        "exclude": ["src/config/server-url.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2458"
   }
 ]

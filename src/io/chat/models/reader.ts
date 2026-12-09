@@ -3,6 +3,7 @@
  * Every failure is a result kind, not a throw; the caller's own abort is the one rejection.
  */
 
+import { joinUrl } from "../../../config/server-url";
 import { createDeadlineSignal, untilAborted } from "../../voice/deadline";
 import type { ServerFailure } from "./server-check";
 
@@ -62,7 +63,7 @@ export async function readModels(input: {
     // Unbound: the browser's native fetch throws "Illegal invocation" with `input` as `this`.
     const fetchImpl = input.fetch;
     const res = await untilAborted(
-      fetchImpl(`${input.baseUrl.replace(/\/+$/, "")}/models`, init),
+      fetchImpl(joinUrl(input.baseUrl, "models"), init),
       requestSignal,
     );
     if (!res.ok) {
