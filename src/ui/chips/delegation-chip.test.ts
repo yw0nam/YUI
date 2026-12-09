@@ -437,6 +437,30 @@ describe("createDelegationChip", () => {
     });
   });
 
+  it("cannot re-add is-visible after a hide that lands before the queued frame runs", () => {
+    const queued = new Map<number, FrameRequestCallback>();
+    let frameId = 0;
+    vi.mocked(globalThis.requestAnimationFrame).mockImplementation((cb) => {
+      queued.set(++frameId, cb);
+      return frameId;
+    });
+    vi.mocked(globalThis.cancelAnimationFrame).mockImplementation((id) => {
+      queued.delete(id);
+    });
+
+    const { store, chip } = build();
+    store.replace([running("d-1", 60_000)]);
+    store.replace([]);
+
+    for (const cb of queued.values()) cb(0);
+    expect(chip.el.classList.contains("is-visible")).toBe(false);
+
+    store.replace([running("d-2", 60_000)]);
+    chip.dispose();
+    for (const cb of queued.values()) cb(0);
+    expect(chip.el.classList.contains("is-visible")).toBe(false);
+  });
+
   it("stops listening after dispose", () => {
     const { store, chip } = build();
     store.replace([running("d-1", 60_000)]);

@@ -337,6 +337,38 @@ describe("dispose — cancels an in-flight fade fallback", () => {
   });
 });
 
+describe("beginSpeech — a new line outlives the previous hide's fade", () => {
+  it("ignores the old hide's opacity transitionend before the new reveal's frame", async () => {
+    const { s, mount } = makeSurfaces();
+    const bubble = mount.querySelector<HTMLElement>(".yui-bubble")!;
+    const text = (): string | null => mount.querySelector(".yui-bubble__text")?.textContent ?? null;
+    try {
+      s.beginSpeech();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      s.pushSpeech("First.");
+      s.hideSpeech();
+
+      s.beginSpeech();
+      s.pushSpeech("Second.");
+      // The old fade's end can land before the new reveal's frame.
+      const end = new Event("transitionend") as TransitionEvent & { propertyName: string };
+      Object.defineProperty(end, "propertyName", { value: "opacity", configurable: true });
+      bubble.dispatchEvent(end);
+
+      expect({ hidden: bubble.hidden, text: text() }).toEqual({ hidden: false, text: "Second." });
+
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      expect({ hidden: bubble.hidden, visible: bubble.classList.contains("is-visible") }).toEqual({
+        hidden: false,
+        visible: true,
+      });
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+});
+
 describe("pushSpeech — is-scrollable toggle (top-fade only when overflowing)", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;

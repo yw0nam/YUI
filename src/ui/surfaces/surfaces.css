@@ -150,6 +150,11 @@
     /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
     transform: translateX(-50%) !important;
   }
+  /* The pet window's composer slides up; hold it centered without the slide. Never bare
+     `.yui-input`: Unified Chat's dock sets `transform: none` and must keep it. */
+  .yui-ui:not(.yui-ui--message) > .yui-input {
+    transform: translateX(-50%) !important;
+  }
   .yui-bubble__caret,
   .yui-bubble__next,
   .yui-bubble__float,

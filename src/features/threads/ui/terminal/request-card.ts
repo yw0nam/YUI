@@ -19,6 +19,8 @@ const log = createLogger("request-card");
 const TICK_MS = 1_000;
 /** Pairs with the card's leave in request-card.css. */
 const LEAVE_MS = 140;
+/** A floor for the leave: a hidden window or an interrupted animation may never settle, and the card must leave. */
+const FLOOR_MS = 60;
 
 export function createRequestCard(deps: {
   now(): number;
@@ -39,25 +41,57 @@ export function createRequestCard(deps: {
   let limitEl: HTMLElement | null = null;
   let deadline = 0;
   let tick: ReturnType<typeof setInterval> | undefined;
+  // The leave a newer request or a dispose supersedes: its generation and both handles.
+  let leaveGeneration = 0;
+  let leaveAnimation: Animation | null = null;
+  let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   function countdown(): void {
     const s = Math.max(0, Math.ceil((deadline - deps.now()) / 1000));
     if (limitEl) limitEl.textContent = t("terminal.request_limit", { s });
   }
 
+  function cancelLeave(): void {
+    leaveGeneration++;
+    if (leaveTimer !== null) {
+      clearTimeout(leaveTimer);
+      leaveTimer = null;
+    }
+    if (leaveAnimation !== null) {
+      leaveAnimation.cancel();
+      leaveAnimation = null;
+    }
+  }
+
   function leave(): void {
     clearInterval(tick);
     tick = undefined;
-    if (prefersReducedMotion() || typeof el.animate !== "function") {
+    const generation = ++leaveGeneration;
+    const settle = (): void => {
+      if (generation !== leaveGeneration) return;
+      if (leaveTimer !== null) {
+        clearTimeout(leaveTimer);
+        leaveTimer = null;
+      }
+      // Hide before cancelling the fill, so releasing it cannot flash the card back.
       el.hidden = true;
+      leaveAnimation?.cancel();
+      leaveAnimation = null;
+    };
+    if (prefersReducedMotion() || typeof el.animate !== "function") {
+      settle();
       return;
     }
-    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE_MS }).finished.then(
-      () => {
-        if (shownKey === null) el.hidden = true;
-      },
-      () => {},
-    );
+    const ease =
+      getComputedStyle(document.documentElement).getPropertyValue("--yui-ease").trim() ||
+      "ease-out";
+    leaveAnimation = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: LEAVE_MS,
+      easing: ease,
+      fill: "forwards",
+    });
+    leaveTimer = setTimeout(settle, FLOOR_MS);
+    leaveAnimation.finished.then(settle, () => {});
   }
 
   function build(
@@ -155,6 +189,7 @@ export function createRequestCard(deps: {
       const more = requests.length - 1;
       const key = JSON.stringify([request.id, show, more, getLocale()]);
       if (key === shownKey) return;
+      cancelLeave();
       const entering = shownKey === null;
       shownKey = key;
       deadline = request.deadline;
@@ -175,6 +210,7 @@ export function createRequestCard(deps: {
     },
     dispose() {
       clearInterval(tick);
+      cancelLeave();
     },
   };
 }

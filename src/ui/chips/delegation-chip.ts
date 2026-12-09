@@ -96,6 +96,7 @@ export function createDelegationChip({
   let cancelListFade: (() => void) | null = null;
   let cancelHideFade: (() => void) | null = null;
   let listFrame: number | null = null;
+  let showFrame: number | null = null;
 
   function clearRefreshTimer(): void {
     if (refreshTimer !== null) {
@@ -111,6 +112,9 @@ export function createDelegationChip({
   function openList(): void {
     if (listOpen) return;
     listOpen = true;
+    // A close's fade was still running; its settle must not hide the list that is opening again.
+    cancelListFade?.();
+    cancelListFade = null;
     draw.set({ expanded: true, items: store.get(), now: now(), hidden: false });
     listFrame = requestAnimationFrame(() => {
       listFrame = null;
@@ -140,6 +144,10 @@ export function createDelegationChip({
     visible = false;
     clearRefreshTimer();
     closeList();
+    if (showFrame !== null) {
+      cancelAnimationFrame(showFrame);
+      showFrame = null;
+    }
     el.classList.remove("is-visible");
     cancelHideFade?.();
     cancelHideFade = afterFadeOut(el, () => {
@@ -152,7 +160,10 @@ export function createDelegationChip({
     if (visible) return;
     visible = true;
     el.hidden = false;
-    requestAnimationFrame(() => el.classList.add("is-visible"));
+    showFrame = requestAnimationFrame(() => {
+      showFrame = null;
+      el.classList.add("is-visible");
+    });
   }
 
   /** The name plate's short wording for a live loss, so the chip, the plate and the Connection tab name one cause. */
@@ -248,6 +259,10 @@ export function createDelegationChip({
     if (listFrame !== null) {
       cancelAnimationFrame(listFrame);
       listFrame = null;
+    }
+    if (showFrame !== null) {
+      cancelAnimationFrame(showFrame);
+      showFrame = null;
     }
     document.removeEventListener("keydown", onListKeydown);
     cancelListFade?.();

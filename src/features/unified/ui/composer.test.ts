@@ -18,3 +18,20 @@ it("shares one combobox between the mention and Backend command lists and releas
     mount.remove();
   }
 });
+
+it("keeps a draft restored right after Escape in the always-open composer", async () => {
+  const mount = document.createElement("div");
+  document.body.append(mount);
+  const composer = createComposer({ mount, cast: () => [], allowed: () => true });
+  const field = mount.querySelector<HTMLTextAreaElement>("textarea")!;
+  try {
+    // The reveal's frame has landed, so Escape takes the fade path.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    composer.restore("draft");
+    expect(field.value).toBe("draft");
+  } finally {
+    composer.dispose();
+    mount.remove();
+  }
+});
