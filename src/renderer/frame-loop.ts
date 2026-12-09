@@ -71,6 +71,9 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   let paused = false;
   // True while the owner suspended the loop (away or locked), independent of visibility.
   let suspended = false;
+  let suspendedAt = 0;
+  // Frames drawn since start, logged at suspend and resume so a run can read 0 fps while suspended.
+  let drawn = 0;
   let disposed = false;
   let idleThrottleEnabled = true;
 
@@ -128,6 +131,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
         currentVrm.update(dt);
       }
       render();
+      drawn += 1;
     } finally {
       // The mixer skips a bone whose clip value is unchanged, so the rotation must be back before the next frame.
       boneOffsets.restore();
@@ -170,12 +174,18 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
     suspend() {
       if (suspended) return;
       suspended = true;
+      suspendedAt = performance.now();
       cancelAnimationFrame(rafId);
       rafId = 0;
+      log.info("frame_loop_suspend", { drawn });
     },
     resume() {
       if (disposed || !suspended) return;
       suspended = false;
+      log.info("frame_loop_resume", {
+        drawn,
+        suspended_ms: Math.round(performance.now() - suspendedAt),
+      });
       if (document.visibilityState === "hidden") {
         paused = true;
         return;

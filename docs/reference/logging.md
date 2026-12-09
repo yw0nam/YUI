@@ -55,6 +55,16 @@ A namespace may differ from its file name only in the file that `KNOWN` in `scri
 | `waiting_add` | `id`, `event_name`, `cls` | A candidate that cannot speak now entered the waiting list. `id` is its short id (`w1`, `w2`, …). `cls` is its class: `now`, `scheduled` or `room`. |
 | `waiting_release` | `ids`, `signals` | A free slot took the waiting entries `ids` in rank order and `signals` drained batched signal groups as one turn. |
 
+## Suspension events
+
+A character window logs at `info` as Step aside or the screen lock suspends and resumes it.
+
+| Namespace | Event | Fields | When |
+|---|---|---|---|
+| `screen-lock` | `lock_change` | `locked` | The OS reported the screen locked or unlocked. |
+| `renderer` | `frame_loop_suspend` | `drawn` | The frame loop stopped. `drawn` counts the frames drawn since the window started. |
+| `renderer` | `frame_loop_resume` | `drawn`, `suspended_ms` | The frame loop started again after `suspended_ms`. A `drawn` equal to the one at the suspend means no frame was drawn in between. |
+
 ## Drop events
 
 `dispatcher/dispatcher.ts` (namespace `dispatcher`) logs a `drop` line for every trigger it drops before its backend call, and for every waiting entry that leaves the list without speaking. It also logs one for every backend call that failed. Fields: `event_name`, `reason`, `seq_id`.

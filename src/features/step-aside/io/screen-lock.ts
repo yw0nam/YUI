@@ -27,6 +27,7 @@ export function createScreenLock(deps: { listen?: OsEventListen } = {}): ScreenL
     const next = payload.event_name === "os_screen_lock";
     if (next === locked) return;
     locked = next;
+    log.info("lock_change", { locked });
     for (const cb of listeners) cb(locked);
   };
 

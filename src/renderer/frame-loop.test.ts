@@ -44,7 +44,7 @@ function setup(): Harness {
   ];
   const hooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
-  const log = { error: vi.fn() } as unknown as Logger;
+  const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
   const loop = createFrameLoop({
     participants,
     motion: { isConverging: () => false, step: () => order.push("motion") },
@@ -167,7 +167,7 @@ describe("createFrameLoop", () => {
       boneOffsets,
       getVrm: () => vrm,
       render: () => {},
-      log: { error: vi.fn() } as unknown as Logger,
+      log: { error: vi.fn(), info: vi.fn() } as unknown as Logger,
     });
     loop.start();
     vi.advanceTimersByTime(1500);
@@ -205,7 +205,7 @@ describe("createFrameLoop", () => {
       boneOffsets,
       getVrm: () => vrm,
       render: () => {},
-      log: { error: vi.fn() } as unknown as Logger,
+      log: { error: vi.fn(), info: vi.fn() } as unknown as Logger,
     });
     expect(() => loop.start()).toThrow("boom");
     expect(headDeg()).toBeCloseTo(21, 2);
