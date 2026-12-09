@@ -108,6 +108,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
+      mood/                          # Each preset's lasting Mood under yui.<id>.mood: its read-time decay, the Mood switch, the switch-aware reader, and the stage foot's reader
+      together/                      # Each preset's first meeting under yui.<id>.together, and the day count from it
       unified/                       # The unified chat window's switch and position
       identity/                      # Who the user is to the character
       threads/                       # The Threads window's own state

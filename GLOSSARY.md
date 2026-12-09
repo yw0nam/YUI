@@ -113,7 +113,7 @@ Metadata about a schedule/proactive firing source (label, user-authored context,
 _Avoid_: bare "cue"
 
 **Express cue**:
-The one-way `generate_express` instruction, brain→client: emotion, motion, and a voice direction, carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text.
+The one-way `generate_express` instruction, brain→client: emotion, motion, and a voice direction, carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text. A cue is a beat for one sentence of speech, while a Mood lasts between turns; the beat-only emotions (surprised, thinking, curious) are cues and never a Mood.
 _Avoid_: bare "cue", expression command, tag, control token
 
 **Voice direction**:
@@ -166,12 +166,12 @@ A short client-side utterance from a pool, covering the silence between a firing
 _Avoid_: thinking, placeholder, stall
 
 **Settings visit**:
-Her travel from her desktop spot onto the settings stage when the settings window opens, and back home when it closes; or her staying on the desktop in the sulking case. Its entry comes from an Entry set. The stage peek pin, which holds her hips beyond her window's edge for an edge entry clip, holds no Posture and is not a Perch.
+Her travel from her desktop spot onto the settings stage when the settings window opens, and back home when it closes. Its entry comes from an Entry set. The stage peek pin, which holds her hips beyond her window's edge for an edge entry clip, holds no Posture and is not a Perch.
 _Avoid_: summon, follow, come-along
 
 **Entry set**:
-The kind of entrance she makes on the Settings stage, chosen by her last backend emotion: `stage.entry_sets` in `configs/avatar.json` names each set's emotions and entry clips (shipped: glad, plain, glum), and a Settings visit picks one of its set's clips; plain takes any emotion no entry set lists. An angry emotion takes the sulking case instead.
-_Avoid_: mood, entry type, entry family
+The kind of entrance she makes on the Settings stage, chosen by her Mood in force, or neutral when none is in force: `stage.entry_sets` in `configs/avatar.json` names each set's emotions and entry clips (shipped: glad, plain, glum), and a Settings visit picks one of its set's clips; plain takes any emotion no entry set lists. With an angry Mood she comes to the stage with no entry clip and sulks there, playing `sulk` once she is docked.
+_Avoid_: entry type, entry family
 
 **Page reaction**:
 The short reaction she plays once when she enters a settings page, and again when a shown change (body, voice or pace) appears. Idling follows it.
@@ -185,7 +185,7 @@ _Avoid_: stance, affinity, opinion, feeling
 
 **Attitude**:
 How a character treats the other person, read from the relation: `hostile` (≤ −12), `cold` (≤ −4), `neutral`, `warm` (≥ 4), `close` (≥ 12). The settings window shows 적대 / 냉담 / 보통 / 호감 / 친밀.
-_Avoid_: band, level, tier, mood
+_Avoid_: band, level, tier
 
 **Closeness**:
 How close a character is to the user, in three steps that pick her touch and idle motions: `closer` (attitude warm or close), `neutral`, `distant` (attitude cold or hostile). The settings window shows 가까움 / 보통 / 멀어짐.
@@ -194,6 +194,14 @@ _Avoid_: band group, stage, level
 **Relation shift**:
 The moment a character's Relation toward the user crosses into another Attitude, in either direction. Her pet window plays a staging for it, and when the backend's rate_relation caused it she gets a turn.
 _Avoid_: emotion change, band change, rank up, level up
+
+**Mood**:
+The lasting feeling one character is in. Only the backend sets it, through the `set_mood` client tool: one of six emotions (sad, happy, relaxed, sleepy, angry, embarrassed), a strength (low, medium or high) and a one-line reason. It is stored per character under `yui.<id>.mood`. It fades by itself as it is read, each emotion with its own half-life, and it reads as none once it falls under its floor. The client never sets or changes it on its own. It shows on the Settings stage's foot, on her resting face at a low weight, in the `mood:` line of `<client_context>`, and in `yui.state`. The device-wide Mood switch turns all of that off without erasing the stored Mood.
+_Avoid_: feeling state, emotion state, vibe
+
+**Together**:
+The day she and the user first met, written once per character under `yui.<id>.together`, and the count of calendar days from it, the first day being day 1. It is sent as the `together:` line of `<client_context>` and in `yui.state`. It is not `last together`, the local time of her last recorded presence (`yui.last-together`), nor the Together page of settings, which holds the Relations and Mood switches and the chain cap.
+_Avoid_: anniversary, days together
 
 ### Threads
 
@@ -407,7 +415,7 @@ Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes pla
 _Avoid_: adapter, connector
 
 **Client tool**:
-A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character, yui_look_screen, yui_run, yui_read_file, yui_write_file, yui_edit_file, yui_search_files and yui_exec.
+A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, set_mood, address_character, yui_look_screen, yui_run, yui_read_file, yui_write_file, yui_edit_file, yui_search_files and yui_exec.
 _Avoid_: in-app tool, local tool
 
 **yui API**:
