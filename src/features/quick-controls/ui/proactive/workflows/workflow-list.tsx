@@ -84,20 +84,16 @@ export function WorkflowList({
     const pending = timers.current.get(id);
     if (pending !== undefined) clearTimeout(pending);
     setFlash((current) => ({ ...current, [id]: state }));
-    const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     timers.current.set(
       id,
-      setTimeout(
-        () => {
-          timers.current.delete(id);
-          setFlash((current) => {
-            const next = { ...current };
-            delete next[id];
-            return next;
-          });
-        },
-        reduced ? 300 : 1500,
-      ),
+      setTimeout(() => {
+        timers.current.delete(id);
+        setFlash((current) => {
+          const next = { ...current };
+          delete next[id];
+          return next;
+        });
+      }, 1500),
     );
   };
 

@@ -69,6 +69,8 @@ interface TextInputOptions {
   images: boolean;
   /** The pop-out button between the field and send. */
   pop: boolean;
+  /** The composer is always visible — Escape must not close it or lose a draft. */
+  keepOpen?: boolean;
 }
 
 /** The input's elements its window wires; read-only. */
@@ -90,9 +92,12 @@ interface TextInputBubbleAnchor {
 const DEFAULT_INPUT_BOTTOM_PX = 48;
 // Minimum gap (px) between the bubble bottom and the input top.
 const BUBBLE_INPUT_GAP_PX = 12;
+// A hidden window holds its fade's transitionend until it shows again; the dismiss settles at this
+// floor so a closed input is out of the a11y tree even when that end never arrives.
+const DISMISS_FALLBACK_MS = 400;
 
 export function createTextInput(
-  { mount, images, pop }: TextInputOptions,
+  { mount, images, pop, keepOpen = false }: TextInputOptions,
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
 ): TextInput & TextInputParts {
@@ -119,6 +124,8 @@ export function createTextInput(
   let inputBottomPx = DEFAULT_INPUT_BOTTOM_PX;
   // The fade-out end a dismiss waits for; a summon drops it, because a hidden window delivers it late.
   let pendingDismissEnd: ((e: TransitionEvent) => void) | null = null;
+  // The dismiss floor that settles when that fade end never arrives.
+  let pendingDismissTimer: ReturnType<typeof setTimeout> | null = null;
   // The open state the ops read, set before the reveal's frame so summon and dismiss agree at once.
   let open = false;
   // The reveal a summon queued; a dismiss before it runs cancels it.
@@ -178,6 +185,10 @@ export function createTextInput(
   function dropPendingDismiss(): void {
     if (pendingDismissEnd) formEl.removeEventListener("transitionend", pendingDismissEnd);
     pendingDismissEnd = null;
+    if (pendingDismissTimer !== null) {
+      clearTimeout(pendingDismissTimer);
+      pendingDismissTimer = null;
+    }
   }
 
   function hideForm(): void {
@@ -213,6 +224,8 @@ export function createTextInput(
   }
 
   function dismissInput(): void {
+    // The composer's field is always open; closing it would drop a draft restored during the fade.
+    if (keepOpen) return;
     open = false;
     // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {
@@ -225,8 +238,7 @@ export function createTextInput(
     }
     formEl.classList.remove("is-open");
     field.blur();
-    const onEnd = (e: TransitionEvent): void => {
-      if (e.propertyName !== "opacity") return;
+    const settle = (): void => {
       dropPendingDismiss();
       // A summon since the dismiss keeps the input open and shown.
       if (!open) {
@@ -235,9 +247,14 @@ export function createTextInput(
         onOpenChange?.(false);
       }
     };
+    const onEnd = (e: TransitionEvent): void => {
+      if (e.target !== formEl || e.propertyName !== "opacity") return;
+      settle();
+    };
     dropPendingDismiss();
     formEl.addEventListener("transitionend", onEnd);
     pendingDismissEnd = onEnd;
+    pendingDismissTimer = setTimeout(settle, DISMISS_FALLBACK_MS);
   }
 
   function isInputOpen(): boolean {
@@ -510,6 +527,11 @@ export function createTextInput(
   formEl.addEventListener("drop", onDrop);
 
   function dispose(): void {
+    if (pendingReveal !== null) {
+      cancelAnimationFrame(pendingReveal);
+      pendingReveal = null;
+    }
+    dropPendingDismiss();
     unsubscribeLocale();
     submitInterceptor = undefined;
     formEl.removeEventListener("submit", handleSubmit);

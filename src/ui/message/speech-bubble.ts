@@ -286,6 +286,9 @@ export function createSpeechBubble(
 
   function beginSpeech(): void {
     clearDwell();
+    // An old hide's fade would drop this line when its transitionend lands; drop it instead.
+    cancelFade?.();
+    cancelFade = null;
     deferred = false;
     dismissed = false;
     revealHeld = false;
