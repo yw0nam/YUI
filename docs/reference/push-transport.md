@@ -830,7 +830,7 @@ A `turn` sent over the socket writes a turn record with `spoke_text: false`.
 
 A `render` writes a `push.render` record with `source`, `turn_id`, the segment count, whether any speech played, and whether speech is still owed when the frame arrives.
 
-A `render` dropped for a stopped turn is logged as a `render` line with `dropped: "cut_turn"` and `stopped_count`, how many stopped turns are still waiting for their `turn_end`.
+A `render` dropped for a stopped turn is logged as a `render` line with `dropped: "cut_turn"` and `stopped_count`, how many stopped turn ids the client remembers (at most 200).
 
 A `speech` frame writes `push.speech` to the app log with `turn_id` and the segment count. One dropped for a stopped turn also carries `dropped: "cut_turn"` and `stopped_count`.
 
