@@ -15,6 +15,7 @@ it.each([
     false,
     [
       "rate_relation",
+      "set_mood",
       "address_character",
       "body_action",
       "yui_look_screen",
@@ -31,6 +32,7 @@ it.each([
     true,
     [
       "rate_relation",
+      "set_mood",
       "address_character",
       "yui_run",
       "yui_read_file",
@@ -40,7 +42,7 @@ it.each([
       "yui_exec",
     ],
   ],
-  [false, false, ["rate_relation", "address_character"]],
+  [false, false, ["rate_relation", "set_mood", "address_character"]],
 ])("a pet window (tauri: %s, bound: %s) declares %j", async (tauri, bound, names) => {
   vi.stubGlobal("__TAURI_INTERNALS__", tauri ? {} : undefined);
   vi.mocked(wireTurnCore).mockImplementation(async () => {
@@ -50,6 +52,7 @@ it.each([
     sttSettings: { get: () => ({ enabled: false }), setEnabled: () => {} },
     screenshotSettings: { get: () => ({ allowRequests: false }) },
     relationsSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
+    moodSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
   };
   await expect(
     createConfiguredBootstrap(
@@ -63,7 +66,11 @@ it.each([
           setSkills: () => {},
           askChipSlot: document.createElement("div"),
         },
-        conversation: { relationsStore: { current: () => ({}), subscribe: () => () => {} } },
+        conversation: {
+          relationsStore: { current: () => ({}), subscribe: () => () => {} },
+          moodStore: { read: () => null, set: () => ({}), clear: () => {} },
+          togetherStore: { read: () => null },
+        },
         vrm: { vrmSelection: {} },
         speaker: { speakerSelection: {} },
         onRelationPreview: () => () => {},
