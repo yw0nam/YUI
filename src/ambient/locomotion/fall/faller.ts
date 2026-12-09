@@ -275,6 +275,10 @@ export function createFaller(deps: FallerDeps): Faller {
   let fall: Fall | null = null;
   /** True while the async drop-time reads are in flight. */
   let starting = false;
+  /** Generation the start in flight began at; a cancel bumps it, so the next drop waits that start out. */
+  let startGeneration = 0;
+  /** Resolves when the start in flight returns, whatever it came to. */
+  let startDone: Promise<void> | null = null;
   /** Bumped by every cancel/stop so an in-flight begin() drops its plan. */
   let generation = 0;
   let stopped = false;
@@ -485,12 +489,18 @@ export function createFaller(deps: FallerDeps): Faller {
 
   return {
     async drop(opts = {}) {
+      if (starting && generation !== startGeneration) await startDone;
       if (stopped || fall || starting) return false;
       let settle!: () => void;
       const done = new Promise<void>((resolve) => {
         settle = resolve;
       });
       starting = true;
+      startGeneration = generation;
+      let finishStart!: () => void;
+      startDone = new Promise<void>((resolve) => {
+        finishStart = resolve;
+      });
       let begun: Begun = "skipped";
       try {
         begun = await begin(settle, opts);
@@ -500,6 +510,7 @@ export function createFaller(deps: FallerDeps): Faller {
         settle();
       } finally {
         starting = false;
+        finishStart();
       }
       await done;
       return begun === "settled";
