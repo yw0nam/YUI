@@ -102,6 +102,10 @@ These names belong to declared client tools: `address_character`, `body_action`,
 | `io.github.yw0nam.yui/wait_ms` | the tool's `_meta` in `tools/list` | How long the host waits for one call ([Client Tools](../reference/client-tools.md#waits-and-cancel)). |
 | `io.github.yw0nam.yui/preset` | the request `_meta` of every `tools/call` | The preset id of the calling character, so a tool keeps one state per character. |
 
+A summary names its subject in the words a user says, such as a product or game name: a backend agent's tool search matches those words.
+
+A tool that rejects an input, such as an unknown path or a missing field, says so in its result and names the skill that lists valid input, `help("plugin:<skill>")`.
+
 YUI checks `arguments` against the tool's `inputSchema` before it sends a call, and it sends no `arguments` field when that object is empty. It also sends `notifications/cancelled` when a wait has passed or a turn stops ([Client Tools](../reference/client-tools.md)).
 
 ### Skills
