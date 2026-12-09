@@ -62,6 +62,8 @@ interface StatusLabelOptions {
   onToggleVoice?: () => void;
   /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
   rest?: { rest(): RestState | null; subscribeRest(cb: () => void): () => void };
+  /** The window's Click-through flag behind the still passthrough segment; without it the segment is absent. */
+  clickThrough?: Pick<FlagSettingsStore, "get" | "subscribe">;
 }
 
 const TOOL_DONE_HOLD_MS = 1500;

@@ -76,9 +76,11 @@ function setup(
     withToggle?: boolean;
     withMicSettings?: boolean;
     rest?: ReturnType<typeof fakeRest>;
+    clickThrough?: ReturnType<typeof createFlagSettings>;
   } = {},
 ) {
   const rest = opts.rest;
+  const clickThrough = opts.clickThrough;
   const notice = fakeNotice();
   // The pet window mounts the label in its root.
   const mount = document.createElement("div");
@@ -101,6 +103,7 @@ function setup(
     ...(opts.withToggle ? { onToggleVoice } : {}),
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
     ...(rest ? { rest } : {}),
+    ...(clickThrough ? { clickThrough } : {}),
   });
   created.push(statusLabel);
   flushFrames();
@@ -871,5 +874,66 @@ describe("status label — teardown", () => {
 
     expect(dot.dataset.tool).toBe("done");
     expect(root.isConnected).toBe(false);
+  });
+});
+
+describe("status label — Click-through", () => {
+  it("shows the 5 s exit hint when Click-through turns on, then Click-through, and hides when turned off", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ clickThrough });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    expect(p.root().hidden).toBe(false);
+    expect(p.mount.querySelector<HTMLElement>(".yui-status__passthrough")?.hidden).toBe(false);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    expectSegmentHidden(p);
+
+    vi.advanceTimersByTime(4999);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+
+    vi.advanceTimersByTime(1);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
+
+    clickThrough.setEnabled(false);
+    opacityTransitionEnd(p.root());
+    expect(p.root().hidden).toBe(true);
+  });
+
+  it("drops sibling text when listening and Click-through hit the pill width limit, keeping Click-through whole", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const p = setup({ clickThrough });
+    p.voice.set("listening");
+    flushFrames();
+
+    Object.defineProperty(p.label(), "scrollWidth", { value: 94, configurable: true });
+    Object.defineProperty(p.label(), "clientWidth", { value: 37, configurable: true });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(true);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    expect(p.mic().hidden).toBe(false);
+    expect(p.dot().hidden).toBe(false);
+
+    Object.defineProperty(p.label(), "clientWidth", { value: 94, configurable: true });
+    vi.advanceTimersByTime(5000);
+
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
+    expect(p.mount.querySelector(".yui-status__passthrough-label")?.textContent).toBe(
+      "Click-through",
+    );
   });
 });

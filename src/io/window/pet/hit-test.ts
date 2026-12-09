@@ -84,6 +84,8 @@ export interface HitTestController {
   suspend(): void;
   /** Resume normal toggling. */
   resume(): void;
+  /** Hold the window in passthrough while on; off returns to cursor-driven toggling. */
+  setPassthrough(on: boolean): void;
   /** Forwarded to the cursor source, which re-reads the window origin every tick while moving. */
   setMoving(moving: boolean): void;
 }
@@ -119,7 +121,14 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   // Mirror window-drag.ts: inert in a plain browser so Vite/browser dev still boots.
   if (!isTauri()) {
     log.debug("hit_test_disabled", { reason: "non_tauri" });
-    return { start() {}, stop() {}, suspend() {}, resume() {}, setMoving() {} };
+    return {
+      start() {},
+      stop() {},
+      suspend() {},
+      resume() {},
+      setPassthrough() {},
+      setMoving() {},
+    };
   }
 
   const getWindow = opts.getWindow ?? createTauriHitTestWindow;
@@ -226,5 +235,12 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
     toCapture();
   }
 
-  return { start, stop, suspend, resume, setMoving: (moving) => opts.cursor.setMoving(moving) };
+  return {
+    start,
+    stop,
+    suspend,
+    resume,
+    setPassthrough() {},
+    setMoving: (moving) => opts.cursor.setMoving(moving),
+  };
 }

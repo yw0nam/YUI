@@ -145,6 +145,7 @@ export interface MenuState {
   talk: boolean;
   /** What holds her own turns now; null while nothing does. */
   rest: RestState | null;
+  clickThrough?: boolean;
   listen: boolean;
   bubble: boolean;
   unified: boolean;

@@ -9,6 +9,7 @@ beforeEach(() => setLocale("en"));
 const state = (over: Partial<MenuState> = {}): MenuState => ({
   talk: false,
   rest: null,
+  clickThrough: false,
   listen: false,
   bubble: false,
   unified: false,
@@ -31,13 +32,25 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
 const ids = (items: { id: string }[]) => items.map((i) => i.id);
 
 it.each([
-  ["main", ["talk", "rest", "listen", "settings"]],
-  ["bound", ["talk", "rest", "settings"]],
+  ["main", ["talk", "rest", "step_aside", "click_through", "listen", "settings"]],
+  ["bound", ["talk", "rest", "step_aside", "click_through", "settings"]],
 ] as const)("the %s window's right column holds %j", (kind, right) => {
   const top = topItems(kind, state());
 
   expect(ids(top.right)).toEqual(right);
   expect(ids(top.left)).toEqual(["body", "voice", "pace", "more"]);
+});
+
+it("gives step_aside role action and sets click_through on from state", () => {
+  const off = topItems("main", state({ clickThrough: false })).right;
+  const on = topItems("main", state({ clickThrough: true })).right;
+
+  expect(off.find((i) => i.id === "step_aside")?.role).toBe("action");
+  expect([
+    off.find((i) => i.id === "click_through")?.role,
+    off.find((i) => i.id === "click_through")?.on,
+    on.find((i) => i.id === "click_through")?.on,
+  ]).toEqual(["toggle", false, true]);
 });
 
 it("marks each top-level toggle with its state", () => {
