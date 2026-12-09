@@ -825,25 +825,25 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("selecting a provider preset fills the chat base URL field and commits the override", async () => {
-    for (const [name, url] of PRESET_URLS) {
-      endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "" });
-      const qc = buildQc();
-      qc.open();
+  it.each(
+    PRESET_URLS,
+  )("selecting the %s preset fills the chat base URL field and commits the override", async (name, url) => {
+    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "" });
+    const qc = buildQc();
+    qc.open();
 
-      await pickOption(chatPresetSelect(qc), name);
+    await pickOption(chatPresetSelect(qc), name);
 
-      expect(chatUrlInput(qc).value).toBe(url);
-      expect(endpointsSettings.get().chat_base_url).toBe(url);
-      // A preset that names a model fills it; the others leave model and chat_api as configured.
-      expect(endpointsSettings.get().chat_model).toBe(
-        name === "Google Gemini" ? "models/gemini-3.5-flash-lite" : "",
-      );
-      expect(endpointsSettings.get().chat_api).toBe("");
+    expect(chatUrlInput(qc).value).toBe(url);
+    expect(endpointsSettings.get().chat_base_url).toBe(url);
+    // A preset that names a model fills it; the others leave model and chat_api as configured.
+    expect(endpointsSettings.get().chat_model).toBe(
+      name === "Google Gemini" ? "models/gemini-3.5-flash-lite" : "",
+    );
+    expect(endpointsSettings.get().chat_api).toBe("");
 
-      act(() => qc.dispose());
-      qc.el.remove();
-    }
+    act(() => qc.dispose());
+    qc.el.remove();
   });
 
   it("selecting OpenClaw fills its address and switches the chat type to push", async () => {
