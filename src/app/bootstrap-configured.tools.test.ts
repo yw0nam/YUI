@@ -58,6 +58,7 @@ it.each([
         bound,
         menuHost: { name: () => "Rin" },
         settings,
+        activeHours: { dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} } },
         surfaces: {
           setAsks: () => {},
           setSkills: () => {},
