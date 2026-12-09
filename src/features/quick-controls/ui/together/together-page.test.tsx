@@ -79,6 +79,34 @@ describe("createTogetherPage — switch rows", () => {
     expect(button.getAttribute("aria-checked")).toBe("true");
     expect(log.info).toHaveBeenCalledWith("unified_chat_toggle", { enabled: true });
   });
+
+  it("renders the Mood switch row after Relations and flips its store on click", () => {
+    setLocale("en");
+    const moodSwitch = createFlagSettings(true);
+    const page = build({
+      relationsSwitch: createFlagSettings(true),
+      moodSwitch,
+    });
+
+    const rowsEl = [...page.el.querySelectorAll<HTMLElement>(".yui-row")];
+    expect(rowsEl.map((row) => row.querySelector("button[role=switch]")?.className)).toEqual([
+      "yui-switch yui-relations-switch",
+      "yui-switch yui-mood-switch",
+    ]);
+    const moodRow = rowsEl[1]!;
+    expect(moodRow.querySelector(".yui-row__label")?.textContent).toBe("Mood");
+    expect(moodRow.querySelector(".yui-row__sub")?.textContent).toBe(
+      "Shows how each character feels under her name and in her resting face. Off keeps every face neutral.",
+    );
+    const button = moodRow.querySelector<HTMLButtonElement>("button[role=switch]")!;
+    expect(button.getAttribute("aria-label")).toBe("Mood on or off");
+    expect(button.getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(button);
+    expect(moodSwitch.get().enabled).toBe(false);
+    expect(button.getAttribute("aria-checked")).toBe("false");
+    expect(log.info).toHaveBeenCalledWith("mood_toggle", { enabled: false });
+  });
 });
 
 describe("createTogetherPage — the chain cap", () => {
