@@ -578,6 +578,27 @@ describe("createSttVad — onSpeechEnd → STT fetch → onVoiceSegment", () => 
     expect(onVoiceSegment).toHaveBeenCalledWith("こんにちは");
   });
 
+  it("fetches /audio/transcriptions without a double slash when stt_base_url ends with /", async () => {
+    const fetchMock = buildFetchMock("こんにちは");
+    const trailingSlashConfig: EndpointsConfig = {
+      ...CONFIG,
+      stt_base_url: "http://localhost:5517/v1/",
+    };
+
+    const onVoiceSegment = vi.fn();
+    const stt = createSttVad({
+      config: () => trailingSlashConfig,
+      onVoiceSegment,
+      fetch: fetchMock,
+    });
+    await stt.start();
+
+    await triggerSpeechEnd!(new Float32Array([0.1, 0.2, 0.3]));
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://localhost:5517/v1/audio/transcriptions");
+  });
+
   it("uses globalThis.fetch when no fetch is injected", async () => {
     const globalFetch = buildFetchMock("global transport");
     vi.stubGlobal("fetch", globalFetch);
