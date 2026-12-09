@@ -263,7 +263,8 @@ body {
 }
 
 /* ── Settings stage placeholder spot ── */
-.mock-stage { position: relative; }
+/* overflow: visible lets the mock's non-portaled popover extend over the settings panel; the real app uses Base UI's Portal outside .yui-settings-stage. */
+.mock-stage { position: relative; overflow: visible; z-index: 2; }
 .mock-stage__spot {
   position: absolute;
   top: 0;
@@ -312,11 +313,10 @@ body {
   pointer-events: none;
 }
 
-/* ── Proposed StageFoot Mood styles (mirrors real .yui-settings-stage__foot + variants) ── */
+/* ── StageFoot Mood styles (mirrors real .yui-settings-stage__foot + mock variants) ── */
 .yui-settings-stage__foot {
   position: relative;
   min-height: 0;
-  /* overflow stays visible on the stage column so the anchored reason popover can sit above the foot inside the stage column; inner text lines clip individually. */
 }
 /* Tightened 3-line stack metrics when a Mood line sits on line 3 so 140% text leaves >= 4 px headroom below line 3 inside the fixed 80 px foot (79 px below its 1 px top border). */
 .yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__name {
@@ -342,6 +342,7 @@ body {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  cursor: default;
   transition: opacity var(--yui-dur) var(--yui-ease);
 }
 .yui-settings-stage__mood.is-fading { opacity: 0; }
@@ -356,6 +357,9 @@ body {
     background-color var(--yui-dur-fast) var(--yui-ease);
 }
 @media (hover: hover) and (pointer: fine) {
+  .yui-settings-stage__mood:hover {
+    background: transparent;
+  }
   .yui-settings-stage__mood--btn:hover {
     background: var(--yui-hover);
   }
@@ -383,15 +387,16 @@ body {
   color: var(--yui-text-mute);
 }
 
-/* Open choice 4, Variant B: anchored popover above the foot inside the stage column.
+/* Open choice 4, Variant B: anchored to the whole foot, placed to the right over the settings panel (never over the stage spot where her pet window docks).
    Uses existing tokens: --yui-dur (200ms), --yui-ease (cubic-bezier(0.22, 1, 0.36, 1)),
    --yui-scrim-strong (Plate), --yui-edge-strong, --yui-radius-group (12px), --yui-float. */
 .yui-settings-stage__mood-pop {
   position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: calc(100% + 8px);
-  z-index: 6;
+  left: calc(100% + 8px);
+  bottom: 8px;
+  width: 22.5rem;
+  max-width: 22.5rem;
+  z-index: 20;
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--yui-edge-strong);
   border-radius: var(--yui-radius-group);
@@ -399,9 +404,9 @@ body {
   box-shadow: var(--yui-float);
   display: grid;
   gap: 0.25rem;
-  transform-origin: bottom left;
+  transform-origin: left bottom;
   opacity: 0;
-  transform: translateY(4px) scale(0.96);
+  transform: translateX(-4px) scale(0.96);
   pointer-events: none;
   transition:
     opacity var(--yui-dur) var(--yui-ease),
@@ -409,7 +414,7 @@ body {
 }
 .yui-settings-stage__mood-pop.is-open {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateX(0) scale(1);
   pointer-events: auto;
 }
 .yui-settings-stage__mood-pop[hidden] { display: none; }
@@ -744,18 +749,27 @@ body {
   border-top: 0;
   height: 100%;
 }
-/* Stage column slice for Open choice 4 Variant B so the popover sits cleanly above the 80 px foot inside the stage column even at 140% JA */
+/* Stage + panel bottom slice for Open choice 4 Variant B so the popover sits to the right of the 80 px foot over the settings panel even at 140% JA */
 .mock-stage-slice {
   box-sizing: content-box;
   position: relative;
-  height: 310px;
+  height: 240px;
   border: 1px solid var(--yui-edge-strong);
   border-radius: var(--yui-radius-control);
-  background: var(--yui-stage-bg);
+  background: var(--yui-panel-bg);
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+.mock-stage-slice__stage {
+  position: relative;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  overflow: hidden;
+  background: var(--yui-stage-bg);
+  overflow: visible;
+  z-index: 2;
 }
 .mock-stage-slice__spot {
   flex: 1 1 auto;
@@ -769,6 +783,16 @@ body {
   height: 80px;
   display: flex;
   flex-direction: column;
+}
+.mock-stage-slice__panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-left: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
 }
 
 /* Measurement readout pill for worst-case frames */
@@ -1445,9 +1469,9 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       forceSize: "default",
       title: "15. Worst case: Longest label + 80-char reason (unfolded 1160 × 680)",
       oneLine: "Tests the longest Mood label and an exact 80-character reason in EN, KO, and JA at 100% and 140% text, with live headroom measurement and full-reason popover.",
-      sees: "Stage foot (400 × 80 px, 79 px below its 1 px top edge) tightens 3-line metrics (.yui-settings-stage__name line-height: 1.04, .yui-settings-stage__meta line-height: 1.12, .yui-settings-stage__mood line-height: 1.15 and margin-top: 0). Measured at 140% in Chromium: 67.2 px stack, 5.9 px top and 5.9 px bottom headroom across EN, KO, and JA. Clicking the Mood line (Read reason B) opens the full wrapped popover above the foot inside the stage column.",
+      sees: "Stage foot (400 × 80 px, 79 px below its 1 px top edge) tightens 3-line metrics (.yui-settings-stage__name line-height: 1.04, .yui-settings-stage__meta line-height: 1.12, .yui-settings-stage__mood line-height: 1.15 and margin-top: 0). Measured at 140% in Chromium: 67.2 px stack, 5.9 px top and 5.9 px bottom headroom across EN, KO, and JA. Clicking the Mood line (Read reason B) opens the full wrapped popover to the right of the foot over the settings panel, clear of the docked pet window.",
       does: "Switches Locale (EN / KO / JA), Text (100% / 140%), Placement (A / B), and clicks the Mood line or Open reason popover above.",
-      next: "Zero overflow, >= 4 px bottom headroom at 140%, and all 80 characters are readable by mouse or keyboard without growing the 80 px foot.",
+      next: "Zero overflow, >= 4 px bottom headroom at 140%, and all 80 characters are readable by mouse or keyboard without growing the 80 px foot or overlapping the stage spot.",
       mood: { worstCase: true },
     },
     {
@@ -1458,9 +1482,9 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       forceSize: "min",
       title: "16. Worst case: Folded foot at minimum window (880 × 640)",
       oneLine: "At 880 × 640 (373 × 560 stage spot + 373 × 80 foot, 3 rem icon rail), compare Folded A vs Folded B and the full-reason popover.",
-      sees: "Folded stage foot at minimum width (373 × 80 px, 341 px inner) with longest label + exact 80-char reason. Folded C was removed (it clipped both label and state). Measured at 140% in Chromium (Folded B): 43.8 px two-line stack, 17.6 px top and 17.6 px bottom headroom across EN, KO, and JA. Click the Mood line (Read reason B) to inspect the full wrapped reason above the foot inside the 373 px stage column.",
+      sees: "Folded stage foot at minimum width (373 × 80 px, 341 px inner) with longest label + exact 80-char reason. Folded C was removed (it clipped both label and state). Measured at 140% in Chromium (Folded B): 43.8 px two-line stack, 17.6 px top and 17.6 px bottom headroom across EN, KO, and JA. Click the Mood line (Read reason B) to inspect the full wrapped reason to the right of the foot over the settings panel.",
       does: "Switches Folded (A / B), Read reason (A / B), Locale (EN / KO / JA), and Text (100% / 140%).",
-      next: "Zero horizontal overflow and >= 4 px headroom in both Folded A and B; Variant B keeps the reason preview visible in the 80 px foot and opens the whole 80 chars on demand.",
+      next: "Zero horizontal overflow and >= 4 px headroom in both Folded A and B; Variant B keeps the reason preview visible in the 80 px foot and opens the whole 80 chars over the panel on demand.",
       mood: { worstCase: true },
     },
     {
@@ -1469,7 +1493,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       kind: "compare",
       title: "17. Open choices side-by-side summary (Choices 1 to 4)",
       oneLine: "All four open choices rendered at real stage-foot widths (400 px unfolded, 373 px folded) with one-line recommendations.",
-      sees: "Side-by-side comparison of Choice 1 (Placement A vs B), Choice 2 (Wording A vs B), Choice 3 (Folded A vs B), and Choice 4 (Reading the whole reason: A native tooltip vs B anchored popover above the foot inside the stage column).",
+      sees: "Side-by-side comparison of Choice 1 (Placement A vs B), Choice 2 (Wording A vs B), Choice 3 (Folded A vs B), and Choice 4 (Reading the whole reason: A native tooltip vs B anchored popover to the right of the foot over the settings panel).",
       does: "Toggles Dawn/Hearth, 100%/140%, EN/KO/JA, and Reduced motion to confirm the approved set for #2347.",
       next: "Approved variants lock the stage-foot CSS, popover interaction, and i18n keys for implementation.",
     },
@@ -1973,14 +1997,17 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       </div>`;
 
     const sliceSpecimen = (title, rec, widthPx, extraClass, html) => `
-      <div class="mock-specimen" style="width:${widthPx}px">
+      <div class="mock-specimen" style="width:${widthPx + 392}px">
         <div class="mock-specimen__head">
           <b>${esc(title)}</b>
           ${rec ? `<span class="mock-specimen__badge">Recommended</span>` : `<span>Alternative</span>`}
         </div>
         <div class="mock-stage-slice ${extraClass}">
-          <div class="mock-stage-slice__spot"><span class="mock-stage__spot-tag">stage column ${widthPx} px</span></div>
-          <div class="mock-stage-slice__foot">${html}</div>
+          <div class="mock-stage-slice__stage" style="width:${widthPx}px">
+            <div class="mock-stage-slice__spot"><span class="mock-stage__spot-tag">stage spot ${widthPx} px (pet docked above)</span></div>
+            <div class="mock-stage-slice__foot">${html}</div>
+          </div>
+          <div class="mock-stage-slice__panel"><span class="mock-stage__spot-tag">settings panel</span></div>
         </div>
       </div>`;
 
@@ -2016,11 +2043,11 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
 
       <section class="mock-cmp-sec">
         <h3>Open choice 4: Reading the whole reason (shown at worst case JA, 80 chars, both widths)</h3>
-        <p class="mock-cmp-rec"><strong>Recommend B (Anchored button popover above the foot):</strong> makes all 80 characters readable on demand by click or keyboard (Tab, Enter/Space, Escape, outside click or blur) using existing tokens (--yui-dur 200 ms, --yui-ease, transform-origin: bottom left; opacity-only under reduced motion) without expanding the 80 px foot. Screen readers announce the button role, full "{label}, {reason}" name, aria-expanded, and the role="dialog" popover.</p>
+        <p class="mock-cmp-rec"><strong>Recommend B (Anchored button popover to the right of the foot over the settings panel):</strong> anchored to the whole foot (never over the stage spot where her pet window docks), making all 80 characters readable on demand by click or keyboard (Tab, Enter/Space, Escape, outside click) using existing tokens (--yui-dur 200 ms, --yui-ease, transform-origin: left bottom; opacity-only under reduced motion) without expanding the 80 px foot. Screen readers announce the button role, full "{label}, {reason}" name, aria-expanded, and the role="dialog" popover.</p>
         <div class="mock-cmp-cards">
           ${specimen("Variant A: Truncation + native title tooltip (400 px, JA)", false, 400, "", stageFootInnerHTML(jaWorstMood, { locale: "ja", folded: false, placement: "a", readMode: "a" }))}
-          ${sliceSpecimen("Variant B: Anchored popover open (400 px unfolded, JA)", true, 400, "", stageFootInnerHTML(jaWorstMood, { locale: "ja", folded: false, placement: "a", readMode: "b", popOpen: true, popId: "cmp-pop-400" }))}
-          ${sliceSpecimen("Variant B: Anchored popover open (373 px folded, JA)", true, 373, "mock-folded mock-fold-b", stageFootInnerHTML(jaWorstMood, { locale: "ja", folded: true, readMode: "b", popOpen: true, popId: "cmp-pop-373" }))}
+          ${sliceSpecimen("Variant B: Anchored popover beside the foot (400 px unfolded, JA)", true, 400, "", stageFootInnerHTML(jaWorstMood, { locale: "ja", folded: false, placement: "a", readMode: "b", popOpen: true, popId: "cmp-pop-400" }))}
+          ${sliceSpecimen("Variant B: Anchored popover beside the foot (373 px folded, JA)", true, 373, "mock-folded mock-fold-b", stageFootInnerHTML(jaWorstMood, { locale: "ja", folded: true, readMode: "b", popOpen: true, popId: "cmp-pop-373" }))}
         </div>
       </section>
     </div>`;
@@ -2127,7 +2154,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       const reasonLen = [...loc.reasonCap80].length;
       const label = moodLabelText(loc.longestEmotion, loc.longestIntensity);
       const popNote = state.readMode === "b"
-        ? `Keyboard: Tab to the Mood line, Enter or Space opens the popover (transform-origin: bottom left, --yui-dur 200 ms, --yui-ease; opacity-only under reduced motion); Escape, outside click, or blur closes it. Screen reader announces button, "${esc(label)}, ${esc(loc.reasonCap80)}", aria-expanded, and role="dialog".`
+        ? `Keyboard: Tab to the Mood line, Enter or Space opens the popover to the right of the foot over the settings panel (transform-origin: left bottom, --yui-dur 200 ms, --yui-ease; opacity-only under reduced motion); Escape or outside click closes it. Screen reader announces button, "${esc(label)}, ${esc(loc.reasonCap80)}", aria-expanded, and role="dialog".`
         : `Variant A uses truncation with native title tooltip only; switch Read reason to B to inspect the anchored keyboard/click popover.`;
       box.innerHTML = `<div><b>Stress check (${state.locale.toUpperCase()}):</b> longest label <code>${esc(label)}</code> · reason length <b>${reasonLen} chars</b> (exact cap 80). ${popNote}</div><div class="mock-measure" id="measureOut">Measuring layout…</div>`;
     }
