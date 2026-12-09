@@ -24,7 +24,7 @@ Every key, click, and menu that moves her.
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |
-| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Listen, Settings, Body, Voice, Pace, and More (Threads, Keep bubble, Unified chat, Terminal, Reset chat, Turn off for another character) |
+| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Keep bubble, Unified chat, Terminal, Reset chat, Turn off for another character) |
 
 ## Text input
 
@@ -67,10 +67,30 @@ Every key, click, and menu that moves her.
 
 | Item | What it does |
 | --- | --- |
-| Tray menu | Show / Hide Character, Do Not Disturb (a check that mirrors the Character menu's Rest), Settings…, Terminal, and Quit YUI |
+| Tray menu | Step aside or Resume (the first item), Do Not Disturb (a check that mirrors the Character menu's Rest), Click-through (a check), Settings…, Terminal, and Quit YUI |
 | Waiting for you chip | Threads that wait for you; tap it to open the Threads window |
 | Status label | The tool she is running; a moon while Do not disturb is on |
 | Signal pill | One per Signal group; tap it for details, the cross dismisses it, and **+N** unfolds the rest |
 | Delegation chip | Lists background work; tap to open it, hold to fold it away |
+
+## Step aside
+
+| Action | What happens |
+| --- | --- |
+| Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and the message, Character menu and Ask windows she has open, hide in place; she stops moving and talking, and her own turns wait |
+| Resume | The tray's first item while she is away, or `CmdOrCtrl+Shift+Y`: she comes back where she was |
+
+Step aside does not change Do Not Disturb, and it is not kept when YUI restarts. On Windows, **Step aside in presentations** on the Motion and desktop page also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
+
+When the screen locks she stops moving and talking until it unlocks, and her windows stay where they are.
+
+## Click-through
+
+| Action | What happens |
+| --- | --- |
+| Click-through | The Character menu's **Click-through**: her window ignores the mouse, so clicks reach the app behind her. It is kept across restarts |
+| Tray check | **Click-through** in the tray turns it on or off for every character window at once |
+
+While it is on, the status label reads "Click-through". She takes no mouse clicks then, so reach the text input from the keyboard: press `CmdOrCtrl+Shift+Y`, or `/` while her window has focus, then type.
 
 Next: [Settings](settings.md), [Cards](cards.md), [Plugins](plugins.md).

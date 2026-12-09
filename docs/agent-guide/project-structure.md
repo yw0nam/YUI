@@ -319,6 +319,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
         dispatcher/                  # The inbox-push firing sources
         ui/                          # The signal chips, their groups and details sheet; rendered with React
         wire/                        # The signal-chip wiring: the chips, the fold store they share with the delegation chip, and the arrival callback
+      step-aside/                    # Step aside, Resume, the screen lock and Click-through: the effective hold her turns and rendering read, and the holds' wiring
+        index.ts                     # The pet window's and app's entry: the effective hold, the suspension, the holds client and the Click-through and presentation wiring
+        ambient/                     # Her suspension: the frame loop, locomotion, the cut turn and the leave fade while the hold keeps her away or the screen is locked
+        dispatcher/                  # The effective hold: Rest, Step aside, presentation and the screen lock, read by admission
+        io/                          # The shell's hold commands and event, the screen-lock source, and the tray's Click-through check
+        wire/                        # Wires one pet window's Click-through to its hit test and the tray check, and main's presentation hold
       threads/                       # Threads and Terminal: the store's view, the chip, the window, the firing source, the reaction, and the wiring
         index.ts                     # The pet window's and app's entry: the Threads client wiring, the chip, the tools, the turns
         threads-window.ts            # The Threads window's entry: its view and Terminal tab
@@ -362,6 +368,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
       os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle witness, and the drop-release probe
+      step_aside.rs                  # Step aside: the manual and presentation holds, the delayed hide of her windows, and Resume
     tests/                           # The built app's guard mode, run as a real process
   fixtures/                          # JSON case tables the TS and Rust sanitizer tests both read
   plugins/                           # Plugins, independent of the app runtime: Rust crates (own `plugins-rust` CI job)
