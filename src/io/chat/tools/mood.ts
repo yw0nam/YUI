@@ -12,7 +12,7 @@ import { oneLine } from "../one-line";
 import { type ClientTool, TURN_STOPPED } from "./client-tools";
 
 const DESCRIPTION =
-  "Set the lasting Mood this character is in, with the reason, once per reply: it lasts hours and " +
+  "Set the lasting Mood this character is in, with the reason, once per reply: it lasts from minutes to hours and " +
   "fades by itself, and a new Mood replaces the old. Send emotion_id null, and nothing else, to clear it.";
 
 /** The beat-only ids, which never become a lasting Mood. */

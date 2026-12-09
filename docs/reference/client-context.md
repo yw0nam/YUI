@@ -1023,7 +1023,7 @@ The last example loses the timing. Use separate cues when different parts of the
 
 ### Do expression cues persist across sentences?
 
-No. Call `generate_express` for every sentence that should have an expression cue. After the motion loop finishes, expression and motion return to neutral or idle. So when several sentences should keep the same happy expression or motion, call `generate_express` again for each sentence.
+No. Call `generate_express` for every sentence that should have an expression cue. After the motion loop finishes, her expression returns to her rest (the Mood in force at a low weight, else neutral) and her motion to idle. So when several sentences should keep the same happy expression or motion, call `generate_express` again for each sentence.
 
 ### What happens when text is streamed without `generate_express`?
 

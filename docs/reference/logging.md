@@ -93,6 +93,7 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
 | `relations_toggle` | `enabled` | The user flipped the Relations switch. |
+| `mood_toggle` | `enabled` | The user flipped the Mood switch. |
 | `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:

@@ -196,11 +196,11 @@ The moment a character's Relation toward the user crosses into another Attitude,
 _Avoid_: emotion change, band change, rank up, level up
 
 **Mood**:
-The lasting feeling one character is in. Only the backend sets it, through the `set_mood` client tool: one of six emotions (sad, happy, relaxed, sleepy, angry, embarrassed), a strength (low, medium or high) and a one-line reason. It is stored per character under `yui.<id>.mood`. It fades by itself as it is read, each emotion with its own half-life, and it reads as none once it falls under its floor. The client never sets or changes it on its own. It shows on the Settings stage's foot, on her resting face at a low weight, in the `mood:` line of `<client_context>`, and in `yui.state`. The device-wide Mood switch turns all of that off without erasing the stored Mood.
+The emotion one character stays in between turns. Only the backend sets it, through the `set_mood` client tool: one of six emotions (sad, happy, relaxed, sleepy, angry, embarrassed), a strength (low, medium or high) and a one-line reason. It is stored per character under `yui.<id>.mood`. It fades by itself as it is read, each emotion with its own half-life, and it reads as none once it falls under its floor. The client never sets or changes it on its own. It shows on the Settings stage's foot, on her resting face at a low weight, in the `mood:` line of `<client_context>`, and in `yui.state`. The device-wide Mood switch turns all of that off without erasing the stored Mood.
 _Avoid_: feeling state, emotion state, vibe
 
 **Together**:
-The day she and the user first met, written once per character under `yui.<id>.together`, and the count of calendar days from it, the first day being day 1. It is sent as the `together:` line of `<client_context>` and in `yui.state`. It is not `last together`, the local time of her last recorded presence (`yui.last-together`), nor the Together page of settings, which holds the Relations and Mood switches and the chain cap.
+The day she and the user first met, written once per character under `yui.<id>.together`, and the count of calendar days from it, the first day being day 1. It is sent as the `together:` line of `<client_context>` and in `yui.state`. It is not `last together`, the local time of her last recorded presence (`yui.last-together`), nor the Together page of settings, which holds, among others, the Relations and Mood switches.
 _Avoid_: anniversary, days together
 
 ### Threads
