@@ -1,0 +1,49 @@
+name: hermes-host
+
+on:
+  pull_request:
+    paths:
+      - "integrations/hermes/**"
+      - ".github/workflows/hermes-host.yml"
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hermes-host:
+    name: hermes-host (plugin imports on a real Hermes)
+    runs-on: ubuntu-latest
+    env:
+      HERMES_PINNED_TAG: v1.0.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Pick the Hermes tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            tag="$HERMES_PINNED_TAG"
+          else
+            tag=$(gh api repos/NousResearch/hermes-agent/releases/latest --jq .tag_name)
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::unexpected Hermes tag: $tag"
+            exit 1
+          fi
+          echo "HERMES_TAG=$tag" >> "$GITHUB_ENV"
+          echo "Hermes $tag"
+      - name: Install Hermes
+        run: |
+          git clone --depth 1 --branch "$HERMES_TAG" https://github.com/NousResearch/hermes-agent "$RUNNER_TEMP/hermes-agent"
+          echo "Hermes commit $(git -C "$RUNNER_TEMP/hermes-agent" rev-parse HEAD)"
+          cd "$RUNNER_TEMP/hermes-agent"
+          uv sync --locked --python 3.14 --no-install-project --no-default-groups
+      - name: Import every plugin module
+        env:
+          HERMES_HOME: ${{ runner.temp }}/hermes-home
+        run: |
+          "$RUNNER_TEMP/hermes-agent/.venv/bin/python" -I integrations/hermes/platform/yui/scripts/check_hermes_imports.py "$RUNNER_TEMP/hermes-agent"
