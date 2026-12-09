@@ -163,12 +163,13 @@ Everything between the header line and the closing tag is a sequence of `key: va
 6. `relation`
 7. `open characters`
 8. `threads`, then the `threads attached:` block
-9. `tool switches`
-10. `previous turn`
-11. `overheard`
-12. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
-13. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
-14. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
+9. The `files attached:` block
+10. `tool switches`
+11. `previous turn`
+12. `overheard`
+13. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
+14. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
+15. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
@@ -497,6 +498,22 @@ The block is present only on the user-started turn whose message, typed or spoke
 The client names the Threads and nothing else. The backend reads each one by id with `yui.threads.list({ id })` and decides what to do. A Thread that expired before the turn answers `error: unknown thread: <id>`.
 
 The `ClientContext` field is `threads_attached?: { id: string; source: string; title: string }[]`. Every transport carries it in `client_context`.
+
+### `files attached`
+
+The block names the files and folders the user dropped onto a character window and sent with this turn's message. It follows the `threads attached:` block. Each row is one item as `<kind> | <path>`, where `kind` is `file` or `folder`.
+
+```text
+files attached:
+  file | "/Users/alice/Desktop/notes.md"
+  folder | "/Users/alice/Desktop/docs"
+```
+
+The path is the real absolute path as a JSON string literal. That keeps runs of spaces and quotes exact, and every `<` is written as `\u003c`, so a path cannot open a tag. The backend reads the path as given: the block does not strip its tags or collapse its whitespace.
+
+The block is present only on the user-started turn whose message carried the items. The next turn carries none. Each item became readable when the client activated its token at send, so the path names what Rust authorized.
+
+The `ClientContext` field is `files_attached?: { kind: "file" | "folder"; path: string }[]`. Every transport carries it in `client_context`.
 
 ## Trigger lines
 

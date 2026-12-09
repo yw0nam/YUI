@@ -1,10 +1,10 @@
-/** A folder access request card in the Ask window; Allow and Deny answer Rust directly. */
+/** A folder or command access request card in the Ask window; answers go directly to Rust. */
 
 import "../settings-request/settings-request-card.css";
 import "./local-access-request-card.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { LocalAccessRequestFrame } from "../../../../contract";
+import type { LocalAccessDecision, LocalAccessRequestFrame } from "../../../../contract";
 import { oneLine } from "../../../../io/chat/one-line";
 import { NOTE_MAX } from "../../../../io/chat/tools/run/settings-request-frame";
 import { t } from "../../../../ui/i18n";
@@ -13,13 +13,20 @@ import { whyLine } from "../settings-request/change-lines";
 
 export type LocalAccessAnswerPort = (
   requestId: string,
-  allow: boolean,
+  decision: LocalAccessDecision,
   note?: string,
 ) => Promise<void> | void;
 
 /** The request's title for the Ask window's head. */
 export const localAccessRequestTitle = (frame: LocalAccessRequestFrame): string =>
-  t("local_access.ask.title_read", { name: oneLine(frame.name) });
+  t(
+    frame.kind === "exec"
+      ? "local_access.ask.title_exec"
+      : frame.kind === "folder_write"
+        ? "local_access.ask.title_write"
+        : "local_access.ask.title_read",
+    { name: oneLine(frame.name) },
+  );
 
 export interface LocalAccessRequestCardProps {
   frame: LocalAccessRequestFrame;
@@ -38,11 +45,14 @@ function targetDisplay(folderPath: string, targetPath: string): string | null {
 
 export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCardProps) {
   const hintId = useId();
+  const scopeNoteId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const busy = useRef(false);
   const mounted = useRef(true);
+  const isExec = frame.kind === "exec";
+  const ariaLabel = t(isExec ? "local_access.ask.aria_exec" : "local_access.ask.aria_folder");
 
   useEffect(() => {
     mounted.current = true;
@@ -55,10 +65,11 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
     return (
       <section
         className="yui-ask-card yui-settings-card"
-        aria-label={t("local_access.ask.aria_folder")}
+        data-kind={frame.kind}
+        aria-label={ariaLabel}
       >
         <p className="yui-local-card__result" role="status">
-          {t("local_access.ask.expired")}
+          {t(isExec ? "local_access.ask.expired_exec" : "local_access.ask.expired")}
         </p>
       </section>
     );
@@ -68,14 +79,17 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
   const why = whyLine(frame.why);
   const deny = t("settings_request.deny");
   const allow = t("settings_request.allow");
-  const target = targetDisplay(frame.folder_path, frame.target_path);
+  const target = isExec ? null : targetDisplay(frame.folder_path, frame.target_path);
 
-  function emit(allowed: boolean): void {
+  function emit(decision: LocalAccessDecision): void {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
-    const note = field.current?.value.trim() ?? "";
-    const sent = note ? answer(frame.request_id, allowed, note) : answer(frame.request_id, allowed);
+    // On a command card, a typed note travels only with Deny.
+    const note = !isExec || decision === "deny" ? (field.current?.value.trim() ?? "") : "";
+    const sent = note
+      ? answer(frame.request_id, decision, note)
+      : answer(frame.request_id, decision);
     void Promise.resolve(sent).catch(() => {
       if (!mounted.current) return;
       busy.current = false;
@@ -92,16 +106,38 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
   return (
     <section
       className="yui-ask-card yui-settings-card"
-      aria-label={t("local_access.ask.aria_folder")}
+      data-kind={frame.kind}
+      aria-label={ariaLabel}
     >
       <div className="yui-settings-card__body">
-        <div className="yui-local-card__box">
-          <span className="yui-local-card__path">{frame.folder_path}</span>
-          {target && <span className="yui-local-card__target">{target}</span>}
-        </div>
-        <p className="yui-settings-card__change">{t("local_access.ask.scope_read")}</p>
-        {why && <p className="yui-settings-card__why">{why}</p>}
-        <p className="yui-settings-card__shared">{t("local_access.ask.foot_folder")}</p>
+        {isExec ? (
+          <>
+            <div className="yui-local-card__box">
+              <code className="yui-local-card__command">{frame.command ?? ""}</code>
+              <span className="yui-local-card__cwd">
+                {t("local_access.ask.cwd", { folder: frame.folder_path })}
+              </span>
+            </div>
+            <p className="yui-settings-card__change">{t("local_access.ask.risk_exec")}</p>
+            {why && <p className="yui-settings-card__why">{why}</p>}
+          </>
+        ) : (
+          <>
+            <div className="yui-local-card__box">
+              <span className="yui-local-card__path">{frame.folder_path}</span>
+              {target && <span className="yui-local-card__target">{target}</span>}
+            </div>
+            <p className="yui-settings-card__change">
+              {t(
+                frame.kind === "folder_write"
+                  ? "local_access.ask.scope_write"
+                  : "local_access.ask.scope_read",
+              )}
+            </p>
+            {why && <p className="yui-settings-card__why">{why}</p>}
+            <p className="yui-settings-card__shared">{t("local_access.ask.foot_folder")}</p>
+          </>
+        )}
       </div>
       <div className="yui-settings-card__note" hidden={!noteOpen}>
         <textarea
@@ -122,11 +158,13 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
             const native = e.nativeEvent;
             if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
             e.preventDefault();
-            emit(false);
+            emit("deny");
           }}
         />
         <small id={hintId} className="yui-settings-card__hint">
-          {t("settings_request.enter_hint", { action: deny })}
+          {isExec
+            ? t("local_access.ask.note_hint_exec")
+            : t("settings_request.enter_hint", { action: deny })}
         </small>
       </div>
       <div className="yui-settings-card__actions">
@@ -146,7 +184,7 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
           type="button"
           className="yui-settings-card__button"
           disabled={pending}
-          onClick={() => emit(false)}
+          onClick={() => emit("deny")}
         >
           {deny}
         </button>
@@ -154,10 +192,27 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
           type="button"
           className="yui-settings-card__button yui-settings-card__allow"
           disabled={pending}
-          onClick={() => emit(true)}
+          onClick={() => emit(isExec ? "once" : "allow")}
         >
-          {allow}
+          {isExec ? t("local_access.ask.run_once") : allow}
         </button>
+        {isExec && (
+          <>
+            <button
+              type="button"
+              className="yui-settings-card__button"
+              data-role="allow-session"
+              aria-describedby={scopeNoteId}
+              disabled={pending}
+              onClick={() => emit("allow")}
+            >
+              {t("local_access.ask.allow_session")}
+            </button>
+            <p id={scopeNoteId} className="yui-local-card__scope-note">
+              {t("local_access.ask.allow_session_note")}
+            </p>
+          </>
+        )}
       </div>
     </section>
   );

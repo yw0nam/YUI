@@ -44,6 +44,10 @@ mod preset_file;
 #[cfg(desktop)]
 mod passthrough;
 
+// Process trees and the login-shell PATH shared by local commands and the MCP host.
+#[cfg(desktop)]
+mod process;
+
 // Runs local plugins' MCP servers and answers their tool calls and skill reads.
 #[cfg(desktop)]
 mod mcp_host;
@@ -114,6 +118,8 @@ pub fn run() {
     app.run(|_app, _event| {
         #[cfg(desktop)]
         mcp_host::on_run_event(_app, &_event);
+        #[cfg(desktop)]
+        local_access::on_run_event(_app, &_event);
         #[cfg(desktop)]
         terminal::on_run_event(_app, &_event);
     });

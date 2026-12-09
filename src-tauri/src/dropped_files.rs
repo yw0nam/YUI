@@ -1,8 +1,9 @@
-//! The files last dropped onto each settings window, recorded from the native drag-drop event.
+//! Native drag-drop recording: settings-window card files and character-window attachment paths.
 
+use crate::local_access::store::LocalAccessStore;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{DragDropEvent, Manager, Window, WindowEvent};
 
 /// The files last dropped onto each settings window, kept until a card or voice import takes them.
@@ -29,9 +30,17 @@ impl DroppedFiles {
     }
 }
 
-/// Records a drop onto a settings window and forgets it when a new drag enters or the window closes.
+/// Records a native drop for its window: character windows append, settings windows replace.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
     let label = window.label();
+    if label == "main" || label.starts_with("pet-") {
+        if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+            if let Some(store) = window.try_state::<Arc<LocalAccessStore>>() {
+                store.record_window_drop(label, paths.clone());
+            }
+        }
+        return;
+    }
     if label != "settings" && !label.starts_with("settings-") {
         return;
     }

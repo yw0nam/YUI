@@ -62,6 +62,11 @@ impl LoginPath {
         });
     }
 
+    /// The read PATH once the read finished, `None` while pending or after a failure; never waits.
+    pub fn ready(&self) -> Option<OsString> {
+        self.state.borrow().clone().flatten()
+    }
+
     /// The login PATH, or `None` when none applies, the read failed, or it is still pending after
     /// 11 s; a failed read runs again first.
     pub async fn get(&self) -> Option<OsString> {
@@ -79,7 +84,7 @@ impl LoginPath {
         let mut state = self.state.subscribe();
         let read = tokio::time::timeout(LOGIN_PATH_WAIT, state.wait_for(Option::is_some)).await;
         let Ok(Ok(path)) = read else {
-            log::warn!("mcp_host_login_path_pending");
+            log::warn!("process_login_path_pending");
             return None;
         };
         (*path).clone().flatten()
@@ -91,7 +96,7 @@ impl LoginPath {
 fn login_path() -> Option<OsString> {
     let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
     read_login_path(&shell)
-        .inspect_err(|reason| log::warn!("mcp_host_login_path_failed reason={reason}"))
+        .inspect_err(|reason| log::warn!("process_login_path_failed reason={reason}"))
         .ok()
 }
 
@@ -236,50 +241,22 @@ pub fn resolve(command: &str, path: Option<&OsStr>, cwd: &Path) -> std::io::Resu
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::super::server::Phase;
-    use super::super::snapshot::Status;
-    use super::super::test_support::{
-        fixture_copy, host_with_login_source, require_python, temp_dir,
-    };
     use super::LoginPath;
-    use serde_json::{json, Value};
-    use std::ffi::OsString;
+    #[cfg(target_os = "macos")]
     use std::os::unix::fs::PermissionsExt;
+    #[cfg(target_os = "macos")]
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
     /// A new folder holding an executable `yui-fixture-server` with the shell `body`.
+    #[cfg(target_os = "macos")]
     fn bin_dir(body: &str) -> PathBuf {
-        let dir = temp_dir();
+        let dir = tempfile::tempdir().unwrap().keep();
         let script = dir.join("yui-fixture-server");
         std::fs::write(&script, format!("#!/bin/sh\n{body}\n")).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         dir
-    }
-
-    /// The status, failed phase and reason of the fixture server launched as the bare
-    /// `yui-fixture-server`.
-    async fn start(
-        login_path: &str,
-        manifest_path: Option<&str>,
-    ) -> (Status, Option<Phase>, Option<String>) {
-        let folder = fixture_copy("yui-test");
-        let mcp = folder.join(".mcp.json");
-        let mut config: Value =
-            serde_json::from_str(&std::fs::read_to_string(&mcp).unwrap()).unwrap();
-        config["mcpServers"]["main"]["command"] = json!("yui-fixture-server");
-        if let Some(path) = manifest_path {
-            config["mcpServers"]["main"]["env"]["PATH"] = json!(path);
-        }
-        std::fs::write(&mcp, config.to_string()).unwrap();
-        let login_path = OsString::from(login_path);
-        let host = host_with_login_source(&temp_dir(), move || Some(login_path.clone()));
-        host.add(folder).unwrap();
-        host.enable("yui-test").await.unwrap();
-        let server = host.snapshot().plugins[0].servers[0].clone();
-        host.shutdown().await;
-        (server.status, server.phase, server.reason)
     }
 
     #[tokio::test]
@@ -301,26 +278,6 @@ mod tests {
         assert_eq!(login.get().await, Some("/opt/homebrew/bin".into()));
         assert_eq!(login.get().await, Some("/opt/homebrew/bin".into()));
         assert_eq!(reads.load(Ordering::SeqCst), 2);
-    }
-
-    #[tokio::test]
-    async fn a_bare_command_is_found_on_the_manifest_path_else_the_login_path() {
-        require_python();
-        let server = format!("{}:/usr/bin:/bin", bin_dir("exec python3 \"$@\"").display());
-        let failing = format!("{}:/usr/bin:/bin", bin_dir("exit 1").display());
-        assert_eq!(start(&server, None).await, (Status::Running, None, None));
-        assert_eq!(
-            start("/usr/bin:/bin", None).await,
-            (
-                Status::Failed,
-                Some(Phase::Spawn),
-                Some("command not found: yui-fixture-server".to_string())
-            )
-        );
-        assert_eq!(
-            start(&failing, Some(&server)).await,
-            (Status::Running, None, None)
-        );
     }
 
     #[cfg(target_os = "macos")]

@@ -33,6 +33,9 @@ const QUOTE = { text: "hi", via: "voice" as const, images: 1 };
 const LINES = [{ delivery: "urgent" as const, source: "gh", text: "CI failed" }];
 const IMAGES = ["data:image/jpeg;base64,x"];
 const DRAFT = { text: "안녕", images: IMAGES };
+const DROPPED = [
+  { token: "t1", name: "notes.md", kind: "file" as const, display_path: "~/notes.md" },
+];
 const THREADS = [
   { id: "gmail:18c2", source: "gmail", title: "Quote reply" },
   { id: "codex:7", source: "codex", title: "Fix the flaky test" },
@@ -60,6 +63,7 @@ const RECEIVER_METHODS = [
   "clearQuote",
   "restoreInput",
   "setThreads",
+  "setFilePills",
 ] as const;
 
 /** A copy of `message-bridge.test.ts`'s transport that also records each payload before the copy. */
@@ -328,6 +332,13 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       send: (r) => r.setThreads(THREADS),
       wire: { op: "threads", threads: THREADS },
       received: [["setThreads", [THREADS]]],
+    },
+  ],
+  files: [
+    {
+      send: (r) => r.setFilePills(DROPPED),
+      wire: { op: "files", items: DROPPED },
+      received: [["setFilePills", [DROPPED]]],
     },
   ],
 };

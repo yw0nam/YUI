@@ -47,6 +47,7 @@ const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => 
 
 async function wire() {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
+  vi.stubGlobal("navigator", { platform: "Linux" });
   createTravelFrame.mockClear();
   fakeTravel.begin.mockClear();
   fakeTravel.current.mockClear();

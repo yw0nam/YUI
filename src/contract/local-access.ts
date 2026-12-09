@@ -1,21 +1,55 @@
-/** Local folder access: the session rows, pending requests, outcomes, and operation results Rust returns. */
+/** Local files and commands: the session folder and command rows, pending requests, outcomes, and operation results Rust returns. */
 
-/** One active session folder access, as Settings › Permissions lists it. */
+/** One active session access to a folder or a single file, as Settings › Permissions lists it. */
 export interface FolderAccessRow {
   id: string;
   preset_id: string;
   name: string;
   display_path: string;
+  kind: "folder" | "file";
+  /** `read` was answered in the Ask window; `read_dropped` came from a drop the user sent. */
+  access: "read" | "read_dropped" | "read_write";
 }
 
-/** The active session folder access rows as the shell emits them, highest revision last. */
+/** One file or folder dropped onto a character window, held in Rust behind its token until sent. */
+export interface DroppedItem {
+  token: string;
+  name: string;
+  kind: "folder" | "file";
+  display_path: string;
+}
+
+/** A dropped file or folder a sent turn made readable, as `files attached:` lists it. */
+export interface AttachedFile {
+  kind: "folder" | "file";
+  path: string;
+}
+
+/** What activating dropped tokens on send returns: the attached files, or the tokens Rust no longer holds. */
+export type ActivateDroppedResult =
+  | { outcome: "attached"; files: AttachedFile[] }
+  | { outcome: "unknown"; tokens: string[] };
+
+/** One Command allowance: this preset runs this exact command in this folder without the Ask. */
+export interface CommandAccessRow {
+  id: string;
+  preset_id: string;
+  command: string;
+  display_cwd: string;
+}
+
+/** The active session folder access rows and Command allowances as the shell emits them, highest revision last. */
 export interface LocalAccessSnapshot {
   revision: number;
   folders: FolderAccessRow[];
+  commands: CommandAccessRow[];
 }
 
-/** What an unapproved operation asks the user for: reading a folder. */
-export type LocalAccessRequestKind = "folder_read";
+/** What an unapproved operation asks the user for: reading a folder, editing in it, or running a command. */
+export type LocalAccessRequestKind = "folder_read" | "folder_write" | "exec";
+
+/** The user's answer to an access request; `once` applies to a command request only. */
+export type LocalAccessDecision = "deny" | "once" | "allow";
 
 /** A pending folder access request recorded by Rust until answered, cancelled, or expired. */
 export interface LocalAccessRequest {
@@ -24,6 +58,8 @@ export interface LocalAccessRequest {
   kind: LocalAccessRequestKind;
   folder_path: string;
   target_path: string;
+  /** The exact command line; set only for an `exec` request, whose `folder_path` is the canonical cwd. */
+  command?: string;
   why?: string;
   /** Epoch ms when Rust expires the request. */
   deadline: number;
@@ -32,6 +68,7 @@ export interface LocalAccessRequest {
 /** How a pending folder access request ended in Rust. */
 export type LocalAccessOutcome =
   | { outcome: "allowed" }
+  | { outcome: "allowed_once" }
   | { outcome: "denied"; note?: string }
   | { outcome: "expired" }
   | { outcome: "stopped" };
@@ -45,6 +82,8 @@ export interface LocalAccessRequestFrame {
   kind: LocalAccessRequestKind;
   folder_path: string;
   target_path: string;
+  /** The exact command line of an `exec` request. */
+  command?: string;
   why?: string;
   /** Epoch ms from Rust's deadline; omitted while in the expired phase. */
   expires_at?: number;

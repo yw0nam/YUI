@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskOp } from "../bridge/ask-bridge";
 
 const mocks = vi.hoisted(() => ({
@@ -52,6 +52,10 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 import { createAskWindowController } from "./ask-window";
+
+beforeEach(() => {
+  vi.stubGlobal("navigator", { platform: "Linux" });
+});
 
 afterEach(() => {
   vi.useRealTimers();

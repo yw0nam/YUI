@@ -43,6 +43,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::threads::commands::thread_read,
         crate::turn_log::append_turn_record,
         crate::window_frame::set_frame_logical,
+        crate::window_frame::window_frame_logical,
         #[cfg(desktop)]
         crate::threads_window::threads_order_front,
         #[cfg(desktop)]
@@ -116,6 +117,14 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         #[cfg(desktop)]
         crate::local_access::commands::local_search_files,
         #[cfg(desktop)]
+        crate::local_access::commands::local_write_file,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_edit_file,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_exec,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_exec_cancel,
+        #[cfg(desktop)]
         crate::local_access::commands::local_access_wait,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_cancel,
@@ -129,5 +138,11 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::local_access::commands::local_access_take_back,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_take_back_all,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_take_dropped,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_activate_dropped,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_discard_dropped,
     ]
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "local-access",
-  "description": "pet windows run gated local read and search operations and clear preset folder access",
+  "description": "character windows record native drops behind tokens and activate them on send; pet windows run gated local read, search, write, edit and command operations under session folder grants and command allowances, and clear preset folder access",
   "windows": [
     "main",
     "pet-*"
@@ -9,8 +9,15 @@
   "permissions": [
     "allow-local-read-file",
     "allow-local-search-files",
+    "allow-local-write-file",
+    "allow-local-edit-file",
+    "allow-local-exec",
+    "allow-local-exec-cancel",
     "allow-local-access-wait",
     "allow-local-access-cancel",
-    "allow-local-access-clear-preset"
+    "allow-local-access-clear-preset",
+    "allow-local-access-take-dropped",
+    "allow-local-access-activate-dropped",
+    "allow-local-access-discard-dropped"
   ]
 }

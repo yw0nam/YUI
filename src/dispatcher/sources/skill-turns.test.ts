@@ -32,8 +32,9 @@ describe("createSkillTurns", () => {
         { mention: "character", sendId: "s1" },
         [THREAD],
         { name: "obsidian-notes:daily", body: "obsidian-notes/daily", args: "vault" },
+        undefined,
       ],
-      ["", [], undefined, [], { name: "add-plugin", body: "-/add-plugin", args: "" }],
+      ["", [], undefined, [], { name: "add-plugin", body: "-/add-plugin", args: "" }, undefined],
     ]);
   });
 
@@ -49,7 +50,9 @@ describe("createSkillTurns", () => {
     });
     await vi.waitFor(() => expect(submit).toHaveBeenCalled());
 
-    expect(submit.mock.calls).toEqual([["/obsidian-notes:daily vault", [], undefined, [THREAD]]]);
+    expect(submit.mock.calls).toEqual([
+      ["/obsidian-notes:daily vault", [], undefined, [THREAD], undefined, undefined],
+    ]);
   });
 
   it("keeps a routed message's recipient before the plain command line", async () => {
@@ -66,7 +69,7 @@ describe("createSkillTurns", () => {
     await vi.waitFor(() => expect(submit).toHaveBeenCalled());
 
     expect(submit.mock.calls).toEqual([
-      ["@Perlica /obsidian-notes:daily watch the build", [], routed, []],
+      ["@Perlica /obsidian-notes:daily watch the build", [], routed, [], undefined, undefined],
     ]);
   });
 

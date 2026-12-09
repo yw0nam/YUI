@@ -20,7 +20,12 @@ import {
   createCharacterMenuPorts,
   wireCharacterMenu,
 } from "../features/character-menu";
-import { createPetLocalAccessClient } from "../features/local-access";
+import {
+  createDropCue,
+  createPetLocalAccessClient,
+  execEndMessage,
+  wirePetFileDrop,
+} from "../features/local-access";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -41,6 +46,7 @@ import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
+import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
@@ -145,7 +151,7 @@ export interface ConfiguredBootstrapHandles {
   sitter: Pick<Sitter, "sitDown">;
   /** The avatar executor and her seat, which Thread reactions read. */
   locomotion: Pick<ReturnType<typeof wireLocomotion>, "getAvatarExecutor" | "armedSit">;
-  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, and in main body_action and yui_look_screen; none outside Tauri. */
+  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, yui_write_file, yui_edit_file and yui_exec, and in main body_action and yui_look_screen; none outside Tauri. */
   windowTools: readonly ClientTool[];
   /** Cancels the in-flight turn, cuts the outstanding push turns and stops the queued speech. */
   stopTurn: () => void;
@@ -301,6 +307,9 @@ const realFactories: ConfiguredBootstrapFactories = {
         onAccessTimedOut: () => {
           phase1.turnNotice.show({ message: t("local_access.timed_out") });
         },
+        onExecEnded: (end) => {
+          phase1.turnNotice.show({ message: execEndMessage(end) });
+        },
       },
     });
     const card = wireCard({
@@ -337,6 +346,28 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
+    if (isTauri()) {
+      register(
+        wirePetFileDrop({
+          subscribeFileDrop,
+          client: localAccess,
+          surfaces,
+          presetIdForWindow,
+          cue: createDropCue(stage),
+          unifiedShown: phase1.unifiedShown,
+          setUnifiedEnabled: (enabled) => settings.unifiedChatSwitch.setEnabled(enabled),
+          stopSources: [
+            (cb) => {
+              surfaces.onStop(cb);
+              return undefined;
+            },
+            (cb) => phase1.onStopTurns(cb),
+          ],
+          onSessionReset: phase1.onSessionReset,
+        }).dispose,
+      );
+    }
     relationShift.setWithdrawWaiting(dispatcher.withdrawWaiting);
     const firstRunHint = {
       seen: () => hintSettings.get().enabled,

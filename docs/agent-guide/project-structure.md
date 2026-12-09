@@ -216,7 +216,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window/                    # The Ask window's page, the pager and the cloud frame
           plugin-request/            # The Plugin request card: an agent's add, update or remove, with a password field per secret
           settings-request/          # The Settings request card
-          local-access-request/      # The folder access request card: one folder's read for the session, with Deny, Allow and a note
+          local-access-request/      # The local access request card: a folder's read or edit with Deny and Allow, or a command with Deny, Run once and the session allowance; a note
         wire/                        # The pet side of the Ask window and the request adapters
           requests/                  # The Ask queue, and the Settings and Plugin request adapters
           page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
@@ -228,13 +228,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
-      local-access/                  # Local files behind Rust's session folder access: the read and search tools, the Ask request, and the Permissions section
+      local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the Permissions section
         index.ts                     # The pet window's and app's entry: the client, the two tools, and the Ask queue port
         ask-window.ts                # The Ask window's entry: the Allow and Deny answer that goes straight to Rust
-        settings-window.ts           # The settings window's entry: the snapshot client and the Folder access section
+        settings-window.ts           # The settings window's entry: the snapshot client and the Local files and commands section
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
-          permissions/               # The Folder access section in Settings › Permissions: the session's rows, Take back and Take back all
+          permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
@@ -356,7 +356,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         builtin_skill.rs             # The built-in skills the app ships, with their files compiled in
       agent_ingress/                 # The agent-facing HTTP server: signals, avatar RPC, and Threads routes behind the host and origin guard
         threads/                     # The ingress Threads routes: the PUT /threads/<id> parse and its upsert into the ThreadStore
-      local_access/                  # Session folder access behind the Ask window: pending read requests, the local_read_file and local_search_files commands, and the local-access-snapshot event
+      local_access/                  # Session folder access and command allowances behind the Ask window: the local_* commands, the exec runner, and the local-access-snapshot event
+      process/                       # Process trees and the login-shell PATH shared by the MCP host and local commands
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
@@ -400,7 +401,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
 
 Every screen position and size outside the adapter is in **screen points**: global logical points, top-left origin, y down. A scale factor never leaves the adapter except on `ScreenMonitor.scaleFactor`, which the floor math compares, the keep-on-screen guard carries, and the screen query hands to the capture point, and the settings window's backing scale that the Windows dock writes with.
 
-`src/io/window/geometry/tauri-frame-window.ts` is the one adapter to Tauri's window, monitor and cursor geometry. It gives a window's outer and content frame in points, the monitors' bounds and work areas in points, the cursor in points, the OS-native capture point, and the one frame writer (`set_frame_logical` on the current window). Consumers use `ScreenWindow { frame, moveTo, setFrame }`. The `screen-points` concept rule (`scripts/ci/concept-rules.json`, owner `screenWindow` in the adapter) forbids the raw Tauri names elsewhere, with an empty baseline.
+`src/io/window/geometry/tauri-frame-window.ts` is the one adapter to Tauri's window, monitor and cursor geometry. It gives a window's outer and content frame in points — on macOS through `window_frame_logical` in one native read (points, no scale), on Windows and Linux through Tauri's physical getters divided by the scale — the monitors' bounds and work areas in points, the cursor in points, the OS-native capture point, and the one frame writer (`set_frame_logical` on the current window). Consumers use `ScreenWindow { frame, moveTo, setFrame }`. The `screen-points` concept rule (`scripts/ci/concept-rules.json`, owner `screenWindow` in the adapter) forbids the raw Tauri names elsewhere, with an empty baseline.
 
 Every coordinate the renderer returns is in the pet window's client CSS px: the DOM's own px, equal to canvas px while the stage fills the window, with no travel offset. Her body box is the rest-pose load box carried by the scene's live x and z (the peek pin, not the perch pin): its bottom centre is her standing feet, its projected span at those feet is her width, and the head bone over them is her height.
 
@@ -410,7 +411,7 @@ The monitor under her feet is `monitorUnderFeet` in `screen-geometry.ts`: the mo
 
 Worked example: a macOS three-monitor layout. In screen points a 1728×1117 screen sits at (0, 0) with scale 2, and two 1920×1080 screens sit at (878, −1080) and (−1042, −1080) with scale 1. Tauri reports the same layout in physical px, each at its own scale: (0, 0) 3456×2234, (878, −1080) 1920×1080, and (−1042, −1080) 1920×1080.
 
-Known limits (#2396): on Windows, monitors of different scale give logical rectangles that can overlap, and a logical write is converted with the scale of the monitor the window is on now. A frame is read in three calls (position, size, scale), so a read while the window crosses a scale boundary can pair a position with the other scale. The Windows measurement is #2045.
+Known limits (#2396): on Windows, monitors of different scale give logical rectangles that can overlap, and a logical write is converted with the scale of the monitor the window is on now. On Windows and Linux a frame is read in three calls (position, size, scale), so a read while the window crosses a scale boundary can pair a position with the other scale. The Windows measurement is #2045.
 
 ## Feature slices
 

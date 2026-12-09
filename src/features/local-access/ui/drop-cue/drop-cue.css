@@ -1,0 +1,64 @@
+/* Passive Cloud-line drop cue over the character stage while dragging OS files onto the window. */
+
+.yui-drop-cue {
+  position: absolute;
+  left: 50%;
+  bottom: var(--yui-input-bottom, 4%);
+  transform: translate(-50%, 4px);
+  width: min(42ch, 84%);
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--yui-cloud-line);
+  border-radius: var(--yui-radius-composer);
+  background: var(--yui-cloud-plate);
+  box-shadow: var(--yui-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
+.yui-drop-cue.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-drop-cue svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--yui-accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-drop-cue,
+  .yui-drop-cue.is-active {
+    transform: translateX(-50%);
+  }
+  .yui-drop-cue {
+    transition:
+      opacity var(--yui-dur-fast) var(--yui-ease),
+      visibility 0s linear var(--yui-dur-fast);
+  }
+  .yui-drop-cue.is-active {
+    transition:
+      opacity var(--yui-dur-fast) var(--yui-ease),
+      visibility 0s;
+  }
+}

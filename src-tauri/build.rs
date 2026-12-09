@@ -31,6 +31,7 @@ const COMMANDS: &[&str] = &[
     "thread_read",
     "append_turn_record",
     "set_frame_logical",
+    "window_frame_logical",
     "threads_order_front",
     "window_dock_attach",
     "window_dock_detach",
@@ -67,6 +68,10 @@ const COMMANDS: &[&str] = &[
     "terminal_tool_cancel",
     "local_read_file",
     "local_search_files",
+    "local_write_file",
+    "local_edit_file",
+    "local_exec",
+    "local_exec_cancel",
     "local_access_wait",
     "local_access_cancel",
     "local_access_clear_preset",
@@ -74,6 +79,9 @@ const COMMANDS: &[&str] = &[
     "local_access_snapshot",
     "local_access_take_back",
     "local_access_take_back_all",
+    "local_access_take_dropped",
+    "local_access_activate_dropped",
+    "local_access_discard_dropped",
 ];
 
 fn main() {

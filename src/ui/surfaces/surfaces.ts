@@ -259,6 +259,8 @@ export function createSurfaces({
     restoreInput: input.restoreInput,
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
+    setFilePills: input.setFilePills,
+    onFileRemove: input.onFileRemove,
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };

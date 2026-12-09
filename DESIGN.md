@@ -156,7 +156,7 @@ YUI's interface is the glow of a fireplace: it burns warmly in a corner of the r
 
 The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm paper over the desktop, dark ink on it, its Plate keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
 
-Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, render-failure fallback, Character menu) are the system's entirety and its signature.
+Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, drop cue, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, render-failure fallback, Character menu) are the system's entirety and its signature.
 
 This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Drift), the messenger chat list (Discord/Slack/KakaoTalk), and the pushy speech bubbles of the old desktop mascot (Clippy). YUI is not a widget, not a messenger, not a mascot.
 
@@ -242,7 +242,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 
 **Display / Body / Label Font:** Pretendard JP Variable, bundled with the app as a single variable file (`public/fonts/PretendardJPVariable.woff2`) covering Korean, Japanese and Latin; weights 400/500/600 only.
 
-**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run, the launch command on the Plugin request card, is set the same way. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
+**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run (the launch command on the Plugin request card, the command on a `yui_exec` Ask card, and its active Command allowance row in Settings › Permissions › Local files and commands) is set the same way, with `overflow-wrap: break-word` so commands wrap at spaces first. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
 
 ### Hierarchy
 - **Display** (weight ~600): rare moments only, such as a character name.
@@ -304,6 +304,13 @@ A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Cl
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
 
+### Drop cue
+
+A passive drag-hover overlay over the character stage (`features/local-access/ui/drop-cue/drop-cue.css`), anchored at the composer's bottom edge while OS files are dragged onto the character window. It sits on Cloud plate with a 1.5px dashed Cloud-line border, 20px composer corners and one Float shadow, sized to `min(42ch, 84%)` with 14px 16px padding.
+
+- **Spec:** [`docs/agent-guide/design/drop-cue.md`](docs/agent-guide/design/drop-cue.md)
+- **Surface:** `src/features/local-access/ui/drop-cue`
+
 ### Message window
 
 A separate always-on-top window (`message-window.css`) holding the speech bubble and the text input when the surfaces are popped out of the character window. 340px wide, anchored by its top-left corner and grown downward by its content: a name-plate handle, then the bubble, then the input.
@@ -362,9 +369,9 @@ The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `r
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`
 
-### Folder access section
+### Local files and commands section
 
-The Folder access section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's folder rows, each with Take back, and Take back all once two rows exist.
+The Local files and commands section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
 
 - **Spec:** [`docs/agent-guide/design/folder-access-section.md`](docs/agent-guide/design/folder-access-section.md)
 - **Surface:** `src/features/local-access/ui/permissions`
@@ -376,9 +383,9 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 - **Spec:** [`docs/agent-guide/design/plugin-request-card.md`](docs/agent-guide/design/plugin-request-card.md)
 - **Surface:** `src/features/ask/ui/plugin-request`
 
-### Folder access request card
+### Local access request card
 
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading files in one folder and its subfolders for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). It shares the Settings request card's layout, body rhythm, note field and button styles, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
 
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`

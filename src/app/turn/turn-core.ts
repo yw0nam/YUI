@@ -27,7 +27,7 @@ import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { t } from "../../ui/i18n";
-import type { Surfaces } from "../../ui/surfaces/surfaces";
+import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
 import type { ConversationStores } from "../settings/conversation-stores";
 import {
   applyAvatarConfig,
@@ -57,7 +57,7 @@ export interface TurnCorePhase1 {
   bound?: boolean;
   config: ConfigStore;
   renderer: Renderer;
-  surfaces: Surfaces;
+  surfaces: RoutedSurfaces;
   settings: SettingsStores;
   /** This pet window's active hours: the proactive gap, its pace factor and the do-not-disturb hold. */
   activeHours: Pick<
@@ -382,8 +382,8 @@ export async function wireTurnCore(
         socket: pushSocket,
         log,
       });
-      surfaces.onSubmit((text, images, threads, skill) => {
-        skillTurns.submit(text, images, undefined, threads, skill);
+      surfaces.onSubmit((text, images, threads, skill, files) => {
+        skillTurns.submit(text, images, undefined, threads, skill, files);
         hooks.onSubmit();
       });
       return { vocabulary: published, stopTurn };

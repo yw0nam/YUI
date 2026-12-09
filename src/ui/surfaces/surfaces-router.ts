@@ -7,9 +7,20 @@
  */
 
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
+import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
+import type { SkillSubmitHandler } from "../commands/command-input";
+import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
 import type { DraftSurfaces, Surfaces } from "./surfaces";
+
+/** The surfaces router adds the send gate and its gated submit to the composer's `Surfaces`. */
+export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
+  /** Register a submit callback that also receives the files its send activated. */
+  onSubmit(cb: GatedSubmitHandler): void;
+  /** Set the send gate that activates the held files before a submit, or drop it. */
+  setSubmitGate(gate: SubmitGate | null): void;
+}
 
 interface SurfacesRouterOptions {
   local: DraftSurfaces;
@@ -47,7 +58,7 @@ export function createSurfacesRouter({
   getMode,
   subscribeMode,
   shown,
-}: SurfacesRouterOptions): Surfaces {
+}: SurfacesRouterOptions): RoutedSurfaces {
   const speech = (): SpeechSide & Pick<Surfaces, "showSpeechActions"> =>
     getMode() === "popped" ? remote : local;
   const input = (): Pick<
@@ -68,6 +79,30 @@ export function createSurfacesRouter({
   const line = (): LineSide =>
     lineSide === "stream" ? stream : lineSide === "pet" ? speech() : noLine;
   const quote = (): SpeechSide => (shown.get() ? stream : speech());
+
+  const submitHandlers: GatedSubmitHandler[] = [];
+  const submitGate = createSubmitGateRunner();
+  // The side that sent also takes the failure: its error line and its text back.
+  const submitOn =
+    (side: Pick<Surfaces, "showInputError" | "restoreInput">): SkillSubmitHandler =>
+    (text, images, threads, skill) => {
+      submitGate.submit(
+        (files) => {
+          for (const cb of submitHandlers) cb(text, images, threads, skill, files);
+        },
+        (message) => {
+          side.showInputError(message);
+          side.restoreInput(skill ? `/${skillCommandName(skill)} ${text}`.trimEnd() : text, images);
+        },
+      );
+    };
+  let submitWired = false;
+  const wireSubmit = (): void => {
+    if (submitWired) return;
+    submitWired = true;
+    local.onSubmit(submitOn(local));
+    remote.onSubmit(submitOn(remote));
+  };
 
   // Speech left behind on the side being abandoned would hang there with nothing to dismiss it,
   // and a typing session follows the user across rather than closing under them.
@@ -172,6 +207,15 @@ export function createSurfacesRouter({
     },
     // The other composers' × reach main over the settings bridge.
     onThreadRemove: local.onThreadRemove,
+    // The character window holds the dropped items; its composer and the popped one both draw them.
+    setFilePills(items) {
+      local.setFilePills(items);
+      remote.setFilePills(items);
+    },
+    onFileRemove(cb) {
+      local.onFileRemove(cb);
+      remote.onFileRemove(cb);
+    },
     setAttachmentLimits(limits) {
       local.setAttachmentLimits(limits);
       remote.setAttachmentLimits(limits);
@@ -205,8 +249,11 @@ export function createSurfacesRouter({
         });
     },
     onSubmit(cb) {
-      local.onSubmit(cb);
-      remote.onSubmit(cb);
+      submitHandlers.push(cb);
+      wireSubmit();
+    },
+    setSubmitGate(gate: SubmitGate | null) {
+      submitGate.set(gate);
     },
     onStop(cb) {
       local.onStop(cb);

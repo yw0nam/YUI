@@ -1,16 +1,19 @@
-//! File-system operations (`read_file`, `search_files`) anchored to a `cap_std::fs::Dir`.
+//! File-system operations (`read_file`, `write_file`, `edit_file`, `search_files`) anchored to a `cap_std::fs::Dir`.
 
-use super::path_guard::map_io_error;
+use super::path_guard::{display_path, map_io_error};
 use super::store::LocalAccessRequest;
 use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
-use cap_std::fs::Dir;
+use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::fs::{Dir, Metadata, OpenOptions, Permissions};
 use regex::Regex;
 use serde::Serialize;
-use std::io::{BufRead, BufReader, Cursor, Read, Seek, SeekFrom};
+use std::ffi::OsStr;
+use std::io::{BufRead, BufReader, Cursor, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 const TEXT_CAP_BYTES: usize = 32 * 1024;
 const MAX_LINE_READ_BYTES: u64 = (TEXT_CAP_BYTES + 1024) as u64;
+const MAX_EDIT_SOURCE_BYTES: u64 = 1024 * 1024;
 const DEFAULT_TEXT_LIMIT: usize = 200;
 const MAX_TEXT_LIMIT: usize = 1000;
 const MAX_DIR_LIMIT: usize = 200;
@@ -42,6 +45,77 @@ pub enum LocalOpResponse {
 
 fn is_symlink_escape(err: &std::io::Error) -> bool {
     err.kind() == std::io::ErrorKind::PermissionDenied
+}
+
+#[cfg(unix)]
+fn is_symlink_refusal(error: &std::io::Error) -> bool {
+    error.raw_os_error() == Some(nix::libc::ELOOP)
+}
+
+#[cfg(windows)]
+fn is_symlink_refusal(error: &std::io::Error) -> bool {
+    error.raw_os_error() == Some(windows::Win32::Foundation::ERROR_STOPPED_ON_SYMLINK.0 as i32)
+}
+
+/// Refuses a write or edit target that is a symlink, not a regular file, or read-only.
+pub fn target_refusal(meta: &Metadata) -> Option<LocalOpResponse> {
+    if meta.file_type().is_symlink() {
+        Some(LocalOpResponse::Error {
+            message: "error: refused to follow symlink".into(),
+        })
+    } else if !meta.is_file() {
+        Some(LocalOpResponse::Error {
+            message: "error: not a regular file".into(),
+        })
+    } else if meta.permissions().readonly() {
+        Some(LocalOpResponse::Error {
+            message: "error: file is read-only".into(),
+        })
+    } else {
+        None
+    }
+}
+
+/// Opens a regular file entry without following a symlink, returning it with its length.
+pub fn open_regular(
+    dir: &Dir,
+    name: &OsStr,
+    display_target: &Path,
+) -> Result<(std::fs::File, u64), Box<LocalOpResponse>> {
+    let meta = dir
+        .symlink_metadata(name)
+        .map_err(|e| Box::new(map_io_error(display_target, e)))?;
+    if meta.file_type().is_symlink() {
+        return Err(Box::new(LocalOpResponse::Error {
+            message: "error: refused to follow symlink".into(),
+        }));
+    }
+    if !meta.is_file() {
+        return Err(Box::new(LocalOpResponse::Error {
+            message: "error: unsupported file type".into(),
+        }));
+    }
+    let mut options = OpenOptions::new();
+    options.read(true).follow(FollowSymlinks::No);
+    let file = match dir.open_with(name, &options) {
+        Ok(file) => file,
+        Err(e) if is_symlink_refusal(&e) => {
+            return Err(Box::new(LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into(),
+            }))
+        }
+        Err(e) => return Err(Box::new(map_io_error(display_target, e))),
+    };
+    let opened = match file.metadata() {
+        Ok(meta) if meta.is_file() => meta,
+        Ok(_) => {
+            return Err(Box::new(LocalOpResponse::Error {
+                message: "error: unsupported file type".into(),
+            }))
+        }
+        Err(e) => return Err(Box::new(map_io_error(display_target, e))),
+    };
+    Ok((file.into_std(), opened.len()))
 }
 
 pub fn read_file(
@@ -85,7 +159,11 @@ pub fn read_file(
             message: "error: unsupported file type".into(),
         };
     }
-    read_regular_file(root, rel, display_target, meta.len(), offset, limit)
+    let file = match root.open(rel) {
+        Ok(file) => file,
+        Err(e) => return map_io_error(display_target, e),
+    };
+    read_opened_file(file.into_std(), display_target, meta.len(), offset, limit)
 }
 
 fn read_directory(
@@ -180,19 +258,13 @@ fn detect_image_format(header: &[u8]) -> Option<(image::ImageFormat, &'static st
     }
 }
 
-fn read_regular_file(
-    root: &Dir,
-    rel: &Path,
+pub fn read_opened_file(
+    mut file: std::fs::File,
     display_target: &Path,
     file_len: u64,
     offset: Option<usize>,
     limit: Option<usize>,
 ) -> LocalOpResponse {
-    let mut file = match root.open(rel) {
-        Ok(f) => f,
-        Err(e) => return map_io_error(display_target, e),
-    };
-
     let mut header = [0u8; 8];
     let n = match file.read(&mut header) {
         Ok(n) => n,
@@ -339,6 +411,160 @@ fn read_regular_file(
         text: out,
         images: None,
     }
+}
+
+/// Refuses write content over the 32 KiB per-call cap.
+pub fn content_refusal(content: &str) -> Option<LocalOpResponse> {
+    if content.len() > TEXT_CAP_BYTES {
+        return Some(LocalOpResponse::Error {
+            message: "error: content is larger than 32 KiB".into(),
+        });
+    }
+    None
+}
+
+/// Refuses edit strings over the 32 KiB per-call cap.
+pub fn edit_strings_refusal(old_string: &str, new_string: &str) -> Option<LocalOpResponse> {
+    if old_string.len() + new_string.len() > TEXT_CAP_BYTES {
+        return Some(LocalOpResponse::Error {
+            message: "error: edit strings are larger than 32 KiB".into(),
+        });
+    }
+    None
+}
+
+/// Writes UTF-8 content to `rel`, replacing an existing regular file atomically.
+pub fn write_file(root: &Dir, rel: &Path, display_target: &Path, content: &str) -> LocalOpResponse {
+    if let Some(resp) = content_refusal(content) {
+        return resp;
+    }
+    let Some(leaf) = rel.file_name() else {
+        return LocalOpResponse::Error {
+            message: "error: not a regular file".into(),
+        };
+    };
+    let parent = match open_parent(root, rel, display_target) {
+        Ok(parent) => parent,
+        Err(resp) => return *resp,
+    };
+    let permissions = match parent.symlink_metadata(leaf) {
+        Ok(meta) => match target_refusal(&meta) {
+            Some(resp) => return resp,
+            None => Some(meta.permissions()),
+        },
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(e) => return map_io_error(display_target, e),
+    };
+    if let Err(e) = atomic_replace(&parent, leaf, content.as_bytes(), permissions) {
+        return map_io_error(display_target, e);
+    }
+    LocalOpResponse::Ok {
+        text: format!(
+            "wrote {} bytes to {}",
+            content.len(),
+            display_path(display_target)
+        ),
+        images: None,
+    }
+}
+
+/// Replaces one exact occurrence of `old_string` in `rel` through the same atomic commit.
+pub fn edit_file(
+    root: &Dir,
+    rel: &Path,
+    display_target: &Path,
+    old_string: &str,
+    new_string: &str,
+) -> LocalOpResponse {
+    if old_string.is_empty() {
+        return LocalOpResponse::Error {
+            message: "error: old_string must not be empty".into(),
+        };
+    }
+    if let Some(resp) = edit_strings_refusal(old_string, new_string) {
+        return resp;
+    }
+    let Some(leaf) = rel.file_name() else {
+        return LocalOpResponse::Error {
+            message: "error: not a regular file".into(),
+        };
+    };
+    let parent = match open_parent(root, rel, display_target) {
+        Ok(parent) => parent,
+        Err(resp) => return *resp,
+    };
+    let (file, len) = match open_regular(&parent, leaf, display_target) {
+        Ok(opened) => opened,
+        Err(resp) => return *resp,
+    };
+    if len > MAX_EDIT_SOURCE_BYTES {
+        return LocalOpResponse::Error {
+            message: "error: file is larger than 1 MiB".into(),
+        };
+    }
+    let permissions = match file.metadata() {
+        Ok(meta) => Permissions::from_std(meta.permissions()),
+        Err(e) => return map_io_error(display_target, e),
+    };
+    let mut bytes = Vec::with_capacity(len as usize);
+    if let Err(e) = file.take(MAX_EDIT_SOURCE_BYTES + 1).read_to_end(&mut bytes) {
+        return map_io_error(display_target, e);
+    }
+    if bytes.len() as u64 > MAX_EDIT_SOURCE_BYTES {
+        return LocalOpResponse::Error {
+            message: "error: file is larger than 1 MiB".into(),
+        };
+    }
+    let Ok(text) = std::str::from_utf8(&bytes) else {
+        return LocalOpResponse::Error {
+            message: "error: unsupported file type".into(),
+        };
+    };
+    let count = text.matches(old_string).count();
+    if count == 0 {
+        return LocalOpResponse::Error {
+            message: "error: old_string not found".into(),
+        };
+    }
+    if count > 1 {
+        return LocalOpResponse::Error {
+            message: format!("error: old_string matched {count} times; provide more context"),
+        };
+    }
+    let updated = text.replacen(old_string, new_string, 1);
+    if let Err(e) = atomic_replace(&parent, leaf, updated.as_bytes(), Some(permissions)) {
+        return map_io_error(display_target, e);
+    }
+    LocalOpResponse::Ok {
+        text: format!("edited {}", display_path(display_target)),
+        images: None,
+    }
+}
+
+/// Opens the granted folder that holds `rel`; a leaf directly in the root opens the root.
+fn open_parent(root: &Dir, rel: &Path, display_target: &Path) -> Result<Dir, Box<LocalOpResponse>> {
+    let parent = match rel.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent,
+        _ => Path::new("."),
+    };
+    root.open_dir(parent)
+        .map_err(|e| Box::new(map_io_error(display_target, e)))
+}
+
+/// Writes `bytes` to a same-directory temporary file and renames it over `leaf`.
+fn atomic_replace(
+    parent: &Dir,
+    leaf: &OsStr,
+    bytes: &[u8],
+    permissions: Option<Permissions>,
+) -> std::io::Result<()> {
+    let mut temp = cap_tempfile::TempFile::new(parent)?;
+    temp.write_all(bytes)?;
+    temp.as_file().sync_all()?;
+    if let Some(permissions) = permissions {
+        temp.as_file().set_permissions(permissions)?;
+    }
+    temp.replace(leaf)
 }
 
 pub fn search_files(

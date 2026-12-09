@@ -193,6 +193,12 @@ export const surfaceOps = {
     (p, s) => s.setThreads(p.threads),
     { replay: true },
   ),
+  files: entry(
+    "setFilePills",
+    (items) => ({ items }),
+    (p, s) => s.setFilePills(p.items),
+    { replay: true },
+  ),
 };
 
 type Table = typeof surfaceOps;

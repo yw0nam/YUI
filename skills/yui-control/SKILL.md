@@ -20,7 +20,7 @@ You decide; YUI sees and acts on this computer. These three playbooks cover the 
 that come up most. Run each script through `yui_run` and answer from its result; call
 `yui_look_screen` directly for the screen.
 
-Local files are read with `yui_read_file` and searched with `yui_search_files`; the first call under a folder asks the user in the Ask window.
+Local files are read with `yui_read_file`, written with `yui_write_file`, edited with `yui_edit_file` and searched with `yui_search_files`; the first call under a folder asks the user in the Ask window. Commands run with `yui_exec`, which asks the user for that exact command and folder unless the session already allows it.
 
 ### Look at the user's screen
 
