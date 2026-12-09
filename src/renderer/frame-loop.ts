@@ -1,6 +1,6 @@
 /**
- * Frame loop — owns the rAF loop, the clock, the hidden-document pause/resume and the
- * idle-throttle gate. Each frame steps the camera rig, then the VRM-bound steppers.
+ * Frame loop — owns the rAF loop, the clock, the hidden-document pause/resume, the
+ * explicit suspend/resume and the idle-throttle gate. Each frame steps the camera rig, then the VRM-bound steppers.
  */
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -39,6 +39,10 @@ export interface FrameLoop {
   dispose(): void;
   /** Idle 30fps cap toggle (runtime). Disabled ⇒ idle frames render at full refresh. */
   setIdleThrottleEnabled(enabled: boolean): void;
+  /** Stops stepping and drawing at once, whatever the document's visibility; resumes only on `resume()`. */
+  suspend(): void;
+  /** Restarts the loop, or waits for the document to be visible when it is hidden. */
+  resume(): void;
   /** Time accumulated by frames stepped with a VRM loaded, in ms. */
   elapsedMs(): number;
 }
@@ -65,9 +69,13 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   let lastRenderMs: number | null = null;
   // True while the rAF loop is paused because the document is hidden/minimized.
   let paused = false;
+  // True while the owner suspended the loop (away or locked), independent of visibility.
+  let suspended = false;
+  let disposed = false;
   let idleThrottleEnabled = true;
 
   function animate(): void {
+    if (suspended) return;
     rafId = requestAnimationFrame(animate);
     // Idle/active frame gate: while only ambient is running, cap to IDLE_FPS so the
     // frame budget is spared; full refresh is reserved for active animation. Skipped
@@ -131,6 +139,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   // the whole hidden duration otherwise — that would teleport animations) and clear
   // lastRenderMs so the first frame draws immediately.
   function onVisibilityChange(): void {
+    if (suspended) return;
     if (document.visibilityState === "hidden") {
       if (paused) return;
       paused = true;
@@ -151,11 +160,30 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       document.addEventListener("visibilitychange", onVisibilityChange);
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(rafId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     },
     setIdleThrottleEnabled(enabled) {
       idleThrottleEnabled = enabled;
+    },
+    suspend() {
+      if (suspended) return;
+      suspended = true;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    },
+    resume() {
+      if (disposed || !suspended) return;
+      suspended = false;
+      if (document.visibilityState === "hidden") {
+        paused = true;
+        return;
+      }
+      paused = false;
+      clock.getDelta();
+      lastRenderMs = null;
+      animate();
     },
     elapsedMs: () => elapsed * 1000,
   };

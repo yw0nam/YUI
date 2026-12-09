@@ -369,7 +369,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       threadsWindow,
       mount: surfaces.chipColumn,
       collapsed: configured.chipFold,
-      isDndOn: () => activeHours.dnd.get().enabled,
+      isDndOn: () => configured.hold.held(),
     });
     register(threadsChip.dispose);
     register(
@@ -383,7 +383,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         locomotion: configured.locomotion,
         renderer,
         settings: settingsStores,
-        dnd: activeHours.dnd,
+        hold: configured.hold,
         config,
         threadTurn: configured.threadTurn,
       }),

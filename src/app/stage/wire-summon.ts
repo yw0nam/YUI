@@ -2,9 +2,11 @@
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import { createPeekState, type PeekState } from "../../io/window/pet/peek-state";
 import { createSummonHotkey, type SummonHotkey } from "../../io/window/pet/summon-hotkey";
-import type { Logger } from "../../logger";
+import { createLogger, type Logger } from "../../logger";
 import { isTauri } from "../../tauri-env";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
+
+const log = createLogger("wire-summon");
 
 export async function wirePeekExitTriggers(deps: {
   bus: EventBus;
@@ -46,9 +48,16 @@ export async function wirePeekExitTriggers(deps: {
 
 export async function showAndFocusFromSummon(deps: {
   bus: EventBus;
+  /** Clears the Step aside holds before the window is shown. */
+  resume: () => Promise<void>;
   peek: { active(): boolean; exit(): Promise<void> };
   win: { show(): Promise<void>; setFocus(): Promise<void> };
 }): Promise<void> {
+  try {
+    await deps.resume();
+  } catch (error) {
+    log.warn("step_aside_resume_failed", { error: String(error) });
+  }
   await deps.win.show();
   if (deps.peek.active()) {
     await deps.peek.exit();
@@ -96,6 +105,8 @@ export function wireSummonHotkey(deps: {
   bound?: boolean;
   surfaces: Pick<Surfaces, "summonInput">;
   bus: EventBus;
+  /** Clears the Step aside holds before the window is shown. */
+  resume: () => Promise<void>;
   peek: { active(): boolean; exit(): Promise<void> };
   accelerator: string;
   /** The accelerator failed to register after every retry (OS/another app holds it). */
@@ -129,7 +140,7 @@ export function wireSummonHotkey(deps: {
       unregisterAll,
       // On macOS, include background app activation, bring forward (show before hidden).
       focusWindow: async () => {
-        await showAndFocusFromSummon({ win: getCurrentWindow(), peek, bus });
+        await showAndFocusFromSummon({ win: getCurrentWindow(), resume: deps.resume, peek, bus });
       },
       summonInput: () => surfaces.summonInput(),
       ...(deps.onRegisterFailed ? { onRegisterFailed: deps.onRegisterFailed } : {}),
