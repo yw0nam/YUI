@@ -5,7 +5,7 @@ the whole install, one checked step at a time: the plugin install from the relea
 config, the gateway restart by the user, and the log lines that prove the connection. The rest of this
 section is the reference the skill draws on.
 
-The plugin needs Hermes Agent v0.23.2 or later.
+The plugin needs Hermes Agent v0.23.2 or later. Its `plugin.yaml` declares this as `requires_hermes`, so an older Hermes skips the plugin and logs `requires hermes >=0.23.2, running <version>`.
 
 The Hermes home is the folder of the file that `hermes config path` prints (add `-p <profile>` to every
 `hermes` command when the gateway runs under a profile). The gateway loads plugins from the `plugins/`
