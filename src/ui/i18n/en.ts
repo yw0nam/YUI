@@ -780,6 +780,10 @@ const en: Record<string, string> = {
   "perf.idle_sub":
     "Lowers the frame rate while the character is still to save power. It smooths out automatically when speaking or moving.",
   "perf.idle_aria": "Power saving when idle",
+  "presentation.label": "Step aside in presentations",
+  "presentation.sub":
+    "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
+  "presentation.aria": "Step aside in presentations",
   "gaze.label": "Follow cursor",
   "gaze.sub": "The character turns its eyes and head to follow your mouse cursor.",
   "gaze.aria": "Follow cursor",

@@ -778,6 +778,10 @@ const ko: Record<string, string> = {
   "perf.idle_sub":
     "캐릭터가 가만히 있을 때 프레임을 낮춰 전력을 아낍니다. 말하거나 움직일 땐 자동으로 부드러워집니다.",
   "perf.idle_aria": "유휴 시 절전",
+  "presentation.label": "발표 중 자리 비우기",
+  "presentation.sub":
+    "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춥니다. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있습니다.",
+  "presentation.aria": "발표 중 자리 비우기",
   "gaze.label": "커서 따라보기",
   "gaze.sub": "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
   "gaze.aria": "커서 따라보기",

@@ -51,6 +51,7 @@ export interface MotionPorts {
   climb?: SwitchRowStore;
   fall?: SwitchRowStore;
   idleThrottle: SwitchRowStore;
+  stepAsidePresentations: SwitchRowStore;
 }
 
 export function createMotionPorts(deps: {
@@ -61,6 +62,7 @@ export function createMotionPorts(deps: {
   climbSettings?: SwitchRowStore;
   fallSettings?: SwitchRowStore;
   idleThrottleSettings: SwitchRowStore;
+  stepAsidePresentationsSettings: SwitchRowStore;
 }): MotionPorts {
   const { lipsync, idleMotion, expressMotion } = deps;
   // A change repaints synchronously, so the DOM is current when the event that wrote the store returns.
@@ -89,5 +91,6 @@ export function createMotionPorts(deps: {
     climb: deps.climbSettings && rowStore(deps.climbSettings),
     fall: deps.fallSettings && rowStore(deps.fallSettings),
     idleThrottle: rowStore(deps.idleThrottleSettings),
+    stepAsidePresentations: rowStore(deps.stepAsidePresentationsSettings),
   };
 }
