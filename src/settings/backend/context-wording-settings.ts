@@ -23,7 +23,8 @@ export type ContextWordingKey =
   | "dnd_off_span"
   | "screenshot_blocked"
   | "waited_intro_one"
-  | "waited_intro";
+  | "waited_intro"
+  | "mood_direction";
 
 export type ContextWordingOverrides = Partial<Record<ContextWordingKey, string>>;
 
@@ -35,6 +36,8 @@ export interface ContextWordingField {
   lockedPrefix: string;
   defaultTemplate: string;
   variables: readonly string[];
+  /** The localized placeholder for a field whose template is empty; absent means the template is the placeholder. */
+  placeholderKey?: string;
 }
 
 export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
@@ -131,6 +134,14 @@ export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
     defaultTemplate:
       "{{count}} candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
     variables: ["count"],
+  },
+  {
+    key: "mood_direction",
+    group: "status",
+    lockedPrefix: "mood direction: ",
+    defaultTemplate: "",
+    variables: [],
+    placeholderKey: "devtools.advanced.wording_field_mood_direction_ph",
   },
 ];
 

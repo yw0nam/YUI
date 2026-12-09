@@ -273,6 +273,9 @@ const en: Record<string, string> = {
   "devtools.advanced.wording_field_screenshot_blocked": "Screenshot blocked note",
   "devtools.advanced.wording_field_waited_intro_one": "Waiting list intro (one)",
   "devtools.advanced.wording_field_waited_intro": "Waiting list intro (several)",
+  "devtools.advanced.wording_field_mood_direction": "Mood direction",
+  "devtools.advanced.wording_field_mood_direction_ph":
+    "Optional guidance for how the character carries her current mood (leave empty to omit)",
 
   // render-failure fallback
   "root_fallback.settings_title": "Could not load settings",

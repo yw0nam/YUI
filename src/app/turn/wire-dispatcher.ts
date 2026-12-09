@@ -35,6 +35,7 @@ import { createPresence } from "../../io/presence/presence";
 import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Renderer } from "../../renderer";
+import { createActiveMood } from "../../settings/mood/active-mood";
 import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
 import {
   presetIdForWindow,
@@ -107,9 +108,12 @@ export function wireDispatcher(deps: {
   contextHistory: ConversationStores["contextHistory"];
   overheardStore: ConversationStores["overheardStore"];
   relationsStore: ConversationStores["relationsStore"];
+  moodStore: ConversationStores["moodStore"];
+  togetherStore: ConversationStores["togetherStore"];
   agentSettings: SettingsStores["agentSettings"];
   contextWordingSettings?: SettingsStores["contextWordingSettings"];
   relationsSwitch: SettingsStores["relationsSwitch"];
+  moodSwitch: SettingsStores["moodSwitch"];
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
@@ -163,8 +167,11 @@ export function wireDispatcher(deps: {
     contextHistory,
     overheardStore,
     relationsStore,
+    moodStore,
+    togetherStore,
     agentSettings,
     relationsSwitch,
+    moodSwitch,
     getCardText,
     guardrailsSettings,
     activeHours,
@@ -206,6 +213,12 @@ export function wireDispatcher(deps: {
     cursors: overheardStore,
   });
 
+  const activeMood = createActiveMood({
+    store: moodStore,
+    enabled: () => moodSwitch.get().enabled,
+    subscribeEnabled: moodSwitch.subscribe,
+  });
+
   const backendCaller = createBackendCaller({
     get config() {
       return getEndpoints();
@@ -244,6 +257,8 @@ export function wireDispatcher(deps: {
           readPresetList(),
           relationsSwitch.get().enabled,
         ),
+      getMood: () => activeMood.read(Date.now()) ?? undefined,
+      getTogether: () => togetherStore.read(Date.now()) ?? undefined,
       getOpenCharacters: () => [...targetLabels(readOpenPresetEntries(presetIdForWindow())).keys()],
       getRest: () => activeHours.rest(),
     },
