@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "threads",
-  "description": "Threads window — a frameless window that opens beside the main character; places, drags and resizes itself, shows, focuses and hides itself, orders itself to the front without focus, follows the stored theme, opens entry links in the default browser, and reads and writes the system clipboard for the Terminal",
+  "description": "Threads window — a frameless window that opens beside the main character; places, drags and resizes itself, shows, focuses and hides itself, orders itself to the front without focus, follows the stored theme, opens entry links in the default browser, reads and writes the system clipboard for the Terminal, opens, closes, types into, resizes and attaches to the user's terminals, answers a terminal access request and takes access back",
   "windows": [
     "threads"
   ],
@@ -14,6 +14,13 @@
     "core:window:allow-set-focus",
     "core:window:allow-set-theme",
     "allow-threads-order-front",
+    "allow-terminal-open",
+    "allow-terminal-close",
+    "allow-terminal-input",
+    "allow-terminal-resize",
+    "allow-terminal-attach",
+    "allow-terminal-answer",
+    "allow-terminal-take-back",
     "log:default",
     "clipboard-manager:allow-read-text",
     "clipboard-manager:allow-write-text",

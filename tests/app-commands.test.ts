@@ -27,6 +27,16 @@ const permissions = new Set(
   ),
 );
 
+/** The capability files whose permissions include `permission`. */
+const granting = (permission: string): string[] =>
+  readdirSync(join(ROOT, "src-tauri/capabilities"))
+    .filter((file) =>
+      (
+        JSON.parse(read(`src-tauri/capabilities/${file}`)) as { permissions: unknown[] }
+      ).permissions.includes(permission),
+    )
+    .sort();
+
 describe("app command permissions", () => {
   it("reads both lists", () => {
     expect(handler.length).toBeGreaterThan(0);
@@ -41,5 +51,24 @@ describe("app command permissions", () => {
     expect(
       manifest.filter((name) => !permissions.has(`allow-${name.replaceAll("_", "-")}`)),
     ).toEqual([]);
+  });
+
+  it("grants the commands that act on the user's terminals only to the Threads window", () => {
+    const commands = [
+      "terminal_open",
+      "terminal_close",
+      "terminal_input",
+      "terminal_resize",
+      "terminal_attach",
+      "terminal_answer",
+      "terminal_take_back",
+    ];
+    for (const command of commands) {
+      expect(granting(`allow-${command.replaceAll("_", "-")}`)).toEqual(["threads.json"]);
+    }
+    const threads = JSON.parse(read("src-tauri/capabilities/threads.json")) as {
+      windows: string[];
+    };
+    expect(threads.windows).toEqual(["threads"]);
   });
 });

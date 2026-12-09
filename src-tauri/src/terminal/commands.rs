@@ -5,7 +5,7 @@ use super::store::{AccessKind, TerminalOwner, TerminalSnapshot};
 use crate::os_event_watcher::epoch_ms;
 use std::sync::Arc;
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, Window};
 
 type Terminals<'a> = State<'a, Arc<Store>>;
 
@@ -65,11 +65,12 @@ pub fn terminal_attach(
 
 #[tauri::command]
 pub fn terminal_answer(
+    window: Window,
     store: Terminals<'_>,
     request_id: String,
     allow: bool,
 ) -> Result<(), String> {
-    store.answer(&request_id, allow)
+    store.answer(&request_id, window.label(), allow)
 }
 
 #[tauri::command]

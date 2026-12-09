@@ -240,7 +240,10 @@ impl<P> TerminalStore<P> {
     }
 
     /// Allow moves access to the request's preset and frees its calls; Deny refuses one call.
-    pub fn answer(&self, request_id: &str, allow: bool) -> Result<(), String> {
+    pub fn answer(&self, request_id: &str, caller_label: &str, allow: bool) -> Result<(), String> {
+        if caller_label != crate::threads_window::LABEL {
+            return Err("error: only the Threads window can answer".into());
+        }
         self.update(|state| {
             let index = state
                 .pending
@@ -420,11 +423,32 @@ mod tests {
                 deadline: 61_000,
             }
         );
-        s.answer("r1", true).unwrap();
+        s.answer("r1", "threads", true).unwrap();
         assert_eq!(read.join().unwrap(), Ok(None));
         let snapshot = s.snapshot();
         assert_eq!(snapshot.terminals[0].access.as_deref(), Some("yui"));
         assert_eq!(snapshot.requests, vec![]);
+    }
+
+    #[test]
+    fn an_answer_from_a_window_other_than_threads_is_refused_and_the_request_stays() {
+        let (s, rx) = store(Duration::from_secs(60));
+        s.add(TerminalOwner::User, "~".into(), Arc::new(()), 1);
+        let read = call(&s, "c1", "yui", AccessKind::Read, None);
+        assert_eq!(next_request(&rx).id, "r1");
+        for label in ["main", "pet-yui", "settings"] {
+            assert_eq!(
+                s.answer("r1", label, true),
+                Err("error: only the Threads window can answer".into())
+            );
+        }
+        let snapshot = s.snapshot();
+        assert_eq!(snapshot.requests.len(), 1);
+        assert_eq!(snapshot.requests[0].id, "r1");
+        assert_eq!(snapshot.terminals[0].access, None);
+        s.answer("r1", "threads", true).unwrap();
+        assert_eq!(read.join().unwrap(), Ok(None));
+        assert_eq!(s.snapshot().terminals[0].access.as_deref(), Some("yui"));
     }
 
     #[test]
@@ -439,7 +463,7 @@ mod tests {
             let read = call(&s, "c1", "yui", AccessKind::Read, None);
             let request = next_request(&rx);
             match end {
-                Some(true) => s.answer(&request.id, false).unwrap(),
+                Some(true) => s.answer(&request.id, "threads", false).unwrap(),
                 Some(false) => s.cancel("c1"),
                 None => {}
             }
@@ -478,10 +502,10 @@ mod tests {
         let (s, rx) = store(Duration::from_secs(60));
         s.add(TerminalOwner::User, "~".into(), Arc::new(()), 1);
         let a = call(&s, "c1", "a", AccessKind::Read, None);
-        s.answer(&next_request(&rx).id, true).unwrap();
+        s.answer(&next_request(&rx).id, "threads", true).unwrap();
         a.join().unwrap().unwrap();
         let b = call(&s, "c2", "b", AccessKind::Write, Some("ls"));
-        s.answer(&next_request(&rx).id, true).unwrap();
+        s.answer(&next_request(&rx).id, "threads", true).unwrap();
         b.join().unwrap().unwrap();
         assert_eq!(s.snapshot().terminals[0].access.as_deref(), Some("b"));
     }
@@ -491,7 +515,7 @@ mod tests {
         let (s, rx) = store(Duration::from_secs(60));
         s.add(TerminalOwner::User, "~".into(), Arc::new(()), 1);
         let read = call(&s, "c1", "yui", AccessKind::Read, None);
-        s.answer(&next_request(&rx).id, true).unwrap();
+        s.answer(&next_request(&rx).id, "threads", true).unwrap();
         read.join().unwrap().unwrap();
         let write = call(&s, "c2", "yui", AccessKind::Write, Some("  ls -la \nmore"));
         assert_eq!(write.join().unwrap(), Ok(Some("ls -la".into())));

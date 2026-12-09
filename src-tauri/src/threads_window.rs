@@ -4,8 +4,7 @@ use tauri::{AppHandle, Runtime};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use tauri::{Manager, WebviewWindow};
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-const LABEL: &str = "threads";
+pub(crate) const LABEL: &str = "threads";
 
 /// The Threads window's native window number, `None` when it does not exist or has none yet.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
