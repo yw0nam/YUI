@@ -303,13 +303,15 @@ The backend sets this character's lasting Mood: one of six lasting emotions at o
 |---|---|
 | `emotion_id` | One of `sad`, `happy`, `relaxed`, `sleepy`, `angry` or `embarrassed`, or `null` to clear |
 | `intensity` | `low`, `medium` or `high` |
-| `reason` | A string of at most 80 characters |
+| `reason` | A string; it is made one line, and a longer text is cut to 80 characters |
 
 `emotion_id` is required. A set also takes `intensity` and `reason`; a clear takes `emotion_id: null` and nothing else.
 
 The result is `<emotion> (<band>)` after a set, such as `happy (medium)`, where `<band>` is `low`, `medium` or `high`; a clear answers `neutral`.
 
 One committed call per turn: a second call with the same arguments answers the first result again, and one with other arguments answers `ignored: mood already set this turn` and changes nothing. A call that fails validation spends no allowance, so a valid call may follow it in the same turn.
+
+A call on a turn the user stopped answers `error: turn stopped` and commits nothing. On the push transport a call that arrives after the stopped turn's `turn_end` is not caught yet ([#2474](https://github.com/yw0nam/YUI/issues/2474)).
 
 A refusal is one of these strings:
 
