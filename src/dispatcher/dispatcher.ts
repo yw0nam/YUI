@@ -214,7 +214,7 @@ export interface Dispatcher {
   getBodyState(): BodyState;
   /** The avatar relocated on its own initiative (move_to) — restamps posture to standing/now. */
   noteAvatarMoved(): void;
-  /** Abort the in-progress call (client-only) and end the on-activity waiting entries, as any user activity does. Does not sweep the bus or touch tier1. `keepWaiting` leaves the Focus queue and the waiting list in place. */
+  /** Abort the in-progress call (client-only) and end the on-activity waiting entries, as any user activity does. Does not sweep the bus or touch tier1. `keepWaiting` leaves the Focus queue and the waiting list in place and puts back only a turn that has not spoken. */
   cancel(opts?: { keepWaiting?: boolean }): void;
   /** Subscribe to busy (= in-flight presence) transitions. Runs only at the idle⟷busy boundary; returns an unsubscribe fn. */
   subscribeBusy(cb: (busy: boolean) => void): () => void;
@@ -678,7 +678,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       tier1.noteAvatarMoved();
     },
     cancel(opts: { keepWaiting?: boolean } = {}) {
-      // client-only abort: the turn's groups go back, its members do not. Don't do bus sweep/tier1 render.
+      // client-only abort: the turn's groups go back; its members return only while unspoken with keepWaiting.
       if (inFlight) {
         restoreGroups(groupsOf(inFlight.trigger));
         log.info("abort", {
@@ -686,7 +686,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           reason: "superseded_by_user",
         });
         inFlight.abort.abort();
-        if (opts.keepWaiting === true) {
+        // A turn that already spoke ends here; only unspoken work waits for her return.
+        if (opts.keepWaiting === true && !deps.turnLog.didSpeakText()) {
           list.putBack(inFlight.members);
           if (inFlight.focus) focusQueue.unshift(inFlight.focus);
         }
