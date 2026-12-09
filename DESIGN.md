@@ -357,7 +357,7 @@ A right-click on the character opens the Character menu around her. The menu dra
 
 ### Settings stage
 
-The settings window is her stage. A stage area sits on its left and holds her name and her state. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
+The settings window is her stage. A stage area sits on its left and holds her name, her state and, while she has an active Mood, her Mood line with a popover opening to the right of the foot over the settings panel. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
 
 - **Spec:** [`docs/agent-guide/design/settings-stage.md`](docs/agent-guide/design/settings-stage.md)
 - **Surface:** `src/features/quick-controls/ui/settings-stage`

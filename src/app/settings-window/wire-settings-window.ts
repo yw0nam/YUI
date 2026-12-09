@@ -16,8 +16,13 @@ import { createSttServerCheck } from "../../io/voice/stt-server-check";
 import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";
 import { subscribeFileDrop } from "../../io/window/file-drop/file-drop";
 import { sendStageSpot } from "../../io/window/geometry/stage-spot";
-import { closeSettingsWindow, titleSettingsWindow } from "../../io/window/openers/settings-window";
+import {
+  closeSettingsWindow,
+  titleSettingsWindow,
+  wireStorageSync,
+} from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
+import { createStageMood } from "../../settings/mood/stage-mood";
 import type { PageRequest } from "../../settings/panels/settings-pages";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
@@ -145,6 +150,7 @@ export async function wireSettingsWindow(deps: {
     idleMotionSettings,
     expressMotionSettings,
     relationsSwitch,
+    moodSwitch,
     unifiedChatSwitch,
   } = settingsStores;
   // Quick Controls' session reset and History tab read the same instances the sync reloads.
@@ -175,9 +181,17 @@ export async function wireSettingsWindow(deps: {
   const unsubscribeDelegationHistory = delegations.subscribe(() =>
     delegationHistory.reloadFromStorage(),
   );
+  const stageMood = createStageMood({
+    footPresetId: boundId ?? presetRegistry.get().active,
+    windowPresetId: presetIdForWindow(),
+    windowStore: conversationStores.moodStore,
+    moodSwitch,
+  });
+
   const onWindowFocus = (): void => {
     delegations.refresh();
     delegationHistory.reloadFromStorage();
+    stageMood.reload();
     quickControls.windowFocused();
   };
   window.addEventListener("focus", onWindowFocus);
@@ -209,6 +223,7 @@ export async function wireSettingsWindow(deps: {
     agentSettings,
     getPersona: quickControlsConfigDefaults(config).getPersona,
     onSettingsChanged: bridge.onSettingsChanged,
+    mood: stageMood.reader,
   });
   const panelHost = app.appendChild(document.createElement("div"));
   panelHost.className = "yui-settings-panel";
@@ -317,6 +332,7 @@ export async function wireSettingsWindow(deps: {
       petWindows,
       relationsStore: conversationStores.relationsStore,
       relationsSwitch,
+      moodSwitch,
       unifiedChatSwitch,
       unifiedShown,
       boundId,
@@ -365,6 +381,9 @@ export async function wireSettingsWindow(deps: {
   register(unsubscribeDelegationHistory);
   register(() => delegations.dispose());
   register(unsubscribeLocale);
+  register(stageMood.dispose);
+  register(wireStorageSync([{ reloadFromStorage: stageMood.reload }]));
+  register(bridge.onSettingsChanged(stageMood.reload));
   register(stage.dispose);
   register(
     sendStageSpot({

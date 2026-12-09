@@ -25,6 +25,8 @@ export function createTogetherPage(deps: {
   oneVoiceSettings?: SwitchRowStore;
   /** The Relations switch. If absent, that row won't render. */
   relationsSwitch?: SwitchRowStore;
+  /** The Mood switch. If absent, that row won't render. */
+  moodSwitch?: SwitchRowStore;
   rateLimitSettings?: GuardrailsSettingsStore;
   getRateLimitDefaults?: () => RateLimitDefaults | undefined;
   registry?: Pick<PresetRegistry, "get" | "subscribe">;
