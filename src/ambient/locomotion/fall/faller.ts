@@ -489,7 +489,11 @@ export function createFaller(deps: FallerDeps): Faller {
 
   return {
     async drop(opts = {}) {
-      if (starting && generation !== startGeneration) await startDone;
+      if (starting && generation !== startGeneration) {
+        const awaitedAt = generation;
+        await startDone;
+        if (generation !== awaitedAt) return false;
+      }
       if (stopped || fall || starting) return false;
       let settle!: () => void;
       const done = new Promise<void>((resolve) => {
