@@ -299,7 +299,7 @@ The trigger line is the quote slot's first line on a turn she started, in the si
 
 ### Text input
 
-A slim field summoned by hotkey, rising gently from 8px below while focusing at once (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line.
+A slim field summoned by hotkey, focusing at once while rising 8px over 140ms (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line.
 
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
