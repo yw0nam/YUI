@@ -44,4 +44,15 @@ describe("createTogetherStore", () => {
     expect(store.read(new Date(2026, 10, 30, 23, 59).getTime())?.day).toBe(29);
     expect(store.read(new Date(2026, 11, 1, 0, 1).getTime())?.day).toBe(30);
   });
+
+  it("reads a future meeting as day one and a value that is not a date as nothing", () => {
+    const future = createTogetherStore({ storage: memory({ first_met_on: "2026-12-20" }) });
+
+    expect(future.read(DEC_9)).toEqual({ first_met_on: "2026-12-20", day: 1 });
+
+    for (const first_met_on of ["2026-02-30", "x"]) {
+      const store = createTogetherStore({ storage: memory({ first_met_on }) });
+      expect(store.read(DEC_9)).toBeNull();
+    }
+  });
 });

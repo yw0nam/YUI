@@ -1,16 +1,18 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it, vi } from "vitest";
-import { createMoodStore, type MoodRecord } from "./mood-store";
+import { createMoodStore, localStorageMood, type MoodRecord } from "./mood-store";
 
 /** In-memory storage that counts its writes and takes another window's. */
 function memory(stored: unknown = null) {
   let value = stored;
   return {
     load: () => value as MoodRecord | null,
-    save: vi.fn((record: MoodRecord | null) => {
-      value = record;
+    save: vi.fn((state: unknown) => {
+      value = state;
     }),
-    remote: (record: MoodRecord | null) => {
-      value = record;
+    remote: (state: unknown) => {
+      value = state;
     },
   };
 }
@@ -107,5 +109,46 @@ describe("createMoodStore", () => {
     store.reloadFromStorage();
 
     expect(seen).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads a Mood another window cleared as no Mood after a reload", () => {
+    const storage = memory();
+    const store = createMoodStore({ storage });
+    store.set({ emotion_id: "happy", intensity: "high", reason: "the walk" }, t0);
+    const seen = vi.fn();
+    store.subscribe(seen);
+
+    storage.remote({});
+    store.reloadFromStorage();
+
+    expect(store.read(t0)).toBeNull();
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores a cleared Mood that a second window reads as no Mood", () => {
+    const storage = memory();
+    const first = createMoodStore({ storage });
+    const second = createMoodStore({ storage });
+    first.set({ emotion_id: "sad", intensity: "high", reason: "the rain" }, t0);
+    second.reloadFromStorage();
+
+    first.clear();
+    second.reloadFromStorage();
+
+    expect(second.read(t0)).toBeNull();
+  });
+
+  it("reads each preset's own Mood key", () => {
+    const sad = { emotion_id: "sad", intensity: "high", reason: "the rain", updated_at: t0 };
+    const happy = { emotion_id: "happy", intensity: "low", reason: "the walk", updated_at: t0 };
+    localStorage.setItem("yui.ab.mood", JSON.stringify(sad));
+    localStorage.setItem("yui.mood", JSON.stringify(happy));
+
+    const other = createMoodStore({ storage: localStorageMood({ presetId: "ab" }) });
+    const main = createMoodStore({ storage: localStorageMood({ presetId: "default" }) });
+
+    expect(other.read(t0)?.emotion_id).toBe("sad");
+    expect(main.read(t0)?.emotion_id).toBe("happy");
+    localStorage.clear();
   });
 });
