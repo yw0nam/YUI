@@ -130,3 +130,30 @@ it("clears the pending timer on dispose", () => {
 
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("keeps one pending timer across two Mood notifications", () => {
+  const h = harness();
+
+  h.setMood(moodOf());
+  h.setMood(moodOf({ reason: "A second write" }));
+
+  expect(vi.getTimerCount()).toBe(1);
+});
+
+it("holds a far floor on one timer and re-arms only once it fires", () => {
+  const day = 24 * 60 * 60_000;
+  const h = harness({ mood: moodOf({ floor_at: 30 * day }) });
+  expect(h.rests).toHaveLength(1);
+  expect(h.eases).toHaveLength(1);
+  expect(vi.getTimerCount()).toBe(1);
+
+  vi.advanceTimersByTime(1000);
+  expect(h.rests).toHaveLength(1);
+  expect(h.eases).toHaveLength(1);
+  expect(vi.getTimerCount()).toBe(1);
+
+  // A delay longer than setTimeout holds is bounded; the timer re-arms for what is left.
+  h.advance(2 ** 31 - 1);
+  expect(h.rests).toHaveLength(2);
+  expect(vi.getTimerCount()).toBe(1);
+});

@@ -257,3 +257,35 @@ describe("createEmotionCrossfade — the rest, and the end of a fade", () => {
     expect(lastWeight(setValue, "happy")).toBeCloseTo(0.35);
   });
 });
+
+describe("createEmotionCrossfade — a late registry", () => {
+  it("applies the rest when the registry arrives after the model", () => {
+    const { crossfade, setTime, setValue } = createFixture(null);
+    crossfade.setRest({ id: "happy", weight: 0.35 });
+
+    setTime(1000);
+    crossfade.setRegistry(realRegistry);
+    setValue.mockClear();
+    setTime(2000);
+    crossfade.step(0.016);
+
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.35);
+  });
+
+  it("eases from a cue to a rest on the same expression with no jump", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setRest({ id: "happy", weight: 0.35 });
+    crossfade.setEmotion({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    crossfade.step(0.016);
+
+    crossfade.easeToRest(1000);
+    setTime(600);
+    crossfade.step(0.016);
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.675);
+
+    setTime(1100);
+    crossfade.step(0.016);
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.35);
+  });
+});
