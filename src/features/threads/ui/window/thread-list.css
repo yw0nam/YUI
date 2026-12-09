@@ -34,7 +34,6 @@
   color: var(--yui-text-dim);
   font: inherit;
   cursor: pointer;
-  transition: none;
 }
 
 .yui-threads-list__tabs .yui-seg__btn:hover {
@@ -50,7 +49,6 @@
 
 .yui-threads-list__tabs .yui-seg__btn:active {
   background: var(--yui-selected);
-  transform: none;
 }
 
 .yui-threads-list__tabs .yui-seg__btn[aria-checked="true"] {

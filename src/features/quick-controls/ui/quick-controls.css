@@ -120,13 +120,12 @@
   background: transparent;
 }
 
-/* ── Tab panel — a column of sections under the tab title; fades in on switch ── */
+/* ── Tab panel — a column of sections under the tab title ── */
 .yui-tabpanel {
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
   max-width: 34rem;
-  animation: yui-tab-fade var(--yui-dur) var(--yui-ease);
 }
 
 .yui-tabpanel[hidden] {
@@ -142,15 +141,6 @@
 
 .yui-tabpanel:focus-visible {
   outline: none;
-}
-
-@keyframes yui-tab-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .yui-tabpanel__title {
@@ -285,12 +275,6 @@
 
   .yui-tabs__group:first-child {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-tabpanel {
-    animation: none;
   }
 }
 

@@ -25,15 +25,16 @@
   cursor: pointer;
   transition:
     background var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-seg__btn:hover {
   color: var(--yui-text);
 }
 
-.yui-seg__btn:active {
-  transform: scale(0.98);
+.yui-seg__btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .yui-seg__btn[aria-checked="true"] {
@@ -52,7 +53,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yui-seg__btn:active {
+  .yui-seg__btn:active:not(:disabled) {
     transform: none;
   }
 }

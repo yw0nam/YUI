@@ -63,15 +63,10 @@
   height: auto;
   padding: 6px 0 4px;
   border-radius: var(--yui-radius-control);
-  transition: none;
 }
 
 .yui-threads-rail .yui-threads-rail__tabs .yui-seg__btn:hover {
   color: var(--yui-text-dim);
-}
-
-.yui-threads-rail .yui-threads-rail__tabs .yui-seg__btn:active {
-  transform: none;
 }
 
 .yui-threads-rail .yui-threads-rail__tabs .yui-seg__btn[aria-checked="true"] {

@@ -1,0 +1,3763 @@
+<!doctype html>
+<html lang="en" data-backdrop="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion Coherence Before/After Preview</title>
+<!-- Standalone interactive preview for YUI motion coherence decisions (1A, 1B, 2, 3, 4, 5A, 5B).
+     Links real stylesheets from ../../src/...; only mock-only staging, comparison overrides, and
+     proposed motion rules live in <style>. WKWebView macOS 11+ safe (WAAPI + transform/opacity only). -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/commands/command-list.css">
+<link rel="stylesheet" href="../../src/ui/commands/command-reply.css">
+<link rel="stylesheet" href="../../src/ui/chips/delegation-chip.css">
+<link rel="stylesheet" href="../../src/features/signals/ui/signal-chips.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/chip/threads-chip.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/window/threads-window.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/window/threads-view.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/segment/segment.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* Mock-only staging tokens (backdrop modes + slow-mo multiplier) */
+:root {
+  --mock-desk-bg: oklch(0.92 0.008 82);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
+  --mock-speed: 1;
+  --mock-sticky-h: 112px;
+}
+:root[data-theme="hearth"] {
+  --mock-win-edge: oklch(0.95 0.01 80 / 0.26);
+}
+:root[data-backdrop="light"] {
+  --mock-desk-bg: linear-gradient(160deg, oklch(0.94 0.008 84) 0%, oklch(0.87 0.012 78) 100%);
+}
+:root[data-backdrop="dark"] {
+  --mock-desk-bg: linear-gradient(160deg, oklch(0.22 0.012 245) 0%, oklch(0.15 0.01 255) 100%);
+}
+:root[data-backdrop="busy"] {
+  --mock-desk-bg:
+    repeating-linear-gradient(
+      -35deg,
+      oklch(0.92 0.012 80 / 0.45) 0 18px,
+      oklch(0.30 0.025 245 / 0.45) 18px 36px
+    ),
+    linear-gradient(125deg, oklch(0.88 0.02 82) 0%, oklch(0.42 0.04 240) 52%, oklch(0.24 0.02 260) 100%);
+}
+
+/* Global 3x slow-mo scales real CSS duration tokens inside demo stages */
+:root[data-speed="3"] .mock-stage-scope {
+  --yui-dur: 600ms;
+  --yui-dur-fast: 420ms;
+}
+
+* {
+  box-sizing: border-box;
+}
+html, body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+body {
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 20px 88px;
+}
+
+.mock-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+/* Header */
+.mock-head {
+  display: grid;
+  gap: 4px;
+}
+.mock-mute {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+.mock-head h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.mock-lede {
+  margin: 2px 0 0;
+  color: var(--yui-text-dim);
+  max-width: 72ch;
+}
+
+/* Slim sticky bar: Global controls + Selected picks */
+.mock-sticky {
+  position: sticky;
+  top: 6px;
+  z-index: 40;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+}
+.mock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+}
+.mock-tg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mock-tg__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.mock-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-stage-bg);
+}
+.mock-seg[hidden] {
+  display: none;
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 26px;
+  padding: 0 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  border-radius: var(--yui-radius-control);
+  color: var(--yui-text);
+  font-weight: 500;
+}
+.mock-btn--primary {
+  border-color: var(--yui-edge-strong);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-pick-chip:focus-visible,
+.mock-frame-pill:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+/* Selected picks summary strip */
+.mock-picks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--yui-edge);
+}
+.mock-picks-bar__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  margin-right: 2px;
+}
+.mock-pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-pick-chip b {
+  color: var(--yui-text-dim);
+  font-weight: 600;
+}
+.mock-pick-chip[data-picked="true"] {
+  border-color: var(--yui-edge-strong);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+.mock-pick-chip[data-picked="true"] b {
+  color: var(--yui-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-pick-chip:hover {
+    border-color: var(--yui-edge-strong);
+    color: var(--yui-text);
+  }
+}
+.mock-picks-bar__actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mock-copy-fallback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--yui-edge);
+}
+.mock-copy-fallback[hidden] {
+  display: none;
+}
+.mock-copy-fallback textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-compact);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  resize: none;
+  line-height: 1.5;
+}
+
+/* Decision sections */
+.decision {
+  display: grid;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--yui-edge);
+  scroll-margin-top: var(--mock-sticky-h, 112px);
+}
+.decision__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.decision__title-group {
+  display: grid;
+  gap: 4px;
+}
+.decision__eyebrow {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.decision__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.decision__summary {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 72ch;
+  font-size: var(--yui-fs-body);
+}
+.decision__pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.decision__pick-lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.decision__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+/* Stepper pills */
+.mock-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-frame-pill {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-frame-pill[aria-current="step"] {
+  border-color: var(--yui-edge-strong);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Comparison grids */
+.cmp-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.cmp-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.cmp-col {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.cmp-col__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cmp-col__title {
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.cmp-col__tag {
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  color: var(--yui-text-dim);
+  padding: 1px 8px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+}
+.cmp-col__why {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  max-width: 60ch;
+}
+.cmp-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-telemetry b {
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.cmp-telemetry .is-ok {
+  color: var(--yui-ok);
+  font-weight: 600;
+}
+.cmp-telemetry .is-warn {
+  color: var(--yui-danger);
+  font-weight: 600;
+}
+
+/* Desktop backdrop boxes */
+.desk-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--yui-radius-group);
+  background: var(--mock-desk-bg);
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+}
+.desk-box--band {
+  height: 186px;
+}
+.desk-box--bubble {
+  min-height: 296px;
+}
+
+/* Real 400x600 character window stage */
+.petwin-frame {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--yui-radius-group);
+  background: var(--mock-desk-bg);
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+}
+.petwin-frame__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 95%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.petwin-frame__tag {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 3;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  background: var(--yui-scrim-strong);
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+  pointer-events: none;
+}
+.petwin-frame .yui-ui {
+  --yui-bubble-max-h: 204px;
+  --yui-input-bottom: 54px;
+  --yui-input-slot-bottom: 112px;
+  --yui-bubble-bottom: 96px;
+}
+.petwin-frame .yui-input {
+  z-index: 3;
+}
+.petwin-frame .yui-cmd-slot {
+  z-index: 2;
+}
+.petwin-frame .yui-bubble {
+  z-index: 1;
+}
+
+/* Caption block */
+.mock-cap {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.mock-cap__head b {
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  font-size: var(--yui-fs-sub);
+}
+.mock-cap dt {
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-cap dd {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 74ch;
+}
+
+/* Mock-only face circle */
+.mock-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: none;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 62);
+  position: relative;
+}
+.mock-avatar img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* =====================================================================
+   DECISION 1A: Hotkey Text Input Summon variants
+   ===================================================================== */
+.d1a-stage .yui-ui {
+  --yui-input-bottom: 24px;
+}
+.d1a-stage .yui-input.is-sim-focus {
+  border-color: var(--yui-accent);
+  box-shadow: var(--yui-float), 0 0 0 1px var(--yui-accent-soft);
+}
+.d1a-stage .yui-input__field {
+  min-height: 2.43rem;
+}
+
+/* Option A: 140ms + 8px rise */
+.d1a-opt-a .yui-input {
+  transform: translate(-50%, 8px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+.d1a-opt-a .yui-input.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Option B: 0ms instant */
+.d1a-opt-b .yui-input {
+  transform: translate(-50%, 0);
+  transition: none;
+}
+.d1a-opt-b .yui-input.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* =====================================================================
+   DECISION 1B: Character Window Bubble Choreography & "/" Step-Aside
+   ===================================================================== */
+.d1b-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.d1b-after .yui-input {
+  transform: translate(-50%, 8px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+.d1b-after .yui-input.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* After: smooth "/" step-aside using opacity 140ms + delayed visibility, base visibility 0s */
+.d1b-after .yui-bubble {
+  visibility: visible;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease),
+    visibility 0s;
+}
+.d1b-after .yui-ui:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden])) .yui-bubble {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+.d1b-before .yui-ui:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden])) .yui-bubble {
+  visibility: hidden;
+}
+.d1b-stage .yui-cmd-list {
+  position: static;
+  margin-bottom: 0;
+}
+
+/* =====================================================================
+   DECISION 2: Speech Bubble End Marker
+   ===================================================================== */
+.d2-stage .yui-bubble {
+  bottom: 24px;
+  width: min(32ch, 86%);
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.d2-after .yui-bubble__next {
+  animation: none;
+}
+:root[data-speed="3"] .d2-stage .yui-bubble.is-visible .yui-bubble__float {
+  animation-duration: 18s;
+}
+:root[data-speed="3"] .d2-before .yui-bubble__next {
+  animation-duration: 4.2s;
+}
+
+/* =====================================================================
+   DECISION 3: Hold-to-Fold Progress Ramp
+   ===================================================================== */
+.d3-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .d3-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.d3-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+/* Place ring directly on the chip so src/ direct-child selectors stay intact */
+[data-hold-target] {
+  position: relative;
+}
+/* Neutral hairline border ring overlay (zero Amber fill, 10% Warmth Rule) */
+.d3-ring {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+}
+.d3-ring rect {
+  fill: none;
+  stroke: var(--yui-text-dim);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+/* Reduced-motion progress: keeps the chip's solid Plate intact and ramps a border ring on top */
+.d3-rm-ring rect {
+  stroke: var(--yui-text);
+  stroke-width: 2;
+}
+.d3-meter {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.d3-meter__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--yui-fs-sub);
+}
+.d3-meter__track {
+  height: 6px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  overflow: hidden;
+}
+.d3-meter__fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--yui-text-dim);
+}
+.d3-compare-strip {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.d3-compare-strip__title {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+}
+.d3-compare-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .d3-compare-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.d3-pill-cell {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 10px;
+  border-radius: var(--yui-radius-control);
+  background: var(--mock-desk-bg);
+}
+.d3-pill-cell__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text);
+  background: var(--yui-scrim-strong);
+  padding: 1px 7px;
+  border-radius: var(--yui-radius-pill);
+}
+.d3-petwin .yui-chip-column {
+  top: 24%;
+}
+.d3-petwin .yui-sigdetails {
+  right: 12px;
+  width: 248px;
+}
+
+/* =====================================================================
+   DECISION 4: Threads Window Reaction Bounce
+   ===================================================================== */
+.d4-stage {
+  position: relative;
+  height: 360px;
+  padding: 12px;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: hidden;
+  border-radius: var(--yui-radius-group);
+  background: var(--mock-desk-bg);
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+}
+.d4-threads-host {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+}
+.d4-origin-chip {
+  position: absolute;
+  right: 14px;
+  top: 72px;
+  z-index: 1;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+/* Keep layout rect measurable while hidden so close always collapses into the chip */
+.d4-origin-chip.is-chip-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+.d4-origin-chip.is-chip-tap {
+  outline: 2px solid var(--yui-text);
+  outline-offset: 2px;
+}
+.d4-threads-host .yui-threads {
+  position: relative;
+  z-index: 2;
+}
+.d4-threads-host .yui-threads__head {
+  padding: 10px 14px;
+}
+.d4-threads-host .yui-threads__tab {
+  font-size: var(--yui-fs-head);
+}
+.d4-threads-host .yui-threads__close.is-key-hit {
+  background: var(--yui-selected);
+  outline: 2px solid var(--yui-text);
+  outline-offset: 1px;
+}
+.d4-body {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: 1px solid var(--yui-edge);
+}
+.d4-list {
+  background: var(--yui-threads-side);
+  border-right: 1px solid var(--yui-edge);
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.d4-row {
+  padding: 7px 8px;
+  border-radius: var(--yui-radius-control);
+  display: grid;
+  gap: 2px;
+  font-size: var(--yui-fs-caption);
+}
+.d4-row.is-sel {
+  background: var(--yui-selected);
+}
+.d4-row__state {
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+.d4-row__state--ok {
+  color: var(--yui-ok);
+}
+.d4-row__title {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.d4-pane {
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.d4-pane__title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.d4-pane__meta {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+.d4-pane__msg {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  line-height: 1.5;
+}
+.d4-pane__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.d4-pane__actions .yui-threads-button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.d4-pane__actions .yui-threads-button.is-focused {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+  color: var(--yui-text);
+}
+
+/* Neutral timeline diagram (no amber fill spent on mock chrome) */
+.d4-timeline {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+.d4-track {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--yui-stage-bg);
+  overflow: hidden;
+}
+.d4-seg {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 12px;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.d4-seg--grow {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+.d4-seg--fade {
+  background: var(--yui-edge-strong);
+  color: var(--yui-text);
+}
+.d4-seg--block {
+  background: var(--yui-danger-faint);
+  color: var(--yui-danger);
+}
+.d4-seg--free {
+  background: var(--yui-ok-soft);
+  color: var(--yui-text);
+}
+.d4-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--yui-text);
+  left: 0%;
+  pointer-events: none;
+}
+
+/* =====================================================================
+   DECISION 5A: Settings Rail Tab Switch
+   ===================================================================== */
+.d5a-panel {
+  height: 296px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-panel-bg);
+  overflow: hidden;
+}
+.d5a-panel .yui-rail {
+  flex: 0 0 9.25rem;
+}
+.d5a-panel .yui-quick__body {
+  padding: 0.75rem 1.25rem 1.25rem;
+}
+.d5a-after .yui-tabpanel {
+  animation: none;
+}
+.d5a-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--yui-fs-body);
+}
+.d5a-row__sub {
+  display: block;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+.d5a-row__val {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+
+/* =====================================================================
+   DECISION 5B: Press Feedback Policy Strip
+   ===================================================================== */
+.d5b-table {
+  display: grid;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  overflow: hidden;
+}
+.d5b-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.1fr) minmax(200px, 1.2fr) minmax(220px, 1.4fr);
+  gap: 12px 16px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.d5b-row + .d5b-row {
+  border-top: 1px solid var(--yui-edge);
+}
+.d5b-row--head {
+  background: var(--yui-stage-bg);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  padding-block: 8px;
+}
+@media (max-width: 780px) {
+  .d5b-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .d5b-row--head {
+    display: none;
+  }
+}
+.d5b-meta {
+  display: grid;
+  gap: 2px;
+}
+.d5b-meta b {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+}
+.d5b-meta span {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+.d5b-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.d5b-spec {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+/* Before press feedback behaviors */
+.d5b-before-opacity:active,
+.d5b-before-opacity.is-sim-active {
+  opacity: 0.82;
+}
+.d5b-before-threads:active,
+.d5b-before-threads.is-sim-active {
+  background: var(--yui-selected);
+}
+.d5b-before-seg .yui-seg__btn.is-sim-active {
+  transform: scale(0.98);
+}
+.d5b-before-tab.is-sim-active {
+  transform: scale(0.98);
+}
+.d5b-before-link.is-sim-active {
+  transform: translateY(1px);
+}
+.d5b-before-composer.is-sim-active {
+  transform: scale(0.94);
+}
+
+/* After press feedback behaviors */
+.d5b-after-enclosed {
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.d5b-after-enclosed:active:not(:disabled),
+.d5b-after-enclosed.is-sim-active:not(:disabled) {
+  transform: scale(0.97);
+}
+.d5b-after-seg .yui-seg__btn {
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.d5b-after-seg .yui-seg__btn:active:not(:disabled),
+.d5b-after-seg .yui-seg__btn.is-sim-active:not(:disabled) {
+  transform: scale(0.97);
+}
+.d5b-after-tab {
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.d5b-after-tab:active:not(:disabled),
+.d5b-after-tab.is-sim-active:not(:disabled) {
+  transform: scale(0.97);
+}
+.d5b-after-composer-97:active:not(:disabled),
+.d5b-after-composer-97.is-sim-active:not(:disabled) {
+  transform: scale(0.97);
+}
+.d5b-after-composer-94:active:not(:disabled),
+.d5b-after-composer-94.is-sim-active:not(:disabled) {
+  transform: scale(0.94);
+}
+.d5b-after-link:active,
+.d5b-after-link.is-sim-active {
+  transform: none;
+  color: var(--yui-accent-ink);
+}
+.d5b-after-chip:active,
+.d5b-after-chip.is-sim-active {
+  transform: none;
+}
+
+/* Simulated keyboard focus & local reduced motion state for Decision 5B */
+.d5b-sim-focus .d5b-focusable {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+.d5b-sim-rm .d5b-sim-target:active,
+.d5b-sim-rm .d5b-sim-target.is-sim-active {
+  transform: none !important;
+  transition: none !important;
+}
+
+/* =====================================================================
+   GLOBAL REDUCED MOTION (.is-reduced)
+   Drops movement/scale/bounce, preserves opacity fades (including bubble step-aside visibility)
+   ===================================================================== */
+.is-reduced .yui-input,
+.is-reduced .yui-deleg,
+.is-reduced .yui-sigchips {
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+.is-reduced .yui-bubble {
+  transition-property: opacity, visibility !important;
+  transition-duration: var(--yui-dur-fast), 0s !important;
+  transition-delay: 0s, 0s !important;
+}
+.is-reduced .d1b-after .yui-ui:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden])) .yui-bubble {
+  transition-property: opacity, visibility !important;
+  transition-duration: var(--yui-dur-fast), 0s !important;
+  transition-delay: 0s, var(--yui-dur-fast) !important;
+}
+.is-reduced .yui-bubble,
+.is-reduced .yui-bubble.is-visible {
+  transform: translateX(-50%) !important;
+}
+.is-reduced .yui-input,
+.is-reduced .yui-input.is-open {
+  transform: translate(-50%, 0) !important;
+}
+.is-reduced .yui-bubble__float,
+.is-reduced .yui-bubble__next,
+.is-reduced .yui-bubble__caret,
+.is-reduced .yui-cloud__puff,
+.is-reduced .yui-sigchip--urgent .yui-sigchip__dot,
+.is-reduced .yui-threadchip.is-wiggle,
+.is-reduced .yui-tabpanel {
+  animation: none !important;
+}
+.is-reduced .d5b-after-enclosed:active,
+.is-reduced .d5b-after-enclosed.is-sim-active,
+.is-reduced .d5b-after-seg .yui-seg__btn:active,
+.is-reduced .d5b-after-seg .yui-seg__btn.is-sim-active,
+.is-reduced .d5b-before-seg .yui-seg__btn:active,
+.is-reduced .d5b-before-seg .yui-seg__btn.is-sim-active,
+.is-reduced .d5b-after-tab:active,
+.is-reduced .d5b-after-tab.is-sim-active,
+.is-reduced .d5b-before-tab:active,
+.is-reduced .d5b-before-tab.is-sim-active,
+.is-reduced .d5b-before-link:active,
+.is-reduced .d5b-before-link.is-sim-active,
+.is-reduced .yui-input__btn:active,
+.is-reduced .yui-input__btn.is-sim-active {
+  transform: none !important;
+}
+</style>
+</head>
+<body>
+<main class="mock-page" id="mock-root">
+  <header class="mock-head">
+    <span class="mock-mute">mocks/character-window · #2482</span>
+    <h1>Motion Coherence: Before / After Interactive Preview</h1>
+    <p class="mock-lede">
+      Seven isolated motion decisions rendered with the real app stylesheets at real window dimensions (400 × 600 character window, Threads window, Settings rail). Switch theme, backdrop, text size, Reduced Motion, and 3x Slow-Mo at any time, then choose your preferred option for each decision.
+    </p>
+  </header>
+
+  <section class="mock-sticky" id="mock-sticky" aria-label="Global preview controls and selected picks">
+    <div class="mock-toolbar">
+      <div class="mock-tg">
+        <span class="mock-tg__lbl">Theme</span>
+        <div class="mock-seg" id="ctrl-theme" role="group" aria-label="Theme">
+          <button type="button" data-val="dawn" aria-pressed="true">Dawn</button>
+          <button type="button" data-val="hearth" aria-pressed="false">Hearth</button>
+        </div>
+      </div>
+      <div class="mock-tg">
+        <span class="mock-tg__lbl">Backdrop</span>
+        <div class="mock-seg" id="ctrl-backdrop" role="group" aria-label="Desktop backdrop">
+          <button type="button" data-val="light" aria-pressed="true">Light</button>
+          <button type="button" data-val="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-val="busy" aria-pressed="false">Busy</button>
+        </div>
+      </div>
+      <div class="mock-tg">
+        <span class="mock-tg__lbl">Text</span>
+        <div class="mock-seg" id="ctrl-scale" role="group" aria-label="Text size">
+          <button type="button" data-val="1" aria-pressed="true">100%</button>
+          <button type="button" data-val="1.4" aria-pressed="false">140%</button>
+        </div>
+      </div>
+      <div class="mock-tg">
+        <span class="mock-tg__lbl">Motion</span>
+        <div class="mock-seg" id="ctrl-motion" role="group" aria-label="Motion preference">
+          <button type="button" data-val="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-val="reduced" aria-pressed="false">Reduced</button>
+        </div>
+      </div>
+      <div class="mock-tg">
+        <span class="mock-tg__lbl">Speed</span>
+        <div class="mock-seg" id="ctrl-speed" role="group" aria-label="Playback speed">
+          <button type="button" data-val="1" aria-pressed="true">1x</button>
+          <button type="button" data-val="3" aria-pressed="false">3x Slow-Mo</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="mock-picks-bar" aria-label="Selected picks summary">
+      <span class="mock-picks-bar__lbl">Picks</span>
+      <a class="mock-pick-chip" href="#dec-1a" data-summary="1A"><b>1A</b> <span>Undecided</span></a>
+      <a class="mock-pick-chip" href="#dec-1b" data-summary="1B"><b>1B</b> <span>Undecided</span></a>
+      <a class="mock-pick-chip" href="#dec-2" data-summary="2"><b>2</b> <span>Undecided</span></a>
+      <a class="mock-pick-chip" href="#dec-3" data-summary="3"><b>3</b> <span>Undecided</span></a>
+      <a class="mock-pick-chip" href="#dec-4" data-summary="4"><b>4</b> <span>Undecided</span></a>
+      <a class="mock-pick-chip" href="#dec-5a" data-summary="5A"><b>5A</b> <span>Undecided</span></a>
+      <a class="mock-pick-chip" href="#dec-5b" data-summary="5B"><b>5B</b> <span>Undecided</span></a>
+      <span class="mock-picks-bar__actions">
+        <button type="button" class="mock-btn" id="reset-picks">Clear</button>
+        <button type="button" class="mock-btn" id="copy-picks">Copy picks</button>
+      </span>
+    </nav>
+
+    <div class="mock-copy-fallback" id="copy-fallback" hidden>
+      <textarea id="copy-fallback-text" readonly aria-label="Selected picks summary text"></textarea>
+      <button type="button" class="mock-btn" id="copy-fallback-close">Hide</button>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 1A: Hotkey Text Input Summon
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-1a" aria-labelledby="h-1a">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 1A · High-frequency hotkey entry</span>
+        <h2 id="h-1a">Hotkey Text Input Summon</h2>
+        <p class="decision__summary">
+          Simultaneous side-by-side replay of the text input opening on hotkey summon, mid-rise Escape cancellation, and rapid Summon → Escape → Summon re-opening. Each field is a real text box so you can type right away to feel focus timing.
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick</span>
+        <div class="mock-seg" data-pick-group="1A" role="group" aria-label="Pick for Decision 1A">
+          <button type="button" data-pick="Before" aria-pressed="false">Before</button>
+          <button type="button" data-pick="Option A" aria-pressed="false">Option A</button>
+          <button type="button" data-pick="Option B" aria-pressed="false">Option B</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision__controls">
+      <button type="button" class="mock-btn mock-btn--primary" id="d1a-summon">Summon all</button>
+      <button type="button" class="mock-btn" id="d1a-esc-mid">Escape mid-rise</button>
+      <button type="button" class="mock-btn" id="d1a-double">Summon → Escape → Summon</button>
+      <button type="button" class="mock-btn" id="d1a-dismiss">Dismiss</button>
+      <span class="mock-count" id="d1a-status">Ready · run all three together or test typing in any single column</span>
+    </div>
+
+    <div class="cmp-3">
+      <!-- Before -->
+      <div class="cmp-col d1a-stage d1a-before">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Before</span>
+          <span class="cmp-col__tag">200ms · 130% slide · next-frame focus</span>
+        </div>
+        <p class="cmp-col__why">Long upward slide over 200ms with focus waiting one animation frame before keystrokes land.</p>
+        <div class="desk-box desk-box--band">
+          <div class="yui-ui">
+            <form class="yui-input" id="d1a-in-before" onsubmit="return false">
+              <div class="yui-input__row">
+                <button type="button" class="yui-input__btn yui-input__attach" tabindex="-1" aria-label="Attach image" data-icon="attach"></button>
+                <textarea class="yui-input__field" id="d1a-field-before" rows="1" placeholder="Say something…" aria-label="Before text input"></textarea>
+                <button type="button" class="yui-input__btn yui-input__pop" tabindex="-1" aria-label="Move speech to the message window" data-icon="pop"></button>
+                <button type="button" class="yui-input__btn yui-input__send" tabindex="-1" aria-label="Send" data-icon="send"></button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="cmp-telemetry">
+          <button type="button" class="mock-btn" data-d1a-try="before">Try typing</button>
+          <span>Simulated focus: <b class="is-warn">next frame (+16ms)</b></span>
+          <span>Travel: <b>130% (~62px)</b></span>
+          <span>State: <b id="d1a-st-before">Closed</b></span>
+        </div>
+      </div>
+
+      <!-- Option A -->
+      <div class="cmp-col d1a-stage d1a-opt-a">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Option A</span>
+          <span class="cmp-col__tag">140ms · 8px rise · immediate focus</span>
+        </div>
+        <p class="cmp-col__why">A short 140ms fade with an 8px gentle rise keeps the translucent cloud arrival soft without a hard repaint snap, while immediate focus gives zero typing delay.</p>
+        <div class="desk-box desk-box--band">
+          <div class="yui-ui">
+            <form class="yui-input" id="d1a-in-a" onsubmit="return false">
+              <div class="yui-input__row">
+                <button type="button" class="yui-input__btn yui-input__attach" tabindex="-1" aria-label="Attach image" data-icon="attach"></button>
+                <textarea class="yui-input__field" id="d1a-field-a" rows="1" placeholder="Say something…" aria-label="Option A text input"></textarea>
+                <button type="button" class="yui-input__btn yui-input__pop" tabindex="-1" aria-label="Move speech to the message window" data-icon="pop"></button>
+                <button type="button" class="yui-input__btn yui-input__send" tabindex="-1" aria-label="Send" data-icon="send"></button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="cmp-telemetry">
+          <button type="button" class="mock-btn" data-d1a-try="a">Try typing</button>
+          <span>Simulated focus: <b class="is-ok">0ms (immediate)</b></span>
+          <span>Travel: <b>8px</b></span>
+          <span>State: <b id="d1a-st-a">Closed</b></span>
+        </div>
+      </div>
+
+      <!-- Option B -->
+      <div class="cmp-col d1a-stage d1a-opt-b">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Option B</span>
+          <span class="cmp-col__tag">0ms instant · immediate focus</span>
+        </div>
+        <p class="cmp-col__why">Instant 0ms appearance with immediate focus. Note: a 0ms hard cut diverges from the calm surface fade guideline in DESIGN.md.</p>
+        <div class="desk-box desk-box--band">
+          <div class="yui-ui">
+            <form class="yui-input" id="d1a-in-b" onsubmit="return false">
+              <div class="yui-input__row">
+                <button type="button" class="yui-input__btn yui-input__attach" tabindex="-1" aria-label="Attach image" data-icon="attach"></button>
+                <textarea class="yui-input__field" id="d1a-field-b" rows="1" placeholder="Say something…" aria-label="Option B text input"></textarea>
+                <button type="button" class="yui-input__btn yui-input__pop" tabindex="-1" aria-label="Move speech to the message window" data-icon="pop"></button>
+                <button type="button" class="yui-input__btn yui-input__send" tabindex="-1" aria-label="Send" data-icon="send"></button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="cmp-telemetry">
+          <button type="button" class="mock-btn" data-d1a-try="b">Try typing</button>
+          <span>Simulated focus: <b class="is-ok">0ms (immediate)</b></span>
+          <span>Travel: <b>0px</b></span>
+          <span>State: <b id="d1a-st-b">Closed</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-cap">
+      <div class="mock-cap__head">
+        <b>Reduced Motion behavior</b>
+        <span class="mock-count">Switch Motion → Reduced in the top bar to preview</span>
+      </div>
+      <dl>
+        <dt>Option A (Reduced)</dt>
+        <dd>Drops the 8px rise to a 140ms opacity fade only while keeping immediate focus. Option B stays instant at 0ms.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 1B: Character Window Bubble Choreography & "/" Step-Aside
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-1b" aria-labelledby="h-1b">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 1B · Real 400 × 600 character window choreography</span>
+        <h2 id="h-1b">Bubble Smooth Glide &amp; "/" Step-Aside</h2>
+        <p class="decision__summary">
+          Compares the current instant bubble jump and hard blink during "/" commands against a smooth 200ms glide on the bubble clearance layer and a 140ms fade-aside.
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick</span>
+        <div class="mock-seg" data-pick-group="1B" role="group" aria-label="Pick for Decision 1B">
+          <button type="button" data-pick="Before" aria-pressed="false">Before</button>
+          <button type="button" data-pick="After" aria-pressed="false">After</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision__controls">
+      <button type="button" class="mock-btn" id="d1b-prev">‹ Back</button>
+      <div class="mock-frames" id="d1b-pills"></div>
+      <button type="button" class="mock-btn" id="d1b-next">Next ›</button>
+      <button type="button" class="mock-btn mock-btn--primary" id="d1b-replay">Replay frame</button>
+      <div class="mock-seg" id="d1b-sub" hidden role="group" aria-label="Frame sub-option"></div>
+    </div>
+
+    <!-- What-to-watch caption placed ABOVE the 600px stages so it stays visible during playback -->
+    <div class="mock-cap" aria-live="polite">
+      <div class="mock-cap__head">
+        <b id="d1b-cap-title"></b>
+        <span class="mock-count" id="d1b-cap-count"></span>
+      </div>
+      <dl>
+        <dt>Before</dt>
+        <dd id="d1b-cap-before"></dd>
+        <dt>After</dt>
+        <dd id="d1b-cap-after"></dd>
+        <dt>What to watch</dt>
+        <dd id="d1b-cap-layer"></dd>
+        <dt>Input usable</dt>
+        <dd id="d1b-cap-input"></dd>
+      </dl>
+    </div>
+
+    <div class="d1b-pair">
+      <div class="cmp-col d1b-stage d1b-before">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Before</span>
+          <span class="cmp-col__tag">0ms jump · 0ms blink</span>
+        </div>
+        <div class="petwin-frame" id="d1b-win-before">
+          <span class="petwin-frame__tag">Character window (400 × 600)</span>
+          <img class="petwin-frame__her" src="../../docs/public/shots/pet.png" alt="">
+          <div class="yui-ui" id="d1b-ui-before"></div>
+        </div>
+      </div>
+
+      <div class="cmp-col d1b-stage d1b-after">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">After</span>
+          <span class="cmp-col__tag">200ms smooth glide · 140ms fade</span>
+        </div>
+        <div class="petwin-frame" id="d1b-win-after">
+          <span class="petwin-frame__tag">Character window (400 × 600)</span>
+          <img class="petwin-frame__her" src="../../docs/public/shots/pet.png" alt="">
+          <div class="yui-ui" id="d1b-ui-after"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 2: Speech Bubble End Marker
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-2" aria-labelledby="h-2">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 2 · Ambient calm &amp; honest affordances</span>
+        <h2 id="h-2">Speech Bubble End Marker (▼)</h2>
+        <p class="decision__summary">
+          The settled bubble already floats gently every 6 seconds. Compare the current bouncing arrow against a static marker or removing the marker completely. Under Reduced Motion, Before and Static ▼ look identical because both motions stop.
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick</span>
+        <div class="mock-seg" data-pick-group="2" role="group" aria-label="Pick for Decision 2">
+          <button type="button" data-pick="Before" aria-pressed="false">Before</button>
+          <button type="button" data-pick="Static ▼" aria-pressed="false">Static ▼</button>
+          <button type="button" data-pick="No marker" aria-pressed="false">No marker</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cmp-3">
+      <div class="cmp-col d2-stage d2-before">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Before</span>
+          <span class="cmp-col__tag">6s float + 1.4s arrow bounce</span>
+        </div>
+        <p class="cmp-col__why">Continuous 3px bounce on ▼ draws peripheral attention and mimics a "press to advance" prompt that does not exist.</p>
+        <div class="desk-box desk-box--bubble">
+          <div class="yui-ui">
+            <div class="yui-bubble is-visible">
+              <div class="yui-bubble__clearance">
+                <div class="yui-bubble__float">
+                  <div class="yui-bubble__frame">
+                    <div class="yui-plate"><span class="mock-avatar"><img src="../../docs/public/shots/pet.png" alt=""></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot"></span></div>
+                    <div class="yui-bubble__box" data-cloud="bubble">
+                      <div class="yui-bubble__scroll">
+                        <div class="yui-bubble__text"><p>I finished checking the build logs while you were away. Ready whenever you want to continue.</p></div>
+                      </div>
+                    </div>
+                    <span class="yui-bubble__next" aria-hidden="true">▼</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cmp-col d2-stage d2-after">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Static ▼</span>
+          <span class="cmp-col__tag">6s float + still ▼</span>
+        </div>
+        <p class="cmp-col__why">Keeps the gentle 6s cloud float and holds ▼ still as a quiet line-finished marker.</p>
+        <div class="desk-box desk-box--bubble">
+          <div class="yui-ui">
+            <div class="yui-bubble is-visible">
+              <div class="yui-bubble__clearance">
+                <div class="yui-bubble__float">
+                  <div class="yui-bubble__frame">
+                    <div class="yui-plate"><span class="mock-avatar"><img src="../../docs/public/shots/pet.png" alt=""></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot"></span></div>
+                    <div class="yui-bubble__box" data-cloud="bubble">
+                      <div class="yui-bubble__scroll">
+                        <div class="yui-bubble__text"><p>I finished checking the build logs while you were away. Ready whenever you want to continue.</p></div>
+                      </div>
+                    </div>
+                    <span class="yui-bubble__next" aria-hidden="true">▼</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cmp-col d2-stage d2-after">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">No marker</span>
+          <span class="cmp-col__tag">6s float only</span>
+        </div>
+        <p class="cmp-col__why">Removes ▼ altogether so the finished line ends cleanly with no extra symbol in the corner.</p>
+        <div class="desk-box desk-box--bubble">
+          <div class="yui-ui">
+            <div class="yui-bubble is-visible">
+              <div class="yui-bubble__clearance">
+                <div class="yui-bubble__float">
+                  <div class="yui-bubble__frame">
+                    <div class="yui-plate"><span class="mock-avatar"><img src="../../docs/public/shots/pet.png" alt=""></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot"></span></div>
+                    <div class="yui-bubble__box" data-cloud="bubble">
+                      <div class="yui-bubble__scroll">
+                        <div class="yui-bubble__text"><p>I finished checking the build logs while you were away. Ready whenever you want to continue.</p></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 3: Hold-to-Fold Progress Ramp
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-3" aria-labelledby="h-3">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 3 · Chip column 500ms press-hold progress (no Amber fill)</span>
+        <h2 id="h-3">Hold-to-Fold Progress Ramp</h2>
+        <p class="decision__summary">
+          Continuous 500ms press-hold progress on chips in the real 400 × 600 chip column before folding them down to compact dots. Press and hold any chip directly, or trigger the deterministic scenarios below. Picking an option also activates it in the character window.
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick &amp; preview</span>
+        <div class="mock-seg" data-pick-group="3" role="group" aria-label="Pick and preview variant for Decision 3">
+          <button type="button" data-pick="Before" data-d3-mode="before" aria-pressed="false">Before (silent)</button>
+          <button type="button" data-pick="Option A" data-d3-mode="opt-a" aria-pressed="false">Option A (scale 1 → 0.96)</button>
+          <button type="button" data-pick="Option B" data-d3-mode="opt-b" aria-pressed="false">Option B (hairline ring)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision__controls" aria-label="Deterministic hold-to-fold scenarios">
+      <button type="button" class="mock-btn" data-d3-step="tap100">100ms tap (opens details)</button>
+      <button type="button" class="mock-btn" data-d3-step="tap250">250ms tap (opens details)</button>
+      <button type="button" class="mock-btn" data-d3-step="early400">400ms early release</button>
+      <button type="button" class="mock-btn mock-btn--primary" data-d3-step="fold500">500ms fold</button>
+      <button type="button" class="mock-btn" data-d3-step="leave">Move pointer off (cancel)</button>
+      <button type="button" class="mock-btn" data-d3-step="rm">Reduced Motion (border ring ramp)</button>
+      <button type="button" class="mock-btn" id="d3-reset">Unfold / Reset</button>
+    </div>
+
+    <div class="d3-layout">
+      <div class="petwin-frame d3-petwin" id="d3-win">
+        <span class="petwin-frame__tag" id="d3-win-tag">Character window (400 × 600) · previewing Option A</span>
+        <img class="petwin-frame__her" src="../../docs/public/shots/pet.png" alt="">
+        <div class="yui-ui">
+          <div class="yui-chip-column" id="d3-col">
+            <!-- Signal chips: direct children carry data-chip-count so real src/ rules apply intact -->
+            <div class="yui-sigchips is-visible" id="d3-sigchips">
+              <div class="yui-sigchip yui-sigchip--urgent" data-chip-count="1" data-hold-target>
+                <button type="button" class="yui-sigchip__open" data-chip-kind="urgent">
+                  <span class="yui-sigchip__dot"></span>
+                  <span class="yui-sigchip__src">herdr</span>
+                  <span class="yui-sigchip__text">build failed</span>
+                </button>
+                <button type="button" class="yui-sigchip__x" aria-label="Dismiss" data-icon="cross"></button>
+                <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+              </div>
+
+              <div class="yui-sigchip yui-sigchip--batched" data-chip-count="1" data-hold-target>
+                <button type="button" class="yui-sigchip__open" data-chip-kind="batched">
+                  <span class="yui-sigchip__dot"></span>
+                  <span class="yui-sigchip__src">github</span>
+                  <span class="yui-sigchip__text">2 reviews</span>
+                </button>
+                <button type="button" class="yui-sigchip__x" aria-label="Dismiss" data-icon="cross"></button>
+                <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+              </div>
+            </div>
+
+            <!-- Threads chip -->
+            <button type="button" class="yui-threadchip" id="d3-threadchip" data-hold-target>
+              <span class="yui-threadchip__marks"><span class="yui-threadchip__mark">G</span><span class="yui-threadchip__mark">C</span></span>
+              <span class="yui-threadchip__label">Waiting for you</span>
+              <span class="yui-threadchip__count">2</span>
+              <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+            </button>
+
+            <!-- Delegation chip -->
+            <div class="yui-deleg is-visible" id="d3-deleg">
+              <button type="button" class="yui-deleg__chip" data-hold-target>
+                <span class="yui-deleg__dot"></span>
+                <span class="yui-deleg__label">2 tasks in progress</span>
+                <span class="yui-deleg__count">2</span>
+                <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+              </button>
+            </div>
+
+            <!-- Signal details sheet -->
+            <div class="yui-sigdetails" id="d3-details" hidden role="region" aria-label="Signal details">
+              <div class="yui-sigdetails__head">
+                <strong id="d3-details-title">herdr</strong>
+                <button type="button" class="yui-sigdetails__close" id="d3-details-close" aria-label="Close" data-icon="cross"></button>
+              </div>
+              <dl class="yui-sigdetails__rows">
+                <dt>Kind</dt><dd>Urgent signal</dd>
+                <dt>Label</dt><dd>build failed on main</dd>
+                <dt>Received</dt><dd>just now</dd>
+              </dl>
+              <button type="button" class="yui-sigdetails__dismiss" id="d3-details-dismiss">Dismiss</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d3-side">
+        <div class="d3-meter" aria-live="polite">
+          <div class="d3-meter__head">
+            <b id="d3-state-label">Idle (expanded)</b>
+            <span class="mock-count" id="d3-ms-label">0 ms / 500 ms</span>
+          </div>
+          <div class="d3-meter__track"><div class="d3-meter__fill" id="d3-fill"></div></div>
+          <span class="mock-mute" id="d3-note">Press and hold any pill in the 400 × 600 window, or click a scenario button above to compare all three options together.</span>
+        </div>
+
+        <div class="d3-compare-strip">
+          <span class="d3-compare-strip__title">Synchronized comparison (runs on every scenario button)</span>
+          <div class="d3-compare-row">
+            <div class="d3-pill-cell">
+              <span class="d3-pill-cell__lbl">Before · silent 500ms</span>
+              <div class="yui-sigchip yui-sigchip--batched" id="d3-cmp-before" data-hold-target>
+                <button type="button" class="yui-sigchip__open" tabindex="-1">
+                  <span class="yui-sigchip__dot"></span>
+                  <span class="yui-sigchip__src">github</span>
+                  <span class="yui-sigchip__text">2 reviews</span>
+                </button>
+                <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+              </div>
+            </div>
+
+            <div class="d3-pill-cell">
+              <span class="d3-pill-cell__lbl">Option A · scale 1 → 0.96</span>
+              <div class="yui-sigchip yui-sigchip--batched" id="d3-cmp-a" data-hold-target>
+                <button type="button" class="yui-sigchip__open" tabindex="-1">
+                  <span class="yui-sigchip__dot"></span>
+                  <span class="yui-sigchip__src">github</span>
+                  <span class="yui-sigchip__text">2 reviews</span>
+                </button>
+                <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+              </div>
+            </div>
+
+            <div class="d3-pill-cell">
+              <span class="d3-pill-cell__lbl">Option B · hairline ring</span>
+              <div class="yui-sigchip yui-sigchip--batched" id="d3-cmp-b" data-hold-target>
+                <button type="button" class="yui-sigchip__open" tabindex="-1">
+                  <span class="yui-sigchip__dot"></span>
+                  <span class="yui-sigchip__src">github</span>
+                  <span class="yui-sigchip__text">2 reviews</span>
+                </button>
+                <svg class="d3-ring" aria-hidden="true"><rect></rect></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mock-cap">
+          <div class="mock-cap__head">
+            <b>Design rules &amp; pairing with Decision 5B</b>
+            <span class="mock-count">500ms linear hold · 140ms release</span>
+          </div>
+          <dl>
+            <dt>No Amber fill</dt>
+            <dd>Both Option A (scale 1 → 0.96) and Option B (neutral hairline ring) keep amber off the chip surface.</dd>
+            <dt>Reduced Motion</dt>
+            <dd>Keeps the chip's solid Plate intact at full opacity and ramps a neutral border ring on top of it, so legibility holds over Light, Dark, and Busy desktops with zero movement.</dd>
+            <dt>Pairing with 5B</dt>
+            <dd>Decision 5B removes click press scale from floating desktop chips. If you pick 3A alongside 5B, quick clicks stay still and only a sustained hold compresses; picking 3B keeps floating chips 100% scale-free for both clicks and holds.</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 4: Threads Window Reaction Bounce
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-4" aria-labelledby="h-4" tabindex="-1">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 4 · Non-blocking panel bounce</span>
+        <h2 id="h-4">Threads Window Open &amp; Interruptibility</h2>
+        <p class="decision__summary">
+          Overlaps the content fade into the final 100ms of the 280ms panel reveal and makes the 560ms reaction bounce cancellable on ×, Escape, a second bounce, or a chip tap. Press physical Escape while focused here to test closing live during the bounce.
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick</span>
+        <div class="mock-seg" data-pick-group="4" role="group" aria-label="Pick for Decision 4">
+          <button type="button" data-pick="Before" aria-pressed="false">Before</button>
+          <button type="button" data-pick="After" aria-pressed="false">After</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision__controls" aria-label="Threads window stepper frames">
+      <button type="button" class="mock-btn mock-btn--primary" data-d4-step="open">Open with panel bounce</button>
+      <button type="button" class="mock-btn" data-d4-step="int-close">Interrupt at 380ms: × / Escape</button>
+      <button type="button" class="mock-btn" data-d4-step="int-hop">Interrupt at 420ms: second bounce</button>
+      <button type="button" class="mock-btn" data-d4-step="int-chip">Interrupt at 360ms: chip tap</button>
+      <button type="button" class="mock-btn" data-d4-step="rm">Reduced Motion</button>
+      <button type="button" class="mock-btn" data-d4-step="no-anchor">No chip anchor</button>
+    </div>
+
+    <div class="cmp-2">
+      <!-- Before Threads Window -->
+      <div class="cmp-col">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Before</span>
+          <span class="cmp-col__tag">Focus at 400ms · Close blocked to 840ms</span>
+        </div>
+        <div class="d4-stage" id="d4-stage-before">
+          <button type="button" class="yui-threadchip d4-origin-chip" id="d4-chip-before">
+            <span class="yui-threadchip__marks"><span class="yui-threadchip__mark">G</span></span>
+            <span class="yui-threadchip__label">Waiting for you</span>
+            <span class="yui-threadchip__count">2</span>
+          </button>
+          <div class="d4-threads-host">
+            <div class="yui-threads" id="d4-root-before">
+              <div class="yui-threads__panel" id="d4-panel-before">
+                <div class="yui-threads__content" id="d4-content-before">
+                  <div class="yui-threads__head">
+                    <div class="yui-threads__tabs" role="tablist">
+                      <button type="button" class="yui-threads__tab" aria-selected="true">Threads</button>
+                      <button type="button" class="yui-threads__tab" aria-selected="false">Terminal</button>
+                    </div>
+                    <span class="yui-threads__count">2 waiting</span>
+                    <button type="button" class="yui-threads__close" id="d4-close-before" aria-label="Close the Threads window" data-icon="cross"></button>
+                  </div>
+                  <div class="d4-body">
+                    <div class="d4-list">
+                      <div class="d4-row is-sel"><span class="d4-row__state">Needs you</span><span class="d4-row__title">PR #2418 review</span></div>
+                      <div class="d4-row"><span class="d4-row__state d4-row__state--ok">Working</span><span class="d4-row__title">Deploy preview</span></div>
+                    </div>
+                    <div class="d4-pane">
+                      <h3 class="d4-pane__title">PR #2418 review</h3>
+                      <span class="d4-pane__meta">github · Needs you · just now</span>
+                      <p class="d4-pane__msg">CI finished with one warning on motion timing. Ready for your review.</p>
+                      <div class="d4-pane__actions">
+                        <button type="button" class="yui-threads-button" id="d4-focus-before">Mark read</button>
+                        <button type="button" class="yui-threads-button">Attach to chat</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d4-timeline">
+          <div class="cmp-telemetry">
+            <span>Status: <b id="d4-st-before">Closed</b></span>
+            <span>Input: <b id="d4-in-before">Closed</b></span>
+          </div>
+          <div class="d4-track">
+            <div class="d4-seg d4-seg--grow" style="left:0%;width:33.3%">grow 280ms</div>
+            <div class="d4-seg d4-seg--fade" style="left:33.3%;width:14.3%">fade 120ms</div>
+            <div class="d4-seg d4-seg--block" style="left:33.3%;width:66.7%;opacity:0.75">blocking bounce → 840ms</div>
+            <div class="d4-playhead" id="d4-head-before"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- After Threads Window -->
+      <div class="cmp-col">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">After</span>
+          <span class="cmp-col__tag">Focus at ~280ms · Non-blocking bounce</span>
+        </div>
+        <div class="d4-stage" id="d4-stage-after">
+          <button type="button" class="yui-threadchip d4-origin-chip" id="d4-chip-after">
+            <span class="yui-threadchip__marks"><span class="yui-threadchip__mark">G</span></span>
+            <span class="yui-threadchip__label">Waiting for you</span>
+            <span class="yui-threadchip__count">2</span>
+          </button>
+          <div class="d4-threads-host">
+            <div class="yui-threads" id="d4-root-after">
+              <div class="yui-threads__panel" id="d4-panel-after">
+                <div class="yui-threads__content" id="d4-content-after">
+                  <div class="yui-threads__head">
+                    <div class="yui-threads__tabs" role="tablist">
+                      <button type="button" class="yui-threads__tab" aria-selected="true">Threads</button>
+                      <button type="button" class="yui-threads__tab" aria-selected="false">Terminal</button>
+                    </div>
+                    <span class="yui-threads__count">2 waiting</span>
+                    <button type="button" class="yui-threads__close" id="d4-close-after" aria-label="Close the Threads window" data-icon="cross"></button>
+                  </div>
+                  <div class="d4-body">
+                    <div class="d4-list">
+                      <div class="d4-row is-sel"><span class="d4-row__state">Needs you</span><span class="d4-row__title">PR #2418 review</span></div>
+                      <div class="d4-row"><span class="d4-row__state d4-row__state--ok">Working</span><span class="d4-row__title">Deploy preview</span></div>
+                    </div>
+                    <div class="d4-pane">
+                      <h3 class="d4-pane__title">PR #2418 review</h3>
+                      <span class="d4-pane__meta">github · Needs you · just now</span>
+                      <p class="d4-pane__msg">CI finished with one warning on motion timing. Ready for your review.</p>
+                      <div class="d4-pane__actions">
+                        <button type="button" class="yui-threads-button" id="d4-focus-after">Mark read</button>
+                        <button type="button" class="yui-threads-button">Attach to chat</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d4-timeline">
+          <div class="cmp-telemetry">
+            <span>Status: <b id="d4-st-after">Closed</b></span>
+            <span>Input: <b id="d4-in-after">Closed</b></span>
+          </div>
+          <div class="d4-track">
+            <div class="d4-seg d4-seg--grow" style="left:0%;width:33.3%">grow 280ms</div>
+            <div class="d4-seg d4-seg--fade" style="left:21.4%;width:11.9%">fade 100ms</div>
+            <div class="d4-seg d4-seg--free" style="left:33.3%;width:66.7%">usable + cancellable bounce (140ms ease back)</div>
+            <div class="d4-playhead" id="d4-head-after"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-cap" aria-live="polite">
+      <div class="mock-cap__head">
+        <b id="d4-cap-title">Open with panel bounce</b>
+        <span class="mock-count">Click × or press Escape while bouncing to test blocking vs immediate cancel</span>
+      </div>
+      <dl>
+        <dt>Sequence</dt>
+        <dd id="d4-cap-desc">Before waits for the 280ms reveal, then runs a 120ms content fade alongside a 560ms blocking bounce (close waits until 840ms). After overlaps the 100ms fade into the end of the reveal so the window is usable at ~280ms, and cancels the bounce immediately on any interrupt with a 140ms ease back.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 5A: Settings Rail Tab Switch
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-5a" aria-labelledby="h-5a">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 5A · Rapid keyboard navigation in Settings</span>
+        <h2 id="h-5a">Settings Rail Tab Switch</h2>
+        <p class="decision__summary">
+          Stepping quickly through tabs restarts the 200ms panel fade from invisible on every press, keeping content perpetually dim. An instant 0ms switch keeps every page crisp.
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick</span>
+        <div class="mock-seg" data-pick-group="5A" role="group" aria-label="Pick for Decision 5A">
+          <button type="button" data-pick="Before" aria-pressed="false">Before</button>
+          <button type="button" data-pick="After" aria-pressed="false">After</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision__controls">
+      <button type="button" class="mock-btn mock-btn--primary" id="d5a-sweep">Hold ArrowDown (6 tabs)</button>
+      <button type="button" class="mock-btn" id="d5a-step">Step next tab</button>
+      <span class="mock-count" id="d5a-status">Click any tab on either rail to switch both panels together</span>
+    </div>
+
+    <div class="cmp-2">
+      <div class="cmp-col d5a-before">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">Before</span>
+          <span class="cmp-col__tag">200ms panel fade</span>
+        </div>
+        <div class="d5a-panel" id="d5a-panel-before"></div>
+      </div>
+
+      <div class="cmp-col d5a-after">
+        <div class="cmp-col__head">
+          <span class="cmp-col__title">After</span>
+          <span class="cmp-col__tag">0ms instant switch</span>
+        </div>
+        <div class="d5a-panel" id="d5a-panel-after"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       DECISION 5B: Press Feedback Policy Strip
+       =================================================================== -->
+  <section class="decision mock-stage-scope" id="dec-5b" aria-labelledby="h-5b">
+    <div class="decision__head">
+      <div class="decision__title-group">
+        <span class="decision__eyebrow">Decision 5B · Tactile consistency across surfaces</span>
+        <h2 id="h-5b">Press Feedback Policy Strip</h2>
+        <p class="decision__summary">
+          <strong>Enclosed controls</strong> (buttons, segments, and rail tabs sitting inside a panel or surface with their own material) compress smoothly to 97% over 140ms. <strong>Floating desktop chips</strong> and <strong>inline text links</strong> carry no click press scale or vertical shift. (If you pair this with Decision 3A, quick clicks on floating chips stay still and only a sustained hold compresses; Decision 3B keeps floating chips completely scale-free.)
+        </p>
+      </div>
+      <div class="decision__pick">
+        <span class="decision__pick-lbl">Pick</span>
+        <div class="mock-seg" data-pick-group="5B" role="group" aria-label="Pick for Decision 5B">
+          <button type="button" data-pick="Before" aria-pressed="false">Before</button>
+          <button type="button" data-pick="After (97%)" aria-pressed="false">After (97%)</button>
+          <button type="button" data-pick="After (97% + 94% composer)" aria-pressed="false">After (97% + 94% composer)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision__controls">
+      <div class="mock-tg">
+        <span class="mock-tg__lbl">Inspect state</span>
+        <div class="mock-seg" id="d5b-state" role="group" aria-label="Press policy inspect state">
+          <button type="button" data-val="interactive" aria-pressed="true">Interactive</button>
+          <button type="button" data-val="pressed" aria-pressed="false">Simulate press (hold)</button>
+          <button type="button" data-val="disabled" aria-pressed="false">Disabled</button>
+          <button type="button" data-val="focus" aria-pressed="false">Keyboard focus</button>
+          <button type="button" data-val="reduced" aria-pressed="false">Reduced Motion</button>
+        </div>
+      </div>
+      <button type="button" class="mock-btn mock-btn--primary" id="d5b-pulse-press">Tap pulse (all controls)</button>
+      <span class="mock-count" id="d5b-status">Press and hold any control, or run Tap pulse in 3x Slow-Mo</span>
+    </div>
+
+    <div class="d5b-table" id="d5b-table">
+      <div class="d5b-row d5b-row--head">
+        <span>Control family &amp; policy</span>
+        <span>Before (mixed)</span>
+        <span>After (unified policy)</span>
+      </div>
+
+      <div class="d5b-row">
+        <div class="d5b-meta">
+          <b>Enclosed panel buttons</b>
+          <span>Inside panel material · 97% press scale</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-pill yui-pill--ok d5b-before-opacity d5b-sim-target d5b-focusable">Allow</button>
+          <button type="button" class="yui-threads-button d5b-before-threads d5b-sim-target d5b-focusable" style="height:28px;padding:0 10px;font-size:var(--yui-fs-sub);color:var(--yui-text-dim)">Mark read</button>
+          <span class="d5b-spec">82% opacity / fill only</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-pill yui-pill--ok d5b-after-enclosed d5b-sim-target d5b-focusable">Allow</button>
+          <button type="button" class="yui-threads-button d5b-after-enclosed d5b-sim-target d5b-focusable" style="height:28px;padding:0 10px;font-size:var(--yui-fs-sub);color:var(--yui-text-dim)">Mark read</button>
+          <span class="d5b-spec">97% scale · 140ms ease</span>
+        </div>
+      </div>
+
+      <div class="d5b-row">
+        <div class="d5b-meta">
+          <b>Segment control</b>
+          <span>Enclosed option cell · smooths 0ms snap</span>
+        </div>
+        <div class="d5b-cell d5b-before-seg">
+          <div class="yui-seg" role="radiogroup" aria-label="Before appearance">
+            <button type="button" class="yui-seg__btn d5b-sim-target d5b-focusable" aria-checked="true">Dawn</button>
+            <button type="button" class="yui-seg__btn d5b-sim-target" aria-checked="false">Hearth</button>
+          </div>
+          <span class="d5b-spec">98% scale · 0ms snap</span>
+        </div>
+        <div class="d5b-cell d5b-after-seg">
+          <div class="yui-seg" role="radiogroup" aria-label="After appearance">
+            <button type="button" class="yui-seg__btn d5b-sim-target d5b-focusable" aria-checked="true">Dawn</button>
+            <button type="button" class="yui-seg__btn d5b-sim-target" aria-checked="false">Hearth</button>
+          </div>
+          <span class="d5b-spec">97% scale · 140ms ease</span>
+        </div>
+      </div>
+
+      <div class="d5b-row">
+        <div class="d5b-meta">
+          <b>Settings rail tab</b>
+          <span>Enclosed navigation · smooths 0ms snap</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-tab d5b-before-tab d5b-sim-target d5b-focusable" aria-selected="true" style="width:136px">
+            <span data-icon="conn"></span><span class="yui-tab__label">Connection</span>
+          </button>
+          <span class="d5b-spec">98% scale · 0ms snap</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-tab d5b-after-tab d5b-sim-target d5b-focusable" aria-selected="true" style="width:136px">
+            <span data-icon="conn"></span><span class="yui-tab__label">Connection</span>
+          </button>
+          <span class="d5b-spec">97% scale · 140ms ease</span>
+        </div>
+      </div>
+
+      <div class="d5b-row">
+        <div class="d5b-meta">
+          <b>Composer icon buttons</b>
+          <span>Compare 94% (current) vs 97% (unified)</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-input__btn d5b-before-composer d5b-sim-target d5b-focusable" style="margin:0;border:1px solid var(--yui-edge)" aria-label="Send (94%)" data-icon="send"></button>
+          <span class="d5b-spec">94% scale · 140ms ease</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-input__btn d5b-after-composer-97 d5b-sim-target d5b-focusable" style="margin:0;border:1px solid var(--yui-edge)" aria-label="Send (97%)" data-icon="send"></button>
+          <span class="d5b-spec">97%</span>
+          <button type="button" class="yui-input__btn d5b-after-composer-94 d5b-sim-target" style="margin:0;border:1px solid var(--yui-edge)" aria-label="Attach (94%)" data-icon="attach"></button>
+          <span class="d5b-spec">94% (keep)</span>
+        </div>
+      </div>
+
+      <div class="d5b-row">
+        <div class="d5b-meta">
+          <b>Inline text buttons</b>
+          <span>Text-only control · no press shift</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-link-btn yui-help-btn d5b-before-link d5b-sim-target d5b-focusable">Change key</button>
+          <button type="button" class="yui-reset d5b-before-link d5b-sim-target">Reset to default</button>
+          <span class="d5b-spec">1px downward shift</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-link-btn yui-help-btn d5b-after-link d5b-sim-target d5b-focusable">Change key</button>
+          <button type="button" class="yui-reset d5b-after-link d5b-sim-target">Reset to default</button>
+          <span class="d5b-spec">no movement · color only</span>
+        </div>
+      </div>
+
+      <div class="d5b-row">
+        <div class="d5b-meta">
+          <b>Floating desktop chips</b>
+          <span>Over transparent desktop · no click press scale</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-threadchip d5b-after-chip d5b-sim-target d5b-focusable">
+            <span class="yui-threadchip__marks"><span class="yui-threadchip__mark">G</span></span>
+            <span class="yui-threadchip__label">Waiting for you</span>
+            <span class="yui-threadchip__count">2</span>
+          </button>
+          <span class="d5b-spec">no click scale</span>
+        </div>
+        <div class="d5b-cell">
+          <button type="button" class="yui-threadchip d5b-after-chip d5b-sim-target d5b-focusable">
+            <span class="yui-threadchip__marks"><span class="yui-threadchip__mark">G</span></span>
+            <span class="yui-threadchip__label">Waiting for you</span>
+            <span class="yui-threadchip__count">2</span>
+          </button>
+          <span class="d5b-spec">no click scale (3A hold-only / 3B scale-free)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  // Inline line icons (Two-Stroke Rule: stroke 1.5 at >=0.9rem, stroke 2 below)
+  const ICONS = {
+    attach: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+    pop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+    send: '<svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+    cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    conn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>',
+    persona: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.8 5-5 8-5s6.4 1.2 8 5"/></svg>',
+    body: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M6 10h12M12 10v6M9 21l3-5 3 5"/></svg>',
+    react: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    general: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+  };
+
+  function hydrateIcons(root) {
+    $$("[data-icon]", root).forEach((el) => {
+      const key = el.getAttribute("data-icon");
+      if (ICONS[key]) el.innerHTML = ICONS[key];
+    });
+  }
+  hydrateIcons(document);
+
+  // Global State: all 7 decisions start unpicked (null)
+  const EMPTY_PICKS = {
+    "1A": null,
+    "1B": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5A": null,
+    "5B": null,
+  };
+  const state = {
+    theme: "dawn",
+    backdrop: "light",
+    scale: 1,
+    reduced: false,
+    speed: 1,
+    picks: { ...EMPTY_PICKS },
+  };
+
+  const PICK_STORE_KEY = "yui-motion-mock-picks-v2";
+  try {
+    const saved = JSON.parse(localStorage.getItem(PICK_STORE_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      Object.keys(EMPTY_PICKS).forEach((k) => {
+        if (typeof saved[k] === "string" || saved[k] === null) state.picks[k] = saved[k];
+      });
+    }
+  } catch { /* ignore file:// storage restrictions */ }
+
+  const ms = (raw) => Math.round(raw * state.speed);
+  const YUI_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  // Keep scroll-margin-top synced to sticky bar height (including at 140% text scale)
+  const stickyEl = $("#mock-sticky");
+  function syncStickyOffset() {
+    if (!stickyEl) return;
+    const h = Math.ceil(stickyEl.getBoundingClientRect().height) + 18;
+    document.documentElement.style.setProperty("--mock-sticky-h", `${h}px`);
+  }
+  if (typeof ResizeObserver === "function" && stickyEl) {
+    new ResizeObserver(syncStickyOffset).observe(stickyEl);
+  }
+
+  // Real Cloud Frame Geometry (matching src/ui/cloud/cloud-path.ts)
+  const CLOUD_MARGIN = 24;
+  const BUBBLE_CLOUD = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const round1 = (n) => Math.round(n * 10) / 10;
+
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    return {
+      length,
+      at(distance) {
+        const s = ((distance % length) + length) % length;
+        let i = 1;
+        while (cumulative[i] < s) i++;
+        const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+        const a = points[i - 1];
+        const b = points[i % points.length];
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      },
+    };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...BUBBLE_CLOUD, ...(options || {}) };
+    const x = o.x || 0;
+    const y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const p = at(walked);
+      walked += chord;
+      return p;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ 0x5bd1e995, i, 0.12)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  function mountCloudFrame(host) {
+    if (host.querySelector(":scope > .yui-cloud")) return host._redrawCloud && host._redrawCloud();
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    svg.append(shape);
+
+    const tailGroup = document.createElementNS(SVG_NS, "g");
+    tailGroup.classList.add("yui-cloud__tail");
+    CLOUD_TAIL.forEach(({ dx, dy, r }) => {
+      const puff = document.createElementNS(SVG_NS, "path");
+      puff.setAttribute("class", "yui-cloud__puff");
+      puff.setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+      tailGroup.append(puff);
+    });
+    svg.append(tailGroup);
+
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    glow.append(line);
+
+    host.prepend(svg, glow);
+
+    function draw() {
+      const w = Math.ceil(host.offsetWidth);
+      const h = Math.ceil(host.offsetHeight);
+      if (w < 8 || h < 8) return;
+      const bw = w + CLOUD_MARGIN * 2;
+      const bh = h + CLOUD_MARGIN * 2;
+      for (const layer of [svg, glow]) {
+        layer.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+        layer.style.left = `${-CLOUD_MARGIN}px`;
+        layer.style.top = `${-CLOUD_MARGIN}px`;
+        layer.style.width = `${bw}px`;
+        layer.style.height = `${bh}px`;
+      }
+      const d = cloudPath(w, h, { ...BUBBLE_CLOUD, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      shape.setAttribute("d", d);
+      line.setAttribute("d", d);
+      tailGroup.setAttribute("transform", `translate(${CLOUD_MARGIN + w * 0.7} ${CLOUD_MARGIN})`);
+    }
+
+    host._redrawCloud = draw;
+    draw();
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(draw).observe(host);
+    }
+  }
+  function redrawAllClouds() {
+    $$("[data-cloud='bubble']").forEach(mountCloudFrame);
+  }
+
+  // Global Toolbar & Picks Wiring
+  function wireSeg(id, onChange) {
+    const group = $(`#${id}`);
+    group.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      $$("button", group).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      onChange(btn.dataset.val);
+    });
+  }
+
+  function applyGlobalState() {
+    if (state.theme === "hearth") document.documentElement.dataset.theme = "hearth";
+    else delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.backdrop = state.backdrop;
+    document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+    document.documentElement.classList.toggle("is-reduced", state.reduced);
+    document.documentElement.dataset.speed = String(state.speed);
+    document.documentElement.style.setProperty("--mock-speed", String(state.speed));
+    requestAnimationFrame(() => {
+      syncStickyOffset();
+      redrawAllClouds();
+      syncAllRingRects();
+      if (typeof d1bSyncLayout === "function") d1bSyncLayout();
+    });
+  }
+
+  wireSeg("ctrl-theme", (v) => { state.theme = v; applyGlobalState(); });
+  wireSeg("ctrl-backdrop", (v) => { state.backdrop = v; applyGlobalState(); });
+  wireSeg("ctrl-scale", (v) => { state.scale = Number(v); applyGlobalState(); });
+  wireSeg("ctrl-motion", (v) => { state.reduced = v === "reduced"; applyGlobalState(); });
+  wireSeg("ctrl-speed", (v) => {
+    state.speed = Number(v);
+    applyGlobalState();
+    if (typeof document.getAnimations === "function") {
+      document.getAnimations().forEach((a) => {
+        if (a.id && a.id.startsWith("mock-")) {
+          a.playbackRate = 1 / state.speed;
+        }
+      });
+    }
+  });
+
+  function savePicks() {
+    try { localStorage.setItem(PICK_STORE_KEY, JSON.stringify(state.picks)); } catch { /* ignore */ }
+  }
+
+  function formatPicksLine() {
+    return Object.entries(state.picks)
+      .map(([k, v]) => `${k}: ${v || "Undecided"}`)
+      .join(" | ");
+  }
+
+  function syncD3VariantFromPick() {
+    const pick = state.picks["3"];
+    if (pick === "Before") d3Variant = "before";
+    else if (pick === "Option B") d3Variant = "opt-b";
+    else d3Variant = "opt-a";
+    const labelMap = { before: "Before (silent)", "opt-a": "Option A (scale)", "opt-b": "Option B (hairline ring)" };
+    const tag = $("#d3-win-tag");
+    if (tag) {
+      tag.textContent = `Character window (400 × 600) · ${pick ? `active: ${labelMap[d3Variant]}` : "previewing Option A"}`;
+    }
+  }
+
+  function syncPicksUI() {
+    Object.entries(state.picks).forEach(([key, val]) => {
+      const chip = $(`[data-summary="${key}"]`);
+      if (chip) {
+        chip.querySelector("span").textContent = val || "Undecided";
+        if (val) chip.dataset.picked = "true";
+        else delete chip.dataset.picked;
+      }
+      const group = $(`[data-pick-group="${key}"]`);
+      if (group) {
+        $$("button", group).forEach((b) => {
+          b.setAttribute("aria-pressed", String(val !== null && b.dataset.pick === val));
+        });
+      }
+    });
+    syncD3VariantFromPick();
+    const fallbackText = $("#copy-fallback-text");
+    if (fallbackText && !$("#copy-fallback").hidden) {
+      fallbackText.value = formatPicksLine();
+    }
+  }
+
+  $$("[data-pick-group]").forEach((group) => {
+    const key = group.dataset.pickGroup;
+    group.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      // Clicking the active pick clears it back to Undecided; clicking another picks it
+      state.picks[key] = state.picks[key] === btn.dataset.pick ? null : btn.dataset.pick;
+      savePicks();
+      syncPicksUI();
+    });
+  });
+
+  $("#reset-picks").addEventListener("click", () => {
+    Object.assign(state.picks, EMPTY_PICKS);
+    savePicks();
+    syncPicksUI();
+  });
+
+  $("#copy-fallback-close").addEventListener("click", () => {
+    $("#copy-fallback").hidden = true;
+    syncStickyOffset();
+  });
+
+  $("#copy-picks").addEventListener("click", () => {
+    const line = formatPicksLine();
+    const btn = $("#copy-picks");
+    const showFallback = () => {
+      btn.textContent = "Copy failed";
+      const box = $("#copy-fallback");
+      const ta = $("#copy-fallback-text");
+      ta.value = line;
+      box.hidden = false;
+      ta.focus();
+      ta.select();
+      syncStickyOffset();
+      setTimeout(() => { btn.textContent = "Copy picks"; }, 2200);
+    };
+    const showCopied = () => {
+      $("#copy-fallback").hidden = true;
+      btn.textContent = "Copied";
+      syncStickyOffset();
+      setTimeout(() => { btn.textContent = "Copy picks"; }, 1600);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(line).then(showCopied, showFallback);
+    } else {
+      showFallback();
+    }
+  });
+
+  // =====================================================================
+  // DECISION 1A: Hotkey Text Input Summon (real focusable textareas)
+  // =====================================================================
+  const d1aTimers = [];
+  function d1aClearTimers() {
+    while (d1aTimers.length) clearTimeout(d1aTimers.pop());
+  }
+  const d1aNodes = {
+    before: { el: $("#d1a-in-before"), field: $("#d1a-field-before"), st: $("#d1a-st-before") },
+    a: { el: $("#d1a-in-a"), field: $("#d1a-field-a"), st: $("#d1a-st-a") },
+    b: { el: $("#d1a-in-b"), field: $("#d1a-field-b"), st: $("#d1a-st-b") },
+  };
+  function d1aSetClosed(resetNow, keys) {
+    (keys || Object.keys(d1aNodes)).forEach((k) => {
+      const { el, field, st } = d1aNodes[k];
+      if (resetNow) {
+        const prev = el.style.transition;
+        el.style.transition = "none";
+        el.classList.remove("is-open", "is-sim-focus");
+        void el.offsetWidth;
+        el.style.transition = prev;
+      } else {
+        el.classList.remove("is-open", "is-sim-focus");
+      }
+      if (document.activeElement === field) field.blur();
+      st.textContent = "Closed";
+    });
+  }
+  function d1aOpen(keys, realFocusKey) {
+    const list = keys || ["before", "a", "b"];
+    if (list.includes("a")) {
+      d1aNodes.a.el.classList.add("is-open", "is-sim-focus");
+      if (realFocusKey === "a") d1aNodes.a.field.focus();
+      d1aNodes.a.st.textContent = state.reduced ? "Fading (focused)" : "Rising 8px (focused)";
+      d1aTimers.push(setTimeout(() => {
+        if (d1aNodes.a.el.classList.contains("is-open")) d1aNodes.a.st.textContent = "Open (focused)";
+      }, ms(145)));
+    }
+    if (list.includes("b")) {
+      d1aNodes.b.el.classList.add("is-open", "is-sim-focus");
+      if (realFocusKey === "b") d1aNodes.b.field.focus();
+      d1aNodes.b.st.textContent = "Open (0ms, focused)";
+    }
+    if (list.includes("before")) {
+      d1aNodes.before.el.classList.add("is-open");
+      d1aNodes.before.el.classList.remove("is-sim-focus");
+      d1aNodes.before.st.textContent = "Sliding 130% (waiting focus)";
+      d1aTimers.push(setTimeout(() => {
+        if (d1aNodes.before.el.classList.contains("is-open")) {
+          d1aNodes.before.el.classList.add("is-sim-focus");
+          if (realFocusKey === "before") d1aNodes.before.field.focus();
+          d1aNodes.before.st.textContent = "Sliding 130% (focused)";
+        }
+      }, Math.max(16, ms(18))));
+      d1aTimers.push(setTimeout(() => {
+        if (d1aNodes.before.el.classList.contains("is-open")) d1aNodes.before.st.textContent = "Open (focused)";
+      }, ms(205)));
+    }
+  }
+
+  // Allow physical Escape inside any 1A field to dismiss it
+  Object.entries(d1aNodes).forEach(([k, { field }]) => {
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        d1aSetClosed(false, [k]);
+        $("#d1a-status").textContent = "Dismissed with Escape";
+      }
+    });
+  });
+
+  $$("[data-d1a-try]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.d1aTry;
+      d1aClearTimers();
+      d1aSetClosed(true, [key]);
+      $("#d1a-status").textContent = `Focused ${key === "before" ? "Before (next-frame delay)" : key === "a" ? "Option A (immediate)" : "Option B (immediate)"} · start typing now`;
+      requestAnimationFrame(() => requestAnimationFrame(() => d1aOpen([key], key)));
+    });
+  });
+
+  $("#d1a-summon").addEventListener("click", () => {
+    d1aClearTimers();
+    d1aSetClosed(true);
+    $("#d1a-status").textContent = `Simulated summon at ${state.speed}x speed · Option A field focused for typing`;
+    requestAnimationFrame(() => requestAnimationFrame(() => d1aOpen(["before", "a", "b"], "a")));
+  });
+  $("#d1a-esc-mid").addEventListener("click", () => {
+    d1aClearTimers();
+    d1aSetClosed(true);
+    $("#d1a-status").textContent = `Simulated Summon → Escape at ${ms(70)}ms (mid-rise)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      d1aOpen(["before", "a", "b"], null);
+      d1aTimers.push(setTimeout(() => {
+        d1aSetClosed(false);
+        Object.values(d1aNodes).forEach(({ st }) => { st.textContent = "Interrupted (Escape)"; });
+      }, ms(70)));
+    }));
+  });
+  $("#d1a-double").addEventListener("click", () => {
+    d1aClearTimers();
+    d1aSetClosed(true);
+    $("#d1a-status").textContent = `Simulated Summon → Escape (${ms(80)}ms) → Summon (${ms(170)}ms)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      d1aOpen(["before", "a", "b"], null);
+      d1aTimers.push(setTimeout(() => {
+        d1aSetClosed(false);
+        Object.values(d1aNodes).forEach(({ st }) => { st.textContent = "Dismissing…"; });
+      }, ms(80)));
+      d1aTimers.push(setTimeout(() => {
+        d1aOpen(["before", "a", "b"], null);
+      }, ms(170)));
+    }));
+  });
+  $("#d1a-dismiss").addEventListener("click", () => {
+    d1aClearTimers();
+    d1aSetClosed(false);
+    $("#d1a-status").textContent = "Dismissed";
+  });
+
+  // =====================================================================
+  // DECISION 1B: Character Window Bubble Choreography & "/" Step-Aside
+  // =====================================================================
+  function shiftOf(transform) {
+    if (!transform || transform === "none") return 0;
+    const m = transform.match(/matrix\(([^)]+)\)/);
+    if (!m) return 0;
+    const parts = m[1].split(",").map(Number);
+    return Number.isFinite(parts[5]) ? parts[5] : 0;
+  }
+
+  function buildPetUI(root, idPrefix) {
+    root.innerHTML = `
+      <div class="yui-bubble is-visible" id="${idPrefix}-bubble">
+        <div class="yui-bubble__clearance" id="${idPrefix}-clearance">
+          <div class="yui-bubble__float">
+            <div class="yui-bubble__frame">
+              <div class="yui-plate"><span class="mock-avatar"><img src="../../docs/public/shots/pet.png" alt=""></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot"></span></div>
+              <div class="yui-bubble__box" data-cloud="bubble">
+                <div class="yui-bubble__scroll">
+                  <div class="yui-bubble__text"><p>I kept an eye on your workspace while you stepped away. Ready whenever you want to continue.</p></div>
+                </div>
+              </div>
+              <span class="yui-bubble__next" aria-hidden="true" style="animation:none">▼</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="yui-cmd-slot" id="${idPrefix}-cmdslot">
+        <div class="yui-cmd-list" id="${idPrefix}-cmdlist" hidden role="listbox" aria-label="Commands and skills">
+          <div class="yui-cmd-list__group">Commands</div>
+          <div class="yui-cmd-list__rows">
+            <div class="yui-cmd-list__row" aria-selected="true"><span>/status</span><span class="yui-cmd-list__description">Show active backend connection and session summary</span></div>
+            <div class="yui-cmd-list__row" aria-selected="false"><span>/compact</span><span class="yui-cmd-list__description">Summarize older context to free token budget</span></div>
+            <div class="yui-cmd-list__row" aria-selected="false"><span>/reset</span><span class="yui-cmd-list__description">Start a fresh conversation session</span></div>
+          </div>
+          <div class="yui-cmd-list__footer"><span>3 commands</span><span>Enter to run · Esc to close</span></div>
+        </div>
+
+        <div class="yui-cmd-reply" id="${idPrefix}-cmdreply" hidden>
+          <div class="yui-cmd-reply__head">
+            <span>/status</span>
+            <button type="button" class="yui-cmd-reply__close" aria-label="Close reply" data-icon="cross"></button>
+          </div>
+          <div class="yui-cmd-reply__body">
+            <p>Backend connected over push transport. Active session: 14 turns, context 28% full.</p>
+          </div>
+        </div>
+      </div>
+
+      <form class="yui-input" id="${idPrefix}-input" onsubmit="return false">
+        <div class="yui-input__row">
+          <button type="button" class="yui-input__btn yui-input__attach" tabindex="-1" aria-label="Attach image" data-icon="attach"></button>
+          <textarea class="yui-input__field" id="${idPrefix}-field" rows="1" placeholder="Say something…"></textarea>
+          <button type="button" class="yui-input__btn yui-input__pop" tabindex="-1" aria-label="Move speech to the message window" data-icon="pop"></button>
+          <button type="button" class="yui-input__btn yui-input__send" tabindex="-1" aria-label="Send" data-icon="send"></button>
+        </div>
+      </form>
+    `;
+    hydrateIcons(root);
+    return {
+      root,
+      bubble: $(`#${idPrefix}-bubble`, root),
+      clearance: $(`#${idPrefix}-clearance`, root),
+      cmdlist: $(`#${idPrefix}-cmdlist`, root),
+      cmdreply: $(`#${idPrefix}-cmdreply`, root),
+      input: $(`#${idPrefix}-input`, root),
+      field: $(`#${idPrefix}-field`, root),
+      movement: null,
+    };
+  }
+
+  const d1bBefore = buildPetUI($("#d1b-ui-before"), "d1b-b");
+  const d1bAfter = buildPetUI($("#d1b-ui-after"), "d1b-a");
+
+  function d1bSetFieldLines(pet, lines, text) {
+    pet.field.value = text || "";
+    pet.field.rows = lines;
+    pet.field.style.height = "auto";
+    if (lines > 1) {
+      pet.field.style.height = `${Math.min(pet.field.scrollHeight, Math.round(6 * 21.28 * state.scale + 18))}px`;
+    } else {
+      pet.field.style.height = "";
+    }
+  }
+
+  function d1bApplyBubbleBottom(pet, bottomPx, useSmoothGlide) {
+    const animate = useSmoothGlide && !state.reduced && pet.bubble.classList.contains("is-visible");
+    const before = animate ? Number.parseFloat(getComputedStyle(pet.bubble).bottom) : 0;
+    const shift = animate && pet.movement ? shiftOf(getComputedStyle(pet.clearance).transform) : 0;
+    pet.bubble.style.setProperty("--yui-bubble-bottom", `${bottomPx}px`);
+    pet.root.style.setProperty("--yui-input-slot-bottom", `${bottomPx}px`);
+    if (pet.movement) {
+      pet.movement.cancel();
+      pet.movement = null;
+    }
+    if (!animate) return;
+    const after = Number.parseFloat(getComputedStyle(pet.bubble).bottom);
+    const offset = after - before + shift;
+    if (!Number.isFinite(offset) || Math.abs(offset) < 0.5) return;
+    const anim = pet.clearance.animate(
+      [{ transform: `translateY(${offset}px)` }, { transform: "none" }],
+      { duration: 200, easing: YUI_EASE },
+    );
+    anim.id = "mock-d1b-glide";
+    anim.playbackRate = 1 / state.speed;
+    pet.movement = anim;
+    anim.finished.then(() => { if (pet.movement === anim) pet.movement = null; }, () => {});
+  }
+
+  const INPUT_BOTTOM_PX = 54;
+  const REST_BOTTOM = 96;
+  function d1bCalcLiftedBottom(pet) {
+    const h = Math.ceil(pet.input.getBoundingClientRect().height) || 46;
+    return INPUT_BOTTOM_PX + h + 12;
+  }
+
+  const SIX_LINES_DRAFT =
+    "Line 1: checking the build logs after dinner.\n" +
+    "Line 2: reviewing the motion choices carefully.\n" +
+    "Line 3: keeping screen watch enabled for now.\n" +
+    "Line 4: checking 100% and 140% text scale.\n" +
+    "Line 5: composer stays cleanly above the bubble.\n" +
+    "Line 6: scroll kicks in past this sixth line.";
+
+  const D1B_FRAMES = [
+    {
+      id: "summon",
+      short: "1. Bubble + Summon",
+      title: "Frame 1: Bubble visible + Hotkey summon",
+      before: "Bubble jumps upward in 0ms while the input slides up from below over 200ms.",
+      after: "Bubble clearance layer glides upward smoothly over 200ms while the input rises gently over 140ms.",
+      layer: "Watch the vertical gap between the text input and the bubble cloud on summon.",
+      input: "Usable immediately at 0ms in After (next-frame delay in Before).",
+    },
+    {
+      id: "grow",
+      short: "2. Auto-grow 1 → 6 lines",
+      title: "Frame 2: Auto-grow 1 → 6 lines (100% & 140% text)",
+      before: "Bubble snaps upward in 0ms steps on each newline as the text field grows to 6 lines.",
+      after: "Each line growth glides the bubble smoothly upward while the input stays layered above the bubble.",
+      layer: "Try switching Text to 140% in the top bar and replaying to verify clearance and layering.",
+      input: "Continuously usable while typing across all 6 lines.",
+    },
+    {
+      id: "escape",
+      short: "3. Escape close",
+      title: "Frame 3: Escape close at 1 line & 6 lines",
+      before: "Input fades out for 200ms first, then the bubble drops abruptly (~115px at 6 lines) after the fade ends.",
+      after: "Escape starts a coordinated 200ms glide back down right alongside the input closing.",
+      layer: "Watch the delayed cliff drop in Before versus the immediate coordinated glide in After.",
+      input: "Re-summoning mid-return smoothly reverses direction without jumping.",
+      subs: [{ id: "6lines", label: "6 lines (~115px drop)" }, { id: "1line", label: "1 line" }],
+    },
+    {
+      id: "hidden-open",
+      short: "4. Hidden → first speech",
+      title: "Frame 4: Bubble hidden at open → first speech appears already lifted",
+      before: "Bubble fades in already seated at the lifted height above the open input.",
+      after: "No lift glide runs while the bubble is hidden; first speech fades in already lifted cleanly above the input.",
+      layer: "Verify there is no phantom upward jump when speech starts while the input is already open.",
+      input: "Usable continuously while speech appears above the input.",
+    },
+    {
+      id: "slash",
+      short: "5. / Step-aside",
+      title: "Frame 5: / Command List & Command Reply step-aside",
+      before: "Bubble vanishes in a 0ms hard blink the instant the command list or reply opens.",
+      after: "Bubble fades smoothly out over 140ms (including under Reduced Motion) so the command panel takes over calmly.",
+      layer: "Switch between Command list and Command reply, and test Reduced Motion in the top bar.",
+      input: "Usable immediately at 0ms (arrow keys, Enter, and Escape work right away).",
+      subs: [{ id: "list", label: "Command list (/)" }, { id: "reply", label: "Command reply (/status)" }],
+    },
+    {
+      id: "slash-esc",
+      short: "6. / then Esc < 140ms",
+      title: "Frame 6: / then Escape inside 140ms",
+      before: "Two hard 0ms blinks within 70ms (vanish, then hard pop back).",
+      after: "Pressing Escape at 70ms catches the bubble mid-fade and smoothly returns it to full opacity with no blink.",
+      layer: "Watch at 3x Slow-Mo: After reverses mid-fade smoothly instead of flashing.",
+      input: "Usable immediately; composer keeps focus throughout.",
+    },
+  ];
+
+  let d1bIdx = 0;
+  let d1bSubVal = "6lines";
+  const d1bTimers = [];
+  function d1bClearTimers() {
+    while (d1bTimers.length) clearTimeout(d1bTimers.pop());
+  }
+
+  const d1bPillsEl = $("#d1b-pills");
+  D1B_FRAMES.forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-frame-pill";
+    b.textContent = f.short;
+    b.addEventListener("click", () => { d1bSelect(idx); });
+    d1bPillsEl.append(b);
+  });
+
+  function d1bResetBoth() {
+    [d1bBefore, d1bAfter].forEach((pet) => {
+      if (pet.movement) { pet.movement.cancel(); pet.movement = null; }
+      pet.cmdlist.hidden = true;
+      pet.cmdreply.hidden = true;
+      pet.input.classList.remove("is-open");
+      d1bSetFieldLines(pet, 1, "");
+      pet.bubble.classList.add("is-visible");
+      pet.bubble.classList.remove("is-above-input");
+      d1bApplyBubbleBottom(pet, REST_BOTTOM, false);
+    });
+  }
+
+  function d1bRunFrame() {
+    d1bClearTimers();
+    const f = D1B_FRAMES[d1bIdx];
+    d1bResetBoth();
+    redrawAllClouds();
+
+    if (f.id === "summon") {
+      d1bTimers.push(setTimeout(() => {
+        [d1bBefore, d1bAfter].forEach((pet, i) => {
+          pet.input.classList.add("is-open");
+          pet.bubble.classList.add("is-above-input");
+          d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), i === 1);
+        });
+      }, ms(220)));
+    } else if (f.id === "grow") {
+      [d1bBefore, d1bAfter].forEach((pet) => {
+        pet.input.classList.add("is-open");
+        pet.bubble.classList.add("is-above-input");
+        d1bSetFieldLines(pet, 1, "Line 1: checking the build logs after dinner.");
+        d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), false);
+      });
+      const steps = [2, 4, 6];
+      steps.forEach((lineCount, sIdx) => {
+        d1bTimers.push(setTimeout(() => {
+          const text = SIX_LINES_DRAFT.split("\n").slice(0, lineCount).join("\n");
+          [d1bBefore, d1bAfter].forEach((pet, i) => {
+            d1bSetFieldLines(pet, lineCount, text);
+            d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), i === 1);
+          });
+        }, ms(260 + sIdx * 320)));
+      });
+    } else if (f.id === "escape") {
+      const isSix = d1bSubVal === "6lines";
+      [d1bBefore, d1bAfter].forEach((pet) => {
+        pet.input.classList.add("is-open");
+        pet.bubble.classList.add("is-above-input");
+        d1bSetFieldLines(pet, isSix ? 6 : 1, isSix ? SIX_LINES_DRAFT : "Quick note for later");
+        d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), false);
+      });
+      d1bTimers.push(setTimeout(() => {
+        d1bBefore.input.classList.remove("is-open");
+        d1bAfter.input.classList.remove("is-open");
+        d1bAfter.bubble.classList.remove("is-above-input");
+        d1bApplyBubbleBottom(d1bAfter, REST_BOTTOM, true);
+        d1bTimers.push(setTimeout(() => {
+          d1bBefore.bubble.classList.remove("is-above-input");
+          d1bApplyBubbleBottom(d1bBefore, REST_BOTTOM, false);
+        }, ms(220)));
+      }, ms(320)));
+    } else if (f.id === "hidden-open") {
+      [d1bBefore, d1bAfter].forEach((pet) => {
+        pet.bubble.classList.remove("is-visible");
+        pet.input.classList.add("is-open");
+        pet.bubble.classList.add("is-above-input");
+        d1bSetFieldLines(pet, 1, "How is the afternoon going?");
+        d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), false);
+      });
+      d1bTimers.push(setTimeout(() => {
+        [d1bBefore, d1bAfter].forEach((pet) => {
+          pet.bubble.classList.add("is-visible");
+        });
+      }, ms(320)));
+    } else if (f.id === "slash") {
+      const showReply = d1bSubVal === "reply";
+      [d1bBefore, d1bAfter].forEach((pet) => {
+        pet.input.classList.add("is-open");
+        pet.bubble.classList.add("is-above-input");
+        d1bSetFieldLines(pet, 1, showReply ? "/status" : "/");
+        d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), false);
+      });
+      d1bTimers.push(setTimeout(() => {
+        [d1bBefore, d1bAfter].forEach((pet) => {
+          if (showReply) pet.cmdreply.hidden = false;
+          else pet.cmdlist.hidden = false;
+        });
+      }, ms(260)));
+    } else if (f.id === "slash-esc") {
+      [d1bBefore, d1bAfter].forEach((pet) => {
+        pet.input.classList.add("is-open");
+        pet.bubble.classList.add("is-above-input");
+        d1bSetFieldLines(pet, 1, "/");
+        d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), false);
+      });
+      d1bTimers.push(setTimeout(() => {
+        [d1bBefore, d1bAfter].forEach((pet) => { pet.cmdlist.hidden = false; });
+      }, ms(220)));
+      d1bTimers.push(setTimeout(() => {
+        [d1bBefore, d1bAfter].forEach((pet) => {
+          pet.cmdlist.hidden = true;
+          d1bSetFieldLines(pet, 1, "");
+        });
+      }, ms(220 + 70)));
+    }
+  }
+
+  function d1bSyncLayout() {
+    const f = D1B_FRAMES[d1bIdx];
+    if (f.id === "grow" || f.id === "escape") {
+      [d1bBefore, d1bAfter].forEach((pet) => {
+        if (pet.input.classList.contains("is-open")) {
+          d1bApplyBubbleBottom(pet, d1bCalcLiftedBottom(pet), false);
+        }
+      });
+    }
+  }
+
+  function d1bSelect(idx) {
+    d1bIdx = (idx + D1B_FRAMES.length) % D1B_FRAMES.length;
+    const f = D1B_FRAMES[d1bIdx];
+    $$(".mock-frame-pill", d1bPillsEl).forEach((b, i) => {
+      b.setAttribute("aria-current", i === d1bIdx ? "step" : "false");
+    });
+    $("#d1b-cap-title").textContent = f.title;
+    $("#d1b-cap-count").textContent = `Frame ${d1bIdx + 1} / ${D1B_FRAMES.length}`;
+    $("#d1b-cap-before").textContent = f.before;
+    $("#d1b-cap-after").textContent = f.after;
+    $("#d1b-cap-layer").textContent = f.layer;
+    $("#d1b-cap-input").textContent = f.input;
+
+    const subEl = $("#d1b-sub");
+    if (f.subs) {
+      subEl.hidden = false;
+      d1bSubVal = f.subs[0].id;
+      subEl.innerHTML = f.subs.map((s) =>
+        `<button type="button" data-sub="${s.id}" aria-pressed="${s.id === d1bSubVal}">${s.label}</button>`
+      ).join("");
+    } else {
+      subEl.hidden = true;
+      subEl.innerHTML = "";
+    }
+    d1bRunFrame();
+  }
+
+  $("#d1b-sub").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    d1bSubVal = btn.dataset.sub;
+    $$("button", $("#d1b-sub")).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    d1bRunFrame();
+  });
+  $("#d1b-prev").addEventListener("click", () => d1bSelect(d1bIdx - 1));
+  $("#d1b-next").addEventListener("click", () => d1bSelect(d1bIdx + 1));
+  $("#d1b-replay").addEventListener("click", d1bRunFrame);
+
+  // =====================================================================
+  // DECISION 3: Hold-to-Fold Progress Ramp
+  // =====================================================================
+  let d3Variant = "opt-a";
+  let d3Folded = false;
+  let d3ActiveAnim = null;
+  let d3Raf = null;
+  const d3Timers = [];
+
+  function d3ClearAll() {
+    while (d3Timers.length) clearTimeout(d3Timers.pop());
+    if (d3Raf) { cancelAnimationFrame(d3Raf); d3Raf = null; }
+    if (d3ActiveAnim) {
+      d3ActiveAnim.forEach((a) => a.cancel());
+      d3ActiveAnim = null;
+    }
+    $$("[data-hold-target]").forEach((el) => {
+      el.getAnimations().forEach((a) => a.cancel());
+    });
+    $$(".d3-ring").forEach((svg) => {
+      svg.classList.remove("d3-rm-ring");
+      svg.getAnimations().forEach((a) => a.cancel());
+      svg.style.opacity = "0";
+      const rect = svg.querySelector("rect");
+      if (rect) rect.getAnimations().forEach((a) => a.cancel());
+    });
+  }
+
+  function syncRingRect(target) {
+    const svg = target.querySelector(":scope > .d3-ring");
+    if (!svg) return 0;
+    const w = Math.ceil(target.offsetWidth);
+    const h = Math.ceil(target.offsetHeight);
+    if (w < 4 || h < 4) return 0;
+    const bw = w + 2;
+    const bh = h + 2;
+    svg.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+    const rect = svg.querySelector("rect");
+    const r = Math.min(bh / 2, 16);
+    rect.setAttribute("x", "1");
+    rect.setAttribute("y", "1");
+    rect.setAttribute("width", String(w));
+    rect.setAttribute("height", String(h));
+    rect.setAttribute("rx", String(r));
+    rect.setAttribute("ry", String(r));
+    const perim = Math.round(2 * (w - 2 * r) + 2 * (h - 2 * r) + 2 * Math.PI * r);
+    rect.style.strokeDasharray = String(perim);
+    rect.style.strokeDashoffset = String(perim);
+    rect.dataset.perim = String(perim);
+    return perim;
+  }
+
+  function syncAllRingRects() {
+    $$("[data-hold-target]").forEach(syncRingRect);
+  }
+
+  function d3SetFolded(folded) {
+    d3Folded = folded;
+    $("#d3-sigchips").classList.toggle("is-mini", folded);
+    $("#d3-threadchip").classList.toggle("is-mini", folded);
+    $("#d3-deleg").classList.toggle("is-mini", folded);
+    if (folded) $("#d3-details").hidden = true;
+    requestAnimationFrame(syncAllRingRects);
+  }
+
+  function startHoldVisual(target, variant, forceReduced) {
+    const svg = target.querySelector(":scope > .d3-ring");
+    const reduced = forceReduced || state.reduced;
+    const anims = [];
+
+    if (variant === "before") return anims;
+
+    // Reduced Motion: keep the chip's solid Plate intact at opacity 1 and ramp a neutral border ring on top
+    if (reduced && svg) {
+      syncRingRect(target);
+      const rect = svg.querySelector("rect");
+      rect.style.strokeDashoffset = "0";
+      svg.classList.add("d3-rm-ring");
+      svg.style.opacity = "0";
+      const a = svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "linear", fill: "forwards" });
+      a.id = "mock-d3-rm";
+      a.playbackRate = 1 / state.speed;
+      anims.push(a);
+      return anims;
+    }
+
+    if (variant === "opt-a") {
+      const a = target.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(0.96)" }],
+        { duration: 500, easing: "linear", fill: "forwards" },
+      );
+      a.id = "mock-d3-scale";
+      a.playbackRate = 1 / state.speed;
+      anims.push(a);
+    } else if (variant === "opt-b" && svg) {
+      const perim = syncRingRect(target) || 260;
+      const rect = svg.querySelector("rect");
+      svg.classList.remove("d3-rm-ring");
+      svg.style.opacity = "1";
+      const a = rect.animate(
+        [{ strokeDashoffset: perim }, { strokeDashoffset: 0 }],
+        { duration: 500, easing: "linear", fill: "forwards" },
+      );
+      a.id = "mock-d3-ring";
+      a.playbackRate = 1 / state.speed;
+      anims.push(a);
+    }
+    return anims;
+  }
+
+  function releaseHoldVisual(target, variant, progress, forceReduced) {
+    const svg = target.querySelector(":scope > .d3-ring");
+    const reduced = forceReduced || state.reduced;
+    target.getAnimations().forEach((a) => a.cancel());
+
+    if (variant === "before") return;
+
+    if (reduced && svg) {
+      svg.getAnimations().forEach((a) => a.cancel());
+      const f = svg.animate([{ opacity: progress }, { opacity: 0 }], { duration: 140, easing: YUI_EASE });
+      f.id = "mock-d3-rm-rel";
+      f.playbackRate = 1 / state.speed;
+      f.finished.then(() => {
+        svg.style.opacity = "0";
+        svg.classList.remove("d3-rm-ring");
+      }, () => {
+        svg.style.opacity = "0";
+        svg.classList.remove("d3-rm-ring");
+      });
+      return;
+    }
+
+    if (variant === "opt-a") {
+      const fromScale = 1 - 0.04 * progress;
+      const a = target.animate(
+        [{ transform: `scale(${fromScale.toFixed(4)})` }, { transform: "scale(1)" }],
+        { duration: 140, easing: YUI_EASE },
+      );
+      a.id = "mock-d3-scale-rel";
+      a.playbackRate = 1 / state.speed;
+    } else if (variant === "opt-b" && svg) {
+      const rect = svg.querySelector("rect");
+      const perim = Number(rect.dataset.perim || 260);
+      rect.getAnimations().forEach((a) => a.cancel());
+      const curOff = perim * (1 - progress);
+      const a = rect.animate(
+        [{ strokeDashoffset: curOff }, { strokeDashoffset: perim }],
+        { duration: 140, easing: YUI_EASE },
+      );
+      a.id = "mock-d3-ring-rel";
+      a.playbackRate = 1 / state.speed;
+      const f = svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: YUI_EASE });
+      f.id = "mock-d3-ring-fade";
+      f.playbackRate = 1 / state.speed;
+      f.finished.then(() => { svg.style.opacity = "0"; }, () => { svg.style.opacity = "0"; });
+    }
+  }
+
+  function setD3Meter(elapsedMs, label, note) {
+    const clamped = Math.min(500, Math.max(0, Math.round(elapsedMs)));
+    $("#d3-ms-label").textContent = `${clamped} ms / 500 ms`;
+    $("#d3-fill").style.width = `${(clamped / 500) * 100}%`;
+    $("#d3-state-label").textContent = label;
+    if (note) $("#d3-note").textContent = note;
+  }
+
+  // Interactive pointer hold on every chip inside the 400x600 column
+  let liveHold = null;
+  function endLiveHold(reason) {
+    if (!liveHold) return;
+    const h = liveHold;
+    liveHold = null;
+    if (d3Raf) { cancelAnimationFrame(d3Raf); d3Raf = null; }
+    clearTimeout(h.timer);
+    const elapsedRaw = (performance.now() - h.start) / state.speed;
+    const progress = Math.min(1, elapsedRaw / 500);
+    if (!h.folded) {
+      releaseHoldVisual(h.target, d3Variant, progress, false);
+      if (reason === "up" && elapsedRaw < 500) {
+        if (d3Folded) {
+          d3SetFolded(false);
+          setD3Meter(0, "Unfolded (tap)", "Tapping a folded chip expands the column back to full pills.");
+        } else {
+          $("#d3-details").hidden = false;
+          setD3Meter(elapsedRaw, `Released at ${Math.round(elapsedRaw)}ms → opened details`, "Short press stayed under 500ms; details opened and the hold ramp eased back in 140ms.");
+        }
+      } else {
+        setD3Meter(0, "Cancelled (pointer moved off)", "Pointer left before 500ms; hold cancelled cleanly with a 140ms ease back.");
+      }
+    }
+  }
+
+  $$("[data-hold-target]", $("#d3-col")).forEach((target) => {
+    target.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".yui-sigchip__x")) return;
+      d3ClearAll();
+      $("#d3-details").hidden = true;
+      const start = performance.now();
+      const anims = startHoldVisual(target, d3Variant, false);
+      const timer = setTimeout(() => {
+        if (!liveHold) return;
+        liveHold.folded = true;
+        releaseHoldVisual(target, d3Variant, 1, false);
+        d3SetFolded(true);
+        setD3Meter(500, "Folded to compact dots (500ms reached)", "Release click is swallowed. Tap any folded chip or click Unfold / Reset to restore.");
+        liveHold = null;
+        if (d3Raf) { cancelAnimationFrame(d3Raf); d3Raf = null; }
+      }, ms(500));
+      liveHold = { target, start, timer, anims, folded: false };
+      const tick = () => {
+        if (!liveHold) return;
+        const raw = (performance.now() - liveHold.start) / state.speed;
+        setD3Meter(raw, "Holding…", "Hold to 500ms to fold, release early to tap, or move the pointer off to cancel.");
+        d3Raf = requestAnimationFrame(tick);
+      };
+      d3Raf = requestAnimationFrame(tick);
+    });
+    target.addEventListener("pointerup", () => endLiveHold("up"));
+    target.addEventListener("pointerleave", () => endLiveHold("leave"));
+    target.addEventListener("pointercancel", () => endLiveHold("leave"));
+  });
+
+  $("#d3-details-close").addEventListener("click", () => { $("#d3-details").hidden = true; });
+  $("#d3-details-dismiss").addEventListener("click", () => { $("#d3-details").hidden = true; });
+  $("#d3-reset").addEventListener("click", () => {
+    d3ClearAll();
+    liveHold = null;
+    d3SetFolded(false);
+    $("#d3-details").hidden = true;
+    setD3Meter(0, "Idle (expanded)", "Press and hold any pill in the 400 × 600 window, or run a deterministic scenario.");
+  });
+
+  function runD3Scenario(kind) {
+    d3ClearAll();
+    liveHold = null;
+    d3SetFolded(false);
+    $("#d3-details").hidden = true;
+
+    const mainTarget = $$("[data-hold-target]", $("#d3-col"))[1]; // batched github pill
+    const cmpBefore = $("#d3-cmp-before");
+    const cmpA = $("#d3-cmp-a");
+    const cmpB = $("#d3-cmp-b");
+    const forceRm = kind === "rm";
+
+    const durationMap = { tap100: 100, tap250: 250, early400: 400, fold500: 500, leave: 280, rm: 500 };
+    const targetMs = durationMap[kind] || 500;
+    const start = performance.now();
+
+    d3ActiveAnim = [
+      ...startHoldVisual(mainTarget, d3Variant, forceRm),
+      ...startHoldVisual(cmpBefore, "before", forceRm),
+      ...startHoldVisual(cmpA, "opt-a", forceRm),
+      ...startHoldVisual(cmpB, "opt-b", forceRm),
+    ];
+
+    const tick = () => {
+      const raw = (performance.now() - start) / state.speed;
+      setD3Meter(Math.min(raw, targetMs), forceRm ? "Holding (Reduced Motion border ring ramp)…" : "Simulating hold…");
+      if (raw < targetMs) d3Raf = requestAnimationFrame(tick);
+    };
+    d3Raf = requestAnimationFrame(tick);
+
+    d3Timers.push(setTimeout(() => {
+      if (d3Raf) { cancelAnimationFrame(d3Raf); d3Raf = null; }
+      const prog = Math.min(1, targetMs / 500);
+      releaseHoldVisual(mainTarget, d3Variant, prog, forceRm);
+      releaseHoldVisual(cmpBefore, "before", prog, forceRm);
+      releaseHoldVisual(cmpA, "opt-a", prog, forceRm);
+      releaseHoldVisual(cmpB, "opt-b", prog, forceRm);
+
+      if (kind === "tap100" || kind === "tap250") {
+        $("#d3-details").hidden = false;
+        setD3Meter(targetMs, `${targetMs}ms tap → opened Signal details`, "Released before 500ms; details sheet opens cleanly and the hold ramp eases back over 140ms.");
+      } else if (kind === "early400") {
+        setD3Meter(400, "400ms early release → stayed expanded", "Released at 80% of the fold threshold; ramp returns smoothly over 140ms without folding.");
+      } else if (kind === "leave") {
+        setD3Meter(0, "Pointer moved off at 280ms → cancelled", "Pointer left pill before 500ms; timer cleared, ramp eases back over 140ms, details stay closed.");
+      } else if (kind === "fold500" || kind === "rm") {
+        d3SetFolded(true);
+        setD3Meter(
+          500,
+          forceRm ? "500ms fold (Reduced Motion border ring)" : "500ms fold → compact dots",
+          forceRm
+            ? "Reduced Motion kept the chip's solid Plate intact and ramped a neutral border ring on top (zero movement, zero amber fill)."
+            : "Crossed 500ms threshold; column folded to compact dots and release click was swallowed.",
+        );
+      }
+    }, ms(targetMs)));
+  }
+
+  $$("[data-d3-step]").forEach((btn) => {
+    btn.addEventListener("click", () => runD3Scenario(btn.dataset.d3Step));
+  });
+
+  // =====================================================================
+  // DECISION 4: Threads Window Reaction Bounce
+  // =====================================================================
+  const d4Before = {
+    root: $("#d4-root-before"),
+    panel: $("#d4-panel-before"),
+    content: $("#d4-content-before"),
+    chip: $("#d4-chip-before"),
+    closeBtn: $("#d4-close-before"),
+    st: $("#d4-st-before"),
+    inp: $("#d4-in-before"),
+    head: $("#d4-head-before"),
+    focusBtn: $("#d4-focus-before"),
+    blocked: false,
+    pendingClose: null,
+    bounceAnim: null,
+    savedClip: null,
+  };
+  const d4After = {
+    root: $("#d4-root-after"),
+    panel: $("#d4-panel-after"),
+    content: $("#d4-content-after"),
+    chip: $("#d4-chip-after"),
+    closeBtn: $("#d4-close-after"),
+    st: $("#d4-st-after"),
+    inp: $("#d4-in-after"),
+    head: $("#d4-head-after"),
+    focusBtn: $("#d4-focus-after"),
+    blocked: false,
+    pendingClose: null,
+    bounceAnim: null,
+    savedClip: null,
+  };
+
+  const d4Timers = [];
+  let d4PlayRaf = null;
+  function d4ClearAll() {
+    while (d4Timers.length) clearTimeout(d4Timers.pop());
+    if (d4PlayRaf) { cancelAnimationFrame(d4PlayRaf); d4PlayRaf = null; }
+    [d4Before, d4After].forEach((t) => {
+      t.blocked = false;
+      t.pendingClose = null;
+      t.bounceAnim = null;
+      t.savedClip = null;
+      t.panel.getAnimations().forEach((a) => a.cancel());
+      t.content.getAnimations().forEach((a) => a.cancel());
+      t.panel.style.clipPath = "";
+      t.panel.style.transformOrigin = "";
+      t.panel.style.opacity = "";
+      t.content.style.opacity = "";
+      t.focusBtn.classList.remove("is-focused");
+      t.closeBtn.classList.remove("is-key-hit");
+      t.root.classList.remove("is-open");
+      t.chip.classList.remove("is-chip-hidden", "is-chip-tap");
+      t.head.style.left = "0%";
+    });
+  }
+
+  function d4ClipFromChip(t) {
+    const pBox = t.panel.getBoundingClientRect();
+    const cBox = t.chip.getBoundingClientRect();
+    if (cBox.width < 2 || cBox.height < 2) {
+      return t.savedClip || "inset(72px 14px 250px 260px round 999px)";
+    }
+    const top = Math.max(0, Math.round(cBox.top - pBox.top));
+    const left = Math.max(0, Math.round(cBox.left - pBox.left));
+    const right = Math.max(0, Math.round(pBox.right - cBox.right));
+    const bottom = Math.max(0, Math.round(pBox.bottom - cBox.bottom));
+    const clip = `inset(${top}px ${right}px ${bottom}px ${left}px round 999px)`;
+    t.savedClip = clip;
+    return clip;
+  }
+
+  function d4StartBounce(t, blocking) {
+    const { width, height } = t.panel.getBoundingClientRect();
+    const ax = Math.min(0.04, 16 / Math.max(1, width));
+    const ay = Math.min(0.03, 8 / Math.max(1, height));
+    const scale = (x, y) => ({ transform: `scale(${x}, ${y})` });
+    t.panel.style.transformOrigin = "50% 0%";
+    const anim = t.panel.animate(
+      [
+        scale(1, 1),
+        { ...scale(1 + ax, 1 - (5 * ay) / 3), offset: 0.25 },
+        { ...scale(1 - ax / 2, 1 + ay), offset: 0.5 },
+        { ...scale(1 + ax / 4, 1 - ay / 3), offset: 0.75 },
+        scale(1, 1),
+      ],
+      { duration: 560, easing: "ease-out" },
+    );
+    anim.id = "mock-d4-bounce";
+    anim.playbackRate = 1 / state.speed;
+    t.bounceAnim = anim;
+    if (blocking) t.blocked = true;
+    anim.finished.then(() => {
+      if (t.bounceAnim === anim) t.bounceAnim = null;
+      t.panel.style.transformOrigin = "";
+      if (blocking) {
+        t.blocked = false;
+        t.st.textContent = "Settled (840ms)";
+        t.inp.textContent = "Usable (unblocked)";
+        t.inp.className = "is-ok";
+        if (t.pendingClose) {
+          const reason = t.pendingClose;
+          t.pendingClose = null;
+          d4ShrinkClose(t, false, reason);
+        }
+      } else {
+        t.st.textContent = "Settled (840ms)";
+      }
+    }, () => {});
+  }
+
+  function d4ShrinkClose(t, easedCancel, reason) {
+    if (t.bounceAnim) {
+      const curTransform = getComputedStyle(t.panel).transform;
+      t.bounceAnim.cancel();
+      t.bounceAnim = null;
+      if (easedCancel && curTransform && curTransform !== "none") {
+        const settleAnim = t.panel.animate([{ transform: curTransform }, { transform: "none" }], { duration: 140, easing: YUI_EASE });
+        settleAnim.id = "mock-d4-cancel-ease";
+        settleAnim.playbackRate = 1 / state.speed;
+      }
+    }
+    t.focusBtn.classList.remove("is-focused");
+    if (reason === "close") {
+      t.closeBtn.classList.add("is-key-hit");
+    } else if (reason === "chip") {
+      t.chip.classList.remove("is-chip-hidden");
+      t.chip.classList.add("is-chip-tap");
+    }
+
+    if (state.reduced) {
+      t.st.textContent = "Fading out (140ms, Reduced Motion)";
+      t.inp.textContent = "Closing";
+      t.inp.className = "";
+      const fadeOut = t.panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: YUI_EASE, fill: "forwards" });
+      fadeOut.id = "mock-d4-rm-close";
+      fadeOut.playbackRate = 1 / state.speed;
+      fadeOut.finished.then(() => {
+        t.root.classList.remove("is-open");
+        t.panel.getAnimations().forEach((a) => a.cancel());
+        t.closeBtn.classList.remove("is-key-hit");
+        t.chip.classList.remove("is-chip-hidden", "is-chip-tap");
+        t.st.textContent = "Closed (140ms fade)";
+        t.inp.textContent = "Closed";
+      }, () => {});
+      return;
+    }
+
+    t.st.textContent = easedCancel
+      ? (reason === "chip" ? "Chip tap cancelled bounce → shrinking to chip" : "× / Escape cancelled bounce → closing")
+      : (reason === "chip" ? "Closing to chip (after 840ms wait)…" : "Closing (after 840ms wait)…");
+    t.inp.textContent = "Closing";
+    t.inp.className = "";
+
+    const toClip = d4ClipFromChip(t);
+    const fade = t.content.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: YUI_EASE, fill: "forwards" });
+    fade.id = "mock-d4-fadeout";
+    fade.playbackRate = 1 / state.speed;
+    fade.finished.then(() => {
+      const shrink = t.panel.animate(
+        [{ clipPath: "inset(0px 0px 0px 0px round 14px)" }, { clipPath: toClip }],
+        { duration: 220, easing: YUI_EASE, fill: "forwards" },
+      );
+      shrink.id = "mock-d4-shrink";
+      shrink.playbackRate = 1 / state.speed;
+      shrink.finished.then(() => {
+        t.root.classList.remove("is-open");
+        t.panel.getAnimations().forEach((a) => a.cancel());
+        t.content.getAnimations().forEach((a) => a.cancel());
+        t.closeBtn.classList.remove("is-key-hit");
+        t.chip.classList.remove("is-chip-hidden", "is-chip-tap");
+        t.st.textContent = reason === "chip" ? "Closed into chip" : "Closed";
+        t.inp.textContent = "Closed";
+      }, () => {});
+    }, () => {});
+  }
+
+  function d4Hop(t) {
+    let startTransform = "translateY(0px)";
+    if (t.bounceAnim) {
+      const cur = getComputedStyle(t.panel).transform;
+      if (cur && cur !== "none") startTransform = cur;
+      t.bounceAnim.cancel();
+      t.bounceAnim = null;
+      t.panel.style.transformOrigin = "";
+    }
+    t.st.textContent = "Second bounce running (480ms)";
+    const a = t.panel.animate(
+      [
+        { transform: startTransform },
+        { transform: "translateY(-8px)", offset: 0.35 },
+        { transform: "translateY(3px)", offset: 0.7 },
+        { transform: "translateY(0px)" },
+      ],
+      { duration: 480, easing: "ease-out" },
+    );
+    a.id = "mock-d4-hop";
+    a.playbackRate = 1 / state.speed;
+    a.finished.then(() => { t.st.textContent = "Settled after second bounce"; }, () => {});
+  }
+
+  function d4RequestClose(t, isAfter, reason) {
+    if (!t.root.classList.contains("is-open")) return;
+    if (!isAfter && t.blocked) {
+      t.pendingClose = reason || "close";
+      if (reason === "close") t.closeBtn.classList.add("is-key-hit");
+      t.st.textContent = reason === "chip" ? "Chip tap queued (blocked by bounce)" : "Close queued (blocked by bounce)";
+      t.inp.textContent = "Blocked until 840ms";
+      t.inp.className = "is-warn";
+      return;
+    }
+    d4ShrinkClose(t, isAfter, reason || "close");
+  }
+
+  $("#d4-close-before").addEventListener("click", () => d4RequestClose(d4Before, false, "close"));
+  $("#d4-close-after").addEventListener("click", () => d4RequestClose(d4After, true, "close"));
+
+  // Real Escape key handler when focused inside Decision 4
+  $("#dec-4").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      d4RequestClose(d4Before, false, "close");
+      d4RequestClose(d4After, true, "close");
+    }
+  });
+
+  function d4Run(mode) {
+    d4ClearAll();
+    const reduced = mode === "rm" || state.reduced;
+    const noAnchor = mode === "no-anchor";
+
+    const capMap = {
+      open: ["Open with panel bounce", "Before waits 280ms to reveal the panel, then runs a 120ms fade beside a 560ms blocking bounce (focus at 400ms, close blocked to 840ms). After overlaps the 100ms fade into the reveal (usable at ~280ms) and runs a cancellable bounce in the background."],
+      "int-close": ["Interrupt at 380ms: × / Escape", "Highlights the × close control 100ms into the bounce. Before queues behind the remaining 460ms; After cancels the bounce immediately, eases back over 140ms, and closes cleanly into the chip."],
+      "int-hop": ["Interrupt at 420ms: second bounce", "A new Thread reaction triggers a second bounce mid-motion. Before waits until 840ms; After cancels the first bounce at 420ms and transitions directly into the second bounce."],
+      "int-chip": ["Interrupt at 360ms: chip tap", "Shows the Threads chip catching a toggle tap mid-bounce. Before stays blocked until 840ms; After cancels the bounce immediately and collapses straight back into the chip."],
+      rm: ["Reduced Motion", "Per DESIGN.md, drops the clip-path grow and panel bounce to a calm 140ms opacity fade while making keyboard focus available immediately."],
+      "no-anchor": ["No chip anchor (tray / Character menu)", "Opened without a chip anchor: appears directly at 0ms with no grow and no bounce; keyboard focus lands immediately."],
+    };
+    $("#d4-cap-title").textContent = capMap[mode][0];
+    $("#d4-cap-desc").textContent = capMap[mode][1];
+
+    if (noAnchor) {
+      [d4Before, d4After].forEach((t) => {
+        t.root.classList.add("is-open");
+        t.chip.classList.add("is-chip-hidden");
+        t.focusBtn.classList.add("is-focused");
+        t.st.textContent = "Direct open (no chip anchor)";
+        t.inp.textContent = "Usable at 0ms";
+        t.inp.className = "is-ok";
+      });
+      return;
+    }
+
+    if (reduced) {
+      [d4Before, d4After].forEach((t) => {
+        d4ClipFromChip(t);
+        t.root.classList.add("is-open");
+        t.chip.classList.add("is-chip-hidden");
+        t.focusBtn.classList.add("is-focused");
+        t.st.textContent = "140ms opacity fade (Reduced Motion)";
+        t.inp.textContent = "Usable at 0ms";
+        t.inp.className = "is-ok";
+        const a = t.panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: YUI_EASE });
+        a.id = "mock-d4-rm-open";
+        a.playbackRate = 1 / state.speed;
+      });
+      return;
+    }
+
+    // Playhead tracker (0 -> 840ms)
+    const start = performance.now();
+    const tick = () => {
+      const raw = (performance.now() - start) / state.speed;
+      const pct = Math.min(100, (raw / 840) * 100);
+      d4Before.head.style.left = `${pct}%`;
+      d4After.head.style.left = `${pct}%`;
+      if (raw < 860) d4PlayRaf = requestAnimationFrame(tick);
+    };
+    d4PlayRaf = requestAnimationFrame(tick);
+
+    // Measure chip rects BEFORE hiding chips so open and close both target the real chip geometry
+    const clipB = d4ClipFromChip(d4Before);
+    d4Before.root.classList.add("is-open");
+    d4Before.content.style.opacity = "0";
+    d4Before.chip.classList.add("is-chip-hidden");
+    d4Before.st.textContent = "Growing (0–280ms)…";
+    d4Before.inp.textContent = "Blocked (grow)";
+    d4Before.inp.className = "is-warn";
+
+    const growB = d4Before.panel.animate(
+      [{ clipPath: clipB }, { clipPath: "inset(0px 0px 0px 0px round 14px)" }],
+      { duration: 280, easing: YUI_EASE, fill: "forwards" },
+    );
+    growB.id = "mock-d4-grow-b";
+    growB.playbackRate = 1 / state.speed;
+    growB.finished.then(() => {
+      d4Before.st.textContent = "Fade (120ms) + Blocking bounce (560ms)…";
+      d4Before.inp.textContent = "Blocked until 840ms";
+      d4Before.inp.className = "is-warn";
+      const fadeB = d4Before.content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: YUI_EASE, fill: "forwards" });
+      fadeB.id = "mock-d4-fade-b";
+      fadeB.playbackRate = 1 / state.speed;
+      fadeB.finished.then(() => {
+        if (d4Before.root.classList.contains("is-open")) d4Before.focusBtn.classList.add("is-focused");
+      }, () => {});
+      d4StartBounce(d4Before, true);
+    }, () => {});
+
+    const clipA = d4ClipFromChip(d4After);
+    d4After.root.classList.add("is-open");
+    d4After.content.style.opacity = "0";
+    d4After.chip.classList.add("is-chip-hidden");
+    d4After.st.textContent = "Growing (0–280ms, fade at 180ms)…";
+    d4After.inp.textContent = "Growing…";
+    d4After.inp.className = "";
+
+    const growA = d4After.panel.animate(
+      [{ clipPath: clipA }, { clipPath: "inset(0px 0px 0px 0px round 14px)" }],
+      { duration: 280, easing: YUI_EASE, fill: "forwards" },
+    );
+    growA.id = "mock-d4-grow-a";
+    growA.playbackRate = 1 / state.speed;
+
+    d4Timers.push(setTimeout(() => {
+      const fadeA = d4After.content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, easing: YUI_EASE, fill: "forwards" });
+      fadeA.id = "mock-d4-fade-a";
+      fadeA.playbackRate = 1 / state.speed;
+    }, ms(180)));
+
+    growA.finished.then(() => {
+      d4After.focusBtn.classList.add("is-focused");
+      d4After.st.textContent = "Non-blocking bounce (cancellable)";
+      d4After.inp.textContent = "Usable at ~280ms";
+      d4After.inp.className = "is-ok";
+      d4StartBounce(d4After, false);
+    }, () => {});
+
+    if (mode === "int-close") {
+      d4Timers.push(setTimeout(() => {
+        d4RequestClose(d4Before, false, "close");
+        d4RequestClose(d4After, true, "close");
+      }, ms(380)));
+    } else if (mode === "int-chip") {
+      d4Timers.push(setTimeout(() => {
+        d4RequestClose(d4Before, false, "chip");
+        d4RequestClose(d4After, true, "chip");
+      }, ms(360)));
+    } else if (mode === "int-hop") {
+      d4Timers.push(setTimeout(() => {
+        d4Before.st.textContent = "Second bounce queued (blocked to 840ms)";
+        d4Timers.push(setTimeout(() => d4Hop(d4Before), ms(430)));
+        d4Hop(d4After);
+      }, ms(420)));
+    }
+  }
+
+  $$("[data-d4-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("#dec-4").focus({ preventScroll: true });
+      d4Run(btn.dataset.d4Step);
+    });
+  });
+
+  // =====================================================================
+  // DECISION 5A: Settings Rail Tab Switch
+  // =====================================================================
+  const SETTINGS_TABS = [
+    { id: "conn", label: "Connection", icon: "conn", rows: [["Backend", "Push transport · connected", "Connected"], ["Address", "Local WebSocket endpoint", "ws://127.0.0.1:4190"]] },
+    { id: "voice", label: "Voice", icon: "voice", rows: [["Voice server", "Fish Audio · default voice", "Active"], ["Speed", "How fast she speaks. 1.0 is normal.", "1.0×"]] },
+    { id: "persona", label: "Persona", icon: "persona", rows: [["Name", "Shown on the name plate and settings stage", "Yui"], ["Active hours", "Quiet from 00:00 to 08:00", "Normal"]] },
+    { id: "body", label: "Body", icon: "body", rows: [["Model", "Bundled VRM character model", "AvatarSample_A"], ["Relations", "Attitude toward you", "Warm"]] },
+    { id: "react", label: "Proactive", icon: "react", rows: [["How often she speaks up", "Device-wide base pace", "Normal"], ["External signals", "Accepts notifications from local producers", "On"]] },
+    { id: "general", label: "General", icon: "general", rows: [["Appearance", "Dawn is light glass, Hearth is the dark scrim", "Dawn"], ["Text size", "Scales UI text across windows", "100%"]] },
+  ];
+
+  let d5aActive = 0;
+  let d5aSweepTimer = null;
+
+  function renderSettingsPanel(host, prefix) {
+    host.innerHTML = `
+      <div class="yui-quick">
+        <div class="yui-quick__cols">
+          <div class="yui-rail">
+            <div class="yui-tabs" role="tablist" aria-label="Settings area">
+              ${SETTINGS_TABS.map((tab, idx) => `
+                <button type="button" class="yui-tab" data-tab-idx="${idx}" role="tab" aria-selected="${idx === d5aActive}">
+                  <span data-icon="${tab.icon}"></span>
+                  <span class="yui-tab__label">${tab.label}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="yui-quick__body" id="${prefix}-body"></div>
+        </div>
+      </div>
+    `;
+    hydrateIcons(host);
+    host.addEventListener("click", (e) => {
+      const btn = e.target.closest(".yui-tab");
+      if (!btn) return;
+      d5aStopSweep();
+      d5aSelect(Number(btn.dataset.tabIdx));
+    });
+  }
+
+  function renderSettingsBody(bodyEl, tab) {
+    bodyEl.innerHTML = `
+      <div class="yui-tabpanel" role="tabpanel">
+        <h3 class="yui-tabpanel__title">${tab.label}</h3>
+        <div class="yui-sec">
+          <div class="yui-group">
+            ${tab.rows.map(([title, sub, val]) => `
+              <div class="d5a-row">
+                <div><strong>${title}</strong><span class="d5a-row__sub">${sub}</span></div>
+                <span class="d5a-row__val">${val}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function d5aSelect(idx) {
+    d5aActive = (idx + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+    const tab = SETTINGS_TABS[d5aActive];
+    ["#d5a-panel-before", "#d5a-panel-after"].forEach((sel, i) => {
+      const panel = $(sel);
+      $$(".yui-tab", panel).forEach((b, bi) => b.setAttribute("aria-selected", String(bi === d5aActive)));
+      renderSettingsBody($(i === 0 ? "#d5a-b-body" : "#d5a-a-body"), tab);
+    });
+    $("#d5a-status").textContent = `Active tab: ${tab.label} (${d5aActive + 1} / ${SETTINGS_TABS.length})`;
+  }
+
+  function d5aStopSweep() {
+    if (d5aSweepTimer) { clearInterval(d5aSweepTimer); d5aSweepTimer = null; }
+  }
+
+  renderSettingsPanel($("#d5a-panel-before"), "d5a-b");
+  renderSettingsPanel($("#d5a-panel-after"), "d5a-a");
+  d5aSelect(0);
+
+  $("#d5a-step").addEventListener("click", () => {
+    d5aStopSweep();
+    d5aSelect(d5aActive + 1);
+  });
+  $("#d5a-sweep").addEventListener("click", () => {
+    d5aStopSweep();
+    d5aSelect(0);
+    let steps = 0;
+    $("#d5a-status").textContent = "Holding ArrowDown across 6 tabs (Before stays perpetually dim)…";
+    d5aSweepTimer = setInterval(() => {
+      steps++;
+      d5aSelect(steps);
+      if (steps >= SETTINGS_TABS.length - 1) {
+        d5aStopSweep();
+        $("#d5a-status").textContent = "Finished 6-tab sweep · compare Before fade lag vs After instant switch";
+      }
+    }, ms(95));
+  });
+
+  // =====================================================================
+  // DECISION 5B: Press Feedback Policy Strip
+  // =====================================================================
+  let d5bState = "interactive";
+  let d5bPulseTimer = null;
+  const d5bTable = $("#d5b-table");
+
+  function applyD5bState() {
+    const targets = $$(".d5b-sim-target", d5bTable);
+    d5bTable.classList.toggle("d5b-sim-focus", d5bState === "focus");
+    d5bTable.classList.toggle("d5b-sim-rm", d5bState === "reduced");
+    targets.forEach((el) => {
+      el.classList.toggle("is-sim-active", d5bState === "pressed" || d5bState === "reduced");
+      el.disabled = d5bState === "disabled";
+    });
+    const labels = {
+      interactive: "Interactive · press and hold any control",
+      pressed: "Simulated press held across every control",
+      disabled: "Disabled · no press scale, muted appearance",
+      focus: "Keyboard focus · visible focus rings across controls",
+      reduced: "Reduced Motion (pressed) · all press scale and shift transforms suppressed",
+    };
+    $("#d5b-status").textContent = labels[d5bState];
+  }
+
+  wireSeg("d5b-state", (v) => {
+    if (d5bPulseTimer) { clearTimeout(d5bPulseTimer); d5bPulseTimer = null; }
+    d5bState = v;
+    applyD5bState();
+  });
+
+  $("#d5b-pulse-press").addEventListener("click", () => {
+    if (d5bPulseTimer) clearTimeout(d5bPulseTimer);
+    if (d5bState === "disabled") return;
+    const targets = $$(".d5b-sim-target", d5bTable);
+    targets.forEach((el) => el.classList.add("is-sim-active"));
+    $("#d5b-status").textContent = `Tap pulse active (${state.speed}x speed)…`;
+    d5bPulseTimer = setTimeout(() => {
+      targets.forEach((el) => el.classList.remove("is-sim-active"));
+      applyD5bState();
+    }, ms(220));
+  });
+
+  $$(".yui-seg", d5bTable).forEach((seg) => {
+    seg.addEventListener("click", (e) => {
+      const btn = e.target.closest(".yui-seg__btn");
+      if (!btn || btn.disabled) return;
+      $$(".yui-seg__btn", seg).forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
+    });
+  });
+
+  // Initial boot
+  syncPicksUI();
+  applyGlobalState();
+  d1bSelect(0);
+  d4Run("open");
+  requestAnimationFrame(() => {
+    syncStickyOffset();
+    redrawAllClouds();
+    syncAllRingRects();
+  });
+})();
+</script>
+</body>
+</html>
