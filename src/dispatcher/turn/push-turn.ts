@@ -51,10 +51,9 @@ export interface PushTurns {
   onCut(listener: (turnId: string) => void): () => void;
   /** Whether a frame belongs to a cut turn. */
   isCut(turnId: string): boolean;
-  /** How many stopped turns are still waiting for their turn_end, for the line that reports a
-   *  frame dropped on one. */
+  /** How many stopped ids the client remembers, for the line that reports a frame dropped on one. */
   cutCount(): number;
-  /** The backend closed the turn: it is forgotten — no longer live, no longer cut. */
+  /** The backend closed the turn: it leaves the live set; a stopped id stays stopped. */
   ended(turnId: string): void;
   /** A tool_status frame of this turn arrived; it counts as a frame of the turn. */
   toolStatus(turnId: string, state: "running" | "done" | "failed", toolId: string): void;
@@ -145,7 +144,6 @@ export function createPushTurns(): PushTurns {
     },
     ended(turnId) {
       live.delete(turnId);
-      stopped.delete(turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);

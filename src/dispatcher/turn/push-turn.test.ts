@@ -138,16 +138,14 @@ describe("onCut", () => {
 });
 
 describe("ended", () => {
-  it("removes a cut turn's id from the stopped set", () => {
+  it("keeps a cut turn stopped after its turn_end", () => {
     const turns = createPushTurns();
 
     turns.opened("A", "user.text_submitted");
     turns.cut();
-    expect(turns.isCut("A")).toBe(true);
-
     turns.ended("A");
 
-    expect(turns.isCut("A")).toBe(false);
+    expect(turns.isCut("A")).toBe(true);
   });
 
   it("removes a live turn so the cut that follows sweeps nothing", () => {
