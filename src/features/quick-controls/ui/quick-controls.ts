@@ -181,7 +181,9 @@ interface QuickControlsOptions {
   /** Re-register speaker's reference voice (PUT /voices). Server-side update only — doesn't change speaker selection/store. */
   refreshSpeaker: (option: SpeakerOption) => Promise<void>;
   /** Import pick step: stages the copy in Rust, returns its staging id + a naming-row seed (null on cancel). */
-  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
+  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
+  /** Import drop step: stages the file dropped onto the window. */
+  dropVoiceImport: () => Promise<PickedVoiceImport | null>;
   /** Import commit step: uploads the staged copy under the typed name → addUserOption + select. Inline error on reject. */
   commitVoiceImport: (
     stagedId: string,
@@ -385,6 +387,7 @@ export function createQuickControls({
   swapSpeaker,
   refreshSpeaker,
   pickVoiceImport,
+  dropVoiceImport,
   commitVoiceImport,
   removeVoice,
   canManageVoices,
@@ -633,6 +636,7 @@ export function createQuickControls({
     swapSpeaker,
     refreshSpeaker,
     pickVoiceImport,
+    dropVoiceImport,
     commitVoiceImport,
     subscribeFileDrop: drops.voice,
     removeVoice,

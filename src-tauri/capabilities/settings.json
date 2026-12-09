@@ -11,6 +11,7 @@
     "core:window:allow-destroy",
     "log:default",
     "allow-import-dropped-card",
+    "allow-import-dropped-voice",
     "allow-local-access-snapshot",
     "allow-local-access-take-back",
     "allow-local-access-take-back-all",

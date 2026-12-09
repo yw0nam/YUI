@@ -30,7 +30,9 @@ export interface SpeakerSectionProps {
   /** Re-upload the speaker's reference clip. Server-side update only; the selection stays. */
   refreshSpeaker: (option: SpeakerOption) => Promise<void>;
   /** Import pick step: stages the copy, returns its staging id and a naming-row seed (null on cancel). */
-  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
+  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
+  /** Import drop step: stages the file dropped onto this window. */
+  dropVoiceImport: () => Promise<PickedVoiceImport | null>;
   /** Import commit step: uploads the staged copy under the typed name, then adds the option and selects it. */
   commitVoiceImport: (
     stagedId: string,
@@ -57,6 +59,7 @@ export function SpeakerSection({
   swapSpeaker,
   refreshSpeaker,
   pickVoiceImport,
+  dropVoiceImport,
   commitVoiceImport,
   removeVoice,
   canManageVoices,
@@ -79,7 +82,7 @@ export function SpeakerSection({
     datasetKey: "spkId",
   });
   const imports = usePendingImport({
-    pickImport: pickVoiceImport,
+    dropImport: dropVoiceImport,
     subscribeFileDrop,
     commitImport: commitVoiceImport,
     // A provider that keeps the caller's id files the clip under the name-derived id, which must not be another provider's voice.
@@ -156,7 +159,7 @@ export function SpeakerSection({
           className={managed ? "yui-spk yui-spk--add is-ready" : "yui-spk yui-spk--add"}
           type="button"
           disabled={!managed}
-          onClick={() => void imports.start()}
+          onClick={() => void imports.start(pickVoiceImport)}
         >
           <span className="yui-spk__tick" aria-hidden="true" />
           <span className="yui-spk__body">

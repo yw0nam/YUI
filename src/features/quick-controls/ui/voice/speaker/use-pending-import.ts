@@ -12,8 +12,8 @@ import type { Logger } from "../../../../../logger";
 import { t } from "../../../../../ui/i18n";
 
 export function usePendingImport(deps: {
-  /** Stages the picked file's copy; null on cancel at the OS picker. */
-  pickImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
+  /** Stages the file dropped onto the window, without a picker. */
+  dropImport: () => Promise<PickedVoiceImport | null>;
   /** Uploads the staged copy under the typed name, then adds the option and selects it. */
   commitImport: (stagedId: string, name: string, details?: VoiceImportDetails) => Promise<void>;
   /** An id the import may not take: the naming row warns and Enter keeps it open. */
@@ -25,7 +25,7 @@ export function usePendingImport(deps: {
   /** Redraws the list around each step, as any list redraw does. */
   repaint: () => void;
 }) {
-  const { pickImport, commitImport, isImportBlocked, hasId, log } = deps;
+  const { dropImport, commitImport, isImportBlocked, hasId, log } = deps;
   const [state, setState] = useState<{
     pending: PickedVoiceImport | null;
     committing: boolean;
@@ -58,13 +58,13 @@ export function usePendingImport(deps: {
     };
   }, [discardStaged]);
 
-  async function start(dropped = false): Promise<void> {
+  async function start(pick: () => Promise<PickedVoiceImport | null>): Promise<void> {
     // One picker at a time.
     if (committing.current || picking.current || pending.current !== null) return;
     picking.current = true;
     setState((s) => ({ ...s, importError: null }));
     try {
-      const picked = dropped ? await pickImport(true) : await pickImport();
+      const picked = await pick();
       if (picked === null) return;
       if (disposed.current) {
         discardStaged(picked);
@@ -82,7 +82,7 @@ export function usePendingImport(deps: {
   }
 
   const receiveDrop = useEffectEvent(() => {
-    void start(true);
+    void start(dropImport);
   });
   const subscribe = deps.subscribeFileDrop;
   useEffect(() => {

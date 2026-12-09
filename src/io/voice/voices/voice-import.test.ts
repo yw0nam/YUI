@@ -9,7 +9,12 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { pickVoiceFile, removeUserVoice, type VoiceImportDeps } from "./voice-import";
+import {
+  pickVoiceFile,
+  removeUserVoice,
+  takeDroppedVoiceFile,
+  type VoiceImportDeps,
+} from "./voice-import";
 
 function makeImportDeps(over: Partial<VoiceImportDeps> = {}): VoiceImportDeps {
   return {
@@ -57,6 +62,14 @@ describe("pickVoiceFile", () => {
     });
     await expect(pickVoiceFile("import-x", deps)).rejects.toThrow("no asset url");
     expect(deps.invoke).toHaveBeenCalledWith("remove_user_voice", { id: "import-x" });
+  });
+});
+
+describe("takeDroppedVoiceFile", () => {
+  it("invokes import_dropped_voice with the staging id", async () => {
+    const deps = makeImportDeps();
+    await takeDroppedVoiceFile("import-x", deps);
+    expect(deps.invoke).toHaveBeenCalledWith("import_dropped_voice", { stagingId: "import-x" });
   });
 });
 

@@ -55,6 +55,7 @@ function buildPage(
       swapSpeaker: vi.fn(async () => {}),
       refreshSpeaker: vi.fn(async () => {}),
       pickVoiceImport: vi.fn(async () => null),
+      dropVoiceImport: vi.fn(async () => null),
       commitVoiceImport: vi.fn(async () => {}),
       removeVoice: vi.fn(async () => {}),
       canManageVoices: () => true,

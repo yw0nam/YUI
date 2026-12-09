@@ -59,6 +59,7 @@ describe("createQuickControls — speaker section", () => {
   let swapSpeaker: Mock<(option: SpeakerOption) => Promise<void>>;
   let refreshSpeaker: Mock<(option: SpeakerOption) => Promise<void>>;
   let pickVoiceImport: Mock<() => Promise<PickedVoiceImport | null>>;
+  let dropVoiceImport: Mock<() => Promise<PickedVoiceImport | null>>;
   let commitVoiceImport: Mock<(stagedId: string, name: string) => Promise<void>>;
   let removeVoice: Mock<(id: string) => Promise<void>>;
 
@@ -95,6 +96,7 @@ describe("createQuickControls — speaker section", () => {
     // refresh is server-side only — default fake resolves without touching the store.
     refreshSpeaker = vi.fn<(option: SpeakerOption) => Promise<void>>(async () => {});
     pickVoiceImport = vi.fn<() => Promise<PickedVoiceImport | null>>(async () => null);
+    dropVoiceImport = vi.fn<() => Promise<PickedVoiceImport | null>>(async () => null);
     commitVoiceImport = vi.fn<(stagedId: string, name: string) => Promise<void>>(async () => {});
     removeVoice = vi.fn<(id: string) => Promise<void>>(async () => {});
     try {
@@ -129,6 +131,7 @@ describe("createQuickControls — speaker section", () => {
       swapSpeaker,
       refreshSpeaker,
       pickVoiceImport,
+      dropVoiceImport,
       commitVoiceImport,
       removeVoice,
       ...extra,
@@ -145,7 +148,7 @@ describe("createQuickControls — speaker section", () => {
   it("stages an audio drop only on Voice and waits for the consent recording ID", async () => {
     setLocale("en");
     const handlers = new Set<(event: FileDropEvent) => void>();
-    pickVoiceImport.mockResolvedValue({
+    dropVoiceImport.mockResolvedValue({
       ...stagedPick("staged", "Reader"),
       requiresConsentId: true,
     });
@@ -166,7 +169,7 @@ describe("createQuickControls — speaker section", () => {
     expect(pickVoiceImport).not.toHaveBeenCalled();
     act(() => qc.open({ page: "voice" }));
     await drop();
-    expect(pickVoiceImport).toHaveBeenCalledWith(true);
+    expect(dropVoiceImport).toHaveBeenCalledOnce();
     const form = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
     const submit = form.querySelector<HTMLButtonElement>("[type=submit]")!;
     expect(submit.disabled).toBe(true);

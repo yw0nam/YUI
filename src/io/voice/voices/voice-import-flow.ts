@@ -1,7 +1,8 @@
 /**
  * Bring-your-own-voice import flow, in two steps so a naming row can sit between them:
- * pickVoiceImport stages the picked file's copy under a fresh staging id, commitVoiceImport
- * uploads the staged copy to the TTS server under the typed name and moves the folder there.
+ * pickVoiceImport or dropVoiceImport stages the file's copy under a fresh staging id,
+ * commitVoiceImport uploads the staged copy to the TTS server under the typed name and moves the
+ * folder there.
  *
  * Both windows run this identically — the pet window and the settings window each call the
  * TTS server directly — so it lives here rather than being written twice.
@@ -20,6 +21,7 @@ import {
   pickVoiceFile,
   removeUserVoice as removeUserVoiceFile,
   renameUserVoice,
+  takeDroppedVoiceFile,
 } from "./voice-import";
 
 export type VoiceImportDetails = Pick<UpsertVoiceOptions, "consent" | "refText">;
@@ -51,7 +53,8 @@ export function createVoiceImportFlow(deps: {
   speakerSelection: SpeakerImportTarget;
   log: Logger;
 }): {
-  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
+  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
+  dropVoiceImport: () => Promise<PickedVoiceImport | null>;
   commitVoiceImport: (
     stagedId: string,
     name: string,
@@ -76,15 +79,15 @@ export function createVoiceImportFlow(deps: {
           (o.id !== id || o.provider !== provider || o.endpoint !== endpoint),
       );
 
-  const pickVoiceImport = async (dropped = false): Promise<PickedVoiceImport | null> => {
+  const stageImport = async (
+    pick: (stagingId: string) => Promise<{ staged: UserSpeakerOption; seedName: string } | null>,
+  ): Promise<PickedVoiceImport | null> => {
     const stagingId = `import-${crypto.randomUUID()}`;
     const eps = getEndpoints();
     const provider = ttsProviderOf(eps ?? {});
     const adapter = TTS_ADAPTERS[provider];
     const baseUrl = eps?.tts_base_url;
-    const picked = dropped
-      ? await pickVoiceFile(stagingId, undefined, true)
-      : await pickVoiceFile(stagingId);
+    const picked = await pick(stagingId);
     if (picked === null) return null; // cancelled at the OS picker
     staged.set(stagingId, { copy: picked.staged, provider, baseUrl });
     return {
@@ -100,6 +103,12 @@ export function createVoiceImportFlow(deps: {
       },
     };
   };
+
+  const pickVoiceImport = (): Promise<PickedVoiceImport | null> =>
+    stageImport((stagingId) => pickVoiceFile(stagingId));
+
+  const dropVoiceImport = (): Promise<PickedVoiceImport | null> =>
+    stageImport((stagingId) => takeDroppedVoiceFile(stagingId));
 
   // Surfaces a cleanup failure as a warning rather than swallowing it.
   const cleanFolder = (folder: string): Promise<void> =>
@@ -277,5 +286,5 @@ export function createVoiceImportFlow(deps: {
     return out.id;
   };
 
-  return { pickVoiceImport, commitVoiceImport, registerCopiedVoice };
+  return { pickVoiceImport, dropVoiceImport, commitVoiceImport, registerCopiedVoice };
 }

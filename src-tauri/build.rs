@@ -15,6 +15,7 @@ const COMMANDS: &[&str] = &[
     "rename_user_voice",
     "import_card_file",
     "import_dropped_card",
+    "import_dropped_voice",
     "retain_card_thumbnail",
     "pick_preset_photo",
     "remove_card_thumbnail",

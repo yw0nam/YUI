@@ -149,7 +149,9 @@ export function wireSpeakerSelection(deps: {
   swapSpeaker: (option: SpeakerOption) => Promise<void>;
   refreshSpeaker: (option: SpeakerOption) => Promise<void>;
   /** Pick step: stages the picked file's copy, returns its staging id + a seed name for the naming row (null on cancel). */
-  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
+  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
+  /** Drop step: stages the dropped file's copy, returns its staging id + a seed name for the naming row. */
+  dropVoiceImport: () => Promise<PickedVoiceImport | null>;
   /** Commit step: uploads the staged copy under `name` (overwrite-aware) → add option + select. */
   commitVoiceImport: (
     stagedId: string,
@@ -237,19 +239,20 @@ export function wireSpeakerSelection(deps: {
       revision: nextRevision(speakerSelection.list(), option.id),
     });
   };
-  const { pickVoiceImport, commitVoiceImport, registerCopiedVoice } = createVoiceImportFlow({
-    getEndpoints,
-    getApiKey,
-    speakerSelection: {
-      ...speakerSelection,
-      select: speakerSelection.pin,
-      addUserOption: (option) => {
-        speakerSelection.removeBundledOption(option.id);
-        speakerSelection.addUserOption(option);
+  const { pickVoiceImport, dropVoiceImport, commitVoiceImport, registerCopiedVoice } =
+    createVoiceImportFlow({
+      getEndpoints,
+      getApiKey,
+      speakerSelection: {
+        ...speakerSelection,
+        select: speakerSelection.pin,
+        addUserOption: (option) => {
+          speakerSelection.removeBundledOption(option.id);
+          speakerSelection.addUserOption(option);
+        },
       },
-    },
-    log,
-  });
+      log,
+    });
   // Deletes the server-side voice; a user-imported one also drops its local clip. A user voice with
   // no clip is a pasted library id the account does not own, so it only leaves the local list.
   const removeVoice = async (id: string): Promise<void> => {
@@ -281,6 +284,7 @@ export function wireSpeakerSelection(deps: {
     swapSpeaker,
     refreshSpeaker,
     pickVoiceImport,
+    dropVoiceImport,
     commitVoiceImport,
     registerCopiedVoice,
     removeVoice,

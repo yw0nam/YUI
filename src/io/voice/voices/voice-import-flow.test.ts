@@ -26,9 +26,16 @@ vi.mock("./fish-voices", () => ({
 const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
 vi.mock("../../chat/stream/chat-client", () => ({ selectFetch }));
 
-const { pickVoiceFile, removeOrphanImport, removeUserVoice, renameUserVoice } = vi.hoisted(() => ({
+const {
+  pickVoiceFile,
+  removeOrphanImport,
+  removeUserVoice,
+  renameUserVoice,
+  takeDroppedVoiceFile,
+} = vi.hoisted(() => ({
   renameUserVoice: vi.fn(),
   pickVoiceFile: vi.fn<typeof import("./voice-import").pickVoiceFile>(),
+  takeDroppedVoiceFile: vi.fn<typeof import("./voice-import").takeDroppedVoiceFile>(),
   removeOrphanImport: vi.fn<typeof import("../../assets/user-asset-import").removeOrphanImport>(
     async (id, remove) => {
       await remove(id);
@@ -40,7 +47,12 @@ vi.mock("../../assets/user-asset-import", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../assets/user-asset-import")>()),
   removeOrphanImport,
 }));
-vi.mock("./voice-import", () => ({ pickVoiceFile, removeUserVoice, renameUserVoice }));
+vi.mock("./voice-import", () => ({
+  pickVoiceFile,
+  takeDroppedVoiceFile,
+  removeUserVoice,
+  renameUserVoice,
+}));
 
 import type { TtsProviderName } from "../../../contract";
 import { voiceIdFromName } from "../../assets/safe-id";
@@ -100,6 +112,9 @@ describe("createVoiceImportFlow", () => {
     listFishVoices.mockReset().mockResolvedValue({ kind: "ok", voices: [] });
     upsertFishVoice.mockReset().mockResolvedValue(undefined);
     pickVoiceFile
+      .mockReset()
+      .mockImplementation(async (stagingId: string) => stagedUnder(stagingId));
+    takeDroppedVoiceFile
       .mockReset()
       .mockImplementation(async (stagingId: string) => stagedUnder(stagingId));
     renameUserVoice
@@ -271,6 +286,19 @@ describe("createVoiceImportFlow", () => {
       await picked!.discard();
 
       expect(removeUserVoice).toHaveBeenCalledWith(pickVoiceFile.mock.calls[0][0]);
+    });
+  });
+
+  describe("dropVoiceImport", () => {
+    it("stages the dropped file's copy under import-<uuid>", async () => {
+      const { dropVoiceImport } = build("http://localhost:8091");
+
+      const out = await dropVoiceImport();
+
+      expect(takeDroppedVoiceFile).toHaveBeenCalledWith(
+        expect.stringMatching(/^import-[0-9a-f-]{36}$/),
+      );
+      expect(out!.stagedId).toMatch(/^import-[0-9a-f-]{36}$/);
     });
   });
 
