@@ -40,7 +40,7 @@ it("starts locked when the shell reports the screen locked before creation", asy
   lock.subscribe(heard);
 
   resolveRead(true);
-  await flush();
+  await lock.ready;
 
   expect(lock.get()).toBe(true);
   expect(heard.mock.calls).toEqual([[true]]);
@@ -60,7 +60,7 @@ it("keeps an unlock heard before the first read over a read that says locked", a
 
   fire("os_screen_unlock");
   resolveRead(true);
-  await flush();
+  await lock.ready;
 
   expect(lock.get()).toBe(false);
   expect(heard.mock.calls).toEqual([]);

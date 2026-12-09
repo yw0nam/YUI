@@ -16,6 +16,8 @@ type Invoke = (command: string) => Promise<unknown>;
 export interface ScreenLock {
   get(): boolean;
   subscribe(cb: (locked: boolean) => void): () => void;
+  /** Settles once the first read of the lock state is in. */
+  ready: Promise<void>;
   dispose(): void;
 }
 
@@ -45,22 +47,25 @@ export function createScreenLock(
     keep(payload.event_name === "os_screen_lock");
   };
 
-  void subscribeOsEvent({ listen: deps.listen, onTick, log }).then(async (result) => {
-    // A subscription resolving after dispose must not leak its unlisten.
-    if (disposed) {
-      result?.();
-      return;
-    }
-    unlisten = result;
-    if (!live) return;
-    try {
-      // A lock heard during the read is newer than the read's answer.
-      const state = await invoke("screen_lock_state");
-      if (typeof state === "boolean" && !heard && !disposed) keep(state);
-    } catch (error) {
-      log.warn("screen_lock_read_failed", { error: String(error) });
-    }
-  });
+  let ready: Promise<void> = Promise.resolve();
+  if (live) {
+    ready = (async (): Promise<void> => {
+      const stop = await subscribeOsEvent({ listen: deps.listen, onTick, log });
+      // A subscription resolving after dispose must not leak its unlisten.
+      if (disposed) {
+        stop?.();
+        return;
+      }
+      unlisten = stop;
+      try {
+        // A lock heard during the read is newer than the read's answer.
+        const state = await invoke("screen_lock_state");
+        if (typeof state === "boolean" && !heard && !disposed) keep(state);
+      } catch (error) {
+        log.warn("screen_lock_read_failed", { error: String(error) });
+      }
+    })();
+  }
 
   return {
     get: () => locked,
@@ -68,6 +73,7 @@ export function createScreenLock(
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    ready,
     dispose() {
       disposed = true;
       unlisten?.();
