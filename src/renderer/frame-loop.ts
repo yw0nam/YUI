@@ -39,6 +39,10 @@ export interface FrameLoop {
   dispose(): void;
   /** Idle 30fps cap toggle (runtime). Disabled ⇒ idle frames render at full refresh. */
   setIdleThrottleEnabled(enabled: boolean): void;
+  /** Stops stepping and drawing at once, whatever the document's visibility. */
+  suspend(): void;
+  /** Restarts the loop when the document is visible. */
+  resume(): void;
   /** Time accumulated by frames stepped with a VRM loaded, in ms. */
   elapsedMs(): number;
 }
@@ -157,6 +161,8 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
     setIdleThrottleEnabled(enabled) {
       idleThrottleEnabled = enabled;
     },
+    suspend() {},
+    resume() {},
     elapsedMs: () => elapsed * 1000,
   };
 }

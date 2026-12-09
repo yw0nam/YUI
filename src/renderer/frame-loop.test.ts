@@ -247,6 +247,61 @@ describe("createFrameLoop", () => {
     h.loop.dispose();
   });
 
+  it("draws no frame while suspended and draws again on resume", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.order.length = 0;
+
+    vi.advanceTimersByTime(1000);
+    expect(h.order).toEqual([]);
+
+    h.loop.resume();
+    expect(h.order).toContain("render");
+    vi.advanceTimersByTime(FRAME_MS);
+    expect(h.order).toContain("render");
+    h.loop.dispose();
+  });
+
+  it("resume() while the document is hidden draws nothing until it is visible", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.order.length = 0;
+    vi.advanceTimersByTime(100);
+    expect(h.order).toEqual([]);
+
+    h.setVisibility("hidden");
+    h.loop.resume();
+    vi.advanceTimersByTime(1000);
+    expect(h.order).toEqual([]);
+
+    h.setVisibility("visible");
+    vi.advanceTimersByTime(FRAME_MS);
+    expect(h.order).toContain("render");
+    h.loop.dispose();
+  });
+
+  it("a visibility change while suspended draws nothing", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.order.length = 0;
+
+    h.setVisibility("hidden");
+    h.setVisibility("visible");
+    vi.advanceTimersByTime(1000);
+
+    expect(h.order).toEqual([]);
+    h.loop.dispose();
+  });
+
   it("skips idle frames past the 30fps cap and renders every frame when disabled", () => {
     const h = setup();
     h.loop.start();

@@ -46,6 +46,8 @@ export async function wirePeekExitTriggers(deps: {
 
 export async function showAndFocusFromSummon(deps: {
   bus: EventBus;
+  /** Clears the Step aside holds before the window is shown. */
+  resume: () => Promise<void>;
   peek: { active(): boolean; exit(): Promise<void> };
   win: { show(): Promise<void>; setFocus(): Promise<void> };
 }): Promise<void> {

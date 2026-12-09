@@ -621,19 +621,14 @@ describe("dispatcher — focus.ended", () => {
     expect(urgentBuffered).toEqual([urgentGroup]);
   });
 
-  it("bypasses pacer, hourly cap, and absence, and fires focus.ended alone while DND is on", async () => {
+  it("bypasses pacer, hourly cap, and absence", async () => {
     const cfg = permissiveGuardrailsConfig();
     cfg.rate_limit = { ...cfg.rate_limit, tier2_max: 0, window_ms: 60_000 };
     const pacer = createProactivePacer({ getIntervalMs: () => 60_000 });
     pacer.noteTurnStart();
     present = false;
-    dndOn = true;
-    buffered = [group];
-    urgentBuffered = [urgentGroup];
     make(cfg, { pacer });
 
-    bus.push(scheduleCue());
-    bus.push(addressedLine(NOW));
     bus.push(focusEnded(NOW + 1));
     await vi.advanceTimersByTimeAsync(20);
     pacer.stop();
@@ -643,7 +638,20 @@ describe("dispatcher — focus.ended", () => {
     expect(trigger.event_name).toBe("focus.ended");
     expect(waitedOf(trigger)).toEqual([]);
     expect(trigger.payload?.signals).toBeUndefined();
-    expect(buffered).toEqual([group]);
-    expect(urgentBuffered).toEqual([urgentGroup]);
+  });
+
+  it("holds a queued focus.ended until the hold lets go", async () => {
+    dndOn = true;
+    make();
+
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    dndOn = false;
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(triggerOf(0).event_name).toBe("focus.ended");
   });
 });
