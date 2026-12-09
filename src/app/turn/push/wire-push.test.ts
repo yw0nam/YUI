@@ -761,6 +761,25 @@ describe("wirePushTransport — tool calls", () => {
       result: "error: turn stopped",
     });
   });
+
+  it("refuses a tool_call that arrives after the stopped turn's turn_end", async () => {
+    const execute = vi.fn(async () => '{"moving":false}');
+    wire(turnFeed, [{ ...look, execute }]);
+    pushTurns.opened("9", "user.text_submitted");
+    pushTurns.cut();
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "9" });
+    socket.pushToolCall(frame("c2", "9"));
+
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c2",
+        turn_id: "9",
+        result: "error: turn stopped",
+      }),
+    );
+    expect(execute).not.toHaveBeenCalled();
+  });
 });
 
 describe("wirePushTransport — speech frames", () => {
