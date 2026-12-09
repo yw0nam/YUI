@@ -152,6 +152,8 @@ const en: Record<string, string> = {
   "status.focus_left": "Focus · {n} min left",
   "status.quiet_until": "Quiet · until {time}",
   "status.quiet": "Quiet",
+  "status.click_through": "Click-through",
+  "status.click_through_long_hint": "Click-through · Off in tray",
 
   // cue-list internal labels
   "cue.time_aria": "Time",
@@ -190,6 +192,10 @@ const en: Record<string, string> = {
   "character_menu.quiet_at": "Quiet · {time}",
   "character_menu.quiet": "Quiet",
   "character_menu.resting_until": "Resting until {time}",
+  "character_menu.step_aside": "Step aside",
+  "character_menu.step_aside_aria": "Step aside, hides every character window until you resume",
+  "character_menu.click_through": "Click-through",
+  "character_menu.click_through_aria": "Click-through, pass mouse clicks through the character",
   "character_menu.listen": "Listen",
   "character_menu.settings": "Settings",
   "character_menu.body": "Body",

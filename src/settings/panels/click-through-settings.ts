@@ -1,24 +1,23 @@
 /** Per-window-label Click-through flag — device-wide per label, off by default. */
 
-import type { FlagSettingsStore, PersistedStorage } from "../persisted-store";
+import {
+  createFlagSettings,
+  type FlagSettingsStore,
+  localStorageStore,
+  type PersistedStorage,
+} from "../persisted-store";
 
+/** Device-wide per label, never per preset: `main` keeps its Click-through across preset switches. */
 export function localStorageClickThroughStorage(
-  _label: string,
+  label: string,
 ): PersistedStorage<{ enabled: boolean }> {
-  return { load: () => null, save() {} };
+  return localStorageStore(`yui.click-through.${label}`, { resolve: false });
 }
 
-export function createClickThroughSettings(_opts?: {
+export function createClickThroughSettings(opts?: {
   storage?: PersistedStorage<{ enabled: boolean }>;
-}): FlagSettingsStore {
-  return {
-    get: () => ({ enabled: false }),
-    current: () => ({ enabled: false }),
-    setEnabled() {},
-    reloadFromStorage() {},
-    subscribe: () => () => {},
-    dispose() {},
-  };
+}): ClickThroughSettings {
+  return createFlagSettings(false, opts);
 }
 
 export type ClickThroughSettings = FlagSettingsStore;

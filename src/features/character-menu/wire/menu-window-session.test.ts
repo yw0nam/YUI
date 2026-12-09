@@ -11,6 +11,7 @@ import { createMenuWindowSession } from "./menu-window-session";
 const STATE = {
   talk: false,
   rest: null,
+  clickThrough: false,
   listen: false,
   bubble: false,
   unified: false,
@@ -149,6 +150,7 @@ it.each([
     (h: ReturnType<typeof wired>) => h.deliver({ type: "close", id: "main#1" }),
   ],
   ["Esc", true, () => press("Escape")],
+  ["Step aside", false, () => pill("step_aside")?.click()],
   ["its window losing focus", false, (h: ReturnType<typeof wired>) => h.blur()],
 ])("on %s stops click-through, hides and reports closed with refocus %s", async (_name, refocus, act) => {
   const handle = wired();
@@ -158,8 +160,8 @@ it.each([
 
   act(handle);
 
-  await vi.waitFor(() => expect(handle.calls).toHaveLength(3));
-  expect(handle.calls).toEqual([
+  await vi.waitFor(() => expect(handle.calls.length).toBeGreaterThanOrEqual(3));
+  expect(handle.calls.slice(0, 3)).toEqual([
     "stop",
     "hide",
     ["emit", { type: "closed", id: "main#1", refocus }],

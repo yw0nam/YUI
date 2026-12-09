@@ -10,6 +10,7 @@ import type { ThreadsWindowController } from "../../../io/window/openers/threads
 import { createLogger } from "../../../logger";
 import { effectiveChatApi } from "../../../settings/backend/endpoints-settings";
 import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { FlagSettingsStore } from "../../../settings/persisted-store";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
@@ -69,6 +70,10 @@ export function createCharacterMenuPorts(deps: {
   >;
   /** What holds her own turns now, read fresh. */
   rest: () => RestState | null;
+  /** Steps every character window aside until Resume. */
+  stepAside: () => Promise<void> | void;
+  /** This window's Click-through flag. */
+  clickThrough: Pick<FlagSettingsStore, "get" | "setEnabled">;
   /** Her attitude toward the user; null while Relations are off. */
   attitude: () => MenuState["attitude"];
   surfaces: Pick<Surfaces, "isInputOpen" | "summonInput" | "dismissInput">;
@@ -101,6 +106,7 @@ export function createCharacterMenuPorts(deps: {
     read: () => ({
       talk: surfaces.isInputOpen(),
       rest: deps.rest(),
+      clickThrough: deps.clickThrough.get().enabled,
       listen: deps.voiceInputStatus.get().state !== "idle",
       bubble: stores.bubblePersistSettings.get().enabled,
       unified: stores.unifiedChatSwitch.get().enabled,
@@ -119,6 +125,8 @@ export function createCharacterMenuPorts(deps: {
         else stores.restSettings.start(choice);
         log.info("rest_set", { choice, via: "character_menu" });
       },
+      stepAside: () => deps.stepAside(),
+      clickThrough: (on) => flip(deps.clickThrough, "click_through_toggle", on),
       listen: (on) => deps.voiceInputStatus.set(on ? "listening" : "idle"),
       settings: (page) => deps.openSettings(page),
       body: (id) => select(vrm.vrmSelection, vrm.swapVrm, id),

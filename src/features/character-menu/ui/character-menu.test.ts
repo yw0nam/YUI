@@ -25,6 +25,7 @@ function build(over: Partial<MenuState> = {}) {
   const state: MenuState = {
     talk: false,
     rest: null,
+    clickThrough: false,
     listen: false,
     bubble: false,
     unified: false,
@@ -45,6 +46,8 @@ function build(over: Partial<MenuState> = {}) {
   const actions = {
     talk: vi.fn(),
     rest: vi.fn(),
+    stepAside: vi.fn(() => void order.push("stepAside")),
+    clickThrough: vi.fn(),
     listen: vi.fn(),
     settings: vi.fn(() => void order.push("settings")),
     body: vi.fn(),
@@ -111,7 +114,14 @@ it("opens with focus on Talk and her name above her", async () => {
 
   expect(menu.isOpen()).toBe(true);
   expect(focused()).toBe("talk");
-  expect(labels("right")).toEqual(["Talk", "Rest", "Listen", "Settings"]);
+  expect(labels("right")).toEqual([
+    "Talk",
+    "Rest",
+    "Step aside",
+    "Click-through",
+    "Listen",
+    "Settings",
+  ]);
   expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
   expect(mount.querySelector(".yui-cmenu__name")?.textContent).toBe("Yui");
 });
@@ -200,8 +210,8 @@ it("reads her kind on each open, so one menu serves every character", async () =
   await menu.open();
 
   expect([main, labels("right")]).toEqual([
-    ["Talk", "Rest", "Listen", "Settings"],
-    ["Talk", "Rest", "Settings"],
+    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
+    ["Talk", "Rest", "Step aside", "Click-through", "Settings"],
   ]);
 });
 
@@ -222,7 +232,14 @@ it("replaces the left column in place with a list and Back, and Back returns to 
 
   click("body");
   expect(labels("left")).toEqual(["Back", "Yui", "Natsume", "More…"]);
-  expect(labels("right")).toEqual(["Talk", "Rest", "Listen", "Settings"]);
+  expect(labels("right")).toEqual([
+    "Talk",
+    "Rest",
+    "Step aside",
+    "Click-through",
+    "Listen",
+    "Settings",
+  ]);
   expect(focused()).toBe("body:yui");
 
   click("back");
@@ -524,7 +541,10 @@ it("starts or ends Rest on a pick and returns to the top level on Rest", async (
   click("rest:hour");
 
   expect(actions.rest.mock.calls).toEqual([["end"], ["hour"]]);
-  expect(after).toEqual([["Talk", "Rest · 08:00", "Listen", "Settings"], "rest"]);
+  expect(after).toEqual([
+    ["Talk", "Rest · 08:00", "Step aside", "Click-through", "Listen", "Settings"],
+    "rest",
+  ]);
 });
 
 it("moves focus to End now when its row leaves on refresh, else to Back", async () => {

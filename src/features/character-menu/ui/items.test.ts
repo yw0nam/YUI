@@ -54,11 +54,13 @@ it("gives step_aside role action and sets click_through on from state", () => {
 });
 
 it("marks each top-level toggle with its state", () => {
-  const top = topItems("main", state({ talk: true, listen: false }));
+  const top = topItems("main", state({ talk: true, clickThrough: true, listen: false }));
 
   expect(top.right.map((i) => [i.label, i.on])).toEqual([
     ["Talk", true],
     ["Rest", false],
+    ["Step aside", undefined],
+    ["Click-through", true],
     ["Listen", false],
     ["Settings", undefined],
   ]);

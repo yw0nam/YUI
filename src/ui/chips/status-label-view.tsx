@@ -30,6 +30,8 @@ export interface StatusLabelDraw {
   action: { shown: boolean; tabIndex: number; label: string; glyph: boolean };
   dnd: { shown: boolean; text: string };
   dndSeparator: boolean;
+  passthrough: { shown: boolean; text: string };
+  passthroughSeparator: boolean;
 }
 
 const SCREEN_PATHS =
@@ -43,6 +45,8 @@ const TURN_PATHS =
 const ACTION_PATHS =
   '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.3v1.9M8 12.8v1.9M14.7 8h-1.9M3.2 8H1.3M12.74 3.26l-1.34 1.34M4.6 11.4l-1.34 1.34M12.74 12.74l-1.34-1.34M4.6 4.6L3.26 3.26"/>';
 const DND_PATHS = '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>';
+const PASSTHROUGH_PATHS =
+  '<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>';
 
 interface StatusLabelViewProps {
   store: DrawStore<StatusLabelDraw>;
@@ -57,8 +61,20 @@ export function StatusLabelView({
   onAction,
   onToggleVoice,
 }: StatusLabelViewProps) {
-  const { screen, capture, voice, turn, separator, dot, label, action, dnd, dndSeparator } =
-    useSyncExternalStore(store.subscribe, store.get);
+  const {
+    screen,
+    capture,
+    voice,
+    turn,
+    separator,
+    dot,
+    label,
+    action,
+    dnd,
+    dndSeparator,
+    passthrough,
+    passthroughSeparator,
+  } = useSyncExternalStore(store.subscribe, store.get);
   return (
     <>
       {screen && (
@@ -98,7 +114,12 @@ export function StatusLabelView({
       <span className="yui-status__turn" hidden={!turn} aria-hidden="true">
         <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={TURN_PATHS} />
       </span>
-      <span className="yui-status__sep" hidden={!separator} aria-hidden="true" />
+      <span
+        className="yui-status__sep"
+        data-voice-sep={voice.shown ? "" : undefined}
+        hidden={!separator}
+        aria-hidden="true"
+      />
       <span
         className="yui-status__dot"
         hidden={!dot.shown}
@@ -131,6 +152,16 @@ export function StatusLabelView({
       <span className="yui-status__dnd" hidden={!dnd.shown}>
         <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={DND_PATHS} />
         <span className="yui-status__dnd-label">{dnd.text}</span>
+      </span>
+      <span
+        className="yui-status__sep"
+        data-passthrough=""
+        hidden={!passthroughSeparator}
+        aria-hidden="true"
+      />
+      <span className="yui-status__passthrough" hidden={!passthrough.shown}>
+        <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={PASSTHROUGH_PATHS} />
+        <span className="yui-status__passthrough-label">{passthrough.text}</span>
       </span>
     </>
   );

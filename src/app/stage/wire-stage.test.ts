@@ -47,6 +47,7 @@ const setupHitTest = (opts: {
     stop: vi.fn(),
     suspend: vi.fn(),
     resume: vi.fn(),
+    setPassthrough: vi.fn(),
     setMoving: vi.fn(),
   };
   createHitTestController.mockImplementation(() => controller);

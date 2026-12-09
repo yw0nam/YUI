@@ -327,7 +327,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse. While Click-through is on, it adds a still cursor-pass segment (no dot, no pulse) showing "Click-through · Off in tray" for 5 s (`--yui-dwell`), then "Click-through", collapsing sibling segments to their icons (`is-compact-siblings`) before any label truncates.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
@@ -350,7 +350,7 @@ A settings page that fails shows the fallback in its page area under the page ti
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
+A right-click on the character opens the Character menu around her: Talk, Rest, Step aside, Click-through, Listen (main only) and Settings on the right, and Body, Voice, Pace and More on the left. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/features/character-menu/ui`

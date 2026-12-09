@@ -67,6 +67,19 @@ interface StatusLabelOptions {
 }
 
 const TOOL_DONE_HOLD_MS = 1500;
+const DEFAULT_DWELL_MS = 5000;
+
+/** Reads the --yui-dwell token (ms), falling back to 5000 ms when stylesheets are absent. */
+function readDwellMs(el: HTMLElement): number {
+  const raw = getComputedStyle(el).getPropertyValue("--yui-dwell").trim();
+  if (raw === "") return DEFAULT_DWELL_MS;
+  const ms = raw.endsWith("ms")
+    ? parseFloat(raw)
+    : raw.endsWith("s")
+      ? parseFloat(raw) * 1000
+      : parseFloat(raw);
+  return Number.isFinite(ms) && ms > 0 ? ms : DEFAULT_DWELL_MS;
+}
 
 /** The moon segment's text: the Rest, Focus or quiet span and its end. */
 function restTextOf(state: RestState): string {
@@ -95,6 +108,7 @@ export function createStatusLabel({
   notice,
   onToggleVoice,
   rest,
+  clickThrough,
 }: StatusLabelOptions): StatusLabel {
   const el = document.createElement("div");
   el.className = "yui-status";
@@ -104,6 +118,10 @@ export function createStatusLabel({
 
   let tool: { state: ToolMark; label: string } | null = null;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
+  let passthroughOn = false;
+  let passthroughHint = false;
+  let passthroughHintTimer: ReturnType<typeof setTimeout> | null = null;
+  let measuring = false;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
@@ -120,6 +138,8 @@ export function createStatusLabel({
     action: { shown: false, tabIndex: -1, label: "", glyph: false },
     dnd: { shown: false, text: "" },
     dndSeparator: false,
+    passthrough: { shown: false, text: "" },
+    passthroughSeparator: false,
   });
   const view = mountReactRoot(
     el,
@@ -133,15 +153,81 @@ export function createStatusLabel({
   );
   mount.appendChild(el);
 
+  function clearPassthroughHint(): void {
+    if (passthroughHintTimer !== null) {
+      clearTimeout(passthroughHintTimer);
+      passthroughHintTimer = null;
+    }
+  }
+
+  /** True when Click-through is on and sibling text would overflow the pill or clip a label. */
+  function needsCompactSiblings(): boolean {
+    if (!passthroughOn || el.dataset.wrap === "true") return false;
+    const lbl = el.querySelector<HTMLElement>(".yui-status__label");
+    const dnd = el.querySelector<HTMLElement>(".yui-status__dnd");
+    const dndLbl = el.querySelector<HTMLElement>(".yui-status__dnd-label");
+    const ptLbl = el.querySelector<HTMLElement>(".yui-status__passthrough-label");
+    const hasSiblingText =
+      (lbl !== null && !lbl.hidden) || (dnd !== null && !dnd.hidden && dndLbl !== null);
+    if (!hasSiblingText) return false;
+    const clipped = (node: HTMLElement | null): boolean =>
+      node !== null && !node.hidden && node.scrollWidth > node.clientWidth + 1;
+    return (
+      clipped(lbl) ||
+      (dnd !== null && !dnd.hidden && clipped(dndLbl)) ||
+      clipped(ptLbl) ||
+      el.scrollWidth > el.clientWidth + 1
+    );
+  }
+
+  /** Drops sibling text before any label cuts, and restores it once the pill fits again. */
+  function syncCompactSiblings(): void {
+    if (measuring) return;
+    measuring = true;
+    try {
+      if (el.hidden) {
+        el.classList.remove("is-compact-siblings");
+        return;
+      }
+      el.classList.remove("is-compact-siblings");
+      if (needsCompactSiblings()) {
+        el.classList.add("is-compact-siblings");
+      }
+    } finally {
+      measuring = false;
+    }
+  }
+
   function render(): void {
     const screenOn = screenSettings ? screenSettings.get().enabled : false;
     const captureOn = settings ? settings.get().enabled : false;
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const dndOn = restState !== null;
+    const nextPassthrough = clickThrough ? clickThrough.get().enabled : false;
+    if (nextPassthrough && !passthroughOn) {
+      passthroughOn = true;
+      passthroughHint = true;
+      clearPassthroughHint();
+      passthroughHintTimer = setTimeout(() => {
+        passthroughHintTimer = null;
+        passthroughHint = false;
+        render();
+      }, readDwellMs(el));
+    } else if (!nextPassthrough && passthroughOn) {
+      passthroughOn = false;
+      passthroughHint = false;
+      clearPassthroughHint();
+    }
     const turnNotice = notice?.get() ?? null;
     const shown =
-      screenOn || captureOn || snapshot.visible || tool !== null || dndOn || turnNotice !== null;
+      screenOn ||
+      captureOn ||
+      snapshot.visible ||
+      tool !== null ||
+      dndOn ||
+      passthroughOn ||
+      turnNotice !== null;
     // A leaving status label keeps its last content through the fade, but no longer offers its action.
     if (!shown) {
       action = null;
@@ -216,6 +302,15 @@ export function createStatusLabel({
       // A still segment: no dot, no pulse; it follows the other tells after its own separator.
       dnd: { shown: dndOn, text: restState ? restTextOf(restState) : draw.get().dnd.text },
       dndSeparator: dndOn && (screenOn || captureOn || snapshot.visible || segment),
+      // Still Click-through segment: 5 s onset exit hint, then short label; no dot, no pulse.
+      passthrough: {
+        shown: passthroughOn,
+        text: passthroughOn
+          ? t(passthroughHint ? "status.click_through_long_hint" : "status.click_through")
+          : draw.get().passthrough.text,
+      },
+      passthroughSeparator:
+        passthroughOn && (screenOn || captureOn || snapshot.visible || segment || dndOn),
     });
 
     // A server message or a notice widens the label to the window's width less its gutters.
@@ -227,6 +322,7 @@ export function createStatusLabel({
     else delete el.dataset.wrap;
 
     setShown(true);
+    syncCompactSiblings();
   }
 
   // A webview stops painting while occluded, so a queued frame can land long after a hide.
@@ -258,6 +354,7 @@ export function createStatusLabel({
     cancelFade = afterFadeOut(el, () => {
       cancelFade = null;
       el.hidden = true;
+      el.classList.remove("is-compact-siblings");
     });
   }
 
@@ -294,23 +391,35 @@ export function createStatusLabel({
   }
 
   render();
+  const resizeObserver =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          if (!disposed && !el.hidden) syncCompactSiblings();
+        })
+      : null;
+  resizeObserver?.observe(el);
+  resizeObserver?.observe(mount);
   const unsubscribeScreenSettings = screenSettings?.subscribe(render) ?? ((): void => {});
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
+  const unsubscribeClickThrough = clickThrough?.subscribe(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
   const unsubscribeLocale = subscribeLocale(render);
 
   function dispose(): void {
     disposed = true;
     clearToolHold();
+    clearPassthroughHint();
     clearShowFrame();
     cancelFade?.();
     cancelFade = null;
+    resizeObserver?.disconnect();
     unsubscribeScreenSettings();
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();
+    unsubscribeClickThrough();
     unsubscribeNotice();
     unsubscribeLocale();
     view.unmount();

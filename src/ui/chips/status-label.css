@@ -126,6 +126,18 @@
   color: var(--yui-text-mute);
 }
 
+/* Click-through: a still cursor-pass icon in Text mute, no dot, so the One-Pulse Rule holds. */
+.yui-status__passthrough {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+}
+
+.yui-status__passthrough .yui-status__icon {
+  color: var(--yui-text-mute);
+}
+
 /* A server message or a notice widens the label to the window's width less its gutters; what still
    does not fit ends in an ellipsis. */
 .yui-status[data-message] {
@@ -298,4 +310,12 @@
 
 .yui-status[data-wrap] .yui-status__action {
   margin-left: auto;
+}
+
+/* When Click-through would push the pill past its width cap, sibling segments drop their text
+   and keep their icons (and voice dot) before any label truncates. */
+.yui-status.is-compact-siblings .yui-status__label,
+.yui-status.is-compact-siblings .yui-status__sep[data-voice-sep],
+.yui-status.is-compact-siblings .yui-status__dnd-label {
+  display: none;
 }
