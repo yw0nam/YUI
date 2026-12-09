@@ -23,10 +23,12 @@ import {
   createSignalHistoryStore,
   localStorageSignalHistoryStorage,
 } from "../../io/chat/conversation/signal-history-store";
+import { createMoodStore, localStorageMood } from "../../settings/mood/mood-store";
 import {
   createRelationsStore,
   localStorageRelations,
 } from "../../settings/relations/relations-store";
+import { createTogetherStore, localStorageTogether } from "../../settings/together/together-store";
 
 /** The io/chat conversation stores every window constructs, syncs, and disposes as one bag. */
 export function createConversationStores() {
@@ -47,6 +49,9 @@ export function createConversationStores() {
   const overheardStore = createOverheardStore({ storage: localStorageOverheard() });
   // This preset's relation toward the user and each other preset.
   const relationsStore = createRelationsStore({ storage: localStorageRelations() });
+  // This preset's lasting Mood and the day it first met the user.
+  const moodStore = createMoodStore({ storage: localStorageMood() });
+  const togetherStore = createTogetherStore({ storage: localStorageTogether() });
 
   return {
     contextHistory,
@@ -56,15 +61,17 @@ export function createConversationStores() {
     signalHistoryStore,
     overheardStore,
     relationsStore,
+    moodStore,
+    togetherStore,
   };
 }
 
 export type ConversationStores = ReturnType<typeof createConversationStores>;
 
 /**
- * Every store reloads on a remote change; the transcript, the signal history and the relations broadcast
- * their own edits, so the settings window's History tab updates as turns land in the pet window and a
- * relation set in the settings window reaches the pet window.
+ * Every store reloads on a remote change; the transcript, the signal history, the relations, the Mood
+ * and the first meeting broadcast their own edits, so the settings window's History tab updates as turns
+ * land in the pet window and a relation set in the settings window reaches the pet window.
  */
 export function conversationSyncStores(bag: ConversationStores): {
   extraReload: ConversationStores[keyof ConversationStores][];
@@ -72,10 +79,18 @@ export function conversationSyncStores(bag: ConversationStores): {
     | ConversationStores["chatHistoryStore"]
     | ConversationStores["signalHistoryStore"]
     | ConversationStores["relationsStore"]
+    | ConversationStores["moodStore"]
+    | ConversationStores["togetherStore"]
   )[];
 } {
   return {
     extraReload: Object.values(bag),
-    extraBroadcast: [bag.chatHistoryStore, bag.signalHistoryStore, bag.relationsStore],
+    extraBroadcast: [
+      bag.chatHistoryStore,
+      bag.signalHistoryStore,
+      bag.relationsStore,
+      bag.moodStore,
+      bag.togetherStore,
+    ],
   };
 }
