@@ -338,6 +338,8 @@ interface QuickControlsOptions {
   relationsStore?: RelationsStore;
   /** The Relations switch: the Relations section's toggle and the relation line's gate. */
   relationsSwitch: FlagSettingsStore;
+  /** The Mood switch: the Together-page row gating Mood across every character. */
+  moodSwitch?: FlagSettingsStore;
   /** The user row's attitude crossings, `{from, to}`, reach this preset's pet window. */
   onRelationPreview: (preview: RelationPreview) => void;
   /** The Unified chat switch: a Together-page row; absent where the window cannot be opened. */
@@ -472,6 +474,7 @@ export function createQuickControls({
   petWindows,
   relationsStore,
   relationsSwitch,
+  moodSwitch,
   onRelationPreview,
   unifiedChatSwitch,
   unifiedShown,
@@ -708,6 +711,7 @@ export function createQuickControls({
     unifiedChatSwitch,
     oneVoiceSettings,
     relationsSwitch,
+    moodSwitch,
     rateLimitSettings,
     getRateLimitDefaults,
     registry: presetRegistry,

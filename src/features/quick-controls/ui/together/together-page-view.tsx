@@ -11,21 +11,11 @@ import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-ro
 import { ChainCapRow } from "./chain-cap/chain-cap-row";
 import { CharactersSection, type WindowsPort } from "./characters/characters-section";
 
-export function TogetherPageView({
-  unifiedChatSwitch,
-  oneVoiceSettings,
-  relationsSwitch,
-  rateLimitSettings,
-  rateLimitDefaults,
-  registry,
-  petWindows,
-  boundId,
-  getPersona,
-  log,
-}: {
+interface TogetherPageViewProps {
   unifiedChatSwitch?: SwitchRowStore;
   oneVoiceSettings?: SwitchRowStore;
   relationsSwitch?: SwitchRowStore;
+  moodSwitch?: SwitchRowStore;
   rateLimitSettings?: GuardrailsSettingsStore;
   /** The bundled defaults, read by a refresh. */
   rateLimitDefaults: RateLimitDefaults | undefined;
@@ -34,10 +24,28 @@ export function TogetherPageView({
   boundId?: string | null;
   getPersona?: () => PersonaConfig | undefined;
   log: Logger;
-}) {
+}
+
+export function TogetherPageView({
+  unifiedChatSwitch,
+  oneVoiceSettings,
+  relationsSwitch,
+  moodSwitch,
+  rateLimitSettings,
+  rateLimitDefaults,
+  registry,
+  petWindows,
+  boundId,
+  getPersona,
+  log,
+}: TogetherPageViewProps) {
   return (
     <>
-      {unifiedChatSwitch || oneVoiceSettings || relationsSwitch || rateLimitSettings ? (
+      {unifiedChatSwitch ||
+      oneVoiceSettings ||
+      relationsSwitch ||
+      moodSwitch ||
+      rateLimitSettings ? (
         <div className="yui-sec">
           <div className="yui-group">
             {unifiedChatSwitch ? (
@@ -69,6 +77,17 @@ export function TogetherPageView({
                 ariaKey="relations.aria"
                 store={relationsSwitch}
                 logKey="relations_toggle"
+                log={log}
+              />
+            ) : null}
+            {moodSwitch ? (
+              <StoreSwitchRow
+                className="yui-mood-switch"
+                labelKey="mood.switch_label"
+                subKey="mood.switch_sub"
+                ariaKey="mood.switch_aria"
+                store={moodSwitch}
+                logKey="mood_toggle"
                 log={log}
               />
             ) : null}

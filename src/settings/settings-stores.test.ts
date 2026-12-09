@@ -65,6 +65,7 @@ describe("createSettingsStores", () => {
       "idleMotionSettings",
       "expressMotionSettings",
       "relationsSwitch",
+      "moodSwitch",
       "unifiedChatSwitch",
       "lastTogetherSettings",
       "contextWordingSettings",
@@ -91,6 +92,7 @@ describe("createSettingsStores", () => {
     ["presenceSettings", "yui.presence", 180000, 200000],
     ["proactiveGapSettings", "yui.proactive-pacer-gap", 600000, 0],
     ["relationsSwitch", "yui.relations-enabled", true, false],
+    ["moodSwitch", "yui.mood-enabled", true, false],
     ["unifiedChatSwitch", "yui.unified-chat", false, true],
   ] as const)("binds %s to %s with default %s", (storeName, key, defaultValue, nextValue) => {
     localStorage.clear();

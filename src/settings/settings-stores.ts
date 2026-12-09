@@ -59,6 +59,7 @@ import type { CueLocale } from "./cues/cue-list-settings";
 import { createProactiveSettings, localStorageProactiveStorage } from "./cues/proactive-settings";
 import { createScheduleSettings, localStorageScheduleStorage } from "./cues/schedule-settings";
 import { createUserNameSettings, localStorageUserNameStorage } from "./identity/user-name-settings";
+import { createMoodSwitch } from "./mood/mood-switch";
 import {
   createMessageWindowSettings,
   localStorageMessageWindowStorage,
@@ -249,6 +250,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   });
   // Relations on/off. Default ON. Device-wide: every preset's relations follow one switch.
   const relationsSwitch = createRelationsSwitch();
+  // Mood on/off. Default ON. Device-wide: every preset's Mood follows one switch.
+  const moodSwitch = createMoodSwitch();
   // Unified chat window on/off. Default OFF. Device-wide: main opens it while two or more presets are open.
   const unifiedChatSwitch = createUnifiedChatSwitch();
   // The user's last presence (epoch ms) for the milestone payload and yui.state. Each pet window
@@ -305,6 +308,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     idleMotionSettings,
     expressMotionSettings,
     relationsSwitch,
+    moodSwitch,
     unifiedChatSwitch,
     lastTogetherSettings,
     contextWordingSettings,
@@ -369,6 +373,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   idleMotionSettings: "broadcast",
   expressMotionSettings: "broadcast",
   relationsSwitch: "broadcast",
+  moodSwitch: "broadcast",
   unifiedChatSwitch: "broadcast",
   lastTogetherSettings: "local",
   contextWordingSettings: "broadcast",

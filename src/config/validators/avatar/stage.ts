@@ -50,7 +50,7 @@ function namedObjects<T>(
   return out;
 }
 
-// stage — her travel onto the settings stage, her entry on it, and her staying away from it.
+// stage — her travel onto the settings stage and her entry on it.
 export function validateStage(
   raw: Record<string, unknown>,
   ctx: SectionContext,
@@ -61,7 +61,7 @@ export function validateStage(
   if (!isObject(rawStage)) {
     issues.push(`stage must be an object (got: ${JSON.stringify(rawStage)})`);
   } else {
-    for (const field of ["carry_ms", "carry_full_pt", "emotion_decay_min"] as const) {
+    for (const field of ["carry_ms", "carry_full_pt"] as const) {
       stage[field] = num(issues, rawStage, "stage", field, positive, "a finite number > 0");
     }
     stage.carry_extra_ms = num(
@@ -71,14 +71,6 @@ export function validateStage(
       "carry_extra_ms",
       nonNegative,
       "a finite number >= 0",
-    );
-    stage.stay_chance = num(
-      issues,
-      rawStage,
-      "stage",
-      "stay_chance",
-      unit,
-      "a finite number in [0, 1]",
     );
     stage.entry_sets = namedObjects<EntrySet>(
       issues,

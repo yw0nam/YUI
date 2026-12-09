@@ -7,6 +7,7 @@ import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import { createProactiveSettings } from "../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../settings/cues/schedule-settings";
+import { createMoodStore } from "../../settings/mood/mood-store";
 import { createFlagSettings } from "../../settings/persisted-store";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
@@ -37,11 +38,14 @@ async function open(chatUrl: () => string) {
   wireWindowSettings.mockResolvedValue({
     settingsStores: {
       unifiedChatSwitch: createFlagSettings(false),
+      moodSwitch: createFlagSettings(true),
       endpointsSettings: createEndpointsSettings(),
       proactiveSettings: createProactiveSettings({ locale: "en" }),
       scheduleSettings: createScheduleSettings({ locale: "en" }),
     },
-    conversationStores: {},
+    conversationStores: {
+      moodStore: createMoodStore(),
+    },
     presetRegistry,
     petWindows: createPetWindows(),
     config: {},

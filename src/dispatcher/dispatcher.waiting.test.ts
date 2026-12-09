@@ -104,7 +104,7 @@ function make(
       setPerchTarget: vi.fn(),
       setPeekTarget: vi.fn(),
       setMotionMirror: vi.fn(),
-      easeEmotionToNeutral: vi.fn(),
+      easeEmotionToRest: vi.fn(),
     } as never,
     backendCaller,
     guardrails: createGuardrails(guardrails, { now: () => Date.now() }),

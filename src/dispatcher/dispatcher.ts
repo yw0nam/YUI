@@ -78,7 +78,7 @@ export interface DispatcherDeps {
     | "setPerchTarget"
     | "setPeekTarget"
     | "setMotionMirror"
-    | "easeEmotionToNeutral"
+    | "easeEmotionToRest"
     | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;

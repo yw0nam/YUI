@@ -36,7 +36,7 @@ type VoiceRenderer = Pick<
   Renderer,
   | "setMouthOpen"
   | "stopMouth"
-  | "easeEmotionToNeutral"
+  | "easeEmotionToRest"
   | "applyDirective"
   | "setEmotion"
   | "playMotion"

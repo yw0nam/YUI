@@ -280,6 +280,9 @@ const ja: Record<string, string> = {
   "devtools.advanced.wording_field_screenshot_blocked": "スクリーンショット無効時の注記",
   "devtools.advanced.wording_field_waited_intro_one": "待機リスト冒頭（1件）",
   "devtools.advanced.wording_field_waited_intro": "待機リスト冒頭（複数）",
+  "devtools.advanced.wording_field_mood_direction": "気分の指示",
+  "devtools.advanced.wording_field_mood_direction_ph":
+    "現在の気分をどう表すかの任意ガイド（空にすると送信されません）",
 
   // render-failure fallback
   "root_fallback.settings_title": "設定を読み込めませんでした",
@@ -385,6 +388,30 @@ const ja: Record<string, string> = {
   "relations.not_rated": "まだ評価していません",
   "relations.set_by_you": "あなたが決めた",
   "relations.slider_aria": "{name}の{target}への気持ち",
+
+  // mood
+  "mood.switch_label": "気分",
+  "mood.switch_sub":
+    "それぞれのキャラクターの気分を名前の下と普段の表情に表示します。オフにすると全員が普段の表情のままになります。",
+  "mood.switch_aria": "気分のオン/オフ",
+  "mood.label.happy.low": "少しうれしい",
+  "mood.label.happy.medium": "うれしい",
+  "mood.label.happy.high": "とてもうれしい",
+  "mood.label.sad.low": "少し悲しい",
+  "mood.label.sad.medium": "悲しい",
+  "mood.label.sad.high": "とても悲しい",
+  "mood.label.relaxed.low": "少し落ち着いている",
+  "mood.label.relaxed.medium": "落ち着いている",
+  "mood.label.relaxed.high": "とても落ち着いている",
+  "mood.label.sleepy.low": "少し眠い",
+  "mood.label.sleepy.medium": "眠い",
+  "mood.label.sleepy.high": "とても眠い",
+  "mood.label.angry.low": "少し怒っている",
+  "mood.label.angry.medium": "怒っている",
+  "mood.label.angry.high": "とても怒っている",
+  "mood.label.embarrassed.low": "少し恥ずかしい",
+  "mood.label.embarrassed.medium": "恥ずかしい",
+  "mood.label.embarrassed.high": "とても恥ずかしい",
 
   // reasoning effort segment
   "reasoning.label": "推論の強さ",

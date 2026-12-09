@@ -212,7 +212,7 @@ The window opens or rises without keyboard focus. An open from a closed window s
 
 She sits on the Threads window with `sit_on_window` and lands with a short bounce, unless she already sits on it. A failed sit logs `reaction_sit.failed` and drops the reaction. Under reduced motion the jelly, the hop and the landing do not play.
 
-The expression is always `curious`. When the reaction finishes, every held, buffered turn group fires as one turn. The expression eases back to neutral after `touch_emotion_hold_ms`. When speech is still owed at that moment, the speech's end eases it instead.
+The expression is always `curious`. When the reaction finishes, every held, buffered turn group fires as one turn. The expression eases back to her rest (the Mood in force, else neutral) after `touch_emotion_hold_ms`. When speech is still owed at that moment, the speech's end eases it instead.
 
 ### Running one at a time
 

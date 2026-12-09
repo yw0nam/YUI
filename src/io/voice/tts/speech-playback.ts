@@ -3,7 +3,7 @@
  *
  * Wires three halves together:
  *  - tts-pipeline onAmplitude → renderer.setMouthOpen  (mouth follows TTS volume)
- *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + ease emotion → neutral
+ *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + ease emotion → her rest
  *  - onSpeechDelta/onSpeechEnd → speech-bubble streaming (fade deferred) + drives the pipeline
  *
  * The bubble is held via endSpeech({ defer:true }) and only dwells→fades once playback ends
@@ -24,7 +24,7 @@ import {
   type TtsPipelineOptions,
 } from "./tts-pipeline";
 
-/** Ease duration (ms) to return the expression to neutral after speech ends — slow (no snap). */
+/** Ease duration (ms) to return the expression to her rest after speech ends — slow (no snap). */
 const EMOTION_REVERT_MS = 1000;
 
 /** Two cues as one. A later value wins the field it carries; an empty value never overrides. */
@@ -47,8 +47,8 @@ function directiveOf(cue: ExpressArgs): ControlEnvelope {
 interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
-  /** Slowly eases the previous emotion to neutral (so the expression isn't trapped forever at turn end). */
-  easeEmotionToNeutral(durationMs?: number): void;
+  /** Slowly eases the previous emotion to her rest (so the expression isn't trapped forever at turn end). */
+  easeEmotionToRest(durationMs?: number): void;
   applyDirective(env: ControlEnvelope): void;
   setEmotion(signal: RenderEmotionSignal | null): void;
   playMotion(motion: { id: string } | null): void;
@@ -68,7 +68,7 @@ export interface SpeechPlaybackOptions {
   pipeline: Omit<TtsPipelineOptions, "onAmplitude" | "onPlaybackEnd" | "onCuePlay">;
   /** Pipeline factory injection for tests. */
   createPipeline?: (opts: TtsPipelineOptions) => TtsPipeline;
-  /** Called after stopMouth/finishSpeech/easeEmotionToNeutral on each playback-end. */
+  /** Called after stopMouth/finishSpeech/easeEmotionToRest on each playback-end. */
   onPlaybackEnd?: () => void;
   /** A backend utterance opened. Client-side phrases (speakAside) never report. */
   onUtteranceStart?: (identity: UtteranceIdentity) => void;
@@ -104,7 +104,7 @@ export interface SpeechPlayback {
   /**
    * While held (true), null-cue applyCue suppresses playMotion(null) so an externally
    * started looping motion (e.g. thinking) is not reset by cue-less filler sentences.
-   * easeEmotionToNeutral still fires — only the motion reset is suppressed.
+   * easeEmotionToRest still fires — only the motion reset is suppressed.
    * Returns whether the release (false) applied a motion of its own, which the caller must keep
    * instead of returning the body to idle.
    */
@@ -158,7 +158,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     } else if (cue?.emotion_id) {
       renderer.setEmotion({ id: cue.emotion_id as EmotionId });
     } else {
-      renderer.easeEmotionToNeutral(EMOTION_REVERT_MS);
+      renderer.easeEmotionToRest(EMOTION_REVERT_MS);
       if (voiced && !motionHeld && !options.isStrolling()) renderer.playMotion(null);
     }
   }
@@ -175,8 +175,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       onPlaybackEnd: () => {
         renderer.stopMouth();
         surfaces.finishSpeech();
-        // When speech ends, the expression also slowly returns to neutral — so the previous emotion isn't trapped forever.
-        renderer.easeEmotionToNeutral(EMOTION_REVERT_MS);
+        // When speech ends, the expression also slowly returns to her rest — so the previous emotion isn't trapped forever.
+        renderer.easeEmotionToRest(EMOTION_REVERT_MS);
         heardAudio = false;
         const identity = queued.shift()?.identity;
         if (identity) options.onUtteranceEnd?.("complete", undefined, identity);
@@ -322,7 +322,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       surfaces.endSpeech(undefined, open?.displayIdentity);
       const reported = closeTracked(split);
       // Also runs as routine pre-turn cleanup when nothing was speaking — only ease if it cut off real audio.
-      if (heardAudio) renderer.easeEmotionToNeutral(EMOTION_REVERT_MS);
+      if (heardAudio) renderer.easeEmotionToRest(EMOTION_REVERT_MS);
       heardAudio = false;
       muted = opts?.muteCurrentTurn === true;
       mutedReported = muted && reported;
@@ -341,7 +341,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       surfaces.endSpeech(undefined, open?.displayIdentity);
       closeTracked(split);
       // Terminal like onPlaybackEnd — no next turn to re-assert an expression, so always ease.
-      renderer.easeEmotionToNeutral(EMOTION_REVERT_MS);
+      renderer.easeEmotionToRest(EMOTION_REVERT_MS);
       heardAudio = false;
       muted = false;
       mutedReported = false;

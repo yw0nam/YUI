@@ -111,7 +111,7 @@ function startPipeline(): {
       setPerchTarget: vi.fn(),
       setPeekTarget: vi.fn(),
       setMotionMirror: vi.fn(),
-      easeEmotionToNeutral: vi.fn(),
+      easeEmotionToRest: vi.fn(),
       getCurrentMotion: vi.fn(() => null),
     } as never,
     backendCaller: makeDeferredBackendCaller(callDeferred),

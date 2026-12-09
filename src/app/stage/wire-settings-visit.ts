@@ -5,13 +5,13 @@ import type { StageConfig } from "../../config/validators/avatar/types";
 import type { MotionKind } from "../../contract";
 import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
-import { lastBackendEmotion } from "../../io/chat/last-emotion/last-emotion";
 import { placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import { waitRefit } from "../../io/window/pet/page-refit";
 import { attachDock, detachDock, onSettingsStageEnded } from "../../io/window/pet/window-dock";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
+import type { ActiveMood } from "../../settings/mood/mood-store";
 import { windowLabel } from "../../settings/preset/pet-windows";
 import { isTauri, isWindows } from "../../tauri-env";
 import type { wireLocomotion } from "./wire-locomotion";
@@ -46,6 +46,8 @@ export function wireSettingsVisit(deps: {
   hitTest: Pick<HitTestController, "setMoving">;
   getStageConfig: () => StageConfig;
   getMotionKind: (id: string) => MotionKind | undefined;
+  /** The Mood in force, read when a stage spot starts a session. */
+  activeMood: { read(nowMs: number): ActiveMood | null };
   register: (teardown: () => void) => void;
 }): void {
   if (!isTauri()) return;
@@ -64,7 +66,7 @@ export function wireSettingsVisit(deps: {
     refitTo: waitRefit,
     reducedMotion: prefersReducedMotion,
     stage: deps.getStageConfig,
-    lastEmotion: (decayMs) => lastBackendEmotion(Date.now(), decayMs),
+    mood: () => deps.activeMood.read(Date.now())?.emotion_id ?? "neutral",
     random: Math.random,
     getMotionKind: deps.getMotionKind,
   });

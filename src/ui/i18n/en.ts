@@ -279,6 +279,9 @@ const en: Record<string, string> = {
   "devtools.advanced.wording_field_screenshot_blocked": "Screenshot blocked note",
   "devtools.advanced.wording_field_waited_intro_one": "Waiting list intro (one)",
   "devtools.advanced.wording_field_waited_intro": "Waiting list intro (several)",
+  "devtools.advanced.wording_field_mood_direction": "Mood direction",
+  "devtools.advanced.wording_field_mood_direction_ph":
+    "Optional guidance for how the character carries her current mood (leave empty to omit)",
 
   // render-failure fallback
   "root_fallback.settings_title": "Could not load settings",
@@ -382,6 +385,30 @@ const en: Record<string, string> = {
   "relations.not_rated": "Not rated yet",
   "relations.set_by_you": "set by you",
   "relations.slider_aria": "How {name} feels toward {target}",
+
+  // mood
+  "mood.switch_label": "Mood",
+  "mood.switch_sub":
+    "Shows how each character feels under her name and in her resting face. Off keeps every face neutral.",
+  "mood.switch_aria": "Mood on or off",
+  "mood.label.happy.low": "A little happy",
+  "mood.label.happy.medium": "Happy",
+  "mood.label.happy.high": "Very happy",
+  "mood.label.sad.low": "A little sad",
+  "mood.label.sad.medium": "Sad",
+  "mood.label.sad.high": "Very sad",
+  "mood.label.relaxed.low": "A little relaxed",
+  "mood.label.relaxed.medium": "Relaxed",
+  "mood.label.relaxed.high": "Very relaxed",
+  "mood.label.sleepy.low": "A little sleepy",
+  "mood.label.sleepy.medium": "Sleepy",
+  "mood.label.sleepy.high": "Very sleepy",
+  "mood.label.angry.low": "A little angry",
+  "mood.label.angry.medium": "Angry",
+  "mood.label.angry.high": "Very angry",
+  "mood.label.embarrassed.low": "A little embarrassed",
+  "mood.label.embarrassed.medium": "Embarrassed",
+  "mood.label.embarrassed.high": "Very embarrassed",
 
   // reasoning effort segment
   "reasoning.label": "Reasoning effort",

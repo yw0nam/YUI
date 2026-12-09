@@ -4,6 +4,7 @@ import { createGenerateExpressTool } from "../../io/chat/tools/express";
 import { helpText } from "../../io/chat/tools/run/help";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createMoodStore } from "../../settings/mood/mood-store";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
 
@@ -23,6 +24,8 @@ function windowTools(bound = false, relationsEnabled = false) {
     },
     relations: createRelationsStore(),
     relationsEnabled: () => relationsEnabled,
+    mood: createMoodStore(),
+    moodEnabled: () => true,
     targets: () => [],
     recordAddressed: vi.fn(),
     mcpHost: {
@@ -80,6 +83,7 @@ describe("builtin-client-tools.json", () => {
   it.each([true, false])("keeps the declared names across Relations state %s", (enabled) => {
     expect(windowTools(false, enabled).map((tool) => tool.name)).toEqual([
       "rate_relation",
+      "set_mood",
       "address_character",
       "body_action",
       "yui_look_screen",
@@ -92,6 +96,7 @@ describe("builtin-client-tools.json", () => {
     ]);
     expect(windowTools(true, enabled).map((tool) => tool.name)).toEqual([
       "rate_relation",
+      "set_mood",
       "address_character",
       "yui_run",
       "yui_read_file",

@@ -81,6 +81,7 @@ async function wire(boundId: string | null, listening: Promise<void> = Promise.r
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,
     getMotionKind: () => undefined,
+    activeMood: { read: () => null },
     register: (teardown) => teardowns.push(teardown),
   });
   await vi.waitFor(() => expect(onStage).toBeTypeOf("function"));

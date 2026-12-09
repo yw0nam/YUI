@@ -374,7 +374,7 @@ describe("createQuickControls — presets", () => {
     expect(scope.textContent).toBe("Applies to natsume only");
   });
 
-  it("closing the window hides an open tip and closes Manage before the window goes", () => {
+  it("an open tip takes the first Escape; the next closes the window with the draft committed in the existing order", () => {
     openManage();
     const manage = $<HTMLButtonElement>(".yui-preset__manage");
     keyboardFocus(manage);
@@ -385,6 +385,10 @@ describe("createQuickControls — presets", () => {
       atClose = [shownTip(), $<HTMLElement>(".yui-preset-pop").hidden];
     });
 
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    // The open tip takes the first Escape; the next one closes the window.
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });

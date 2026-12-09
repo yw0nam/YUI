@@ -125,7 +125,7 @@ The `skill:` block is outside points 3 to 5 too. It carries a skill the user pic
 
 ### Wording overrides
 
-Users can override the descriptive English span of 13 lines in Developer Tools › Advanced Settings. Overrides live device-wide in `localStorage` under `yui.context-wording` as a sparse JSON object.
+Users can override the descriptive English span of 14 lines in Developer Tools › Advanced Settings. Overrides live device-wide in `localStorage` under `yui.context-wording` as a sparse JSON object.
 
 Each field keeps its locked parser prefix fixed so backend integrations and `trigger: user message` never break. Unset, blank, or default-equal entries are omitted from storage.
 
@@ -150,6 +150,7 @@ Clause variables include their leading separator when present, and expand to emp
 | `screenshot_blocked` | `screenshot source: <source> ` | (none) | All 3 sources when permission is off |
 | `waited_intro_one` | `waited: ` | (none) | Waited bundle intro for one candidate |
 | `waited_intro` | `waited: ` | `count` | Waited bundle intro for two or more candidates |
+| `mood_direction` | `mood direction: ` | (none) | A `mood:` line renders and the text is non-empty |
 
 ## Rendered lines
 
@@ -161,15 +162,17 @@ Everything between the header line and the closing tag is a sequence of `key: va
 4. `screenshot source`
 5. `body`
 6. `relation`
-7. `open characters`
-8. `threads`, then the `threads attached:` block
-9. The `files attached:` block
-10. `tool switches`
-11. `previous turn`
-12. `overheard`
-13. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
-14. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
-15. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
+7. `mood`, then `mood direction` when the user wrote wording
+8. `together`
+9. `open characters`
+10. `threads`, then the `threads attached:` block
+11. The `files attached:` block
+12. `tool switches`
+13. `previous turn`
+14. `overheard`
+15. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
+16. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
+17. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
@@ -190,6 +193,8 @@ Both rules are structural. Without the whitespace collapse, a hostile or malform
 Every epoch-ms field (`since`, `ts`) converts into a minutes-elapsed duration: `max(0, round((nowMs - sinceMs) / 60000))`. It renders as a bare `Xmin`.
 
 The client computes each duration once per turn, from a single `nowMs` snapshot shared by every duration in the block. Raw epoch milliseconds never appear in the rendered text.
+
+The `mood` line counts minutes since the Mood's `updated_at`.
 
 The `relation` line alone renders an age in hours or days once it passes an hour, since a relation holds for weeks.
 
@@ -324,12 +329,12 @@ The duration moves only when the posture itself changes or the avatar relocates.
 The line carries the on/off state of every switchable in-app tool the window declares. It is rendered every turn. It holds one `id=state` entry per tool, comma-separated, in declaration order. The values are `on` and `off`:
 
 ```text
-tool switches: relations=on
+tool switches: relations=on, mood=on
 ```
 
 The line names the switch state only. The switch gates the tool's execution, and the client reads it at the moment the call runs. A state line that the request outlives can therefore still end in a refusal.
 
-The line is omitted when the turn declares no switchable tool. Every pet window and the browser build declare `relations`. Tool ids carry the same sanitization as the other sampled fields.
+The line is omitted when the turn declares no switchable tool. Every pet window and the browser build declare `relations` and `mood`. Tool ids carry the same sanitization as the other sampled fields.
 
 ### `previous turn`
 
@@ -452,6 +457,38 @@ The line carries no number. The backend reads an attitude word and the reason be
 Only this window's own relation is rendered. What another character thinks of this one is never injected. The character learns it the way the user does, from what the other character says ([`overheard`](#overheard)).
 
 The store is `yui.<id>.relations`, read every turn. The backend moves it with the `rate_relation` tool. A crossing into another attitude that the tool causes gives her a [Relation shift](#relation-shift) turn. An external engine reads or replaces it over the ingress (`docs/reference/signals-ingress.md`).
+
+### `mood`
+
+The line says the Mood in force and how strong it still reads. It is present when a Mood is stored above its floor and the Mood switch is on. It follows the `relation` lines.
+
+```text
+mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"
+```
+
+The `ClientContext` field is `mood?: { emotion_id, band, reason, updated_at }`. `emotion_id` is one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, or `embarrassed`. `band` is `low`, `medium`, or `high`, read from the decayed strength. `reason` is the backend's text, quoted and sanitized. `updated_at` is in epoch milliseconds.
+
+The duration is minutes since `updated_at`. The strength decays by the emotion's half-life, and the client picks the band from it. The backend reads the band and the reason, not a score.
+
+#### `mood direction`
+
+The line carries the user's guidance for how the character shows the Mood. It follows the `mood` line only, when the stored text is non-empty. With no `mood` line it renders nothing.
+
+```text
+mood direction: Keep her mood subtle in tone.
+```
+
+The wording key is `mood_direction`, and its text renders after the fixed prefix `mood direction: `. The key has no variables and an empty default, so nothing is sent until the user writes a line.
+
+### `together`
+
+The line says which day of knowing the user the character is on. It is present once a first meeting is recorded.
+
+```text
+together: day 38, since 2026-11-02
+```
+
+The `ClientContext` field is `together?: { first_met_on, day }`. `first_met_on` is the local `YYYY-MM-DD` of the first meeting. `day` is the calendar-day count from it, the first day being day `1`. The client stores only `first_met_on`.
 
 ### `open characters`
 
@@ -986,7 +1023,7 @@ The last example loses the timing. Use separate cues when different parts of the
 
 ### Do expression cues persist across sentences?
 
-No. Call `generate_express` for every sentence that should have an expression cue. After the motion loop finishes, expression and motion return to neutral or idle. So when several sentences should keep the same happy expression or motion, call `generate_express` again for each sentence.
+No. Call `generate_express` for every sentence that should have an expression cue. After the motion loop finishes, her expression returns to her rest (the Mood in force at a low weight, else neutral) and her motion to idle. So when several sentences should keep the same happy expression or motion, call `generate_express` again for each sentence.
 
 ### What happens when text is streamed without `generate_express`?
 

@@ -101,7 +101,7 @@ export function WordingRow({ field, storedValue, onChangeField, onResetField }: 
         id={inputId}
         className="yui-textarea yui-textarea--short yui-context-wording__textarea"
         rows={2}
-        placeholder={field.defaultTemplate}
+        placeholder={field.placeholderKey ? t(field.placeholderKey) : field.defaultTemplate}
         spellCheck={false}
         value={draft}
         onChange={(event) => commitDraft(event.target.value)}

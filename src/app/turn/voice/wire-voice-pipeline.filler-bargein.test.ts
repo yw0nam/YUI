@@ -66,7 +66,7 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
     renderer: {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToNeutral: vi.fn(),
+      easeEmotionToRest: vi.fn(),
       applyDirective: vi.fn(),
       setEmotion: vi.fn(),
       playMotion: vi.fn(),

@@ -92,7 +92,7 @@ key="yui-$(openssl rand -hex 16)" && [ ${#key} -eq 36 ] && openclaw config set c
 
 The plugin's client tools, the sessions tools and `ask_user` go in `tools.alsoAllow`, which adds to the active tool profile (`tools/lobster.md`, `alsoAllow`). `tools.allow` does not widen the `minimal` profile, and config validation rejects `allow` and `alsoAllow` in the same scope (measured).
 
-The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_search_files`, `yui_write_file`, `yui_edit_file`, `yui_exec`, `yui_run`, `body_action` and `ask_user`. `ask_user` is OpenClaw's own question tool, and YUI shows its question as an Ask card. The `minimal` tool profile leaves it out (measured on OpenClaw 2026.11.12).
+The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `set_mood`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_search_files`, `yui_write_file`, `yui_edit_file`, `yui_exec`, `yui_run`, `body_action` and `ask_user`. `ask_user` is OpenClaw's own question tool, and YUI shows its question as an Ask card. The `minimal` tool profile leaves it out (measured on OpenClaw 2026.11.12).
 
 Check for an allowlist that would take effect. Read `tools.allow` globally, and under the agent in use (`main` unless the user names another) at `agents.entries.<agentId>.tools.allow`:
 

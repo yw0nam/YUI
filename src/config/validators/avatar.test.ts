@@ -1157,7 +1157,6 @@ const BROKEN_EVERYWHERE = {
     ...avatarFixture().stage,
     carry_ms: 0,
     carry_extra_ms: -1,
-    stay_chance: 2,
   },
   drag_hold_ms: 0,
   gesture_cues: {
@@ -1235,7 +1234,6 @@ describe("validateAvatar — characterization", () => {
       "jump.takeoff_frac must be < jump.land_frac (got: 0.8 >= 0.5)",
       "stage.carry_ms must be a finite number > 0 (got: 0)",
       "stage.carry_extra_ms must be a finite number >= 0 (got: -1)",
-      "stage.stay_chance must be a finite number in [0, 1] (got: 2)",
       "drag_hold_ms must be an integer >= 1 (got: 0)",
       "gesture_cues.extra is an unknown key",
       'gesture_cues.drag_held.label must be a non-empty string (got: "")',
@@ -1365,8 +1363,6 @@ describe("validateAvatar — characterization", () => {
         carry_ms: 600,
         carry_extra_ms: 300,
         carry_full_pt: 1200,
-        stay_chance: 0.6,
-        emotion_decay_min: 30,
         entry_sets: {
           glad: {
             emotions: ["happy", "surprised"],

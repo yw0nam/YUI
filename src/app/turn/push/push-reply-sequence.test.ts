@@ -66,7 +66,7 @@ function recordingRenderer() {
     motions,
     setMouthOpen: () => {},
     stopMouth: () => {},
-    easeEmotionToNeutral: () => {},
+    easeEmotionToRest: () => {},
     applyDirective: (envelope: ControlEnvelope) => {
       directives.push(envelope);
       if (envelope.motion) motions.push({ id: envelope.motion.id });
