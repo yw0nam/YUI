@@ -40,8 +40,8 @@ pub fn hidden(state: StepAsideState) -> bool {
 }
 
 /// Whether a hide scheduled under one generation still belongs to the state now in force.
-fn should_hide(_scheduled: u64, _current: u64, _state: StepAsideState) -> bool {
-    false
+fn should_hide(scheduled: u64, current: u64, state: StepAsideState) -> bool {
+    scheduled == current && hidden(state)
 }
 
 /// Hides a pet window created while she is away, as soon as its label exists.
@@ -149,6 +149,11 @@ fn change(
     if before == after {
         return Ok(after);
     }
+    log::info!(
+        "step_aside_changed manual={} presentation={}",
+        after.manual,
+        after.presentation
+    );
     if hidden(before) == hidden(after) {
         emit(app, after);
         return Ok(after);
@@ -178,18 +183,24 @@ fn schedule_hide(app: &AppHandle, generation: u64) {
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(LEAVE_MS));
-        if !still_hidden(&handle, generation) {
-            return;
+        let on_main = handle.clone();
+        // The check and every hide run in one main-thread step, so no Resume can interleave.
+        if let Err(error) = handle.run_on_main_thread(move || {
+            let Some(hold) = on_main.try_state::<StepAsideHold>() else {
+                return;
+            };
+            let current = hold.generation.load(Ordering::SeqCst);
+            let state = *hold
+                .state
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if should_hide(generation, current, state) {
+                hide_character_windows(&on_main);
+            }
+        }) {
+            log::warn!("step_aside_hide_run_failed error={error}");
         }
-        hide_character_windows(&handle);
     });
-}
-
-fn still_hidden(app: &AppHandle, generation: u64) -> bool {
-    let Some(hold) = app.try_state::<StepAsideHold>() else {
-        return false;
-    };
-    hold.generation.load(Ordering::SeqCst) == generation && is_hidden(app)
 }
 
 /// Hides her windows in place: dock unlinked first, as a child window would show again otherwise.
@@ -220,7 +231,7 @@ fn show_pet_windows(app: &AppHandle) {
 }
 
 fn is_pet(label: &str) -> bool {
-    label == "main" || label.starts_with("pet-")
+    label == "main" || label.strip_prefix("pet-").is_some_and(|id| !id.is_empty())
 }
 
 fn is_companion(label: &str) -> bool {

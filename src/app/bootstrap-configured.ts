@@ -251,6 +251,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
     const stepAside = createStepAsideClient();
+    register(stepAside.dispose);
     await stepAside.ready;
     const askBridge = createAskBridge(undefined, { windowKind: "pet" });
     register(askBridge.dispose);

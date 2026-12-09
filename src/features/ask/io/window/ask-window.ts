@@ -123,6 +123,8 @@ export function createAskWindowController(deps: {
       const win = await windowOf(label);
       if (!win) return;
       await win.show();
+      // The page only plays its entrance on this event, as the first show's card does.
+      deps.bridge.emitEnter(label, side);
       notify(true);
     });
   });
