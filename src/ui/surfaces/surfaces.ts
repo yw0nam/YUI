@@ -38,7 +38,7 @@ import { createSignalSourceLines } from "../message/signal-source-lines";
 import { createSpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
-import { anchorWithInputSlots, attachAskChipClearance, liftWithInputSlots } from "./input-slots";
+import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
@@ -171,10 +171,12 @@ export function createSurfaces({
     { dwellMs, keepUntilDismissed: keepBubbleUntilDismissed, onAllShown },
   );
   const unsubscribeShown = onShown ? bubble.onShown(onShown) : () => {};
-  const disposeAskChipClearance = attachAskChipClearance(
+  const clearance = attachAskChipClearance(
     askChipSlot,
     bubbleEl,
     bubbleEl.querySelector<HTMLElement>(".yui-bubble__clearance")!,
+    el,
+    bubble,
   );
   const cloud = mountCloudFrame(bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!);
   const backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
@@ -189,12 +191,13 @@ export function createSurfaces({
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
   const input = createTextInput(
     { mount: el, images: true, pop: true },
-    liftWithInputSlots(el, bubble),
+    clearance,
     onInputOpenChange,
   );
 
   const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
   input.interceptSubmit(commandInput.interceptSubmit);
+  const detachCommandAside = attachCommandAside(el, bubbleEl, clearance.cancel);
 
   const plate = namePlate ? createMessagePlate({ mount: bubble.frame, startDragging }) : undefined;
 
@@ -213,7 +216,8 @@ export function createSurfaces({
     cloud.dispose();
     quote.dispose();
     quoteSlot.dispose();
-    disposeAskChipClearance();
+    detachCommandAside();
+    clearance.dispose();
     bubble.dispose();
     commandInput.dispose();
     input.dispose();
@@ -265,4 +269,34 @@ export function createSurfaces({
     dispose,
   };
   return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;
+}
+
+/**
+ * Derives the bubble's step-aside state from the command list and the Command reply card:
+ * one explicit surface-local attribute, so the stylesheet and the hit-test read a boolean
+ * instead of a :has() over two deep descendants. The bubble alone goes inert; the composer
+ * keeps focus.
+ */
+function attachCommandAside(
+  root: HTMLElement,
+  bubbleEl: HTMLElement,
+  onAside: () => void,
+): () => void {
+  const list = root.querySelector<HTMLElement>(".yui-cmd-list");
+  const reply = root.querySelector<HTMLElement>(".yui-cmd-reply");
+
+  function update(): void {
+    const aside = (list !== null && !list.hidden) || (reply !== null && !reply.hidden);
+    const wasAside = bubbleEl.hasAttribute("data-cmd-aside");
+    bubbleEl.toggleAttribute("data-cmd-aside", aside);
+    bubbleEl.toggleAttribute("inert", aside);
+    if (aside && !wasAside) onAside();
+  }
+
+  const observer = new MutationObserver(update);
+  for (const el of [list, reply]) {
+    if (el) observer.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  update();
+  return () => observer.disconnect();
 }

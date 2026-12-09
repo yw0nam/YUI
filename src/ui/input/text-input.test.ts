@@ -507,6 +507,61 @@ describe("summonInput — no-op while the input is already open", () => {
   });
 });
 
+describe("summonInput — hotkey focus and the closed frame", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    ({ s, mount } = makeSurfaces());
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+  });
+
+  const form = (): HTMLElement => mount.querySelector(".yui-input") as HTMLElement;
+  const field = (): HTMLTextAreaElement =>
+    mount.querySelector(".yui-input__field") as HTMLTextAreaElement;
+
+  it("focuses the field synchronously, before the reveal frame adds is-open", () => {
+    s.summonInput();
+
+    expect({
+      focused: document.activeElement === field(),
+      open: form().classList.contains("is-open"),
+    }).toEqual({ focused: true, open: false });
+  });
+
+  it("releases focus when dismissed before the reveal frame", async () => {
+    s.summonInput();
+    expect(document.activeElement).toBe(field());
+
+    s.dismissInput();
+    await new Promise((r) => requestAnimationFrame(r));
+
+    expect({
+      focused: document.activeElement === field(),
+      open: form().classList.contains("is-open"),
+    }).toEqual({ focused: false, open: false });
+  });
+
+  it("establishes the closed frame before the reveal adds is-open", () => {
+    const reads: boolean[] = [];
+    Object.defineProperty(form(), "offsetWidth", {
+      configurable: true,
+      get: () => {
+        reads.push(form().classList.contains("is-open"));
+        return 0;
+      },
+    });
+
+    s.summonInput();
+
+    expect(reads).toEqual([false]);
+  });
+});
+
 describe("summonInput — a summon before the dismiss fade ends", () => {
   it("stays open and shown when the fade's transitionend arrives after the summon", async () => {
     const { s, mount } = makeSurfaces();
@@ -624,6 +679,29 @@ describe("dismissInput — the 400ms floor and dispose", () => {
       expect(events).toEqual([true]);
     } finally {
       made.dispose();
+    }
+  });
+});
+
+describe("setInputAnchor — a live anchor tick settles without a glide", () => {
+  it("lifts the bubble above the input without asking for a glide", () => {
+    const mount = document.createElement("div");
+    document.body.appendChild(mount);
+    const lift = vi.fn();
+    const input = createTextInput(
+      { mount, images: false, pop: false },
+      { liftAboveInput: lift, resetPosition: vi.fn() },
+    );
+    try {
+      input.summonInput();
+      lift.mockClear();
+
+      input.setInputAnchor(160);
+
+      expect(lift).toHaveBeenCalledWith(expect.any(Number), false);
+    } finally {
+      input.dispose();
+      mount.remove();
     }
   });
 });

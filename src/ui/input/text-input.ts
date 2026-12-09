@@ -83,7 +83,7 @@ export interface TextInputParts {
 
 /** The speech bubble's positioning hooks — the input lifts the bubble above itself while open. */
 interface TextInputBubbleAnchor {
-  liftAboveInput(totalOffsetPx: number): void;
+  liftAboveInput(totalOffsetPx: number, animate?: boolean): void;
   resetPosition(): void;
 }
 
@@ -170,9 +170,9 @@ export function createTextInput(
 
   // While the input is open, lift the bubble above it to prevent overlap.
   // Bubble bottom = input bottom + input height + gap. Even if the feet anchor changes each frame,
-  // setInputAnchor re-calls this to update just the value (class toggle happens once).
-  function liftBubbleAboveInput(): void {
-    bubble.liftAboveInput(inputBottomPx + formEl.offsetHeight + BUBBLE_INPUT_GAP_PX);
+  // setInputAnchor re-calls this to update just the value; that live tick settles without a glide.
+  function liftBubbleAboveInput(animate = true): void {
+    bubble.liftAboveInput(inputBottomPx + formEl.offsetHeight + BUBBLE_INPUT_GAP_PX, animate);
   }
 
   // Auto-grow the field with its content; the bubble rides above the taller input.
@@ -212,13 +212,16 @@ export function createTextInput(
     open = true;
     dropPendingDismiss();
     formEl.hidden = false;
+    // WKWebView starts the slide only when the closed frame is read before the reveal adds is-open.
+    void formEl.offsetWidth;
     formEl.classList.remove("is-error");
     errorEl.textContent = "";
     fitField();
+    // Focus lands with the summon, so typing starts at once while the slide runs beside it.
+    field.focus();
     pendingReveal = requestAnimationFrame(() => {
       pendingReveal = null;
       formEl.classList.add("is-open");
-      field.focus();
     });
     onOpenChange?.(true);
   }
@@ -231,6 +234,8 @@ export function createTextInput(
     if (pendingReveal !== null) {
       cancelAnimationFrame(pendingReveal);
       pendingReveal = null;
+      // Focus landed with the summon; an early hide releases it before any reveal ran.
+      field.blur();
       dropPendingDismiss();
       hideForm();
       onOpenChange?.(false);
@@ -430,8 +435,8 @@ export function createTextInput(
     if (bottomPx === null) formEl.style.removeProperty("--yui-input-bottom");
     else formEl.style.setProperty("--yui-input-bottom", `${bottomPx}px`);
     inputBottomPx = bottomPx ?? DEFAULT_INPUT_BOTTOM_PX;
-    // If the input is up (summoned), update the bubble lift to match the feet anchor change.
-    if (!formEl.hidden) liftBubbleAboveInput();
+    // The feet anchor ticks every frame while the renderer runs; settle it without a glide.
+    if (!formEl.hidden) liftBubbleAboveInput(false);
   }
 
   function submitCurrent(): void {

@@ -11,7 +11,7 @@ import type { ThreadTurnsLevel } from "../../../../settings/threads/thread-turns
 import type { TabsHandle } from "../../../../ui/controls/tabs";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
-import { growOpen, shrinkClose } from "./grow";
+import { cancelBounce as cancelPanelBounce, growOpen, shrinkClose } from "./grow";
 import { hop } from "./hop";
 import { createListSplitter } from "./list-splitter";
 import { refreshTimes } from "./relative-time";
@@ -47,6 +47,8 @@ export interface ThreadsView {
   close(): Promise<void>;
   /** Hops the panel inside its window, for a Thread reaction's raise. */
   hop(): Promise<void>;
+  /** Stops a running jelly or hop recovery, settling the panel at rest. */
+  cancelBounce(): void;
   /** The head is the window's drag handle; its × keeps its click. */
   onHeadPointerDown(cb: (event: PointerEvent) => void): () => void;
   /** Draws the stored level on the head's Thread turns button. */
@@ -202,12 +204,16 @@ export function createThreadsView(deps: {
     },
     close: () => shrinkClose({ root, panel, content }, from),
     hop: () => hop(panel),
+    cancelBounce() {
+      cancelPanelBounce(panel, { recover: true });
+    },
     onHeadPointerDown(cb) {
       headListeners.add(cb);
       return () => headListeners.delete(cb);
     },
     setTurns: (state) => turns.current?.set(state),
     dispose() {
+      cancelPanelBounce(panel, { recover: false });
       offKeys();
       terminal.dispose();
       layout.dispose();

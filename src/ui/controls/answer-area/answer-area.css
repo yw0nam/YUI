@@ -206,6 +206,10 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-answer__send:hover:not(:disabled) {
@@ -214,6 +218,7 @@
 
 .yui-answer__send:active:not(:disabled) {
   opacity: 0.82;
+  transform: scale(0.97);
 }
 
 .yui-answer__send.is-danger {
@@ -254,4 +259,13 @@
 
 [aria-pressed="true"] > .yui-answer__check {
   visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-answer__send {
+    transition: none;
+  }
+  .yui-answer__send:active:not(:disabled) {
+    transform: none;
+  }
 }

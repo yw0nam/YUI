@@ -161,12 +161,6 @@
   color: var(--yui-accent-ink);
 }
 
-.yui-reset:active,
-.yui-link-btn:active,
-.yui-add-btn:active {
-  transform: translateY(1px);
-}
-
 .yui-reset:focus-visible,
 .yui-link-btn:focus-visible,
 .yui-add-btn:focus-visible {
@@ -197,7 +191,6 @@
 .yui-add-btn:disabled {
   color: var(--yui-text-mute);
   cursor: not-allowed;
-  transform: none;
 }
 
 /* ── Disclosure ("More phrases", "Advanced") — a chevron summary over a group, default closed ── */
@@ -434,12 +427,17 @@
   transition:
     border-color var(--yui-dur-fast) var(--yui-ease),
     color var(--yui-dur-fast) var(--yui-ease),
-    background var(--yui-dur-fast) var(--yui-ease);
+    background var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-pill:hover {
   border-color: var(--yui-edge-strong);
   color: var(--yui-text);
+}
+
+.yui-pill:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .yui-pill--go {
@@ -484,9 +482,7 @@
   .yui-fold > summary svg {
     transition: none;
   }
-  .yui-reset:active,
-  .yui-link-btn:active,
-  .yui-add-btn:active {
+  .yui-pill:active:not(:disabled) {
     transform: none;
   }
 }

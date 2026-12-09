@@ -27,6 +27,12 @@ function makeSurfaces() {
   return { s, mount, tool };
 }
 
+// A MutationObserver delivers on a microtask, so the derived attribute lands after the event that opened the list.
+const flushMutations = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
 describe("tool status — forwarded, never rendered", () => {
   it("hands showTool/finishTool/hideTool to the given ToolStatus and draws no chip of its own", () => {
     const { s, mount, tool } = makeSurfaces();
@@ -429,8 +435,9 @@ describe("pop buttons — only with a pop target", () => {
 });
 
 describe("Command list — the bubble steps aside while it is open", () => {
-  it("takes the bubble out of the pointer targets while the list is open, and gives it back when it closes", () => {
+  it("sets data-cmd-aside and inert while the list is open, giving its hit targets back when it closes", async () => {
     const { s, mount } = makeSurfaces();
+    const bubble = mount.querySelector<HTMLElement>(".yui-bubble")!;
     const bubbleTargets = () =>
       INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...mount.querySelectorAll(sel)]).filter(
         (el) => el.closest(".yui-bubble"),
@@ -449,12 +456,90 @@ describe("Command list — the bubble steps aside while it is open", () => {
     };
 
     type("/");
-    const withList = bubbleTargets();
+    await flushMutations();
+    const withList = {
+      targets: bubbleTargets(),
+      aside: bubble.hasAttribute("data-cmd-aside"),
+      inert: bubble.hasAttribute("inert"),
+    };
     type("");
+    await flushMutations();
 
-    expect([shown > 0, withList, bubbleTargets() === shown]).toEqual([true, 0, true]);
+    expect({
+      shown: shown > 0,
+      withList,
+      restored: bubbleTargets() === shown,
+      after: {
+        aside: bubble.hasAttribute("data-cmd-aside"),
+        inert: bubble.hasAttribute("inert"),
+      },
+    }).toEqual({
+      shown: true,
+      withList: { targets: 0, aside: true, inert: true },
+      restored: true,
+      after: { aside: false, inert: false },
+    });
     s.dispose();
     mount.remove();
+  });
+
+  it("keeps the speech text and the visible bubble while the list steps it aside", async () => {
+    const { s, mount } = makeSurfaces();
+    // A line shows whole under reduced motion, so the text is present without waiting on the typewriter.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+    }));
+    s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
+    s.beginSpeech();
+    s.pushSpeech("hello");
+    s.endSpeech({ defer: true });
+    s.summonInput();
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+
+    field.value = "/";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await flushMutations();
+
+    const bubble = mount.querySelector<HTMLElement>(".yui-bubble")!;
+    expect({
+      aside: bubble.hasAttribute("data-cmd-aside"),
+      visible: bubble.classList.contains("is-visible"),
+      text: mount.querySelector(".yui-bubble__text")!.textContent,
+    }).toEqual({ aside: true, visible: true, text: "hello" });
+    s.dispose();
+    mount.remove();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("bubble lift — one glide across the settled geometry", () => {
+  it("glides the clearance layer from the old bottom to the lifted bottom", () => {
+    const { s, mount } = makeSurfaces();
+    const bubble = mount.querySelector<HTMLElement>(".yui-bubble")!;
+    const layer = mount.querySelector<HTMLElement>(".yui-bubble__clearance")!;
+    vi.stubGlobal("getComputedStyle", () => ({
+      bottom: String(
+        Number.parseFloat(bubble.style.getPropertyValue("--yui-bubble-bottom")) || 100,
+      ),
+      transform: "none",
+      getPropertyValue: (prop: string) =>
+        prop === "--yui-dur" ? "200ms" : prop === "--yui-ease" ? "ease-out" : "",
+    }));
+    const animate = vi.fn(() => ({ cancel: vi.fn(), finished: Promise.resolve() }));
+    layer.animate = animate as unknown as Element["animate"];
+
+    s.beginSpeech();
+    s.pushSpeech("Hello.");
+    s.endSpeech();
+    s.summonInput();
+
+    expect(animate).toHaveBeenCalledWith(
+      [{ transform: "translateY(-40px)" }, { transform: "none" }],
+      { duration: 200, easing: "ease-out" },
+    );
+    s.dispose();
+    mount.remove();
+    vi.unstubAllGlobals();
   });
 });
 

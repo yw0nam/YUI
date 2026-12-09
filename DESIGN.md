@@ -279,7 +279,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 ## 5. Components
 
-Surfaces are absent at rest and transition in over ~200ms (`--yui-dur`) on an ease-out exponential curve (`cubic-bezier(0.22, 1, 0.36, 1)`), ~140ms (`--yui-dur-fast`) for color shifts; under `prefers-reduced-motion` the slide and scale drop to an opacity-only fade. Implemented CSS lives in `src/ui/`. The main character and the moments she causes may spring or bounce instead (§ Do).
+Surfaces are absent at rest and transition in over ~200ms (`--yui-dur`) on an ease-out exponential curve (`cubic-bezier(0.22, 1, 0.36, 1)`), ~140ms (`--yui-dur-fast`) for color shifts; under `prefers-reduced-motion` the slide and scale drop to an opacity-only fade. Implemented CSS lives in `src/ui/`. The main character and the moments she causes may spring or bounce instead (§ Do). Controls press rather than slide: an enclosed button, a segment cell and a rail tab shrink to 97% over `--yui-dur-fast`, the composer's three round icon buttons to 94%, and an inline text link, a borderless choice row and a floating desktop chip keep still, answering in colour and fill. Under `prefers-reduced-motion` the press scale is removed.
 
 Each card is a summary; read the Spec file of each component the change touches.
 
@@ -299,7 +299,7 @@ The trigger line is the quote slot's first line on a turn she started, in the si
 
 ### Text input
 
-A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line.
+A slim field summoned by hotkey, focusing at once while rising 8px over 140ms (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line.
 
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
@@ -364,7 +364,7 @@ The settings window is her stage. A stage area sits on its left and holds her na
 
 ### Settings row + switch
 
-The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `rail-tab.css`, `row.css` and `controls.css`) is a rail beside a column of sections.
+The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `rail-tab.css`, `row.css` and `controls.css`) is a rail beside a column of sections. Selecting a rail tab swaps the page at once, with no panel transition.
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`

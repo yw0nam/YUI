@@ -144,6 +144,7 @@ export function attachChipColumn(
     const shown =
       !bubble.hidden &&
       bubble.classList.contains("is-visible") &&
+      !bubble.hasAttribute("data-cmd-aside") &&
       getComputedStyle(bubble).visibility !== "hidden";
     return shown ? usedTop(bubble) : null;
   }
@@ -223,7 +224,7 @@ export function attachChipColumn(
     attributes: true,
     attributeFilter: ["hidden", "class", "data-chip-count", "data-chip-urgent", "data-chip-age"],
   });
-  const surfaceAttributes = ["hidden", "class", "style"];
+  const surfaceAttributes = ["hidden", "class", "style", "data-cmd-aside"];
   mutations.observe(bubble, { attributes: true, attributeFilter: surfaceAttributes });
   if (askChipSlot) {
     mutations.observe(askChipSlot, {

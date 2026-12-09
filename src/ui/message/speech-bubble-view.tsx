@@ -1,4 +1,4 @@
-/** The speech bubble's shell as drawn: the Ask-chip clearance, the tools, the box around the text island, the speech actions and the ▼ marker. */
+/** The speech bubble's shell as drawn: the Ask-chip clearance, the tools, the box around the text island, and the speech actions. */
 
 import { type MouseEvent as ReactMouseEvent, useSyncExternalStore } from "react";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
@@ -15,8 +15,6 @@ export interface SpeechBubbleDraw {
   actions: readonly SpeechAction[];
   /** Changes with each list shown, so a replacement remounts its buttons. */
   actionsKey: number;
-  /** The ▼ marker shows. */
-  next: boolean;
 }
 
 interface SpeechBubbleViewProps {
@@ -26,7 +24,7 @@ interface SpeechBubbleViewProps {
 }
 
 export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleViewProps) {
-  const { actions, actionsKey, next } = useSyncExternalStore(store.subscribe, store.get);
+  const { actions, actionsKey } = useSyncExternalStore(store.subscribe, store.get);
 
   function handleBoxClick(e: ReactMouseEvent): void {
     onBoxClick(e.nativeEvent);
@@ -74,9 +72,6 @@ export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleVie
               ))}
             </span>
           </div>
-          <span className="yui-bubble__next" aria-hidden="true" hidden={!next}>
-            ▼
-          </span>
         </div>
       </div>
     </div>

@@ -160,14 +160,18 @@
   background: none;
   font: inherit;
   cursor: pointer;
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-threads-button:hover {
   background: var(--yui-hover);
 }
 
-.yui-threads-button:active {
+.yui-threads-button:active:not(:disabled) {
   background: var(--yui-selected);
+  transform: scale(0.97);
 }
 
 .yui-threads :focus-visible {
@@ -305,6 +309,10 @@
 @media (prefers-reduced-motion: reduce) {
   .yui-threads__panes > .yui-threads-list {
     animation: none !important;
+  }
+
+  .yui-threads-button:active:not(:disabled) {
+    transform: none;
   }
 }
 
