@@ -269,6 +269,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     await stepAside.ready;
     const screenLock = createScreenLock();
     register(screenLock.dispose);
+    await screenLock.ready;
     const hold = createEffectiveHold({
       rest: {
         get: () => phase1.activeHours.dnd.get().enabled,

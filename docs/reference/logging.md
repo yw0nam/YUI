@@ -62,6 +62,7 @@ A character window logs at `info` as Step aside or the screen lock suspends and 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
 | `screen-lock` | `lock_change` | `locked` | The OS reported the screen locked or unlocked. |
+| `screen-lock` | `screen_lock_read_failed` | `error` | The first read of the lock state failed, so the window stays unlocked until the next OS event (`warn` level). |
 | `renderer` | `frame_loop_suspend` | `drawn` | The frame loop stopped. `drawn` counts the frames drawn since the window started. |
 | `renderer` | `frame_loop_resume` | `drawn`, `suspended_ms` | The frame loop started again after `suspended_ms`. A `drawn` equal to the one at the suspend means no frame was drawn in between. |
 

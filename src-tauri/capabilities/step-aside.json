@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "step-aside",
-  "description": "pet windows step her aside, resume her, read the holds, and report the Click-through the tray's check follows; main alone sets the presentation hold",
+  "description": "pet windows step her aside, resume her, read the holds and the screen lock, and report the Click-through the tray's check follows; main alone sets the presentation hold",
   "windows": [
     "main",
     "pet-*"
@@ -11,6 +11,7 @@
     "allow-step-aside-resume",
     "allow-step-aside-presentation",
     "allow-step-aside-state",
+    "allow-screen-lock-state",
     "allow-set-tray-click-through"
   ]
 }

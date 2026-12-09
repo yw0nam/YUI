@@ -30,6 +30,7 @@ const COMMANDS: &[&str] = &[
     "step_aside_resume",
     "step_aside_presentation",
     "step_aside_state",
+    "screen_lock_state",
     "start_agent_ingress",
     "sync_preset_ids",
     "avatar_rpc_response",
