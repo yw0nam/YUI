@@ -1,0 +1,1982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Step aside, Click-through, Lock and Presentation Holds Mock (#2351)</title>
+<!-- Storyboard mock for issue #2351 (decisions in #2339, OS findings in #2338).
+     Links the app's real tokens and component stylesheets; only mock-only staging
+     (desktop backdrop, native tray sketches, storyboard controls, captions) lives below. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/relation-icon/hearts.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/slider/slider.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/motion/express-motion/express-motion-section.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/general/text-size-section.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* Mock-only staging tokens (OKLCH warm neutrals, never pure black or white). */
+:root {
+  --mock-desk-a: oklch(0.86 0.01 250);
+  --mock-desk-b: oklch(0.42 0.05 240);
+  --mock-desk-game-a: oklch(0.26 0.035 255);
+  --mock-desk-game-b: oklch(0.32 0.045 215);
+  --mock-desk-slide: oklch(0.95 0.008 82);
+  --mock-desk-lock: oklch(0.2 0.015 260);
+  --mock-sil: oklch(0.45 0.02 60 / 0.34);
+  --mock-sil-dark: oklch(0.76 0.02 75 / 0.42);
+  --mock-win-edge: oklch(0.25 0.01 250 / 0.5);
+  --mock-mac-bg: oklch(0.97 0.004 250 / 0.96);
+  --mock-mac-fg: oklch(0.2 0.008 250);
+  --mock-mac-sep: oklch(0.2 0.008 250 / 0.14);
+  --mock-mac-hi: oklch(0.55 0.17 255);
+  --mock-mac-hi-fg: oklch(0.985 0.004 250);
+  --mock-win-bg: oklch(0.975 0.004 250);
+  --mock-win-fg: oklch(0.2 0.008 250);
+  --mock-win-sep: oklch(0.2 0.008 250 / 0.14);
+  --mock-win-hi: oklch(0.9 0.01 250);
+  --mock-win-bar: oklch(0.93 0.006 250);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.3 0.008 250);
+  --mock-desk-b: oklch(0.56 0.05 230);
+  --mock-desk-slide: oklch(0.24 0.012 72);
+  --mock-sil: oklch(0.72 0.02 72 / 0.44);
+  --mock-win-edge: oklch(0.95 0.01 250 / 0.45);
+  --mock-mac-bg: oklch(0.25 0.006 250 / 0.96);
+  --mock-mac-fg: oklch(0.95 0.006 250);
+  --mock-mac-sep: oklch(0.95 0.006 250 / 0.14);
+  --mock-win-bg: oklch(0.23 0.006 250);
+  --mock-win-fg: oklch(0.95 0.006 250);
+  --mock-win-sep: oklch(0.95 0.006 250 / 0.14);
+  --mock-win-hi: oklch(0.31 0.01 250);
+  --mock-win-bar: oklch(0.18 0.006 250);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+.mock-page {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 64px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.mock-header { display: grid; gap: 6px; }
+.mock-header h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 78ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Control bar and segmented buttons */
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-bar__group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
+.mock-bar__group[hidden] { display: none; }
+.mock-bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease), color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-pill-step:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Stepper row */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.mock-steps { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.mock-pill-step {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+}
+.mock-pill-step[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+/* Open-choice variant bar (shown on frames with an active A/B/C decision) */
+.mock-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-accent-soft);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-accent-faint);
+}
+.mock-choice[hidden] { display: none; }
+.mock-choice__tag {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+.mock-choice__rec {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  max-width: 72ch;
+}
+
+/* Real-size stage wrapper: scales down only if narrower than viewport so page never overflows */
+.mock-stagewrap { width: 100%; overflow: hidden; }
+.mock-scaler { transform-origin: 0 0; width: max-content; }
+
+/* Desktop stage for pet window and tray sketches */
+.mock-desk {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--mock-desk-a);
+}
+.mock-desk__b { position: absolute; inset: 0 0 0 54%; background: var(--mock-desk-b); }
+.mock-desk[data-scene="game"] { background: var(--mock-desk-game-a); }
+.mock-desk[data-scene="game"] .mock-desk__b { background: var(--mock-desk-game-b); }
+.mock-desk[data-scene="slide"] { background: var(--mock-desk-slide); }
+.mock-desk[data-scene="slide"] .mock-desk__b { display: none; }
+.mock-desk[data-scene="lock"] { background: var(--mock-desk-lock); }
+.mock-desk[data-scene="lock"] .mock-desk__b { display: none; }
+
+/* Scene props inside desktop backdrop */
+.mock-backdrop-prop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 52px 44px;
+  gap: 10px;
+}
+.mock-prop-card {
+  max-width: 360px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-scrim);
+  color: var(--yui-text);
+  display: grid;
+  gap: 6px;
+}
+.mock-prop-card b { font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-prop-card span { font-size: var(--yui-fs-sub); color: var(--yui-text-dim); }
+.mock-desk[data-scene="game"] .mock-backdrop-prop {
+  color: oklch(0.92 0.01 250);
+  justify-content: flex-start;
+  padding: 36px 20px;
+}
+.mock-game-hud {
+  display: grid;
+  gap: 4px;
+  max-width: 216px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: oklch(0.16 0.02 255 / 0.78);
+  border: 1px solid oklch(0.85 0.02 250 / 0.2);
+  font-size: var(--yui-fs-sub);
+  color: oklch(0.92 0.01 250);
+}
+.mock-slide-canvas {
+  position: absolute;
+  inset: 38px 44px 48px;
+  border-radius: 10px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+}
+.mock-slide-canvas h2 { margin: 0; font-size: 26px; font-weight: 600; color: var(--yui-text); }
+.mock-slide-canvas p { margin: 0; font-size: var(--yui-fs-head); color: var(--yui-text-dim); max-width: 44ch; }
+.mock-slide-bars { display: flex; gap: 10px; align-items: flex-end; height: 92px; margin-top: 8px; }
+.mock-slide-bars i { width: 32px; border-radius: 6px 6px 0 0; background: var(--yui-selected); border: 1px solid var(--yui-edge-strong); display: block; }
+.mock-lock-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: oklch(0.95 0.01 80);
+  pointer-events: none;
+}
+.mock-lock-time { font-size: 54px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.mock-lock-sub { font-size: var(--yui-fs-head); color: oklch(0.8 0.01 80); }
+.mock-lock-pill {
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid oklch(0.9 0.01 80 / 0.25);
+  background: oklch(0.14 0.01 260 / 0.65);
+  font-size: var(--yui-fs-sub);
+  color: oklch(0.88 0.01 80);
+}
+
+/* Real 400 x 600 transparent pet window (widens when Character menu is open) */
+.mock-win {
+  position: absolute;
+  height: 600px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+.mock-win.is-leaving {
+  opacity: 0;
+  transform: translateY(6px);
+  transition-duration: var(--yui-dur-fast);
+}
+.mock-win.is-entering {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: none;
+}
+.mock-win.is-hidden-slot {
+  opacity: 0;
+  pointer-events: none;
+}
+.mock-win.is-cut { transition: none !important; }
+.mock-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  line-height: normal;
+}
+.mock-root .yui-ui {
+  --yui-bubble-max-h: max(calc(600px * 0.34), var(--yui-bubble-three-lines));
+}
+.mock-sil {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--yui-box-left, 0px) + 85px);
+  width: 230px;
+  height: 520px;
+  color: var(--mock-sil);
+  pointer-events: none;
+}
+.mock-desk[data-scene="game"] .mock-sil { color: var(--mock-sil-dark); }
+.mock-ghost-box {
+  position: absolute;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--yui-edge-strong);
+  outline-offset: -1px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  color: var(--yui-text-dim);
+  background: var(--yui-scrim);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.mock-ghost-box b { font-size: var(--yui-fs-body); font-weight: 600; color: var(--yui-text); }
+.mock-ghost-box span { font-size: var(--yui-fs-sub); max-width: 30ch; }
+
+/* Target reticles for storyboard steps */
+.mock-hit {
+  position: absolute;
+  left: calc(var(--yui-box-left, 0px) + 200px);
+  top: 290px;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 2px dashed var(--yui-accent);
+  pointer-events: none;
+}
+.mock-hit::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 42px;
+  top: 4px;
+  font: 600 11px/1.2 var(--yui-font);
+  color: var(--yui-accent-ink);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.mock-hit--pass {
+  border-color: var(--yui-danger);
+}
+.mock-hit--pass::after {
+  color: var(--yui-danger);
+}
+.mock-target {
+  outline: 2px dashed var(--yui-accent) !important;
+  outline-offset: 3px !important;
+}
+
+/* Proposed Click-through segment on status label (matches .yui-status__dnd family) */
+.yui-status__passthrough {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.yui-status__passthrough .yui-status__icon {
+  color: var(--yui-text-mute);
+}
+
+/* Native tray sketches (macOS menu bar + Windows taskbar flyout) */
+.mock-menubar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  height: 26px;
+  padding: 0 12px;
+  background: oklch(0.5 0.01 250 / 0.22);
+  font: 12px -apple-system, system-ui, sans-serif;
+  color: var(--mock-mac-fg);
+  z-index: 4;
+}
+.mock-menubar__tray {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 4px;
+}
+.mock-menubar__tray.is-open { background: oklch(0.5 0.01 250 / 0.32); }
+.mock-menubar__tray svg { width: 14px; height: 14px; }
+
+.mock-trays-grid {
+  position: absolute;
+  inset: 42px 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  pointer-events: none;
+  z-index: 5;
+}
+.mock-tray-sketch {
+  display: grid;
+  gap: 6px;
+  width: 248px;
+  pointer-events: auto;
+}
+.mock-tray-sketch__cap {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-compact);
+  padding: 3px 8px;
+  justify-self: start;
+}
+/* macOS-style native menu sketch */
+.mock-macmenu {
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--mock-mac-bg);
+  box-shadow: 0 0 0 0.5px oklch(0.2 0.008 250 / 0.28), 0 12px 28px oklch(0.15 0.01 250 / 0.26);
+  font: 13px/1.2 -apple-system, system-ui, sans-serif;
+  color: var(--mock-mac-fg);
+}
+.mock-macmenu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px 0 24px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.mock-macmenu__item.is-hi { background: var(--mock-mac-hi); color: var(--mock-mac-hi-fg); }
+.mock-macmenu__check {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 11px;
+  height: 11px;
+}
+.mock-macmenu__sep { height: 1px; margin: 5px 10px; background: var(--mock-mac-sep); }
+
+/* Windows-style native tray flyout sketch */
+.mock-winmenu-shell {
+  display: grid;
+  gap: 6px;
+}
+.mock-winmenu {
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--mock-win-sep);
+  background: var(--mock-win-bg);
+  box-shadow: 0 8px 24px oklch(0.15 0.01 250 / 0.22);
+  font: 13px/1.2 "Segoe UI", system-ui, sans-serif;
+  color: var(--mock-win-fg);
+}
+.mock-winmenu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px 0 28px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.mock-winmenu__item.is-hi { background: var(--mock-win-hi); font-weight: 600; }
+.mock-winmenu__check {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+}
+.mock-winmenu__sep { height: 1px; margin: 4px 0; background: var(--mock-win-sep); }
+.mock-taskbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--mock-win-sep);
+  background: var(--mock-win-bar);
+  font: 11px "Segoe UI", system-ui, sans-serif;
+  color: var(--mock-win-fg);
+}
+.mock-taskbar__tray {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--mock-win-hi);
+}
+.mock-taskbar__tray svg { width: 14px; height: 14px; }
+
+/* Settings window wrapper at real 1160 x 680 or 880 x 640 content size */
+.mock-settings-win {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+}
+.mock-settings-app { display: flex; height: 100%; }
+.mock-stage { position: relative; }
+.mock-stage__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.mock-stage__sil {
+  width: 230px;
+  height: 90%;
+  color: var(--mock-sil);
+}
+.mock-settings-win--min .yui-settings-stage__foot {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0 1rem;
+}
+.mock-settings-win--min .yui-settings-stage__name {
+  flex: 0 1 auto;
+  font-size: var(--yui-fs-head);
+  letter-spacing: 0;
+}
+.mock-settings-win--min .yui-settings-stage__meta { flex: 1 1 auto; min-width: 0; }
+.mock-settings-win--min .yui-settings-stage__meta::before { content: "· "; }
+.mock-row-highlight {
+  background: var(--yui-selected);
+  border-radius: var(--yui-radius-row);
+}
+
+/* Caption & motion beats table */
+.mock-cap {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  min-width: 0;
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+.mock-cap__head b { font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.mock-cap dt {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  padding-top: 1px;
+}
+.mock-cap dd { margin: 0; color: var(--yui-text); max-width: 78ch; }
+.mock-beats { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--yui-edge); }
+.mock-beats[hidden] { display: none; }
+.mock-tablewrap { overflow-x: auto; max-width: 100%; }
+.mock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+}
+.mock-table th,
+.mock-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--yui-edge);
+  text-align: left;
+  vertical-align: top;
+}
+.mock-table th { color: var(--yui-text-mute); font-weight: 600; white-space: nowrap; }
+.mock-measure {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.mock-measure.is-over { color: var(--yui-danger); font-weight: 600; }
+
+/* Summary reference panels */
+.mock-ref {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-ref h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-ref p { margin: 0; color: var(--yui-text-dim); max-width: 78ch; font-size: var(--yui-fs-sub); }
+
+/* Simulated reduced motion toggle (mirrors @media prefers-reduced-motion: reduce) */
+:root[data-reduced-motion="true"] .mock-win,
+:root[data-reduced-motion="true"] .mock-win.is-leaving,
+:root[data-reduced-motion="true"] .mock-win.is-entering {
+  transform: none !important;
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+:root[data-reduced-motion="true"] .yui-status,
+:root[data-reduced-motion="true"] .yui-cmenu__col,
+:root[data-reduced-motion="true"] .yui-cmenu__name,
+:root[data-reduced-motion="true"] .yui-cmenu__attitude {
+  transform: none !important;
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+:root[data-reduced-motion="true"] .yui-status {
+  transform: translate(-50%, 0) !important;
+}
+:root[data-reduced-motion="true"] .yui-status__dot,
+:root[data-reduced-motion="true"] .yui-bubble__float,
+:root[data-reduced-motion="true"] .yui-bubble__next,
+:root[data-reduced-motion="true"] .yui-hearts__slot,
+:root[data-reduced-motion="true"] .yui-cloud__puff {
+  animation: none !important;
+}
+:root[data-reduced-motion="true"] .yui-switch,
+:root[data-reduced-motion="true"] .yui-switch::after {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mock-win,
+  .mock-win.is-leaving,
+  .mock-win.is-entering {
+    transform: none !important;
+    transition-property: opacity !important;
+    transition-duration: var(--yui-dur-fast) !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-header">
+    <span class="mock-mute">mocks/character-window · Issue #2351 (Decisions #2339 · OS research #2338)</span>
+    <h1>Step aside, Click-through, Screen lock and Presentation holds</h1>
+    <p class="mock-lede">Frame-by-frame storyboard across the real 400 × 600 pet window (widening for the Character menu), native macOS and Windows tray menu sketches in <code>tray.rs</code> item order, and the real 1160 × 680 Settings window. Open choices and issue contradictions appear as switchable A / B / C variants on the frames where they occur.</p>
+  </header>
+
+  <section class="mock-bar" aria-label="Display controls">
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Journey</span>
+      <div class="mock-seg" id="segJourney" role="group" aria-label="Journey"></div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Theme</span>
+      <div class="mock-seg" id="segTheme" role="group" aria-label="Theme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Text</span>
+      <div class="mock-seg" id="segScale" role="group" aria-label="Text size">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Motion</span>
+      <div class="mock-seg" id="segMotion" role="group" aria-label="Motion preference">
+        <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-v="reduced" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Locale</span>
+      <div class="mock-seg" id="segLocale" role="group" aria-label="UI locale">
+        <button type="button" data-v="en" aria-pressed="true">en</button>
+        <button type="button" data-v="ko" aria-pressed="false">ko</button>
+        <button type="button" data-v="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+    <div class="mock-bar__group" id="grpWinSize" hidden>
+      <span class="mock-bar__lbl">Settings window</span>
+      <div class="mock-seg" id="segWinSize" role="group" aria-label="Settings window size">
+        <button type="button" data-v="default" aria-pressed="true">1160 × 680</button>
+        <button type="button" data-v="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard stepper">
+    <button class="mock-btn" id="btnPrev" type="button">← Back</button>
+    <div class="mock-steps" id="stepPills"></div>
+    <button class="mock-btn" id="btnNext" type="button">Next →</button>
+    <span class="mock-count" id="stepCount" aria-live="polite"></span>
+    <button class="mock-btn" id="btnReplay" type="button" hidden>Replay beats</button>
+  </nav>
+
+  <div class="mock-choice" id="choiceBar" hidden></div>
+
+  <div class="mock-stagewrap" id="stageWrap">
+    <div class="mock-scaler" id="scaler"></div>
+  </div>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head">
+      <b id="capTitle"></b>
+      <span class="mock-mute" id="capMeta"></span>
+      <span class="mock-measure" id="capMeasure" style="margin-left:auto"></span>
+    </div>
+    <dl>
+      <dt>Shows</dt><dd id="capShows"></dd>
+      <dt>User</dt><dd id="capDoes"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <div class="mock-beats" id="capBeats" hidden>
+      <span class="mock-mute"><b>Motion beats</b> (real render, duration, hand-over, input availability)</span>
+      <div class="mock-tablewrap"><table class="mock-table" id="beatsTable"></table></div>
+    </div>
+  </section>
+
+  <section class="mock-ref" aria-label="Open choices summary">
+    <h2>Open choices and recommendations</h2>
+    <p>Every open decision or contradiction in #2351 is switchable live on its storyboard frames above. Recommendations are marked below.</p>
+    <div class="mock-tablewrap">
+      <table class="mock-table" id="choicesSummary"></table>
+    </div>
+  </section>
+
+  <section class="mock-ref" aria-label="Proposed strings">
+    <h2>Proposed new strings (en / ko / ja)</h2>
+    <p>Existing UI labels come verbatim from <code>src/ui/i18n/{en,ko,ja}.ts</code>. New keys proposed for #2351 are listed below.</p>
+    <div class="mock-tablewrap">
+      <table class="mock-table" id="stringsTable"></table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  /* ── Inline SVG glyphs (Two-Stroke Rule: stroke 1.5 at >= 0.9rem, 2 below) ── */
+  const icon = (p, cls = "") =>
+    `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const GAUGE = '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/>';
+  const G = {
+    talk: icon('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="M9 10.5h6"/>'),
+    rest: icon('<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/><path d="M15 4.5h3.5L15 8h3.5"/>'),
+    stepAside: icon('<path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M14.5 8.5 19 12l-4.5 3.5"/><path d="M19 12H9.5"/>'),
+    clickThrough: icon('<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>'),
+    listen: icon('<path d="M12 3.8a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-5.2 0V6.4A2.6 2.6 0 0 1 12 3.8z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0"/><path d="M12 16.5v3.7"/>'),
+    settings: icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>'),
+    body: icon('<path d="M12 7.6a1.9 1.9 0 1 1 1.9-1.9c0 1.1-1.9 1.5-1.9 2.9"/><path d="M12 8.6 3.8 15.4h16.4z"/>'),
+    voice: icon('<path d="M4 9.8h3l4.5-3.6v11.6L7 14.2H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+    pace: icon(`${GAUGE}<path d="m12 16.5 3.6-4.6"/>`),
+    more: icon('<path d="M5 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M16.6 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/>'),
+    back: icon('<path d="M14.5 6.5 9 12l5.5 5.5"/>'),
+    threads: icon('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+    bubble: icon('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="m9 10.8 2 2 4-4"/>'),
+    unified: icon('<path d="M3.8 5h9.7v7H8l-3 2.5V12H3.8z"/><path d="M16.5 9h3.7v7H19v2.5L16 16h-5.5v-1.8"/>'),
+    terminal: icon('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M12.5 15H17"/>'),
+    reset: icon('<path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5 4.5v3.7h3.7"/>'),
+    off: icon('<path d="M12 4v7.5"/><path d="M7.3 6.6a7 7 0 1 0 9.4 0"/>'),
+  };
+  const CHEV = `<svg class="yui-cmenu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>`;
+  const MOON_STATUS = icon('<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>', "yui-status__icon");
+  const VOICE_STATUS = icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>', "yui-status__icon");
+  const PASS_STATUS = icon('<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>', "yui-status__icon");
+  const CHECK_MAC = `<svg class="mock-macmenu__check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.5 5 9.5 10 3"/></svg>`;
+  const CHECK_WIN = `<svg class="mock-winmenu__check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.5 5 9.5 10 3"/></svg>`;
+  const TRAY_GLYPH = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5.2" r="2.8"/><path d="M3 14c.6-3 2.6-4.6 5-4.6s4.4 1.6 5 4.6Z"/></svg>`;
+  const SILHOUETTE_SVG = (cls) =>
+    `<svg class="${cls}" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
+
+  /* Real Settings rail icons (from src/features/quick-controls/ui/glyphs.tsx) */
+  const TAB_ICONS = {
+    conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+    voice: '<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+    body: '<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>',
+    hist: '<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>',
+    together: '<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+    listening: '<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>',
+    perms: '<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>',
+    plugins: '<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>',
+    react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+    motion: '<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>',
+    general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+  const SMALL_CHEV = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg>`;
+  const MOUTH_ICON = icon('<path d="M4 10c2.4-2.4 4.9-3.6 8-3.6s5.6 1.2 8 3.6c-2.4 1.1-4.9 1.7-8 1.7s-5.6-.6-8-1.7Z"/><path d="M4 14c2.4 2.4 4.9 3.6 8 3.6s5.6-1.2 8-3.6c-2.4-1.1-4.9-1.7-8-1.7s-5.6.6-8 1.7Z"/>');
+  /* Warm attitude hearts matching src/ui/relation-icon/hearts.ts */
+  const HEART_PATH = "M12 20.4c-1-.8-8-5.7-8-11.2A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8 3.2c0 5.5-7 10.4-8 11.2Z";
+  const WARM_HEARTS = `<span class="yui-hearts" data-attitude="warm" aria-hidden="true">
+    <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__rose" d="${HEART_PATH}"/></svg>
+    <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__rose" d="${HEART_PATH}"/></svg>
+    <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__rose" d="${HEART_PATH}"/></svg>
+    <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__outline" d="${HEART_PATH}"/></svg>
+    <svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="yui-hearts__outline" d="${HEART_PATH}"/></svg>
+  </span>`;
+
+  /* ── Strings: existing ones verbatim from src/ui/i18n/{en,ko,ja}.ts; new ones proposed ── */
+  const L = {
+    en: {
+      talk: "Talk", rest: "Rest", restAt: "Rest · 08:00", listen: "Listen", settings: "Settings",
+      body: "Body", voice: "Voice", pace: "Pace", more: "More", back: "Back", on: "On",
+      threads: "Threads", bubble: "Keep bubble", unified: "Unified chat", terminal: "Terminal",
+      reset: "Reset chat", turnOff: "Turn off",
+      stepAside: "Step aside", resume: "Resume", clickThrough: "Click-through",
+      trayDnd: "Do Not Disturb", traySettings: "Settings…", trayTerminal: "Terminal", trayQuit: "Quit YUI",
+      statusResting: "Resting · until 08:00", statusListening: "Listening…",
+      statusClickThrough: "Click-through", statusClickThroughHint: "Click-through · Off in tray",
+      attitudeWarm: "warm",
+      scopeEvery: "Applies to every character", search: "Search settings",
+      tabMotion: "Motion and desktop", tabGeneral: "General",
+      exprSection: "Expression", mouthLabel: "Mouth movement", mouthSub: "How wide the mouth opens with voice volume",
+      idleSection: "Idle motion", expressSection: "Expression motion",
+      gazeLabel: "Follow cursor", gazeSub: "The character turns its eyes and head to follow your mouse cursor.",
+      climbLabel: "Window climbing", climbSub: "Climbs up and sits on other windows now and then (in development).",
+      fallLabel: "Falling", fallSub: "Released in mid-air, she falls to the window or floor below.",
+      perfLabel: "Power saving when idle (30fps)", perfSub: "Lowers the frame rate while the character is still to save power. It smooths out automatically when speaking or moving.",
+      presLabel: "Step aside in presentations",
+      presSub: "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
+      genLang: "Language", genLangSub: "Display language for this app",
+      genApp: "Appearance", genAppSub: "Dawn is light glass, Hearth is the dark scrim",
+      genText: "Text size", genTextSub: "Bubbles, chips, Threads and settings. The terminal keeps its own size.",
+      genName: "Your name", genNameSub: "Shared by every character",
+      genHelp: "Help", genControls: "Controls", genControlsSub: "She walks you through the shortcuts and mouse controls.", genAsk: "Ask",
+      stageMain: "Main window",
+    },
+    ko: {
+      talk: "말하기", rest: "쉬기", restAt: "쉬기 · 08:00", listen: "듣기", settings: "설정",
+      body: "몸", voice: "목소리", pace: "빈도", more: "더보기", back: "뒤로", on: "켜짐",
+      threads: "스레드", bubble: "말풍선 유지", unified: "통합 채팅창", terminal: "터미널",
+      reset: "대화 초기화", turnOff: "끄기",
+      stepAside: "자리 비우기", resume: "복귀", clickThrough: "마우스 투과",
+      trayDnd: "방해 금지", traySettings: "설정…", trayTerminal: "터미널", trayQuit: "YUI 종료",
+      statusResting: "쉬는 중 · 08:00까지", statusListening: "듣는 중…",
+      statusClickThrough: "마우스 투과", statusClickThroughHint: "마우스 투과 · 트레이에서 끄기",
+      attitudeWarm: "호감",
+      scopeEvery: "모든 캐릭터에 적용", search: "설정 검색",
+      tabMotion: "움직임과 데스크톱", tabGeneral: "일반",
+      exprSection: "표정", mouthLabel: "입 움직임", mouthSub: "목소리 크기에 맞춰 입이 열리는 정도",
+      idleSection: "대기 모션", expressSection: "표현 모션",
+      gazeLabel: "커서 따라보기", gazeSub: "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
+      climbLabel: "창 오르기", climbSub: "가끔 다른 창을 타고 올라가 앉습니다. (개발 중 기능)",
+      fallLabel: "떨어지기", fallSub: "허공에 놓으면 아래 창이나 바닥까지 떨어집니다.",
+      perfLabel: "유휴 시 절전 (30fps)", perfSub: "캐릭터가 가만히 있을 때 프레임을 낮춰 전력을 아낍니다. 말하거나 움직일 땐 자동으로 부드러워집니다.",
+      presLabel: "발표 중 자리 비우기",
+      presSub: "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춥니다. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있습니다.",
+      genLang: "언어", genLangSub: "이 앱의 표시 언어",
+      genApp: "화면 테마", genAppSub: "Dawn은 밝은 유리, Hearth는 어두운 스크림",
+      genText: "글자 크기", genTextSub: "말풍선, 칩, 스레드, 설정에 적용돼요. 터미널은 따로 설정해요.",
+      genName: "내 이름", genNameSub: "모든 캐릭터가 함께 써요",
+      genHelp: "도움말", genControls: "조작법", genControlsSub: "단축키와 마우스 조작을 유이가 직접 설명합니다.", genAsk: "물어보기",
+      stageMain: "메인 창",
+    },
+    ja: {
+      talk: "話す", rest: "休む", restAt: "休む · 08:00", listen: "聞き取り", settings: "設定",
+      body: "体", voice: "声", pace: "ペース", more: "その他", back: "戻る", on: "オン",
+      threads: "スレッド", bubble: "吹き出し保持", unified: "統合チャット", terminal: "ターミナル",
+      reset: "会話リセット", turnOff: "オフにする",
+      stepAside: "席を外す", resume: "戻る", clickThrough: "クリック透過",
+      trayDnd: "おやすみモード", traySettings: "設定…", trayTerminal: "ターミナル", trayQuit: "YUI を終了",
+      statusResting: "休憩中 · 08:00まで", statusListening: "聞き取り中…",
+      statusClickThrough: "クリック透過", statusClickThroughHint: "クリック透過 · トレイでオフ",
+      attitudeWarm: "好感",
+      scopeEvery: "すべてのキャラクターに適用", search: "設定を検索",
+      tabMotion: "動きとデスクトップ", tabGeneral: "一般",
+      exprSection: "表情", mouthLabel: "口の動き", mouthSub: "声の大きさに合わせて口が開く幅",
+      idleSection: "待機モーション", expressSection: "表現モーション",
+      gazeLabel: "カーソルを追う", gazeSub: "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
+      climbLabel: "ウィンドウ登り", climbSub: "ときどき他のウィンドウをよじ登って座ります。(開発中の機能)",
+      fallLabel: "落下", fallSub: "空中で放すと、下のウィンドウや床まで落ちます。",
+      perfLabel: "待機中の省電力 (30fps)", perfSub: "キャラクターが静止しているときにフレームレートを下げて電力を節約します。話したり動いたりすると自動でなめらかに戻ります。",
+      presLabel: "プレゼン中は席を外す",
+      presSub: "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
+      genLang: "言語", genLangSub: "このアプリの表示言語",
+      genApp: "外観", genAppSub: "Dawnは明るいガラス、Hearthは暗いスクリム",
+      genText: "文字サイズ", genTextSub: "吹き出し、チップ、スレッド、設定に適用。ターミナルは独自サイズです。",
+      genName: "あなたの名前", genNameSub: "すべてのキャラクターで共有します",
+      genHelp: "ヘルプ", genControls: "操作方法", genControlsSub: "ショートカットとマウス操作をユイが直接説明します。", genAsk: "聞いてみる",
+      stageMain: "メインウィンドウ",
+    },
+  };
+
+  /* ── Open choices registry (A / B / C variants + one-line recommendations) ── */
+  const CHOICES = {
+    c1: {
+      id: "c1",
+      title: "Choice 1: Character menu Step aside vs Resume (issue contradiction)",
+      options: [
+        { v: "A", label: "A: One-way Step aside action (Recommended)" },
+        { v: "B", label: "B: Literal toggle / Resume in menu" },
+      ],
+      rec: "Recommend A: while stepped aside her window is hidden so the Character menu cannot open; Resume belongs only in the tray and CmdOrCtrl+Shift+Y.",
+    },
+    c2: {
+      id: "c2",
+      title: "Choice 2: Where Click-through sits in the Character menu",
+      options: [
+        { v: "A", label: "A: Top-level right column (Recommended)" },
+        { v: "B", label: "B: Inside More › list" },
+      ],
+      rec: "Recommend A: keeps every column within the 7-row cap (More › already has 7 rows in a bound pet window) and activates Click-through in one click.",
+    },
+    c3: {
+      id: "c3",
+      title: "Choice 3: Status label while Click-through is on",
+      options: [
+        { v: "A", label: "A: Still Click-through segment (Recommended)" },
+        { v: "B", label: "B: Click-through · Off in tray" },
+        { v: "C", label: "C: No indicator (tray only)" },
+      ],
+      rec: "Recommend A: explains why clicks pass through without crowding the 400 px pill at 140% text or breaking the One-Pulse Rule.",
+    },
+    c4: {
+      id: "c4",
+      title: "Choice 4: Leave and return motion beats",
+      options: [
+        { v: "A", label: "A: 140 ms settle fade / 200 ms rise fade (Recommended)" },
+        { v: "B", label: "B: 0 ms hard cut both ways" },
+      ],
+      rec: "Recommend A: cuts audio at 0 ms, gives a calm ease-out exit and return to the exact saved spot, drops to opacity-only under reduced motion, and never blocks input.",
+    },
+    c5: {
+      id: "c5",
+      title: "Choice 5: Settings page for Step aside in presentations",
+      options: [
+        { v: "A", label: "A: Motion and desktop (Recommended)" },
+        { v: "B", label: "B: General" },
+      ],
+      rec: "Recommend A: Motion and desktop already owns every character's desktop-presence and power-saving switches beside Power saving when idle (30fps).",
+    },
+  };
+
+  /* ── Motion beat tables ── */
+  const BEATS = {
+    leaveA: [
+      ["1. Cut audio & overlays", "Character menu closes; active and queued unprompted TTS stops; speech bubble hides with window.", "0 ms", "Cut to beat 2", "No (closing)"],
+      ["2. Settle fade", "Pet window content fades opacity 1 to 0 with translateY(0 to 6 px) on --yui-ease (opacity-only under reduced motion).", "140 ms", "Cut to beat 3", "No (leaving)"],
+      ["3. OS hide & suspend", "OS window.hide() preserves exact position/size; frame-loop.ts suspends at 0 fps; walk/climb/perch pause.", "Instant", "Holds until Resume", "Tray + CmdOrCtrl+Shift+Y only"],
+    ],
+    leaveB: [
+      ["1. Hard cut & suspend", "Menu closes, audio/bubble cut, OS window.hide() in place, frame-loop.ts at 0 fps, locomotion paused.", "0 ms", "Cut", "Tray + CmdOrCtrl+Shift+Y only"],
+    ],
+    returnA: [
+      ["1. OS show & resume loop", "OS window.show() at exact saved position/size; frame-loop.ts and locomotion resume from paused state.", "0 ms", "Cut to beat 2", "Yes, immediately"],
+      ["2. Rise fade", "Pet window content fades opacity 0 to 1 with translateY(6 px to 0) on --yui-ease (opacity-only 140 ms under reduced motion).", "200 ms", "Settles into idle", "Yes, throughout"],
+    ],
+    returnB: [
+      ["1. Hard cut show", "OS window.show() at exact saved position/size; rendering and locomotion resume immediately.", "0 ms", "Cut", "Yes, immediately"],
+    ],
+  };
+
+  /* ── Journeys & 24 Storyboard Frames ── */
+  const JOURNEYS = [
+    { id: "J1", label: "J1 Meeting" },
+    { id: "J2", label: "J2 Forgot / Hotkey" },
+    { id: "J3", label: "J3 Game Click-through" },
+    { id: "J4", label: "J4 Presentations" },
+    { id: "J5", label: "J5 Screen lock" },
+    { id: "J6", label: "J6 Rest + Step aside" },
+    { id: "J7", label: "J7 Settings" },
+  ];
+
+  const FRAMES = [
+    /* J1 */
+    {
+      id: "1.1", journey: "J1", pill: "1.1 Desktop", title: "J1.1 Before a meeting: character on desktop",
+      kind: "pet", winSize: "400 × 600 pet window", scene: "desk", clock: "09:58",
+      hit: { label: "Right-click" },
+      shows: "Yui stands in her 400 × 600 transparent pet window over the desktop. No status label is showing.",
+      does: "Right-clicks her before joining a video call.",
+      next: "The Character menu opens around her chest over 200 ms (scale from 0.92 + opacity; opacity-only under reduced motion).",
+    },
+    {
+      id: "1.2", journey: "J1", pill: "1.2 Menu", title: "J1.2 Character menu: Step aside beside Rest",
+      kind: "pet", winSize: "Character menu window (widened around 400 × 600)", scene: "desk", clock: "09:58",
+      menu: { list: "top", target: "step-aside" }, choices: ["c1", "c2"],
+      shows: "Character menu with two pill columns flanking her. Variant A places a one-way Step aside action beside Rest › (and Click-through in the right column, 6 rows total). Variant B shows the issue's literal on/Resume toggle to illustrate why an in-menu Resume state is unreachable once she hides.",
+      does: "Clicks Step aside.",
+      next: "The menu closes at once and the leaving beats run.",
+    },
+    {
+      id: "1.3", journey: "J1", pill: "1.3 Leave beats", title: "J1.3 Leaving beats: fade, hide in place, 0 fps",
+      kind: "pet", winSize: "400 × 600 pet window -> hidden", scene: "desk", clock: "09:58",
+      motion: "leave", choices: ["c4"],
+      shows: "Active and queued unprompted TTS cuts at 0 ms, any open bubble hides with her, and the window leaves in place (Variant A: 140 ms ease-out fade + 6 px settle down; Variant B: 0 ms cut). WebGL stops at 0 fps and locomotion pauses.",
+      does: "Joins the meeting (click Replay beats to watch the exit).",
+      next: "Desktop stays completely clear of all open pet windows and overlays.",
+    },
+    {
+      id: "1.4", journey: "J1", pill: "1.4 Tray Resume", title: "J1.4 Meeting ends: Resume in native system tray",
+      kind: "tray", winSize: "Desktop + native tray sketches (macOS & Windows)", scene: "desk", clock: "10:30",
+      propCard: { title: "Team stand-up ended", sub: "All open character windows and overlays stayed hidden in place at 0 fps." },
+      tray: { steppedAside: true, dnd: false, clickThrough: false, highlight: "toggle" },
+      shows: "No pet window on screen. Both native tray sketches (macOS menu bar and Windows taskbar flyout, real tray.rs order) show Resume at the top in place of Show / Hide Character.",
+      does: "Clicks Resume in the tray, or presses CmdOrCtrl+Shift+Y.",
+      next: "The manual hold clears and the returning beats restore every open pet window in place.",
+    },
+    {
+      id: "1.5", journey: "J1", pill: "1.5 Return beats", title: "J1.5 Returning beats: restored at exact saved spot",
+      kind: "pet", winSize: "400 × 600 pet window (restored)", scene: "desk", clock: "10:30",
+      motion: "return", choices: ["c4"],
+      shows: "Every open pet window shows at its exact prior screen-points position and size, WebGL and locomotion resume, and her window rises in over 200 ms (Variant A) or cuts in at 0 ms (Variant B). Input works immediately from t = 0 ms.",
+      does: "Continues working beside her (click Replay beats to preview).",
+      next: "End of J1.",
+    },
+    /* J2 */
+    {
+      id: "2.1", journey: "J2", pill: "2.1 Hotkey fail", title: "J2.1 Failure path: forgot where she went and hotkey failed",
+      kind: "tray", winSize: "Desktop (failure path: CmdOrCtrl+Shift+Y unavailable)", scene: "desk", clock: "15:10",
+      propCard: {
+        title: "CmdOrCtrl+Shift+Y did nothing",
+        sub: "Another app held CmdOrCtrl+Shift+Y at startup (hotkey.register_failed was shown once at boot). She is stepped aside, not quit: the YUI tray icon is still active in the menu bar / taskbar.",
+      },
+      tray: null, trayHighlightIcon: true,
+      shows: "Empty desktop with no pet window. Pressing CmdOrCtrl+Shift+Y does not bring her back because global hotkey registration failed at startup.",
+      does: "Looks at the OS menu bar (macOS) or system tray (Windows) and clicks the YUI silhouette icon.",
+      next: "The native tray menu opens showing Resume at the top.",
+    },
+    {
+      id: "2.2", journey: "J2", pill: "2.2 Tray recovery", title: "J2.2 Recovery: Resume from the system tray",
+      kind: "tray", winSize: "Desktop + native tray sketches (macOS & Windows)", scene: "desk", clock: "15:10",
+      propCard: { title: "Tray confirms she is stepped aside", sub: "The first item reads Resume rather than Step aside, giving a one-click recovery path even without a working global shortcut." },
+      tray: { steppedAside: true, dnd: false, clickThrough: false, highlight: "toggle" },
+      shows: "Native tray menu sketches (macOS and Windows) with Resume highlighted at the top.",
+      does: "Clicks Resume.",
+      next: "Manual hold clears and every open pet window restores in place.",
+    },
+    {
+      id: "2.3", journey: "J2", pill: "2.3 Restored", title: "J2.3 Restored in place",
+      kind: "pet", winSize: "400 × 600 pet window (restored)", scene: "desk", clock: "15:10",
+      shows: "Yui is back at her exact prior position and size; rendering and locomotion resume; tray flips back to Step aside.",
+      does: "Continues normally (or frees the conflicting shortcut in the other app).",
+      next: "End of J2.",
+    },
+    /* J3 */
+    {
+      id: "3.1", journey: "J3", pill: "3.1 Menu toggle", title: "J3.1 Playing a game: turn on Click-through from Character menu",
+      kind: "pet", winSize: "Character menu window over game", scene: "game", clock: "21:15",
+      menu: { list: "auto-c2", target: "click-through" }, choices: ["c2"],
+      shows: "Character menu over a game window. Variant A puts Click-through directly in the top-level right column (6 rows in main, 5 in bound). Variant B puts it inside More › (7 rows in main, 8 rows in a bound pet window, exceeding the 7-row cap).",
+      does: "Clicks Click-through, then closes the menu or clicks into the game.",
+      next: "Per-pixel hit-testing yields to 100% passthrough; every click passes through her to the game behind.",
+    },
+    {
+      id: "3.2", journey: "J3", pill: "3.2 Co-play", title: "J3.2 Game running with Click-through on",
+      kind: "pet", winSize: "400 × 600 pet window (click-through active)", scene: "game", clock: "21:20",
+      status: { voice: "listening", clickThrough: true }, choices: ["c3"],
+      shows: "Yui stays visible and animated over the game; voice input (Listening…) and CmdOrCtrl+Shift+Y keep working. Status label shows Choice 3: Variant A still Click-through segment (no dot/pulse), Variant B Click-through · Off in tray, or Variant C no indicator.",
+      does: "Plays the game normally; mouse clicks over her pixels pass straight to the game.",
+      next: "Later, user tries to right-click her without remembering Click-through is on.",
+    },
+    {
+      id: "3.3", journey: "J3", pill: "3.3 Right-click fail", title: "J3.3 Failure path: right-click passes through while Click-through is on",
+      kind: "pet", winSize: "400 × 600 pet window (failure path)", scene: "game", clock: "22:05",
+      status: { clickThrough: true }, choices: ["c3"],
+      hit: { label: "Right-click passes through to game", pass: true },
+      shows: "User right-clicks Yui to open the Character menu, but the click lands in the game behind her and no menu opens. Under Variant A/B, the top status label tells the user Click-through is active (under Variant C there is no on-screen cue).",
+      does: "Opens the system tray (or presses CmdOrCtrl+Shift+Y to talk) to turn Click-through off.",
+      next: "Native tray menu opens with Click-through checked.",
+    },
+    {
+      id: "3.4", journey: "J3", pill: "3.4 Tray off", title: "J3.4 Recovery: turn Click-through off from the system tray",
+      kind: "tray", winSize: "Game desktop + native tray sketches (macOS & Windows)", scene: "game", clock: "22:05",
+      tray: { steppedAside: false, dnd: false, clickThrough: true, highlight: "click-through" },
+      shows: "Native macOS and Windows tray menu sketches show Click-through checked beside Do Not Disturb.",
+      does: "Clicks Click-through to uncheck it.",
+      next: "Passthrough override clears and per-pixel hit-testing resumes.",
+    },
+    {
+      id: "3.5", journey: "J3", pill: "3.5 Normal clicks", title: "J3.5 Click-through off: normal right-click restored",
+      kind: "pet", winSize: "400 × 600 pet window", scene: "game", clock: "22:05",
+      hit: { label: "Right-click opens Character menu again" },
+      shows: "The Click-through status segment has faded out. Painted pixels receive pointer events again.",
+      does: "Right-clicks her to open the Character menu or drags her.",
+      next: "End of J3.",
+    },
+    /* J4 */
+    {
+      id: "4.1", journey: "J4", pill: "4.1 Pres ON", title: "J4.1 Presentation starts (Step aside in presentations ON)",
+      kind: "pet", winSize: "Fullscreen presentation (toggle ON, default)", scene: "slide", clock: "14:00",
+      hiddenSlot: { title: "Auto-stepped aside (Presentation mode)", sub: "QUNS_PRESENTATION_MODE / OS presentation probe fired (~1 s cadence). Hidden in place at 0 fps; ordinary fullscreen games do not trigger this." },
+      shows: "With Step aside in presentations ON (default), the OS presentation hold hides every pet window and overlay in place, cuts unprompted playback, and suspends rendering at 0 fps.",
+      does: "Presents slides with zero interruption.",
+      next: "When presentation mode ends, the automatic hold clears on its own.",
+    },
+    {
+      id: "4.2", journey: "J4", pill: "4.2 Pres ends", title: "J4.2 Presentation ends (toggle ON): automatic return",
+      kind: "pet", winSize: "400 × 600 pet window (restored)", scene: "desk", clock: "14:35",
+      shows: "OS leaves presentation mode. The presentation hold clears automatically and Yui returns at her saved position and size (unless manual Step aside was also set).",
+      does: "Continues working.",
+      next: "Compare with toggle OFF on the next frame.",
+    },
+    {
+      id: "4.3", journey: "J4", pill: "4.3 Pres OFF", title: "J4.3 Presentation starts (Step aside in presentations OFF)",
+      kind: "pet", winSize: "400 × 600 pet window over slide deck (toggle OFF)", scene: "slide", clock: "14:00",
+      shows: "User previously turned Step aside in presentations OFF in Settings. Presentation starts and Yui stays visible on screen, rendering normally.",
+      does: "Presents with her visible, or manually clicks Step aside from the Character menu or tray at any time.",
+      next: "See platform-limit fallback on the next frame.",
+    },
+    {
+      id: "4.4", journey: "J4", pill: "4.4 macOS limit", title: "J4.4 Failure / platform-limit path: macOS app without presentation signal",
+      kind: "pet", winSize: "400 × 600 pet window + Character menu fallback", scene: "slide", clock: "14:01",
+      menu: { list: "top", target: "step-aside" },
+      shows: "On macOS, if the presenting app emits no zero-permission presentation signal, the automatic toggle has no effect and YUI never triggers a TCC/Focus permission prompt. She stays visible on screen.",
+      does: "Right-clicks her and picks Step aside (or uses tray Step aside) to cover the presentation manually.",
+      next: "Manual Step aside hides her cleanly until Resume.",
+    },
+    /* J5 */
+    {
+      id: "5.1", journey: "J5", pill: "5.1 Speaking", title: "J5.1 Screen lock while speaking: mid-utterance",
+      kind: "pet", winSize: "400 × 600 pet window (speaking)", scene: "desk", clock: "17:42",
+      bubble: "You've been at that branch for two hours. Want to wrap up the notes before you step out for coffee?",
+      shows: "Yui is speaking a reply aloud with her cloud speech bubble visible.",
+      does: "Locks the screen (Cmd+Ctrl+Q / Win+L).",
+      next: "OS emits os_screen_lock (always active, no setting, zero permissions).",
+    },
+    {
+      id: "5.2", journey: "J5", pill: "5.2 Locked", title: "J5.2 Screen locked: audio cut, 0 fps, locomotion paused",
+      kind: "pet", winSize: "OS lock screen (suspended)", scene: "lock", clock: "17:42",
+      lockScreen: true,
+      shows: "Lock hold activates immediately: active and queued TTS cuts at 0 ms, WebGL suspends at 0 fps, locomotion pauses, and self-started triggers hold in the Waiting list.",
+      does: "Returns and unlocks the screen.",
+      next: "OS emits os_screen_unlock; lock hold clears (any manual Step aside survives unlock).",
+    },
+    {
+      id: "5.3", journey: "J5", pill: "5.3 Unlocked", title: "J5.3 Screen unlocked: resumed cleanly, cut speech stays silent",
+      kind: "pet", winSize: "400 × 600 pet window (unlocked)", scene: "desk", clock: "17:55",
+      shows: "Lock hold cleared; rendering and locomotion resume from the paused pose. The cut utterance does not replay mid-sentence. (Had manual Step aside been active before locking, she would stay hidden until Resume.)",
+      does: "Resumes work.",
+      next: "End of J5.",
+    },
+    /* J6 */
+    {
+      id: "6.1", journey: "J6", pill: "6.1 Rest + menu", title: "J6.1 Step aside while Rest runs: Rest · 08:00 active",
+      kind: "pet", winSize: "Character menu window + status label", scene: "desk", clock: "21:30",
+      status: { rest: true },
+      menu: { list: "top", restOn: true, target: "step-aside" },
+      shows: "A timed Rest (Until tomorrow morning) is running: status label reads Resting · until 08:00, and the Character menu shows Rest · 08:00 in Amber ON state beside Step aside.",
+      does: "Clicks Step aside before a late call.",
+      next: "Pet window and status label hide in place; yui.dnd is not overwritten.",
+    },
+    {
+      id: "6.2", journey: "J6", pill: "6.2 Both held", title: "J6.2 Stepped aside while Rest keeps its 08:00 end time",
+      kind: "tray", winSize: "Desktop + native tray sketches (macOS & Windows)", scene: "desk", clock: "21:45",
+      propCard: { title: "Effective hold = Step aside ∪ Rest (until 08:00)", sub: "Both holds stay independent in memory/storage. Clearing Step aside never clears the running Rest." },
+      tray: { steppedAside: true, dnd: true, clickThrough: false, highlight: "toggle" },
+      shows: "Desktop clear at 0 fps. Native tray sketches show Resume at the top AND Do Not Disturb checked.",
+      does: "Clicks Resume in the tray (or presses CmdOrCtrl+Shift+Y) after the call.",
+      next: "Only manual Step aside clears; Rest continues until 08:00.",
+    },
+    {
+      id: "6.3", journey: "J6", pill: "6.3 Rest intact", title: "J6.3 Resumed before 08:00: Rest pill and status label intact",
+      kind: "pet", winSize: "Character menu window + status label (restored)", scene: "desk", clock: "22:10",
+      status: { rest: true },
+      menu: { list: "top", restOn: true },
+      shows: "Yui returns in place; the status label immediately reads Resting · until 08:00, and the Character menu still shows Rest · 08:00 in Amber ON state.",
+      does: "Closes the menu (or ends Rest via Rest › End now).",
+      next: "End of J6.",
+    },
+    /* J7 */
+    {
+      id: "7.1", journey: "J7", pill: "7.1 Settings", title: "J7.1 Find the setting: Step aside in presentations",
+      kind: "settings", winSize: "Settings window (1160 × 680 / 880 × 640)", choices: ["c5"],
+      shows: "Real Settings window with the Settings stage on the left (placeholder silhouette in 400 × 600 spot, Yui · Main window foot) and the panel on the right. Variant A places Step aside in presentations (default ON) in Settings › Motion and desktop beside Power saving when idle (30fps); Variant B places it in Settings › General.",
+      does: "Toggles Step aside in presentations (switch works live in this mock) or switches window size between 1160 × 680 and 880 × 640.",
+      next: "Change persists device-wide and applies to every character immediately.",
+    },
+  ];
+
+  /* ── Cloud path helper (mirrors src/ui/cloud/cloud-path.ts) ── */
+  const CLOUD_MARGIN = 24;
+  const round = (n) => Math.round(n * 10) / 10;
+  function jitterFor(seed, index, spread) {
+    let s = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return ((s / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((rad * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]);
+      }
+    };
+    line(x + rad, y, x + w - rad, y); arc(x + w - rad, y + rad, -Math.PI / 2);
+    line(x + w, y + rad, x + w, y + h - rad); arc(x + w - rad, y + h - rad, 0);
+    line(x + w - rad, y + h, x + rad, y + h); arc(x + rad, y + h - rad, Math.PI / 2);
+    line(x, y + h - rad, x, y + rad); arc(x + rad, y + rad, Math.PI);
+    return pts;
+  }
+  function cloudPath(w, h) {
+    const spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7, x = CLOUD_MARGIN, y = CLOUD_MARGIN;
+    const half = spacing / 2, radius = half * lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), w / 2 - 1, h / 2 - 1);
+    if (!(inset > 0)) return "";
+    const pts = roundedOutline(x + inset, y + inset, w - 2 * inset, h - 2 * inset, corner);
+    const cum = [0];
+    for (let i = 1; i <= pts.length; i++) {
+      const a = pts[i % pts.length], b = pts[i - 1];
+      cum.push(cum[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const len = cum[cum.length - 1];
+    const at = (dist) => {
+      const s = ((dist % len) + len) % len;
+      let i = 1;
+      while (cum[i] < s) i++;
+      const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+      const a = pts[i - 1], b = pts[i % pts.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    const chords = [];
+    let total = 0;
+    while (total < len - spacing * 0.5) {
+      const ch = spacing * (1 + jitterFor(seed, chords.length, jitter));
+      chords.push(ch); total += ch;
+    }
+    let walked = 0;
+    const ring = chords.map((ch) => { const p = at(walked); walked += ch; return p; });
+    let d = `M${round(ring[0][0])} ${round(ring[0][1])}`;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      const ch = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(ch / 2 + 0.01, (ch / 2) * lift * (1 + jitterFor(seed ^ 0x5bd1e995, i, 0.12)));
+      d += `A${round(r)} ${round(r)} 0 0 1 ${round(b[0])} ${round(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  function mountCloud(box) {
+    const w = Math.ceil(box.offsetWidth), h = Math.ceil(box.offsetHeight);
+    if (w < 8 || h < 8) return;
+    const m = CLOUD_MARGIN, d = cloudPath(w, h);
+    const puffs = `<circle class="yui-cloud__puff" cx="${round(m + w * 0.7)}" cy="${round(m - 5)}" r="6"/><circle class="yui-cloud__puff" cx="${round(m + w * 0.7 + 9)}" cy="${round(m - 17)}" r="4"/>`;
+    box.insertAdjacentHTML("afterbegin", `
+      <svg class="yui-cloud" style="left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px" viewBox="0 0 ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">
+        <path class="yui-cloud__shape" d="${d}"/>${puffs}
+      </svg>
+      <svg class="yui-cloud-glow" style="left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px" viewBox="0 0 ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">
+        <path class="yui-cloud__line" d="${d}"/>
+      </svg>`);
+  }
+
+  /* ── State (supports query params for deterministic captures) ── */
+  const qs = new URLSearchParams(window.location.search);
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const initFrame = qs.has("frame") ? clamp(Number(qs.get("frame")) - 1, 0, FRAMES.length - 1) : 0;
+
+  const state = {
+    frameIdx: Number.isFinite(initFrame) ? initFrame : 0,
+    theme: qs.get("theme") === "hearth" ? "hearth" : "dawn",
+    scale: qs.get("scale") === "1.4" ? 1.4 : 1,
+    reduced: qs.get("rm") === "1",
+    locale: ["en", "ko", "ja"].includes(qs.get("locale")) ? qs.get("locale") : "en",
+    winSize: qs.get("size") === "min" ? "min" : "default",
+    v: {
+      c1: qs.get("c1") === "B" ? "B" : "A",
+      c2: qs.get("c2") === "B" ? "B" : "A",
+      c3: ["A", "B", "C"].includes(qs.get("c3")) ? qs.get("c3") : "A",
+      c4: qs.get("c4") === "B" ? "B" : "A",
+      c5: qs.get("c5") === "B" ? "B" : "A",
+    },
+    presOn: true,
+    timers: [],
+  };
+
+  function clearTimers() {
+    while (state.timers.length) clearTimeout(state.timers.pop());
+  }
+
+  /* ── Character menu column builders (matches src/features/character-menu/ui/items.ts) ── */
+  function buildMenuColumns(menuCfg, t) {
+    const restPill = menuCfg.restOn
+      ? { id: "rest", label: t.restAt, glyph: "rest", role: "list", on: true }
+      : { id: "rest", label: t.rest, glyph: "rest", role: "list" };
+
+    const stepPill = state.v.c1 === "B"
+      ? { id: "step-aside", label: t.resume, glyph: "stepAside", role: "toggle", on: true, onText: t.on }
+      : { id: "step-aside", label: t.stepAside, glyph: "stepAside", role: "action" };
+
+    const clickPill = { id: "click-through", label: t.clickThrough, glyph: "clickThrough", role: "toggle", on: false };
+
+    const rightTop = [
+      { id: "talk", label: t.talk, glyph: "talk", role: "toggle" },
+      restPill,
+      stepPill,
+      ...(state.v.c2 === "A" ? [clickPill] : []),
+      { id: "listen", label: t.listen, glyph: "listen", role: "toggle" },
+      { id: "settings", label: t.settings, glyph: "settings", role: "action" },
+    ];
+    const leftTop = [
+      { id: "body", label: t.body, glyph: "body", role: "list" },
+      { id: "voice", label: t.voice, glyph: "voice", role: "list" },
+      { id: "pace", label: t.pace, glyph: "pace", role: "list" },
+      { id: "more", label: t.more, glyph: "more", role: "list" },
+    ];
+    const moreList = [
+      { id: "back", label: t.back, glyph: "back", role: "back" },
+      { id: "threads", label: t.threads, glyph: "threads", role: "action" },
+      ...(state.v.c2 === "B" ? [clickPill] : []),
+      { id: "bubble", label: t.bubble, glyph: "bubble", role: "toggle" },
+      { id: "unified", label: t.unified, glyph: "unified", role: "toggle" },
+      { id: "terminal", label: t.terminal, glyph: "terminal", role: "action" },
+      { id: "reset", label: t.reset, glyph: "reset", role: "danger" },
+      { id: "turn-off", label: `${t.turnOff} (bound)`, glyph: "off", role: "danger" },
+    ];
+
+    const showMore = menuCfg.list === "auto-c2" && state.v.c2 === "B";
+    return { right: rightTop, left: showMore ? moreList : leftTop };
+  }
+
+  function pillHTML(item, targetId) {
+    const cls = [
+      "yui-cmenu__pill",
+      item.on ? "is-on" : "",
+      item.role === "back" ? "is-back" : "",
+      item.role === "danger" ? "is-danger" : "",
+      item.id === targetId ? "mock-target" : "",
+    ].filter(Boolean).join(" ");
+    const onSpan = item.onText ? `<span class="yui-cmenu__on">${esc(item.onText)}</span>` : "";
+    const chev = item.role === "list" ? CHEV : "";
+    return `<button type="button" class="${cls}" data-id="${esc(item.id)}" role="${item.role === "toggle" ? "menuitemcheckbox" : "menuitem"}">${G[item.glyph] || ""}<span class="yui-cmenu__label">${esc(item.label)}</span>${chev}${onSpan}</button>`;
+  }
+
+  /* ── Native tray sketches (macOS & Windows, exact tray.rs order) ── */
+  function traySketchesHTML(tray, t, clock) {
+    const toggleLabel = tray.steppedAside ? t.resume : t.stepAside;
+    const macItem = (text, check, hi) =>
+      `<div class="mock-macmenu__item${hi ? " is-hi" : ""}">${check ? CHECK_MAC : ""}${esc(text)}</div>`;
+    const winItem = (text, check, hi) =>
+      `<div class="mock-winmenu__item${hi ? " is-hi" : ""}">${check ? CHECK_WIN : ""}${esc(text)}</div>`;
+
+    return `<div class="mock-trays-grid">
+      <div class="mock-tray-sketch">
+        <span class="mock-tray-sketch__cap">Sketch of a native menu (macOS)</span>
+        <div class="mock-macmenu" role="menu" aria-label="macOS tray menu sketch">
+          ${macItem(toggleLabel, false, tray.highlight === "toggle")}
+          <div class="mock-macmenu__sep"></div>
+          ${macItem(t.trayDnd, tray.dnd, tray.highlight === "dnd")}
+          ${macItem(t.clickThrough, tray.clickThrough, tray.highlight === "click-through")}
+          <div class="mock-macmenu__sep"></div>
+          ${macItem(t.traySettings, false, false)}
+          ${macItem(t.trayTerminal, false, false)}
+          ${macItem(t.trayQuit, false, false)}
+        </div>
+      </div>
+      <div class="mock-tray-sketch">
+        <span class="mock-tray-sketch__cap">Sketch of a native menu (Windows)</span>
+        <div class="mock-winmenu-shell">
+          <div class="mock-winmenu" role="menu" aria-label="Windows tray menu sketch">
+            ${winItem(toggleLabel, false, tray.highlight === "toggle")}
+            <div class="mock-winmenu__sep"></div>
+            ${winItem(t.trayDnd, tray.dnd, tray.highlight === "dnd")}
+            ${winItem(t.clickThrough, tray.clickThrough, tray.highlight === "click-through")}
+            <div class="mock-winmenu__sep"></div>
+            ${winItem(t.traySettings, false, false)}
+            ${winItem(t.trayTerminal, false, false)}
+            ${winItem(t.trayQuit, false, false)}
+          </div>
+          <div class="mock-taskbar">
+            <span>ENG</span>
+            <span class="mock-taskbar__tray" aria-label="YUI tray icon">${TRAY_GLYPH}</span>
+            <span>${esc(clock)}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ── Status label HTML (exact src/ui/chips/status-label-view.tsx markup) ── */
+  function statusLabelHTML(cfg, t) {
+    if (!cfg) return "";
+    const segs = [];
+    if (cfg.voice === "listening") {
+      segs.push(
+        `<button class="yui-status__voice" type="button" data-voice="listening" aria-label="${esc(t.statusListening)}">${VOICE_STATUS}</button>`,
+        `<span class="yui-status__sep" aria-hidden="true"></span>`,
+        `<span class="yui-status__dot" data-voice="listening" aria-hidden="true"></span>`,
+        `<span class="yui-status__label">${esc(t.statusListening)}</span>`,
+      );
+    }
+    if (cfg.rest) {
+      if (segs.length) segs.push(`<span class="yui-status__sep" aria-hidden="true"></span>`);
+      segs.push(`<span class="yui-status__dnd">${MOON_STATUS}<span class="yui-status__dnd-label">${esc(t.statusResting)}</span></span>`);
+    }
+    if (cfg.clickThrough && state.v.c3 !== "C") {
+      if (segs.length) segs.push(`<span class="yui-status__sep" aria-hidden="true"></span>`);
+      const text = state.v.c3 === "B" ? t.statusClickThroughHint : t.statusClickThrough;
+      segs.push(`<span class="yui-status__passthrough">${PASS_STATUS}<span>${esc(text)}</span></span>`);
+    }
+    if (!segs.length) return "";
+    return `<div class="yui-status is-visible" role="status">${segs.join("")}</div>`;
+  }
+
+  /* ── Settings window HTML (real 1160 x 680 or 880 x 640 content size) ── */
+  function settingsWindowHTML(t) {
+    const g = state.winSize === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const fits = Math.min(g.h - 80, (g.w - 480) * 1.5);
+    const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+    const spotW = Math.round((spotH * 2) / 3);
+    const activeTab = state.v.c5 === "B" ? "general" : "motion";
+
+    const railItems = [
+      { group: "Yui" },
+      { id: "conn", name: "Connection" },
+      { id: "voice", name: "Voice" },
+      { id: "persona", name: "Persona" },
+      { id: "body", name: "Body" },
+      { id: "hist", name: "History" },
+      { group: "Every character" },
+      { id: "together", name: "Together" },
+      { id: "listening", name: "Listening and bubble" },
+      { id: "perms", name: "Permissions" },
+      { id: "plugins", name: "Plugins" },
+      { id: "react", name: "Proactive" },
+      { id: "motion", name: t.tabMotion },
+      { id: "general", name: t.tabGeneral },
+    ];
+    const railHTML = `<div class="yui-rail">
+      <input class="yui-search__input" type="search" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" autocomplete="off" spellcheck="false">
+      <div class="yui-tabs" role="tablist" aria-orientation="vertical">
+        ${railItems.map((r) => r.group
+          ? `<p class="yui-tabs__group" role="presentation">${esc(r.group)}</p>`
+          : `<button type="button" role="tab" class="yui-tab"${r.id === "general" ? ' id="yui-tab-general"' : ""} aria-label="${esc(r.name)}" aria-selected="${r.id === activeTab}">${icon(TAB_ICONS[r.id])}<span class="yui-tab__label">${esc(r.name)}</span></button>`
+        ).join("")}
+      </div>
+    </div>`;
+
+    const presRow = `<div class="yui-row mock-row-highlight">
+      <div class="yui-row__main">
+        <span class="yui-row__label">${esc(t.presLabel)}</span>
+        <span class="yui-row__sub">${esc(t.presSub)}</span>
+      </div>
+      <button class="yui-switch" id="swPres" type="button" role="switch" aria-checked="${state.presOn}" aria-label="${esc(t.presLabel)}"></button>
+    </div>`;
+
+    const motionBody = `
+      <div class="yui-sec">
+        <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.exprSection)}</h2></div>
+        <div class="yui-group">
+          <div class="yui-gain">
+            <div class="yui-gain__head">
+              <span class="yui-gain__label">${MOUTH_ICON}${esc(t.mouthLabel)}</span>
+              <span class="yui-gain__value">1.0×</span>
+            </div>
+            <span class="yui-gain__sub">${esc(t.mouthSub)}</span>
+            <div class="yui-slider" aria-hidden="true"><div class="yui-slider__control"><div class="yui-slider__track" style="position:relative"><div class="yui-slider__fill" style="position:absolute;inset:0 auto 0 0;width:35%"></div><div class="yui-slider__thumb" style="position:absolute;top:50%;left:35%;transform:translate(-50%,-50%)"></div></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="yui-sec yui-idle-motion">
+        <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.idleSection)}</h2></div>
+        <div class="yui-group yui-express">
+          <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Close</span><span class="yui-express__count">4/4 on</span></span></div></div>
+          <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Neutral</span><span class="yui-express__count">5/5 on</span></span></div></div>
+        </div>
+      </div>
+      <div class="yui-sec yui-motion-switches">
+        <div class="yui-group">
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.gazeLabel)}</span><span class="yui-row__sub">${esc(t.gazeSub)}</span></div><button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="${esc(t.gazeLabel)}"></button></div>
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.climbLabel)}</span><span class="yui-row__sub">${esc(t.climbSub)}</span></div><button class="yui-switch" type="button" role="switch" aria-checked="false" aria-label="${esc(t.climbLabel)}"></button></div>
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.fallLabel)}</span><span class="yui-row__sub">${esc(t.fallSub)}</span></div><button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="${esc(t.fallLabel)}"></button></div>
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.perfLabel)}</span><span class="yui-row__sub">${esc(t.perfSub)}</span></div><button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="${esc(t.perfLabel)}"></button></div>
+          ${presRow}
+        </div>
+      </div>`;
+
+    const generalBody = `
+      <div class="yui-sec">
+        <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.genHelp)}</h2></div>
+        <div class="yui-group">
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genControls)}</span><span class="yui-row__sub">${esc(t.genControlsSub)}</span></div><button class="yui-link-btn yui-help-btn" type="button">${esc(t.genAsk)}</button></div>
+        </div>
+      </div>
+      <div class="yui-sec">
+        <div class="yui-group">
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genLang)}</span><span class="yui-row__sub">${esc(t.genLangSub)}</span></div><div class="yui-seg" role="radiogroup"><button type="button" class="yui-seg__item" aria-checked="true">English</button><button type="button" class="yui-seg__item" aria-checked="false">한국어</button><button type="button" class="yui-seg__item" aria-checked="false">日本語</button></div></div>
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genApp)}</span><span class="yui-row__sub">${esc(t.genAppSub)}</span></div><div class="yui-seg" role="radiogroup"><button type="button" class="yui-seg__item" aria-checked="${state.theme === "dawn"}">Dawn</button><button type="button" class="yui-seg__item" aria-checked="${state.theme === "hearth"}">Hearth</button><button type="button" class="yui-seg__item" aria-checked="false">Follow system</button></div></div>
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genText)}</span><span class="yui-row__sub">${esc(t.genTextSub)}</span></div><div class="yui-seg" role="radiogroup"><button type="button" class="yui-seg__item" aria-checked="${state.scale === 1}">100%</button><button type="button" class="yui-seg__item" aria-checked="${state.scale === 1.4}">140%</button></div></div>
+          <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genName)}</span><span class="yui-row__sub">${esc(t.genNameSub)}</span></div><span class="mock-mute">Alex</span></div>
+          ${presRow}
+        </div>
+      </div>`;
+
+    return {
+      width: g.w + 2,
+      height: g.h + 2,
+      html: `<div class="mock-settings-win ${state.winSize === "min" ? "mock-settings-win--min" : ""}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+        <div class="mock-settings-app">
+          <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
+            <div class="mock-stage__spot">${SILHOUETTE_SVG("mock-stage__sil")}</div>
+            <div class="yui-settings-stage__foot">
+              <span class="yui-settings-stage__name">Yui</span>
+              <span class="yui-settings-stage__meta">${esc(t.stageMain)}</span>
+            </div>
+          </div>
+          <div class="yui-settings-panel">
+            <div class="yui-quick" role="dialog" aria-label="Settings">
+              <div class="yui-quick__cols">
+                ${railHTML}
+                <div class="yui-quick__body" id="settingsBody">
+                  <div class="yui-tabpanel" role="tabpanel">
+                    <p class="yui-tabpanel__scope">${esc(t.scopeEvery)}</p>
+                    <h1 class="yui-tabpanel__title">${esc(activeTab === "general" ? t.tabGeneral : t.tabMotion)}</h1>
+                    <div class="yui-tab-stack">
+                      ${activeTab === "general" ? generalBody : motionBody}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`,
+    };
+  }
+
+  /* ── Render current frame ── */
+  function render(opts = {}) {
+    clearTimers();
+    const f = FRAMES[state.frameIdx];
+    const t = L[state.locale];
+
+    // Sync document theme, scale, reduced motion
+    if (state.theme === "hearth") document.documentElement.dataset.theme = "hearth";
+    else delete document.documentElement.dataset.theme;
+    document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+    if (state.reduced) document.documentElement.dataset.reducedMotion = "true";
+    else delete document.documentElement.dataset.reducedMotion;
+
+    // Sync toolbar buttons
+    syncSeg("segJourney", f.journey);
+    syncSeg("segTheme", state.theme);
+    syncSeg("segScale", String(state.scale));
+    syncSeg("segMotion", state.reduced ? "reduced" : "normal");
+    syncSeg("segLocale", state.locale);
+    syncSeg("segWinSize", state.winSize);
+    $("grpWinSize").hidden = f.kind !== "settings";
+    $("btnReplay").hidden = !f.motion;
+
+    // Step pills for active journey
+    const jFrames = FRAMES.map((fr, idx) => ({ fr, idx })).filter((x) => x.fr.journey === f.journey);
+    $("stepPills").innerHTML = jFrames.map(({ fr, idx }) =>
+      `<button type="button" class="mock-pill-step" data-idx="${idx}" aria-current="${idx === state.frameIdx ? "step" : "false"}">${esc(fr.pill)}</button>`
+    ).join("");
+    $("stepCount").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    $("btnPrev").disabled = state.frameIdx === 0;
+    $("btnNext").disabled = state.frameIdx === FRAMES.length - 1;
+
+    // Open-choice variant bar
+    const choiceBar = $("choiceBar");
+    if (f.choices && f.choices.length) {
+      choiceBar.hidden = false;
+      choiceBar.innerHTML = f.choices.map((cid) => {
+        const c = CHOICES[cid];
+        const btns = c.options.map((o) =>
+          `<button type="button" data-cid="${cid}" data-cv="${o.v}" aria-pressed="${state.v[cid] === o.v}">${esc(o.label)}</button>`
+        ).join("");
+        return `<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;width:100%">
+          <span class="mock-choice__tag">${esc(c.title)}</span>
+          <div class="mock-seg" role="group" aria-label="${esc(c.title)}">${btns}</div>
+          <span class="mock-choice__rec">${esc(c.rec)}</span>
+        </div>`;
+      }).join("");
+    } else {
+      choiceBar.hidden = true;
+      choiceBar.innerHTML = "";
+    }
+
+    // Build stage
+    const scaler = $("scaler");
+    let stageW = 920;
+    let stageH = 640;
+    let measureNote = "";
+
+    if (f.kind === "settings") {
+      const sw = settingsWindowHTML(t);
+      stageW = sw.width;
+      stageH = sw.height;
+      scaler.innerHTML = sw.html;
+      // Scroll Motion switches into view so the new presentation row is immediately visible
+      const body = $("settingsBody");
+      if (body && state.v.c5 === "A") body.scrollTop = body.scrollHeight;
+      const swBtn = $("swPres");
+      if (swBtn) {
+        swBtn.addEventListener("click", () => {
+          state.presOn = !state.presOn;
+          swBtn.setAttribute("aria-checked", String(state.presOn));
+        });
+      }
+      measureNote = `Settings content ${state.winSize === "min" ? "880 × 640" : "1160 × 680"}`;
+    } else {
+      // Desktop stage holding real 400 x 600 pet window (widening for Character menu) and/or tray sketches
+      const BOX_W = 400, BOX_H = 600, GUTTER = 88, MARGIN = 16, HEAD = 172, SIL_TOP = 80;
+      const scene = f.scene || "desk";
+      let deskW = 920, deskH = 648;
+      let reachL = BOX_W / 2, reachR = BOX_W / 2;
+      let cols = null, leftW = 160, rightW = 160, colTop = HEAD;
+
+      if (f.menu) {
+        cols = buildMenuColumns(f.menu, t);
+        // Measure real column widths using .yui-cmenu__measure
+        const probe = document.createElement("div");
+        probe.className = "yui-cmenu";
+        probe.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden";
+        probe.innerHTML = `<div class="yui-cmenu__measure" id="pL">${cols.left.map((i) => pillHTML(i, "")).join("")}</div>
+          <div class="yui-cmenu__measure" id="pR">${cols.right.map((i) => pillHTML(i, "")).join("")}</div>`;
+        document.body.appendChild(probe);
+        const rawL = probe.querySelector("#pL").getBoundingClientRect().width;
+        const rawR = probe.querySelector("#pR").getBoundingClientRect().width;
+        probe.remove();
+        const grid8 = (px) => Math.ceil(px / 8) * 8;
+        leftW = grid8(rawL);
+        rightW = grid8(rawR);
+        reachL = Math.max(BOX_W / 2, GUTTER + leftW + MARGIN);
+        reachR = Math.max(BOX_W / 2, GUTTER + rightW + MARGIN);
+        const tallest = Math.max(cols.left.length, cols.right.length) * 44 - 8;
+        colTop = Math.max(16, Math.min(HEAD, BOX_H - 8 - tallest));
+        deskW = Math.max(920, reachL + reachR + 64);
+        measureNote = `Menu window ${reachL + reachR} × 600 · L ${cols.left.length} rows (${leftW}px), R ${cols.right.length} rows (${rightW}px)`;
+      } else if (f.kind === "pet") {
+        measureNote = "Pet window 400 × 600";
+      } else {
+        measureNote = "Desktop 920 × 648 · macOS + Windows tray sketches";
+      }
+
+      stageW = deskW;
+      stageH = deskH;
+      const centreX = Math.round(deskW / 2);
+      const winLeft = centreX - reachL;
+      const winW = reachL + reachR;
+      const boxLeft = reachL - BOX_W / 2;
+
+      const menubarHTML = `<div class="mock-menubar">
+        <span>Wi-Fi</span>
+        <span class="mock-menubar__tray${f.tray || f.trayHighlightIcon ? " is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
+        <span>${esc(f.clock || "10:00")}</span>
+      </div>`;
+
+      let propHTML = "";
+      if (scene === "game") {
+        propHTML = `<div class="mock-backdrop-prop"><div class="mock-game-hud"><b>Borderless Game</b><span>144 FPS · Clicks pass through character when Click-through is ON</span></div></div>`;
+      } else if (scene === "slide") {
+        propHTML = `<div class="mock-slide-canvas"><h2>Q4 Architecture Review</h2><p>Presentation mode active. Ordinary fullscreen games never trigger automatic Step aside.</p><div class="mock-slide-bars"><i style="height:44px"></i><i style="height:76px"></i><i style="height:62px"></i><i style="height:90px"></i></div></div>`;
+      } else if (f.lockScreen) {
+        propHTML = `<div class="mock-lock-screen"><div class="mock-lock-time">${esc(f.clock)}</div><div class="mock-lock-sub">Screen locked</div><div class="mock-lock-pill">os_screen_lock · playback cut at 0 ms · WebGL 0 fps · locomotion paused</div></div>`;
+      } else if (f.propCard) {
+        propHTML = `<div class="mock-backdrop-prop"><div class="mock-prop-card"><b>${esc(f.propCard.title)}</b><span>${esc(f.propCard.sub)}</span></div></div>`;
+      }
+
+      let winHTML = "";
+      if (f.kind === "pet" && !f.lockScreen) {
+        if (f.hiddenSlot) {
+          winHTML = `<div class="mock-ghost-box" style="left:${centreX - 200}px;top:36px"><b>${esc(f.hiddenSlot.title)}</b><span>${esc(f.hiddenSlot.sub)}</span></div>`;
+        } else {
+          const menuHTML = cols ? `<div class="yui-cmenu" role="menu" aria-label="Character menu for Yui">
+            <div class="yui-cmenu__plate" style="top:${SIL_TOP}px">
+              <p class="yui-cmenu__name">Yui</p>
+              <span class="yui-cmenu__attitude" role="note">${WARM_HEARTS}<span class="yui-cmenu__attitude-word">${esc(t.attitudeWarm)}</span></span>
+            </div>
+            <div class="yui-cmenu__col yui-cmenu__col--left" role="group" style="left:${boxLeft + BOX_W / 2 - GUTTER - leftW}px;top:${colTop}px;width:${leftW}px">
+              ${cols.left.map((item) => pillHTML(item, f.menu.target)).join("")}
+            </div>
+            <div class="yui-cmenu__col yui-cmenu__col--right" role="group" style="left:${boxLeft + BOX_W / 2 + GUTTER}px;top:${colTop}px;width:${rightW}px">
+              ${cols.right.map((item) => pillHTML(item, f.menu.target)).join("")}
+            </div>
+          </div>` : "";
+
+          const bubbleHTML = f.bubble ? `<div class="yui-bubble is-visible is-typing">
+            <div class="yui-bubble__float">
+              <div class="yui-bubble__frame">
+                <div class="yui-bubble__box" id="mockBubbleBox">
+                  <div class="yui-bubble__scroll">
+                    <span class="yui-bubble__text"><span><p>${esc(f.bubble)}</p></span></span><span class="yui-bubble__caret" aria-hidden="true">|</span>
+                  </div>
+                </div>
+                <div class="yui-plate"><span class="yui-plate__face" style="background:oklch(0.55 0.12 62)" aria-hidden="true"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state">Responding</span></div>
+              </div>
+            </div>
+          </div>` : "";
+
+          const hitHTML = f.hit
+            ? `<div class="mock-hit${f.hit.pass ? " mock-hit--pass" : ""}" data-label="${esc(f.hit.label)}"></div>`
+            : "";
+
+          const ghostBehind = f.motion === "leave"
+            ? `<div class="mock-ghost-box" style="left:${centreX - 200}px;top:36px"><b>Hidden in place (0 fps)</b><span>Position and size preserved; audio cut at 0 ms; locomotion paused.</span></div>`
+            : "";
+
+          winHTML = `${ghostBehind}<div class="mock-win${f.motion && state.v.c4 === "B" ? " is-cut" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
+            <div class="mock-root" style="--yui-box-left:${boxLeft}px;--yui-box-width:${BOX_W}px">
+              ${SILHOUETTE_SVG("mock-sil")}
+              ${hitHTML}
+              ${statusLabelHTML(f.status, t)}
+              <div class="yui-ui">
+                ${bubbleHTML}
+                ${menuHTML}
+              </div>
+            </div>
+          </div>`;
+        }
+      }
+
+      const trayHTML = f.tray ? traySketchesHTML(f.tray, t, f.clock || "10:00") : "";
+
+      scaler.innerHTML = `<div class="mock-desk" data-scene="${scene}" style="width:${deskW}px;height:${deskH}px">
+        <div class="mock-desk__b"></div>
+        ${menubarHTML}
+        ${propHTML}
+        ${winHTML}
+        ${trayHTML}
+      </div>`;
+
+      const bubbleBox = $("mockBubbleBox");
+      if (bubbleBox) mountCloud(bubbleBox);
+
+      // Check status label pill width cap on pet frames
+      const st = scaler.querySelector(".yui-status");
+      if (st) {
+        const sw = Math.round(st.getBoundingClientRect().width);
+        const cap = Math.round(400 - 24);
+        measureNote += ` · Status pill ${sw}px / ${cap}px`;
+      }
+
+      if (f.motion && opts.playMotion) runMotion(f.motion);
+      else if (f.motion === "leave") {
+        // Default static preview of 1.3 shows mid-fade / hidden state cleanly; replay animates live.
+        const pw = $("petWin");
+        if (pw) pw.style.opacity = state.v.c4 === "B" ? "0" : "0.28";
+      }
+    }
+
+    // Fit stage into viewport without horizontal overflow
+    fitStage(stageW, stageH);
+
+    // Caption & beats
+    $("capTitle").textContent = f.title;
+    $("capMeta").textContent = f.winSize;
+    $("capMeasure").textContent = measureNote;
+    $("capShows").textContent = f.shows;
+    $("capDoes").textContent = f.does;
+    $("capNext").textContent = f.next;
+
+    const beatsWrap = $("capBeats");
+    if (f.motion) {
+      const key = `${f.motion}${state.v.c4}`;
+      const rows = BEATS[key];
+      beatsWrap.hidden = false;
+      $("beatsTable").innerHTML = `<thead><tr><th>Beat</th><th>Real render</th><th>Duration</th><th>Hand-over</th><th>Input works?</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    } else {
+      beatsWrap.hidden = true;
+    }
+  }
+
+  function runMotion(kind) {
+    const pw = $("petWin");
+    if (!pw) return;
+    pw.style.opacity = "";
+    pw.classList.remove("is-leaving", "is-entering", "is-hidden-slot");
+    const isCut = state.v.c4 === "B";
+    pw.classList.toggle("is-cut", isCut);
+    if (kind === "leave") {
+      void pw.offsetWidth;
+      state.timers.push(setTimeout(() => {
+        if (isCut) pw.classList.add("is-hidden-slot");
+        else pw.classList.add("is-leaving");
+      }, 120));
+    } else {
+      pw.classList.add(isCut ? "is-hidden-slot" : "is-entering");
+      void pw.offsetWidth;
+      state.timers.push(setTimeout(() => {
+        pw.classList.remove("is-entering", "is-hidden-slot");
+      }, 120));
+    }
+  }
+
+  function fitStage(w, h) {
+    const wrap = $("stageWrap");
+    const scaler = $("scaler");
+    const avail = wrap.clientWidth || w;
+    const s = Math.min(1, avail / w);
+    scaler.style.transform = s < 1 ? `scale(${s})` : "";
+    wrap.style.height = `${Math.ceil(h * s)}px`;
+  }
+
+  function syncSeg(id, val) {
+    const el = $(id);
+    if (!el) return;
+    for (const b of el.querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String(b.dataset.v === val));
+    }
+  }
+
+  /* ── Populate static reference tables ── */
+  function buildReferenceTables() {
+    $("segJourney").innerHTML = JOURNEYS.map((j) =>
+      `<button type="button" data-v="${j.id}" aria-pressed="false">${esc(j.label)}</button>`
+    ).join("");
+
+    $("choicesSummary").innerHTML = `<thead><tr><th>Choice</th><th>Variants</th><th>Recommendation</th></tr></thead>
+      <tbody>${Object.values(CHOICES).map((c) =>
+        `<tr><td><b>${esc(c.title)}</b></td><td>${c.options.map((o) => esc(o.label)).join("<br>")}</td><td>${esc(c.rec)}</td></tr>`
+      ).join("")}</tbody>`;
+
+    const STRINGS = [
+      ["character_menu.step_aside", "Step aside", "자리 비우기", "席を外す"],
+      ["character_menu.click_through", "Click-through", "마우스 투과", "クリック透過"],
+      ["tray.step_aside", "Step aside", "자리 비우기", "席を外す"],
+      ["tray.resume", "Resume", "복귀", "戻る"],
+      ["tray.click_through", "Click-through", "마우스 투과", "クリック透過"],
+      ["status.click_through (A)", "Click-through", "마우스 투과", "クリック透過"],
+      ["status.click_through_hint (B)", "Click-through · Off in tray", "마우스 투과 · 트레이에서 끄기", "クリック透過 · トレイでオフ"],
+      ["presentation.label", "Step aside in presentations", "발표 중 자리 비우기", "プレゼン中は席を外す"],
+      ["presentation.sub", L.en.presSub, L.ko.presSub, L.ja.presSub],
+    ];
+    $("stringsTable").innerHTML = `<thead><tr><th>Key</th><th>en</th><th>ko</th><th>ja</th></tr></thead>
+      <tbody>${STRINGS.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody>`;
+  }
+
+  /* ── Events ── */
+  function bindSeg(id, fn) {
+    $(id).addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      fn(b.dataset.v);
+    });
+  }
+  buildReferenceTables();
+
+  bindSeg("segJourney", (jid) => {
+    const idx = FRAMES.findIndex((f) => f.journey === jid);
+    if (idx >= 0) { state.frameIdx = idx; render(); }
+  });
+  bindSeg("segTheme", (v) => { state.theme = v; render(); });
+  bindSeg("segScale", (v) => { state.scale = Number(v); render(); });
+  bindSeg("segMotion", (v) => { state.reduced = v === "reduced"; render(); });
+  bindSeg("segLocale", (v) => { state.locale = v; render(); });
+  bindSeg("segWinSize", (v) => { state.winSize = v; render(); });
+
+  $("stepPills").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state.frameIdx = Number(b.dataset.idx);
+    render({ playMotion: true });
+  });
+  $("btnPrev").addEventListener("click", () => {
+    if (state.frameIdx > 0) { state.frameIdx--; render({ playMotion: true }); }
+  });
+  $("btnNext").addEventListener("click", () => {
+    if (state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render({ playMotion: true }); }
+  });
+  $("btnReplay").addEventListener("click", () => {
+    const f = FRAMES[state.frameIdx];
+    if (f.motion) runMotion(f.motion);
+  });
+  $("choiceBar").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-cid]");
+    if (!b) return;
+    state.v[b.dataset.cid] = b.dataset.cv;
+    render({ playMotion: true });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea")) return;
+    if (e.key === "ArrowLeft" && state.frameIdx > 0) { state.frameIdx--; render({ playMotion: true }); }
+    if (e.key === "ArrowRight" && state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render({ playMotion: true }); }
+  });
+  window.addEventListener("resize", () => {
+    const f = FRAMES[state.frameIdx];
+    const el = $("scaler").firstElementChild;
+    if (el) fitStage(el.offsetWidth, el.offsetHeight);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
