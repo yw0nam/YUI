@@ -437,7 +437,7 @@ const en: Record<string, string> = {
   "card.export_saved": "Saved",
   "card.export_saved_vrm_out": "Saved · VRM left out",
   "card.import_voice_notice":
-    "The voice could not be registered with your TTS, so the new character uses the default voice",
+    "The voice could not be registered with your TTS. Add the character's voice on the Voice page",
   "preset_export.title": "In the character file",
   "preset_export.card": "Card",
   "preset_export.thumbnail": "Thumbnail",

@@ -438,7 +438,8 @@ const ko: Record<string, string> = {
   "card.png_no_picture": "{note}. 이 캐릭터에는 그림이 없어 PNG로 내보낼 수 없어요",
   "card.export_saved": "저장했어요",
   "card.export_saved_vrm_out": "저장했어요 · VRM은 빠졌어요",
-  "card.import_voice_notice": "음성을 내 TTS에 등록하지 못해서 새 캐릭터는 기본 음성을 써요",
+  "card.import_voice_notice":
+    "음성을 내 TTS에 등록하지 못했어요. 음성 페이지에서 캐릭터 음성을 추가해 주세요",
   "preset_export.title": "캐릭터 파일에 넣을 것",
   "preset_export.card": "카드",
   "preset_export.thumbnail": "썸네일",
