@@ -21,20 +21,14 @@ pub(super) fn session_event_name(code: u32) -> Option<&'static str> {
     }
 }
 
-/// The presentation event a sample produces: the first sample and every change emit, a repeat stays silent.
+/// The presentation event a sample produces.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(super) fn presentation_event(previous: Option<bool>, current: bool) -> Option<OsEventPayload> {
-    if previous == Some(current) {
-        return None;
-    }
-    Some(OsEventPayload {
-        event_name: "os_presentation_mode".into(),
-        ts: epoch_ms(),
-        data: OsEventData {
-            presenting: Some(current),
-            ..Default::default()
-        },
-    })
+pub(super) fn presentation_event(
+    _previous: Option<bool>,
+    _polls_since_emit: u32,
+    _current: bool,
+) -> Option<OsEventPayload> {
+    None
 }
 
 /// Converts idle seconds (f64) to milliseconds (u64), clamping negative to 0.
@@ -171,20 +165,37 @@ mod tests {
     }
 
     #[test]
-    fn presentation_event_fires_on_the_first_sample_and_each_change() {
-        let first_off = presentation_event(None, false).expect("first sample emits");
-        assert_eq!(first_off.event_name, "os_presentation_mode");
-        assert_eq!(first_off.data.presenting, Some(false));
+    fn presentation_event_emits_on_the_first_presenting_sample_and_each_change() {
+        assert!(presentation_event(None, 1, false).is_none());
 
-        let on = presentation_event(Some(false), true).expect("off to on emits");
+        let first = presentation_event(None, 1, true).expect("first presenting sample emits");
+        assert_eq!(first.event_name, "os_presentation_mode");
+        assert_eq!(first.data.presenting, Some(true));
+
+        let on = presentation_event(Some(false), 1, true).expect("off to on emits");
         assert_eq!(on.event_name, "os_presentation_mode");
         assert_eq!(on.data.presenting, Some(true));
 
-        let off = presentation_event(Some(true), false).expect("on to off emits");
+        let off = presentation_event(Some(true), 1, false).expect("on to off emits");
+        assert_eq!(off.event_name, "os_presentation_mode");
         assert_eq!(off.data.presenting, Some(false));
+    }
 
-        assert!(presentation_event(Some(true), true).is_none());
-        assert!(presentation_event(Some(false), false).is_none());
+    #[test]
+    fn presentation_event_repeats_while_presenting_only_on_the_fifth_poll() {
+        for polls in 1..5 {
+            assert!(
+                presentation_event(Some(true), polls, true).is_none(),
+                "poll {polls} stays silent"
+            );
+        }
+        let repeat = presentation_event(Some(true), 5, true).expect("fifth poll repeats");
+        assert_eq!(repeat.event_name, "os_presentation_mode");
+        assert_eq!(repeat.data.presenting, Some(true));
+
+        for polls in [1, 5, 50] {
+            assert!(presentation_event(Some(false), polls, false).is_none());
+        }
     }
 
     // ── frontmost user window ────────────────────────────────────────────────
