@@ -11,7 +11,7 @@
  */
 
 import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
-import type { FillerSettings } from "../../../settings/voice/filler-settings";
+import { type FillerSettings, LIST_TIERS } from "../../../settings/voice/filler-settings";
 import { createSentenceSegmenter } from "../tts/sentence-segmenter";
 import { createEmojiStripper } from "../tts/strip-emoji";
 
@@ -30,18 +30,6 @@ export function emptyFillerPool(): FillerPool {
     ask_choose: [],
   };
 }
-
-const LIST_TIERS = [
-  "first",
-  "repeat",
-  "long_wait",
-  "timeout",
-  "unreachable",
-  "threads_open",
-  "threads_raise",
-  "ask_allow",
-  "ask_choose",
-] as const;
 
 export function effectiveFillerPool(settings: FillerSettings, config: FillerConfig): FillerPool {
   if (!settings.enabled) return emptyFillerPool();
