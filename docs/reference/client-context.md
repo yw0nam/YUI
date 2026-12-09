@@ -736,7 +736,7 @@ A relation shift is the moment her Relation toward the user crosses into another
 
 The `ClientContext` field is `trigger.relation?: { from, to, direction }`. `from` and `to` are the Attitude before and after. `direction` is `rose` or `fell`. A jump over several attitudes is one shift.
 
-The candidate is `relation.shift` from `relation_source`, in the waiting list's `now` class. Do-not-disturb holds it, it waits for the user to be present, and it counts toward the per-character caps. It expires 30 minutes after the shift. It rides a user turn like any other waiting candidate.
+The candidate is `relation.shift` from `relation_source`, in the waiting list's `now` class. Do-not-disturb, Step aside and the screen lock hold it, it waits for the user to be present, and it counts toward the per-character caps. It expires 30 minutes after the shift. It rides a user turn like any other waiting candidate.
 
 The bubble's quote slot shows no trigger line for it. Her window's staging is what the user sees at the shift; the words are the backend's.
 
