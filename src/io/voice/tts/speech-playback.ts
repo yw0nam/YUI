@@ -3,7 +3,7 @@
  *
  * Wires three halves together:
  *  - tts-pipeline onAmplitude → renderer.setMouthOpen  (mouth follows TTS volume)
- *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + ease emotion → neutral
+ *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + ease emotion → her rest
  *  - onSpeechDelta/onSpeechEnd → speech-bubble streaming (fade deferred) + drives the pipeline
  *
  * The bubble is held via endSpeech({ defer:true }) and only dwells→fades once playback ends
@@ -24,7 +24,7 @@ import {
   type TtsPipelineOptions,
 } from "./tts-pipeline";
 
-/** Ease duration (ms) to return the expression to neutral after speech ends — slow (no snap). */
+/** Ease duration (ms) to return the expression to her rest after speech ends — slow (no snap). */
 const EMOTION_REVERT_MS = 1000;
 
 /** Two cues as one. A later value wins the field it carries; an empty value never overrides. */
@@ -47,7 +47,7 @@ function directiveOf(cue: ExpressArgs): ControlEnvelope {
 interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
-  /** Slowly eases the previous emotion to neutral (so the expression isn't trapped forever at turn end). */
+  /** Slowly eases the previous emotion to her rest (so the expression isn't trapped forever at turn end). */
   easeEmotionToRest(durationMs?: number): void;
   applyDirective(env: ControlEnvelope): void;
   setEmotion(signal: RenderEmotionSignal | null): void;
@@ -175,7 +175,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       onPlaybackEnd: () => {
         renderer.stopMouth();
         surfaces.finishSpeech();
-        // When speech ends, the expression also slowly returns to neutral — so the previous emotion isn't trapped forever.
+        // When speech ends, the expression also slowly returns to her rest — so the previous emotion isn't trapped forever.
         renderer.easeEmotionToRest(EMOTION_REVERT_MS);
         heardAudio = false;
         const identity = queued.shift()?.identity;

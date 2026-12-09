@@ -50,7 +50,7 @@ function namedObjects<T>(
   return out;
 }
 
-// stage — her travel onto the settings stage, her entry on it, and her staying away from it.
+// stage — her travel onto the settings stage and her entry on it.
 export function validateStage(
   raw: Record<string, unknown>,
   ctx: SectionContext,

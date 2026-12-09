@@ -4,8 +4,8 @@
  *
  * Owns the in-flight crossfade state, the rest the face falls back to, the resolver,
  * and the per-model has-expression predicate. step() manually lerps target/prev
- * expression weights each frame (no three-vrm built-in interpolation); nothing else
- * reads emotion state except the frame gate, which reads isFading(). Never touches
+ * expression weights each frame (no three-vrm built-in interpolation); outside it, the
+ * frame gate reads isFading() and the resting face reads isAtRest(). Never touches
  * blink/lookAt/mouth keys (ambient/lipsync own those).
  */
 
@@ -233,6 +233,8 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
     emotionRegistry = registry;
     // Recompute existence predicate for current VRM + regenerate resolver.
     recompute();
+    // A registry that arrives after the model must still reach the rest, or a Mood would sit at neutral.
+    if (atRest && rest) easeToRest();
   }
 
   return {

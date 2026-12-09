@@ -51,13 +51,13 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
   // Wall clock, not the frame clock — since keeps running while the window is hidden.
   let bodyState: BodyState = { posture: { state: "standing" }, since: Date.now() };
   /**
-   * Ease a locally applied tap emotion back to neutral after the hold —
+   * Ease a locally applied tap emotion back to her rest after the hold —
    * a silent backend turn never triggers the playback-end revert, so without
    * this the face would stay on the tap emotion indefinitely.
    */
   function scheduleTapEmotionRevert(): void {
     if (emotionRevertTimer !== null) clearTimeout(emotionRevertTimer);
-    // While speech is playing, the TTS cue path owns the expression; playback end/interrupt/abort each ease it to neutral.
+    // While speech is playing, the TTS cue path owns the expression; playback end/interrupt/abort each ease it to her rest.
     emotionRevertTimer = setTimeout(() => {
       emotionRevertTimer = null;
       if (deps.hasOutstandingSpeech()) return;

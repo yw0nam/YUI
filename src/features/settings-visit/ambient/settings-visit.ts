@@ -412,12 +412,12 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       return;
     }
     /** She stays on the desktop for this window's session. */
-    const stay = (event: "settings_visit_stayed"): void => {
+    const stay = (): void => {
       session = "staying";
       store({ stays: true });
-      log.info(event);
+      log.info("settings_visit_stayed");
     };
-    if (deps.isBusy()) return stay("settings_visit_stayed");
+    if (deps.isBusy()) return stay();
     const stage = deps.stage();
     const mood = deps.mood();
     const angry = mood === "angry";
