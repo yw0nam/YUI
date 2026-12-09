@@ -108,7 +108,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yui-deleg__item--toggle,
   .yui-deleg__item-chev {
     transition: none;
   }

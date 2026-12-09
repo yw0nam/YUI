@@ -273,11 +273,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yui-cue__delete,
-  .yui-time-input,
-  .yui-cue__name-input,
-  .yui-cue__ctx-wrap,
   .yui-cue__chevron {
-    transition-duration: 0ms !important;
+    transition: none;
   }
 }

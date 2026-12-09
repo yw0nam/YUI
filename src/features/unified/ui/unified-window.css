@@ -95,7 +95,7 @@
 .yui-uc__chip[data-state="talk"] .yui-uc__chip-dot {
   background: var(--yui-accent);
   opacity: 1;
-  animation: yui-plate-pulse 1.6s var(--yui-ease) infinite;
+  animation: yui-plate-pulse 1.6s ease-in-out infinite;
 }
 .yui-uc__grip,
 .yui-uc__close {

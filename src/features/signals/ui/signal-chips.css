@@ -153,7 +153,7 @@
 .yui-sigchip--urgent .yui-sigchip__dot {
   background: var(--yui-danger);
   box-shadow: 0 0 0 3px var(--yui-danger-faint);
-  animation: yui-sigchip-beat 1.8s var(--yui-ease) infinite;
+  animation: yui-sigchip-beat 1.8s ease-in-out infinite;
 }
 
 :root[data-yui-dnd] .yui-sigchip--urgent .yui-sigchip__dot {

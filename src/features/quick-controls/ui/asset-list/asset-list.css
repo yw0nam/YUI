@@ -58,8 +58,11 @@
   height: 0.46rem;
   border-radius: 50%;
   background: var(--yui-panel-bg);
-  transform: scale(0);
-  transition: transform var(--yui-dur-fast) var(--yui-ease);
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-mon[aria-checked="true"] .yui-mon__tick,
@@ -72,6 +75,7 @@
 .yui-mon[aria-checked="true"] .yui-mon__tick::after,
 .yui-vrm[aria-checked="true"] .yui-vrm__tick::after,
 .yui-spk[aria-checked="true"] .yui-spk__tick::after {
+  opacity: 1;
   transform: scale(1);
 }
 
@@ -161,6 +165,7 @@
   width: auto;
   height: auto;
   background: transparent;
+  opacity: 1;
   transform: none;
   color: currentColor;
   font-size: var(--yui-fs-head);
@@ -207,12 +212,13 @@
   background: transparent;
   border: 1.5px solid var(--yui-accent);
   border-top-color: transparent;
+  opacity: 1;
   transform: scale(1);
 }
 
 /* Speaker-side spin is gated in no-preference block below. */
 .yui-vrm[aria-busy="true"] .yui-vrm__tick::after {
-  animation: yui-vrm-spin 0.7s linear infinite;
+  animation: yui-vrm-spin var(--yui-dur-spin) linear infinite;
 }
 
 @keyframes yui-vrm-spin {
@@ -242,7 +248,7 @@
 
 .yui-vrm.is-error .yui-vrm__tick::after,
 .yui-spk.is-error .yui-spk__tick::after {
-  transform: scale(0);
+  opacity: 0;
 }
 
 .yui-mon__error,
@@ -330,11 +336,11 @@
 }
 
 .yui-vrm__spin {
-  animation: yui-vrm-spin 0.7s linear infinite;
+  animation: yui-vrm-spin var(--yui-dur-spin) linear infinite;
 }
 
 .yui-spk__spin {
-  animation: yui-spk-spin 0.7s linear infinite;
+  animation: yui-vrm-spin var(--yui-dur-spin) linear infinite;
 }
 
 .yui-vrm__loading-name,
@@ -399,9 +405,17 @@
   .yui-vrm__spin,
   .yui-spk__spin {
     animation: none;
+    border-top-color: var(--yui-accent-soft);
   }
   .yui-vrm[aria-busy="true"] .yui-vrm__tick::after {
     animation: none;
+    border-top-color: var(--yui-accent);
+  }
+  .yui-mon__tick::after,
+  .yui-vrm__tick::after,
+  .yui-spk__tick::after {
+    transform: none;
+    transition: opacity var(--yui-dur-fast) var(--yui-ease);
   }
   .yui-vrm--add.is-ready:active,
   .yui-spk--add.is-ready:active {

@@ -13,7 +13,6 @@
   --body-size: 12.5px;
   --detail-size: 11px;
 
-  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   display: grid;
   grid-template-columns: var(--viewport-width) var(--rail-width);
   height: 100%;
@@ -190,7 +189,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .motion-row {
-      transition: background 150ms var(--ease-out);
+      transition: background var(--yui-dur-fast) var(--yui-ease);
     }
   }
 
@@ -223,9 +222,9 @@
   @media (prefers-reduced-motion: no-preference) {
     .dot {
       transition:
-        background 150ms var(--ease-out),
-        border-color 150ms var(--ease-out),
-        opacity 150ms var(--ease-out);
+        background var(--yui-dur-fast) var(--yui-ease),
+        border-color var(--yui-dur-fast) var(--yui-ease),
+        opacity var(--yui-dur-fast) var(--yui-ease);
     }
   }
 

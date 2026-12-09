@@ -40,7 +40,7 @@
   border-radius: 50%;
   border: 1.5px solid var(--yui-accent-soft);
   border-top-color: transparent;
-  animation: yui-plg-spin 0.7s linear infinite;
+  animation: yui-plg-spin var(--yui-dur-spin) linear infinite;
 }
 
 @keyframes yui-plg-spin {
