@@ -74,6 +74,7 @@ import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
+import { wireMood } from "./stage/wire-mood";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
@@ -490,6 +491,14 @@ const realFactories: ConfiguredBootstrapFactories = {
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
+    wireMood({
+      store: phase1.conversation.moodStore,
+      enabled: () => settings.moodSwitch.get().enabled,
+      subscribeEnabled: settings.moodSwitch.subscribe,
+      renderer,
+      hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+      register,
+    });
     wireSettingsVisit({
       boundId: phase1.menuHost.boundId,
       onSettingsStage: phase1.onSettingsStage,

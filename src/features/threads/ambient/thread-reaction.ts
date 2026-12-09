@@ -49,7 +49,7 @@ export interface ThreadReactionDeps {
   setEmotion(signal: { id: EmotionId }): void;
   /** Her landing bounce after a sit; resolves when it ends. */
   land(): Promise<void>;
-  easeEmotionToNeutral(): void;
+  easeEmotionToRest(): void;
   /** How long the expression holds before it eases back to neutral. */
   holdMs(): number;
   /** The snapshot Threads' buffered turns: held while the switch is on, fired together when a reaction finishes, released when their Thread leaves or the switch goes off. */
@@ -245,7 +245,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     // While speech plays, its cues own the expression and its end eases it to neutral.
     revertTimer = setTimeout(() => {
       revertTimer = null;
-      if (!deps.hasOutstandingSpeech()) deps.easeEmotionToNeutral();
+      if (!deps.hasOutstandingSpeech()) deps.easeEmotionToRest();
     }, deps.holdMs());
   }
 

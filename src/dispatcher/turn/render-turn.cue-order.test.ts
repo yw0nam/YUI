@@ -51,7 +51,7 @@ function setup() {
     renderer: {
       setMouthOpen: () => {},
       stopMouth: () => {},
-      easeEmotionToNeutral: () => {},
+      easeEmotionToRest: () => {},
       applyDirective: (env) => {
         directives.push(env);
         order.push(`cue:${env.emotion?.id ?? env.motion?.id ?? ""}`);

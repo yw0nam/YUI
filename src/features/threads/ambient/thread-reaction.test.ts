@@ -124,7 +124,7 @@ function setup() {
     speak,
     lines: () => ({ threads_open: ["Let me open Threads."], threads_raise: ["Here, up front."] }),
     setEmotion: (signal) => order.push(`emotion:${signal.id}`),
-    easeEmotionToNeutral: () => order.push("neutral"),
+    easeEmotionToRest: () => order.push("neutral"),
     land,
     holdMs: () => 4000,
     turn: {

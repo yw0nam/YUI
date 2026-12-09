@@ -49,14 +49,14 @@ let applyDirective: ReturnType<typeof vi.fn>;
 let setPerchTarget: ReturnType<typeof vi.fn>;
 let setPeekTarget: ReturnType<typeof vi.fn>;
 let setMotionMirror: ReturnType<typeof vi.fn>;
-let easeEmotionToNeutral: ReturnType<typeof vi.fn>;
+let easeEmotionToRest: ReturnType<typeof vi.fn>;
 let getCurrentMotion: ReturnType<typeof vi.fn>;
 let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
   setMotionMirror: typeof setMotionMirror;
-  easeEmotionToNeutral: typeof easeEmotionToNeutral;
+  easeEmotionToRest: typeof easeEmotionToRest;
   getCurrentMotion: typeof getCurrentMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -82,7 +82,7 @@ beforeEach(() => {
   setPerchTarget = vi.fn();
   setPeekTarget = vi.fn();
   setMotionMirror = vi.fn();
-  easeEmotionToNeutral = vi.fn();
+  easeEmotionToRest = vi.fn();
   getCurrentMotion = vi.fn(() => null);
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
@@ -91,7 +91,7 @@ beforeEach(() => {
     setPerchTarget,
     setPeekTarget,
     setMotionMirror,
-    easeEmotionToNeutral,
+    easeEmotionToRest,
     getCurrentMotion,
   };
   callDeferred = [];
@@ -644,9 +644,9 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     pushEmotionTap();
     await vi.advanceTimersByTimeAsync(20);
     expect(applyDirective).toHaveBeenCalledTimes(1);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToNeutral).toHaveBeenCalledTimes(1);
+    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
   });
 
   it("replaces the pending revert on a second emotion tap instead of stacking", async () => {
@@ -655,9 +655,9 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     await vi.advanceTimersByTimeAsync(20);
     pushEmotionTap(NOW + 20);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToNeutral).toHaveBeenCalledTimes(1);
+    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
   });
 
   it("holds the pat emotion until the release, then eases it back after touch_emotion_hold_ms", async () => {
@@ -670,7 +670,7 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
       }),
     );
     await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
 
     bus.push(
       env({
@@ -680,9 +680,9 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
       }),
     );
     await vi.advanceTimersByTimeAsync(20);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToNeutral).toHaveBeenCalledTimes(1);
+    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
   });
 
   it("cancels a pending tap revert when a pat starts inside the hold window", async () => {
@@ -698,7 +698,7 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
       }),
     );
     await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
   });
 
   it("schedules no revert on release when the pat applied no emotion", async () => {
@@ -720,14 +720,14 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     );
     await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
     expect(applyDirective).toHaveBeenCalledTimes(2);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
   });
 
   it("schedules no revert for a release that follows no pat", async () => {
     dispatcher.start();
     bus.push(env({ source: "os_event_watcher", event_name: "user.pat_end" }));
     await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
   });
 
   it("schedules no revert for a motion-only tap_region", async () => {
@@ -741,7 +741,7 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     );
     await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
     expect(applyDirective).toHaveBeenCalledTimes(1);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
   });
 
   it("stop() clears a pending revert", async () => {
@@ -750,7 +750,7 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     await vi.advanceTimersByTimeAsync(20);
     dispatcher.stop();
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
   });
 
   it("skips the revert and does not reschedule when speech is playing at fire time", async () => {
@@ -760,9 +760,9 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     setSpeaking(true);
     expect(turnLog.current()).toBeNull();
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(easeEmotionToRest).not.toHaveBeenCalled();
   });
 
   it("fires while a silent backend call is in flight (regression: speech owed, not !isOver)", async () => {
@@ -783,6 +783,6 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     expect(dispatcher.inFlight()).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToNeutral).toHaveBeenCalledTimes(1);
+    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
   });
 });

@@ -21,7 +21,7 @@ export interface Tier1RenderDeps {
     | "setPerchTarget"
     | "setPeekTarget"
     | "setMotionMirror"
-    | "easeEmotionToNeutral"
+    | "easeEmotionToRest"
     | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;
@@ -61,7 +61,7 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     emotionRevertTimer = setTimeout(() => {
       emotionRevertTimer = null;
       if (deps.hasOutstandingSpeech()) return;
-      renderer.easeEmotionToNeutral();
+      renderer.easeEmotionToRest();
     }, deps.tapConfig().touch_emotion_hold_ms);
   }
 

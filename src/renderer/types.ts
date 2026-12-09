@@ -75,11 +75,11 @@ export interface Renderer {
    */
   setEmotion(emotion: RenderEmotionSignal | null): void;
   /**
-   * Slowly ease the prior emotion to neutral (on turn's TTS playback end). Reuses setEmotion
-   * crossfade by sending explicit {id:"neutral"} transition with long transition_ms.
-   * If durationMs unspecified, uses slow default. If registry/VRM not injected, setEmotion no-ops.
+   * Slowly ease the prior emotion to her rest (on turn's TTS playback end, a tap's hold or a
+   * Thread reaction's): the Mood's emotion at its weight, or neutral when nothing rests.
+   * If durationMs unspecified, uses the slow default.
    */
-  easeEmotionToNeutral(durationMs?: number): void;
+  easeEmotionToRest(durationMs?: number): void;
   /**
    * The expression her face rests on while no cue owns it: the Mood's emotion at its resting
    * weight, or null for neutral. Applied on the next VRM load too.
@@ -87,8 +87,6 @@ export interface Renderer {
   setRestingEmotion(rest: { id: EmotionId; weight: number } | null): void;
   /** True while the last target was the rest, or nothing was ever set; false after a cue. */
   isEmotionAtRest(): boolean;
-  /** Ease the face to the rest (its emotion at its weight) or to neutral; slow by default. */
-  easeEmotionToRest(durationMs?: number): void;
   /**
    * Inject (or replace) emotion registry. When injected, recomputes hasExpression predicate
    * relative to current VRM and (re)generates EmotionResolver.
