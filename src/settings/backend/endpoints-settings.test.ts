@@ -325,6 +325,20 @@ describe("mergeEndpoints", () => {
     expect(out.chat_model).toBe("model-x");
   });
 
+  it.each([
+    ["an override", "http://t:8091/v1", "http://t:8091"],
+    ["an override with a trailing slash", "http://t:8091/v1/", "http://t:8091"],
+    ["an override under a path", "http://t:8091/api/v1", "http://t:8091/api"],
+  ])("drops a trailing /v1 from the TTS URL given as %s", (_, typed, merged) => {
+    const out = mergeEndpoints(baseConfig(), { ...EMPTY, tts_base_url: typed });
+    expect(out.tts_base_url).toBe(merged);
+  });
+
+  it("drops a trailing /v1 from the bundled TTS URL", () => {
+    const base = { ...baseConfig(), tts_base_url: "http://localhost:8092/v1" };
+    expect(mergeEndpoints(base, EMPTY).tts_base_url).toBe("http://localhost:8092");
+  });
+
   it("trims override values before applying", () => {
     const out = mergeEndpoints(baseConfig(), {
       ...EMPTY,
