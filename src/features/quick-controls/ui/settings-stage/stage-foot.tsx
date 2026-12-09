@@ -79,7 +79,8 @@ export function StageFoot({
           }
           setFloorTick((n) => n + 1);
         },
-        Math.max(0, remaining),
+        // setTimeout holds at most 2^31 - 1 ms; a longer wait arms again when it fires.
+        Math.min(2 ** 31 - 1, Math.max(0, remaining)),
       );
     };
     arm();
