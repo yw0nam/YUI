@@ -133,7 +133,7 @@ export function PhotoDialog(props: PhotoDialogProps) {
   const size = shown && shown !== "failed" ? shown.size : null;
   const stage = shown && shown !== "failed" ? shown.stage : null;
 
-  // Escape closes the dialog and reaches no other listener: the settings window closes on a document Escape.
+  // Escape closes the dialog and reaches no other listener: the settings window closes on a window Escape.
   useLayoutEffect(() => {
     const el = dialog.current!;
     const onEscape = (e: KeyboardEvent): void => {
