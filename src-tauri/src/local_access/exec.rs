@@ -144,10 +144,13 @@ fn finish(capture: Capture, drained: bool) -> (String, bool) {
 }
 
 #[cfg(unix)]
-fn shell(command: &str, path: Option<&OsString>, cwd: &Path) -> CommandWrap {
-    CommandWrap::with_new("/bin/sh", |c| {
-        c.arg("-c")
-            .arg(command)
+fn shell(command: &str, path: Option<&OsString>, cwd: &Path, guard: Option<&Path>) -> CommandWrap {
+    let (program, args): (PathBuf, Vec<OsString>) = match guard {
+        Some(guard) => crate::process::guard::guarded(guard, command),
+        None => ("/bin/sh".into(), vec!["-c".into(), command.into()]),
+    };
+    CommandWrap::with_new(program, |c| {
+        c.args(args)
             .current_dir(cwd)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -160,7 +163,12 @@ fn shell(command: &str, path: Option<&OsString>, cwd: &Path) -> CommandWrap {
 
 /// `/s` strips exactly one outer quote pair, so a quoted first command keeps its own quotes.
 #[cfg(windows)]
-fn shell(command: &str, _path: Option<&OsString>, cwd: &Path) -> CommandWrap {
+fn shell(
+    command: &str,
+    _path: Option<&OsString>,
+    cwd: &Path,
+    _guard: Option<&Path>,
+) -> CommandWrap {
     let program = std::env::var_os("ComSpec").unwrap_or_else(|| {
         std::env::var_os("SystemRoot")
             .map(|root| {
@@ -211,6 +219,7 @@ enum End {
 pub async fn exec(
     store: &LocalAccessStore,
     path: Option<OsString>,
+    guard: Option<&Path>,
     args: ExecArgs<'_>,
 ) -> LocalOpResponse {
     let cwd = match validate_raw_path(args.cwd)
@@ -226,7 +235,7 @@ pub async fn exec(
     };
     // cmd.exe refuses a \\?\ verbatim cwd; the canonical path stays for allowance matching.
     let spawn_cwd = PathBuf::from(display_path(&cwd));
-    let prepared = shell(args.command, path.as_ref(), &spawn_cwd);
+    let prepared = shell(args.command, path.as_ref(), &spawn_cwd, guard);
     let (mut child, tree, mut cancel) = match store.exec_spawn(ticket, || Tree::start(prepared)) {
         Ok(spawned) => spawned,
         Err(response) => return response,
@@ -346,6 +355,7 @@ mod tests {
     ) -> LocalOpResponse {
         exec(
             store,
+            None,
             None,
             ExecArgs {
                 window: "main",
@@ -614,6 +624,7 @@ mod tests {
             exec(
                 &store,
                 None,
+                None,
                 ExecArgs {
                     window: "main",
                     call_id: "c1",
@@ -634,6 +645,7 @@ mod tests {
         // The same answer cannot run a second time.
         let refused = exec(
             &store,
+            None,
             None,
             ExecArgs {
                 window: "main",
@@ -744,6 +756,7 @@ mod windows_tests {
         let request = match exec(
             store,
             None,
+            None,
             ExecArgs {
                 window: "main",
                 call_id: "c1",
@@ -768,6 +781,7 @@ mod windows_tests {
         ok_result(
             exec(
                 store,
+                None,
                 None,
                 ExecArgs {
                     window: "main",

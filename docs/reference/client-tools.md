@@ -758,6 +758,8 @@ Unix runs the command with `/bin/sh -c` and Windows with `cmd.exe /d /s /c`; std
 
 The runner kills the command's process tree after every wait, a normal exit included, and on a timeout or Stop. A timeout answers `timed_out: true` with `exit_code: null`.
 
+On macOS and Linux the command runs under a guard process of the app. When the app ends without quitting (a crash or a force quit), the guard kills the command's process group within about a second. A command that moved itself to another process group or session is not reached, as on a timeout or Stop.
+
 Each stream keeps 16 KiB and the two hold 32 KiB together, cut at a UTF-8 boundary. A cut stream ends with `[output truncated at 16 KiB]`; a stream whose reader outlived the command past the 2 s drain ends with `[output cut: a background process outlived the command]`. Either marker sets `truncated: true`.
 
 The default timeout is 30 s and the maximum after approval is 60 s.
