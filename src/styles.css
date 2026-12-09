@@ -61,6 +61,7 @@ body {
 .yui-stage.is-away {
   opacity: 0;
   transform: translateY(6px);
+  pointer-events: none;
   transition-duration: var(--yui-dur-fast);
 }
 

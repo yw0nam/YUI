@@ -117,7 +117,7 @@ export function wireDispatcher(deps: {
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
-  hold: Pick<EffectiveHold, "held">;
+  hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
   proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;
   scheduleSettings: Pick<SettingsStores["scheduleSettings"], "get" | "setEnabled">;
@@ -312,6 +312,7 @@ export function wireDispatcher(deps: {
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),
     pacer,
     isDndOn: () => hold.held(),
+    isSuspended: () => hold.suspended(),
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
@@ -334,6 +335,12 @@ export function wireDispatcher(deps: {
     },
   });
   register(() => dispatcher.stop());
+  // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.
+  register(
+    hold.subscribe(() => {
+      if (!hold.suspended()) dispatcher.releaseWaiting();
+    }),
+  );
   register(
     dispatcher.subscribeBusy((busy) => {
       surfaces.setBusy(busy);

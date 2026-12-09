@@ -2,9 +2,11 @@
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import { createPeekState, type PeekState } from "../../io/window/pet/peek-state";
 import { createSummonHotkey, type SummonHotkey } from "../../io/window/pet/summon-hotkey";
-import type { Logger } from "../../logger";
+import { createLogger, type Logger } from "../../logger";
 import { isTauri } from "../../tauri-env";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
+
+const log = createLogger("wire-summon");
 
 export async function wirePeekExitTriggers(deps: {
   bus: EventBus;
@@ -51,7 +53,11 @@ export async function showAndFocusFromSummon(deps: {
   peek: { active(): boolean; exit(): Promise<void> };
   win: { show(): Promise<void>; setFocus(): Promise<void> };
 }): Promise<void> {
-  await deps.resume();
+  try {
+    await deps.resume();
+  } catch (error) {
+    log.warn("step_aside_resume_failed", { error: String(error) });
+  }
   await deps.win.show();
   if (deps.peek.active()) {
     await deps.peek.exit();

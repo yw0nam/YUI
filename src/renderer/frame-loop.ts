@@ -71,6 +71,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   let paused = false;
   // True while the owner suspended the loop (away or locked), independent of visibility.
   let suspended = false;
+  let disposed = false;
   let idleThrottleEnabled = true;
 
   function animate(): void {
@@ -159,6 +160,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       document.addEventListener("visibilitychange", onVisibilityChange);
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(rafId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     },
@@ -172,7 +174,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       rafId = 0;
     },
     resume() {
-      if (!suspended) return;
+      if (disposed || !suspended) return;
       suspended = false;
       if (document.visibilityState === "hidden") {
         paused = true;

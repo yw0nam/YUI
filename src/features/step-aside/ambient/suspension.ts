@@ -21,6 +21,12 @@ export function createSuspension(deps: {
   let left = false;
   let fade: ReturnType<typeof globalThis.setTimeout> | undefined;
 
+  // A window born under a hold takes it and stops drawing at once: no fade, and no turn to cut.
+  if (suspended) {
+    deps.locomotion.hold("step-aside", true);
+    deps.frameLoop.suspend();
+  }
+
   const clearFade = (): void => {
     if (fade === undefined) return;
     clearTimer(fade);

@@ -526,8 +526,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     const wasFree = catchupFree;
     catchupFree = free && admission.admissible(catchupOf([], now));
     if (!free) return false;
-    // A Focus that ended under a hold speaks once the hold lets go.
-    const nextFocus = dndOn ? undefined : focusQueue[0];
+    // Do-not-disturb never gates a Focus end; only away or a locked screen holds it.
+    const nextFocus = deps.isSuspended?.() === true ? undefined : focusQueue[0];
     const plan = planRelease({
       list,
       focus: nextFocus,
@@ -677,7 +677,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     noteAvatarMoved() {
       tier1.noteAvatarMoved();
     },
-    cancel() {
+    cancel(opts: { keepWaiting?: boolean } = {}) {
       // client-only abort: the turn's groups go back, its members do not. Don't do bus sweep/tier1 render.
       if (inFlight) {
         restoreGroups(groupsOf(inFlight.trigger));
@@ -686,15 +686,22 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           reason: "superseded_by_user",
         });
         inFlight.abort.abort();
+        if (opts.keepWaiting === true) {
+          list.putBack(inFlight.members);
+          if (inFlight.focus) focusQueue.unshift(inFlight.focus);
+        }
         setInFlight(null);
       }
+      if (opts.keepWaiting === true) return;
       for (const env of focusQueue) {
         log.info("abort", { event_name: env.event_name, reason: "superseded_by_user" });
       }
       focusQueue.length = 0;
       expireOnActivity();
     },
-    releaseWaiting() {},
+    releaseWaiting() {
+      release();
+    },
     subscribeBusy(cb) {
       busySubscribers.add(cb);
       return () => {

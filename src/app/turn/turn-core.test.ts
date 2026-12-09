@@ -109,7 +109,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     openSettings: () => {},
     turnNotice: { show: () => {}, clear: () => {} },
     asks: { put: () => {}, remove: () => {} },
-    hold: { held: () => false },
+    hold: { held: () => false, suspended: () => false, subscribe: () => () => {} },
     readSkill: async () => "",
     register: (teardown) => teardowns.push(teardown),
     ensureActive: () => {},

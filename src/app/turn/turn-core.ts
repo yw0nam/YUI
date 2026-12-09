@@ -114,7 +114,7 @@ export interface TurnCore {
   /** Loads the vocabulary, routes the push socket, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
-  }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[] }>;
+  }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[]; cutTurn: () => string[] }>;
 }
 
 /**
@@ -145,7 +145,7 @@ export async function wireTurnCore(
     /** This pet window's ask queue; the push socket's Asks join it. */
     asks: Pick<AskQueue, "put" | "remove">;
     /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
-    hold: Pick<EffectiveHold, "held">;
+    hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
     /** Reads a Skill command's body from the MCP host. */
     readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
     register: (dispose: () => void) => void;
@@ -370,12 +370,21 @@ export async function wireTurnCore(
         );
       }
       ensureActive();
-      // The stop button and the panel's session reset share this path; cancel() alone leaves queued speech playing.
-      const stopTurn = (): string[] => {
-        dispatcher.cancel();
+      // Queued speech outlives cancel(), so both cuts stop the push turns and interrupt speech too.
+      const cutPlayback = (): string[] => {
         const cut = pushTurns.cut();
         voice.speechPlayback.interrupt();
         return cut;
+      };
+      // The stop button and the panel's session reset share this path.
+      const stopTurn = (): string[] => {
+        dispatcher.cancel();
+        return cutPlayback();
+      };
+      // Step aside and the lock abort the running turn but keep the Waiting list and the Focus queue.
+      const cutTurn = (): string[] => {
+        dispatcher.cancel({ keepWaiting: true });
+        return cutPlayback();
       };
       wireStopButton({
         onStop: (cb) => {
@@ -390,7 +399,7 @@ export async function wireTurnCore(
         skillTurns.submit(text, images, undefined, threads, skill, files);
         hooks.onSubmit();
       });
-      return { vocabulary: published, stopTurn };
+      return { vocabulary: published, stopTurn, cutTurn };
     },
   };
 }

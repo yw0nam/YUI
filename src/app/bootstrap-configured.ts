@@ -605,7 +605,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.
     register(wireDndRoot({ dnd: phase1.activeHours.dnd, root: document.documentElement }));
     register(wireIngressDeadNotice({ surfaces, t }));
-    const { vocabulary, stopTurn } = await core.connect({
+    const { vocabulary, stopTurn, cutTurn } = await core.connect({
       onSubmit: () => {
         proactiveSource.noteInteraction();
       },
@@ -617,7 +617,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         frameLoop: { suspend: () => renderer.suspend(), resume: () => renderer.resume() },
         locomotion: { hold: (holder, on) => locomotion.hold(holder, on) },
         cutTurn: () => {
-          stopTurn();
+          cutTurn();
         },
         stage: {
           leave: () => stage.classList.add("is-away"),
