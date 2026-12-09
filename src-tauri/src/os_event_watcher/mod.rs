@@ -1,7 +1,8 @@
 //! OS event watcher — Tauri main(Rust) side OS API access.
 //!
-//! Polls OS-wide idle state and the frontmost window, appends the transitions
-//! to the witness log, then emits `os_event` IPC events to the webview.
+//! Polls OS-wide idle state and the frontmost window, watches screen lock and
+//! presentation mode, appends the transitions to the witness log, then emits
+//! `os_event` IPC events to the webview.
 //!
 //! Platform support:
 //!   macOS  — fully implemented (CGEventSource, CGWindowList)
@@ -30,7 +31,7 @@ const POLL_INTERVAL: Duration = Duration::from_secs(5);
 /// `os_event` channel payload — "Rust → Webview" handoff.
 #[derive(Debug, Clone, Serialize)]
 pub struct OsEventPayload {
-    /// "os_idle_tick"
+    /// "os_idle_tick", "os_screen_lock", "os_screen_unlock" or "os_presentation_mode"
     pub event_name: String,
     /// client epoch ms
     pub ts: i64,
@@ -49,6 +50,9 @@ pub struct OsEventData {
     /// Title of the frontmost window.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frontmost_title: Option<String>,
+    /// Presentation mode reported by the OS (Windows).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub presenting: Option<bool>,
 }
 
 /// Returns current epoch milliseconds.
@@ -197,6 +201,7 @@ fn polling_loop(app: AppHandle) {
                     os_idle_ms: idle,
                     frontmost_app,
                     frontmost_title,
+                    presenting: None,
                 },
             },
         );
@@ -230,6 +235,15 @@ fn start_polling(app: AppHandle) {
 pub fn start(app: &AppHandle) {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     start_polling(app.clone());
+
+    #[cfg(target_os = "macos")]
+    macos::start_lock_probe(app);
+
+    #[cfg(target_os = "windows")]
+    windows::start_lock_probe(app);
+
+    #[cfg(target_os = "windows")]
+    windows::start_presentation_probe(app);
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
@@ -288,11 +302,29 @@ mod tests {
     }
 
     #[test]
+    fn payload_carries_presenting() {
+        let payload = OsEventPayload {
+            event_name: "os_presentation_mode".into(),
+            ts: 123,
+            data: OsEventData {
+                presenting: Some(true),
+                ..Default::default()
+            },
+        };
+        let v = serde_json::to_value(payload).unwrap();
+        assert_eq!(
+            v,
+            json!({ "event_name": "os_presentation_mode", "ts": 123, "data": { "presenting": true } })
+        );
+    }
+
+    #[test]
     fn data_carries_frontmost_fields() {
         let v = serde_json::to_value(OsEventData {
             os_idle_ms: Some(0),
             frontmost_app: Some("Safari".into()),
             frontmost_title: Some("Start Page".into()),
+            ..Default::default()
         })
         .unwrap();
         assert_eq!(

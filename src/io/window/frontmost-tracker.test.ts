@@ -7,7 +7,7 @@ function tick(
   frontmost?: { app?: string | null; title?: string | null },
 ): OsEventPayload {
   return {
-    event_name: "os_tick",
+    event_name: "os_idle_tick",
     ts,
     data: {
       os_idle_ms: 0,
@@ -61,6 +61,13 @@ describe("frontmost tracker", () => {
     tracker.onTick(tick(1_000, { app: "Cursor", title: "a.ts" }));
     tracker.onTick(tick(6_000));
     expect(tracker.get()).toBeUndefined();
+  });
+
+  it("ignores any other os_event so the sample survives a lock event", () => {
+    const tracker = createFrontmostTracker();
+    tracker.onTick(tick(1_000, { app: "Cursor", title: "a.ts" }));
+    tracker.onTick({ event_name: "os_screen_lock", ts: 6_000, data: {} });
+    expect(tracker.get()).toEqual({ app: "Cursor", window_title: "a.ts", since: 1_000 });
   });
 
   it("restores the original since when the same context returns after a transient clear", () => {
