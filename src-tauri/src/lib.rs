@@ -100,6 +100,9 @@ mod setup;
 mod commands;
 
 pub fn run() {
+    // A guard start runs the command and ends here, before any window or plugin exists.
+    #[cfg(all(desktop, unix))]
+    crate::process::guard::enter();
     #[allow(unused_mut)]
     let mut app = plugins::register(tauri::Builder::default())
         .setup(setup::run)

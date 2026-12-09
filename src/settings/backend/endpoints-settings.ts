@@ -4,6 +4,7 @@
  * storage on change and notifies subscribers. Never mutates the checked-in configs/endpoints.json.
  */
 
+import { trimTrailingSlashes } from "../../config/server-url";
 import { TTS_PROVIDERS } from "../../config/tts-provider";
 import type { EndpointsConfig } from "../../contract";
 import {
@@ -169,6 +170,9 @@ export function mergeEndpoints(base: EndpointsConfig, ov: EndpointOverrides): En
       setField(out, spec.key, raw);
     }
   }
+  // Every TTS request path carries its own /v1, so a URL typed with one would double it.
+  if (out.tts_base_url)
+    out.tts_base_url = trimTrailingSlashes(out.tts_base_url).replace(/\/v1$/, "");
   return out;
 }
 

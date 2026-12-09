@@ -6,6 +6,7 @@
  * The socket renders no judgment: it validates shape and hands every frame to its subscribers.
  */
 
+import { joinUrl } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
@@ -133,10 +134,9 @@ export interface PushSocket {
   onCommandReply(cb: (frame: CommandReplyFrame) => void): () => void;
 }
 
-/** `<chat_base_url>/ws` over ws/wss, with any trailing slashes on the base collapsed. */
+/** `<chat_base_url>/ws` over ws/wss. */
 export function pushSocketUrl(chatBaseUrl: string): string {
-  const base = chatBaseUrl.replace(/\/+$/, "");
-  return `${base.replace(/^http/, "ws")}/ws`;
+  return joinUrl(chatBaseUrl, "ws").replace(/^http/, "ws");
 }
 
 /** The published renderable vocabulary in the shape the backend receives. */

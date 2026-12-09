@@ -66,6 +66,35 @@ const SNAPSHOT: PluginHostSnapshot = {
   ],
 };
 
+/** SNAPSHOT with a plugin whose two skills the model reads, and one whose only skill it cannot. */
+const WITH_BARE: PluginHostSnapshot = {
+  ...SNAPSHOT,
+  plugins: [
+    {
+      ...SNAPSHOT.plugins[0]!,
+      skills: [
+        { name: "hello", description: "Says hello." },
+        { name: "wave", description: "Waves." },
+      ],
+    },
+    {
+      ...SNAPSHOT.plugins[0]!,
+      id: "bare",
+      path: "/plugins/bare",
+      tools: [
+        {
+          name: "bare_tool",
+          server: "bare/s",
+          description: "Read by hand.",
+          inputSchema: {},
+          meta: null,
+        },
+      ],
+      skills: [{ name: "manual", description: "Read by hand.", modelInvocable: false }],
+    },
+  ],
+};
+
 function fakeHost(over: Partial<McpHost> = {}): McpHost {
   return {
     snapshot: () => SNAPSHOT,
@@ -90,17 +119,38 @@ const live = () => new AbortController().signal;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe("yui.plugins.list and describe", () => {
-  it("list names only the enabled plugins' tools with their summaries", async () => {
-    await expect(api().methods.list(live())).resolves.toEqual([
-      { name: "echo_args", summary: "Echo argv." },
-      { name: "odd_schema", summary: "Has a schema the validator cannot use." },
+  it("list names only the enabled plugins' tools with their summaries and skills", async () => {
+    await expect(api().methods.list(live())).resolves.toStrictEqual([
+      { name: "echo_args", summary: "Echo argv.", skills: ["hello"] },
+      { name: "odd_schema", summary: "Has a schema the validator cannot use.", skills: ["hello"] },
     ]);
   });
 
-  it("describe returns the description and the input schema", async () => {
-    await expect(api().methods.describe(live(), "echo_args")).resolves.toEqual({
+  it("list keeps each plugin's skill order and leaves the key off a plugin with none", async () => {
+    const host = fakeHost({ snapshot: () => WITH_BARE });
+
+    await expect(api(host).methods.list(live())).resolves.toStrictEqual([
+      { name: "echo_args", summary: "Echo argv.", skills: ["hello", "wave"] },
+      {
+        name: "odd_schema",
+        summary: "Has a schema the validator cannot use.",
+        skills: ["hello", "wave"],
+      },
+      { name: "bare_tool", summary: "Read by hand." },
+    ]);
+  });
+
+  it("describe returns the description, the input schema and the plugin's skills", async () => {
+    const host = fakeHost({ snapshot: () => WITH_BARE });
+
+    await expect(api(host).methods.describe(live(), "echo_args")).resolves.toStrictEqual({
       description: "Echoes its arguments.",
       input_schema: SCHEMA,
+      skills: ["hello", "wave"],
+    });
+    await expect(api(host).methods.describe(live(), "bare_tool")).resolves.toStrictEqual({
+      description: "Read by hand.",
+      input_schema: {},
     });
   });
 
@@ -298,9 +348,9 @@ describe("yui.plugins skill and listing", () => {
   it("declaration is the exact help block, with no trailing newline", () => {
     expect(api().declaration).toBe(`  plugins: {
     /** The enabled plugins' tools. */
-    list(): Promise<{ name: string; summary: string }[]>;
+    list(): Promise<{ name: string; summary: string; skills?: string[] }[]>;
     /** The tool's description and JSON input schema, or "error: unknown tool: <name>". */
-    describe(name: string): Promise<{ description: string; input_schema: object } | \`error: \${string}\`>;
+    describe(name: string): Promise<{ description: string; input_schema: object; skills?: string[] } | \`error: \${string}\`>;
     /** Runs the tool; args that break its input schema throw. A failure is text starting with "error:". */
     call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;
     /** Asks the user, then adds the plugin, or updates the agent plugin of that name. Answers "running: …", "starting: …", "failed: …", "denied…", "changed while waiting", "timed out", "invalid <field>: <why>" or "error: …". */
@@ -313,7 +363,15 @@ describe("yui.plugins skill and listing", () => {
   it("skill returns the body, or the error text when the host rejects", async () => {
     await expect(api().skill("hello")).resolves.toBe("# hello");
     const host = fakeHost({ skill: vi.fn(async () => Promise.reject("unknown plugin skill: x")) });
-    await expect(api(host).skill("x")).resolves.toBe("error: unknown plugin skill: x");
+    await expect(api(host).skill("x")).resolves.toBe(
+      "error: unknown plugin skill: x; skills: hello, add-plugin",
+    );
+    const missing = fakeHost({
+      skill: vi.fn(async () => Promise.reject("unknown skill file: hello/x.md")),
+    });
+    await expect(api(missing).skill("hello/x.md")).resolves.toBe(
+      "error: unknown skill file: hello/x.md",
+    );
   });
 
   it("listing names the enabled tools and skills and drops a disabled plugin's", () => {

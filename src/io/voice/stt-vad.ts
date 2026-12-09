@@ -10,6 +10,7 @@
  */
 
 import { MicVAD } from "@ricky0123/vad-web";
+import { joinUrl } from "../../config/server-url";
 import type { EndpointsConfig } from "../../contract";
 import { createLogger } from "../../logger";
 import { createDeadlineSignal, untilAborted } from "./deadline";
@@ -155,7 +156,7 @@ export function createSttVad(options: SttVadOptions): SttVad {
       if (cfg.stt_model) form.append("model", cfg.stt_model);
       const language = cfg.stt_language?.trim().toLowerCase();
       if (language && language !== "auto") form.append("language", language);
-      const res = await fetchImpl(`${cfg.stt_base_url}/audio/transcriptions`, {
+      const res = await fetchImpl(joinUrl(cfg.stt_base_url, "/audio/transcriptions"), {
         method: "POST",
         body: form,
         headers: key ? { Authorization: `Bearer ${key}` } : undefined,

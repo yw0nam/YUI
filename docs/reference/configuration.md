@@ -279,7 +279,7 @@ An empty string disables the shortcut. If another app holds the shortcut, regist
 - `long_wait_ms` (`40000`) is the silence before that long-wait line.
 - `pools` holds the default lines for each language (`ja`, `en`, `ko`): a first line, repeat lines, a long-wait line, per-tool lines with a `_default`, a timeout line, an unreachable line, the Threads lines `threads_open` and `threads_raise`, and the Ask lines `ask_allow` and `ask_choose`.
 
-The **Thinking interjections** section of the **Voice** page edits these lists per language. An empty list uses the default from this file.
+The **Thinking interjections** section of the **Voice** page edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 
 ## Screen changes
 
