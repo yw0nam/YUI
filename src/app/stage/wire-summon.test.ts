@@ -140,6 +140,29 @@ describe("showAndFocusFromSummon", () => {
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ event_name: "user.peek_exit" }));
   });
 
+  it("still shows and focuses when clearing the holds fails", async () => {
+    const order: string[] = [];
+    await expect(
+      showAndFocusFromSummon({
+        bus: { push: vi.fn() } as never,
+        resume: vi.fn(async () => {
+          throw new Error("step aside unavailable");
+        }),
+        peek: { active: () => false, exit: vi.fn(async () => {}) },
+        win: {
+          show: vi.fn(async () => {
+            order.push("show");
+          }),
+          setFocus: vi.fn(async () => {
+            order.push("focus");
+          }),
+        },
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(order).toEqual(["show", "focus"]);
+  });
+
   it("a summon resumes before it shows", async () => {
     const order: string[] = [];
     await showAndFocusFromSummon({

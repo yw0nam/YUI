@@ -621,14 +621,19 @@ describe("dispatcher — focus.ended", () => {
     expect(urgentBuffered).toEqual([urgentGroup]);
   });
 
-  it("bypasses pacer, hourly cap, and absence", async () => {
+  it("bypasses pacer, hourly cap, and absence, and fires focus.ended alone while DND is on", async () => {
     const cfg = permissiveGuardrailsConfig();
     cfg.rate_limit = { ...cfg.rate_limit, tier2_max: 0, window_ms: 60_000 };
     const pacer = createProactivePacer({ getIntervalMs: () => 60_000 });
     pacer.noteTurnStart();
     present = false;
+    dndOn = true;
+    buffered = [group];
+    urgentBuffered = [urgentGroup];
     make(cfg, { pacer });
 
+    bus.push(scheduleCue());
+    bus.push(addressedLine(NOW));
     bus.push(focusEnded(NOW + 1));
     await vi.advanceTimersByTimeAsync(20);
     pacer.stop();
@@ -638,20 +643,42 @@ describe("dispatcher — focus.ended", () => {
     expect(trigger.event_name).toBe("focus.ended");
     expect(waitedOf(trigger)).toEqual([]);
     expect(trigger.payload?.signals).toBeUndefined();
+    expect(buffered).toEqual([group]);
+    expect(urgentBuffered).toEqual([urgentGroup]);
   });
 
-  it("holds a queued focus.ended until the hold lets go", async () => {
-    dndOn = true;
-    make();
-
+  it("holds a focus.ended queued while she is suspended until she is back", async () => {
+    let suspended = true;
+    make(permissiveGuardrailsConfig(), { isSuspended: () => suspended });
     bus.push(focusEnded(NOW + 1));
     await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).not.toHaveBeenCalled();
 
-    dndOn = false;
-    await vi.advanceTimersByTimeAsync(20);
+    suspended = false;
+    dispatcher.releaseWaiting();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(backendCaller.call).toHaveBeenCalledOnce();
     expect(triggerOf(0).event_name).toBe("focus.ended");
+  });
+
+  it("the hold's cut aborts the running turn and leaves the Focus queue and the Waiting list alone", async () => {
+    make(permissiveGuardrailsConfig(), { isSuspended: () => true });
+    bus.push({ ...userEnv("hello"), ts: NOW + 1 });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+
+    bus.push(idleCue(NOW + 2));
+    bus.push(focusEnded(NOW + 3));
+    await vi.advanceTimersByTimeAsync(20);
+
+    dispatcher.cancel({ keepWaiting: true });
+
+    expect(dispatcher.inFlight()).toBeNull();
+    expect(dispatcher.waiting().map((w) => w.env.event_name)).toEqual(["proactive.stretch"]);
+    expect(dispatcher.queue().map((e) => e.event_name)).toEqual([
+      "focus.ended",
+      "proactive.stretch",
+    ]);
   });
 });

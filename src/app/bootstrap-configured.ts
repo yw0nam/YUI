@@ -616,7 +616,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         hold,
         frameLoop: { suspend: () => renderer.suspend(), resume: () => renderer.resume() },
         locomotion: { hold: (holder, on) => locomotion.hold(holder, on) },
-        stopTurn: () => {
+        cutTurn: () => {
           stopTurn();
         },
         stage: {

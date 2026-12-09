@@ -9,7 +9,8 @@ export function createSuspension(deps: {
   hold: Pick<EffectiveHold, "suspended" | "away" | "subscribe">;
   frameLoop: { suspend(): void; resume(): void };
   locomotion: { hold(holder: string, on: boolean): void };
-  stopTurn(): void;
+  /** Aborts the running turn but leaves what waits for her return. */
+  cutTurn(): void;
   stage: { leave(): void; arrive(): void };
   setTimeout?: typeof globalThis.setTimeout;
   clearTimeout?: typeof globalThis.clearTimeout;
@@ -31,7 +32,7 @@ export function createSuspension(deps: {
     if (next === suspended) return;
     suspended = next;
     if (next) {
-      deps.stopTurn();
+      deps.cutTurn();
       deps.locomotion.hold("step-aside", true);
       if (!deps.hold.away()) {
         deps.frameLoop.suspend();

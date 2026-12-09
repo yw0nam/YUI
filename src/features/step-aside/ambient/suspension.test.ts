@@ -30,9 +30,9 @@ function fakeHold(initial: { manual?: boolean; presentation?: boolean; locked?: 
   };
 }
 
-function setup() {
+function setup(initial: { manual?: boolean; presentation?: boolean; locked?: boolean } = {}) {
   const calls: string[] = [];
-  const hold = fakeHold({});
+  const hold = fakeHold(initial);
   const suspension = createSuspension({
     hold: hold.hold,
     frameLoop: {
@@ -42,7 +42,7 @@ function setup() {
     locomotion: {
       hold: (holder, on) => calls.push(`hold ${holder} ${on}`),
     },
-    stopTurn: () => calls.push("stop"),
+    cutTurn: () => calls.push("cut"),
     stage: {
       leave: () => calls.push("leave"),
       arrive: () => calls.push("arrive"),
@@ -63,13 +63,23 @@ describe("createSuspension", () => {
     const s = setup();
 
     s.hold.set({ manual: true });
-    expect(s.calls).toEqual(["stop", "hold step-aside true", "leave"]);
+    expect(s.calls).toEqual(["cut", "hold step-aside true", "leave"]);
 
     vi.advanceTimersByTime(139);
-    expect(s.calls).toEqual(["stop", "hold step-aside true", "leave"]);
+    expect(s.calls).toEqual(["cut", "hold step-aside true", "leave"]);
 
     vi.advanceTimersByTime(1);
-    expect(s.calls).toEqual(["stop", "hold step-aside true", "leave", "suspend"]);
+    expect(s.calls).toEqual(["cut", "hold step-aside true", "leave", "suspend"]);
+    s.suspension.dispose();
+  });
+
+  it("a pet window born suspended takes the hold and suspends at once, without a fade or a cut", () => {
+    const s = setup({ manual: true });
+
+    expect(s.calls).toEqual(["hold step-aside true", "suspend"]);
+
+    s.hold.set({ manual: false });
+    expect(s.calls).toEqual(["hold step-aside true", "suspend", "resume", "hold step-aside false"]);
     s.suspension.dispose();
   });
 
@@ -78,7 +88,7 @@ describe("createSuspension", () => {
 
     s.hold.set({ locked: true });
 
-    expect(s.calls).toEqual(["stop", "hold step-aside true", "suspend"]);
+    expect(s.calls).toEqual(["cut", "hold step-aside true", "suspend"]);
     s.suspension.dispose();
   });
 
@@ -101,11 +111,11 @@ describe("createSuspension", () => {
 
     s.hold.set({ locked: true });
     s.hold.set({ manual: false });
-    expect(s.calls).toEqual(["stop", "hold step-aside true", "leave", "suspend"]);
+    expect(s.calls).toEqual(["cut", "hold step-aside true", "leave", "suspend"]);
 
     s.hold.set({ locked: false });
     expect(s.calls).toEqual([
-      "stop",
+      "cut",
       "hold step-aside true",
       "leave",
       "suspend",

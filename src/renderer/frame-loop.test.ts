@@ -286,6 +286,21 @@ describe("createFrameLoop", () => {
     h.loop.dispose();
   });
 
+  it("resume() after dispose() does not restart the loop", () => {
+    const h = setup();
+    h.setConverging(true);
+    h.loop.start();
+    vi.advanceTimersByTime(FRAME_MS);
+    h.loop.suspend();
+    h.loop.dispose();
+    h.order.length = 0;
+
+    h.loop.resume();
+    vi.advanceTimersByTime(1000);
+
+    expect(h.order).toEqual([]);
+  });
+
   it("a visibility change while suspended draws nothing", () => {
     const h = setup();
     h.setConverging(true);
