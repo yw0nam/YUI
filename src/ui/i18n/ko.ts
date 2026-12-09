@@ -438,7 +438,8 @@ const ko: Record<string, string> = {
   "card.png_no_picture": "{note}. 이 캐릭터에는 그림이 없어 PNG로 내보낼 수 없어요",
   "card.export_saved": "저장했어요",
   "card.export_saved_vrm_out": "저장했어요 · VRM은 빠졌어요",
-  "card.import_voice_notice": "음성을 내 TTS에 등록하지 못해서 새 캐릭터는 기본 음성을 써요",
+  "card.import_voice_notice":
+    "음성을 내 TTS에 등록하지 못했어요. 음성 페이지에서 캐릭터 음성을 추가해 주세요",
   "preset_export.title": "캐릭터 파일에 넣을 것",
   "preset_export.card": "카드",
   "preset_export.thumbnail": "썸네일",
@@ -566,6 +567,10 @@ const ko: Record<string, string> = {
 
   // speaker section
   "speaker.group_aria": "화자",
+  "speaker.consent_id": "동의 녹음 ID",
+  "speaker.ref_text": "참조 음성 대본 (선택 사항)",
+  "speaker.upload": "음성 업로드",
+  "speaker.cancel_import": "취소",
   "speaker.add": "파일에서 추가…",
   "speaker.import_error": "이 음성을 업로드하지 못했어요. 오디오 파일과 TTS 서버를 확인해 주세요.",
   "speaker.in_use": "사용 중",

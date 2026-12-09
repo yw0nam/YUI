@@ -85,13 +85,28 @@ export async function runVoiceList<R extends { kind: "ok" }>(
   }
 }
 
-/** Reduces an OpenAI-style `{error:{message}}` body to one appendable line. */
-async function errorDetail(res: Response, signal: AbortSignal): Promise<string> {
+/** Reads the message from an OpenAI-style error response. */
+export async function voiceErrorMessage(res: Response, signal: AbortSignal): Promise<string> {
   try {
-    const j = (await untilAborted(res.json(), signal)) as { error?: { message?: string } };
-    return j?.error?.message ? `: ${j.error.message}` : "";
+    const body = (await untilAborted(res.json(), signal)) as { error?: { message?: unknown } };
+    const message = body?.error?.message;
+    return typeof message === "string" && message.trim() ? message : "";
   } catch {
     return "";
+  }
+}
+
+async function errorDetail(res: Response, signal: AbortSignal): Promise<string> {
+  const message = await voiceErrorMessage(res, signal);
+  return message ? `: ${message}` : "";
+}
+
+export class VoiceUploadError extends Error {
+  readonly serverMessage: string;
+
+  constructor(status: number, serverMessage: string) {
+    super(`Voice upload failed (HTTP ${status})${serverMessage ? `: ${serverMessage}` : ""}`);
+    this.serverMessage = serverMessage;
   }
 }
 
@@ -128,6 +143,9 @@ export interface UpsertVoiceOptions extends VoicesRequestOptions {
   id: string;
   /** The name typed in the import naming row — Fish's model title; Irodori ignores it. */
   name?: string;
+  /** The operator's recording ID, for adapters that require consent during upload. */
+  consent?: string;
+  refText?: string;
   /** asset:// URL of the reference clip (e.g. "asset://localhost/app-data/references/myvoice/clip.wav"). */
   refUrl: string;
 }
@@ -194,11 +212,14 @@ export async function deleteVoice(opts: VoicesRequestOptions & { id: string }): 
   const deadline = createDeadlineSignal(VOICES_REQUEST_TIMEOUT_MS, "TTS voice delete timed out");
   try {
     const res = await untilAborted(
-      fetchImpl(`${opts.baseUrl}/v1/audio/voices/${encodeURIComponent(opts.id)}`, {
-        method: "DELETE",
-        headers: await authHeaders(opts.getApiKey),
-        signal: deadline.signal,
-      }),
+      fetchImpl(
+        `${opts.baseUrl.replace(/\/+$/, "")}/v1/audio/voices/${encodeURIComponent(opts.id)}`,
+        {
+          method: "DELETE",
+          headers: await authHeaders(opts.getApiKey),
+          signal: deadline.signal,
+        },
+      ),
       deadline.signal,
     );
     const detail = res.ok ? "" : await errorDetail(res, deadline.signal);

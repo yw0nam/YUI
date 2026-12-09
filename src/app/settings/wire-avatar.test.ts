@@ -35,17 +35,22 @@ vi.mock("../../io/voice/voices/fish-voices", () => ({
 
 // voice-import fakes — wireSpeakerSelection's pickVoiceImport/commitVoiceImport exercise these
 // directly; keeps the suite off a real Tauri invoke.
-const { pickVoiceFile, removeOrphanImport, removeUserVoiceMock } = vi.hoisted(() => ({
-  pickVoiceFile: vi.fn<typeof import("../../io/voice/voices/voice-import").pickVoiceFile>(),
-  removeOrphanImport: vi.fn<typeof import("../../io/assets/user-asset-import").removeOrphanImport>(
-    async (id, remove) => {
+const { pickVoiceFile, removeOrphanImport, removeUserVoiceMock, takeDroppedVoiceFile } = vi.hoisted(
+  () => ({
+    pickVoiceFile: vi.fn<typeof import("../../io/voice/voices/voice-import").pickVoiceFile>(),
+    takeDroppedVoiceFile:
+      vi.fn<typeof import("../../io/voice/voices/voice-import").takeDroppedVoiceFile>(),
+    removeOrphanImport: vi.fn<
+      typeof import("../../io/assets/user-asset-import").removeOrphanImport
+    >(async (id, remove) => {
       await remove(id);
-    },
-  ),
-  removeUserVoiceMock: vi.fn(async () => undefined),
-}));
+    }),
+    removeUserVoiceMock: vi.fn(async () => undefined),
+  }),
+);
 vi.mock("../../io/voice/voices/voice-import", () => ({
   pickVoiceFile,
+  takeDroppedVoiceFile,
   removeUserVoice: removeUserVoiceMock,
   renameUserVoice: async (_from: string, to: string) =>
     `asset://localhost/app-data/references/${to}/clip.wav`,

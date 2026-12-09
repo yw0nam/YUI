@@ -4,14 +4,15 @@
 //! `<app_data_dir>/references/<staging id>/clip.<ext>`. A native `std::fs::copy` reads the
 //! arbitrary source with the app's own privileges.
 
+use crate::dropped_files::DroppedFiles;
 use crate::import_fs::{
     app_data_subdir, audio_sniff_kind, copy_bounded, ensure_within, sanitize_stem, short_hash,
     sniff_file, MAX_STEM_BYTES,
 };
 use serde::Serialize;
 use std::io::Read;
-use std::path::Path;
-use tauri::{command, AppHandle};
+use std::path::{Path, PathBuf};
+use tauri::{command, AppHandle, Manager, Window};
 use tauri_plugin_dialog::DialogExt;
 
 /// Allowed audio file extensions (lowercase).
@@ -261,6 +262,36 @@ fn rename_user_voice_at(
     })
 }
 
+/// Copy `src` into `<app_data_dir>/references/<staging_id>/clip.<ext>`, returning the staged copy
+/// plus the picked file's stem (the naming row's seed).
+async fn stage_voice_file(
+    app: &AppHandle,
+    src: PathBuf,
+    staging_id: String,
+) -> Result<ImportedVoiceFile, String> {
+    let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if !is_allowed_audio_ext(ext) {
+        return Err("unsupported audio type".to_string());
+    }
+    let ext_lower = ext.to_ascii_lowercase();
+    let seed_name = src
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    let references_dir = app_data_subdir(app, "references")?;
+    let voice = tauri::async_runtime::spawn_blocking(move || {
+        copy_into_references(&references_dir, &src, &ext_lower, &staging_id)
+    })
+    .await
+    .map_err(|e| {
+        log::error!("import_task_failed error={e}");
+        "import failed".to_string()
+    })??;
+    Ok(ImportedVoiceFile { voice, seed_name })
+}
+
 /// Open the audio picker here and copy the picked file into
 /// `<app_data_dir>/references/<staging_id>/clip.<ext>`, returning the staged copy plus the
 /// picked file's stem (the naming row's seed). `None` when the picker is dismissed.
@@ -281,27 +312,39 @@ pub async fn import_voice_file(
         log::error!("source_path_unavailable error={e}");
         "source file not found".to_string()
     })?;
-    let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("");
-    if !is_allowed_audio_ext(ext) {
-        return Err("unsupported audio type".to_string());
-    }
-    let ext_lower = ext.to_ascii_lowercase();
-    let seed_name = src
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("")
-        .to_string();
+    stage_voice_file(&app, src, staging_id).await.map(Some)
+}
 
-    let references_dir = app_data_subdir(&app, "references")?;
-    tauri::async_runtime::spawn_blocking(move || {
-        copy_into_references(&references_dir, &src, &ext_lower, &staging_id)
-    })
-    .await
-    .map_err(|e| {
-        log::error!("import_task_failed error={e}");
-        "import failed".to_string()
-    })?
-    .map(|voice| Some(ImportedVoiceFile { voice, seed_name }))
+/// The one dropped voice file, refused (and the refusal logged) unless it is a single file with
+/// one of `AUDIO_EXTS`.
+fn check_dropped_voice(paths: &[PathBuf]) -> Result<&Path, String> {
+    let refuse = |reason: &str, error: &str| {
+        log::warn!("voice_drop_refused reason={reason}");
+        Err(error.to_string())
+    };
+    let path = match paths {
+        [] => return refuse("none", "no dropped file"),
+        [path] => path,
+        _ => return refuse("multi", "multiple files"),
+    };
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if !is_allowed_audio_ext(ext) {
+        return refuse("extension", "unsupported audio type");
+    }
+    Ok(path)
+}
+
+/// Read the file just dropped onto this settings window, as `import_voice_file` reads a picked one.
+/// The path comes from the native drop event, never from the webview; one drop is read once.
+#[command]
+pub async fn import_dropped_voice(
+    app: AppHandle,
+    window: Window,
+    staging_id: String,
+) -> Result<ImportedVoiceFile, String> {
+    let paths = app.state::<DroppedFiles>().take(window.label());
+    let src = check_dropped_voice(&paths)?.to_path_buf();
+    stage_voice_file(&app, src, staging_id).await
 }
 
 /// Delete `<app_data_dir>/references/<id>/` if present. Idempotent — missing is Ok.
@@ -377,6 +420,22 @@ mod tests {
         assert!(!is_allowed_audio_ext("vrm"));
         assert!(!is_allowed_audio_ext(""));
         assert!(!is_allowed_audio_ext("mp4"));
+    }
+
+    #[test]
+    fn a_dropped_voice_is_one_audio_file() {
+        let one = [PathBuf::from("a/Reference.WAV")];
+        assert_eq!(check_dropped_voice(&one), Ok(Path::new("a/Reference.WAV")));
+        for (paths, err) in [
+            (vec![], "no dropped file"),
+            (
+                vec![PathBuf::from("a.wav"), PathBuf::from("b.wav")],
+                "multiple files",
+            ),
+            (vec![PathBuf::from("notes.txt")], "unsupported audio type"),
+        ] {
+            assert_eq!(check_dropped_voice(&paths), Err(err.to_string()));
+        }
     }
 
     #[test]

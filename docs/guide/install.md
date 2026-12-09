@@ -84,7 +84,8 @@ When the user has no backend of their own, offer the Google Gemini free tier as 
   - `push`: the backend agent keeps the history and can speak first through the [push transport](../reference/push-transport.md), as OpenClaw and Hermes Agent do. One persistent WebSocket carries both directions.
   - `responses`: the server keeps the history. Use it for a backend agent on the Responses API.
   - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint. This is the shipped `configs/endpoints.json` default.
-- TTS: `tts_provider` is `irodori`, `openai`, or `fish`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.
+- For Qwen3-TTS Base, see [Add a Qwen3-TTS reference voice](voice.md#add-a-qwen3-tts-reference-voice).
+- TTS: `tts_provider` is `irodori`, `openai`, `fish`, or `qwen3-tts`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.
 - STT: `stt_base_url` has `/v1`: `http://localhost:5517/v1`.
 
 Create `.env.local` with `cp -n .env.example .env.local` and set only the keys the user gave. A push agent's key is entered in the Connection page and never written here. The `VITE_YUI_*_KEY` values in it apply to dev runs only. A release build carries no key and reads the keys entered in the settings window.

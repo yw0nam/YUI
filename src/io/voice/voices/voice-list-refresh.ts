@@ -28,7 +28,11 @@ export type VoiceListOutcome = ServerCheck | { kind: "skipped" };
 interface SpeakerManifestTarget {
   listUser: () => SpeakerOption[];
   setOwner: (owner: SpeakerOwner) => void;
-  setManifest: (manifest: { available: SpeakerOption[]; defaultValue: string }) => void;
+  setManifest: (manifest: {
+    available: SpeakerOption[];
+    defaultValue: string;
+    unavailableUserIds?: string[];
+  }) => void;
 }
 
 export function createVoiceListRefresh(deps: {
@@ -63,6 +67,10 @@ export function createVoiceListRefresh(deps: {
       }
       // User voices belong to the provider (and endpoint) that made them; only the live scope's are listed.
       speakerSelection.setOwner({ provider, endpoint });
+      // Only a copy present when GET starts can be confirmed missing by this response.
+      const queried = adapter.requiresConsentId
+        ? new Map(speakerSelection.listUser().map((o) => [o.id, o.revision]))
+        : undefined;
       const mine = ++generation;
       const f = await selectFetch();
       const listed = await adapter.listVoices({
@@ -92,6 +100,14 @@ export function createVoiceListRefresh(deps: {
           .filter((v) => !userIds.has(v.id))
           .map((v) => ({ id: v.id, label: v.label ?? v.id, ref_url: "" })),
         defaultValue: defaultId,
+        ...(queried && {
+          unavailableUserIds: own
+            .filter(
+              (o) =>
+                queried.has(o.id) && queried.get(o.id) === o.revision && !listedIds.includes(o.id),
+            )
+            .map((o) => o.id),
+        }),
       });
       listedScope = scope;
       // Self-heal: a user-imported voice lives on the server as a reference clip, and a server
@@ -99,7 +115,7 @@ export function createVoiceListRefresh(deps: {
       // source of truth, so push it back up instead of leaving the selection silently broken.
       // Only the provider's own clips, and only where an upload keeps the id — anywhere else it
       // would create a new voice each time.
-      if (reuploadUserVoice && adapter.keepsVoiceId) {
+      if (reuploadUserVoice && adapter.canReuploadVoice) {
         const lost = own.filter((o) => o.ref_url.length > 0 && !listedIds.includes(o.id));
         for (const option of lost) {
           if (mine !== generation) break; // a later refresh owns the store now

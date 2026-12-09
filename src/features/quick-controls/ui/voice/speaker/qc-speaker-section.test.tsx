@@ -3,12 +3,15 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AvatarOption } from "../../../../../config/validators/avatar/types";
+import { voiceIdFromName } from "../../../../../io/assets/safe-id";
 import type { createVrmSelection } from "../../../../../io/assets/vrm-selection";
 import {
   createSpeakerSelection,
   type SpeakerOption,
 } from "../../../../../io/voice/voices/speaker-selection";
+import { VoiceUploadError } from "../../../../../io/voice/voices/tts-voices";
 import type { PickedVoiceImport } from "../../../../../io/voice/voices/voice-import-flow";
+import type { FileDropEvent } from "../../../../../io/window/file-drop/file-drop";
 import { createLipsyncSettings } from "../../../../../settings/avatar/lipsync-settings";
 import { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
@@ -57,6 +60,7 @@ describe("createQuickControls — speaker section", () => {
   let swapSpeaker: Mock<(option: SpeakerOption) => Promise<void>>;
   let refreshSpeaker: Mock<(option: SpeakerOption) => Promise<void>>;
   let pickVoiceImport: Mock<() => Promise<PickedVoiceImport | null>>;
+  let dropVoiceImport: Mock<() => Promise<PickedVoiceImport | null>>;
   let commitVoiceImport: Mock<(stagedId: string, name: string) => Promise<void>>;
   let removeVoice: Mock<(id: string) => Promise<void>>;
 
@@ -64,6 +68,9 @@ describe("createQuickControls — speaker section", () => {
   const stagedPick = (stagedId: string, seedName: string): PickedVoiceImport => ({
     stagedId,
     seedName,
+    requiresConsentId: false,
+    importIdFromName: voiceIdFromName,
+    isIdBlocked: () => false,
     discard: vi.fn(async () => {}),
   });
 
@@ -93,6 +100,7 @@ describe("createQuickControls — speaker section", () => {
     // refresh is server-side only — default fake resolves without touching the store.
     refreshSpeaker = vi.fn<(option: SpeakerOption) => Promise<void>>(async () => {});
     pickVoiceImport = vi.fn<() => Promise<PickedVoiceImport | null>>(async () => null);
+    dropVoiceImport = vi.fn<() => Promise<PickedVoiceImport | null>>(async () => null);
     commitVoiceImport = vi.fn<(stagedId: string, name: string) => Promise<void>>(async () => {});
     removeVoice = vi.fn<(id: string) => Promise<void>>(async () => {});
     try {
@@ -127,6 +135,7 @@ describe("createQuickControls — speaker section", () => {
       swapSpeaker,
       refreshSpeaker,
       pickVoiceImport,
+      dropVoiceImport,
       commitVoiceImport,
       removeVoice,
       ...extra,
@@ -139,6 +148,83 @@ describe("createQuickControls — speaker section", () => {
   const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
   // ── Speaker section (PR-B B3) ───────────────────────────────────────────────
+
+  it("stages an audio drop only on Voice and waits for the consent recording ID", async () => {
+    setLocale("en");
+    const handlers = new Set<(event: FileDropEvent) => void>();
+    dropVoiceImport.mockResolvedValue({
+      ...stagedPick("staged", "Reader"),
+      requiresConsentId: true,
+    });
+    const qc = buildQc({
+      subscribeFileDrop: async (cb) => {
+        handlers.add(cb);
+        return () => {
+          handlers.delete(cb);
+        };
+      },
+    });
+    const drop = () =>
+      act(async () => {
+        for (const handle of handlers) handle({ type: "drop", paths: ["reference.wav"] });
+      });
+    act(() => qc.open({ page: "persona" }));
+    await drop();
+    expect(pickVoiceImport).not.toHaveBeenCalled();
+    act(() => qc.open({ page: "voice" }));
+    await drop();
+    expect(dropVoiceImport).toHaveBeenCalledOnce();
+    const form = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
+    const submit = form.querySelector<HTMLButtonElement>("[type=submit]")!;
+    expect(submit.disabled).toBe(true);
+    const consent = Array.from(form.querySelectorAll("label")).find(
+      (l) => l.textContent === "Consent recording ID",
+    )!.control!;
+    act(() => fireEvent.change(consent, { target: { value: "  " } }));
+    expect(submit.disabled).toBe(true);
+    act(() => fireEvent.change(consent, { target: { value: "  speaker-recording  " } }));
+    expect(submit.disabled).toBe(false);
+    await act(async () => {
+      submit.click();
+    });
+    expect(commitVoiceImport).toHaveBeenCalledWith("staged", "Reader", {
+      consent: "  speaker-recording  ",
+      refText: "",
+    });
+  });
+
+  it("shows a refused upload's message and asks for fresh consent on the next import", async () => {
+    setLocale("en");
+    pickVoiceImport.mockResolvedValue({
+      ...stagedPick("staged", "Reader"),
+      requiresConsentId: true,
+    });
+    commitVoiceImport.mockRejectedValue(new VoiceUploadError(400, "Reference is too short."));
+    const qc = buildQc();
+    act(() => qc.open({ page: "voice" }));
+    const add = qc.el.querySelector<HTMLButtonElement>(".yui-spk--add")!;
+    act(() => add.click());
+    await flush();
+    const form = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
+    const consent = Array.from(form.querySelectorAll("label")).find(
+      (label) => label.textContent === "Consent recording ID",
+    )!.control!;
+    act(() => fireEvent.change(consent, { target: { value: "speaker-recording" } }));
+    await act(async () => form.querySelector<HTMLButtonElement>("[type=submit]")!.click());
+    const notice = qc.el.querySelector<HTMLElement>(".yui-spk__import-error")!;
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toBe("Reference is too short.");
+
+    act(() => add.click());
+    await flush();
+    const nextForm = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
+    const nextConsent = Array.from(nextForm.querySelectorAll("label")).find(
+      (label) => label.textContent === "Consent recording ID",
+    )!.control as HTMLInputElement;
+    expect(nextConsent.value).toBe("");
+    expect(nextForm.querySelector<HTMLButtonElement>("[type=submit]")!.disabled).toBe(true);
+    expect(notice.hidden).toBe(true);
+  });
 
   it("renders one .yui-spk radio per speakerSelection.list() entry", () => {
     const qc = buildQc();
@@ -750,7 +836,7 @@ describe("createQuickControls — speaker section", () => {
     await flush();
 
     expect(commitVoiceImport).toHaveBeenCalledOnce();
-    expect(commitVoiceImport).toHaveBeenCalledWith("import-natsume", "My Voice");
+    expect(commitVoiceImport).toHaveBeenCalledWith("import-natsume", "My Voice", undefined);
     expect(spkNamingInput(qc)).toBeNull();
     expect(qc.el.querySelector('.yui-spk[data-spk-id="myvoice"]')).not.toBeNull();
   });

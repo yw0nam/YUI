@@ -34,7 +34,7 @@ The backend can pick all 10 emotions and from the enabled expression motions (8 
 | Speech bubble | Streaming markdown at 40 ms per character, with **Backlog** |
 | Text input | Up to 6 image attachments by paste, drag, or picker |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in |
-| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, or Fish Audio ([voice direction](tts-emotion/)) |
+| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, Fish Audio, or Qwen3-TTS ([voice direction](tts-emotion/)) |
 | Pronunciation list | `word=reading` pairs that change the voice, never the bubble |
 | Waiting filler | A thinking motion and short lines while a reply is pending, editable per language |
 | History and message window | History on the device with every Signal, and an optional message window |

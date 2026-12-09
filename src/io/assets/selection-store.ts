@@ -66,6 +66,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     return bundled.some((o) => o.id === id);
   }
   let userOptions: T[] = [];
+  let unavailableUserIds = new Set<string>();
 
   // Two options share an owner when every owner key matches; no owner keys means one shared owner.
   function sameOwner(a: Partial<T>, b: Partial<T>): boolean {
@@ -100,7 +101,10 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
 
   // Full list of candidates to resolve: user entries after bundled (no duplicate ids).
   function options(): T[] {
-    return [...bundled, ...userOptions.filter(isListedUser)];
+    return [
+      ...bundled,
+      ...userOptions.filter((option) => isListedUser(option) && !unavailableUserIds.has(option.id)),
+    ];
   }
 
   function hasId(id: string): boolean {
@@ -174,7 +178,10 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
         }
         if (userOptions.some((u) => u.id === next.id && !sameOwner(u, next))) return;
       }
-      if (isListedUser(next) && isBundledId(next.id)) return; // a listed bundled id always wins
+      if (isListedUser(next)) {
+        if (isBundledId(next.id)) return;
+        unavailableUserIds.delete(next.id);
+      }
       const idx = userOptions.findIndex((o) => o.id === next.id);
       if (idx >= 0) userOptions[idx] = next;
       else userOptions.push(next);
@@ -257,14 +264,23 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
 
     // Config hot-reload: replace manifest + default. Preserve user override, but
     // fall back to default resolution if absent in new manifest. Notify only if active id actually changes.
-    setManifest(next: { available?: T[]; defaultValue: string }): void {
+    setManifest(next: {
+      available?: T[];
+      defaultValue: string;
+      unavailableUserIds?: string[];
+    }): void {
       const before = resolve().id;
+      const missing = new Set(next.unavailableUserIds);
+      const availabilityChanged =
+        missing.size !== unavailableUserIds.size ||
+        [...missing].some((id) => !unavailableUserIds.has(id));
+      unavailableUserIds = missing;
       defaultValue = next.defaultValue;
       bundled = normalize(next.available, defaultValue);
       // Drop listed user options colliding with new bundled ids (bundled wins).
       userOptions = userOptions.filter((u) => !(isListedUser(u) && isBundledId(u.id)));
       if (override !== null && !keepsOverride(override)) override = null;
-      if (resolve().id === before) return;
+      if (resolve().id === before && !availabilityChanged) return;
       notify();
     },
 

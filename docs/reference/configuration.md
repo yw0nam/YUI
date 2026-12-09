@@ -115,9 +115,9 @@ The **Card** section works the same way: its fields stay in place, disabled, wit
 | `stt_base_url` | unset | STT server base URL |
 | `stt_model` | unset | `model` sent to the STT server; omitted when unset |
 | `stt_language` | unset | `language` sent to the STT server, an ISO-639-1 code such as `ja`; omitted when unset or `auto`, and the server detects the language |
-| `tts_provider` | `irodori` | TTS engine at `tts_base_url`: `irodori`, `openai`, or `fish` |
+| `tts_provider` | `irodori` | TTS engine at `tts_base_url`: `irodori`, `openai`, `fish`, or `qwen3-tts` |
 | `tts_base_url` | unset | TTS server root without `/v1` |
-| `tts_model` | `irodori-tts` | Model sent to the TTS server: the request's `model` field for Irodori and OpenAI (it must match the server's configured name), or a `model` HTTP header for Fish (an S2-family id) |
+| `tts_model` | `irodori-tts` | Model sent to the TTS server: the request's `model` field for Irodori, OpenAI and Qwen3-TTS (it must match the server's configured name), or a `model` HTTP header for Fish (an S2-family id) |
 | `tts_speaker` | unset | Voice id the client starts with when the server lists it, until another is picked in the panel |
 | `tts_default_voices` | `en` Shinobu, `ja` Tokai Teio, `ko` Sylvia | One `{ "id", "name" }` per app language, each a Fish Audio voice; when the key is present, all three languages need a non-blank `id` and `name` |
 | `tts_max_inflight` | `3` | Concurrent TTS synthesis requests. If omitted, YUI uses `1`. |
@@ -137,6 +137,7 @@ The values are per character in `yui.tts-params`, copied when a character is mad
 | Fish Audio | `speed` | `prosody.speed` | number | 0.5–2.0 | 1.0 |
 | Fish Audio | `temperature` | `temperature` | number | 0–1 | 0.7 |
 | Fish Audio | `top_p` | `top_p` | number | 0–1 | 0.7 |
+| Qwen3-TTS Base | `speed` | `speed` | number | 0.25–4.0 | 1.0 |
 | OpenAI | `speed` | `speed` | number | 0.5–2.0 | 1.0 |
 
 ### Irodori
@@ -173,6 +174,12 @@ For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice p
 Importing and re-uploading voices is off for this provider; a pasted voice ID is removed from the local list only. YUI sends the spoken text as `input` and sends the voice's `instructions` beside it. Its synthesis parameter is `speed` (see [Voice](#voice)).
 
 The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, `ash`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, and `shimmer`.
+
+### Qwen3-TTS
+
+Choose `qwen3-tts` for vLLM-Omni 0.34.0. The preset uses `http://localhost:8091` and `Qwen/Qwen3-TTS-12Hz-0.6B-Base`. Match the URL and model to your server. Speech requests contain the named reference, `task_type: "Base"`, WAV output and speed. The adapter declares no per-sentence direction.
+
+On **Voice**, drop a clip or choose **Add from file**. The registration sends the audio, name, consent recording ID and any reference transcript. vLLM-Omni stores the supplied ID as metadata. YUI asks for it on each upload. A preset file carries no consent ID, so import its voice separately. [vLLM-Omni speech API](https://github.com/vllm-project/vllm-omni/blob/v0.34.0/docs/serving/speech_api.md)
 
 ### Fish Audio
 

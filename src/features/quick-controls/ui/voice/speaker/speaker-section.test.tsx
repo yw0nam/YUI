@@ -55,6 +55,7 @@ function buildPage(
       swapSpeaker: vi.fn(async () => {}),
       refreshSpeaker: vi.fn(async () => {}),
       pickVoiceImport: vi.fn(async () => null),
+      dropVoiceImport: vi.fn(async () => null),
       commitVoiceImport: vi.fn(async () => {}),
       removeVoice: vi.fn(async () => {}),
       canManageVoices: () => true,
@@ -326,6 +327,9 @@ describe("speaker list — ids another provider's voice holds", () => {
       pickVoiceImport: vi.fn(async () => ({
         stagedId: "import-ayase",
         seedName: "ayase",
+        requiresConsentId: false,
+        importIdFromName: (name: string) => name,
+        isIdBlocked: (id: string) => id === "ayase",
         discard: vi.fn(async () => {}),
       })),
       commitVoiceImport,

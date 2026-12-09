@@ -441,7 +441,7 @@ const ja: Record<string, string> = {
   "card.export_saved": "保存しました",
   "card.export_saved_vrm_out": "保存しました · VRM は含めていません",
   "card.import_voice_notice":
-    "音声を TTS に登録できなかったため、新しいキャラクターは既定の音声を使います",
+    "音声を TTS に登録できませんでした。声のページでキャラクターの音声を追加してください",
   "preset_export.title": "キャラクターファイルに入るもの",
   "preset_export.card": "カード",
   "preset_export.thumbnail": "サムネイル",
@@ -570,6 +570,10 @@ const ja: Record<string, string> = {
 
   // speaker section
   "speaker.group_aria": "話者",
+  "speaker.consent_id": "同意録音の ID",
+  "speaker.ref_text": "参照音声の書き起こし（任意）",
+  "speaker.upload": "音声をアップロード",
+  "speaker.cancel_import": "キャンセル",
   "speaker.add": "ファイルから追加…",
   "speaker.import_error":
     "この音声をアップロードできませんでした。オーディオファイルと TTS サーバーを確認してください。",

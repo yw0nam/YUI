@@ -44,6 +44,44 @@ function okResponse(buf: ArrayBuffer): Response {
   } as unknown as Response;
 }
 
+describe("Qwen3-TTS Base", () => {
+  it("synthesizes with the selected reference and speed and declares no cue direction", async () => {
+    const adapter = TTS_ADAPTERS["qwen3-tts"];
+    const fetchMock = vi.fn<FetchFn>(async () => new Response(new Uint8Array([7])));
+    const model = "Qwen/Qwen3-TTS-12Hz-0.6B-Base";
+    expect(adapter.voiceSpec({ model })).toBeNull();
+    expect(adapter.effectiveParams({ speed: 5 })).toEqual({ speed: 1 });
+    const output = await adapter.synthesize(
+      {
+        baseUrl: `${BASE_URL}/`,
+        model,
+        voice: "reader",
+        params: { speed: 1.25 },
+        getApiKey: async () => "k",
+        fetch: fetchMock as typeof fetch,
+      },
+      "Read this.",
+      undefined,
+      { voice: { instructions: "Whisper" } },
+    );
+    expect(new Uint8Array(output)).toEqual(new Uint8Array([7]));
+    const [url, init] = fetchMock.mock.calls[0];
+    expect([url, init.method, init.headers, JSON.parse(init.body as string)]).toEqual([
+      "http://localhost:8092/v1/audio/speech",
+      "POST",
+      { "Content-Type": "application/json", Authorization: "Bearer k" },
+      {
+        input: "Read this.",
+        model,
+        voice: "reader",
+        task_type: "Base",
+        response_format: "wav",
+        speed: 1.25,
+      },
+    ]);
+  });
+});
+
 describe("TtsProviderAdapter.synthesize", () => {
   it("POSTs to {tts_base_url}/v1/audio/speech with input + response_format:wav", async () => {
     const buf = new ArrayBuffer(8);

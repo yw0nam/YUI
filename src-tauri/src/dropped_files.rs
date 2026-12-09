@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{DragDropEvent, Manager, Window, WindowEvent};
 
-/// The files last dropped onto each settings window, kept until `import_dropped_card` takes them.
+/// The files last dropped onto each settings window, kept until a card or voice import takes them.
 #[derive(Default)]
 pub struct DroppedFiles(Mutex<HashMap<String, Vec<PathBuf>>>);
 

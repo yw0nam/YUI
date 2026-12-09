@@ -1,6 +1,6 @@
 # Add a TTS provider
 
-A TTS provider is one adapter class. YUI ships Irodori, OpenAI and Fish Audio, and each one is a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
+A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio and Qwen3-TTS, and each one is a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
 
 Open the issue first, from the [feature task template](https://github.com/yw0nam/YUI/blob/main/.github/ISSUE_TEMPLATE/feature_task.md), so a maintainer can agree that YUI ships this provider. Provider issues carry the `help wanted` label. To claim one, comment `/take`.
 
@@ -67,7 +67,7 @@ The rules of the subset are in [`client-context.md` § Voice schema](../referenc
 
 Four members are optional:
 
-- `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does).
+- `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does). A provider with `requiresConsentId` gets an explicit upload form. Replacing a reference then requires a new import with its recording ID.
 - `removeVoice` deletes a voice.
 - Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does.
 - Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI at a custom URL; it names the endpoint whose own pasted IDs apply.
