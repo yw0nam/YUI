@@ -87,6 +87,22 @@ def test_a_tool_whose_schema_differs_per_chat_is_registered_again_with_the_chats
     assert state.client_tools("yui-nobody") == []
 
 
+def test_a_client_tool_is_offered_on_the_yui_platform_only(monkeypatch):
+    platforms: list[tuple[str, ...]] = []
+
+    class Ctx:
+        def register_tool(self, **kwargs):
+            platforms.append(kwargs.get("default_platforms"))
+
+    monkeypatch.setattr(registry, "_ctx", Ctx())
+    monkeypatch.setattr(registry, "_declared", {})
+    monkeypatch.setattr(state, "_client_tools", {})
+
+    registry.declare([address_tool("natsume")], "yui-perlica")
+
+    assert platforms == [("yui",)]
+
+
 async def test_the_handler_sends_one_tool_call_and_returns_the_result(monkeypatch):
     sends: list[dict] = []
     made = made_adapter(monkeypatch, sends)

@@ -11,9 +11,10 @@ class FakeCtx:
 
     def __init__(self) -> None:
         self.platform: dict = {}
+        self.tools: list[dict] = []
 
     def register_tool(self, **kwargs) -> None:
-        pass
+        self.tools.append(kwargs)
 
     def register_hook(self, hook, callback) -> None:
         pass
@@ -32,6 +33,18 @@ def test_the_platform_hint_sends_long_independent_work_to_a_background_delegatio
     hint = ctx.platform["platform_hint"].lower()
     assert "when a delegation tool is available" in hint
     assert "background delegation" in hint
+
+
+def test_generate_express_is_offered_on_the_yui_platform_only(monkeypatch):
+    monkeypatch.setattr(tools, "_ctx", None)
+    monkeypatch.setattr(tools, "_declared", "")
+    ctx = FakeCtx()
+
+    register(ctx)
+
+    registered = [call for call in ctx.tools if call["name"] == "generate_express"]
+    assert len(registered) == 1
+    assert registered[0].get("default_platforms") == ("yui",)
 
 
 def test_the_platform_registers_a_cron_home_channel_so_deliver_yui_reaches_her(monkeypatch):
