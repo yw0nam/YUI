@@ -1,7 +1,7 @@
 # Character menu
 A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press. Esc, a click outside the menu, a click in another app, or a closing action closes it. It never times out.
 
-Two pill columns flank her, 88px from her centre, under one shared top. Talk, Rest, Listen and Settings sit on the right. Body, Voice, Pace and More sit on the left. Pills in a column share one width, and the gap between pills is 8px. Near a screen edge, the menu folds to one column on the open side.
+Two pill columns flank her, 88px from her centre, under one shared top. Talk, Rest, Step aside, Click-through, Listen and Settings sit on the right. Body, Voice, Pace and More sit on the left. Pills in a column share one width, and the gap between pills is 8px. Near a screen edge, the menu folds to one column on the open side.
 
 A second plate under her name carries one line while the menu shows: the heart-count attitude icon and her attitude toward the user, in the name plate's material, its hairline edge and one Float shadow. The accessible name reads the reasons card's words, such as "Yui: warm to you".
 
@@ -15,13 +15,13 @@ When the shifted columns would start less than 8px below her window's top, the m
 
 Each pill is a line glyph and a label of one or two words. Pills follow an 8px grid: 36px tall, with an 18px icon and a 13px label at weight 600. The accessible name is the glossary term, so Rest is named "Do-not-disturb".
 
-The top level holds Talk, Rest ›, Listen, Body ›, Voice ›, Pace ›, Settings and More ›. More holds Threads with its waiting count, Keep bubble, Unified chat, Terminal, Reset chat and Turn off. An item that cannot act in a window is hidden: Listen shows in the main window only, and Turn off shows only in a bound pet window. The Threads chip on the character opens Threads while something waits.
+The top level holds Talk, Rest ›, Step aside, Click-through, Listen, Body ›, Voice ›, Pace ›, Settings and More ›. More holds Threads with its waiting count, Keep bubble, Unified chat, Terminal, Reset chat and Turn off. An item that cannot act in a window is hidden: Listen shows in the main window only, and Turn off shows only in a bound pet window. The Threads chip on the character opens Threads while something waits.
 
 Rest › replaces the right column with its list, and a "‹ Back" row returns to the top level. While a Rest or Focus runs, the list opens with a status row, such as "Resting until 08:00" or "Focus · 18 min left", then End now. The running choice is not listed again.
 
 The choices follow: For 1 hour, Until tonight, Until tomorrow morning, Until I turn it off, a divider, then Focus 25 min and Focus 50 min. Until tonight is not offered from 00:00 to 07:59. No row shows an end time: the Rest pill does, as "Rest · 08:00" or "Focus · 18 min", and "Quiet · 12:00" in a quiet span.
 
-Body › lists her bodies, and Voice › lists the voices, at most five each with the current one always among them, so no list column exceeds seven rows. Each list marks the current choice with a check and ends with a "More…" that opens that settings page. Pace › sets the base pace, which GLOSSARY.md defines: Less, Normal or More. A pick applies at once. The menu then returns to the top level and stays open. Toggles inside More keep More open. Talk, Settings, a trailing "More…", Threads, Terminal and a confirmed Turn off close the menu.
+Body › lists her bodies, and Voice › lists the voices, at most five each with the current one always among them, so no list column exceeds seven rows. Each list marks the current choice with a check and ends with a "More…" that opens that settings page. Pace › sets the base pace, which GLOSSARY.md defines: Less, Normal or More. A pick applies at once. The menu then returns to the top level and stays open. Toggles inside More keep More open. Talk, Step aside, Click-through, Settings, a trailing "More…", Threads, Terminal and a confirmed Turn off close the menu. Step aside is a one-way action whose close does not refocus her window; Resume lives in the tray and on the summon hotkey only. Click-through is a toggle backed by the window's per-label store: picking it updates the store and closes the menu.
 
 Reset chat and Turn off morph in place into "Sure?" and "Cancel", with focus on Cancel.
 

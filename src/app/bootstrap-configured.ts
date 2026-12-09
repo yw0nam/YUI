@@ -30,11 +30,13 @@ import { wireRelationShift, wireShiftStaging } from "../features/relation-shift"
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
 import {
+  createClickThroughTray,
   createEffectiveHold,
   createScreenLock,
   createStepAsideClient,
   createSuspension,
   type EffectiveHold,
+  wireClickThrough,
   wirePresentationHold,
 } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
@@ -64,6 +66,7 @@ import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
 import { mergeScreen } from "../settings/capture/screen-settings";
+import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
@@ -133,6 +136,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   emitUserTurnDone(event: UserTurnDone): void;
   /** What the Character menu reaches outside this window's stores. */
   menuHost: CharacterMenuHost;
+  /** This window's per-label Click-through flag. */
+  clickThroughSettings: ClickThroughSettings;
   /** This window's side of the Character menu window's channel. */
   characterMenu: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   /** Subscribes to the unified chat window's messages routed to a preset. */
@@ -482,8 +487,16 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       cursor,
       getConfig: () => config.get().avatar.hit_test,
+      passthrough: phase1.clickThroughSettings.get().enabled,
     });
     register(hitTest.stop);
+    register(
+      wireClickThrough({
+        store: phase1.clickThroughSettings,
+        hitTest,
+        tray: createClickThroughTray(),
+      }),
+    );
     wireGaze({ renderer, gazeSettings, cursor, register });
     const shiftStaging = wireShiftStaging({
       root,
@@ -665,6 +678,8 @@ const realFactories: ConfiguredBootstrapFactories = {
           host: phase1.menuHost,
           stores: settings,
           rest: phase1.activeHours.rest,
+          stepAside: stepAside.stepAside,
+          clickThrough: phase1.clickThroughSettings,
           attitude: relationShift.shown,
           surfaces,
           voiceInputStatus: phase1.voiceInputStatus,

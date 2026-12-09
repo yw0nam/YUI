@@ -183,9 +183,20 @@ export function topItems(
   state: MenuState,
   now = Date.now(),
 ): { right: MenuItem[]; left: MenuItem[] } {
-  const right = [
+  const right: MenuItem[] = [
     toggle("talk", "character_menu.talk", state.talk),
     restItem(state.rest, now),
+    {
+      id: "step_aside",
+      label: t("character_menu.step_aside"),
+      aria: t("character_menu.step_aside_aria"),
+      glyph: "step_aside",
+      role: "action",
+    },
+    {
+      ...toggle("click_through", "character_menu.click_through", state.clickThrough),
+      aria: t("character_menu.click_through_aria"),
+    },
     // Voice input runs in the main window only.
     ...(kind === "main" ? [toggle("listen", "character_menu.listen", state.listen)] : []),
     {
@@ -194,7 +205,7 @@ export function topItems(
       aria: t("character_menu.settings_aria"),
       glyph: "settings",
       role: "action",
-    } as const,
+    },
   ];
   return { right, left: [list("body"), list("voice"), list("pace"), list("more")] };
 }

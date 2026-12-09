@@ -151,6 +151,8 @@ const ko: Record<string, string> = {
   "status.focus_left": "집중 · {n}분 남음",
   "status.quiet_until": "조용히 · {time}까지",
   "status.quiet": "조용히",
+  "status.click_through": "마우스 투과",
+  "status.click_through_long_hint": "마우스 투과 · 트레이에서 끄기",
 
   // cue-list internal labels
   "cue.time_aria": "시각",
@@ -189,6 +191,10 @@ const ko: Record<string, string> = {
   "character_menu.quiet_at": "조용히 · {time}",
   "character_menu.quiet": "조용히",
   "character_menu.resting_until": "{time}까지 쉬는 중",
+  "character_menu.step_aside": "자리 비우기",
+  "character_menu.step_aside_aria": "자리 비우기, 복귀할 때까지 모든 캐릭터 창 숨기기",
+  "character_menu.click_through": "마우스 투과",
+  "character_menu.click_through_aria": "마우스 투과, 캐릭터 뒤의 창으로 클릭 통과",
   "character_menu.listen": "듣기",
   "character_menu.settings": "설정",
   "character_menu.body": "몸",

@@ -152,6 +152,8 @@ const ja: Record<string, string> = {
   "status.focus_left": "集中 · 残り{n}分",
   "status.quiet_until": "静か · {time}まで",
   "status.quiet": "静か",
+  "status.click_through": "クリック透過",
+  "status.click_through_long_hint": "クリック透過 · トレイでオフ",
 
   // cue-list internal labels
   "cue.time_aria": "時刻",
@@ -190,6 +192,10 @@ const ja: Record<string, string> = {
   "character_menu.quiet_at": "静か · {time}",
   "character_menu.quiet": "静か",
   "character_menu.resting_until": "{time}まで休憩中",
+  "character_menu.step_aside": "席を外す",
+  "character_menu.step_aside_aria": "席を外す、復帰するまで全てのキャラクターウィンドウを隠す",
+  "character_menu.click_through": "クリック透過",
+  "character_menu.click_through_aria": "クリック透過、マウスクリックを後ろのウィンドウに通す",
   "character_menu.listen": "聞き取り",
   "character_menu.settings": "設定",
   "character_menu.body": "体",

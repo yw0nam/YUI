@@ -36,6 +36,7 @@ afterEach(() => {
 const STATE = {
   talk: false,
   rest: null,
+  clickThrough: false,
   listen: false,
   bubble: false,
   unified: false,
@@ -95,6 +96,8 @@ function wired() {
   const actions = {
     talk: vi.fn(),
     rest: vi.fn(),
+    stepAside: vi.fn(),
+    clickThrough: vi.fn(),
     listen: vi.fn(),
     settings: vi.fn(),
     body: vi.fn<(id: string) => void | Promise<void>>(),

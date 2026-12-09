@@ -79,6 +79,8 @@ export function createMenuWindowSession(deps: {
   const actions: MenuActions = {
     talk: (open) => send("talk", open),
     rest: (choice) => send("rest", choice),
+    stepAside: () => send("stepAside"),
+    clickThrough: (on) => send("clickThrough", on),
     listen: (on) => flip("listen", on),
     settings: (page) => send("settings", page),
     body: (id) => send("body", id),
@@ -143,9 +145,9 @@ export function createMenuWindowSession(deps: {
         });
       return { fold: plan.fold, top: plan.top, chest: open.chest, head: open.nameTop };
     },
-    async restore() {
+    async restore(opts) {
       const ending = placed;
-      const refocus = byUser;
+      const refocus = byUser && opts?.refocus !== false;
       placed = null;
       clickThrough.stop();
       try {

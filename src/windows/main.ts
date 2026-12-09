@@ -57,8 +57,13 @@ import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
+import {
+  createClickThroughSettings,
+  localStorageClickThroughStorage,
+} from "../settings/panels/click-through-settings";
 import { presetIdForWindow } from "../settings/preset/active-preset";
 import { readBoundPresetId } from "../settings/preset/bound-preset";
+import { windowLabel } from "../settings/preset/pet-windows";
 import { userCloseness } from "../settings/relations/user-closeness";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
 import { createStatusLabel } from "../ui/chips/status-label";
@@ -120,6 +125,12 @@ async function bootstrap(): Promise<BootstrapHandle> {
     restSettings: settingsStores.restSettings,
   });
   register(activeHours.dispose);
+  const clickThroughSettings = createClickThroughSettings({
+    storage: localStorageClickThroughStorage(
+      boundId === null ? "main" : windowLabel("pet", boundId),
+    ),
+  });
+  register(clickThroughSettings.dispose);
   register(
     applyTheme({
       store: settingsStores.themeSettings,
@@ -149,6 +160,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     screenSettings: settingsStores.screenSettings,
     voice: voiceInputStatus,
     rest: activeHours,
+    clickThrough: clickThroughSettings,
     onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
@@ -308,6 +320,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       surfaces,
       settings: settingsStores,
       activeHours,
+      clickThroughSettings,
       conversation: conversationStores,
       bus,
       userInput,

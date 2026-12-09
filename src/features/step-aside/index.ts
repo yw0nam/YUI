@@ -15,4 +15,5 @@ export {
   type StepAsideClient,
   type StepAsideState,
 } from "./io/step-aside-client";
+export { wireClickThrough } from "./wire/wire-click-through";
 export { wirePresentationHold } from "./wire/wire-presentation-hold";
