@@ -1,0 +1,2210 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mood on the stage foot, Mood switch &amp; resting face (#2347)</title>
+<!-- Storyboard mock for issue #2347 (decisions settled in #2093 and #2337).
+     Links the app's real tokens and component stylesheets by relative path and uses their class names.
+     Only mock-only staging (page chrome, toolbar, desktop stand-in, neutral placeholder silhouette, beat player) lives in <style>. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/together/characters/characters-section.css">
+<link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/devtools/ui/devtools.css">
+<link rel="stylesheet" href="../../src/features/devtools/ui/context-wording/context-wording.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only page staging ── */
+* { box-sizing: border-box; }
+html, body {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+}
+body {
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+.mock-wrap {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.mock-head { display: grid; gap: 6px; }
+.mock-kicker { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-variant-numeric: tabular-nums; }
+.mock-head h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 82ch; }
+
+/* ── Controls bar ── */
+.mock-bar {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+}
+.mock-bar__row + .mock-bar__row {
+  padding-top: 10px;
+  border-top: 1px solid var(--yui-edge);
+}
+.mock-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.mock-lbl { font-size: var(--yui-fs-caption); font-weight: 600; color: var(--yui-text-mute); letter-spacing: 0.02em; text-transform: uppercase; }
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  overflow: hidden;
+  width: fit-content;
+}
+.mock-seg button {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.mock-seg button:disabled { opacity: 0.45; cursor: default; }
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-sw:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+
+.mock-btn {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mock-btn:disabled { color: var(--yui-text-mute); opacity: 0.5; cursor: default; }
+.mock-btn--accent { border-color: var(--yui-accent-soft); color: var(--yui-accent-ink); font-weight: 500; }
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover:not(:disabled),
+  .mock-btn:hover:not(:disabled) { background: var(--yui-hover); color: var(--yui-text); }
+  .mock-btn--accent:hover:not(:disabled) { background: var(--yui-accent-faint); color: var(--yui-accent-ink); }
+}
+.mock-sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+.mock-sw i {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  transition: background-color var(--yui-dur) var(--yui-ease);
+}
+.mock-sw i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yui-knob);
+  box-shadow: 0 1px 2px var(--yui-knob-shadow);
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+.mock-sw[aria-checked="true"] i { background: var(--yui-accent); }
+.mock-sw[aria-checked="true"] i::after { transform: translateX(14px); }
+
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.mock-journeys { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock-jpill {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+.mock-jpill[aria-current="true"] {
+  border-color: var(--yui-accent-soft);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  min-width: 68px;
+  text-align: center;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.mock-nav-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* ── Frame header & interactive sub-controls ── */
+.mock-fhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.mock-fhead h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-fhead__meta { font-size: var(--yui-fs-sub); color: var(--yui-text-mute); font-variant-numeric: tabular-nums; }
+.mock-fhead__actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ── Canvas scaler: keeps real window px while never overflowing narrow viewports ── */
+/* Re-evaluate the tokens.css --yui-fs-* scale formulas here so 100%/140% text scales the simulated app windows without inflating the mock toolbar. */
+.mock-canvas {
+  width: 100%;
+  overflow: hidden;
+  min-width: 0;
+  --yui-fs-caption: calc(0.6875rem * var(--yui-text-scale, 1));
+  --yui-fs-sub: calc(0.75rem * var(--yui-text-scale, 1));
+  --yui-fs-body: calc(0.8125rem * var(--yui-text-scale, 1));
+  --yui-fs-head: calc(0.875rem * var(--yui-text-scale, 1));
+  --yui-fs-title: calc(1.25rem * var(--yui-text-scale, 1));
+  --yui-fs-speech: calc(0.95rem * var(--yui-text-scale, 1));
+}
+.mock-scaler { transform-origin: 0 0; width: max-content; }
+.mock-scaler.is-fluid { width: 100%; }
+
+/* ── Real-sized Settings / DevTools OS window frame ── */
+.mock-win {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+  overflow: hidden;
+  /* Text scale applies inside the simulated app windows without breaking page controls */
+  font-size: var(--yui-fs-body);
+}
+.mock-win__content {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+.mock-win--devtools .devtools { flex: 1 1 auto; min-height: 0; }
+.mock-win--devtools.is-narrow .devtools-body { grid-template-columns: 8.5rem minmax(0, 1fr); }
+.mock-win--devtools .devtools-nav .yui-tab {
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  cursor: pointer;
+}
+.mock-win--devtools .devtools-advanced .yui-row {
+  background: var(--yui-group-bg);
+  border-radius: var(--yui-radius-group);
+}
+
+/* ── Settings stage placeholder spot ── */
+.mock-stage { position: relative; }
+.mock-stage__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.mock-stage__spot-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 8px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-compact);
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  background: color-mix(in oklch, var(--yui-stage-bg) 88%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.mock-stage__sulk-note {
+  position: absolute;
+  top: 38px;
+  left: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-compact);
+  font-size: 11px;
+  color: var(--yui-text-dim);
+  background: color-mix(in oklch, var(--yui-panel-bg) 86%, transparent);
+}
+
+/* Neutral placeholder silhouette (never invented character art) */
+.mock-silhouette {
+  display: block;
+  width: auto;
+  height: 88%;
+  max-width: 78%;
+  color: var(--yui-text-mute);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ── Proposed StageFoot Mood styles (mirrors real .yui-settings-stage__foot + variants) ── */
+.yui-settings-stage__foot {
+  min-height: 0;
+  overflow: hidden;
+}
+.yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__name {
+  line-height: 1.08;
+}
+.yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__meta {
+  line-height: 1.18;
+}
+.yui-settings-stage__mood {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-width: 0;
+  margin-top: 1px;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.18;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: opacity var(--yui-dur) var(--yui-ease);
+}
+.yui-settings-stage__mood.is-fading { opacity: 0; }
+.yui-settings-stage__mood-label {
+  flex: 0 0 auto;
+  max-width: 68%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+.yui-settings-stage__mood-label:only-child {
+  max-width: 100%;
+}
+.yui-settings-stage__mood-sep {
+  flex: none;
+  color: var(--yui-text-mute);
+}
+.yui-settings-stage__mood-reason {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--yui-text-mute);
+}
+
+/* Placement Variant B: Mood inline after window state on line 2 */
+.yui-settings-stage__meta-mood {
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+.yui-settings-stage__meta-reason {
+  color: var(--yui-text-mute);
+  font-weight: 400;
+}
+
+/* Folded helper class matching real @media (height < 680px) inside 880 x 640 simulated window */
+.mock-folded .yui-settings-stage__foot {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  padding: 0 1rem;
+}
+.mock-folded .yui-settings-stage__name {
+  flex: 0 0 auto;
+  max-width: 34%;
+  font-size: var(--yui-fs-head);
+  letter-spacing: 0;
+}
+.mock-folded .yui-settings-stage__meta {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.mock-folded .yui-settings-stage__meta::before { content: "· "; }
+
+/* Folded Variant A: single line, Mood label only (reason hidden on row, kept in title tooltip) */
+.mock-folded.mock-fold-a .yui-settings-stage__mood {
+  flex: 1 1 auto;
+  margin-top: 0;
+  line-height: 1.3;
+}
+.mock-folded.mock-fold-a .yui-settings-stage__mood-label {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.mock-folded.mock-fold-a .yui-settings-stage__mood::before {
+  content: "·";
+  color: var(--yui-text-mute);
+}
+.mock-folded.mock-fold-a .yui-settings-stage__mood-sep,
+.mock-folded.mock-fold-a .yui-settings-stage__mood-reason { display: none; }
+
+/* Folded Variant B (Recommended): compact two lines inside the real 80px foot */
+.mock-folded.mock-fold-b .yui-settings-stage__foot {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 1rem;
+}
+.mock-folded.mock-fold-b .yui-settings-stage__row1 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.mock-folded.mock-fold-b .yui-settings-stage__name {
+  flex: 0 1 auto;
+  max-width: 55%;
+}
+.mock-folded.mock-fold-b .yui-settings-stage__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mock-folded.mock-fold-b .yui-settings-stage__mood {
+  margin-top: 0;
+  line-height: 1.25;
+}
+
+/* Folded Variant C: single line, inline Mood + reason (demonstrates inline truncation) */
+.mock-folded.mock-fold-c .yui-settings-stage__mood {
+  flex: 1 1 auto;
+  margin-top: 0;
+  line-height: 1.3;
+}
+.mock-folded.mock-fold-c .yui-settings-stage__mood-label {
+  flex: 0 1 auto;
+  max-width: 60%;
+}
+.mock-folded.mock-fold-c .yui-settings-stage__mood::before {
+  content: "·";
+  color: var(--yui-text-mute);
+}
+
+/* Unfolded row1 helper collapses transparently when not using Folded B */
+.yui-settings-stage__row1 { display: contents; }
+
+/* ── Character window (400 x 600) staging ── */
+.mock-pet-layout {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 880px) { .mock-pet-layout { grid-template-columns: minmax(0, 1fr); } }
+.mock-desk {
+  --mock-desk-a: oklch(0.86 0.014 82);
+  --mock-desk-b: oklch(0.58 0.03 240);
+  --mock-win-edge: oklch(0.3 0.02 60 / 0.42);
+  padding: 20px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge);
+  background: linear-gradient(125deg, var(--mock-desk-a) 54%, var(--mock-desk-b) 54%);
+  width: 440px;
+}
+:root[data-theme="hearth"] .mock-desk {
+  --mock-desk-a: oklch(0.24 0.012 72);
+  --mock-desk-b: oklch(0.35 0.03 240);
+  --mock-win-edge: oklch(0.95 0.01 80 / 0.36);
+}
+.mock-pet {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 10px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  background: transparent;
+}
+.mock-pet__body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+.mock-pet__body .mock-silhouette { height: 92%; }
+.mock-pet__dim {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-size: 10px;
+  color: var(--yui-text-mute);
+  background: color-mix(in oklch, var(--yui-panel-bg) 82%, transparent);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mock-only expression + weight indicator on the silhouette's face box */
+.mock-expr-card {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  width: 248px;
+  padding: 8px 10px;
+  border-radius: var(--yui-radius-control);
+  border: 1px dashed var(--yui-edge-strong);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  display: grid;
+  gap: 5px;
+  z-index: 4;
+}
+.mock-expr-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mock-expr-card__name {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.mock-expr-card__w {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mock-expr-card__bar {
+  height: 5px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  overflow: hidden;
+}
+.mock-expr-card__fill {
+  height: 100%;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-accent);
+  width: 35%;
+  transition: width 300ms var(--yui-ease);
+}
+.mock-expr-card__sub {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  line-height: 1.35;
+}
+
+/* Beats panel beside character window */
+.mock-beats-box {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  min-width: 0;
+}
+.mock-beats-box__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mock-beats-box__head h3 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-beats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.mock-beat {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--yui-text-dim);
+  width: 100%;
+}
+.mock-beat[aria-current="step"] {
+  border-color: var(--yui-accent-soft);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+.mock-beat__t {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.mock-beat__title { font-weight: 600; font-size: var(--yui-fs-sub); color: var(--yui-text); }
+.mock-beat__meta {
+  grid-column: 2;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* ── Caption & mock-only state box ── */
+.mock-cap {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__line { margin: 0; color: var(--yui-text); font-size: var(--yui-fs-body); }
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  font-size: var(--yui-fs-sub);
+}
+.mock-cap dt { font-weight: 600; color: var(--yui-text-mute); }
+.mock-cap dd { margin: 0; color: var(--yui-text-dim); max-width: 82ch; }
+
+.mock-notebox {
+  padding: 10px 12px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  display: grid;
+  gap: 6px;
+}
+.mock-notebox[hidden] { display: none; }
+.mock-notebox b { color: var(--yui-text); }
+.mock-wire {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--yui-radius-compact);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-field);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.5;
+  color: var(--yui-text-dim);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Frame 16: Side-by-side Variant Comparison Board ── */
+.mock-cmp-grid {
+  display: grid;
+  gap: 18px;
+}
+.mock-cmp-sec {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cmp-sec h3 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-cmp-rec { margin: 0; font-size: var(--yui-fs-sub); color: var(--yui-text-dim); }
+.mock-cmp-rec strong { color: var(--yui-accent-ink); }
+.mock-cmp-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: start;
+}
+.mock-specimen {
+  display: grid;
+  gap: 6px;
+  max-width: 100%;
+}
+.mock-specimen__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+.mock-specimen__head b { color: var(--yui-text); font-size: var(--yui-fs-sub); }
+.mock-specimen__badge {
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-foot-box {
+  height: 80px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-stage-bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.mock-foot-box .yui-settings-stage__foot {
+  border-top: 0;
+  height: 100%;
+}
+
+/* Measurement readout pill for worst-case frames */
+.mock-measure {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.mock-measure b { color: var(--yui-ok); font-weight: 600; }
+.mock-measure b.is-warn { color: var(--yui-danger); }
+
+/* ── Reduced motion simulation ── */
+html.mock-rm *,
+html.mock-rm *::before,
+html.mock-rm *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+html.mock-rm .yui-bubble__float,
+html.mock-rm .yui-bubble__next { animation: none !important; }
+</style>
+</head>
+<body>
+<main class="mock-wrap">
+  <header class="mock-head">
+    <span class="mock-kicker">mocks/settings/mood.html · #2347 (decisions in #2093, #2337)</span>
+    <h1>Mood on the stage foot, the Mood switch, and her resting face</h1>
+    <p class="mock-lede">Frame-by-frame storyboard mock at real window sizes (Settings 1160 × 680 and 880 × 640, Developer Tools 880 × 640 and 720 × 600, Character window 400 × 600). Toggle Theme, Text size, Locale, Reduced motion, and the three open-choice variants below.</p>
+  </header>
+
+  <section class="mock-bar" aria-label="Mock controls">
+    <div class="mock-bar__row">
+      <div class="mock-grp">
+        <span class="mock-lbl">Theme</span>
+        <div class="mock-seg" id="segTheme" role="group" aria-label="Theme">
+          <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+          <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+        </div>
+      </div>
+      <div class="mock-grp">
+        <span class="mock-lbl">Text</span>
+        <div class="mock-seg" id="segScale" role="group" aria-label="Text size">
+          <button type="button" data-v="1" aria-pressed="true">100%</button>
+          <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+        </div>
+      </div>
+      <div class="mock-grp">
+        <span class="mock-lbl">Window</span>
+        <div class="mock-seg" id="segSize" role="group" aria-label="Window size">
+          <button type="button" data-v="default" aria-pressed="true">1160 × 680</button>
+          <button type="button" data-v="min" aria-pressed="false">880 × 640</button>
+        </div>
+      </div>
+      <div class="mock-grp">
+        <span class="mock-lbl">Locale</span>
+        <div class="mock-seg" id="segLocale" role="group" aria-label="Locale">
+          <button type="button" data-v="en" aria-pressed="true">EN</button>
+          <button type="button" data-v="ko" aria-pressed="false">KO</button>
+          <button type="button" data-v="ja" aria-pressed="false">JA</button>
+        </div>
+      </div>
+      <button type="button" class="mock-sw" id="swReduced" role="switch" aria-checked="false">
+        <i></i>Reduced motion
+      </button>
+    </div>
+
+    <div class="mock-bar__row">
+      <div class="mock-grp">
+        <span class="mock-lbl">Placement</span>
+        <div class="mock-seg" id="segPlacement" role="group" aria-label="Stage foot Mood placement">
+          <button type="button" data-v="a" aria-pressed="true">A: 3rd line (Rec)</button>
+          <button type="button" data-v="b" aria-pressed="false">B: After state</button>
+        </div>
+      </div>
+      <div class="mock-grp">
+        <span class="mock-lbl">Wording</span>
+        <div class="mock-seg" id="segWording" role="group" aria-label="Mood strength wording">
+          <button type="button" data-v="a" aria-pressed="true">A: Natural phrase (Rec)</button>
+          <button type="button" data-v="b" aria-pressed="false">B: Emotion · level</button>
+        </div>
+      </div>
+      <div class="mock-grp">
+        <span class="mock-lbl">Folded foot</span>
+        <div class="mock-seg" id="segFolded" role="group" aria-label="Folded foot reason">
+          <button type="button" data-v="a" aria-pressed="false">A: Label only</button>
+          <button type="button" data-v="b" aria-pressed="true">B: 2 lines + reason (Rec)</button>
+          <button type="button" data-v="c" aria-pressed="false">C: Inline + reason</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-bar__row mock-stepper">
+      <div class="mock-journeys" id="journeyPills" role="navigation" aria-label="Journeys"></div>
+      <div class="mock-nav-end">
+        <button type="button" class="mock-btn" id="btnPrev">← Back</button>
+        <span class="mock-count" id="frameCount" aria-live="polite">1 / 16</span>
+        <button type="button" class="mock-btn" id="btnNext">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="mock-fhead">
+    <h2 id="frameTitle"></h2>
+    <span class="mock-fhead__meta" id="frameMeta"></span>
+    <div class="mock-fhead__actions" id="frameActions"></div>
+  </div>
+
+  <div class="mock-canvas" id="canvas">
+    <div class="mock-scaler" id="scaler"></div>
+  </div>
+
+  <section class="mock-cap" aria-live="polite">
+    <p class="mock-cap__line" id="capOneLine"></p>
+    <dl>
+      <dt>Sees</dt><dd id="capSees"></dd>
+      <dt>Does</dt><dd id="capDoes"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <div class="mock-notebox" id="noteBox" hidden></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // ── Exact strings from src/ui/i18n/{en,ko,ja}.ts + proposed Mood strings ──
+  const LOC = {
+    en: {
+      headMain: "Main window",
+      headOff: "Off",
+      scopeOnly: "Applies to {name} only",
+      scopeEvery: "Applies to every character",
+      search: "Search settings",
+      everyChar: "Every character",
+      tabPersona: "Persona",
+      tabTogether: "Together",
+      unifiedLabel: "Unified chat",
+      unifiedSub: "With two or more characters open, talk to all of them in one window; @ picks who answers, else the last speaker",
+      oneVoiceLabel: "One voice at a time",
+      oneVoiceSub: "Another character waits until this one finishes its turn",
+      relationsLabel: "Relations",
+      moodLabel: "Mood",
+      moodSub: "Holds each character's lasting mood on the stage and resting face; off keeps her neutral",
+      chainLabel: "Character-to-character exchanges",
+      chainSub: "Before you speak again, how many times each character answers another character in a row",
+      charsSection: "Characters",
+      charsCount: "1 of 4 on the desktop",
+      charsMain: "Main window · always on",
+      charsOff: "Off · settings kept",
+      reasonHappy: "Finished the release checklist ahead of lunch",
+      reasonAngry: "Kept getting interrupted while trying to explain the plan",
+      reasonRelaxed: "Quiet afternoon coding session with rain outside",
+      reasonCap80: "Finished every review comment before lunch and the whole test suite turned green",
+      longestEmotion: "embarrassed",
+      longestIntensity: "low",
+      emotions: {
+        happy: { a: { low: "A little happy", medium: "Happy", high: "Very happy" }, b: "Happy" },
+        sad: { a: { low: "A little sad", medium: "Sad", high: "Very sad" }, b: "Sad" },
+        relaxed: { a: { low: "A little relaxed", medium: "Relaxed", high: "Very relaxed" }, b: "Relaxed" },
+        sleepy: { a: { low: "A little sleepy", medium: "Sleepy", high: "Very sleepy" }, b: "Sleepy" },
+        angry: { a: { low: "A little angry", medium: "Angry", high: "Very angry" }, b: "Angry" },
+        embarrassed: { a: { low: "A little embarrassed", medium: "Embarrassed", high: "Very embarrassed" }, b: "Embarrassed" },
+      },
+      levels: { low: "low", medium: "medium", high: "high" },
+    },
+    ko: {
+      headMain: "기본 창",
+      headOff: "꺼짐",
+      scopeOnly: "{name}에만 적용",
+      scopeEvery: "모든 캐릭터에 적용",
+      search: "설정 검색",
+      everyChar: "모든 캐릭터",
+      tabPersona: "페르소나",
+      tabTogether: "함께 쓰기",
+      unifiedLabel: "통합 채팅",
+      unifiedSub: "캐릭터가 둘 이상 열려 있을 때 한 창에서 모두와 대화합니다. @로 대상을 고르거나 마지막 화자에게 보냅니다",
+      oneVoiceLabel: "한 번에 한 명씩 말하기",
+      oneVoiceSub: "다른 캐릭터는 이 캐릭터가 차례를 마칠 때까지 기다립니다",
+      relationsLabel: "관계",
+      moodLabel: "기분",
+      moodSub: "캐릭터의 지속되는 기분을 스테이지와 평소 표정에 반영합니다. 끄면 기본 표정을 유지합니다",
+      chainLabel: "캐릭터끼리 주고받는 횟수",
+      chainSub: "사용자가 다시 말하기 전까지 각 캐릭터가 다른 캐릭터에게 연달아 답하는 최대 횟수",
+      charsSection: "캐릭터",
+      charsCount: "데스크톱에 1/4명",
+      charsMain: "기본 창 · 항상 켜짐",
+      charsOff: "꺼짐 · 설정 유지",
+      reasonHappy: "점심 전에 릴리스 체크리스트를 모두 끝냈어요",
+      reasonAngry: "계획을 설명하는 도중에 계속 말이 끊겼어요",
+      reasonRelaxed: "창밖 비 소리를 들으며 조용히 코딩 중이에요",
+      reasonCap80: "점심 전에 밀려 있던 코드 리뷰를 전부 마치고 테스트까지 한 번에 통과해서 지금 마음이 아주 가볍고 뿌듯한 기분으로 오후를 시작할 수 있겠네요.",
+      longestEmotion: "embarrassed",
+      longestIntensity: "low",
+      emotions: {
+        happy: { a: { low: "조금 기쁨", medium: "기쁨", high: "아주 기쁨" }, b: "기쁨" },
+        sad: { a: { low: "조금 슬픔", medium: "슬픔", high: "아주 슬픔" }, b: "슬픔" },
+        relaxed: { a: { low: "조금 편안함", medium: "편안함", high: "아주 편안함" }, b: "편안함" },
+        sleepy: { a: { low: "조금 졸림", medium: "졸림", high: "아주 졸림" }, b: "졸림" },
+        angry: { a: { low: "조금 화남", medium: "화남", high: "아주 화남" }, b: "화남" },
+        embarrassed: { a: { low: "조금 부끄러움", medium: "부끄러움", high: "아주 부끄러움" }, b: "부끄러움" },
+      },
+      levels: { low: "약함", medium: "보통", high: "강함" },
+    },
+    ja: {
+      headMain: "メインウィンドウ",
+      headOff: "オフ",
+      scopeOnly: "{name}のみに適用",
+      scopeEvery: "すべてのキャラクターに適用",
+      search: "設定を検索",
+      everyChar: "すべてのキャラクター",
+      tabPersona: "ペルソナ",
+      tabTogether: "いっしょに",
+      unifiedLabel: "統合チャット",
+      unifiedSub: "2人以上開いているとき、ひとつの窓でみんなと話します。@で相手を選ぶか直前の話し手に届きます",
+      oneVoiceLabel: "ひとりずつ話す",
+      oneVoiceSub: "ほかのキャラクターはこの子の番が終わるまで待ちます",
+      relationsLabel: "関係",
+      moodLabel: "気分",
+      moodSub: "キャラクターの続く気分をステージと普段の表情に映します。オフにすると普段の表情のままになります",
+      chainLabel: "キャラクター同士のやりとりの回数",
+      chainSub: "あなたが次に話すまでに、それぞれのキャラクターが連続して返事する上限",
+      charsSection: "キャラクター",
+      charsCount: "デスクトップに1/4人",
+      charsMain: "メインウィンドウ · 常にオン",
+      charsOff: "オフ · 設定は保持",
+      reasonHappy: "お昼前にリリースチェックリストを全部終えられた",
+      reasonAngry: "計画を説明している途中で何度も遮られてしまった",
+      reasonRelaxed: "雨音を聞きながら静かにコーディングしている",
+      reasonCap80: "お昼前にたまっていたコードレビューをすべて片づけて、テストも一度ですべて通ったので、とてもすっきりした気持ちで午後の作業に取りかかれそうです。本当にうれしいよ。",
+      longestEmotion: "relaxed",
+      longestIntensity: "high",
+      emotions: {
+        happy: { a: { low: "少しうれしい", medium: "うれしい", high: "とてもうれしい" }, b: "うれしい" },
+        sad: { a: { low: "少し悲しい", medium: "悲しい", high: "とても悲しい" }, b: "悲しい" },
+        relaxed: { a: { low: "少し落ち着いている", medium: "落ち着いている", high: "とても落ち着いている" }, b: "落ち着いている" },
+        sleepy: { a: { low: "少し眠い", medium: "眠い", high: "とても眠い" }, b: "眠い" },
+        angry: { a: { low: "少し怒っている", medium: "怒っている", high: "とても怒っている" }, b: "怒っている" },
+        embarrassed: { a: { low: "少し恥ずかしい", medium: "恥ずかしい", high: "とても恥ずかしい" }, b: "恥ずかしい" },
+      },
+      levels: { low: "弱", medium: "中", high: "強" },
+    },
+  };
+
+  // ── Rail icons copied from src/features/quick-controls/ui/glyphs.tsx ──
+  const icon = (paths) =>
+    `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${paths.replace(/<path /g, '<path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ')}</svg>`;
+  const TABS = {
+    conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+    voice: '<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+    body: '<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>',
+    hist: '<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>',
+    together: '<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+    listening: '<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>',
+    perms: '<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>',
+    plugins: '<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>',
+    react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+    motion: '<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>',
+    general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+  const POP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>';
+  const XX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  // Neutral placeholder silhouette (never invented character art)
+  function silhouetteSVG(label) {
+    return `<svg class="mock-silhouette" viewBox="0 0 200 460" fill="none" role="img" aria-label="${esc(label || "Neutral character placeholder silhouette")}">
+      <circle cx="100" cy="64" r="34" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.5"/>
+      <path d="M88 97h24v16H88z" fill="currentColor" fill-opacity="0.14"/>
+      <path d="M58 122c0-10 18-16 42-16s42 6 42 16l10 112c1 8-5 14-12 14h-12l8 206H64l8-206H60c-7 0-13-6-12-14l10-112Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5" stroke-linejoin="round"/>
+      <line x1="100" y1="262" x2="100" y2="454" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.5" stroke-dasharray="4 4"/>
+    </svg>`;
+  }
+
+  // ── Cloud path generator copied from src/ui/cloud/cloud-path.ts + cloud-frame.ts ──
+  const CLOUD_MARGIN = 24;
+  const CLOUD_DEFAULTS = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const round1 = (n) => Math.round(n * 10) / 10;
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cum = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cum.push(cum[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cum[cum.length - 1];
+    return {
+      length,
+      at(distance) {
+        const s = ((distance % length) + length) % length;
+        let i = 1;
+        while (cum[i] < s) i++;
+        const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+        const a = points[i - 1];
+        const b = points[i % points.length];
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      },
+    };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...CLOUD_DEFAULTS, ...(options || {}) };
+    const x = o.x || 0;
+    const y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const p = at(walked);
+      walked += chord;
+      return p;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  function mountCloudFrame(host) {
+    if (!host) return;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    glow.append(line);
+    const tail = document.createElementNS(SVG_NS, "g");
+    tail.classList.add("yui-cloud__tail");
+    const puffs = CLOUD_TAIL.map(() => {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("class", "yui-cloud__puff");
+      return p;
+    });
+    tail.append(...puffs);
+    svg.append(shape, tail);
+    host.prepend(svg, glow);
+    CLOUD_TAIL.forEach(({ dx, dy, r }, i) => {
+      puffs[i].setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+    });
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    if (!w || !h) return;
+    const bw = w + CLOUD_MARGIN * 2;
+    const bh = h + CLOUD_MARGIN * 2;
+    for (const layer of [svg, glow]) {
+      layer.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+      layer.style.left = `${-CLOUD_MARGIN}px`;
+      layer.style.top = `${-CLOUD_MARGIN}px`;
+      layer.style.width = `${bw}px`;
+      layer.style.height = `${bh}px`;
+    }
+    const d = cloudPath(w, h, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+    shape.setAttribute("d", d);
+    line.setAttribute("d", d);
+    tail.setAttribute("transform", `translate(${round1(CLOUD_MARGIN + w * 0.7)}, ${CLOUD_MARGIN})`);
+  }
+
+  // ── Mock State ──
+  const state = {
+    theme: "dawn",
+    scale: "1",
+    size: "default",
+    locale: "en",
+    reduced: false,
+    placement: "a",
+    wording: "a",
+    folded: "b",
+    index: 0,
+    // Per-frame interactive overrides
+    intensityPick: "high",
+    decayedOut: false,
+    moodSwitchOn: true,
+    devtoolsDraft: "Reflect the current mood gently in tone without announcing the label aloud.",
+    invalidFlash: false,
+    beatIndex: 0,
+    beatTimer: null,
+  };
+
+  // ── Journeys and 16 Storyboard Frames ──
+  const JOURNEYS = [
+    { id: "j1", label: "1. Stage & Decay", start: 0 },
+    { id: "j2", label: "2. Mood Switch", start: 4 },
+    { id: "j3", label: "3. DevTools", start: 7 },
+    { id: "j4", label: "4. Resting Face", start: 8 },
+    { id: "j5", label: "5. Edge & Choices", start: 12 },
+  ];
+
+  const FRAMES = [
+    {
+      id: "no-mood",
+      journey: "j1",
+      kind: "settings",
+      tab: "persona",
+      title: "1. Stage foot: No Mood yet (baseline)",
+      oneLine: "Before the backend calls set_mood, the Settings stage foot stays identical to today: name over window state.",
+      sees: "Stage spot (400 × 600 at 1160 × 680) with neutral placeholder silhouette over the 80 px foot reading Yui / Main window. No Mood line renders.",
+      does: "Opens Settings while no active Mood exists (or after a Mood cleared).",
+      next: "When the backend calls set_mood during a turn, the Mood line fades into the foot over 200 ms.",
+      mood: null,
+    },
+    {
+      id: "happy-bands",
+      journey: "j1",
+      kind: "settings",
+      tab: "persona",
+      title: "2. Stage foot: Active happy Mood (high / medium / low)",
+      oneLine: "The backend sets happy; step through high, medium, and low to compare Wording A against Wording B.",
+      sees: "Stage foot displays the localized happy Mood label plus the short reason. Cutoffs from decayed I(t): high >= 0.75 (I0 0.85), medium 0.45..0.74 (I0 0.55), low 0.20..0.44 (I0 0.30). T_half = 60 min.",
+      does: "Inspects the stage foot; use the High / Medium / Low buttons above or switch Placement / Wording in the toolbar.",
+      next: "As minutes pass without a new set_mood, read-time decay steps high -> medium -> low -> floor (< 0.20).",
+      mood: { emotion: "happy", reasonKey: "reasonHappy", selectableIntensity: true, defaultIntensity: "high" },
+    },
+    {
+      id: "angry-bands",
+      journey: "j1",
+      kind: "settings",
+      tab: "persona",
+      title: "3. Stage foot: Active angry Mood (high / medium / low) & sulking visit",
+      oneLine: "With angry active (T_half = 40 min), opening Settings docks her normally on the stage and plays sulk.",
+      sees: "Stage foot shows angry at the selected strength and reason. Because #2347 removes stage.stay_chance, she visits the Settings stage normally and plays sulk instead of staying off-stage.",
+      does: "Opens Settings while her Mood is angry, stepping through high / medium / low.",
+      next: "The Settings window remains usable at once; angry softens faster than happy (T_half = 40 min) and clears past 0.20.",
+      mood: { emotion: "angry", reasonKey: "reasonAngry", selectableIntensity: true, defaultIntensity: "high", sulkNote: true },
+    },
+    {
+      id: "decay-clear",
+      journey: "j1",
+      kind: "settings",
+      tab: "persona",
+      title: "4. Mood decays to the floor and clears while Settings stays open",
+      oneLine: "A single scheduled floor-crossing timeout clears StageFoot at I(t) < 0.20 with zero storage writes.",
+      sees: "Starts at happy (low, I(t) = 0.21, ~1 min remaining). Clicking Advance to floor crossing crosses < 0.20: the Mood line fades out over 200 ms (instant under reduced motion) and disappears cleanly.",
+      does: "Leaves Settings open (or clicks Advance to floor crossing above).",
+      next: "StageFoot settles to Yui / Main window with zero localStorage write and no polling timer.",
+      mood: { emotion: "happy", intensity: "low", reasonKey: "reasonHappy", decayDemo: true },
+    },
+    {
+      id: "switch-on",
+      journey: "j2",
+      kind: "settings",
+      tab: "together",
+      title: "5. Settings › Together: Find the Mood switch (default ON)",
+      oneLine: "Mood sits right below Relations on the Together page, on by default, for every character.",
+      sees: "Together page (Applies to every character) shows Unified chat, One voice at a time, Relations, Mood (ON, amber track, explanatory sub-line), and Character-to-character exchanges. Stage foot on the left shows Yui's active happy Mood.",
+      does: "Locates Mood beside Relations and clicks the switch to turn it off.",
+      next: "The switch slides off over 200 ms and the stage foot clears immediately (Frame 6).",
+      mood: { emotion: "happy", intensity: "medium", reasonKey: "reasonHappy", interactiveSwitch: true, defaultSwitch: true },
+    },
+    {
+      id: "switch-off",
+      journey: "j2",
+      kind: "settings",
+      tab: "together",
+      title: "6. Failure / off-state: Mood switched OFF while one is active",
+      oneLine: "Turning Mood off clears the stage foot and returns her resting face to neutral while keeping stored data.",
+      sees: "Mood switch is OFF. Stage foot shows Yui / Main window only. Behind the scenes: resting face eases to neutral over 1000 ms, <client_context> omits mood:, and set_mood returns error: mood is off.",
+      does: "Either leaves Mood off, or flips the Mood switch right here to re-enable it.",
+      next: "Flipping Mood back ON restores the stored Mood if it has not yet crossed the 0.20 floor (Frame 7).",
+      mood: { emotion: "happy", intensity: "medium", reasonKey: "reasonHappy", interactiveSwitch: true, defaultSwitch: false },
+    },
+    {
+      id: "switch-back-on",
+      journey: "j2",
+      kind: "settings",
+      tab: "together",
+      title: "7. Turn Mood back ON before expiry",
+      oneLine: "Re-enabling Mood re-reads the stored record lazily: still above 0.20, it reappears at its decayed strength.",
+      sees: "Mood switch is ON again. The stored happy record has decayed to low (I = 0.31) and reappears on the stage foot immediately; her resting face eases back to happy (0.35) over 1000 ms.",
+      does: "Verifies the switch restored Mood without losing earlier state (if it had expired below 0.20 while off, the foot would remain clear).",
+      next: "The backend can call set_mood again on the next turn.",
+      mood: { emotion: "happy", intensity: "low", reasonKey: "reasonHappy", interactiveSwitch: true, defaultSwitch: true, resumedNote: true },
+    },
+    {
+      id: "devtools-wording",
+      journey: "j3",
+      kind: "devtools",
+      title: "8. Developer Tools › Advanced Settings: Mood direction wording",
+      oneLine: "One optional device-wide mood direction row joins Client context wording, emitted separately from the mood: fact line.",
+      sees: "Developer Tools › Advanced Settings › Status & waiting shows Mood direction under a locked prefix (mood direction:). Empty omits the guidance line; typing text shows Edited + Reset to default and updates the rendered <client_context> preview.",
+      does: "Edits the Mood direction textarea or clicks Reset to default.",
+      next: "Non-empty wording persists sparsely in yui.context-wording and renders as a separate guidance line whenever a Mood is active.",
+    },
+    {
+      id: "face-speech",
+      journey: "j4",
+      kind: "pet",
+      title: "9. Resting face: After speaking, eases to active Mood (0.35)",
+      oneLine: "After an Express cue finishes speaking, her face crossfades over 1000 ms to active Mood happy at weight 0.35 instead of neutral.",
+      sees: "400 × 600 character window with neutral placeholder silhouette, real cloud speech bubble, and expression/weight meter.",
+      does: "Watches her reply play with Express cue surprised, or clicks Replay beats / individual beats.",
+      next: "Her face holds happy at 0.35 with isFading() = false once t >= 1; input works during every beat.",
+      activeMood: "happy",
+      bubbleText: "Wait, every single test passed on the first run?",
+      beats: [
+        { t: "0 ms", title: "Express cue arrives (surprised)", expr: "surprised", weight: 1.0, phase: "Express cue · linear crossfade 250 ms", meta: "Real render: setEmotion({ id: 'surprised' }) crossfades from happy (0.35) -> surprised (1.00) over DEFAULT_TRANSITION_MS = 250 ms. Hand-over: linear crossfade (250 ms). Input: works.", showBubble: true, typing: true },
+        { t: "250 ms", title: "Speaking with lipsync", expr: "surprised", weight: 1.0, phase: "Speaking · bubble typing at 40 ms/char", meta: "Real render: surprised holds at 1.00 while TTS audio drives mouth amplitude. Hand-over: held until onPlaybackEnd. Input: works (click bubble reveals text, barge-in interrupts).", showBubble: true, typing: false },
+        { t: "2400 ms", title: "Playback ends -> ease to resting Mood", expr: "happy", weight: 0.35, phase: "Cue release · linear crossfade 1000 ms", meta: "Real render: onPlaybackEnd stops mouth, starts 5000 ms bubble dwell, and crossfades surprised (1.00) -> happy (0.35) over EMOTION_REVERT_MS = 1000 ms. Hand-over: linear crossfade (1000 ms). Input: works.", showBubble: true, typing: false },
+        { t: "3400 ms+", title: "Settled at resting Mood (0.35)", expr: "happy", weight: 0.35, phase: "Idle · isFading() = false", meta: "Real render: surprised zeroed & detached (t >= 1), happy pinned at 0.35, isFading() returns false. Bubble fades after 5000 ms dwell (200 ms ease-out). Input: works.", showBubble: false, typing: false },
+      ],
+    },
+    {
+      id: "face-tap",
+      journey: "j4",
+      kind: "pet",
+      title: "10. Resting face: After a tap reaction, eases to active Mood (0.35)",
+      oneLine: "A head pat plays relaxed (1.00) for 4000 ms, then eases over 1000 ms back to active Mood sad at weight 0.35.",
+      sees: "400 × 600 character window while sad Mood is active (0.35); head pat overrides expression temporarily without mutating Mood.",
+      does: "Pats her head (Tier-1 local reaction) or steps through the beats.",
+      next: "Zero local Mood mutation occurs; after 4000 ms hold (touch_emotion_hold_ms) she settles back to sad (0.35) unless speech started.",
+      activeMood: "sad",
+      beats: [
+        { t: "0 ms", title: "Head pat (Tier-1 relaxed)", expr: "relaxed", weight: 1.0, phase: "Tap reaction · linear crossfade 250 ms", meta: "Real render: region_emotions.head ('relaxed') crossfades sad (0.35) -> relaxed (1.00) over 250 ms with head_pat motion. No Mood write. Hand-over: linear crossfade (250 ms). Input: works." },
+        { t: "250 ms", title: "Tap emotion hold (4000 ms)", expr: "relaxed", weight: 1.0, phase: "Holding · touch_emotion_hold_ms = 4000 ms", meta: "Real render: holds relaxed (1.00) for 4000 ms (configs/avatar.json). If speech starts during the hold, hasOutstandingSpeech() cancels tap revert. Hand-over: timer callback at 4000 ms. Input: works." },
+        { t: "4000 ms", title: "Hold expires -> ease to active Mood", expr: "sad", weight: 0.35, phase: "Tap release · linear crossfade 1000 ms", meta: "Real render: !hasOutstandingSpeech() is true; eases relaxed (1.00) -> sad (0.35) over DEFAULT_EMOTION_REVERT_MS = 1000 ms. Hand-over: linear crossfade (1000 ms). Input: works." },
+        { t: "5000 ms+", title: "Settled at resting Mood (0.35)", expr: "sad", weight: 0.35, phase: "Idle · isFading() = false", meta: "Real render: relaxed detached, sad pinned at 0.35, isFading() returns false. Input: works." },
+      ],
+    },
+    {
+      id: "face-thread",
+      journey: "j4",
+      kind: "pet",
+      title: "11. Resting face: After a Thread reaction, eases to active Mood (0.35)",
+      oneLine: "A Thread reaction sets curious (1.00) for 4000 ms, then eases over 1000 ms back to active Mood angry at 0.35.",
+      sees: "400 × 600 character window while angry Mood is active (0.35) and a waiting Thread starts a Thread reaction.",
+      does: "Taps the Threads chip or lets a threshold trigger the reaction; steps through beats.",
+      next: "After 4000 ms hold, if no speech is outstanding, her face eases back to angry (0.35).",
+      activeMood: "angry",
+      statusText: "Thread reaction",
+      beats: [
+        { t: "0 ms", title: "Thread reaction (curious)", expr: "curious (ex_curious)", weight: 1.0, phase: "Thread reaction · linear crossfade 250 ms", meta: "Real render: setEmotion({ id: 'curious' }) crossfades angry (0.35) -> ex_curious (1.00) over 250 ms while sitting on Threads window. Hand-over: linear crossfade (250 ms). Input: works." },
+        { t: "250 ms", title: "Reaction hold (4000 ms)", expr: "curious (ex_curious)", weight: 1.0, phase: "Holding · holdMs = 4000 ms", meta: "Real render: holds curious (1.00) for 4000 ms (wire-thread-reactions.ts). If speech starts, speech owns the expression. Hand-over: timer callback at 4000 ms. Input: works." },
+        { t: "4000 ms", title: "Hold expires -> ease to active Mood", expr: "angry", weight: 0.35, phase: "Reaction release · linear crossfade 1000 ms", meta: "Real render: !hasOutstandingSpeech() is true; eases ex_curious (1.00) -> angry (0.35) over 1000 ms. Hand-over: linear crossfade (1000 ms). Input: works." },
+        { t: "5000 ms+", title: "Settled at resting Mood (0.35)", expr: "angry", weight: 0.35, phase: "Idle · isFading() = false", meta: "Real render: ex_curious detached, angry pinned at 0.35, isFading() returns false. Input: works." },
+      ],
+    },
+    {
+      id: "face-floor",
+      journey: "j4",
+      kind: "pet",
+      title: "12. Resting face: Floor crossing while idle eases once to neutral",
+      oneLine: "One scheduled floor-crossing timeout eases embarrassed (0.35) to neutral over 1000 ms with no polling timer.",
+      sees: "400 × 600 character window idle with embarrassed (ex_blush, T_half = 20 min, low crosses 0.20 at ~11.7 min).",
+      does: "Stays idle as time reaches the scheduled floor-crossing timestamp, or clicks Replay beats.",
+      next: "Her face softens to neutral over 1000 ms, isFading() becomes false, and no storage write happens.",
+      activeMood: "embarrassed",
+      beats: [
+        { t: "Before floor", title: "Idle at resting Mood (0.35)", expr: "embarrassed (ex_blush)", weight: 0.35, phase: "Idle · single timeout scheduled", meta: "Real render: holds ex_blush at 0.35 with isFading() = false. One timeout targets exact floor-crossing ms (no 60 s poll). Input: works." },
+        { t: "0 ms", title: "Floor crossed (I(t) < 0.20)", expr: "neutral", weight: 0.0, phase: "Floor crossing · linear crossfade 1000 ms", meta: "Real render: timeout fires (guarded by !hasOutstandingSpeech()); crossfades ex_blush (0.35) -> 0.00 / neutral over 1000 ms. Zero storage write. Hand-over: linear crossfade (1000 ms). Input: works." },
+        { t: "1000 ms+", title: "Settled at neutral", expr: "neutral", weight: 0.0, phase: "Idle · isFading() = false", meta: "Real render: ex_blush detached at 0, neutral settled, isFading() returns false. Input: works." },
+      ],
+    },
+    {
+      id: "failure-invalid",
+      journey: "j5",
+      kind: "settings",
+      tab: "persona",
+      title: "13. Failure path: Backend sends an invalid Mood",
+      oneLine: "An invalid set_mood call returns an explicit error, leaves the screen untouched, and keeps the turn's allowance free.",
+      sees: "Stage foot continues showing Yui's existing active Mood (Relaxed · Quiet afternoon coding session with rain outside). No error banner or flicker interrupts the user.",
+      does: "Clicks Simulate invalid set_mood call above to inspect the rejected tool round-trip.",
+      next: "Because invalid calls never consume the 1-per-turn commit allowance, the backend can retry once in the same turn with a valid lasting emotion or leave the prior Mood in place.",
+      mood: { emotion: "relaxed", intensity: "medium", reasonKey: "reasonRelaxed", invalidDemo: true },
+    },
+    {
+      id: "worst-unfolded",
+      journey: "j5",
+      kind: "settings",
+      tab: "persona",
+      forceSize: "default",
+      title: "14. Worst case: Longest label + 80-char reason (unfolded 1160 × 680)",
+      oneLine: "Tests the longest Mood label and an exact 80-character reason in EN, KO, and JA at 100% and 140% text.",
+      sees: "Stage foot (400 × 80) truncates the 80-character reason cleanly on one line with ellipsis and keeps the full string on the native title tooltip. Live overflow check appears in the mock box.",
+      does: "Switches Locale (EN / KO / JA), Text (100% / 140%), Placement (A / B), and Wording (A / B) in the top bar.",
+      next: "Zero horizontal overflow and fits inside 80 px height even at 140% text; hover reveals the full 80-char reason.",
+      mood: { worstCase: true },
+    },
+    {
+      id: "worst-folded",
+      journey: "j5",
+      kind: "settings",
+      tab: "persona",
+      forceSize: "min",
+      title: "15. Worst case: Folded foot at minimum window (880 × 640)",
+      oneLine: "At 880 × 640 (373 × 560 stage spot + 373 × 80 foot, 3 rem icon rail), compare Folded Variants A, B, and C.",
+      sees: "Folded stage foot at minimum width (341 px inner) with longest label + 80-char reason. Compare A (one line, label only), B (two lines inside the 80 px foot, recommended), and C (one line inline).",
+      does: "Switches Folded foot (A / B / C), Locale (EN / KO / JA), and Text (100% / 140%).",
+      next: "Zero horizontal overflow in every variant; Variant B keeps the reason legible in the real 80 px foot box while Variant C starves it.",
+      mood: { worstCase: true },
+    },
+    {
+      id: "variants-board",
+      journey: "j5",
+      kind: "compare",
+      title: "16. Open choices side-by-side summary (A / B / C)",
+      oneLine: "All three open choices rendered at real stage-foot widths (400 px unfolded, 373 px folded) with recommendations.",
+      sees: "Direct side-by-side comparison of Placement A vs B, Wording A vs B, and Folded A vs B vs C in the active Theme, Text size, and Locale.",
+      does: "Toggles Dawn/Hearth, 100%/140%, and EN/KO/JA to pick the approved direction for #2347.",
+      next: "Approved variants lock the stage-foot CSS and i18n keys for implementation.",
+    },
+  ];
+
+  // ── Helpers ──
+  function moodLabelText(emotion, intensity, wordingMode, localeKey) {
+    const loc = LOC[localeKey || state.locale];
+    const entry = loc.emotions[emotion];
+    if (!entry) return "";
+    if ((wordingMode || state.wording) === "b") {
+      return `${entry.b} · ${loc.levels[intensity]}`;
+    }
+    return entry.a[intensity];
+  }
+
+  function resolveMood(frame) {
+    if (!frame.mood) return null;
+    if (frame.mood.interactiveSwitch && !state.moodSwitchOn) return null;
+    if (frame.mood.decayDemo && state.decayedOut) return null;
+    const loc = LOC[state.locale];
+    if (frame.mood.worstCase) {
+      return {
+        emotion: loc.longestEmotion,
+        intensity: loc.longestIntensity,
+        reason: loc.reasonCap80,
+      };
+    }
+    return {
+      emotion: frame.mood.emotion,
+      intensity: frame.mood.selectableIntensity ? state.intensityPick : frame.mood.intensity,
+      reason: loc[frame.mood.reasonKey] || "",
+    };
+  }
+
+  function stageSpotDims(winW, winH) {
+    // Matches src/features/quick-controls/ui/settings-stage/settings-stage.ts:13-17
+    const fits = Math.min(winH - 80, (winW - 480) * 1.5);
+    const height = Math.round(Math.min(900, Math.max(560, fits)));
+    return { width: Math.round((height * 2) / 3), height };
+  }
+
+  function stageFootInnerHTML(mood, opts) {
+    const loc = LOC[opts.locale || state.locale];
+    const placement = opts.placement || state.placement;
+    const wording = opts.wording || state.wording;
+    const isFolded = !!opts.folded;
+    const foldMode = opts.foldMode || state.folded;
+    const name = "Yui";
+    const meta = loc.headMain;
+
+    if (!mood) {
+      return `<div class="yui-settings-stage__foot">
+        <div class="yui-settings-stage__row1">
+          <span class="yui-settings-stage__name">${esc(name)}</span>
+          <span class="yui-settings-stage__meta">${esc(meta)}</span>
+        </div>
+      </div>`;
+    }
+
+    const label = moodLabelText(mood.emotion, mood.intensity, wording, opts.locale);
+    const fullTip = mood.reason ? `${label} · ${mood.reason}` : label;
+
+    // Unfolded Placement B puts Mood + reason inline on the meta line
+    if (!isFolded && placement === "b") {
+      return `<div class="yui-settings-stage__foot" title="${esc(fullTip)}">
+        <span class="yui-settings-stage__name">${esc(name)}</span>
+        <span class="yui-settings-stage__meta">${esc(meta)} · <span class="yui-settings-stage__meta-mood">${esc(label)}</span>${mood.reason ? ` · <span class="yui-settings-stage__meta-reason">${esc(mood.reason)}</span>` : ""}</span>
+      </div>`;
+    }
+
+    // Unfolded Placement A, or any Folded variant (A / B / C controlled by CSS class)
+    return `<div class="yui-settings-stage__foot" title="${esc(fullTip)}">
+      <div class="yui-settings-stage__row1">
+        <span class="yui-settings-stage__name">${esc(name)}</span>
+        <span class="yui-settings-stage__meta">${esc(meta)}</span>
+      </div>
+      <div class="yui-settings-stage__mood" aria-label="${esc(fullTip)}">
+        <span class="yui-settings-stage__mood-label">${esc(label)}</span>
+        ${mood.reason ? `<span class="yui-settings-stage__mood-sep" aria-hidden="true">·</span><span class="yui-settings-stage__mood-reason">${esc(mood.reason)}</span>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function railHTML(activeTab) {
+    const loc = LOC[state.locale];
+    const items = [
+      { kind: "group", text: "Yui" },
+      { id: "conn", name: "Connection" },
+      { id: "voice", name: "Voice" },
+      { id: "persona", name: loc.tabPersona },
+      { id: "body", name: "Body" },
+      { id: "hist", name: "History" },
+      { kind: "group", text: loc.everyChar },
+      { id: "together", name: loc.tabTogether },
+      { id: "listening", name: "Listening and bubble" },
+      { id: "perms", name: "Permissions" },
+      { id: "plugins", name: "Plugins" },
+      { id: "react", name: "Proactive" },
+      { id: "motion", name: "Motion and desktop" },
+      { id: "general", name: "General" },
+    ];
+    return `<div class="yui-rail">
+      <input class="yui-search__input" placeholder="${esc(loc.search)}" aria-label="${esc(loc.search)}" type="search" readonly>
+      <div class="yui-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings area">
+        ${items.map((it) => {
+          if (it.kind === "group") return `<p class="yui-tabs__group" role="presentation">${esc(it.text)}</p>`;
+          const sel = it.id === activeTab;
+          return `<button type="button" role="tab" id="yui-tab-${it.id}" class="yui-tab" aria-selected="${sel}" tabindex="${sel ? 0 : -1}" aria-label="${esc(it.name)}">${icon(TABS[it.id])}<span class="yui-tab__label">${esc(it.name)}</span></button>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }
+
+  function presetHeaderHTML() {
+    const loc = LOC[state.locale];
+    return `<div class="yui-preset">
+      <div class="yui-preset__row">
+        <div class="yui-chead" role="group" aria-label="Characters">
+          <button type="button" class="yui-chead__item" aria-current="true">
+            <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 32)"></span>
+            <span class="yui-chead__text"><span class="yui-chead__name">Yui</span><span class="yui-chead__meta">${esc(loc.headMain)}</span></span>
+          </button>
+          <button type="button" class="yui-chead__item is-off" aria-current="false">
+            <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 205)"></span>
+            <span class="yui-chead__text"><span class="yui-chead__name">Mio</span><span class="yui-chead__meta">${esc(loc.headOff)}</span></span>
+          </button>
+        </div>
+        <button class="yui-iconbtn yui-preset__manage" type="button" aria-label="Manage presets">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }
+
+  function togetherPanelBodyHTML() {
+    const loc = LOC[state.locale];
+    return `<div class="yui-tabpanel" role="tabpanel">
+      <p class="yui-tabpanel__scope">${esc(loc.scopeEvery)}</p>
+      <h1 class="yui-tabpanel__title">${esc(loc.tabTogether)}</h1>
+      <div class="yui-tab-stack">
+        <div class="yui-sec">
+          <div class="yui-group">
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <span class="yui-row__label">${esc(loc.unifiedLabel)}</span>
+                <span class="yui-row__sub">${esc(loc.unifiedSub)}</span>
+              </div>
+              <button type="button" class="yui-switch yui-unified-switch" role="switch" aria-checked="false" aria-label="${esc(loc.unifiedLabel)}"></button>
+            </div>
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <span class="yui-row__label">${esc(loc.oneVoiceLabel)}</span>
+                <span class="yui-row__sub">${esc(loc.oneVoiceSub)}</span>
+              </div>
+              <button type="button" class="yui-switch yui-one-voice-switch" role="switch" aria-checked="true" aria-label="${esc(loc.oneVoiceLabel)}"></button>
+            </div>
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <span class="yui-row__label">${esc(loc.relationsLabel)}</span>
+              </div>
+              <button type="button" class="yui-switch yui-relations-switch" role="switch" aria-checked="true" aria-label="${esc(loc.relationsLabel)}"></button>
+            </div>
+            <div class="yui-row" style="background:var(--yui-selected)">
+              <div class="yui-row__main">
+                <span class="yui-row__label">${esc(loc.moodLabel)}</span>
+                <span class="yui-row__sub">${esc(loc.moodSub)}</span>
+              </div>
+              <button type="button" class="yui-switch yui-mood-switch js-mood-switch" role="switch" aria-checked="${state.moodSwitchOn}" aria-label="${esc(loc.moodLabel)}"></button>
+            </div>
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <label class="yui-input-row__label" for="yui-rate-addressed">${esc(loc.chainLabel)}</label>
+                <span class="yui-row__sub">${esc(loc.chainSub)}</span>
+              </div>
+              <div class="yui-num"><input class="yui-num-input" id="yui-rate-addressed" type="number" value="10" readonly aria-label="${esc(loc.chainLabel)}"></div>
+            </div>
+          </div>
+        </div>
+        <div class="yui-sec yui-chars">
+          <div class="yui-sec__head">
+            <h2 class="yui-sec__title">${esc(loc.charsSection)}</h2>
+            <span class="yui-sec__state yui-chars__count">${esc(loc.charsCount)}</span>
+          </div>
+          <div class="yui-group yui-chars__rows" role="group" aria-label="${esc(loc.charsSection)}">
+            <div class="yui-row yui-chars__row">
+              <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 32)"></span>
+              <div class="yui-row__main">
+                <span class="yui-row__label">Yui</span>
+                <span class="yui-row__sub yui-chars__meta">${esc(loc.charsMain)}</span>
+              </div>
+              <button type="button" class="yui-switch" role="switch" aria-checked="true" disabled aria-label="Yui on the desktop"></button>
+            </div>
+            <div class="yui-row yui-chars__row" data-off="">
+              <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 205)"></span>
+              <div class="yui-row__main">
+                <span class="yui-row__label">Mio</span>
+                <span class="yui-row__sub yui-chars__meta">${esc(loc.charsOff)}</span>
+              </div>
+              <button type="button" class="yui-switch" role="switch" aria-checked="false" aria-label="Mio on the desktop"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function personaPanelBodyHTML() {
+    const loc = LOC[state.locale];
+    return `<div class="yui-tabpanel" role="tabpanel">
+      <p class="yui-tabpanel__scope">${esc(loc.scopeOnly.replace("{name}", "Yui"))}</p>
+      <h1 class="yui-tabpanel__title">${esc(loc.tabPersona)}</h1>
+      <div class="yui-tab-stack">
+        <div class="yui-sec">
+          <div class="yui-sec__head"><h2 class="yui-sec__title">Card</h2></div>
+          <div class="yui-group">
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <span class="yui-row__label">Send card</span>
+                <span class="yui-row__sub">Her persona goes to the backend as her instructions</span>
+              </div>
+              <button type="button" class="yui-switch" role="switch" aria-checked="true" aria-label="Send card"></button>
+            </div>
+            <div class="yui-row yui-input-row">
+              <div class="yui-row__main"><label class="yui-input-row__label" for="mock-card-name">Name</label></div>
+              <div class="yui-input-wrap"><input class="yui-ep-input" id="mock-card-name" type="text" value="Yui" readonly></div>
+            </div>
+          </div>
+        </div>
+        <div class="yui-sec">
+          <div class="yui-sec__head"><h2 class="yui-sec__title">Active hours</h2></div>
+          <p class="yui-sec__note">How often she speaks up first at each time of day.</p>
+          <div class="yui-group">
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <span class="yui-row__label">09:00 – 22:00</span>
+                <span class="yui-row__sub">Normal pace</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderSettingsFrame(frame) {
+    const effSize = frame.forceSize || state.size;
+    const winW = effSize === "min" ? 880 : 1160;
+    const winH = effSize === "min" ? 640 : 680;
+    const isFolded = winH < 680;
+    const spot = stageSpotDims(winW, winH);
+    const mood = resolveMood(frame);
+    const foldCls = isFolded ? `mock-folded mock-fold-${state.folded}` : "";
+    const sulkBanner = frame.mood && frame.mood.sulkNote
+      ? `<div class="mock-stage__sulk-note">Stage visit while angry: docks normally and plays <code>sulk</code> (<code>stage.stay_chance</code> removed)</div>`
+      : "";
+    const bodyHTML = frame.tab === "together" ? togetherPanelBodyHTML() : personaPanelBodyHTML();
+
+    return `<div class="mock-win ${foldCls}" id="activeWin" style="width:${winW}px;height:${winH}px">
+      <div class="mock-win__content">
+        <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spot.width}px;--yui-stage-spot-h:${spot.height}px">
+          <div class="mock-stage__spot">
+            <span class="mock-stage__spot-tag">stage spot ${spot.width} × ${spot.height}</span>
+            ${sulkBanner}
+            ${silhouetteSVG("Neutral character placeholder silhouette on Settings stage")}
+          </div>
+          ${stageFootInnerHTML(mood, { folded: isFolded })}
+        </div>
+        <div class="yui-settings-panel">
+          <div class="yui-quick" role="dialog" aria-label="Settings">
+            ${presetHeaderHTML()}
+            <div class="yui-quick__cols">
+              ${railHTML(frame.tab)}
+              <div class="yui-quick__body">${bodyHTML}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderDevToolsFrame() {
+    const isNarrow = state.size === "min";
+    const winW = isNarrow ? 720 : 880;
+    const winH = isNarrow ? 600 : 640;
+    const trimmed = state.devtoolsDraft.trim();
+    const isEdited = trimmed.length > 0;
+    const previewLines = [
+      `time: 2026-12-09T11:30:00+09:00 (Asia/Seoul)`,
+      `body: standing (for 14min)`,
+      `mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"`,
+      ...(isEdited ? [`mood direction: ${trimmed.replace(/\s+/g, " ")}`] : []),
+      `together: first met 2026-11-18, 22 days together`,
+      `trigger: user message`,
+    ].join("\n");
+
+    return `<div class="mock-win mock-win--devtools ${isNarrow ? "is-narrow" : ""}" id="activeWin" style="width:${winW}px;height:${winH}px">
+      <div class="devtools">
+        <header class="devtools-header">Developer Tools</header>
+        <div class="devtools-body">
+          <nav class="devtools-nav" role="tablist" aria-label="Developer tools sections">
+            <button type="button" class="yui-tab" role="tab" aria-selected="false">Context Inspector</button>
+            <button type="button" class="yui-tab" role="tab" aria-selected="true">Advanced Settings</button>
+            <button type="button" class="yui-tab" role="tab" aria-selected="false">Motion Preview</button>
+          </nav>
+          <div class="devtools-content">
+            <section class="devtools-panel devtools-advanced">
+              <h2 class="devtools-section-title">Limits</h2>
+              <div class="yui-row">
+                <div class="yui-row__main">
+                  <label class="yui-row__label" for="mock-ctx-win">Context window (tokens)</label>
+                  <span class="yui-row__sub">Empty uses the bundled endpoint configuration</span>
+                </div>
+                <input class="yui-num-input" id="mock-ctx-win" type="text" placeholder="Default" value="" readonly>
+              </div>
+
+              <section class="yui-context-wording" aria-labelledby="devtools-wording-heading">
+                <div class="yui-context-wording__head">
+                  <h2 id="devtools-wording-heading" class="devtools-section-title">Client context wording</h2>
+                  <button type="button" class="yui-reset js-cw-reset-all" ${isEdited ? "" : "hidden"}>Reset all</button>
+                </div>
+                <p class="yui-context-wording__note">Customize the descriptive wording inside &lt;client_context&gt;. Locked parser prefixes stay fixed, and trigger: user message never changes.</p>
+
+                <h3 class="yui-context-wording__group-title">Status &amp; waiting</h3>
+                <div class="yui-context-wording__group">
+                  <fieldset class="yui-context-wording__row" style="background:var(--yui-selected)">
+                    <div class="yui-context-wording__row-top">
+                      <label class="yui-context-wording__row-label" for="devtools-wording-mood-direction">Mood direction</label>
+                      <span class="yui-context-wording__tag js-cw-tag" ${isEdited ? "" : "hidden"}>Edited</span>
+                      <button type="button" class="yui-reset js-cw-reset" ${isEdited ? "" : "hidden"}>Reset to default</button>
+                    </div>
+                    <div class="yui-context-wording__prefix">
+                      <span>Locked prefix:</span>
+                      <span class="yui-context-wording__lock">mood direction:</span>
+                    </div>
+                    <textarea id="devtools-wording-mood-direction" class="yui-textarea yui-textarea--short yui-context-wording__textarea js-cw-input" rows="2" placeholder="Optional guidance for how the character carries her current mood (empty omits this line)" spellcheck="false">${esc(state.devtoolsDraft)}</textarea>
+                  </fieldset>
+
+                  <fieldset class="yui-context-wording__row">
+                    <div class="yui-context-wording__row-top">
+                      <label class="yui-context-wording__row-label" for="devtools-wording-dnd-focus">Do-not-disturb: Focus</label>
+                    </div>
+                    <div class="yui-context-wording__prefix">
+                      <span>Locked prefix:</span>
+                      <span class="yui-context-wording__lock">do not disturb:</span>
+                    </div>
+                    <textarea id="devtools-wording-dnd-focus" class="yui-textarea yui-textarea--short yui-context-wording__textarea" rows="2" placeholder="the character is in a focus session the user started{{age}}{{ends}}" readonly></textarea>
+                  </fieldset>
+                </div>
+
+                <div class="mock-notebox" style="margin-top:4px">
+                  <div><b>Rendered &lt;client_context&gt; preview</b> (separate from the <code>mood:</code> fact line; sparse store: <code class="js-cw-json">${esc(JSON.stringify(isEdited ? { mood_direction: trimmed } : {}))}</code>)</div>
+                  <pre class="mock-wire js-cw-preview">${esc(previewLines)}</pre>
+                </div>
+              </section>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderPetFrame(frame) {
+    const beat = frame.beats[state.beatIndex] || frame.beats[0];
+    const pct = Math.round(beat.weight * 100);
+    const bubbleHTML = beat.showBubble ? `
+      <div class="yui-bubble is-visible">
+        <div class="yui-bubble__float">
+          <div class="yui-bubble__tools">
+            <button class="yui-bubble__pop" type="button" aria-label="Move speech to the message window">${POP}</button>
+            <button class="yui-bubble__close" type="button" aria-label="Dismiss speech bubble">${XX}</button>
+          </div>
+          <div class="yui-bubble__frame">
+            <div class="yui-bubble__box">
+              <div class="yui-bubble__scroll"><span class="yui-bubble__text">${esc(frame.bubbleText || "")}</span>${beat.typing ? `<span class="yui-bubble__caret" aria-hidden="true">|</span>` : ""}</div>
+            </div>
+            <span class="yui-bubble__next" aria-hidden="true">▼</span>
+            <div class="yui-plate">
+              <span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 32)"></span></span>
+              <span class="yui-plate__name">Yui</span>
+              <span class="yui-plate__dot" aria-hidden="true"></span>
+              <span class="yui-plate__state">${beat.typing ? "responding" : ""}</span>
+            </div>
+          </div>
+        </div>
+      </div>` : "";
+
+    const statusHTML = frame.statusText && state.beatIndex < 2 ? `
+      <div class="yui-status" role="status">
+        <span class="yui-status__text">${esc(frame.statusText)}</span>
+      </div>` : "";
+
+    return `<div class="mock-pet-layout">
+      <div class="mock-desk">
+        <div class="mock-pet" id="activeWin">
+          <div class="mock-pet__body">
+            ${silhouetteSVG("Neutral character placeholder silhouette in 400 by 600 character window")}
+          </div>
+          <div class="mock-expr-card" aria-live="polite">
+            <div class="mock-expr-card__top">
+              <span class="mock-expr-card__name">${esc(beat.expr)}</span>
+              <span class="mock-expr-card__w">weight ${beat.weight.toFixed(2)}</span>
+            </div>
+            <div class="mock-expr-card__bar"><div class="mock-expr-card__fill" style="width:${pct}%"></div></div>
+            <div class="mock-expr-card__sub">${esc(beat.phase)} · active Mood: ${esc(frame.activeMood)}</div>
+          </div>
+          <div class="yui-ui" style="--yui-bubble-max-h:204px">
+            ${statusHTML}
+            ${bubbleHTML}
+          </div>
+          <span class="mock-pet__dim">character window 400 × 600</span>
+        </div>
+      </div>
+
+      <div class="mock-beats-box">
+        <div class="mock-beats-box__head">
+          <h3>Beats (real renderer timings)</h3>
+          <button type="button" class="mock-btn mock-btn--accent js-replay-beats">↺ Replay beats</button>
+        </div>
+        <ol class="mock-beats">
+          ${frame.beats.map((b, i) => `
+            <li>
+              <button type="button" class="mock-beat js-pick-beat" data-beat="${i}" aria-current="${i === state.beatIndex ? "step" : "false"}">
+                <span class="mock-beat__t">${esc(b.t)}</span>
+                <span class="mock-beat__title">${esc(b.title)}</span>
+                <span class="mock-beat__meta">${esc(b.meta)}</span>
+              </button>
+            </li>`).join("")}
+        </ol>
+      </div>
+    </div>`;
+  }
+
+  function renderCompareFrame() {
+    const loc = LOC[state.locale];
+    const worstMood = { emotion: loc.longestEmotion, intensity: loc.longestIntensity, reason: loc.reasonCap80 };
+    const happyMed = { emotion: "happy", intensity: "medium", reason: loc.reasonHappy };
+    const angryHigh = { emotion: "angry", intensity: "high", reason: loc.reasonAngry };
+    const happyLow = { emotion: "happy", intensity: "low", reason: loc.reasonHappy };
+
+    const specimen = (title, rec, widthPx, extraClass, html) => `
+      <div class="mock-specimen" style="width:${widthPx}px">
+        <div class="mock-specimen__head">
+          <b>${esc(title)}</b>
+          ${rec ? `<span class="mock-specimen__badge">Recommended</span>` : `<span>Alternative</span>`}
+        </div>
+        <div class="mock-foot-box ${extraClass}">${html}</div>
+      </div>`;
+
+    return `<div class="mock-cmp-grid" id="activeWin" style="width:100%;max-width:1160px">
+      <section class="mock-cmp-sec">
+        <h3>Open choice 1: Where Mood sits in the unfolded stage foot (400 × 80 px)</h3>
+        <p class="mock-cmp-rec"><strong>Recommend A (Dedicated 3rd line):</strong> gives an 80-char reason the full 352 px width, keeps window state separate from Mood, and fits inside 80 px even at 140% text.</p>
+        <div class="mock-cmp-cards">
+          ${specimen("Variant A: Third line under window state", true, 400, "", stageFootInnerHTML(worstMood, { folded: false, placement: "a" }))}
+          ${specimen("Variant B: Inline after window state", false, 400, "", stageFootInnerHTML(worstMood, { folded: false, placement: "b" }))}
+        </div>
+      </section>
+
+      <section class="mock-cmp-sec">
+        <h3>Open choice 2: How Mood strength reads in words</h3>
+        <p class="mock-cmp-rec"><strong>Recommend A (Natural phrase):</strong> reads like a companion instead of telemetry, follows GLOSSARY.md plain-word rules, and avoids stacking two middle dots before the reason.</p>
+        <div class="mock-cmp-cards">
+          ${specimen("Variant A: Natural phrase (low / medium / high)", true, 400, "", stageFootInnerHTML(happyLow, { folded: false, placement: "a", wording: "a" }))}
+          ${specimen("Variant B: Emotion · intensity tag", false, 400, "", stageFootInnerHTML(happyLow, { folded: false, placement: "a", wording: "b" }))}
+          ${specimen("Variant A: angry (high)", true, 400, "", stageFootInnerHTML(angryHigh, { folded: false, placement: "a", wording: "a" }))}
+          ${specimen("Variant B: angry · high", false, 400, "", stageFootInnerHTML(angryHigh, { folded: false, placement: "a", wording: "b" }))}
+        </div>
+      </section>
+
+      <section class="mock-cmp-sec">
+        <h3>Open choice 3: Folded foot at minimum window height (880 × 640, 373 × 80 px)</h3>
+        <p class="mock-cmp-rec"><strong>Recommend B (Two lines inside the real 80 px foot):</strong> settings-stage.ts leaves 80 px under the 373 × 560 spot at 880 × 640, so the reason stays readable without clipping to two characters; choose A if strict one-line height is preferred.</p>
+        <div class="mock-cmp-cards">
+          ${specimen("Folded A: One line, Mood label only (+ tooltip)", false, 373, "mock-folded mock-fold-a", stageFootInnerHTML(happyMed, { folded: true, foldMode: "a" }))}
+          ${specimen("Folded B: Two lines (Name · State / Mood · reason)", true, 373, "mock-folded mock-fold-b", stageFootInnerHTML(worstMood, { folded: true, foldMode: "b" }))}
+          ${specimen("Folded C: One line inline (Name · State · Mood · reason)", false, 373, "mock-folded mock-fold-c", stageFootInnerHTML(worstMood, { folded: true, foldMode: "c" }))}
+        </div>
+      </section>
+    </div>`;
+  }
+
+  function renderFrameActions(frame) {
+    const actions = $("#frameActions");
+    actions.innerHTML = "";
+    if (frame.mood && frame.mood.selectableIntensity) {
+      const seg = document.createElement("div");
+      seg.className = "mock-seg";
+      seg.setAttribute("role", "group");
+      seg.setAttribute("aria-label", "Preview intensity");
+      for (const lv of ["high", "medium", "low"]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = lv[0].toUpperCase() + lv.slice(1) + (lv === "high" ? " (0.85)" : lv === "medium" ? " (0.55)" : " (0.30)");
+        b.setAttribute("aria-pressed", String(state.intensityPick === lv));
+        b.addEventListener("click", () => { state.intensityPick = lv; render(); });
+        seg.append(b);
+      }
+      actions.append(seg);
+    }
+    if (frame.mood && frame.mood.decayDemo) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mock-btn mock-btn--accent";
+      b.textContent = state.decayedOut ? "Reset to I(t) = 0.21" : "Advance to floor crossing (< 0.20)";
+      b.addEventListener("click", () => {
+        if (!state.decayedOut && !state.reduced) {
+          const el = $(".yui-settings-stage__mood");
+          if (el) el.classList.add("is-fading");
+          setTimeout(() => { state.decayedOut = true; render(); }, 200);
+        } else {
+          state.decayedOut = !state.decayedOut;
+          render();
+        }
+      });
+      actions.append(b);
+    }
+    if (frame.mood && frame.mood.invalidDemo) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mock-btn mock-btn--accent";
+      b.textContent = state.invalidFlash ? "Reset invalid call trace" : "Simulate invalid set_mood call";
+      b.addEventListener("click", () => { state.invalidFlash = !state.invalidFlash; render(); });
+      actions.append(b);
+    }
+  }
+
+  function renderNoteBox(frame) {
+    const box = $("#noteBox");
+    box.hidden = true;
+    box.innerHTML = "";
+    const loc = LOC[state.locale];
+
+    if (frame.mood && frame.mood.decayDemo) {
+      box.hidden = false;
+      box.innerHTML = state.decayedOut
+        ? `<div><b>Mock state:</b> elapsed time crossed <code>I(t) = 0.19 &lt; 0.20</code>. Scheduled timeout fired, StageFoot cleared cleanly. <b>localStorage writes: 0</b>.</div>`
+        : `<div><b>Mock state:</b> <code>yui.default.mood</code> = <code>happy</code>, <code>I(t) = 0.21</code> (~1 min left before <code>0.20</code> floor). Single expiry timer armed; no polling interval.</div>`;
+    } else if (frame.mood && frame.mood.interactiveSwitch) {
+      box.hidden = false;
+      const eff = state.moodSwitchOn ? `active (${moodLabelText(frame.mood.emotion, frame.mood.intensity)})` : "hidden (neutral resting face)";
+      box.innerHTML = `<div><b>Mock state:</b> <code>yui.mood-enabled</code> = <b>${state.moodSwitchOn}</b> · <code>yui.default.mood</code> preserved in storage · StageFoot &amp; resting face: <b>${esc(eff)}</b>${!state.moodSwitchOn ? ` · <code>set_mood</code> returns <code>error: mood is off</code>` : ""}</div>`;
+    } else if (frame.mood && frame.mood.invalidDemo) {
+      box.hidden = false;
+      const payload = state.invalidFlash
+        ? `set_mood({ emotion_id: null, reason: "trying to clear with extra fields" })\n-> error: clear form accepts only { emotion_id: null } (turn commits used: 0 / 1)`
+        : `set_mood({ emotion_id: "surprised", intensity: "high", reason: "unexpected build pass" })\n-> error: "surprised" is beat-only; use one of sad, happy, relaxed, sleepy, angry, embarrassed (turn commits used: 0 / 1)`;
+      box.innerHTML = `<div><b>Mock tool trace (no UI change):</b> existing Mood stays intact on screen; backend may retry once in the same turn.</div><pre class="mock-wire">${esc(payload)}</pre>`;
+    } else if (frame.mood && frame.mood.worstCase) {
+      box.hidden = false;
+      const reasonLen = [...loc.reasonCap80].length;
+      const label = moodLabelText(loc.longestEmotion, loc.longestIntensity);
+      box.innerHTML = `<div><b>Stress check (${state.locale.toUpperCase()}):</b> longest label <code>${esc(label)}</code> · reason length <b>${reasonLen} chars</b> (cap 80). Hover the stage foot to verify full tooltip text.</div><div class="mock-measure" id="measureOut">Measuring layout…</div>`;
+    }
+  }
+
+  function updateMeasurements(frame) {
+    if (!(frame.mood && frame.mood.worstCase)) return;
+    const out = $("#measureOut");
+    const foot = $(".yui-settings-stage__foot");
+    if (!out || !foot) return;
+    const hOverflow = foot.scrollWidth > foot.clientWidth + 1;
+    const vOverflow = foot.scrollHeight > foot.clientHeight + 1;
+    out.innerHTML = `<span>foot box: ${foot.clientWidth} × ${foot.clientHeight} px</span>` +
+      `<span>horizontal overflow: <b class="${hOverflow ? "is-warn" : ""}">${hOverflow ? "YES" : "0 px"}</b></span>` +
+      `<span>vertical overflow: <b class="${vOverflow ? "is-warn" : ""}">${vOverflow ? `${foot.scrollHeight - foot.clientHeight} px` : "0 px"}</b></span>`;
+  }
+
+  function fitScaler() {
+    const canvas = $("#canvas");
+    const scaler = $("#scaler");
+    const win = $("#activeWin");
+    if (!canvas || !scaler || !win) return;
+    scaler.style.transform = "";
+    canvas.style.height = "";
+    if (scaler.classList.contains("is-fluid")) return;
+    const avail = canvas.clientWidth;
+    const natW = win.offsetWidth;
+    const natH = scaler.offsetHeight;
+    if (natW > avail && avail > 0) {
+      const ratio = avail / natW;
+      scaler.style.transform = `scale(${ratio})`;
+      canvas.style.height = `${Math.ceil(natH * ratio)}px`;
+    }
+  }
+
+  function stopBeatPlayer() {
+    if (state.beatTimer) {
+      clearTimeout(state.beatTimer);
+      state.beatTimer = null;
+    }
+  }
+
+  function playBeats(frame) {
+    stopBeatPlayer();
+    if (!frame.beats || frame.beats.length === 0) return;
+    state.beatIndex = 0;
+    render();
+    const stepDelay = state.reduced ? 450 : 1100;
+    function advance(i) {
+      if (i >= frame.beats.length) return;
+      state.beatTimer = setTimeout(() => {
+        state.beatIndex = i;
+        render();
+        advance(i + 1);
+      }, stepDelay);
+    }
+    advance(1);
+  }
+
+  function applyStepDefaults(frame) {
+    stopBeatPlayer();
+    state.beatIndex = 0;
+    state.decayedOut = false;
+    state.invalidFlash = false;
+    if (frame.mood && frame.mood.defaultIntensity) state.intensityPick = frame.mood.defaultIntensity;
+    if (frame.mood && frame.mood.interactiveSwitch) state.moodSwitchOn = !!frame.mood.defaultSwitch;
+  }
+
+  function syncToolbar() {
+    document.documentElement.dataset.theme = state.theme;
+    $("#canvas").style.setProperty("--yui-text-scale", state.scale);
+    document.documentElement.classList.toggle("mock-rm", state.reduced);
+
+    const syncSeg = (id, val) => {
+      for (const b of $$(`#${id} button`)) b.setAttribute("aria-pressed", String(b.dataset.v === val));
+    };
+    syncSeg("segTheme", state.theme);
+    syncSeg("segScale", state.scale);
+    syncSeg("segSize", state.size);
+    syncSeg("segLocale", state.locale);
+    syncSeg("segPlacement", state.placement);
+    syncSeg("segWording", state.wording);
+    syncSeg("segFolded", state.folded);
+    $("#swReduced").setAttribute("aria-checked", String(state.reduced));
+
+    const frame = FRAMES[state.index];
+    const sizeBtns = $$("#segSize button");
+    const sizeFixed = frame.kind === "pet" || frame.kind === "compare" || !!frame.forceSize;
+    for (const b of sizeBtns) b.disabled = sizeFixed;
+    if (frame.kind === "devtools") {
+      sizeBtns[0].textContent = "880 × 640";
+      sizeBtns[1].textContent = "720 × 600";
+    } else {
+      sizeBtns[0].textContent = "1160 × 680";
+      sizeBtns[1].textContent = "880 × 640";
+    }
+
+    $("#frameCount").textContent = `${state.index + 1} / ${FRAMES.length}`;
+    $("#btnPrev").disabled = state.index === 0;
+    $("#btnNext").disabled = state.index === FRAMES.length - 1;
+
+    for (const p of $$("#journeyPills button")) {
+      p.setAttribute("aria-current", String(p.dataset.j === frame.journey));
+    }
+  }
+
+  function wireFrameInteractions(frame) {
+    const sw = $(".js-mood-switch");
+    if (sw) {
+      sw.addEventListener("click", () => {
+        state.moodSwitchOn = !state.moodSwitchOn;
+        render();
+      });
+    }
+    const cwIn = $(".js-cw-input");
+    if (cwIn) {
+      cwIn.addEventListener("input", () => {
+        state.devtoolsDraft = cwIn.value;
+        const trimmed = state.devtoolsDraft.trim();
+        const edited = trimmed.length > 0;
+        const tag = $(".js-cw-tag");
+        const r1 = $(".js-cw-reset");
+        const r2 = $(".js-cw-reset-all");
+        if (tag) tag.hidden = !edited;
+        if (r1) r1.hidden = !edited;
+        if (r2) r2.hidden = !edited;
+        const jsonEl = $(".js-cw-json");
+        if (jsonEl) jsonEl.textContent = JSON.stringify(edited ? { mood_direction: trimmed } : {});
+        const prevEl = $(".js-cw-preview");
+        if (prevEl) {
+          const lines = [
+            `time: 2026-12-09T11:30:00+09:00 (Asia/Seoul)`,
+            `body: standing (for 14min)`,
+            `mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"`,
+            ...(edited ? [`mood direction: ${trimmed.replace(/\s+/g, " ")}`] : []),
+            `together: first met 2026-11-18, 22 days together`,
+            `trigger: user message`,
+          ];
+          prevEl.textContent = lines.join("\n");
+        }
+      });
+      for (const btn of $$(".js-cw-reset, .js-cw-reset-all")) {
+        btn.addEventListener("click", () => {
+          state.devtoolsDraft = "";
+          render();
+          const el = $(".js-cw-input");
+          if (el) el.focus();
+        });
+      }
+    }
+    const replay = $(".js-replay-beats");
+    if (replay) replay.addEventListener("click", () => playBeats(frame));
+    for (const b of $$(".js-pick-beat")) {
+      b.addEventListener("click", () => {
+        stopBeatPlayer();
+        state.beatIndex = Number(b.dataset.beat) || 0;
+        render();
+      });
+    }
+  }
+
+  function render() {
+    const frame = FRAMES[state.index];
+    syncToolbar();
+
+    $("#frameTitle").textContent = frame.title;
+    const winTag = frame.kind === "pet"
+      ? "400 × 600 character window"
+      : frame.kind === "devtools"
+        ? (state.size === "min" ? "720 × 600 Developer Tools" : "880 × 640 Developer Tools")
+        : frame.kind === "compare"
+          ? "400 px unfolded & 373 px folded specimens"
+          : ((frame.forceSize || state.size) === "min" ? "880 × 640 Settings (folded foot)" : "1160 × 680 Settings (unfolded foot)");
+    $("#frameMeta").textContent = `${winTag} · ${state.theme} · ${Math.round(Number(state.scale) * 100)}% text`;
+
+    renderFrameActions(frame);
+
+    const scaler = $("#scaler");
+    const fluid = frame.kind === "pet" || frame.kind === "compare";
+    scaler.classList.toggle("is-fluid", fluid);
+    if (frame.kind === "settings") scaler.innerHTML = renderSettingsFrame(frame);
+    else if (frame.kind === "devtools") scaler.innerHTML = renderDevToolsFrame();
+    else if (frame.kind === "pet") scaler.innerHTML = renderPetFrame(frame);
+    else scaler.innerHTML = renderCompareFrame();
+
+    if (frame.kind === "pet") {
+      mountCloudFrame($(".yui-bubble__box", scaler));
+    }
+
+    $("#capOneLine").textContent = frame.oneLine;
+    $("#capSees").textContent = frame.sees;
+    $("#capDoes").textContent = frame.does;
+    $("#capNext").textContent = frame.next;
+    renderNoteBox(frame);
+    wireFrameInteractions(frame);
+
+    requestAnimationFrame(() => {
+      fitScaler();
+      updateMeasurements(frame);
+    });
+  }
+
+  // ── Init controls ──
+  const jp = $("#journeyPills");
+  for (const j of JOURNEYS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-jpill";
+    b.dataset.j = j.id;
+    b.textContent = j.label;
+    b.addEventListener("click", () => {
+      state.index = j.start;
+      applyStepDefaults(FRAMES[state.index]);
+      render();
+    });
+    jp.append(b);
+  }
+
+  function bindSeg(id, key) {
+    for (const b of $$(`#${id} button`)) {
+      b.addEventListener("click", () => {
+        state[key] = b.dataset.v;
+        render();
+      });
+    }
+  }
+  bindSeg("segTheme", "theme");
+  bindSeg("segScale", "scale");
+  bindSeg("segSize", "size");
+  bindSeg("segLocale", "locale");
+  bindSeg("segPlacement", "placement");
+  bindSeg("segWording", "wording");
+  bindSeg("segFolded", "folded");
+
+  $("#swReduced").addEventListener("click", () => {
+    state.reduced = !state.reduced;
+    render();
+  });
+
+  $("#btnPrev").addEventListener("click", () => {
+    if (state.index > 0) {
+      state.index--;
+      applyStepDefaults(FRAMES[state.index]);
+      render();
+    }
+  });
+  $("#btnNext").addEventListener("click", () => {
+    if (state.index < FRAMES.length - 1) {
+      state.index++;
+      applyStepDefaults(FRAMES[state.index]);
+      render();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
+    if (e.key === "ArrowLeft" && state.index > 0) {
+      state.index--;
+      applyStepDefaults(FRAMES[state.index]);
+      render();
+    } else if (e.key === "ArrowRight" && state.index < FRAMES.length - 1) {
+      state.index++;
+      applyStepDefaults(FRAMES[state.index]);
+      render();
+    }
+  });
+  window.addEventListener("resize", fitScaler);
+
+  // Expose helper for automated verification across frames/themes/scales/locales
+  window.__yuiMoodMock = {
+    set(patch) {
+      if (typeof patch.index === "number") {
+        state.index = Math.max(0, Math.min(FRAMES.length - 1, patch.index));
+        applyStepDefaults(FRAMES[state.index]);
+      }
+      Object.assign(state, patch);
+      render();
+      fitScaler();
+      updateMeasurements(FRAMES[state.index]);
+    },
+    frameCount: FRAMES.length,
+  };
+
+  applyStepDefaults(FRAMES[0]);
+  render();
+})();
+</script>
+</body>
+</html>
