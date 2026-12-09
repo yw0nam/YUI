@@ -1,5 +1,26 @@
-//! Idle conversion, frontmost-window pick, and the listed windows' keep rule for the Threads window.
-use super::WindowAtPoint;
+//! Idle conversion, frontmost-window pick, the listed windows' keep rule for the Threads window, and the lock and presentation mappings behind `os_event`.
+use super::{OsEventPayload, WindowAtPoint};
+
+/// Presentation mode from a `QUERY_USER_NOTIFICATION_STATE` value (4 is `QUNS_PRESENTATION_MODE`).
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(super) fn presenting_from_query_state(_state: i32) -> bool {
+    false
+}
+
+/// `os_event` name for a `WM_WTSSESSION_CHANGE` code (7 is lock, 8 is unlock).
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(super) fn session_event_name(_code: u32) -> Option<&'static str> {
+    None
+}
+
+/// The presentation event a sample produces: the first sample and every change emit, a repeat stays silent.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(super) fn presentation_event(
+    _previous: Option<bool>,
+    _current: bool,
+) -> Option<OsEventPayload> {
+    None
+}
 
 /// Converts idle seconds (f64) to milliseconds (u64), clamping negative to 0.
 #[allow(dead_code)] // used by the macOS watcher; dead on other targets
@@ -103,6 +124,52 @@ mod tests {
     fn idle_ms_large_value() {
         // 3600s = 1h → 3_600_000ms
         assert_eq!(idle_ms_from_secs(3600.0), 3_600_000);
+    }
+
+    // ── lock and presentation mapping ────────────────────────────────────────
+
+    #[test]
+    fn only_presentation_mode_is_presenting() {
+        let mapped: Vec<(i32, bool)> = (1..=7)
+            .map(|state| (state, presenting_from_query_state(state)))
+            .collect();
+        assert_eq!(
+            mapped,
+            vec![
+                (1, false),
+                (2, false),
+                (3, false),
+                (4, true),
+                (5, false),
+                (6, false),
+                (7, false),
+            ]
+        );
+    }
+
+    #[test]
+    fn session_change_maps_lock_and_unlock_only() {
+        assert_eq!(session_event_name(7), Some("os_screen_lock"));
+        assert_eq!(session_event_name(8), Some("os_screen_unlock"));
+        assert_eq!(session_event_name(1), None);
+        assert_eq!(session_event_name(9), None);
+    }
+
+    #[test]
+    fn presentation_event_fires_on_the_first_sample_and_each_change() {
+        let first_off = presentation_event(None, false).expect("first sample emits");
+        assert_eq!(first_off.event_name, "os_presentation_mode");
+        assert_eq!(first_off.data.presenting, Some(false));
+
+        let on = presentation_event(Some(false), true).expect("off to on emits");
+        assert_eq!(on.event_name, "os_presentation_mode");
+        assert_eq!(on.data.presenting, Some(true));
+
+        let off = presentation_event(Some(true), false).expect("on to off emits");
+        assert_eq!(off.data.presenting, Some(false));
+
+        assert!(presentation_event(Some(true), true).is_none());
+        assert!(presentation_event(Some(false), false).is_none());
     }
 
     // ── frontmost user window ────────────────────────────────────────────────

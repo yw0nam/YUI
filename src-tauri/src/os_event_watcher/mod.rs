@@ -49,6 +49,9 @@ pub struct OsEventData {
     /// Title of the frontmost window.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frontmost_title: Option<String>,
+    /// Presentation mode reported by the OS (Windows).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub presenting: Option<bool>,
 }
 
 /// Returns current epoch milliseconds.
@@ -197,6 +200,7 @@ fn polling_loop(app: AppHandle) {
                     os_idle_ms: idle,
                     frontmost_app,
                     frontmost_title,
+                    presenting: None,
                 },
             },
         );
@@ -288,11 +292,29 @@ mod tests {
     }
 
     #[test]
+    fn payload_carries_presenting() {
+        let payload = OsEventPayload {
+            event_name: "os_presentation_mode".into(),
+            ts: 123,
+            data: OsEventData {
+                presenting: Some(true),
+                ..Default::default()
+            },
+        };
+        let v = serde_json::to_value(payload).unwrap();
+        assert_eq!(
+            v,
+            json!({ "event_name": "os_presentation_mode", "ts": 123, "data": { "presenting": true } })
+        );
+    }
+
+    #[test]
     fn data_carries_frontmost_fields() {
         let v = serde_json::to_value(OsEventData {
             os_idle_ms: Some(0),
             frontmost_app: Some("Safari".into()),
             frontmost_title: Some("Start Page".into()),
+            ..Default::default()
         })
         .unwrap();
         assert_eq!(
