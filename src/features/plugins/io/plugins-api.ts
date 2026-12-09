@@ -4,7 +4,7 @@ import { oneLine } from "../../../io/chat/one-line";
 import { TURN_STOPPED } from "../../../io/chat/tools/client-tools";
 import type { PluginsNamespace, YuiMethod } from "../../../io/chat/tools/run/namespace";
 import type { RequestPlugin } from "../../../io/chat/tools/run/plugin-request-frame";
-import { findPluginTool, pluginLines } from "../../../io/mcp-host/enabled-plugins";
+import { findPluginTool, modelSkills, pluginLines } from "../../../io/mcp-host/enabled-plugins";
 import type { McpHost } from "../../../io/mcp-host/mcp-host";
 import { firstViolation } from "./first-violation";
 import { nameOf } from "./plugin-args";
@@ -13,9 +13,9 @@ import { pluginToolResult } from "./plugin-result";
 
 const PLUGINS_DECLARATION = `  plugins: {
     /** The enabled plugins' tools. */
-    list(): Promise<{ name: string; summary: string }[]>;
+    list(): Promise<{ name: string; summary: string; skills?: string[] }[]>;
     /** The tool's description and JSON input schema, or "error: unknown tool: <name>". */
-    describe(name: string): Promise<{ description: string; input_schema: object } | \`error: \${string}\`>;
+    describe(name: string): Promise<{ description: string; input_schema: object; skills?: string[] } | \`error: \${string}\`>;
     /** Runs the tool; args that break its input schema throw. A failure is text starting with "error:". */
     call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;
     /** Asks the user, then adds the plugin, or updates the agent plugin of that name. Answers "running: …", "starting: …", "failed: …", "denied…", "changed while waiting", "timed out", "invalid <field>: <why>" or "error: …". */
@@ -47,9 +47,14 @@ export function createPluginsApi({
   const list: YuiMethod = async () => pluginLines(host.snapshot()).tools;
 
   const describe: YuiMethod = async (_signal, name) => {
-    const tool = findPluginTool(host.snapshot(), nameOf("describe", name));
-    if (!tool) return `error: unknown tool: ${name}`;
-    return { description: tool.description ?? "", input_schema: tool.inputSchema };
+    const found = findPluginTool(host.snapshot(), nameOf("describe", name));
+    if (!found) return `error: unknown tool: ${name}`;
+    const skills = modelSkills(found.plugin).map((skill) => skill.name);
+    return {
+      description: found.tool.description ?? "",
+      input_schema: found.tool.inputSchema,
+      ...(skills.length ? { skills } : {}),
+    };
   };
 
   const call: YuiMethod = async (signal, name, args) => {
@@ -58,7 +63,7 @@ export function createPluginsApi({
     const toolArgs = args ?? {};
     if (typeof toolArgs !== "object" || Array.isArray(toolArgs))
       throw new TypeError("yui.plugins.call: args must be an object");
-    const tool = findPluginTool(host.snapshot(), toolName);
+    const tool = findPluginTool(host.snapshot(), toolName)?.tool;
     if (!tool) return { text: `error: unknown tool: ${toolName}`, images: [] };
     const bad = firstViolation(tool.inputSchema, toolArgs);
     if (bad)
