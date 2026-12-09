@@ -121,7 +121,7 @@ description: Greets the user in one line.
 | `disable-model-invocation` | Optional. `true` leaves the skill out of the `yui_run` description; the user can still run it from `/`. |
 | `user-invocable` | Optional. `false` leaves the skill out of the `/` list. |
 
-`help("plugin:<name>")` returns the text after the frontmatter. `help("plugin:<name>/<file>.md")` returns a `.md` file of the skill folder the same way.
+`help("plugin:<name>")` returns the text after the frontmatter. `help("plugin:<name>/<file>.md")` returns a `.md` file of the skill folder the same way. A skill the model may read is named in `skills` on each of the plugin's tools in `yui.plugins.list()` and `describe()`, so an agent finds it from the tool.
 
 The path is a file name, or a folder and a file name. Each part uses only letters, digits, `.`, `_` and `-`, and is not `.` or `..`. The folder and the file are not symlinks, and the file is UTF-8 text of at most 256 KiB. Any other path answers `error: invalid skill file: <name>/<path>`.
 

@@ -483,8 +483,8 @@ An `id` that is not a non-empty string throws.
 
 `yui.plugins` reaches the enabled plugins' tools, in every pet window under Tauri.
 
-- `list()` returns `{ name, summary }` for each enabled tool.
-- `describe(name)` returns the tool's description and JSON input schema, or `error: unknown tool: <name>`.
+- `list()` returns `{ name, summary }` for each enabled tool, plus `skills` — the names of its plugin's skills the `yui_run` description lists — when the plugin has any.
+- `describe(name)` returns the tool's description, JSON input schema and the same `skills`, or `error: unknown tool: <name>`.
 - `call(name, args?)` runs the tool and returns `{ text, images }`. A `null` `args` counts as absent, and `args` that is not an object throws.
 - `add(plugin)` and `remove(name)` change the plugins an agent added, after the user's answer on a Plugin request ([Adding and removing plugins](#adding-and-removing-plugins)).
 

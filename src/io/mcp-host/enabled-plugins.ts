@@ -15,7 +15,7 @@ const SUMMARY_MAX = 100;
 const SKILL_DESCRIPTION_MAX = 1024;
 
 export interface PluginLines {
-  tools: Array<{ name: string; summary: string }>;
+  tools: Array<{ name: string; summary: string; skills?: string[] }>;
   skills: Array<{ name: string; description: string }>;
 }
 
@@ -38,34 +38,43 @@ export function visibleSkills(plugin: PluginHostPlugin): PluginHostSkill[] {
   return plugin.skills.filter((skill) => !skill.hidden);
 }
 
+/** The visible skills the model may read, in the plugin's order. */
+export function modelSkills(plugin: PluginHostPlugin): PluginHostSkill[] {
+  return visibleSkills(plugin).filter((skill) => skill.modelInvocable !== false);
+}
+
 /** The enabled plugins' tools and the skills the model may read, then the built-in add-plugin skill. */
 export function pluginLines(snapshot: PluginHostSnapshot | null): PluginLines {
   const plugins = snapshot?.plugins.filter((plugin) => plugin.enabled) ?? [];
   return {
-    tools: plugins.flatMap((plugin) =>
-      plugin.tools.map((tool) => ({ name: tool.name, summary: summaryOf(tool) })),
-    ),
+    tools: plugins.flatMap((plugin) => {
+      const skills = modelSkills(plugin).map((skill) => skill.name);
+      return plugin.tools.map((tool) => ({
+        name: tool.name,
+        summary: summaryOf(tool),
+        ...(skills.length ? { skills } : {}),
+      }));
+    }),
     skills: [
       ...plugins.flatMap((plugin) =>
-        visibleSkills(plugin)
-          .filter((skill) => skill.modelInvocable !== false)
-          .map((skill) => ({
-            name: skill.name,
-            description: skill.description.slice(0, SKILL_DESCRIPTION_MAX),
-          })),
+        modelSkills(plugin).map((skill) => ({
+          name: skill.name,
+          description: skill.description.slice(0, SKILL_DESCRIPTION_MAX),
+        })),
       ),
       { name: builtinSkill.name, description: builtinSkill.description },
     ],
   };
 }
 
-/** The declared tool of an enabled plugin with this exact name; undefined when none. */
+/** The declared tool of an enabled plugin with this exact name, with its plugin; undefined when none. */
 export function findPluginTool(
   snapshot: PluginHostSnapshot | null,
   name: string,
-): PluginHostTool | undefined {
-  return snapshot?.plugins
-    .filter((plugin) => plugin.enabled)
-    .flatMap((plugin) => plugin.tools)
-    .find((tool) => tool.name === name);
+): { tool: PluginHostTool; plugin: PluginHostPlugin } | undefined {
+  for (const plugin of snapshot?.plugins.filter((p) => p.enabled) ?? []) {
+    const tool = plugin.tools.find((t) => t.name === name);
+    if (tool) return { tool, plugin };
+  }
+  return undefined;
 }
