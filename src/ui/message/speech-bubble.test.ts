@@ -1079,7 +1079,6 @@ describe("typing — speech types out", () => {
   });
 
   const text = () => mount.querySelector(".yui-bubble__text")?.textContent;
-  const next = () => mount.querySelector<HTMLElement>(".yui-bubble__next")!;
 
   it("a click on the box shows the whole received line while it types", () => {
     s.beginSpeech();
@@ -1090,15 +1089,13 @@ describe("typing — speech types out", () => {
     expect(text()).toBe("Hello there");
   });
 
-  it("shows the ▼ marker only once the line ended and all of it shows", () => {
+  it("renders no end marker once the line ends and all of it shows", () => {
     s.beginSpeech();
     s.pushSpeech("Hi");
     vi.advanceTimersByTime(1000);
-    expect(next().hidden).toBe(true);
     s.endSpeech();
-    expect(next().hidden).toBe(false);
-    s.beginSpeech();
-    expect(next().hidden).toBe(true);
+
+    expect(mount.querySelector(".yui-bubble__next")).toBeNull();
   });
 
   it("types nothing more once the bubble hides, whatever the voice still reports", () => {
@@ -1114,7 +1111,6 @@ describe("typing — speech types out", () => {
     vi.advanceTimersByTime(300);
 
     expect(text()).toBe(shown);
-    expect(next().hidden).toBe(true);
     expect(mount.querySelector(".yui-bubble")!.classList.contains("is-typing")).toBe(false);
   });
 
