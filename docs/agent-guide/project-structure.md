@@ -345,7 +345,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions
-      app-commands.json              # Every app command outside the MCP host, for every window
+      app-commands.json              # The app commands outside the MCP host that every window may call; the terminal commands only the Threads window calls are in threads.json
       plugin-host-call.json          # main and pet-*: the MCP host snapshot, plugin tool calls and their cancel, and skill reads
       plugin-host-manage.json        # settings and settings-*: the MCP host snapshot, the catalog, install and update, remove, add from folder, enable, disable, retry, the log tail, and opening the log folder
     fixtures/mcp-test-plugin/        # Stdlib-only Python MCP server plugin the MCP host tests run

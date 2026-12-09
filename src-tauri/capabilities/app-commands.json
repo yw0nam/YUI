@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "app-commands",
-  "description": "every app command outside the MCP host, for every window",
+  "description": "the app commands outside the MCP host that every window may call; the terminal commands only the Threads window calls are in threads.json",
   "windows": [
     "main",
     "pet-*",
@@ -48,12 +48,6 @@
     "allow-threads-snapshot",
     "allow-thread-read",
     "allow-terminal-snapshot",
-    "allow-terminal-open",
-    "allow-terminal-close",
-    "allow-terminal-input",
-    "allow-terminal-resize",
-    "allow-terminal-attach",
-    "allow-terminal-take-back",
     "allow-terminal-tool-open",
     "allow-terminal-tool-list",
     "allow-terminal-tool-read",
