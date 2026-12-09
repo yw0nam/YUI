@@ -528,6 +528,106 @@ describe("summonInput — a summon before the dismiss fade ends", () => {
   });
 });
 
+describe("dismissInput — the 400ms floor and dispose", () => {
+  function makeInput(onOpenChange?: (open: boolean) => void) {
+    const mount = document.createElement("div");
+    document.body.appendChild(mount);
+    const input = createTextInput(
+      { mount, images: false, pop: false },
+      { liftAboveInput() {}, resetPosition() {} },
+      onOpenChange,
+    );
+    let disposed = false;
+    return {
+      input,
+      mount,
+      form: input.form,
+      dispose(): void {
+        if (disposed) return;
+        disposed = true;
+        input.dispose();
+        mount.remove();
+      },
+    };
+  }
+
+  const frame = (): Promise<void> =>
+    new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+  function opacityEnd(): TransitionEvent {
+    const event = new Event("transitionend") as TransitionEvent & { propertyName: string };
+    Object.defineProperty(event, "propertyName", { value: "opacity", configurable: true });
+    return event;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("settles a dismiss at 400ms without a fade end, and a re-summon cancels that fallback", async () => {
+    const events: boolean[] = [];
+    const made = makeInput((open) => events.push(open));
+    try {
+      made.input.summonInput();
+      await frame();
+      made.input.dismissInput();
+
+      vi.advanceTimersByTime(399);
+      expect(made.form.hidden).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect({ hidden: made.form.hidden, events: [...events] }).toEqual({
+        hidden: true,
+        events: [true, false],
+      });
+
+      made.input.summonInput();
+      await frame();
+      made.input.dismissInput();
+      made.input.summonInput();
+      vi.advanceTimersByTime(500);
+      expect({ hidden: made.form.hidden, open: made.input.isInputOpen() }).toEqual({
+        hidden: false,
+        open: true,
+      });
+    } finally {
+      made.dispose();
+    }
+  });
+
+  it("cancels the queued reveal when the input is disposed before its frame", async () => {
+    const made = makeInput();
+    try {
+      made.input.summonInput();
+      made.dispose();
+      await frame();
+      expect(made.form.classList.contains("is-open")).toBe(false);
+    } finally {
+      made.dispose();
+    }
+  });
+
+  it("stops a late fade end from closing a disposed input", async () => {
+    const events: boolean[] = [];
+    const made = makeInput((open) => events.push(open));
+    try {
+      made.input.summonInput();
+      await frame();
+      made.input.dismissInput();
+      made.dispose();
+
+      made.form.dispatchEvent(opacityEnd());
+      vi.advanceTimersByTime(400);
+      expect(events).toEqual([true]);
+    } finally {
+      made.dispose();
+    }
+  });
+});
+
 describe("send button — the field keeps focus", () => {
   it("mousedown on the send button keeps the field's focus", () => {
     const { s, mount } = makeSurfaces();
