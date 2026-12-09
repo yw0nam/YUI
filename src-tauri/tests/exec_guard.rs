@@ -45,25 +45,48 @@ fn await_ready(path: &Path) -> [i32; 2] {
     panic!("the command never wrote its ready file");
 }
 
+/// Kills what a case started, on its panic path too: the stand-in app first, then the ready pids.
+struct Started {
+    app: std::process::Child,
+    ready: Option<[i32; 2]>,
+}
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        let app = self.app.id() as i32;
+        if alive(app) {
+            let _ = kill(Pid::from_raw(app), Signal::SIGKILL);
+        }
+        let _ = self.app.wait();
+        for pid in self.ready.into_iter().flatten() {
+            if alive(pid) {
+                let _ = kill(Pid::from_raw(pid), Signal::SIGKILL);
+            }
+        }
+    }
+}
+
 /// The parent shell stands in for the app: the guard watches the pid it is given.
 #[test]
 fn a_killed_app_takes_the_command_and_its_children_down() {
     let dir = tempfile::tempdir().unwrap();
     let ready = dir.path().join("ready");
     let command = format!("sleep 300 & echo \"$$ $!\" > {}; wait", ready.display());
-    let mut app = Command::new("/bin/sh")
+    let app = Command::new("/bin/sh")
         .arg("-c")
         .arg(format!("{} --exec-guard $$ '{}'; :", app_exe(), command))
         .spawn()
         .unwrap();
-    let app_pid = app.id() as i32;
+    let mut started = Started { app, ready: None };
+    let app_pid = started.app.id() as i32;
 
     let [command_pid, background_pid] = await_ready(&ready);
+    started.ready = Some([command_pid, background_pid]);
     assert!(alive(command_pid), "the command runs under the guard");
     assert!(alive(background_pid), "its background child runs too");
 
     kill(Pid::from_raw(app_pid), Signal::SIGKILL).unwrap();
-    app.wait().unwrap();
+    started.app.wait().unwrap();
 
     assert!(
         eventually_gone(command_pid),

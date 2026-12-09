@@ -13,6 +13,7 @@ use {
 };
 
 /// The private flag that starts the app as a guard.
+#[cfg(unix)]
 const FLAG: &str = "--exec-guard";
 
 /// How often the guard checks that the app is still its parent.
