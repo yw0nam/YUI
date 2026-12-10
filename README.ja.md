@@ -103,7 +103,7 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 
 | | プロバイダー |
 | --- | --- |
-| チャット | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換の任意のエンドポイント(OpenAI · Ollama · LM Studio · Groq · Google Gemini、非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) |
+| チャット | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換の任意のエンドポイント(OpenAI · Ollama · LM Studio · Groq · Google Gemini。これらのプリセットは非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) |
 | 音声合成(TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server)(日本語) · OpenAI · [Fish Audio](https://fish.audio/) |
 | 音声認識(STT) | OpenAI互換の文字起こしエンドポイント · Groq |
 

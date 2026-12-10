@@ -103,7 +103,7 @@ Pick each provider in **Settings → Connection**.
 
 | | Providers |
 | --- | --- |
-| Chat | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint (OpenAI · Ollama · LM Studio · Groq · Google Gemini, deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) |
+| Chat | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint (OpenAI · Ollama · LM Studio · Groq · Google Gemini; these presets are deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) |
 | Voice (TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) (Japanese) · OpenAI · [Fish Audio](https://fish.audio/) |
 | Speech recognition | Any OpenAI-compatible transcription endpoint · Groq |
 
