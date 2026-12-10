@@ -6,7 +6,7 @@ Outside relation shift staging, the status label shows while any segment is acti
 Segments with their own click action keep it:
 - **Screen watch**: static eye outline; click opens Settings › Proactive, detail reads "Watching screen changes".
 - **Screen capture**: lens outline with a steady Amber corner point; click opens Settings, detail reads "Watching your screen".
-- **Voice input**: mic outline with its state dot (pulsing Amber while listening or transcribing, steady Amber with a 2px Amber-soft ring when fired, Danger on error); click toggles voice input (`src/windows/main.ts`), detail reads the voice state or server error message.
+- **Voice input**: mic outline with its state dot (pulsing Amber while listening or transcribing, steady Amber with a 2px Amber-soft ring when fired, Danger on error); it shows only while voice input is on, so its click stops voice input (`src/windows/main.ts`); detail reads the voice state or server error message.
 
 Segments without their own click action reveal their detail on click as well as hover and focus:
 - **Allow all commands**: Amber-ink unlocked padlock (`is-allow-all-only` adds an Amber-soft edge when standing alone; Danger is reserved for failures). Detail reads "All commands on" with an inline `Turn off` button that calls `turnOff()` once at a time.
