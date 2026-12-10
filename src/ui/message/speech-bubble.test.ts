@@ -1843,6 +1843,61 @@ describe("Voice only mode (character window)", () => {
     }).toEqual({ visible: true, text: "First half and second." });
   });
 
+  it("does not hide a settled dwelling line when switching into Voice only", () => {
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Settled reply.");
+    s.endSpeech();
+    vi.advanceTimersByTime(DWELL / 2);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: true, receded: false });
+
+    vi.advanceTimersByTime(DWELL / 2);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("does not hide a line already revealed by Voice only fallback on mode switch, and resets that guard on the next line", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Unvoiced fallback.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: false, failed: false });
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    // Switching out and back to Voice only must not hide an already-revealed fallback line.
+    setMode("recede");
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: true, receded: false });
+
+    // The next line resets the reveal guard: a voiced line stays hidden and mid-line switch hides it.
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Next voiced line.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Mid-line switch after reset.");
+    vi.advanceTimersByTime(20);
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+  });
+
   it("treats voice_only as recede in a non-compact bubble while hiding it in compact", () => {
     s.beginSpeech(REPLY);
     s.pushSpeech("Hidden in character window.");
