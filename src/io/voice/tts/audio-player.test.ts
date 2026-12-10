@@ -191,6 +191,34 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
     await expect(sink.play(new Uint8Array([0]).buffer)).resolves.toBeUndefined();
     expect(() => sink.stop()).not.toThrow();
   });
+
+  it("invokes onStart only when playback actually starts on the sink", async () => {
+    const onStart = vi.fn();
+    const sink = createWebAudioSink();
+    await sink.play(new Uint8Array([1, 2, 3, 4]).buffer, undefined, onStart);
+    expect(onStart).toHaveBeenCalledTimes(1);
+
+    // Decode failure rejects before source.start() — onStart must not fire.
+    const failStart = vi.fn();
+    class BadDecodeContext extends FakeAudioContext {
+      async decodeAudioData(): Promise<never> {
+        throw new Error("corrupt wav");
+      }
+    }
+    (globalThis as any).AudioContext = BadDecodeContext;
+    const badSink = createWebAudioSink();
+    await expect(badSink.play(new Uint8Array([0]).buffer, undefined, failStart)).rejects.toThrow(
+      "corrupt wav",
+    );
+    expect(failStart).not.toHaveBeenCalled();
+
+    // Unavailable AudioContext is a no-op — onStart must not fire.
+    const noopStart = vi.fn();
+    delete (globalThis as any).AudioContext;
+    const noopSink = createWebAudioSink();
+    await noopSink.play(new Uint8Array([0]).buffer, undefined, noopStart);
+    expect(noopStart).not.toHaveBeenCalled();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

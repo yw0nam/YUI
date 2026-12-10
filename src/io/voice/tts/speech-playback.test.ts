@@ -63,10 +63,12 @@ function fakeSink() {
     current?.done();
   }
   const sink: AudioSink = {
-    play: (_wav, onAmplitude) =>
-      new Promise<void>((done) => {
+    play: (_wav, onAmplitude, onStart) => {
+      onStart?.();
+      return new Promise<void>((done) => {
         clip = { onAmplitude, done };
-      }),
+      });
+    },
     stop: () => {
       state.stops++;
       finish();
@@ -124,6 +126,7 @@ function fakeRenderer() {
  * push or end carried. `ended` is the stream's end; a deferred end stays open until `finished`.
  */
 function fakeBubble() {
+  const outcomes: Array<{ played: boolean; failed: boolean } | undefined> = [];
   const state = {
     open: false,
     text: "",
@@ -135,6 +138,7 @@ function fakeBubble() {
   };
   return {
     state,
+    outcomes,
     surfaces: {
       beginSpeech: (identity?: UtteranceIdentity, opts?: { aside?: boolean }) => {
         Object.assign(state, {
@@ -156,8 +160,9 @@ function fakeBubble() {
         if (!opts?.defer) state.open = false;
         state.identity = identity;
       },
-      finishSpeech: () => {
+      finishSpeech: (outcome?: { played: boolean; failed: boolean }) => {
         state.finished = true;
+        outcomes.push(outcome);
         state.open = false;
       },
     },
@@ -222,6 +227,7 @@ function setup(opts: { strolling?: boolean } = {}) {
     sink,
     renderer: renderer.state,
     bubble: bubble.state,
+    outcomes: bubble.outcomes,
     utterances,
     owed,
     playbackEnds,
@@ -269,6 +275,20 @@ describe("createSpeechPlayback — mouth and playback end", () => {
     await play(h);
 
     expect(h.playbackEnds).toEqual([{ mouthOpen: 0, finished: true, eases: [1000] }]);
+  });
+
+  it("passes { played, failed } to finishSpeech when a clip plays and when synth skips", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.playClip();
+
+    h.sp.onSpeech("Silent.", ID);
+    await h.startClip(true);
+
+    expect(h.outcomes).toEqual([
+      { played: true, failed: false },
+      { played: false, failed: false },
+    ]);
   });
 });
 

@@ -1358,4 +1358,49 @@ describe("recede — system-timed exit and mid-fade recovery", () => {
       dismissing: bubble().classList.contains("is-dismissing"),
     }).toEqual({ hidden: true, dismissing: false });
   });
+
+  it("holds an unvoiced 150-char line for 10s (chars / 15) and a voiced 150-char line for 5s", () => {
+    const line150 = "a".repeat(150);
+
+    // Unvoiced: holds max(5s, 150/15 s) = 10s after finishSpeech({ played: false, failed: false }).
+    s.beginSpeech();
+    s.pushSpeech(line150);
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: false, failed: false });
+
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(4999);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    // Voiced: holds dwell (5s) regardless of length.
+    s.beginSpeech();
+    s.pushSpeech(line150);
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+
+    vi.advanceTimersByTime(DWELL - 1);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("measures rendered text length, not markdown syntax or URLs, for unvoiced reading time", () => {
+    // Bold 150-char rendered text holds 10s; a short link with a 150-char URL holds only 5s.
+    s.beginSpeech();
+    s.pushSpeech(`**${"b".repeat(150)}**`);
+    s.endSpeech();
+    vi.advanceTimersByTime(9999);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    s.beginSpeech();
+    s.pushSpeech(`See [here](https://example.com/${"x".repeat(150)}).`);
+    s.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
 });
