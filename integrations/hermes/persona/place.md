@@ -55,24 +55,26 @@ It prints the list, and the list holds `skills`.
 
 Test turns run from a working directory outside any code workspace: from inside one, Hermes adds its coding-agent block, which YUI turns never get.
 
-Send one user turn from YUI, then read the agent profile's `state.db`:
+With the gateway running and a YUI character pointed at it (the install skill's last steps), send one user turn from YUI about the app or her body, then read the agent profile's `state.db`:
 
 ```bash
 python3 - "<profile dir>/state.db" <<'EOF'
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
-rows = db.execute(
+shared = ("yui", "yui-speaking", "yui-control")
+rows = [r for r in db.execute(
     "select tool_name, substr(content, 1, 200) from messages "
-    "where tool_name = 'skill_view' and content like '%\"name\": \"yui%' "
-    "order by id desc limit 5"
-).fetchall()
-print(rows or "no skill_view")
+    "where tool_name = 'skill_view' order by id desc limit 20")
+    if any(f'"name": "{n}"' in r[1] for n in shared)]
+print(rows or "no skill_view of a shared YUI skill")
 EOF
 ```
 
-Check: a row names `yui`, `yui-speaking` or `yui-control`. The model reads the skill whose description fits the turn, which is often `yui-speaking` with no stop at `yui`. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn. `no skill_view` means the turn read none of them: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists.
+Check: a row names `yui`, `yui-speaking` or `yui-control`. The model reads the skill whose description fits the turn, which is often `yui-speaking` with no stop at `yui`. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn.
 
-The first reply on a new Hermes profile also introduces her, mentions `/help` and may offer to build a profile of the user: Hermes adds that request to the first message it ever receives. Judge her voice from the second turn on.
+`no skill_view of a shared YUI skill` after a turn about the app or her body means the skills did not load: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists. A turn about something else can read no skill.
+
+A Hermes profile with no stored session adds a first-contact note to its first message: after the task, that reply introduces her, mentions `/help` and may offer to write down a short description of the user. Judge her voice from the second turn on.
 
 ## What the agent profile holds
 
