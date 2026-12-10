@@ -24,7 +24,7 @@ Install YUI from a release build, with a coding agent, or from source.
 
 ## First launch
 
-With no chat connected, she says so, and **Connect** opens the Connection page. There you connect the agent you already run, or start now with a free Google Gemini key.
+With no chat connected, she says so, and **Connect** opens the Connection page. There you connect the agent you already run, or start now with a free Google Gemini key. That free key is deprecated and removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)).
 
 ## Load your own VRM model
 
