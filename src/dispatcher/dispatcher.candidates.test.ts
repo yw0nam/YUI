@@ -517,4 +517,18 @@ describe("dispatcher — candidate records", () => {
     ]);
     d.stop();
   });
+
+  it("records a cut push turn's members as stopped when the call was not aborted", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    dndOn = false;
+    await advance();
+
+    await resolveLast("superseded_by_user");
+
+    expect(records).toEqual([record({ holds: ["dnd"], outcome: "dropped", reason: "stopped" })]);
+    d.stop();
+  });
 });
