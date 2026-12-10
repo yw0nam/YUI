@@ -123,10 +123,10 @@ Done when `grep -rnE '\{\{|<id>|<the |<name>' <id>` prints nothing, every kind i
 
 Open the page for the target agent and follow it. For an agent with no page, copy `SOUL.md` where that agent reads its standing instructions, and the tastes skill plus the shared `yui`, `yui-speaking` and `yui-control` where it loads skills.
 
-Done when the page's own checks pass; for an agent with no page, when a fresh session of that agent reads the `yui` skill on a user turn.
+Done when the page's own checks pass; for an agent with no page, when a fresh session of that agent reads one of the shared YUI skills on a user turn.
 
 ## 5. Verify two turns
 
 Point the app at the agent profile and run two turns: one typed user turn, and one she starts herself, such as a schedule cue set in the app a minute ahead. Run the test turns from a working directory outside any code workspace: the working directory can change what a turn is given, and the placement page says what it changes for that agent.
 
-Done when both replies are in the card's language and use the card's first person and forms of address, the self-started reply is speech or `[SILENT]`, and the turn read the `yui` skill, as the placement page's check shows.
+Done when both replies are in the card's language and use the card's first person and forms of address, the self-started reply is speech or `[SILENT]`, and a turn read one of the shared YUI skills, as the placement page's check shows.

@@ -51,7 +51,7 @@ hermes -p <id> config get platform_toolsets.yui
 
 It prints the list, and the list holds `skills`.
 
-## 5. Check that a turn reads the yui skill
+## 5. Check that a turn reads a YUI skill
 
 Test turns run from a working directory outside any code workspace: from inside one, Hermes adds its coding-agent block, which YUI turns never get.
 
@@ -63,14 +63,16 @@ import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 rows = db.execute(
     "select tool_name, substr(content, 1, 200) from messages "
-    "where tool_name = 'skill_view' and content like '%\"name\": \"yui\"%' "
+    "where tool_name = 'skill_view' and content like '%\"name\": \"yui%' "
     "order by id desc limit 5"
 ).fetchall()
 print(rows or "no skill_view")
 EOF
 ```
 
-Check: a row names `yui`. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn. `no skill_view` means the turn read no skill: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists.
+Check: a row names `yui`, `yui-speaking` or `yui-control`. The model reads the skill whose description fits the turn, which is often `yui-speaking` with no stop at `yui`. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn. `no skill_view` means the turn read none of them: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists.
+
+The first reply on a new Hermes profile also introduces her, mentions `/help` and may offer to build a profile of the user: Hermes adds that request to the first message it ever receives. Judge her voice from the second turn on.
 
 ## What the agent profile holds
 
