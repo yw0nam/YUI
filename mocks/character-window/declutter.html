@@ -27,6 +27,8 @@
 /* ── Mock-only staging tokens (OKLCH warm neutrals, never pure black or white) ── */
 :root {
   --mock-slow: 1;
+  /* Mock-local token for the gentle system-timed recede; the real change adds --yui-dur-recede to src/ui/tokens.css. */
+  --yui-dur-recede: 700ms;
   --mock-desk-bg: oklch(0.88 0.012 80);
   --mock-desk-grid: oklch(0.78 0.015 76 / 0.42);
   --mock-doc-bg: oklch(0.965 0.007 84);
@@ -558,10 +560,11 @@ html, body {
    - 24vh cap (144px in 600px window; reflows cleanly at 140% text size)
    - Anchored lower (bottom: 8% = 48px at rest; clear gap above composer + Backlog pill)
    - Scrim opacity (--yui-scrim: 0.85 Dawn / 0.80 Hearth) instead of Cloud plate 0.93
-   - Opacity-only recede: holds at full opacity (1.0), then fades straight out over --yui-dur
-     with NO lingering dimmed state (preserving DESIGN.md Legible-on-Anything).
+   - System-timed recede: holds at full opacity (5 s after voice, or max(5 s, chars / 15)
+     without voice), then settles away over --yui-dur-recede (700ms ease, 4px down, scale 0.98)
+     using CSS transitions so hover mid-fade reverses smoothly from where it is.
    - Recent handle: Backlog pill stays quietly at bottom-left; hover/focus brings the recent
-     bubble back at full opacity over --yui-dur-fast.
+     bubble back at full opacity over --yui-dur-fast with --yui-ease.
    ════════════════════════════════════════════════════════════ */
 .yui-bubble.is-proposed {
   --yui-bubble-bottom: 8%;
@@ -612,14 +615,33 @@ html, body {
   opacity: 0.92;
 }
 
-/* Recede: single opacity fade straight to hidden (zero lingering dim, zero pointer blocking) */
-.yui-bubble.is-proposed.is-receded-hidden {
+/* Recede: active fade phase (CSS transition, not keyframes, so hovering mid-fade reverses
+   smoothly from the current opacity and transform). Pointers stay live during the fade so
+   a pointer entering mid-fade catches it; .is-receded-hidden drops pointers once settled. */
+.yui-bubble.is-proposed.is-receding {
   opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+  transform: translate(-50%, 4px) scale(0.98);
+  transition:
+    opacity calc(var(--yui-dur-recede) * var(--mock-slow, 1)) ease,
+    transform calc(var(--yui-dur-recede) * var(--mock-slow, 1)) ease;
+}
+
+/* Today exit comparison (Frames 4-5 Exit: Today toggle): 200ms --yui-ease snap out. */
+.yui-bubble.is-proposed.is-exit-today.is-receding {
+  opacity: 0;
+  transform: translateX(-50%) scale(0.94);
   transition:
     opacity calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
-    visibility 0s linear calc(var(--yui-dur) * var(--mock-slow, 1));
+    transform calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease);
+}
+
+/* Settled hidden state after the fade finishes (zero pointer blocking on the desktop). */
+.yui-bubble.is-proposed.is-receded-hidden {
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.98);
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
 }
 
 .yui-bubble.is-proposed.is-receded-hidden *,
@@ -628,12 +650,14 @@ html, body {
   pointer-events: none !important;
 }
 
-/* Fast return to full opacity when hovered/focused */
+/* Fast return to full opacity when hovered/focused (mid-fade or from Backlog handle) */
 .yui-bubble.is-proposed.is-restored {
   opacity: 1;
+  transform: translateX(-50%) scale(1);
   visibility: visible;
   transition:
     opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
     visibility 0s;
 }
 
@@ -1404,6 +1428,26 @@ html, body {
   transform: translateX(-50%) !important;
 }
 
+/* Reduced motion keeps the full 700ms ease fade on recede (opacity only, no drift or scale). */
+:root.is-reduced .yui-bubble.is-proposed.is-receding {
+  transform: translateX(-50%) !important;
+  transition-property: opacity !important;
+  transition-duration: calc(var(--yui-dur-recede) * var(--mock-slow, 1)) !important;
+  transition-timing-function: ease !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-exit-today.is-receding {
+  transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)) !important;
+  transition-timing-function: var(--yui-ease) !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-restored {
+  transform: translateX(-50%) !important;
+  transition-property: opacity, visibility !important;
+  transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)), 0s !important;
+  transition-timing-function: var(--yui-ease), linear !important;
+}
+
 :root.is-reduced .yui-bubble__float,
 :root.is-reduced .yui-bubble__caret,
 :root.is-reduced .yui-status__dot,
@@ -1434,6 +1478,12 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .yui-st-seg.is-open > .yui-st-seg__detail {
     animation-name: mock-detail-fade;
+  }
+  .yui-bubble.is-proposed.is-receding {
+    transform: translateX(-50%) !important;
+    transition-property: opacity !important;
+    transition-duration: calc(var(--yui-dur-recede) * var(--mock-slow, 1)) !important;
+    transition-timing-function: ease !important;
   }
 }
 </style>
@@ -1663,8 +1713,12 @@ const SAMPLE_QUOTE = "Did the release build finish?";
 const SAMPLE_REPLY = "All green with zero warnings. I can walk through the screenshots whenever you are ready.";
 
 function computeHoldSec(text, hasVoice) {
-  if (hasVoice) return 1.5;
-  return Math.max(3, Math.round((text.length / 15) * 10) / 10);
+  if (hasVoice) return 5;
+  return Math.max(5, Math.round((text.length / 15) * 10) / 10);
+}
+
+function exitDurationMs() {
+  return state.exitStyle === "today" ? 200 : 700;
 }
 
 /* ── All 8 status-label segment definitions (strings verbatim from src/ui/i18n/en.ts) ── */
@@ -1788,7 +1842,7 @@ function makeSegmentDef(id, overrides = {}) {
 const MODE_INFO = {
   recede: {
     label: "Recede",
-    sub: "Compact bubble holds at full opacity while you read, then fades straight out. Backlog stays as the way back.",
+    sub: "Compact bubble holds at full opacity for 5 s after speech (or reading time without voice), then settles gently out of view. Backlog stays as the way back.",
   },
   keep: {
     label: "Keep until dismissed",
@@ -1830,24 +1884,24 @@ const FRAMES = [
     n: 4,
     short: "Settled",
     title: "Frame 4: Settled",
-    sees: "Typing and voice have ended; the bubble holds at full opacity (1.5 s after voice ends, or max(3 s, chars / 15) when there is no voice), then fades straight out over --yui-dur (200 ms) with no lingering dimmed state.",
-    does: "Watch the live hold-to-hide fade, toggle Voice playback to compare hold lengths, or use Replay and 3× slow-mo.",
+    sees: "Typing and voice have ended; the bubble holds at full opacity (--yui-dwell 5 s after voice ends, or max(5 s, chars / 15) without voice), then settles away over --yui-dur-recede (700 ms ease, 4 px down, scale 0.98).",
+    does: "Watch the gentle hold-to-exit fade, press Fade now to compare Exit: Proposed vs Today immediately, or hover mid-fade to reverse it.",
     next: "Frame 5 (Receded)",
   },
   {
     n: 5,
     short: "Receded",
     title: "Frame 5: Receded",
-    sees: "The bubble faded straight out (opacity 0, pointer-events: none) so her body and the desktop notes and icons behind her are unobstructed and clickable. The quiet Backlog pill stays at bottom-left as the recent handle.",
-    does: "Hover or focus the Backlog pill to bring the recent bubble back at full opacity, click it for earlier lines, click a desktop icon behind her, or press Replay.",
+    sees: "The bubble settled gently out (opacity 0, pointer-events: none) so her body and the desktop notes and icons behind her are unobstructed and clickable. The quiet Backlog pill stays at bottom-left as the recent handle.",
+    does: "Hover or focus the Backlog pill to restore the recent bubble at full opacity, press Fade now to compare Proposed vs Today exits, or click a desktop icon behind her.",
     next: "Frame 6 (Return) or Frame 1",
   },
   {
     n: 6,
     short: "Return",
     title: "Frame 6: Return",
-    sees: "Hovering or focusing the Backlog handle (or catching the bubble mid-fade) restores the recent bubble at full opacity over --yui-dur-fast (140 ms). Moving away fades it back out over --yui-dur (200 ms).",
-    does: "Move your pointer onto and off the bubble (or toggle simulated hover) to feel the fast return and clean fade-out.",
+    sees: "Hovering or focusing the Backlog handle (or catching the bubble mid-fade) reverses it back to full opacity over --yui-dur-fast (140 ms, --yui-ease). Moving away settles it back out over --yui-dur-recede (700 ms ease).",
+    does: "Move your pointer onto and off the bubble (or toggle simulated hover) to feel the fast return and slow peripheral settle.",
     next: "Frame 5 (Receded)",
   },
   {
@@ -1894,6 +1948,7 @@ const state = {
   slow: false,
   reduced: false,
   hasVoice: true,
+  exitStyle: "proposed", // "proposed" (700ms ease + 4px + 0.98) | "today" (200ms --yui-ease + 0.94)
   openIcon: { main: null, crowded: null },
   pinnedIcon: { main: null, crowded: null },
   recedePhase: "settled", // "settled" | "receded"
@@ -2031,6 +2086,7 @@ function buildBubbleHtml(opts) {
     "yui-bubble",
     "is-visible",
     proposed ? "is-proposed" : "",
+    proposed && state.exitStyle === "today" ? "is-exit-today" : "",
     typing ? "is-typing" : "",
     aboveInput ? "is-above-input" : "",
     held ? "is-held" : "",
@@ -2197,7 +2253,8 @@ function buildFrameWindowHtml(frameNum, variant) {
         extraHtml = `${state.backlogOpen ? buildVoiceBacklogHtml() : ""}<button class="yui-recent-handle" id="recentHandle" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}" title="Hover or focus to restore recent reply; click for Backlog"><span class="yui-recent-handle__dot" aria-hidden="true"></span><span>${state.backlogOpen ? "Hide backlog" : "Backlog"}</span></button>`;
       }
       if (!isToday && !isKeep && frameNum === 6) {
-        extraHtml += `<div class="mock-hover-badge">${state.frame6Hovered ? "Recent reply restored · opacity 1.00 (140 ms)" : "Pointer left · faded out (200 ms) · Backlog stays"}</div>`;
+        const exitDesc = state.exitStyle === "today" ? "Today 200 ms --yui-ease" : "700 ms ease · 4 px · 0.98";
+        extraHtml += `<div class="mock-hover-badge">${state.frame6Hovered ? "Recent reply restored · opacity 1.00 (140 ms)" : `Pointer left · ${exitDesc} · Backlog stays`}</div>`;
       }
     }
   } else if (frameNum === 7) {
@@ -2332,12 +2389,17 @@ function buildCaptionHtml(frame) {
       : [["settled", `Settled (Hold ${holdSec} s)`], ["receded", "Receded (Hidden · Backlog stays)"]];
     subbar = `
       <div class="mock-subbar">
-        <button class="mock-btn" type="button" id="btnReplayRecede">↺ Replay recede</button>
+        <button class="mock-btn" type="button" id="btnReplayRecede">↺ Replay (${holdSec} s hold)</button>
+        <button class="mock-btn" type="button" id="btnFadeNow">▶ Fade now</button>
         <div class="mock-phases" role="group" aria-label="Recede phase">
           ${phases.map(([p, lbl]) => `<button class="mock-phase-pill ${state.recedePhase === p ? "is-active" : ""}" type="button" data-phase="${p}">${lbl}</button>`).join("")}
         </div>
+        <div class="mock-seg" role="group" aria-label="Exit animation comparison">
+          <button type="button" data-exit-style="proposed" aria-pressed="${state.exitStyle === "proposed"}">Exit: Proposed (700 ms)</button>
+          <button type="button" data-exit-style="today" aria-pressed="${state.exitStyle === "today"}">Exit: Today (200 ms)</button>
+        </div>
         <div class="mock-seg" role="group" aria-label="Voice playback for hold calculation">
-          <button type="button" data-voice-hold="on" aria-pressed="${state.hasVoice}">With voice (1.5 s)</button>
+          <button type="button" data-voice-hold="on" aria-pressed="${state.hasVoice}">With voice (5 s)</button>
           <button type="button" data-voice-hold="off" aria-pressed="${!state.hasVoice}">No voice (reading time)</button>
         </div>
       </div>
@@ -2400,29 +2462,41 @@ function trackBubbleOpacity(durationMs) {
   opacityRaf = requestAnimationFrame(tick);
 }
 
+/* ── Trigger the CSS exit transition from full opacity (reusable for scheduled fade & Fade now) ── */
+function triggerBubbleFade() {
+  const b = document.getElementById("bubbleProposed");
+  if (!b || state.mode !== "recede") return;
+  const durMs = exitDurationMs() * mult();
+  b.classList.toggle("is-exit-today", state.exitStyle === "today");
+  b.classList.remove("is-restored", "is-receded-hidden");
+  // Force a style flush so starting from full opacity always transitions cleanly
+  void b.offsetWidth;
+  b.classList.add("is-receding");
+  trackBubbleOpacity(durMs);
+  recedeTimers.push(setTimeout(() => {
+    if (!state.recedeHovered && b.classList.contains("is-receding")) {
+      state.recedePhase = "receded";
+      renderWorkspace();
+    }
+  }, durMs + 30));
+}
+
 /* ── Live recede playback for Frames 4 and 5 ── */
-function startRecedePlayback() {
+function startRecedePlayback(immediate = false) {
   clearRecedeTimers();
   state.recedePhase = "settled";
   state.recedeHovered = false;
   renderWorkspace();
 
   if (state.mode !== "recede") return;
+  if (immediate) {
+    requestAnimationFrame(() => requestAnimationFrame(() => triggerBubbleFade()));
+    return;
+  }
   const holdMs = computeHoldSec(SAMPLE_REPLY, state.hasVoice) * 1000 * mult();
   recedeTimers.push(setTimeout(() => {
     if (state.recedeHovered) return;
-    state.recedePhase = "receded";
-    const b = document.getElementById("bubbleProposed");
-    if (b) {
-      b.classList.remove("is-restored");
-      b.classList.add("is-receded-hidden");
-      trackBubbleOpacity(200 * mult());
-      recedeTimers.push(setTimeout(() => {
-        if (!state.recedeHovered) renderWorkspace();
-      }, 220 * mult()));
-    } else {
-      renderWorkspace();
-    }
+    triggerBubbleFade();
   }, holdMs));
 }
 
@@ -2536,9 +2610,15 @@ function measureWorkspace() {
     }
     if (state.frame >= 3 && state.frame <= 6 && state.mode === "recede") {
       const holdFormula = state.hasVoice
-        ? `Hold: ${holdVoice} s after voice ends (no-voice fallback: ${holdText} s = max(3 s, ${SAMPLE_REPLY.length} chars / 15 cps))`
-        : `Hold: ${activeHold} s after typing ends = max(3 s, ${SAMPLE_REPLY.length} chars / 15 cps)`;
+        ? `Hold: ${holdVoice} s (--yui-dwell) after voice ends (no-voice: ${holdText} s = max(5 s, ${SAMPLE_REPLY.length} chars / 15 cps))`
+        : `Hold: ${activeHold} s after typing ends = max(5 s, ${SAMPLE_REPLY.length} chars / 15 cps)`;
+      const exitDesc = state.exitStyle === "today"
+        ? `Exit: Today (${200 * mult()} ms --yui-ease, scale 0.94)`
+        : state.reduced
+          ? `Exit: Proposed reduced motion (${700 * mult()} ms ease, opacity only)`
+          : `Exit: Proposed (${700 * mult()} ms ease, +4 px down, scale 0.98; return ${140 * mult()} ms --yui-ease)`;
       lines.push(holdFormula);
+      lines.push(exitDesc);
     } else if (state.frame >= 3 && state.frame <= 6 && state.mode === "keep") {
       lines.push("Hold: stays at opacity 1.00 until dismissed (compact footprint)");
     }
@@ -2581,20 +2661,27 @@ function bindWorkspaceHover() {
       handle.addEventListener("mouseenter", restoreRecent);
       handle.addEventListener("focus", restoreRecent);
     }
-    if (bubble && state.recedeHovered) {
+    if (bubble) {
+      const catchMidFade = () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
+        clearRecedeTimers();
+        state.recedeHovered = true;
+        bubble.classList.remove("is-receding");
+        bubble.classList.add("is-restored");
+        trackBubbleOpacity(140 * mult());
+      };
+      bubble.addEventListener("mouseenter", catchMidFade);
+      bubble.addEventListener("focusin", catchMidFade);
       bubble.addEventListener("mouseleave", () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
         state.recedeHovered = false;
-        bubble.classList.remove("is-restored");
-        bubble.classList.add("is-receded-hidden");
-        trackBubbleOpacity(200 * mult());
-        recedeTimers.push(setTimeout(() => {
-          if (!state.recedeHovered) renderWorkspace();
-        }, 220 * mult()));
+        triggerBubbleFade();
       });
     }
   } else if (state.frame === 6 && state.mode === "recede") {
     if (handle) {
       const onEnter = () => {
+        clearRecedeTimers();
         state.frame6Hovered = true;
         renderWorkspace();
         trackBubbleOpacity(140 * mult());
@@ -2602,15 +2689,28 @@ function bindWorkspaceHover() {
       handle.addEventListener("mouseenter", onEnter);
       handle.addEventListener("focus", onEnter);
     }
-    if (bubble && state.frame6Hovered) {
+    if (bubble) {
+      const catchMidFade6 = () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
+        clearRecedeTimers();
+        state.frame6Hovered = true;
+        bubble.classList.remove("is-receding");
+        bubble.classList.add("is-restored");
+        trackBubbleOpacity(140 * mult());
+      };
+      bubble.addEventListener("mouseenter", catchMidFade6);
+      bubble.addEventListener("focusin", catchMidFade6);
       bubble.addEventListener("mouseleave", () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
         state.frame6Hovered = false;
+        const durMs = exitDurationMs() * mult();
+        bubble.classList.toggle("is-exit-today", state.exitStyle === "today");
         bubble.classList.remove("is-restored");
-        bubble.classList.add("is-receded-hidden");
-        trackBubbleOpacity(200 * mult());
+        bubble.classList.add("is-receding");
+        trackBubbleOpacity(durMs);
         recedeTimers.push(setTimeout(() => {
-          if (!state.frame6Hovered) renderWorkspace();
-        }, 220 * mult()));
+          if (!state.frame6Hovered && bubble.classList.contains("is-receding")) renderWorkspace();
+        }, durMs + 30));
       });
     }
   }
@@ -2856,15 +2956,42 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  const exitBtn = e.target.closest("[data-exit-style]");
+  if (exitBtn) {
+    state.exitStyle = exitBtn.dataset.exitStyle;
+    startRecedePlayback(true);
+    return;
+  }
+
+  if (e.target.closest("#btnFadeNow")) {
+    startRecedePlayback(true);
+    return;
+  }
+
   if (e.target.closest("#btnReplayRecede")) {
-    startRecedePlayback();
+    startRecedePlayback(false);
     return;
   }
 
   if (e.target.closest("#btnToggleHover6")) {
-    state.frame6Hovered = !state.frame6Hovered;
-    renderWorkspace();
-    trackBubbleOpacity((state.frame6Hovered ? 140 : 200) * mult());
+    const bubble = document.getElementById("bubbleProposed");
+    if (state.frame6Hovered && bubble && state.mode === "recede") {
+      clearRecedeTimers();
+      state.frame6Hovered = false;
+      const durMs = exitDurationMs() * mult();
+      bubble.classList.toggle("is-exit-today", state.exitStyle === "today");
+      bubble.classList.remove("is-restored");
+      bubble.classList.add("is-receding");
+      trackBubbleOpacity(durMs);
+      recedeTimers.push(setTimeout(() => {
+        if (!state.frame6Hovered && bubble.classList.contains("is-receding")) renderWorkspace();
+      }, durMs + 30));
+    } else {
+      clearRecedeTimers();
+      state.frame6Hovered = true;
+      renderWorkspace();
+      trackBubbleOpacity(140 * mult());
+    }
     return;
   }
 
@@ -2968,12 +3095,14 @@ document.getElementById("btnSlow").addEventListener("click", (e) => {
   state.slow = !state.slow;
   document.documentElement.style.setProperty("--mock-slow", state.slow ? "3" : "1");
   e.currentTarget.setAttribute("aria-pressed", String(state.slow));
+  measureWorkspace();
 });
 
 document.getElementById("btnRm").addEventListener("click", (e) => {
   state.reduced = !state.reduced;
   document.documentElement.classList.toggle("is-reduced", state.reduced);
   e.currentTarget.setAttribute("aria-pressed", String(state.reduced));
+  measureWorkspace();
 });
 
 document.getElementById("btnPrev").addEventListener("click", () => goToFrame(state.frame - 1));
