@@ -120,6 +120,7 @@ Done when `grep -rnE '\{\{|<id>|<the |<name>' <id>` prints nothing, every kind i
 | Agent | Page |
 |---|---|
 | Hermes Agent | [`integrations/hermes/persona/place.md`](../../integrations/hermes/persona/place.md) |
+| OpenClaw | [`integrations/openclaw/persona/place.md`](../../integrations/openclaw/persona/place.md) |
 
 Open the page for the target agent and follow it. For an agent with no page, copy `SOUL.md` where that agent reads its standing instructions, and the tastes skill plus the shared `yui`, `yui-speaking` and `yui-control` where it loads skills.
 

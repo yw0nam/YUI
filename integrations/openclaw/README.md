@@ -12,6 +12,10 @@ The shortest path is the app's **Connection** page: pick **OpenClaw**, choose **
 
 After the gateway restarts, run `openclaw config get channels.yui.key` in your own terminal, copy the key it prints, and paste it into YUI in the row the Connection page shows. The agent never prints the key into the chat.
 
+## Profile setup
+
+- Persona: [build an agent profile](../../skills/yui-profile-build/SKILL.md) from a character card, then follow [Place an agent profile on OpenClaw](persona/place.md) to put `SOUL.md`, the character's tastes skill and the shared YUI skills on an OpenClaw agent.
+
 ## What works
 
 - Turns: a user turn goes to the chat's OpenClaw session, and the reply comes back as push frames.
