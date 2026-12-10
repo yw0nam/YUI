@@ -64,7 +64,7 @@ does not accept `ask` keeps core's text fallback.
 | Path | Holds |
 |---|---|
 | `src/index.ts` | The OpenClaw channel plugin entry |
-| `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
+| `src/channel/` | The channel plugin object, account config, the `yui:<chat_id>` target, and the approval capability |
 | `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
 | `src/asks/` | Each chat's open Asks: a question record or an approval as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
