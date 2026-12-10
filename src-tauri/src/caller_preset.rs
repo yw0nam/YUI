@@ -123,6 +123,15 @@ mod tests {
     }
 
     #[test]
+    fn a_rebound_main_resolves_its_new_preset() {
+        let presets = CallerPresets::default();
+        presets.bind("main", "a".into(), closed_pets).unwrap();
+        presets.bind("main", "b".into(), closed_pets).unwrap();
+
+        assert_eq!(presets.resolve("main"), Ok("b".into()));
+    }
+
+    #[test]
     fn a_failed_rebind_clears_main() {
         let presets = CallerPresets::default();
         presets.bind("main", "a".into(), closed_pets).unwrap();
