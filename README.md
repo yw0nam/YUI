@@ -89,7 +89,7 @@ YUI ships no model of its own, so pick the brain by what it can do. Her settings
 
 The agent brings memory, its own persona, chat-history search and more, so it is the brain we recommend.
 
-YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md) today. Another agent can join by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do, or through the Responses API if it only answers requests.
+YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md) today. Another agent can join by implementing the [push contract](docs/guide/write-a-backend.md) ([every frame](docs/reference/push-transport.md) is in the reference), as the OpenClaw channel plugin and the Hermes platform plugin do, or through the Responses API if it only answers requests.
 
 ### Any OpenAI-compatible endpoint
 

@@ -533,5 +533,18 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2458"
+  },
+  {
+    "id": "window-create",
+    "concept": "how an app window is created",
+    "owner": "src/io/window/openers/create-app-window.ts:createAppWindow",
+    "patterns": [
+      {
+        "regex": "new WebviewWindow\\(",
+        "paths": ["src/**"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2505"
   }
 ]

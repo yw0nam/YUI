@@ -41,6 +41,7 @@ const COMMANDS: &[&str] = &[
     "read_candidate_records",
     "set_frame_logical",
     "window_frame_logical",
+    "create_app_window",
     "threads_order_front",
     "window_dock_attach",
     "window_dock_detach",

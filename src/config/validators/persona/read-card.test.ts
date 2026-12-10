@@ -81,14 +81,14 @@ describe("readCard", () => {
     });
   });
 
-  it("caps an editable field at 4000 characters and keeps creator_notes whole", () => {
-    const long = "a".repeat(4100);
+  it("caps an editable field at 8000 characters and keeps creator_notes whole", () => {
+    const long = "a".repeat(8100);
     const { card } = readCard({
       spec: "chara_card_v2",
       data: { description: long, alternate_greetings: [long], creator_notes: long },
     });
-    expect(card.description).toHaveLength(4000);
-    expect(card.alternate_greetings[0]).toHaveLength(4000);
-    expect(card.creator_notes).toHaveLength(4100);
+    expect(card.description).toHaveLength(8000);
+    expect(card.alternate_greetings[0]).toHaveLength(8000);
+    expect(card.creator_notes).toHaveLength(8100);
   });
 });
