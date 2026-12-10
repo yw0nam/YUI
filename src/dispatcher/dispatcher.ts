@@ -29,6 +29,7 @@
 
 import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
 import type { BodyState, Posture, SignalGroup } from "../contract";
+import type { CandidateOutcome, CandidateReason } from "../io/chat/record/turn-record-log";
 import type { Logger, LogLevel } from "../logger";
 import { createLogger } from "../logger";
 import type { Renderer } from "../renderer";
@@ -435,6 +436,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       userText: userTextOf(env),
     };
     deps.onTurnAdmitted?.(turn);
+    // Ending the members empties the in-flight list, so a later cancel or takeover finds none.
+    const endMembers = (outcome: CandidateOutcome, reason?: CandidateReason): void => {
+      for (const m of members) deps.candidates?.end(m.env, outcome, reason, m.id);
+      members.length = 0;
+    };
     // Server-side HTTP error detail, kept per call so a superseded turn's late detail
     // can never bleed into the next one.
     let errorDetail: TurnErrorDetail | undefined;
@@ -466,10 +472,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           noteCallSuccess();
           deps.onTurnSpoken?.(env);
           if (!abort.signal.aborted) {
-            const spoke = deps.turnLog.didSpeakText();
-            for (const m of members) {
-              deps.candidates?.end(m.env, spoke ? "spoken" : "silent", undefined, m.id);
-            }
+            endMembers(deps.turnLog.didSpeakText() ? "spoken" : "silent");
           }
           return;
         }
@@ -488,9 +491,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         if (outcome !== "skill_too_large") noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.(outcome, source, errorDetail);
-        if (!abort.signal.aborted) {
-          for (const m of members) deps.candidates?.end(m.env, "dropped", outcome, m.id);
-        }
+        if (!abort.signal.aborted) endMembers("dropped", outcome);
       })
       .catch((err) => {
         if (openTurn?.id === turn.id) openTurn.outcome = "network_drop";
@@ -501,9 +502,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.("network_drop", source, errorDetail);
-        if (!abort.signal.aborted) {
-          for (const m of members) deps.candidates?.end(m.env, "dropped", "network_drop", m.id);
-        }
+        if (!abort.signal.aborted) endMembers("dropped", "network_drop");
       })
       .finally(() => {
         // Only while this call is still the current in-flight (an abort may have replaced it).
