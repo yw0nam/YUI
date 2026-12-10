@@ -45,7 +45,11 @@ const nativeRuntimeAsync = createChannelApprovalNativeRuntimeAdapterAsync<Approv
       const chatId = aimed(request as Request, accountId);
       if (!chatId) return false;
       const account = contextOf(context);
-      return Boolean(account?.asks.accepts(chatId));
+      if (!account?.asks.accepts(chatId)) {
+        account?.log?.warn?.(`yui: approval ${request.id} is aimed at chat ${chatId}, which does not accept ask`);
+        return false;
+      }
+      return true;
     },
   },
   presentation: {
@@ -75,7 +79,10 @@ const nativeRuntimeAsync = createChannelApprovalNativeRuntimeAdapterAsync<Approv
         kind: approvalKind,
         ask: pendingPayload,
       });
-      if (!opened) return null;
+      if (!opened) {
+        account.log?.warn?.(`yui: approval ${request.id} could not open an Ask chat=${preparedTarget.chatId}`);
+        return null;
+      }
       return { chatId: preparedTarget.chatId, approvalId: request.id };
     },
     deleteEntry: async ({ context, entry }) => {

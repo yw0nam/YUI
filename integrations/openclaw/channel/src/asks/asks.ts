@@ -85,7 +85,11 @@ export class Asks {
       (outcome) => {
         if (outcome === "keep") {
           this.log?.warn?.(`yui: refused an answer chat=${chatId} ask_id=${JSON.stringify(askId)}`);
-          if (chat.get(askId) === entry) entry.resolving = false;
+          if (chat.get(askId) === entry) {
+            entry.resolving = false;
+            // The client dropped its card when it answered; the stored frame replaces it in place.
+            this.chats.trySend(chatId, entry.frame);
+          }
           return;
         }
         if (chat.get(askId) === entry) chat.delete(askId);
