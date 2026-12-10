@@ -1242,6 +1242,27 @@ describe("status label — Allow all commands", () => {
     expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("clears the pending hide timer with no callback when allow-all turns off while expanded", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    expect(wrap).not.toBeNull();
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    wrap!.dispatchEvent(new Event("pointerleave"));
+    expect(vi.getTimerCount()).toBe(1);
+
+    allCommands.set(false);
+    opacityTransitionEnd(p.root());
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(p.root().hidden).toBe(true);
+    expect(p.matchAny()).toBeNull();
+    expect(() => vi.advanceTimersByTime(500)).not.toThrow();
+    expect(p.root().hidden).toBe(true);
+  });
+
   it("compacts the cue to a clickable warning triangle button while a tool runs and turns off on click", () => {
     const allCommands = fakeAllCommands(true);
     const p = setup({ allCommands });
