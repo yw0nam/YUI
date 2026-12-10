@@ -35,16 +35,15 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - Drop files or folders onto a character window to attach them to your next message. They appear as **File** or **Folder** pills in the composer, and she reads them only when you send ([Client tools](../reference/client-tools.md), [#2451](https://github.com/yw0nam/YUI/pull/2451)).
 - She can run a non-interactive shell command in a local folder. Each new command asks on an Ask card, where you choose **Deny**, **Run once** or **Allow this command here for this session**. ([Client tools](../reference/client-tools.md#yui_exec), [#2456](https://github.com/yw0nam/YUI/pull/2456)).
 - **Allow every command until I quit** on the Ask card runs every command without asking, behind a warning, until YUI quits or you choose **Turn off** on her status label ([#2511](https://github.com/yw0nam/YUI/pull/2511)).
+- With screen requests on, your backend can look at a display with the built-in `yui_look_screen` tool, which takes an optional monitor number. It replaces `yui.look.screen()` in `yui_run` ([Client tools](../reference/client-tools.md#yui_look_screen), [#2440](https://github.com/yw0nam/YUI/pull/2440)).
 
 #### Backend agents and plugins
 
-- With screen requests on, your backend can look at a display with the built-in `yui_look_screen` tool, which takes an optional monitor number. It replaces `yui.look.screen()` in `yui_run` ([Client tools](../reference/client-tools.md#yui_look_screen), [#2440](https://github.com/yw0nam/YUI/pull/2440)).
 - When OpenClaw asks you a question with its `ask_user` tool, it appears as an Ask card, and your answer goes back to the agent. The OpenClaw setup skill adds the tool to the agent's allowed tools ([#2356](https://github.com/yw0nam/YUI/pull/2356), [#2357](https://github.com/yw0nam/YUI/pull/2357)).
 - When OpenClaw wants to run a command, or a plugin asks for approval, the request opens as an Ask card with **Allow Once**, **Always Allow** and **Deny**, instead of a `/approve` text message. The card closes when another reviewer answers or the request expires ([#2504](https://github.com/yw0nam/YUI/pull/2504)).
 - A character's agent can add, update or remove a plugin, but only after you press **Allow** on a Plugin request card, which shows the plugin's facts and key values. You run any plugin skill by typing `/<plugin>:<skill>` ([Plugins](plugins.md#added-by-an-agent), [#2238](https://github.com/yw0nam/YUI/pull/2238)).
-- In herdr 0.3.0, a pane's `done` or `blocked` state reaches your backend only after it has held for 30 seconds, so a prompt you answer at the terminal within that time sends nothing ([#2517](https://github.com/yw0nam/YUI/pull/2517)).
-<!-- TODO-herdr: confirm 0.3.0 is released -->
-<!-- TODO-2332: yui.waiting.ended -->
+- In herdr 0.3.0, a pane's `done` or `blocked` state reaches your backend only after it has held for 30 seconds, so a prompt you answer at the terminal within that time sends nothing ([#2517](https://github.com/yw0nam/YUI/pull/2517), [#2523](https://github.com/yw0nam/YUI/pull/2523)).
+- Each turn she starts herself leaves one record line when it ends: spoken, silent, expired or dropped, with the holds that kept it waiting. A cue that comes due while you are away now waits instead of vanishing. A backend reads the last hours through `yui.waiting.ended(hours?)` in `yui_run` to answer "why didn't you say anything?" ([Client tools](../reference/client-tools.md#ended-candidates), [#2530](https://github.com/yw0nam/YUI/pull/2530)).
 
 #### Guides
 
@@ -74,9 +73,9 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | At a custom OpenAI-compatible TTS URL, the 13 OpenAI built-in voices are no longer listed, and a voice picked there before does not carry over. The **Voice** page takes pasted voice IDs there ([#2361](https://github.com/yw0nam/YUI/pull/2361)). | Nothing, unless you picked a voice at a custom OpenAI-compatible URL. Then paste the voice ID once on the **Voice** page. |
 | A stored **Waiting list intro (several)** override applies only to two or more candidates. One candidate reads its own **Waiting list intro (one)** wording ([#2324](https://github.com/yw0nam/YUI/pull/2324)). | Nothing, unless you saved a **Waiting list intro (several)** override. Then set **Waiting list intro (one)** too, if you want singular wording. |
 | `integrations/hermes/desire/`, the Hermes-side desire sidecar, is removed with no replacement. Character relationship state lives only in YUI ([#2406](https://github.com/yw0nam/YUI/pull/2406)). | Nothing, unless you run the Hermes desire sidecar. Then stop running it, since nothing replaces it. |
+| The `type:"skip"` lines leave `turns_YYYY-MM-DD.jsonl`, and a `type:"candidate"` line carries the same facts ([#2530](https://github.com/yw0nam/YUI/pull/2530)). | Nothing, unless a script reads `type:"skip"` lines from `turns_*.jsonl`. Then read the `type:"candidate"` lines instead. A paced candidate shows `holds: ["gap"]`, and a screen reaction refused while away shows `outcome: "dropped"` with `reason: "not_present"`. |
 | The log field `band` in `relation_rated` and `relation_set` is replaced by `attitude`. Local records written before this change keep the old `band` key ([#2219](https://github.com/yw0nam/YUI/pull/2219)). | Nothing, unless you read the `band` log field or the old `band` key in local turn records. Then read `attitude` instead. |
 
-<!-- TODO-2332-breaking -->
 
 ### Fixes and smaller changes
 
