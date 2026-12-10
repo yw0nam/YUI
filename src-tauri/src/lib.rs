@@ -91,6 +91,9 @@ mod every_space;
 #[cfg(desktop)]
 mod window_dock;
 
+// The label policy every app window is created under.
+mod window_create;
+
 // App log sink, timezone and line format.
 mod app_log;
 

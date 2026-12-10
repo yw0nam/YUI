@@ -142,7 +142,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Screen points, the Tauri geometry adapter, and the monitor and floor math the window movers share
-        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset
+        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset; create-app-window.ts creates each one through the shell's label policy
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
       bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam

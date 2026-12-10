@@ -15,6 +15,7 @@ import {
   resolveCompanionPosition,
 } from "../geometry/companion-position";
 import { createSerialQueue } from "../serial-queue";
+import { createAppWindow } from "./create-app-window";
 
 const log = createLogger("unified-window");
 
@@ -52,27 +53,27 @@ async function tauriUnifiedWindow() {
 }
 
 async function createTauriUnifiedWindow(stored: UnifiedWindowSettings): Promise<void> {
-  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const { x, y } = await resolveCompanionPosition(stored);
-  const win = new WebviewWindow(UNIFIED_WINDOW_LABEL, {
-    url: "unified.html",
-    title: "YUI",
-    width: COMPANION_COLUMN_WIDTH,
-    height: COMPANION_HANDLE_HEIGHT,
-    resizable: false,
-    decorations: false,
-    transparent: true,
-    shadow: false,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    focus: false,
-    acceptFirstMouse: true,
-    x,
-    y,
-  });
-  void win.once("tauri://error", (event) =>
-    log.error("unified_window_create_error", { error: String(event) }),
-  );
+  try {
+    await createAppWindow(UNIFIED_WINDOW_LABEL, {
+      url: "unified.html",
+      title: "YUI",
+      width: COMPANION_COLUMN_WIDTH,
+      height: COMPANION_HANDLE_HEIGHT,
+      resizable: false,
+      decorations: false,
+      transparent: true,
+      shadow: false,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      focus: false,
+      acceptFirstMouse: true,
+      x,
+      y,
+    });
+  } catch (error) {
+    log.error("unified_window_create_error", { error: String(error) });
+  }
 }
 
 /** Open/close handle for the unified chat window; both halves run on one chain, since a second create while the first is in flight is refused for the duplicate label. */

@@ -37,13 +37,16 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () =>
     new Proxy({ setTheme: h.setTheme }, { get: (t, k) => (t as never)[k] ?? (async () => {}) }),
 }));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: class {
-    static getByLabel = async () => null;
-    constructor(label: string, opts: { url?: string }) {
-      h.created.push({ label, url: opts.url });
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (command: string, args: { options?: { label?: string; url?: string } }) => {
+    if (command === "create_app_window" && args.options?.label) {
+      h.created.push({ label: args.options.label, url: args.options.url });
     }
-    once() {}
+  },
+}));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: {
+    getByLabel: async () => (h.created.length ? { once() {} } : null),
   },
 }));
 

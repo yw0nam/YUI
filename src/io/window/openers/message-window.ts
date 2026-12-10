@@ -17,6 +17,7 @@ import {
   resolveCompanionPosition,
 } from "../geometry/companion-position";
 import { createSerialQueue } from "../serial-queue";
+import { createAppWindow } from "./create-app-window";
 
 const log = createLogger("message-window");
 
@@ -58,10 +59,9 @@ async function createTauriMessageWindow(
   position: { x: number; y: number } | null,
   boundId?: string | null,
 ): Promise<void> {
-  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-  const win = new WebviewWindow(
-    boundId == null ? MESSAGE_WINDOW_LABEL : windowLabel("message", boundId),
-    {
+  const label = boundId == null ? MESSAGE_WINDOW_LABEL : windowLabel("message", boundId);
+  try {
+    await createAppWindow(label, {
       url:
         boundId == null
           ? MESSAGE_WINDOW_URL
@@ -78,11 +78,10 @@ async function createTauriMessageWindow(
       focus: false,
       acceptFirstMouse: true,
       ...(position ? { x: position.x, y: position.y } : {}),
-    },
-  );
-  void win.once("tauri://error", (event) =>
-    log.error("message_window_create_error", { error: String(event) }),
-  );
+    });
+  } catch (error) {
+    log.error("message_window_create_error", { error: String(error) });
+  }
 }
 
 /** Step aside signal: true while every character window hides. Returns a no-op disposer outside Tauri. */
