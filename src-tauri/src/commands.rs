@@ -147,6 +147,10 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         #[cfg(desktop)]
         crate::local_access::commands::local_access_clear_caller,
         #[cfg(desktop)]
+        crate::local_access::commands::local_access_all_commands,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_all_commands_off,
+        #[cfg(desktop)]
         crate::local_access::commands::local_access_answer,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_snapshot,
