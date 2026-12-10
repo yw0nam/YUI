@@ -13,13 +13,13 @@
  */
 
 import "./surfaces.css";
-import type { UtteranceIdentity } from "../../contract";
+import type { PlaybackOutcome, UtteranceIdentity } from "../../contract";
 import type {
   CommandReplyState,
   SourceLine,
   UserQuote,
 } from "../../io/bridge/message/message-bridge";
-import type { SpeechAction, SpeechOutcome } from "../../io/bridge/message/message-remote";
+import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
@@ -71,7 +71,7 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
    */
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   /** Release a deferred bubble (endSpeech defer) into dwell→recede. No-op if not deferred/hidden. */
-  finishSpeech(outcome?: SpeechOutcome): void;
+  finishSpeech(outcome?: PlaybackOutcome): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */

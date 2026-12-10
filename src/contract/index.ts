@@ -53,6 +53,7 @@ export type {
   MotionRegistry,
   MotionRegistryEntry,
   MotionSignal,
+  PlaybackOutcome,
   Posture,
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,

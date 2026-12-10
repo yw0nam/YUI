@@ -13,13 +13,18 @@
  * interrupt() disposes the current pipeline and builds a new one, releasing any held bubble immediately (non-defer).
  */
 
-import type { ControlEnvelope, EmotionId, ExpressArgs, UtteranceIdentity } from "../../../contract";
+import type {
+  ControlEnvelope,
+  EmotionId,
+  ExpressArgs,
+  PlaybackOutcome,
+  UtteranceIdentity,
+} from "../../../contract";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
 import {
   createTtsPipeline,
-  type PlaybackOutcome,
   type SpokenSplit,
   type TtsPipeline,
   type TtsPipelineOptions,

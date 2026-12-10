@@ -3,7 +3,7 @@
  * synths run concurrently, but playback stays in submission order even if responses arrive out of order.
  */
 
-import type { ExpressArgs } from "../../../contract";
+import type { ExpressArgs, PlaybackOutcome } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import { type AudioSink, createWebAudioSink } from "./audio-player";
@@ -13,12 +13,6 @@ import type { VoiceGate } from "./voice-gate";
 
 /** When synth rejects with this value it's a silent skip — takes the failed-skip path with no error log. */
 export const TTS_SKIP: unique symbol = Symbol("TTS_SKIP");
-
-/** Whether an utterance played audio on the sink and whether any clip failed to synth or play. */
-export interface PlaybackOutcome {
-  played: boolean;
-  failed: boolean;
-}
 
 export interface TtsPipelineOptions {
   synth: TtsSynth;

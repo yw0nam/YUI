@@ -6,7 +6,8 @@
  */
 
 import { createElement } from "react";
-import type { SpeechAction, SpeechOutcome } from "../../io/bridge/message/message-remote";
+import type { PlaybackOutcome } from "../../contract";
+import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
@@ -28,7 +29,7 @@ export interface SpeechBubble {
    */
   endSpeech(opts?: { defer?: boolean }): void;
   /** Playback ended: a deferred bubble takes its dwell once all of the line shows. */
-  finishSpeech(outcome?: SpeechOutcome): void;
+  finishSpeech(outcome?: PlaybackOutcome): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
@@ -415,7 +416,7 @@ export function createSpeechBubble(
     typer.end();
   }
 
-  function finishSpeech(outcome?: SpeechOutcome): void {
+  function finishSpeech(outcome?: PlaybackOutcome): void {
     if (!deferred) return;
     deferred = false;
     voiced = outcome?.played === true;
