@@ -29,6 +29,7 @@ export function useAskKeys(doc: Document, keys: AskKeys): void {
       const card = latest.current.card();
       if (!frame || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
+        // The warning step consumes Escape first so the window does not send Later.
         if (e.defaultPrevented) return;
         e.preventDefault();
         if (flushSync(() => latest.current.onEscape?.())) return;

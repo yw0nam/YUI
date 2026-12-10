@@ -15,7 +15,16 @@ export interface SnapshotFeed<T> {
 }
 
 /** Listens on `event`, then reads `command`, so no snapshot is lost between the two; inert off Tauri. */
-export function createSnapshotFeed<T extends { revision: number }, E = T>(
+export function createSnapshotFeed<T extends { revision: number }>(
+  event: string,
+  command: string,
+): SnapshotFeed<T>;
+export function createSnapshotFeed<T extends { revision: number }, E>(
+  event: string,
+  command: string,
+  mapEvent: (payload: E) => T,
+): SnapshotFeed<T>;
+export function createSnapshotFeed<T extends { revision: number }, E>(
   event: string,
   command: string,
   mapEvent?: (payload: E) => T,
@@ -39,9 +48,10 @@ export function createSnapshotFeed<T extends { revision: number }, E = T>(
   };
 
   if (isTauri()) {
-    void listen<E>(event, (e) =>
-      keep(mapEvent ? mapEvent(e.payload) : (e.payload as unknown as T)),
-    ).then(
+    const subscribed = mapEvent
+      ? listen<E>(event, (e) => keep(mapEvent(e.payload)))
+      : listen<T>(event, (e) => keep(e.payload));
+    void subscribed.then(
       (stop) => {
         if (disposed) stop();
         else unlisten = stop;
