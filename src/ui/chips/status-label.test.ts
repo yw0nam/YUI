@@ -93,6 +93,7 @@ function setup(
     withCaptureSetting?: boolean;
     withToggle?: boolean;
     withMicSettings?: boolean;
+    onEndRest?: () => void;
     rest?: ReturnType<typeof fakeRest>;
     clickThrough?: ReturnType<typeof createFlagSettings>;
     allCommands?: ReturnType<typeof fakeAllCommands>;
@@ -113,6 +114,7 @@ function setup(
   const onOpenSettings = vi.fn();
   const onToggleVoice = vi.fn();
   const onOpenMicSettings = vi.fn();
+  const onEndRest = opts.onEndRest ?? vi.fn();
   const statusLabel = createStatusLabel({
     ...(opts.withCaptureSetting === false ? {} : { settings }),
     screenSettings,
@@ -122,10 +124,11 @@ function setup(
     notice,
     ...(opts.withToggle ? { onToggleVoice } : {}),
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
+    ...(opts.onEndRest ? { onEndRest } : {}),
     ...(rest ? { rest } : {}),
     ...(clickThrough ? { clickThrough } : {}),
     ...(allCommands ? { allCommands } : {}),
-  });
+  } as Parameters<typeof createStatusLabel>[0]);
   created.push(statusLabel);
   flushFrames();
   const q = <T extends Element>(sel: string): T => mount.querySelector<T>(sel)!;
@@ -1334,5 +1337,248 @@ describe("status label — Allow all commands", () => {
 
     expect(turnOff).toHaveBeenCalledTimes(2);
     expect(p.label().hidden).toBe(true);
+  });
+});
+
+describe("status label — icon-only rest and in-place disclosure", () => {
+  const at = (h: number, m: number) => new Date(2026, 10, 27, h, m).getTime();
+
+  it("rests every active segment as an icon button with an accessible name and title, and reveals one detail at a time on hover or focus", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const rest = fakeRest({
+      kind: "rest",
+      choice: "morning",
+      startedAt: Date.now(),
+      endsAt: at(8, 0),
+    });
+    const clickThrough = createFlagSettings(true);
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ screen: true, capture: true, rest, clickThrough, allCommands });
+    p.voice.set("listening");
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+
+    // At rest, no detail words appear in the pill; every active segment is an icon button.
+    expect(p.root().textContent).toBe("");
+    const buttons = [...p.mount.querySelectorAll<HTMLButtonElement>("[data-status-btn]")];
+    expect(buttons.map((b) => b.dataset.statusBtn)).toEqual([
+      "allCommands",
+      "screen",
+      "capture",
+      "voice",
+      "tool",
+      "rest",
+      "passthrough",
+    ]);
+    for (const btn of buttons) {
+      const name = btn.getAttribute("aria-label") ?? "";
+      expect(name.length).toBeGreaterThan(0);
+      expect(btn.getAttribute("title")).toBe(name);
+      expect(btn.getAttribute("aria-expanded")).toBe("false");
+      expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => btn.matches(sel))).toBe(true);
+    }
+
+    // Hovering Rest reveals its detail in place; hovering Tool switches to Tool's detail alone.
+    const restSeg = p.mount.querySelector<HTMLElement>('[data-status-seg="rest"]')!;
+    const toolSeg = p.mount.querySelector<HTMLElement>('[data-status-seg="tool"]')!;
+    const restBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')!;
+    const toolBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="tool"]')!;
+    restSeg.dispatchEvent(new Event("pointerenter"));
+    expect(restBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelectorAll(".yui-status__detail")).toHaveLength(1);
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Resting · until 08:00",
+    );
+
+    toolSeg.dispatchEvent(new Event("pointerenter"));
+    expect(restBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(toolBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelectorAll(".yui-status__detail")).toHaveLength(1);
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Searching…",
+    );
+
+    // Focus reveals Click-through's tray hint detail; pointer leave/blur folds after --yui-dur.
+    toolSeg.dispatchEvent(new Event("pointerleave"));
+    const ptBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="passthrough"]')!;
+    ptBtn.focus();
+    expect(ptBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+
+    ptBtn.blur();
+    vi.advanceTimersByTime(200);
+    expect(ptBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__detail")).toBeNull();
+  });
+
+  it("reveals Rest on click and ends Rest early through End now, while keeping screen watch, capture and voice click actions", () => {
+    const onEndRest = vi.fn();
+    const rest = fakeRest({
+      kind: "rest",
+      choice: "morning",
+      startedAt: Date.now(),
+      endsAt: at(8, 0),
+    });
+    const p = setup({ screen: true, capture: true, withToggle: true, rest, onEndRest });
+    p.voice.set("listening");
+    flushFrames();
+
+    const restBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="rest"]');
+    expect(restBtn).not.toBeNull();
+
+    // Screen watch, capture and voice keep their own click actions and overlay hit targets.
+    p.screen()!.click();
+    expect(p.onOpenSettings).toHaveBeenCalledWith("react");
+    p.capture().click();
+    expect(p.onOpenSettings).toHaveBeenCalledTimes(2);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.mic().matches(sel))).toBe(true);
+    p.mic().click();
+    expect(p.onToggleVoice).toHaveBeenCalledTimes(1);
+
+    // Clicking Rest reveals its detail with End now; clicking End now invokes onEndRest.
+    restBtn!.click();
+    expect(restBtn!.getAttribute("aria-expanded")).toBe("true");
+    const endBtn = p.mount.querySelector<HTMLButtonElement>(
+      ".yui-status__detail .yui-status__action",
+    );
+    expect(endBtn?.textContent).toBe("End now");
+    endBtn!.click();
+    expect(onEndRest).toHaveBeenCalledTimes(1);
+
+    // A scheduled quiet span shows its detail without an End now action.
+    rest.set({ kind: "quiet", endsAt: at(12, 0) });
+    restBtn!.click();
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Quiet · until 12:00",
+    );
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__action")).toBeNull();
+  });
+
+  it("auto-reveals a failure notice as a wrapped Danger segment, folds it to its Danger icon after --yui-dwell without resetting on unrelated renders, and keeps it available while a tool runs", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const onClick = vi.fn();
+    const p = setup();
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+
+    p.notice.set({
+      message: "Auth failed · check API key",
+      action: { label: "Change key", onClick },
+    });
+    flushFrames();
+
+    const failBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="failure"]');
+    expect(failBtn).not.toBeNull();
+    expect(p.root().classList.contains("has-failure")).toBe(true);
+    expect(p.root().dataset.wrap).toBe("true");
+    expect(failBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector('[data-status-btn="tool"]')).not.toBeNull();
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Auth failed · check API key",
+    );
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__action")?.textContent).toBe(
+      "Change key",
+    );
+
+    // Unrelated renders mid-dwell must not reset the arrival fold timer.
+    vi.advanceTimersByTime(3000);
+    p.voice.set("listening");
+    p.statusLabel.showTool("terminal");
+    vi.advanceTimersByTime(1999);
+    expect(failBtn!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(failBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__detail")).toBeNull();
+    expect(p.root().dataset.wrap).toBeUndefined();
+    expect(p.root().classList.contains("has-failure")).toBe(true);
+    expect(p.mount.querySelector('[data-status-btn="failure"]')).not.toBeNull();
+
+    // Clicking the Danger icon reveals the detail and action again while the tool is still running.
+    failBtn!.click();
+    expect(failBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.root().dataset.wrap).toBe("true");
+    const act = p.mount.querySelector<HTMLButtonElement>(".yui-status__detail .yui-status__action");
+    expect(act?.textContent).toBe("Change key");
+    act!.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(p.notice.get()).toBeNull();
+  });
+
+  it("treats blocked mic and all-commands turn-off failure as Danger failure segments and renders all-commands as an unlocked padlock", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const turnOff = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ipc failed"))
+      .mockResolvedValueOnce(undefined);
+    const allCommands = fakeAllCommands(true, turnOff);
+    const p = setup({ withMicSettings: true, allCommands });
+
+    // All-commands renders an unlocked padlock rather than the old warning triangle.
+    const allBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="allCommands"]');
+    expect(allBtn).not.toBeNull();
+    expect(allBtn!.innerHTML).toContain('x="5" y="11" width="14" height="10"');
+
+    // Blocked mic arrives as a Danger failure segment with Open mic settings and folds after dwell.
+    p.voice.set("error", "mic_denied");
+    flushFrames();
+    const micFailBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="failure"]');
+    expect(micFailBtn).not.toBeNull();
+    expect(micFailBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Mic blocked",
+    );
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__action")?.textContent).toBe(
+      "Open mic settings",
+    );
+    vi.advanceTimersByTime(5000);
+    expect(micFailBtn!.getAttribute("aria-expanded")).toBe("false");
+    micFailBtn!.click();
+    p.mount.querySelector<HTMLButtonElement>(".yui-status__detail .yui-status__action")!.click();
+    expect(p.onOpenMicSettings).toHaveBeenCalledTimes(1);
+    expect(p.voice.get()).toMatchObject({ state: "error", detail: "mic_denied" });
+
+    // All-commands turn-off failure arrives as a Danger failure segment with Try again.
+    p.voice.set("idle");
+    p.statusLabel.showTool("web_search");
+    allBtn!.click();
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn?.textContent).toBe("Turn off");
+    offBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    flushFrames();
+
+    const offFailBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="failure"]');
+    expect(offFailBtn).not.toBeNull();
+    expect(offFailBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Could not turn off. All commands is still on.",
+    );
+    const retryBtn = p.mount.querySelector<HTMLButtonElement>(
+      ".yui-status__detail .yui-status__action",
+    );
+    expect(retryBtn?.textContent).toBe("Try again");
+    retryBtn!.click();
+    expect(turnOff).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps Click-through's tray hint as its revealed detail with no onset timer or overflow compaction", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(true);
+    const p = setup({ clickThrough });
+    p.voice.set("listening");
+    flushFrames();
+
+    vi.advanceTimersByTime(10_000);
+    const ptBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="passthrough"]');
+    expect(ptBtn).not.toBeNull();
+    ptBtn!.click();
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Click-through · Off in tray",
+    );
+    expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
+    expect(p.root().classList.contains("is-truncate-passthrough")).toBe(false);
   });
 });
