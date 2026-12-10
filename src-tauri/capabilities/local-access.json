@@ -16,6 +16,8 @@
     "allow-local-access-wait",
     "allow-local-access-cancel",
     "allow-local-access-clear-caller",
+    "allow-local-access-all-commands",
+    "allow-local-access-all-commands-off",
     "allow-local-access-take-dropped",
     "allow-local-access-activate-dropped",
     "allow-local-access-discard-dropped",

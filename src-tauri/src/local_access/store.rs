@@ -93,6 +93,13 @@ pub struct AllCommandsRow {
     pub preset_id: String,
 }
 
+/// Whether a character's all-commands mode is on, at the store revision it was read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct AllCommandsState {
+    pub revision: u64,
+    pub on: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DroppedItemDto {
     pub token: String,
@@ -1385,6 +1392,23 @@ impl LocalAccessStore {
         for tree in trees {
             tree.kill();
         }
+    }
+
+    /// Turns off one character's all-commands mode; a command already running keeps running.
+    pub fn end_all_commands(&self, preset_id: &str) {
+        let mut state = lock(&self.state);
+        let before = state.all_commands.len();
+        state.all_commands.retain(|r| r.preset_id != preset_id);
+        if state.all_commands.len() != before {
+            self.publish(state);
+        }
+    }
+
+    pub fn all_commands_on(&self, preset_id: &str) -> bool {
+        lock(&self.state)
+            .all_commands
+            .iter()
+            .any(|r| r.preset_id == preset_id)
     }
 }
 
