@@ -40,6 +40,16 @@ pub fn append_turn_record(state: State<TurnRecordLog>, line: String) -> Result<(
     state.append_line(&line).map_err(|e| e.to_string())
 }
 
+/// Reads this preset's candidate lines back from the dated turn files.
+pub fn read_candidates(
+    _dir: &std::path::Path,
+    _offset: UtcOffset,
+    _preset_id: &str,
+    _since_ms: i64,
+) -> Vec<String> {
+    Vec::new()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,6 +90,73 @@ mod tests {
 
         let content = std::fs::read_to_string(todays_path(&dir)).unwrap();
         assert_eq!(content, "{\"a\":1}\n{\"a\":2}\n");
+    }
+
+    fn write_turns(dir: &std::path::Path, y: i32, m: u8, day: u8, body: &str) {
+        std::fs::write(
+            dir.join(format!("turns_{y:04}-{m:02}-{day:02}.jsonl")),
+            body,
+        )
+        .unwrap();
+    }
+
+    fn utc_ms(y: i32, m: u8, day: u8, h: u8, min: u8) -> i64 {
+        let date =
+            time::Date::from_calendar_date(y, time::Month::try_from(m).unwrap(), day).unwrap();
+        date.with_hms(h, min, 0)
+            .unwrap()
+            .assume_utc()
+            .unix_timestamp()
+            * 1000
+    }
+
+    #[test]
+    fn read_candidates_keeps_one_presets_candidates_since_the_cutoff_oldest_first() {
+        let dir = scratch("read_candidates");
+        std::fs::create_dir_all(&dir).unwrap();
+        let cutoff = utc_ms(2026, 12, 9, 12, 0);
+
+        let before =
+            r#"{"type":"candidate","ts":1796814000000,"preset_id":"yui","outcome":"expired"}"#;
+        let first =
+            r#"{"type":"candidate","ts":1796821200000,"preset_id":"yui","outcome":"spoken"}"#;
+        let other =
+            r#"{"type":"candidate","ts":1796824800000,"preset_id":"other","outcome":"spoken"}"#;
+        let turn = r#"{"type":"turn","ts":1796828400000}"#;
+        let second =
+            r#"{"type":"candidate","ts":1796893200000,"preset_id":"yui","outcome":"dropped"}"#;
+        let third =
+            r#"{"type":"candidate","ts":1796896800000,"preset_id":"yui","outcome":"silent"}"#;
+
+        write_turns(
+            &dir,
+            2026,
+            12,
+            8,
+            r#"{"type":"candidate","ts":1796731200000,"preset_id":"yui","outcome":"spoken"}"#,
+        );
+        write_turns(
+            &dir,
+            2026,
+            12,
+            9,
+            &format!("{before}\n{first}\n{other}\n{turn}\n"),
+        );
+        // The last line is half-written and must not surface.
+        write_turns(
+            &dir,
+            2026,
+            12,
+            10,
+            &format!("{second}\n{third}\n{{\"type\":\"candidate\",\"ts\":1796898600000,\"preset_id\":\"yui\""),
+        );
+
+        let got = read_candidates(&dir, UtcOffset::UTC, "yui", cutoff);
+
+        assert_eq!(
+            got,
+            vec![first.to_string(), second.to_string(), third.to_string()]
+        );
     }
 
     #[test]
