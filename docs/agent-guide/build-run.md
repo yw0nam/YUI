@@ -75,8 +75,10 @@ Three record shapes, distinguished by `type` and `event_name`:
 - `{"type":"turn","ts","event_name","trigger_kind","client_context",spoke_text}` — one per completed turn, `ts` the moment the turn completed. `client_context` is the same object sent to the backend; `spoke_text` is `false` when the backend returned no/empty speech or the bare `[SILENT]` token.
 - `{"type":"turn","ts","event_name":"push.render","trigger_kind":"push","source","turn_id","segments","spoke_text","queued_behind"}` — one per push `render` frame the client played, `ts` the moment it played. No trigger started it, so it carries no `client_context`: `source` names the backend, `turn_id` the backend's turn, `segments` the frame's segment count, `spoke_text` whether any of them spoke, and `queued_behind` whether speech was still owed and played behind what was already queued.
 - `{"type":"candidate","ts","preset_id","event_name","kind","label","due_at","holds","outcome","reason"}` — one per self-started candidate when it ended, `ts` the moment it ended.
-  - `preset_id` is the pet window that recorded it; `kind` and `label` match `yui.waiting.list()`, with `label` cut to 80 characters; `due_at` is the detector's due time.
+  - `preset_id` is the pet window that recorded it; `kind` and `label` match `yui.waiting.list()`, with `label` cut to 80 characters and omitted when there is none; `due_at` is the detector's due time.
   - `holds` lists each hold it felt, once, in first-seen order (`dnd`, `gap`, `away`, `cap`); `outcome` is `spoken`, `silent`, `expired` or `dropped`.
   - `reason` rides only `expired` (`time`, `activity`, `withdrawn`) or `dropped` (`waiting_evicted`, `bus_overflow`, `not_present`, `stopped`, `guardrail_drop`, `degraded_drop`, `addressed_cap`, or a turn failure).
+
+A candidate still waiting when the app quits leaves no line: the append is fire-and-forget and `stop()` is synchronous.
 
 The capped `yui.context-history` (localStorage, last 20 entries) stays the DevTools Context Inspector's source; this file is the disk-backed, uncapped one.
