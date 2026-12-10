@@ -1277,9 +1277,10 @@ impl LocalAccessStore {
 
     pub fn clear_preset(&self, preset_id: &str) {
         let mut state = lock(&self.state);
-        let before_rows = state.folders.len() + state.commands.len();
+        let before_rows = state.folders.len() + state.commands.len() + state.all_commands.len();
         state.folders.retain(|f| f.preset_id != preset_id);
         state.commands.retain(|c| c.preset_id != preset_id);
+        state.all_commands.retain(|r| r.preset_id != preset_id);
         state.onces.retain(|_, once| once.preset_id != preset_id);
         for drops in state.drops.values_mut() {
             drops.retain(|d| d.preset_id != preset_id);
@@ -1300,7 +1301,8 @@ impl LocalAccessStore {
                 pending_changed = true;
             }
         }
-        let rows_changed = state.folders.len() + state.commands.len() != before_rows;
+        let rows_changed =
+            state.folders.len() + state.commands.len() + state.all_commands.len() != before_rows;
         if rows_changed {
             self.publish(state);
         } else {
@@ -1318,6 +1320,11 @@ impl LocalAccessStore {
         let mut state = lock(&self.state);
         if let Some(idx) = state.folders.iter().position(|f| f.id == id) {
             state.folders.remove(idx);
+            self.publish(state);
+            return Ok(());
+        }
+        if let Some(idx) = state.all_commands.iter().position(|r| r.id == id) {
+            state.all_commands.remove(idx);
             self.publish(state);
             return Ok(());
         }
@@ -1345,9 +1352,12 @@ impl LocalAccessStore {
 
     pub fn take_back_all(&self) {
         let mut state = lock(&self.state);
-        let had_rows = !state.folders.is_empty() || !state.commands.is_empty();
+        let had_rows = !state.folders.is_empty()
+            || !state.commands.is_empty()
+            || !state.all_commands.is_empty();
         state.folders.clear();
         state.commands.clear();
+        state.all_commands.clear();
         state.onces.clear();
         state.recorded.clear();
         state.drops.clear();
