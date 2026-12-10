@@ -231,6 +231,27 @@ struct Once {
     until: Instant,
 }
 
+impl Pending {
+    /// The Run once answer this request's call redeems when it retries.
+    fn once(&self, until: Instant) -> Result<Once, &'static str> {
+        let Some(call_id) = self.call_id.clone() else {
+            return Err("error: this request has no command call");
+        };
+        let Some(command) = self.request.command.clone() else {
+            return Err("error: this request has no command");
+        };
+        Ok(Once {
+            window_label: self.window_label.clone(),
+            call_id,
+            preset_id: self.request.preset_id.clone(),
+            command,
+            canonical_cwd: self.canonical_folder.clone(),
+            timeout_ms: self.timeout_ms,
+            until,
+        })
+    }
+}
+
 /// A command the store has let run, from its spawn until it finishes.
 struct Running {
     preset_id: String,
@@ -978,18 +999,7 @@ impl LocalAccessStore {
                         && p.request.preset_id == preset_id
                         && p.until > now
                 })
-                .filter_map(|(i, p)| {
-                    let once = Once {
-                        window_label: p.window_label.clone(),
-                        call_id: p.call_id.clone()?,
-                        preset_id: preset_id.clone(),
-                        command: p.request.command.clone()?,
-                        canonical_cwd: p.canonical_folder.clone(),
-                        timeout_ms: p.timeout_ms,
-                        until,
-                    };
-                    Some((i, once))
-                })
+                .filter_map(|(i, p)| p.once(until).ok().map(|once| (i, once)))
                 .collect();
             for (released_index, once) in released {
                 let id = state.pending[released_index].request.id.clone();
@@ -1009,22 +1019,7 @@ impl LocalAccessStore {
             if folder_need.is_some() {
                 return Err("error: Run once applies to a command request".into());
             }
-            let pending = &state.pending[index];
-            let Some(call_id) = pending.call_id.clone() else {
-                return Err("error: this request has no command call".into());
-            };
-            let Some(command) = pending.request.command.clone() else {
-                return Err("error: this request has no command".into());
-            };
-            let once = Once {
-                window_label: pending.window_label.clone(),
-                call_id,
-                preset_id: pending.request.preset_id.clone(),
-                command,
-                canonical_cwd: pending.canonical_folder.clone(),
-                timeout_ms: pending.timeout_ms,
-                until: Instant::now() + self.once_limit,
-            };
+            let once = state.pending[index].once(Instant::now() + self.once_limit)?;
             state.onces.insert(request_id.to_owned(), once);
             state.pending[index].outcome = Some(LocalAccessOutcome::AllowedOnce);
             drop(state);
