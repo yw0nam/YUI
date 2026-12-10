@@ -22,6 +22,7 @@ import { selectFetch } from "../../io/chat/stream/chat-client";
 import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/client-tools";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
+import type { ActiveMoodReader } from "../../settings/mood/active-mood";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { subscribeUserCloseness, userCloseness } from "../../settings/relations/user-closeness";
 import type { SettingsStores } from "../../settings/settings-stores";
@@ -146,6 +147,8 @@ export async function wireTurnCore(
     asks: Pick<AskQueue, "put" | "remove">;
     /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
     hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
+    /** The Mood in force, for the idle pool the avatar starts on. */
+    mood: ActiveMoodReader;
     /** Reads a Skill command's body from the MCP host. */
     readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
     register: (dispose: () => void) => void;
@@ -314,6 +317,7 @@ export async function wireTurnCore(
     idleMotionSettings: settings.idleMotionSettings,
     getCloseness: () => userCloseness(closenessStores),
     subscribeCloseness: (cb) => subscribeUserCloseness(closenessStores, cb),
+    mood: deps.mood,
     vrmSelection,
     register,
   });

@@ -453,6 +453,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         renderer,
         surfaces,
         idleMotionSettings: settingsStores.idleMotionSettings,
+        mood: configured.mood,
         getCloseness: () =>
           userCloseness({
             relations: conversationStores.relationsStore,

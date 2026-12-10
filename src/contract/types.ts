@@ -35,6 +35,11 @@ export interface EmotionSignal {
   id: EmotionId;
 }
 
+/** The emotions a Mood can last in; the beat-only ids never become one. */
+export const MOOD_EMOTIONS = ["sad", "happy", "relaxed", "sleepy", "angry", "embarrassed"] as const;
+/** A lasting Mood's emotion. */
+export type MoodEmotion = (typeof MOOD_EMOTIONS)[number];
+
 /**
  * A single entry from configs/emotion_registry.json.
  * emotion enum → VRM expression key + fallback chain. Final fallback is always "neutral".
@@ -72,6 +77,8 @@ export interface MotionRegistryEntry {
   variants?: string[];
   /** Idle only: the pool at a non-neutral closeness, replacing `variants`; each includes `vrma_path`. */
   closeness_variants?: { closer?: string[]; distant?: string[] };
+  /** Idle only: the pool while a lasting Mood is in force, in place of the closeness pool. */
+  mood_variants?: Partial<Record<MoodEmotion, string[]>>;
   /** Id of a registered motion played once when this clip fails to load, before the baseline. */
   fallback?: string;
   /** Selection policy when variants exist. Default "random". */

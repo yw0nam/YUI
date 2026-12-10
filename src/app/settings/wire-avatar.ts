@@ -49,6 +49,9 @@ import {
   mergeSttServer,
   type SttServerOverrides,
 } from "../../settings/backend/stt-server-settings";
+import type { ActiveMoodReader } from "../../settings/mood/active-mood";
+import { watchMoodFloor } from "../../settings/mood/mood-floor";
+import type { ActiveMood } from "../../settings/mood/mood-store";
 import type { SettingsStores } from "../../settings/settings-stores";
 
 export function wireVrmSelection(deps: {
@@ -357,6 +360,7 @@ export function applyAvatarConfig(deps: {
   idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get" | "subscribe">;
   getCloseness: () => Closeness;
   subscribeCloseness: (cb: () => void) => () => void;
+  mood: ActiveMoodReader;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
   register: (teardown: () => void) => void;
 }): void {
@@ -367,20 +371,29 @@ export function applyAvatarConfig(deps: {
     idleMotionSettings,
     getCloseness,
     subscribeCloseness,
+    mood,
     vrmSelection,
     register,
   } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);
   // Applied before the registry so the first baseline play honors the pool, then on every change.
-  const applyIdleVariants = (): void => {
+  const applyIdleVariants = (reading: ActiveMood | null): void => {
     const pool = getConfig().motions.idle;
     if (pool) {
-      renderer.setIdleVariants(enabledIdleVariants(pool, idleMotionSettings.get(), getCloseness()));
+      renderer.setIdleVariants(
+        enabledIdleVariants(
+          pool,
+          idleMotionSettings.get(),
+          getCloseness(),
+          reading?.emotion_id ?? null,
+        ),
+      );
     }
   };
-  applyIdleVariants();
-  register(idleMotionSettings.subscribe(applyIdleVariants));
-  register(subscribeCloseness(applyIdleVariants));
+  register(watchMoodFloor({ mood, onReading: applyIdleVariants }).dispose);
+  const reapply = (): void => applyIdleVariants(mood.read(Date.now()));
+  register(idleMotionSettings.subscribe(reapply));
+  register(subscribeCloseness(reapply));
   renderer.setMotionRegistry(cfg.motions);
   renderer.setFraming(cfg.avatar.framing);
   renderer.setGaze(cfg.avatar.gaze);

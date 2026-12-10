@@ -21,3 +21,6 @@ export function createActiveMood(deps: {
     },
   };
 }
+
+/** The Mood in force: every task that asks reads through this one shape. */
+export type ActiveMoodReader = ReturnType<typeof createActiveMood>;

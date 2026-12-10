@@ -9,7 +9,7 @@
  * whatever storage holds, so the missing-clip fallback always has a variant to recover to.
  */
 
-import type { Closeness, MotionRegistryEntry } from "../../contract/types";
+import type { Closeness, MoodEmotion, MotionRegistryEntry } from "../../contract/types";
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
 
 export interface IdleMotionSettings {
@@ -20,7 +20,7 @@ export interface IdleMotionSettings {
 /** The catalog side of the overlay — the `idle` entry of configs/motions.json. */
 export type IdleVariantPool = Pick<
   MotionRegistryEntry,
-  "vrma_path" | "variants" | "closeness_variants"
+  "vrma_path" | "variants" | "closeness_variants" | "mood_variants"
 >;
 
 export type IdleMotionStorage = PersistedStorage<IdleMotionSettings>;
@@ -38,15 +38,20 @@ export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readon
 }
 
 /**
- * The variants the idle cycle may pick from at `closeness`, in catalog order. `vrma_path` survives whatever the
- * overlay says, so the pool never empties. A catalog whose `variants` omit `vrma_path` yields it
- * only through the renderer's own empty-pool fallback.
+ * The variants the idle cycle may pick from, in catalog order: the active Mood's pool while it
+ * holds an enabled clip, else the Relation-stage pool at `closeness`. `vrma_path` survives whatever
+ * the overlay says, so the Relation-stage pool never empties. A catalog whose `variants` omit
+ * `vrma_path` yields it only through the renderer's own empty-pool fallback.
  */
 export function enabledIdleVariants(
   pool: IdleVariantPool,
   state: IdleMotionSettings,
   closeness: Closeness,
+  mood: MoodEmotion | null,
 ): readonly string[] {
+  const moodPool = mood === null ? undefined : pool.mood_variants?.[mood];
+  const enabledMoodPool = moodPool?.filter((path) => !state.disabled.includes(path));
+  if (enabledMoodPool?.length) return enabledMoodPool;
   return idleCatalog(pool, closeness).filter(
     (path) => path === pool.vrma_path || !state.disabled.includes(path),
   );

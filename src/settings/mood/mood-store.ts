@@ -1,5 +1,6 @@
 /** One character's Mood under yui.<id>.mood: the stored record, its read-time decay and its floor. */
 
+import { MOOD_EMOTIONS, type MoodEmotion } from "../../contract";
 import {
   createPersistedStore,
   isPlainObject,
@@ -7,10 +8,6 @@ import {
   type PersistedStorage,
 } from "../persisted-store";
 import { resolveStorageKey } from "../preset/preset-keys";
-
-/** The emotions a Mood can last in; the beat-only ids never become one. */
-export const MOOD_EMOTIONS = ["sad", "happy", "relaxed", "sleepy", "angry", "embarrassed"] as const;
-export type MoodEmotion = (typeof MOOD_EMOTIONS)[number];
 
 /** The strengths set_mood accepts. */
 export const MOOD_INTENSITIES = ["low", "medium", "high"] as const;

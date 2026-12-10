@@ -196,6 +196,7 @@ describe("wireConfigReload", () => {
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
       idleMotionSettings: { get: () => ({ disabled: ["/motions/b.vrma"] }) },
       getCloseness: () => closeness,
+      mood: { read: () => null },
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
