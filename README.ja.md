@@ -89,7 +89,7 @@ YUI自体はモデルを内蔵していないので、何ができるかで頭�
 
 記憶、エージェント自身のペルソナ、会話履歴の検索などはエージェントが持っています。そのため、おすすめの頭脳はこちらです。
 
-YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/reference/push-transport.md)を実装すれば参加できます。リクエストに答えるだけのエージェントなら、Responses APIでつなぐこともできます。
+YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/guide/write-a-backend.md)を実装すれば参加できます（全フレームは[pushリファレンス](docs/reference/push-transport.md)）。リクエストに答えるだけのエージェントなら、Responses APIでつなぐこともできます。
 
 ### OpenAI互換の任意のエンドポイント
 
