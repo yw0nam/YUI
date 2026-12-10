@@ -685,4 +685,50 @@ describe("dispatcher — candidate records", () => {
     ]);
     d.stop();
   });
+
+  it("records a cut push turn's members as spoken when the turn produced speech text", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(scheduleCue("first", NOW));
+    bus.push(scheduleCue("second", NOW + 1));
+    await advance();
+    dndOn = false;
+    await advance();
+
+    turnLog.setSpokeText(turnLog.current()!.id, true);
+    await resolveLast("superseded_by_user");
+
+    expect(records).toEqual([
+      record({
+        event_name: "schedule.first",
+        label: "first",
+        due_at: NOW,
+        holds: ["dnd"],
+        outcome: "spoken",
+      }),
+      record({
+        event_name: "schedule.second",
+        label: "second",
+        due_at: NOW + 1,
+        holds: ["dnd"],
+        outcome: "spoken",
+      }),
+    ]);
+    d.stop();
+  });
+
+  it("records an aborted cut's members once when the call then resolves superseded", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    dndOn = false;
+    await advance();
+
+    d.cancel();
+    await resolveLast("superseded_by_user");
+
+    expect(records).toEqual([record({ holds: ["dnd"], outcome: "dropped", reason: "stopped" })]);
+    d.stop();
+  });
 });
