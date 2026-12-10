@@ -53,13 +53,14 @@ export function createCandidateRecorder(deps: {
     if (entryId !== undefined) holdsByEntry.delete(entryId);
     const item = waitedItemOf(env);
     const label = labelOf(item);
+    const cut = label ? Array.from(label).slice(0, MAX_LABEL).join("") : undefined;
     const dueAt = typeof env.payload?.due_at === "number" ? env.payload.due_at : env.ts;
     const record = buildCandidateRecord({
       ts: deps.now(),
       preset_id: deps.presetId,
       event_name: env.event_name,
       kind: kindOf(item),
-      ...(label === undefined ? {} : { label: label.slice(0, MAX_LABEL) }),
+      ...(cut === undefined ? {} : { label: cut }),
       due_at: dueAt,
       holds: [...holds],
       outcome,
