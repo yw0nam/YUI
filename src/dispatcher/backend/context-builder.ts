@@ -256,8 +256,25 @@ function relationOf(env: BusEnvelope): TriggerMeta["relation"] | undefined {
   return { from, to, direction };
 }
 
+type WaitedItem = NonNullable<TriggerMeta["waited"]>[number];
+
+/** The plain kind a waiting row shows; a screen reaction reads as `screen`, not its trigger kind. */
+export function kindOf(item: WaitedItem): string {
+  if (item.screen) return "screen";
+  if (item.milestone) return "milestone";
+  if (item.addressed) return "addressed";
+  return item.kind;
+}
+
+export function labelOf(item: WaitedItem): string | undefined {
+  if (item.screen) return item.screen.app ?? item.screen.transition;
+  if (item.milestone) return item.milestone.name;
+  if (item.addressed) return item.addressed.from;
+  return item.cue?.label;
+}
+
 /** One candidate envelope, projected like a trigger with its own fire time. */
-export function waitedItemOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"]>[number] {
+export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const cue = cueOf(env);
   const milestone = milestoneOf(env);
   const screen = screenOf(env);

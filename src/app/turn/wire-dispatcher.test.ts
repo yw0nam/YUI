@@ -117,6 +117,7 @@ describe("wireDispatcher", () => {
     };
     const handle = wireDispatcher({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 60_000 }) } as never,
       renderer: {} as never,
       surfaces: { isInputOpen: () => inputOpen, showInputError, setBusy: vi.fn() } as never,

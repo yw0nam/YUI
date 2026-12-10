@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "local-access",
-  "description": "character windows record native drops behind tokens and activate them on send; character windows run gated local read, search, write, edit and command operations under session folder grants and command allowances, clear their own preset's folder access, and run the terminal tools",
+  "description": "character windows record native drops behind tokens and activate them on send; character windows run gated local read, search, write, edit and command operations under session folder grants and command allowances, clear their own preset's folder access, run the terminal tools, and read their own preset's candidate records",
   "windows": [
     "main",
     "pet-*"
@@ -16,6 +16,7 @@
     "allow-local-access-wait",
     "allow-local-access-cancel",
     "allow-local-access-clear-caller",
+    "allow-read-candidate-records",
     "allow-local-access-all-commands",
     "allow-local-access-all-commands-off",
     "allow-local-access-take-dropped",

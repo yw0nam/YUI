@@ -154,6 +154,7 @@ function startPipeline(): {
   dispatcher.start();
   const sources = wireDispatcherSources({
     bus,
+    candidates: { held: vi.fn(), end: vi.fn() },
     presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
     proactiveSettings: { get: () => PROACTIVE_SETTINGS },
     scheduleSettings: { get: () => SCHEDULE_SETTINGS },

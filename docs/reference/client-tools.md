@@ -56,7 +56,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 `main` alone creates the avatar executor, the screen-query ports and the Threads client, so only that window runs `body_action` and `yui_look_screen` and has the `yui.look` and `yui.threads` namespaces.
 
-Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and `yui.waiting`: the terminals are the Rust shell's, which holds every Terminal, and the plugins are the MCP host's. `yui.waiting` reads that window's own waiting list and buffered signal groups.
+Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and `yui.waiting`: the terminals are the Rust shell's, which holds every Terminal, and the plugins are the MCP host's. `yui.waiting` reads that window's own waiting list, buffered signal groups and ended candidates.
 
 `src/app/turn/wire-dispatcher.ts` builds the registry from that list for each turn, as the `clientTools` dependency of the backend caller. The registry reads the vocabulary loaded at that moment, so a vocabulary edit (an added emotion, an added motion, a different voice engine, a different motion selection) reaches the schema on the next turn.
 
@@ -510,7 +510,7 @@ A turn's [`threads attached:`](client-context.md#threads-attached) block names t
 
 ### yui.waiting
 
-`yui.waiting` reads what the character has not spoken to yet, in every pet window under Tauri: the self-started candidates in that window's waiting list, and the signal groups its buffers hold. Whether the character takes any of them up is the backend's judgment.
+`yui.waiting` reads what the character has not spoken to yet, in every pet window under Tauri: the self-started candidates in that window's waiting list, the signal groups its buffers hold, and how that window's own candidates ended. Whether the character takes any of them up is the backend's judgment.
 
 - `list()` returns one short line per waiting entry and per buffered signal group: its id, kind, label, the local clock it came up, and the minutes it has waited. For example `w3 schedule "Lunch" 12:00 local, 40min` and `sig:d-42 signal github/pr_review 12:31 local, 9min`.
 - `read(id)` returns one entry in full: the projected waiting item, or the buffered signal group. An unknown id answers `error: unknown waiting item: <id>`.
@@ -518,6 +518,14 @@ A turn's [`threads attached:`](client-context.md#threads-attached) block names t
 An entry's id is its waiting-list id, such as `w1`. A group's id is `sig:` and its `event_id`. The list reads both signal buffers and removes nothing, so every group still leaves on its own turn.
 
 An `id` that is not a non-empty string throws.
+
+#### Ended candidates
+
+- `ended(hours?)` returns how that window's self-started candidates ended in the last `hours` (default 24, held to 1..336): `{ summary, counts, held, rows, omitted }`. Each candidate leaves one record when it ends, and one still waiting when the app quits leaves none.
+  - `summary` states the counts in one line, such as `14 ended in 24h: 8 spoken, 1 silent, 4 expired, 1 dropped`. `counts` and `held` count each outcome (`spoken`, `silent`, `expired`, `dropped`) and each hold (`dnd`, `gap`, `away`, `cap`) over every record in the window.
+  - `rows` lists the newest 40, newest first: `ended`, `kind`, `label` when there is one, `due`, `holds`, `outcome`, and `reason` on an expired or dropped record. `ended` and `due` are local `YYYY-MM-DD HH:MM`, and `omitted` counts the records beyond the 40.
+
+An `hours` that is not a finite number throws, and one outside 1..336 is held to that bound.
 
 ### yui.plugins
 
