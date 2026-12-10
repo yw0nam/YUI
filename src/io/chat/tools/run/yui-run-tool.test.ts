@@ -109,16 +109,16 @@ describe("createYuiRunTool", () => {
 
     const result = await run("return (await yui.settings.read()).bubble");
 
-    expect(result.result).toEqual({ keep: false });
+    expect(result.result).toEqual({ display: "recede" });
   });
 
   it("writes a direct path at once without asking", async () => {
     const { run, stores, request } = harness();
 
-    const result = await run("return await yui.settings.write({ bubble: { keep: true } })");
+    const result = await run("return await yui.settings.write({ bubble: { display: 'keep' } })");
 
-    expect(result.result).toEqual({ "bubble.keep": "ok" });
-    expect(stores.bubblePersistSettings.get().enabled).toBe(true);
+    expect(result.result).toEqual({ "bubble.display": "ok" });
+    expect(stores.bubbleDisplaySettings.get().mode).toBe("keep");
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -126,7 +126,7 @@ describe("createYuiRunTool", () => {
     const { run, stores, request } = harness();
 
     const result = await run(
-      "return await yui.settings.write({ bubble: { keep: true }, privacy: { screenshot: true, screen_requests: true } }, { why: 'look at your screen' })",
+      "return await yui.settings.write({ bubble: { display: 'keep' }, privacy: { screenshot: true, screen_requests: true } }, { why: 'look at your screen' })",
     );
 
     expect(request).toHaveBeenCalledOnce();
@@ -146,7 +146,7 @@ describe("createYuiRunTool", () => {
       expect.any(AbortSignal),
     );
     expect(result.result).toEqual({
-      "bubble.keep": "ok",
+      "bubble.display": "ok",
       "privacy.screenshot": "ok",
       "privacy.screen_requests": "ok",
     });
@@ -194,12 +194,12 @@ describe("createYuiRunTool", () => {
   it.each([
     [
       "a hand-made return value",
-      "await yui.settings.write({ bubble: { keep: true } }); await yui.settings.write(null); return { status: 'ok' }",
+      "await yui.settings.write({ bubble: { display: 'keep' } }); await yui.settings.write(null); return { status: 'ok' }",
       {
         status: "completed",
         result: { status: "ok" },
         logs: [],
-        writes: [{ "bubble.keep": "ok" }, { "*": "error: patch must be an object" }],
+        writes: [{ "bubble.display": "ok" }, { "*": "error: patch must be an object" }],
       },
     ],
     [
@@ -284,25 +284,29 @@ describe("createYuiRunTool", () => {
     ["a string", "return await yui.settings.write('x')"],
     ["null", "return await yui.settings.write(null)"],
   ])("answers a shape error for a patch that is %s, without asking", async (_shape, code) => {
-    const { run, request, stores } = harness();
+    const { run, request } = harness();
 
     const result = await run(code);
 
     expect(result.result).toEqual({ "*": "error: patch must be an object" });
     expect(request).not.toHaveBeenCalled();
-    expect(stores.bubblePersistSettings.get().enabled).toBe(false);
+    expect((await run("return (await yui.settings.read()).bubble")).result).toEqual({
+      display: "recede",
+    });
   });
 
   it("answers a shape error for a non-string why, without asking", async () => {
-    const { run, request, stores } = harness();
+    const { run, request } = harness();
 
     const result = await run(
-      "return await yui.settings.write({ bubble: { keep: true } }, { why: 5 })",
+      "return await yui.settings.write({ bubble: { display: 'keep' } }, { why: 5 })",
     );
 
     expect(result.result).toEqual({ "*": "error: why must be a string" });
     expect(request).not.toHaveBeenCalled();
-    expect(stores.bubblePersistSettings.get().enabled).toBe(false);
+    expect((await run("return (await yui.settings.read()).bubble")).result).toEqual({
+      display: "recede",
+    });
   });
 
   it("rejects a readings text above the row's cap as invalid", async () => {

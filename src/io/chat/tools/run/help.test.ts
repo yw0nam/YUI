@@ -175,7 +175,11 @@ describe("helpText", () => {
         type: "0.9 | 1 | 1.125 | 1.25 | 1.4",
         comment: "L(textsize.label) [global, direct]",
       },
-      { path: "bubble.keep", type: "boolean", comment: "L(bubble_persist.label) [global, direct]" },
+      {
+        path: "bubble.display",
+        type: '"recede" | "keep" | "voice_only"',
+        comment: "L(bubble_display.label) [global, direct]",
+      },
       { path: "body.gaze", type: "boolean", comment: "L(gaze.label) [global, direct]" },
       { path: "body.climb", type: "boolean", comment: "L(climb.label) [global, direct]" },
       { path: "body.fall", type: "boolean", comment: "L(fall.label) [global, direct]" },

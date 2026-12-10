@@ -49,7 +49,7 @@ describe("createSettingsStores", () => {
       "activeHoursSettings",
       "basePaceSettings",
       "readingsSettings",
-      "bubblePersistSettings",
+      "bubbleDisplaySettings",
       "messageWindowSettings",
       "endpointsSettings",
       "chatKeySettings",
@@ -88,7 +88,6 @@ describe("createSettingsStores", () => {
     ["fallSettings", "yui.fall", true, false],
     ["hintSettings", "yui.hint", false, true],
     ["idleThrottleSettings", "yui.idle-throttle", true, false],
-    ["bubblePersistSettings", "yui.bubble-persist", false, true],
     ["presenceSettings", "yui.presence", 180000, 200000],
     ["proactiveGapSettings", "yui.proactive-pacer-gap", 600000, 0],
     ["relationsSwitch", "yui.relations-enabled", true, false],
@@ -199,6 +198,21 @@ describe("createSettingsStores", () => {
 
     expect(broadcastSyncStores(stores)).toContain(stores.textSizeSettings);
     expect(localStorage.getItem("yui.text-size")).toBe(JSON.stringify({ scale: 1.25 }));
+    localStorage.clear();
+  });
+
+  it("broadcasts the bubble display mode and persists it under yui.bubble-display", () => {
+    localStorage.clear();
+    const stores = createSettingsStores();
+
+    expect(Object.keys(stores)).toContain("bubbleDisplaySettings");
+    expect(stores.bubbleDisplaySettings.get()).toEqual({ mode: "recede" });
+    stores.bubbleDisplaySettings.setMode("voice_only");
+
+    expect(broadcastSyncStores(stores)).toContain(stores.bubbleDisplaySettings);
+    expect(localStorage.getItem("yui.bubble-display")).toBe(
+      JSON.stringify({ mode: "voice_only" }),
+    );
     localStorage.clear();
   });
 
