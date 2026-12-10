@@ -104,7 +104,7 @@ describe("schedule_source — fires due cue once when present", () => {
 });
 
 describe("schedule_source — gating", () => {
-  it("skips when away (idle > present_max)", async () => {
+  it("pushes a due cue while the user is away", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
     const t = at(2026, 5, 15, 9, 30);
@@ -119,7 +119,9 @@ describe("schedule_source — gating", () => {
     });
     await src.start();
     emit(idleTick(PRESENT_MAX + 1));
-    expect(pushed).toHaveLength(0);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]!.event_name).toBe("schedule.morning");
+    expect(pushed[0]!.payload?.due_at).toBe(at(2026, 5, 15, 9, 0));
   });
 
   it("skips when idle is null", async () => {
@@ -511,6 +513,7 @@ describe("schedule_source — payload shape", () => {
     expect(e.payload?.cue_id).toBe("lunch");
     expect(e.payload?.label).toBe("점심");
     expect(e.payload?.context).toBe("밥");
+    expect(e.payload?.due_at).toBe(at(2026, 5, 15, 9, 0));
   });
 
   it("carries the cue's time, so the bubble can name when she spoke", async () => {
