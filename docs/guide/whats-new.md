@@ -50,7 +50,8 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - **Write a backend** is a new guide that walks through the push contract step by step for anyone building a backend. The plugin guide also has a smallest plugin to copy ([Write a backend](write-a-backend.md), [Write a plugin](write-a-plugin.md#smallest-plugin), [#2528](https://github.com/yw0nam/YUI/pull/2528)).
 - **Add a motion** is a new guide for adding a motion clip and its catalog entry ([Add a motion](add-a-motion.md), [#2525](https://github.com/yw0nam/YUI/pull/2525)).
 - Two skills, `yui` and `yui-speaking`, tell the backend agent behind a character how to reply through YUI. The router `yui` says which skill to read and when, and `yui-speaking` covers speech, silence and Express cues ([#2529](https://github.com/yw0nam/YUI/pull/2529)).
-<!-- TODO-1958: the profile-build skill -->
+- On the push transport YUI sends no card, so your backend agent carries the persona. The **yui-profile-build** skill turns a character card into an **agent profile**, a `SOUL.md` persona and a tastes skill ([yui-profile-build](https://github.com/yw0nam/YUI/blob/main/skills/yui-profile-build/SKILL.md), [#2532](https://github.com/yw0nam/YUI/pull/2532)).
+- The skill places the agent profile on Hermes Agent and on OpenClaw. Each has a placement page and an example built from the default Japanese card ([#2532](https://github.com/yw0nam/YUI/pull/2532), [#2533](https://github.com/yw0nam/YUI/pull/2533)).
 
 ### Breaking changes
 
