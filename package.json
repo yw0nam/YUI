@@ -1,5 +1,6 @@
 {
   "name": "yui",
+  "description": "AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.",
   "private": true,
   "version": "0.7.0",
   "type": "module",

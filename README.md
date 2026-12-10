@@ -2,9 +2,9 @@
 
 # YUI
 
-**Make your own waifu live on your desktop.**
+**Make your agent your waifu.**
 
-*Not a chatbot in a tab. A character who is actually there: standing on your window, watching the cursor, talking when she has something to say.*
+*YUI gives the agent you already run a body on your desktop. She stands on your windows, follows your cursor, and talks when she has something to say.*
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-yw0nam.github.io%2FYUI-8A63D2)](https://yw0nam.github.io/YUI/docs/)
