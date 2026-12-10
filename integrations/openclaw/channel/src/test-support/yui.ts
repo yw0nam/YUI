@@ -1,6 +1,9 @@
 // Starts the OpenClaw channel plugin's socket against a hand-written fake of the OpenClaw runtime and drives it with a real WebSocket client.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { createChannelApprovalHandlerFromCapability, type ChannelApprovalHandler } from "openclaw/plugin-sdk/approval-handler-runtime";
+import type { ChannelRuntimeContextKey } from "openclaw/plugin-sdk/channel-runtime-context";
+import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
 import { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
 import { expect } from "vitest";
 import entry from "../index.js";
@@ -146,14 +149,25 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
   const accountId = options.accountId ?? "default";
   const port = await freePort();
   // The loopback gateway the plugin's question client reads from the handed config.
-  const cfg = {
+  const cfg: OpenClawConfig = {
     channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } },
     gateway: { port: 18799, auth: { mode: "token", token: "test-token" } },
   };
   const plugin = entry.channelPlugin as any;
   const dispatched: DispatchParams[] = [];
   const warns: string[] = [];
+  // The runtime context the account registers, which the approval handler is built from, as core builds it.
+  let context: unknown;
+  const runtimeContexts = {
+    register: (params: ChannelRuntimeContextKey & { context: unknown }) => {
+      if (params.channelId === "yui" && params.accountId === accountId) context = params.context;
+      return { dispose: () => {} };
+    },
+    get: () => context,
+    watch: () => () => {},
+  };
   const channelRuntime = {
+    runtimeContexts,
     inbound: {
       ingress: { resolveStable: async () => ({ ingress: { admission: "dispatch" } }) },
       buildContext: (facts: DispatchParams) => facts,
@@ -180,9 +194,27 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     log: { warn: (message: string) => warns.push(message) },
   });
   await Promise.race([up.promise, running]);
+  const handler: ChannelApprovalHandler | null = await createChannelApprovalHandlerFromCapability({
+    capability: plugin.approvalCapability,
+    label: "yui/test",
+    clientDisplayName: "YUI Test",
+    channel: "yui",
+    channelLabel: "YUI",
+    cfg,
+    accountId,
+    context,
+  });
   return {
+    cfg,
     dispatched,
     warns,
+    /** The approval handler core builds from the capability and the account's registered context. */
+    approvals: {
+      request: (request: Record<string, any>) => handler?.handleRequested(request as never),
+      resolve: (resolved: Record<string, any>) => handler?.handleResolved(resolved as never),
+      expire: (approvalId: string) => handler?.handleExpired(approvalId),
+      capability: plugin.approvalCapability,
+    },
     connect: (hello: Frame | null = HELLO) => connect(port, hello),
     /** A connected client whose `ready` has been read. */
     ready: async (hello: Frame = HELLO) => {

@@ -1,4 +1,6 @@
 // Runs one YUI account until OpenClaw stops it: its socket, its turns and tool calls, and their place for outbound sends and client tools.
+import { CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY } from "openclaw/plugin-sdk/approval-handler-runtime";
+import { registerChannelRuntimeContext } from "openclaw/plugin-sdk/channel-runtime-context";
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
 import { Asks } from "../asks/asks.js";
 import { Delegations } from "../activity/delegations.js";
@@ -62,6 +64,14 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   }).catch((error: Error) => {
     throw refuse(`yui: could not listen on ${host}:${port}: ${error.message}`);
   });
+  const approvals = registerChannelRuntimeContext({
+    channelRuntime: ctx.channelRuntime,
+    channelId: "yui",
+    accountId,
+    capability: CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY,
+    context: { asks },
+    abortSignal: ctx.abortSignal,
+  });
   const untrack = track(accountId, {
     turns,
     asks,
@@ -82,6 +92,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   });
   untrack();
   detach();
+  approvals?.dispose();
   try {
     await sockets.close();
   } finally {
