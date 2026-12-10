@@ -218,6 +218,9 @@ describe("yui.waiting.ended", () => {
     await expect(endedApi().ended(signal, "x")).rejects.toThrow(
       new TypeError("yui.waiting.ended: hours must be a number"),
     );
+    await expect(endedApi().ended(signal, Infinity)).rejects.toThrow(
+      new TypeError("yui.waiting.ended: hours must be a number"),
+    );
   });
 
   it("asks for the clamped 336 hours", async () => {
@@ -226,5 +229,10 @@ describe("yui.waiting.ended", () => {
     await ended(signal, 1000);
 
     expect(port).toHaveBeenCalledExactlyOnceWith(NOW - 336 * HOUR);
+
+    const below = endedApi();
+    await below.ended(signal, 0);
+
+    expect(below.port).toHaveBeenCalledExactlyOnceWith(NOW - 1 * HOUR);
   });
 });
