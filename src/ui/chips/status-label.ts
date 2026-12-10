@@ -131,11 +131,19 @@ export function createStatusLabel({
   let disposed = false;
   let action: (() => void) | null = null;
 
-  const allCommandsCue = createAllCommandsCue(allCommands, () => render());
+  const allCommandsCue = createAllCommandsCue(allCommands, () => render(), el.ownerDocument);
 
   const draw = createDrawStore<StatusLabelDraw>({
     allCommands: allCommands
-      ? { shown: false, compact: false, label: "", offLabel: "", ariaLabel: "", tabIndex: -1 }
+      ? {
+          shown: false,
+          compact: false,
+          expanded: false,
+          label: "",
+          offLabel: "",
+          ariaLabel: "",
+          tabIndex: -1,
+        }
       : null,
     allCommandsSeparator: false,
     screen: screenSettings ? { shown: false } : null,
@@ -158,7 +166,7 @@ export function createStatusLabel({
       onOpenSettings,
       onAction: () => action?.(),
       onToggleVoice,
-      onTurnOffAllCommands: allCommandsCue.turnOff,
+      allCommandsActions: allCommandsCue.handlers,
     }),
     { name: "status-label" },
   );

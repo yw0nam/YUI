@@ -1,12 +1,13 @@
 /** The status label as drawn: the screen-watch, capture, voice, tool, Rest and turn-notice tells in one pill. */
 
 import { clsx } from "clsx";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
 import type { SettingsPage } from "../../settings/panels/settings-pages";
 import { Glyph } from "../glyph/glyph";
 import { ICON_ATTRS } from "../glyph/glyph-markup";
 import type { DrawStore } from "../react-root/draw-store";
+import type { AllCommandsCueHandlers } from "./all-commands-cue";
 
 export type ToolMark = "running" | "done" | "failed";
 
@@ -15,6 +16,7 @@ export interface StatusLabelDraw {
   allCommands: {
     shown: boolean;
     compact: boolean;
+    expanded: boolean;
     label: string;
     offLabel: string;
     ariaLabel: string;
@@ -65,7 +67,7 @@ interface StatusLabelViewProps {
   onOpenSettings?: (page?: SettingsPage) => void;
   onAction: () => void;
   onToggleVoice?: () => void;
-  onTurnOffAllCommands?: () => void;
+  allCommandsActions?: AllCommandsCueHandlers;
 }
 
 export function StatusLabelView({
@@ -73,7 +75,7 @@ export function StatusLabelView({
   onOpenSettings,
   onAction,
   onToggleVoice,
-  onTurnOffAllCommands,
+  allCommandsActions,
 }: StatusLabelViewProps) {
   const {
     allCommands,
@@ -91,46 +93,68 @@ export function StatusLabelView({
     passthrough,
     passthroughSeparator,
   } = useSyncExternalStore(store.subscribe, store.get);
+  const allowAllRef = useRef<HTMLSpanElement | null>(null);
+  const allowAllInteractive = Boolean(allCommands?.shown && !allCommands.compact);
+
+  useEffect(() => {
+    const node = allowAllRef.current;
+    if (!node || !allowAllInteractive || !allCommandsActions) return;
+    const onEnter = () => allCommandsActions.onPointerEnter();
+    const onLeave = () => allCommandsActions.onPointerLeave();
+    const onFocusIn = () => allCommandsActions.onFocus();
+    const onFocusOut = (e: FocusEvent) => {
+      const next = e.relatedTarget;
+      if (next instanceof Node && node.contains(next)) return;
+      allCommandsActions.onBlur();
+    };
+    node.addEventListener("pointerenter", onEnter);
+    node.addEventListener("pointerleave", onLeave);
+    node.addEventListener("focusin", onFocusIn);
+    node.addEventListener("focusout", onFocusOut);
+    return () => {
+      node.removeEventListener("pointerenter", onEnter);
+      node.removeEventListener("pointerleave", onLeave);
+      node.removeEventListener("focusin", onFocusIn);
+      node.removeEventListener("focusout", onFocusOut);
+    };
+  }, [allowAllInteractive, allCommandsActions]);
+
   return (
     <>
       {allCommands?.shown && (
         <>
-          {allCommands.compact ? (
+          <span ref={allowAllRef} className="yui-status__allow-all">
             <button
               className="yui-status__allow-all-btn"
               type="button"
               tabIndex={allCommands.tabIndex}
-              aria-label={allCommands.ariaLabel}
-              title={allCommands.ariaLabel}
-              onClick={() => onTurnOffAllCommands?.()}
+              aria-label={allCommands.compact ? allCommands.ariaLabel : allCommands.label}
+              aria-expanded={allCommands.compact ? undefined : allCommands.expanded}
+              title={allCommands.compact ? allCommands.ariaLabel : undefined}
+              onClick={
+                allCommands.compact ? allCommandsActions?.onTurnOff : allCommandsActions?.onToggle
+              }
             >
               <Glyph
                 attrs={{ className: "yui-status__icon", ...ICON_ATTRS }}
                 paths={ALLOW_ALL_PATHS}
               />
             </button>
-          ) : (
-            <>
-              <span className="yui-status__allow-all-seg">
-                <span className="yui-status__allow-all-icon" aria-hidden="true">
-                  <Glyph
-                    attrs={{ className: "yui-status__icon", ...ICON_ATTRS }}
-                    paths={ALLOW_ALL_PATHS}
-                  />
-                </span>
+            {!allCommands.compact && allCommands.expanded && (
+              <span className="yui-status__allow-all-detail">
                 <span className="yui-status__allow-all-label">{allCommands.label}</span>
+                <span className="yui-status__sep" aria-hidden="true" />
+                <button
+                  className="yui-status__action yui-status__allow-all-off"
+                  type="button"
+                  tabIndex={allCommands.tabIndex}
+                  onClick={allCommandsActions?.onTurnOff}
+                >
+                  {allCommands.offLabel}
+                </button>
               </span>
-              <span className="yui-status__sep" aria-hidden="true" />
-              <button
-                className="yui-status__action yui-status__allow-all-off"
-                type="button"
-                tabIndex={allCommands.tabIndex}
-                onClick={() => onTurnOffAllCommands?.()}
-              >
-                {allCommands.offLabel}
-              </button>
-            </>
-          )}
+            )}
+          </span>
           <span
             className="yui-status__sep"
             data-allow-all=""
