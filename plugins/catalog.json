@@ -32,5 +32,12 @@
       }
     }
   ],
-  "community": []
+  "community": [
+    {
+      "id": "fm27",
+      "repo": "yw0nam/fm27-bridge",
+      "path": "plugin",
+      "platforms": ["darwin-arm64", "windows-x64"]
+    }
+  ]
 }
