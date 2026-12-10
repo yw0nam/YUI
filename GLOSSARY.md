@@ -234,7 +234,7 @@ An agent's pending add, update or removal of a plugin that needs the user's Allo
 _Avoid_: plugin prompt, install dialog, plugin approval
 
 **Ask window**:
-A character's own window beside her pet window that shows the cards waiting for the user's answer — her Asks, Settings requests and Plugin requests — one at a time, with a pager.
+A character's own window beside her pet window that shows the cards waiting for the user's answer — her Asks, Settings requests, Plugin requests and Access requests — one at a time, with a pager.
 _Avoid_: request window, Ask slot, prompt window
 
 **Ask chip**:
@@ -277,7 +277,7 @@ The device-wide setting `yui.thread-reaction-thresholds`: the waiting count (Off
 _Avoid_: trigger (a Trigger is a turn's cause), summon
 
 **Threads chip**:
-The pill in the main window's chip column that counts waiting Threads and access requests; tapping it opens the Threads window and starts a Thread reaction; it hides while that window is open.
+The pill in the main window's chip column that counts waiting Threads and Terminal Access requests; tapping it opens the Threads window and starts a Thread reaction; it hides while that window is open.
 _Avoid_: badge, notification pill
 
 ### Terminal
