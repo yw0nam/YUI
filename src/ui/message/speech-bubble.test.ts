@@ -542,12 +542,10 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
     vi.advanceTimersByTime(DWELL * 2);
     expect(bubble().classList.contains("is-visible")).toBe(true);
 
-    s.finishSpeech(); // playback ended → now dwell, then recede
+    s.finishSpeech(); // playback ended → now dwell, then fade
     expect(bubble().classList.contains("is-visible")).toBe(true); // dwell not elapsed
     vi.advanceTimersByTime(DWELL);
-    expect(bubble().classList.contains("is-receding")).toBe(true);
-    vi.advanceTimersByTime(900);
-    expect(bubble().classList.contains("is-visible")).toBe(false); // receded
+    expect(bubble().classList.contains("is-visible")).toBe(false); // faded
   });
 
   it("non-deferred endSpeech() still fixed-dwell fades (fallback path unchanged)", () => {
@@ -556,8 +554,6 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
     s.endSpeech();
     expect(bubble().classList.contains("is-visible")).toBe(true);
     vi.advanceTimersByTime(DWELL);
-    expect(bubble().classList.contains("is-receding")).toBe(true);
-    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 
@@ -716,8 +712,6 @@ describe("speech action — the bubble holds while an action is shown", () => {
     s.showSpeechActions([]);
     expect(mount.querySelectorAll(".yui-bubble__speech-action button")).toHaveLength(0);
     vi.advanceTimersByTime(DWELL);
-    expect(bubble().classList.contains("is-receding")).toBe(true);
-    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 });
@@ -1021,9 +1015,7 @@ describe("keep bubble until dismissed", () => {
     s.pushSpeech("Transient.");
     s.endSpeech();
 
-    vi.advanceTimersByTime(DWELL);
-    expect(bubble().classList.contains("is-receding")).toBe(true);
-    vi.advanceTimersByTime(900);
+    vi.advanceTimersByTime(DWELL + 100);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 });
@@ -1228,8 +1220,6 @@ describe("backlog — holds the bubble while open", () => {
 
     toggle().click();
     vi.advanceTimersByTime(DWELL);
-    expect(bubble().classList.contains("is-receding")).toBe(true);
-    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 
@@ -1239,6 +1229,38 @@ describe("backlog — holds the bubble while open", () => {
     expect(panel().hidden).toBe(true);
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
   });
+});
+
+describe("backlog — receded Backlog pill in compact (character-window) variant", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  const DWELL = 1000;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      compact: true,
+      backlog: { read: () => [{ who: "You", text: "Hi" }] },
+    });
+    s.beginSpeech();
+    s.pushSpeech("Hello!");
+    s.endSpeech();
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
+  const toggle = () => mount.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!;
+  const panel = () => mount.querySelector<HTMLElement>(".yui-bubble__backlog")!;
 
   const hitTargets = () =>
     INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...mount.querySelectorAll(sel)]).filter((el) =>
@@ -1273,17 +1295,6 @@ describe("backlog — holds the bubble while open", () => {
       receded: bubble().classList.contains("is-receded"),
       targets: hitTargets(),
     }).toEqual({ hidden: true, receded: false, targets: [] });
-
-    // An in-flow message or unified window also hides completely on recede instead of leaving a pill.
-    s.el.classList.add("yui-ui--message");
-    s.beginSpeech();
-    s.pushSpeech("In flow.");
-    s.endSpeech();
-    vi.advanceTimersByTime(DWELL + 900);
-    expect({
-      hidden: bubble().hidden,
-      receded: bubble().classList.contains("is-receded"),
-    }).toEqual({ hidden: true, receded: false });
   });
 
   it.each([
@@ -1376,7 +1387,7 @@ describe("recede — system-timed exit and mid-fade recovery", () => {
     vi.useFakeTimers();
     mount = document.createElement("div");
     document.body.appendChild(mount);
-    s = createSurfaces({ tool: noTool, mount, dwellMs: DWELL });
+    s = createSurfaces({ tool: noTool, mount, dwellMs: DWELL, compact: true });
   });
 
   afterEach(() => {

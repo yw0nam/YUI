@@ -123,6 +123,8 @@ interface SurfacesOptions {
   onShown?: (shown: boolean) => void;
   /** The label that leads a quoted user line; "You" without it. */
   quoteLead?: (quote: UserQuote) => string;
+  /** Character-window bubble variant: compact cloud arcs, receding dwell, and pill-only receded state. */
+  compact?: boolean;
 }
 
 /** The surfaces' input half plus the draft they can hand over. */
@@ -147,6 +149,7 @@ export function createSurfaces({
   onAllShown,
   onShown,
   quoteLead,
+  compact = false,
 }: SurfacesOptions): Surfaces {
   const el = document.createElement("div");
   el.className = "yui-ui";
@@ -173,6 +176,7 @@ export function createSurfaces({
       dwellMs,
       keepUntilDismissed: keepBubbleUntilDismissed,
       onAllShown,
+      compact,
       hasBacklog: () => backlog?.syncToggle() ?? false,
     },
   );
@@ -184,11 +188,11 @@ export function createSurfaces({
     el,
     bubble,
   );
-  // Compact puff spacing and corner radius keep 22/20/18 text clear of the cloud's corner arcs.
-  const cloud = mountCloudFrame(bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!, {
-    spacing: 30,
-    corner: 34,
-  });
+  // Compact puff spacing and corner radius keep 22/20/18 text clear of the cloud's corner arcs in the character window.
+  const cloud = mountCloudFrame(
+    bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!,
+    compact ? { spacing: 30, corner: 34 } : undefined,
+  );
   backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
   // A reasoning cycle's first delta shows the bubble and holds off its fade until the cycle ends; the end hands
   // a bubble with no speech in flight to the dwell, or hides it when nothing is left to show.

@@ -19,6 +19,12 @@
   font-family: var(--yui-font);
 }
 
+/* Character-window bubble cap: 24vh, never under three speech lines + 40px compact padding. */
+.yui-ui:not(.yui-ui--message) {
+  --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 40px);
+  --yui-bubble-max-h: max(24vh, var(--yui-bubble-three-lines));
+}
+
 /* ── chip column ──
    A full-width strip at right-shoulder height: the padding keeps the chips beside the
    character while the strip's right edge anchors their lists inside the window. chip-column.ts
@@ -146,29 +152,33 @@
   }
   /* The aside keeps its visibility delay under the fade; the bubble drops only vertical motion. */
   .yui-bubble {
+    transition-duration: var(--yui-dur-fast), 0s !important;
+    transition-property: opacity, visibility !important;
+    /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
+    transform: translateX(-50%) !important;
+  }
+  /* Character-window bubble keeps its entrance/recede/restore/dismiss durations as opacity-only fades. */
+  .yui-ui:not(.yui-ui--message) > .yui-bubble {
     transition-duration: var(--yui-dur), 0s !important;
     transition-property: opacity, visibility !important;
+    transform: translateX(-50%) !important;
   }
-  .yui-bubble.is-visible.is-receding {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
     transition-property: opacity !important;
     transition-duration: var(--yui-dur-recede) !important;
     transition-timing-function: ease !important;
   }
-  .yui-bubble.is-dismissing,
-  .yui-bubble.is-restored {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing,
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-restored {
     transition-property: opacity, visibility !important;
     transition-duration: var(--yui-dur-fast), 0s !important;
     transition-timing-function: var(--yui-ease), linear !important;
   }
-  .yui-bubble[data-cmd-aside],
-  .yui-bubble.is-visible[data-cmd-aside],
-  .yui-bubble.is-receded[data-cmd-aside] {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble[data-cmd-aside],
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible[data-cmd-aside],
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded[data-cmd-aside] {
     transition-duration: var(--yui-dur-fast), 0s !important;
     transition-property: opacity, visibility !important;
-  }
-  /* Drop only vertical slide/scale — keep horizontal centering (-50%) in the character window. */
-  .yui-ui:not(.yui-ui--message) > .yui-bubble {
-    transform: translateX(-50%) !important;
   }
   /* The pet window's composer slides up; hold it centered without the slide. Never bare
      `.yui-input`: Unified Chat's dock sets `transform: none` and must keep it. */
@@ -202,7 +212,7 @@
   --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 8%);
   bottom: var(--yui-bubble-rest-bottom);
   left: 50%;
-  transform: translateX(-50%) translateY(4px) scale(0.94);
+  transform: translateX(-50%) scale(0.94);
   transform-origin: 50% 100%;
   /* One width while it shows, so what rides the box's edges never moves with its text. */
   width: min(34ch, 78%);
@@ -221,7 +231,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  min-height: min(132px, var(--yui-bubble-max-h, 24vh));
+  min-height: min(132px, var(--yui-bubble-max-h, 34vh));
   --yui-bubble-pad-top: 30px;
   --yui-bubble-pad-bottom: 32px;
   padding: var(--yui-bubble-pad-top) 28px var(--yui-bubble-pad-bottom);
@@ -232,7 +242,10 @@
   text-wrap: pretty;
 }
 
-/* Character-window footprint: no 132px floor and tighter padding so the character stays clear. */
+/* Character-window footprint: Scrim fill, no 132px floor, and tighter padding so the character stays clear. */
+.yui-ui:not(.yui-ui--message) .yui-bubble .yui-cloud__shape {
+  fill: var(--yui-scrim);
+}
 .yui-ui:not(.yui-ui--message) .yui-bubble__box {
   min-height: 0;
   --yui-bubble-pad-top: 22px;
@@ -253,7 +266,7 @@
   flex: 1 1 auto;
   min-height: 0;
   max-height: calc(
-    var(--yui-bubble-max-h, 24vh) -
+    var(--yui-bubble-max-h, 34vh) -
     var(--yui-bubble-pad-top) -
     var(--yui-bubble-pad-bottom)
   );
@@ -284,45 +297,40 @@
 
 .yui-bubble.is-visible {
   opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
+  transform: translateX(-50%) scale(1);
 }
 
-/* System-timed exit: dissolves over --yui-dur-recede so hovering mid-fade reverses from the current value. */
-.yui-bubble.is-visible.is-receding {
+/* Character-window entrance, recede, restore and fast dismiss transitions. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble {
+  transform: translateX(-50%) translateY(4px) scale(0.94);
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible {
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
   opacity: 0;
+  transform: translateX(-50%) translateY(4px) scale(0.98);
   transition:
     opacity var(--yui-dur-recede) ease,
     transform var(--yui-dur-recede) ease;
 }
-
-.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
-  transform: translateX(-50%) translateY(4px) scale(0.98);
-}
-
-/* Fast return to full opacity when caught mid-recede or restored from the Backlog pill. */
-.yui-bubble.is-restored {
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-restored {
   transition:
     opacity var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur-fast) var(--yui-ease),
     visibility 0s;
 }
-
-/* Immediate hide (dismiss, new turn, unified): fast opacity fade with a 4px sink in the character window. */
-.yui-bubble.is-dismissing {
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing {
   opacity: 0;
   pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
   transition:
     opacity var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur-fast) var(--yui-ease),
     visibility 0s;
 }
-
-.yui-ui .yui-bubble.is-dismissing * {
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing * {
   pointer-events: none;
-}
-
-.yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing {
-  transform: translateX(-50%) translateY(4px);
 }
 
 /* The whole bubble floats while it shows; the wrapper's own transform places and fades it. */
@@ -891,48 +899,45 @@
   stroke-width: 2;
 }
 
-/* Pill-only state after receding: the wrapper passes pointers through while the Backlog pill stays as the way back. */
-.yui-bubble.is-receded {
+/* Pill-only state after receding in the character window: wrapper passes pointers through while the Backlog pill stays. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded {
   opacity: 1;
   pointer-events: none;
+  transform: translateX(-50%);
   transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded {
-  transform: translateX(-50%);
-}
-
-.yui-bubble.is-receded .yui-bubble__box,
-.yui-bubble.is-receded .yui-bubble__tools,
-.yui-bubble.is-receded .yui-bubble__frame > .yui-plate {
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__box,
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__tools,
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__frame > .yui-plate {
   display: none;
 }
 
-.yui-bubble.is-receded .yui-bubble__backlog-toggle {
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__backlog-toggle {
   box-shadow: var(--yui-float);
 }
 
 /* Restoring from the receded pill fades the box back in smoothly over --yui-dur-fast. */
-.yui-bubble.is-visible.is-restored .yui-bubble__box {
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
   transition:
     opacity var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur-fast) var(--yui-ease);
 }
 
 @starting-style {
-  .yui-bubble.is-visible.is-restored .yui-bubble__box {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
     opacity: 0;
     transform: translateY(4px) scale(0.98);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yui-bubble.is-visible.is-restored .yui-bubble__box {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
     transition-property: opacity;
     transform: none;
   }
   @starting-style {
-    .yui-bubble.is-visible.is-restored .yui-bubble__box {
+    .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
       opacity: 0;
       transform: none;
     }

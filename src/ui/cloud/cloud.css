@@ -1,4 +1,4 @@
-/* The cloud frame: an SVG outline behind a surface's content, filled with Scrim by default
+/* The cloud frame: an SVG outline behind a surface's content, filled with Cloud plate
    and lined in Cloud line. */
 
 .yui-cloud {
@@ -14,7 +14,7 @@
 }
 
 .yui-cloud__shape {
-  fill: var(--yui-scrim);
+  fill: var(--yui-cloud-plate);
   stroke-width: 1.5;
 }
 

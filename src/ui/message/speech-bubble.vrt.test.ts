@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "../../styles.css";
+import "./message-window.css";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
 
@@ -17,6 +18,7 @@ it.each(["dawn", "hearth"] as const)("paints the speech bubble in %s", async (th
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
+    compact: true,
     keepBubbleUntilDismissed: () => true,
     onAllShown: allShown,
   });
@@ -43,6 +45,7 @@ it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
+    compact: true,
     keepBubbleUntilDismissed: () => true,
     onAllShown: () => allShown(),
   });
@@ -82,6 +85,57 @@ it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/
   const longBoxRect = box.getBoundingClientRect();
   expect(Math.round(longBoxRect.height)).toBeLessThanOrEqual(146);
   expect(bubble.classList.contains("is-scrollable")).toBe(true);
+
+  surfaces.dispose();
+});
+
+it("keeps Cloud plate fill, 132px floor and 30/28/32 padding in the message window at 400x600", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  let allShown!: () => void;
+  const shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    keepBubbleUntilDismissed: () => true,
+    onAllShown: allShown,
+  });
+  surfaces.el.classList.add("yui-ui--message");
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Short reply.");
+  surfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const shape = document.querySelector<SVGPathElement>(".yui-cloud__shape")!;
+  const boxStyle = getComputedStyle(box);
+  const rootStyle = getComputedStyle(document.documentElement);
+
+  expect(box.getBoundingClientRect().height).toBeGreaterThanOrEqual(132);
+  expect([
+    boxStyle.paddingTop,
+    boxStyle.paddingRight,
+    boxStyle.paddingBottom,
+    boxStyle.paddingLeft,
+  ]).toEqual(["30px", "28px", "32px", "28px"]);
+  expect(getComputedStyle(shape).fill).toBe(
+    (() => {
+      const probe = document.createElement("div");
+      probe.style.color = rootStyle.getPropertyValue("--yui-cloud-plate");
+      document.body.append(probe);
+      const rgb = getComputedStyle(probe).color;
+      probe.remove();
+      return rgb;
+    })(),
+  );
+
+  await expect
+    .element(page.elementLocator(document.querySelector("#app")!))
+    .toMatchScreenshot("speech-bubble-message-dawn");
 
   surfaces.dispose();
 });

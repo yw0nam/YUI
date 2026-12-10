@@ -269,10 +269,13 @@ describe("surfaces.css — the cloud frame carries the material", () => {
     expect(block).toMatch(/font-size:\s*var\(--yui-fs-speech\)/);
   });
 
-  it("fills the bubble cloud with scrim and lines it from the cloud line token", () => {
+  it("fills the base cloud with Cloud plate and scopes Scrim to the character window's bubble", () => {
     const cloud = read("../cloud/cloud.css");
-    expect(cloud).toMatch(/fill:\s*var\(--yui-scrim\)/);
+    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
     expect(cloud).toMatch(/stroke:\s*var\(--yui-cloud-line\)/);
+    expect(
+      extractBlock(css(), ".yui-ui:not(.yui-ui--message) .yui-bubble .yui-cloud__shape"),
+    ).toMatch(/fill:\s*var\(--yui-scrim\)/);
   });
 
   it("fades the top of the scroller, not the wrapper, once it overflows", () => {
@@ -368,13 +371,14 @@ describe("surfaces.css — compact character-window footprint, cap over three li
   it("anchors at 8% and keeps three speech lines under the 24vh / 20vh cap", () => {
     const tokens = read("../tokens.css");
     expect(tokens).toMatch(/--yui-bubble-bottom:\s*8%;/);
-    expect(tokens).toMatch(
-      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 40px\);/,
-    );
-    expect(tokens).toMatch(/--yui-bubble-max-h:\s*max\(24vh, var\(--yui-bubble-three-lines\)\);/);
     expect(tokens).toMatch(/--yui-dur-recede:\s*700ms;/);
     const c = read("surfaces.css");
     expect(extractBlock(c, ".yui-ui")).not.toMatch(/--yui-bubble-max-h/);
+    const petRoot = extractBlock(c, ".yui-ui:not(.yui-ui--message)");
+    expect(petRoot).toMatch(
+      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 40px\);/,
+    );
+    expect(petRoot).toMatch(/--yui-bubble-max-h:\s*max\(24vh, var\(--yui-bubble-three-lines\)\);/);
     expect(
       extractBlock(
         c,
@@ -390,7 +394,7 @@ describe("surfaces.css — compact character-window footprint, cap over three li
     const c = read("surfaces.css");
     expect(extractBlock(c, ".yui-bubble__box")).not.toMatch(/max-height/);
     expect(extractBlock(c, ".yui-bubble__scroll")).toMatch(
-      /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 24vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
+      /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 34vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
     );
     const message = read("../message/message-window.css");
     expect(
@@ -406,26 +410,25 @@ describe("surfaces.css — compact character-window footprint, cap over three li
 describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
   it("defines entrance, recede, restore and dismiss transitions scoped for the character window", () => {
     const c = read("surfaces.css");
-    expect(extractBlock(c, ".yui-bubble")).toMatch(
+    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble")).toMatch(
       /transform:\s*translateX\(-50%\) translateY\(4px\) scale\(0\.94\)/,
     );
-    expect(extractBlock(c, ".yui-bubble.is-visible")).toMatch(
+    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible")).toMatch(
       /transform:\s*translateX\(-50%\) translateY\(0\) scale\(1\)/,
     );
-    const receding = extractBlock(c, ".yui-bubble.is-visible.is-receding");
+    const receding = extractBlock(
+      c,
+      ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding",
+    );
     expect(receding).toMatch(/opacity:\s*0/);
+    expect(receding).toMatch(/transform:\s*translateX\(-50%\) translateY\(4px\) scale\(0\.98\)/);
     expect(receding).toMatch(/opacity var\(--yui-dur-recede\) ease/);
     expect(receding).toMatch(/transform var\(--yui-dur-recede\) ease/);
-    expect(
-      extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding"),
-    ).toMatch(/transform:\s*translateX\(-50%\) translateY\(4px\) scale\(0\.98\)/);
-    const dismissing = extractBlock(c, ".yui-bubble.is-dismissing");
+    const dismissing = extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing");
     expect(dismissing).toMatch(/opacity:\s*0/);
+    expect(dismissing).toMatch(/transform:\s*translateX\(-50%\) translateY\(4px\)/);
     expect(dismissing).toMatch(/opacity var\(--yui-dur-fast\) var\(--yui-ease\)/);
-    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing")).toMatch(
-      /transform:\s*translateX\(-50%\) translateY\(4px\)/,
-    );
-    expect(extractBlock(c, ".yui-bubble.is-restored")).toMatch(
+    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-restored")).toMatch(
       /opacity var\(--yui-dur-fast\) var\(--yui-ease\)/,
     );
   });
@@ -437,16 +440,16 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
       c.indexOf("/* ════════════════════════════════════════════════════════════"),
     );
     expect(reduced).toMatch(
-      /\.yui-bubble\s*\{[^}]*transition-duration:\s*var\(--yui-dur\), 0s !important/,
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*transition-duration:\s*var\(--yui-dur\), 0s !important/,
     );
     expect(reduced).toMatch(
-      /\.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-property:\s*opacity !important/,
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-property:\s*opacity !important/,
     );
     expect(reduced).toMatch(
-      /\.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-duration:\s*var\(--yui-dur-recede\) !important/,
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-duration:\s*var\(--yui-dur-recede\) !important/,
     );
     expect(reduced).toMatch(
-      /\.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-timing-function:\s*ease !important/,
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-timing-function:\s*ease !important/,
     );
     expect(reduced).toMatch(
       /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*transform:\s*translateX\(-50%\) !important/,
@@ -455,13 +458,13 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
 
   it("hides the reply box, tools and plate in the receded pill-only state", () => {
     const c = read("surfaces.css");
-    const receded = extractBlock(c, ".yui-bubble.is-receded");
+    const receded = extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded");
     expect(receded).toMatch(/opacity:\s*1/);
     expect(receded).toMatch(/pointer-events:\s*none/);
     expect(
       extractBlock(
         c,
-        ".yui-bubble.is-receded .yui-bubble__box,\n.yui-bubble.is-receded .yui-bubble__tools,\n.yui-bubble.is-receded .yui-bubble__frame > .yui-plate",
+        ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__box,\n.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__tools,\n.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__frame > .yui-plate",
       ),
     ).toMatch(/display:\s*none/);
   });

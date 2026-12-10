@@ -94,11 +94,13 @@ interface SpeechBubbleOptions {
   onAllShown?: () => void;
   /** Syncs the Backlog pill's visibility and reports whether the session has lines to keep after recede. */
   hasBacklog?: () => boolean;
+  /** Character-window bubble variant: recedes after dwell, uses reading-time dwell when unvoiced, and keeps the Backlog pill after recede. */
+  compact?: boolean;
 }
 
 export function createSpeechBubble(
   { root, bubbleEl, bubbleSr }: SpeechBubbleElements,
-  { dwellMs, keepUntilDismissed, onAllShown, hasBacklog }: SpeechBubbleOptions = {},
+  { dwellMs, keepUntilDismissed, onAllShown, hasBacklog, compact = false }: SpeechBubbleOptions = {},
 ): SpeechBubble & SpeechBubbleParts {
   const dwell = dwellMs ?? readDurationToken(root, "--yui-dwell") ?? DEFAULT_DWELL;
   const recedeFallbackMs =
@@ -193,7 +195,7 @@ export function createSpeechBubble(
   }
 
   function lineDwell(): number {
-    if (voiced) return dwell;
+    if (!compact || voiced) return dwell;
     const chars = (bubbleText.textContent ?? "").length;
     return Math.max(dwell, (chars / READ_CHARS_PER_SEC) * 1000);
   }
@@ -205,7 +207,8 @@ export function createSpeechBubble(
     if ((hovering || focusInside) && bubbleEl.classList.contains("is-scrollable")) return;
     dwellTimer = setTimeout(() => {
       dwellArmed = false;
-      startRecede();
+      if (compact) startRecede();
+      else hideSpeech();
     }, lineDwell());
   }
 
@@ -228,7 +231,7 @@ export function createSpeechBubble(
 
   // Keep the Backlog pill alone at the bubble's place in the character window when the session has lines.
   function enterReceded(): boolean {
-    if (root.classList.contains("yui-ui--message") || !hasBacklog?.()) return false;
+    if (!compact || !hasBacklog?.()) return false;
     bubbleEl.classList.remove(
       "is-visible",
       "is-streaming",
@@ -514,7 +517,7 @@ export function createSpeechBubble(
       "is-receded",
       "is-restored",
     );
-    bubbleEl.classList.add("is-dismissing");
+    if (compact) bubbleEl.classList.add("is-dismissing");
     clearSpeechActions();
     cancelFade?.();
     cancelFade = afterFadeOut(
@@ -603,6 +606,7 @@ export function createSpeechBubble(
 
   // Catch a recede in flight, or restore the recent reply from the receded Backlog pill.
   function catchRecede(): boolean {
+    if (!compact) return false;
     if (bubbleEl.classList.contains("is-receding")) {
       cancelFade?.();
       cancelFade = null;
