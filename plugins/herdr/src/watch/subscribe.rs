@@ -10,44 +10,90 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// What one server's watch carries: its identity, its notifier, and its pane cache.
+/// What one server's watch carries: its identity, its notifier, its pane cache, and the
+/// panes waiting out the settle.
 struct Watch {
     machine: String,
     label: String,
     notify: Notify,
     cache: HashMap<String, AgentRow>,
+    settle: Duration,
+    settling: HashMap<String, Settling>,
+}
+
+/// A pane that moved into done or blocked: when it may signal, and when it moved.
+#[derive(Clone, Copy)]
+struct Settling {
+    due: tokio::time::Instant,
+    occurred_at: u64,
 }
 
 impl Watch {
-    fn new(machine: &str, label: &str, notify: &Notify) -> Self {
+    fn new(machine: &str, label: &str, notify: &Notify, settle: Duration) -> Self {
         Self {
             machine: machine.to_string(),
             label: label.to_string(),
             notify: std::sync::Arc::clone(notify),
             cache: HashMap::new(),
+            settle,
+            settling: HashMap::new(),
         }
     }
 
-    fn signal(&self, row: &AgentRow, event: &str) {
-        (self.notify)(signal::params(
-            &self.machine,
-            &self.label,
-            row,
-            event,
-            now_ms(),
-        ));
+    /// A move into done or blocked starts the settle; a move anywhere else cancels it.
+    fn moved(&mut self, pane: &str, status: &str) {
+        if signal::event_type(status).is_some() {
+            let settling = Settling {
+                due: tokio::time::Instant::now() + self.settle,
+                occurred_at: now_ms(),
+            };
+            self.settling.insert(pane.to_string(), settling);
+        } else {
+            self.settling.remove(pane);
+        }
+    }
+
+    fn next_due(&self) -> Option<tokio::time::Instant> {
+        self.settling.values().map(|s| s.due).min()
+    }
+
+    /// Signals every pane whose settle ended, in the order they moved.
+    fn settle_due(&mut self) {
+        let now = tokio::time::Instant::now();
+        let mut due: Vec<(String, Settling)> = self
+            .settling
+            .iter()
+            .filter(|(_, s)| s.due <= now)
+            .map(|(pane, s)| (pane.clone(), *s))
+            .collect();
+        due.sort_by_key(|(_, s)| s.due);
+        for (pane, settled) in due {
+            self.settling.remove(&pane);
+            let Some(row) = self.cache.get(&pane) else {
+                continue;
+            };
+            if let Some(event) = signal::event_type(&row.status) {
+                (self.notify)(signal::params(
+                    &self.machine,
+                    &self.label,
+                    row,
+                    event,
+                    settled.occurred_at,
+                ));
+            }
+        }
     }
 
     /// Every listing is ground truth: it overwrites the cache, inserts a new pane silently,
-    /// and notifies only a cached state that moves into done or blocked. The first seeds it.
+    /// and settles only a cached state that moves. The first seeds it.
     fn reconcile(&mut self, listed: &[AgentRow]) {
         for row in listed {
             let changed = self
                 .cache
                 .get(&row.id)
                 .is_some_and(|cached| cached.status != row.status);
-            if let Some(event) = changed.then(|| signal::event_type(&row.status)).flatten() {
-                self.signal(row, event);
+            if changed {
+                self.moved(&row.id, &row.status);
             }
             self.cache.insert(row.id.clone(), row.clone());
         }
@@ -74,10 +120,7 @@ impl Watch {
             entry.title = title.to_string();
         }
         if changed {
-            if let Some(event) = signal::event_type(status) {
-                let row = entry.clone();
-                self.signal(&row, event);
-            }
+            self.moved(pane_id, status);
         }
     }
 }
@@ -90,10 +133,10 @@ pub async fn run(
     ssh: Option<PathBuf>,
     dir: PathBuf,
     notify: Notify,
-    _settle: Duration,
+    settle: Duration,
 ) {
     // The cache outlives restarts, so a reconnect reports only what changed meanwhile.
-    let mut watch = Watch::new(&watched.machine, &watched.label, &notify);
+    let mut watch = Watch::new(&watched.machine, &watched.label, &notify, settle);
     let mut backoff = Backoff {
         next: BACKOFF_MIN,
         session: None,
@@ -237,6 +280,7 @@ async fn events(
 ) -> Result<Flow, String> {
     loop {
         tokio::select! {
+            _ = sleep_until(watch.next_due()) => watch.settle_due(),
             line = topology.next_line() => {
                 let line = line.map_err(|e| e.to_string())?;
                 let Some(line) = line else {
@@ -267,6 +311,13 @@ async fn events(
                 }
             }
         }
+    }
+}
+
+async fn sleep_until(due: Option<tokio::time::Instant>) {
+    match due {
+        Some(due) => tokio::time::sleep_until(due).await,
+        None => std::future::pending().await,
     }
 }
 

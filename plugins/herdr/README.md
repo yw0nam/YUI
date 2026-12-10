@@ -2,7 +2,7 @@
 
 An MCP server that lets a character watch and answer coding agents running in herdr panes, on this computer and on saved herdr SSH machines. If yui-notify is installed for the same agents, uninstall it: both would report the same session. It speaks MCP over stdio and opens no port. The backend reaches its four tools with `yui.plugins.call` in `yui_run`, and its skill with `help("plugin:<name>")`.
 
-While it is on, the watcher sends one signal group when a pane's agent turns `done` or `blocked`: `batched` for `done`, `urgent` for `blocked`. It names the machine, pane, agent, status, title and cwd, labels the group `title · agent · machine label` with empty parts left out, and keeps one `event_id` per pane (`<machine>:<pane>`) so a pane's newer state replaces its earlier group. The skill states what the states mean and when to use each tool; what to send stays with the backend.
+While it is on, the watcher sends one signal group when a pane's agent turns `done` or `blocked` and stays there for 30 s: `batched` for `done`, `urgent` for `blocked`. It names the machine, pane, agent, status, title and cwd, labels the group `title · agent · machine label` with empty parts left out, and keeps one `event_id` per pane (`<machine>:<pane>`) so a pane's newer state replaces its earlier group. The skill states what the states mean and when to use each tool; what to send stays with the backend.
 
 ## Requirement
 
@@ -29,7 +29,7 @@ A remote socket is reached with `ssh -N -o BatchMode=yes -o ServerAliveInterval=
 
 Each server keeps a topology connection (`pane.created`, `pane.closed`, `pane.agent_detected`) and a status connection subscribed to `pane.agent_status_changed` for every listed pane. A rebuild lists, subscribes on a fresh connection, lists again, and reconciles. A topology event rebuilds at once. A rejected subscription, a closed or failed status connection, or an `events_lost` on it rebuilds after the backoff below.
 
-Each server keeps a pane cache for the life of the process. The first listing seeds it without a signal, so a pane already `done` or `blocked` at start sends nothing. Both listings of a rebuild overwrite the panes they list and add new panes silently. A status event or a listing that sees a cached state change **into** `done` or `blocked` sends one signal group; repeating a state sends nothing. Signal groups go out in the order they were produced.
+Each server keeps a pane cache for the life of the process. The first listing seeds it without a signal, so a pane already `done` or `blocked` at start sends nothing. Both listings of a rebuild overwrite the panes they list and add new panes silently. A status event or a listing that sees a cached state change **into** `done` or `blocked` starts a 30 s settle for that pane; repeating a state sends nothing. Any other change of the pane within the settle cancels it, so a `blocked` the user answers at the terminal, or a `done` that turns `idle` or `working`, sends nothing. A pane still in that state when the settle ends sends one signal group, whose `occurred_at` is the moment it moved. Signal groups go out in the order the panes moved.
 
 A connection or ssh failure drops the connections for that server and retries, keeping the cache. Retries and status rebuilds share one backoff of 5 s doubling to 60 s. A session starts at a successful topology subscription; a failure after one that held 60 s waits 5 s again. States a pane passed through while disconnected are not reported; the reconcile reports only where it ended.
 
