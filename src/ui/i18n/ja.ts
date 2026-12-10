@@ -690,9 +690,15 @@ const ja: Record<string, string> = {
   "voice_input.silence_aria": "無音のしきい値",
   "voice_input.bargein_label": "割り込み",
   "voice_input.bargein_aria": "割り込み（話すとキャラが止まる）",
-  "bubble_persist.label": "閉じるまで吹き出しを表示",
-  "bubble_persist.sub": "自分で閉じるまで吹き出しが消えません",
-  "bubble_persist.aria": "閉じるまで吹き出しを表示",
+  "bubble_display.label": "吹き出しの表示",
+  "bubble_display.recede": "自動で退く",
+  "bubble_display.recede_sub":
+    "話し終わってから5秒（音声なしは読む時間）表示したあと、そっと消えます。バックログから戻せます。",
+  "bubble_display.keep": "閉じるまで表示",
+  "bubble_display.keep_sub": "自分で閉じるまで吹き出しを表示したままにします。",
+  "bubble_display.voice_only": "声のみ",
+  "bubble_display.voice_only_sub":
+    "話している間は吹き出しを隠します。音声が使えない時や失敗・操作付き返信は表示し、履歴はバックログに残ります。",
   "message_window.label": "メッセージウィンドウを分離",
   "message_window.sub": "吹き出しと入力欄を自由に置ける別ウィンドウに移します",
   "message_window.aria": "メッセージウィンドウを分離",

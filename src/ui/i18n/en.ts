@@ -687,9 +687,15 @@ const en: Record<string, string> = {
   "voice_input.silence_aria": "Silence threshold",
   "voice_input.bargein_label": "Barge-in",
   "voice_input.bargein_aria": "Barge-in (character stops when you speak)",
-  "bubble_persist.label": "Keep bubble until dismissed",
-  "bubble_persist.sub": "The speech bubble stays on screen until you close it",
-  "bubble_persist.aria": "Keep speech bubble until dismissed",
+  "bubble_display.label": "Bubble display",
+  "bubble_display.recede": "Recede",
+  "bubble_display.recede_sub":
+    "Compact bubble holds at full opacity for 5 s after speech (or reading time without voice), then settles gently out of view. Backlog stays as the way back.",
+  "bubble_display.keep": "Keep until dismissed",
+  "bubble_display.keep_sub": "Compact bubble stays at full opacity until you dismiss it.",
+  "bubble_display.voice_only": "Voice only",
+  "bubble_display.voice_only_sub":
+    "Hides the reply bubble while she speaks aloud. Needs a working voice; replies stay in Backlog and still show if voice fails or carries an action.",
   "message_window.label": "Separate message window",
   "message_window.sub": "Speech and typing live in a window you can drag anywhere",
   "message_window.aria": "Separate message window",
