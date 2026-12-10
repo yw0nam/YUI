@@ -25,7 +25,7 @@ Done: every check in [List a community plugin](https://github.com/yw0nam/YUI/blo
 
 ## 3. Community: set the version on the default branch
 
-Put the released version in `.claude-plugin/plugin.json` and commit it, so the default branch carries that version.
+Put the released version in the plugin folder's `.claude-plugin/plugin.json` and commit it, so the default branch carries that version.
 
 Done: the raw `plugin.json` on the default branch shows the released version.
 
