@@ -29,7 +29,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | `yui_write_file` | Creates or overwrites a UTF-8 text file | Arguments `path` (absolute) and `content`, and optional `why`. Result: `wrote <n> bytes to <path>`; refusals and the `Read & edit` Ask are in [yui_write_file](#yui_write_file) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_write_file` in `src-tauri/src/local_access` |
 | `yui_edit_file` | Replaces one exact, unique substring in a UTF-8 text file | Arguments `path` (absolute), `old_string` and `new_string`, and optional `why`. Result: `edited <path>`; refusals and the `Read & edit` Ask are in [yui_edit_file](#yui_edit_file) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_edit_file` in `src-tauri/src/local_access` |
 | `yui_search_files` | Searches file names and UTF-8 lines under a local folder | Arguments `path` (absolute directory), `query`, optional `regex` and `why`. Result: `F` and `L` rows, or `No matches.`; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_search_files` in `src-tauri/src/local_access` |
-| `yui_exec` | Runs one non-interactive shell command in a local folder | Arguments `command`, `cwd` (absolute folder), optional `timeout_ms` and `why`. Result: a JSON object with `exit_code`, `timed_out`, `stdout`, `stderr` and `truncated`; the three-answer Ask, Command allowance and waits are in [yui_exec](#yui_exec) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_exec` in `src-tauri/src/local_access` |
+| `yui_exec` | Runs one non-interactive shell command in a local folder | Arguments `command`, `cwd` (absolute folder), optional `timeout_ms` and `why`. Result: a JSON object with `exit_code`, `timed_out`, `stdout`, `stderr` and `truncated`; the four-answer Ask, Command allowance, All commands and waits are in [yui_exec](#yui_exec) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_exec` in `src-tauri/src/local_access` |
 
 ## Declaration per transport
 
@@ -811,13 +811,14 @@ The model can see these errors:
 - `error: the Run once answer was used, stopped or expired` when a retry redeems a Run once answer it no longer holds.
 - `error: call id already running` when the same call id is already running.
 
-### The three-answer Ask
+### The four-answer Ask
 
-A call with no Command allowance for this preset, exact command and canonical cwd records a pending request in Rust and shows the command Ask card. The card shows the command in mono, the starting folder, the optional `why`, and the line "This command runs with your account's permissions. It can change files outside this folder and use the network."
+A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. The card shows the command in mono, the starting folder, the optional `why`, and the line "This command runs with your account's permissions. It can change files outside this folder and use the network."
 
 - Deny answers `denied`, or `denied: <note>`, and runs nothing.
 - Run once runs the held call once and stores nothing.
 - Allow this command here for this session adds a Command allowance and runs the call.
+- Allow every command until I quit… opens an in-place warning step; confirming Allow until I quit YUI sends `allow_all`, turns on All commands for this preset, and runs the call.
 
 Run once is a one-shot bound to the request id, and only the tool's retry redeems it. A later matching call without an allowance asks again.
 
@@ -826,6 +827,14 @@ Run once is a one-shot bound to the request id, and only the tool's retry redeem
 A Command allowance is this preset's session right to run one exact command in one folder without the Ask. A later call skips the card only on an exact command and canonical cwd match; there is no prefix, regex or shell parsing. Take back, Take back all, Start fresh and quitting YUI end it, while a window close does not.
 
 Settings › Permissions lists each allowance under Local files and commands as the command over `<preset> · this exact command in <folder>`.
+
+### All commands
+
+All commands is one preset's session right to run any `yui_exec` command in any folder without the Ask, with the user's account permissions. It turns on only from the command Ask card's warning step and stays in Rust memory only; quitting YUI clears it. Other characters still ask, and file tools still ask per folder.
+
+Confirming `allow_all` also releases every other waiting `yui_exec` Ask for that preset whose deadline has not passed, each as a call-bound Run once so turning the mode off right after does not drop an already-approved command. Non-exec Asks and other presets' Asks stay pending.
+
+Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Permissions, Start fresh, or quitting YUI ends it. Turn off and Take back stop asking from the next call and leave any running command running.
 
 ### Stop and cancel
 
@@ -843,7 +852,7 @@ The first ungranted read, write or edit under a folder records a pending Access 
 
 The card carries the folder, the target path when it differs, and the optional `why`, and counts down 60 s. Only that pet window's Ask window answers it.
 
-A command request uses the command card instead: the three answers, Run once and the Command allowance are in [yui_exec](#yui_exec). It asks for the command, never for a folder grant.
+A command request uses the command card instead: the four answers, Run once, Command allowance and All commands are in [yui_exec](#yui_exec). It asks for the command, never for a folder grant.
 
 ### Dropped files
 
