@@ -114,3 +114,41 @@ it.each([
     expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
   }
 });
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("fits the standing All commands on cue with Turn off inside 400px (%s)", async (locale) => {
+  setLocale(locale);
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount,
+    voice,
+    allCommands: {
+      on: () => true,
+      subscribe: () => () => {},
+      turnOff: async () => {},
+    },
+  } as Parameters<typeof createStatusLabel>[0]);
+  disposers.push(() => statusLabel.dispose());
+
+  await settle();
+
+  const root = statusLabel.el;
+  expect(root.hidden).toBe(false);
+  const seg = root.querySelector<HTMLElement>(".yui-status__allow-all-seg");
+  const offBtn = root.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+  expect(seg).not.toBeNull();
+  expect(offBtn).not.toBeNull();
+
+  const rootRect = root.getBoundingClientRect();
+  const offRect = offBtn!.getBoundingClientRect();
+  expect(rootRect.left).toBeGreaterThanOrEqual(0);
+  expect(rootRect.right).toBeLessThanOrEqual(400);
+  expect(rootRect.width).toBeLessThanOrEqual(377);
+  expect(seg!.scrollWidth).toBeLessThanOrEqual(seg!.clientWidth + 1);
+  expect(offRect.right).toBeLessThanOrEqual(rootRect.right);
+  expect(offRect.width).toBeGreaterThan(0);
+});
