@@ -23,7 +23,7 @@ Pick the one of the four tiers that fits:
 
 A **Community** plugin lives in the author's public GitHub repository, and YUI installs it from:
 
-- `.claude-plugin/plugin.json` on the default branch, carrying the current `version`.
+- The plugin folder's `.claude-plugin/plugin.json` on the default branch, carrying the current `version`; the folder is the repo root unless the entry names `path`.
 - A GitHub release tagged `v<version>`.
 - One asset per declared platform, named `<id>-<version>-<platform>.zip`, where `<platform>` is `darwin-arm64` or `windows-x64`.
 - A zip rooted at the plugin folder, holding `.claude-plugin/plugin.json` with the entry's `id` and the tagged version.
@@ -35,7 +35,7 @@ Put the plugin in a public GitHub repository, then publish a release that meets 
 
 ### Add it to the catalog
 
-1. Open a PR that adds the plugin to `community` in `plugins/catalog.json`: `repo` as `<owner>/<name>`, and `platforms` naming the platforms the release has an asset for. Keep `community` sorted by `id`.
+1. Open a PR that adds the plugin to `community` in `plugins/catalog.json`: `repo` as `<owner>/<name>`, `path` as the repo-relative folder holding the plugin (omitted when the plugin is the repo root), and `platforms` naming the platforms the release has an asset for. Keep `community` sorted by `id`.
 
    ```json
    "community": [
@@ -46,6 +46,8 @@ Put the plugin in a public GitHub repository, then publish a release that meets 
      }
    ]
    ```
+
+   A plugin kept in a subfolder adds `"path": "plugin"` to its entry.
 
 2. On the first listing, a maintainer reads the plugin's source and installs it once before merging.
 

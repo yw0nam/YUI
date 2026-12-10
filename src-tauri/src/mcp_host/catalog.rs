@@ -95,6 +95,9 @@ struct Community {
     id: String,
     /// `<owner>/<name>` on GitHub.
     repo: String,
+    /// Repo-relative folder holding the plugin; absent = repo root.
+    #[serde(default)]
+    path: Option<String>,
     platforms: Vec<String>,
 }
 
@@ -119,10 +122,11 @@ pub async fn list(client: &reqwest::Client, config: &Config) -> Result<Vec<Catal
         .map(|c| {
             let (client, raw) = (client.clone(), config.raw.clone());
             tokio::spawn(async move {
-                let (version, summary, error) = match plugin_json(&client, &raw, &c.repo).await {
-                    Ok((version, summary)) => (Some(version), summary, None),
-                    Err(e) => (None, None, Some(e)),
-                };
+                let (version, summary, error) =
+                    match plugin_json(&client, &raw, &c.repo, c.path.as_deref()).await {
+                        Ok((version, summary)) => (Some(version), summary, None),
+                        Err(e) => (None, None, Some(e)),
+                    };
                 CatalogEntry {
                     id: c.id,
                     source: Source::Community,
@@ -185,7 +189,13 @@ pub async fn resolve(
         .platform
         .filter(|p| community.platforms.iter().any(|q| q == p))
         .ok_or_else(no_build)?;
-    let (version, _) = plugin_json(client, &config.raw, &community.repo).await?;
+    let (version, _) = plugin_json(
+        client,
+        &config.raw,
+        &community.repo,
+        community.path.as_deref(),
+    )
+    .await?;
     let asset = format!("{id}-{version}-{platform}.zip");
     let release = format!(
         "{}/{}/releases/download/v{version}",
@@ -233,15 +243,29 @@ fn unavailable(e: impl std::fmt::Display) -> String {
     format!("plugin catalog unavailable: {e}")
 }
 
-/// The version and description in the default branch's `.claude-plugin/plugin.json`.
+/// The version and description in the default branch's `plugin.json`, at the repo root or `path`.
 async fn plugin_json(
     client: &reqwest::Client,
     raw: &str,
     repo: &str,
+    path: Option<&str>,
 ) -> Result<(String, Option<String>), String> {
+    if let Some(path) = path {
+        // The path is joined into a URL, so a `..` segment would reach another repo.
+        let valid = path.split('/').all(|segment| {
+            !matches!(segment, "" | "." | "..")
+                && segment
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        });
+        if !valid {
+            return Err(format!("invalid plugin path: {path}"));
+        }
+    }
     let valid_repo = repo.split_once('/').is_some_and(|(owner, name)| {
         [owner, name].iter().all(|part| {
-            !part.is_empty()
+            !matches!(*part, "." | "..")
+                && !part.is_empty()
                 && part
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
@@ -250,7 +274,8 @@ async fn plugin_json(
     if !valid_repo {
         return Err(format!("invalid plugin repo: {repo}"));
     }
-    let url = format!("{raw}/{repo}/HEAD/.claude-plugin/plugin.json");
+    let folder = path.map(|path| format!("{path}/")).unwrap_or_default();
+    let url = format!("{raw}/{repo}/HEAD/{folder}.claude-plugin/plugin.json");
     let plugin: PluginJson = serde_json::from_slice(&download(client, &url).await?)
         .map_err(|e| format!("{url}: {e}"))?;
     let version = plugin
