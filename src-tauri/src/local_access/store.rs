@@ -3854,4 +3854,65 @@ mod tests {
         );
         assert!(store.snapshot().all_commands.is_empty());
     }
+
+    #[test]
+    fn taking_back_the_row_or_everything_ends_allow_all_commands_without_killing_its_command() {
+        let dir = tempdir().unwrap();
+        let cwd = std::fs::canonicalize(dir.path()).unwrap();
+        let published = Arc::new(Mutex::new(Vec::new()));
+        let recorder = published.clone();
+        let store = LocalAccessStore::new(Duration::from_secs(5), move |snap| {
+            recorder
+                .lock()
+                .unwrap()
+                .push((snap.revision, snap.all_commands.len()));
+        });
+
+        let request =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
+        store
+            .answer(&request.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+        let mut running = store
+            .request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+            .unwrap();
+
+        let row = store.snapshot().all_commands[0].id.clone();
+        store.take_back(&row).unwrap();
+
+        assert!(store.snapshot().all_commands.is_empty());
+        // Taking the mode row back keeps the command it let run.
+        assert!(running.cancel.try_recv().is_err());
+        assert!(matches!(
+            store.request("main", "c3", "p1", "echo hi", &cwd, None, None, None),
+            Err(LocalOpResponse::NeedsAccess { .. })
+        ));
+
+        let request =
+            command_request(store.request("main", "c4", "p1", "echo hi", &cwd, None, None, None));
+        store
+            .answer(&request.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+        let mut running = store
+            .request("main", "c5", "p1", "echo hi", &cwd, None, None, None)
+            .unwrap();
+        store.take_back_all();
+        assert!(store.snapshot().all_commands.is_empty());
+        // Take back all commands still stops everything that runs.
+        assert!(running.cancel.try_recv().is_ok());
+
+        let request =
+            command_request(store.request("main", "c6", "p1", "echo hi", &cwd, None, None, None));
+        store
+            .answer(&request.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+        store.clear_preset("p1");
+        assert!(store.snapshot().all_commands.is_empty());
+
+        // Each removal of the only row publishes, so every window hears the mode end.
+        assert_eq!(
+            *published.lock().unwrap(),
+            vec![(1, 1), (2, 0), (3, 1), (4, 0), (5, 1), (6, 0)]
+        );
+    }
 }
