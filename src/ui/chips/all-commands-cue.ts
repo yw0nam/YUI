@@ -4,9 +4,6 @@ import { t } from "../i18n";
 import type { StatusLabelDraw } from "./status-label-view";
 import type { TurnNotice } from "./turn-notice";
 
-/** Hover-out and focus-out hide delay matching `--yui-dur` (200 ms). */
-const HIDE_DELAY_MS = 200;
-
 /** Session-wide yui_exec Allow all commands source passed into the status label. */
 export interface AllCommandsCue {
   on(): boolean;
@@ -19,7 +16,7 @@ export interface AllCommandsCueHandlers {
   onPointerLeave(): void;
   onFocus(): void;
   onBlur(): void;
-  onToggle(): void;
+  onReveal(): void;
   onTurnOff(): void;
 }
 
@@ -42,16 +39,19 @@ export interface AllCommandsCueState {
 export function createAllCommandsCue(
   source: AllCommandsCue | undefined,
   onChange: () => void,
-  doc: Document,
+  el: HTMLElement,
+  readHideDelayMs: () => number,
 ): AllCommandsCueState {
+  const doc = el.ownerDocument;
+  const win = doc.defaultView;
   let offErr = false;
   let turningOff = false;
   let expanded = false;
-  let pinned = false;
   let hovered = false;
   let focused = false;
+  let restoringFocus = false;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
-  let escapeListening = false;
+  let globalListening = false;
   let disposed = false;
 
   function clearHideTimer(): void {
@@ -61,41 +61,70 @@ export function createAllCommandsCue(
     }
   }
 
-  function onDocKeyDown(e: KeyboardEvent): void {
-    if (e.key !== "Escape" || e.metaKey || e.ctrlKey || e.altKey || !expanded) return;
-    e.preventDefault();
-    pinned = false;
+  function hideImmediately(): void {
     hovered = false;
     focused = false;
     clearHideTimer();
     setExpanded(false);
   }
 
-  function syncEscapeListener(): void {
-    if (expanded && !escapeListening && !disposed) {
+  function onDocKeyDown(e: KeyboardEvent): void {
+    if (e.key !== "Escape" || e.metaKey || e.ctrlKey || e.altKey || !expanded) return;
+    const cue = el.querySelector<HTMLElement>(".yui-status__allow-all");
+    const active = doc.activeElement;
+    if (!cue || !(active instanceof Node) || !cue.contains(active)) return;
+    e.preventDefault();
+    hovered = false;
+    clearHideTimer();
+    setExpanded(false);
+    // Return focus to the icon button so unmounting Turn off does not drop focus to document.body.
+    const iconBtn = cue.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    if (iconBtn && doc.activeElement !== iconBtn) {
+      restoringFocus = true;
+      try {
+        iconBtn.focus();
+      } finally {
+        restoringFocus = false;
+      }
+    }
+  }
+
+  function onWindowBlur(): void {
+    hideImmediately();
+  }
+
+  function onVisibilityChange(): void {
+    if (doc.visibilityState === "hidden") hideImmediately();
+  }
+
+  function syncGlobalListeners(): void {
+    if (expanded && !globalListening && !disposed) {
       doc.addEventListener("keydown", onDocKeyDown);
-      escapeListening = true;
-    } else if ((!expanded || disposed) && escapeListening) {
+      doc.addEventListener("visibilitychange", onVisibilityChange);
+      win?.addEventListener("blur", onWindowBlur);
+      globalListening = true;
+    } else if ((!expanded || disposed) && globalListening) {
       doc.removeEventListener("keydown", onDocKeyDown);
-      escapeListening = false;
+      doc.removeEventListener("visibilitychange", onVisibilityChange);
+      win?.removeEventListener("blur", onWindowBlur);
+      globalListening = false;
     }
   }
 
   function setExpanded(next: boolean): void {
     if (next === expanded) return;
     expanded = next;
-    syncEscapeListener();
+    syncGlobalListeners();
     onChange();
   }
 
   function resetDisclosure(): void {
     clearHideTimer();
-    pinned = false;
     hovered = false;
     focused = false;
     if (expanded) {
       expanded = false;
-      syncEscapeListener();
+      syncGlobalListeners();
     }
   }
 
@@ -103,9 +132,9 @@ export function createAllCommandsCue(
     clearHideTimer();
     hideTimer = setTimeout(() => {
       hideTimer = null;
-      if (disposed || hovered || focused || pinned) return;
+      if (disposed || hovered || focused) return;
       setExpanded(false);
-    }, HIDE_DELAY_MS);
+    }, readHideDelayMs());
   }
 
   function on(): boolean {
@@ -154,32 +183,24 @@ export function createAllCommandsCue(
     onPointerLeave(): void {
       if (disposed) return;
       hovered = false;
-      if (!focused && !pinned) scheduleHide();
+      if (!focused) scheduleHide();
     },
     onFocus(): void {
       if (disposed || !on()) return;
       focused = true;
+      if (restoringFocus) return;
       clearHideTimer();
       setExpanded(true);
     },
     onBlur(): void {
       if (disposed) return;
       focused = false;
-      pinned = false;
       if (!hovered) scheduleHide();
     },
-    onToggle(): void {
+    onReveal(): void {
       if (disposed || !on()) return;
       clearHideTimer();
-      if (!expanded) {
-        pinned = true;
-        setExpanded(true);
-      } else if (!pinned && hovered) {
-        pinned = true;
-      } else {
-        pinned = false;
-        setExpanded(false);
-      }
+      setExpanded(true);
     },
     onTurnOff: turnOff,
   };

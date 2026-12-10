@@ -132,7 +132,7 @@ export function StatusLabelView({
               aria-expanded={allCommands.compact ? undefined : allCommands.expanded}
               title={allCommands.compact ? allCommands.ariaLabel : undefined}
               onClick={
-                allCommands.compact ? allCommandsActions?.onTurnOff : allCommandsActions?.onToggle
+                allCommands.compact ? allCommandsActions?.onTurnOff : allCommandsActions?.onReveal
               }
             >
               <Glyph

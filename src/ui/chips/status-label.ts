@@ -71,17 +71,18 @@ interface StatusLabelOptions {
 
 const TOOL_DONE_HOLD_MS = 1500;
 const DEFAULT_DWELL_MS = 5000;
+const DEFAULT_HIDE_DELAY_MS = 200;
 
-/** Reads the --yui-dwell token (ms), falling back to 5000 ms when stylesheets are absent. */
-function readDwellMs(el: HTMLElement): number {
-  const raw = getComputedStyle(el).getPropertyValue("--yui-dwell").trim();
-  if (raw === "") return DEFAULT_DWELL_MS;
+/** Reads a CSS duration token in ms, falling back when stylesheets are absent. */
+function readDurationMs(el: HTMLElement, token: string, fallback: number): number {
+  const raw = getComputedStyle(el).getPropertyValue(token).trim();
+  if (raw === "") return fallback;
   const ms = raw.endsWith("ms")
     ? parseFloat(raw)
     : raw.endsWith("s")
       ? parseFloat(raw) * 1000
       : parseFloat(raw);
-  return Number.isFinite(ms) && ms > 0 ? ms : DEFAULT_DWELL_MS;
+  return Number.isFinite(ms) && ms > 0 ? ms : fallback;
 }
 
 /** The moon segment's text: the Rest, Focus or quiet span and its end. */
@@ -131,7 +132,12 @@ export function createStatusLabel({
   let disposed = false;
   let action: (() => void) | null = null;
 
-  const allCommandsCue = createAllCommandsCue(allCommands, () => render(), el.ownerDocument);
+  const allCommandsCue = createAllCommandsCue(
+    allCommands,
+    () => render(),
+    el,
+    () => readDurationMs(el, "--yui-dur", DEFAULT_HIDE_DELAY_MS),
+  );
 
   const draw = createDrawStore<StatusLabelDraw>({
     allCommands: allCommands
@@ -254,11 +260,14 @@ export function createStatusLabel({
       passthroughOn = true;
       passthroughHint = true;
       clearPassthroughHint();
-      passthroughHintTimer = setTimeout(() => {
-        passthroughHintTimer = null;
-        passthroughHint = false;
-        render();
-      }, readDwellMs(el));
+      passthroughHintTimer = setTimeout(
+        () => {
+          passthroughHintTimer = null;
+          passthroughHint = false;
+          render();
+        },
+        readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS),
+      );
     } else if (!nextPassthrough && passthroughOn) {
       passthroughOn = false;
       passthroughHint = false;
