@@ -395,6 +395,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
       README.md                      # OpenClaw integration: the plugin route, what works, security and cost
       channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the push-transport socket, turns into OpenClaw sessions, replies out as push frames
+      persona/                       # The placement page that puts a built agent profile on an OpenClaw agent, and examples/yui, the agent profile built from the default Japanese card
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
