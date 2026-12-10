@@ -531,4 +531,35 @@ describe("dispatcher — candidate records", () => {
     expect(records).toEqual([record({ holds: ["dnd"], outcome: "dropped", reason: "stopped" })]);
     d.stop();
   });
+
+  it("cuts a long candidate label by code point and omits an empty one", async () => {
+    const d = make();
+    bus.push(scheduleCue("long", NOW, { label: `${"a".repeat(79)}😀😀` }));
+    await advance();
+    await resolveLast("ok");
+
+    bus.push(scheduleCue("empty", NOW + 1, { label: "" }));
+    await advance();
+    await resolveLast("ok");
+
+    expect(records).toEqual([
+      record({
+        event_name: "schedule.long",
+        label: `${"a".repeat(79)}😀`,
+        due_at: NOW,
+        outcome: "silent",
+      }),
+      {
+        type: "candidate",
+        ts: NOW,
+        preset_id: "yui",
+        event_name: "schedule.empty",
+        kind: "schedule",
+        due_at: NOW + 1,
+        holds: [],
+        outcome: "silent",
+      },
+    ]);
+    d.stop();
+  });
 });
