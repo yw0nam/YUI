@@ -1,10 +1,10 @@
 // The channel's approval capability: exec and plugin approvals delivered to a YUI chat as Asks.
-import { resolveApprovalOverGateway } from "openclaw/plugin-sdk/approval-gateway-runtime";
 import { createChannelApprovalNativeRuntimeAdapterAsync } from "openclaw/plugin-sdk/approval-handler-runtime";
 import type { ExecApprovalRequest, PluginApprovalRequest } from "openclaw/plugin-sdk/approval-runtime";
 import type { ChannelApprovalCapability } from "openclaw/plugin-sdk/channel-contract";
-import { approvalDecision, buildApprovalAsk, type ApprovalAsk } from "../asks/approval-frame.js";
-import type { Asks } from "../asks/asks.js";
+import { openApprovalAsk, isApprovalKind } from "../asks/approval-ask.js";
+import { buildApprovalAsk, type ApprovalAsk } from "../asks/approval-frame.js";
+import { Asks } from "../asks/asks.js";
 import { runningAccount } from "../gateway/running.js";
 import { DEFAULT_ACCOUNT_ID, refusal, resolveAccount } from "./account.js";
 import { chatOf, toTarget } from "./target.js";
@@ -15,6 +15,11 @@ type DeliveredEntry = { chatId: string; approvalId: string };
 /** What the account registers for its approval callbacks. */
 type ApprovalContext = { asks: Asks; log?: { warn?: (message: string) => void } };
 
+const contextOf = (value: unknown): ApprovalContext | undefined =>
+  typeof value === "object" && value !== null && (value as { asks?: unknown }).asks instanceof Asks
+    ? (value as ApprovalContext)
+    : undefined;
+
 const aimed = (request: Request, accountId?: string | null): string | null => {
   const facts = request.request;
   if (facts.turnSourceChannel !== "yui") return null;
@@ -24,9 +29,6 @@ const aimed = (request: Request, accountId?: string | null): string | null => {
   if (accountId && (facts.turnSourceAccountId ?? DEFAULT_ACCOUNT_ID) !== accountId) return null;
   return chatId;
 };
-
-const asksOf = (context: unknown): Asks | undefined => (context as ApprovalContext | undefined)?.asks;
-const logOf = (context: unknown): ApprovalContext["log"] => (context as ApprovalContext | undefined)?.log;
 
 const configured = (cfg: Parameters<typeof resolveAccount>[0], accountId?: string | null): boolean => {
   const account = resolveAccount(cfg, accountId);
@@ -39,14 +41,16 @@ const nativeRuntimeAsync = createChannelApprovalNativeRuntimeAdapterAsync<Approv
   availability: {
     isConfigured: ({ cfg, accountId }) => configured(cfg, accountId),
     shouldHandle: ({ accountId, approvalKind, request, context }) => {
-      if (approvalKind !== "exec" && approvalKind !== "plugin") return false;
+      if (!isApprovalKind(approvalKind)) return false;
       const chatId = aimed(request as Request, accountId);
-      return Boolean(chatId && asksOf(context)?.accepts(chatId));
+      if (!chatId) return false;
+      const account = contextOf(context);
+      return Boolean(account?.asks.accepts(chatId));
     },
   },
   presentation: {
     buildPendingPayload: ({ request, approvalKind, view }) => {
-      if (approvalKind !== "exec" && approvalKind !== "plugin") throw new Error(`yui: approval ${request.id} has no native route`);
+      if (!isApprovalKind(approvalKind)) throw new Error(`yui: approval ${request.id} has no native route`);
       const ask = buildApprovalAsk(request as Request, approvalKind, view);
       if (!ask) throw new Error(`yui: approval ${request.id} offers no decision`);
       return ask;
@@ -60,49 +64,35 @@ const nativeRuntimeAsync = createChannelApprovalNativeRuntimeAdapterAsync<Approv
       return chatId ? { dedupeKey: `yui:${chatId}:${request.id}`, target: { chatId } } : null;
     },
     deliverPending: async ({ cfg, accountId, context, preparedTarget, request, approvalKind, pendingPayload }) => {
-      const asks = asksOf(context);
-      if (!asks || (approvalKind !== "exec" && approvalKind !== "plugin")) return null;
-      const { frame, decisions } = pendingPayload;
-      const approvalId = request.id;
-      const opened = await asks.open(preparedTarget.chatId, approvalId, async () => ({
-        frame,
-        deadline: request.expiresAtMs,
-        resolve: async (answers) => {
-          const decision = approvalDecision(decisions, answers);
-          if (!decision) return "keep";
-          const result = await resolveApprovalOverGateway({
-            cfg,
-            approvalId,
-            approvalKind,
-            decision,
-            channel: "yui",
-            accountId: accountId ?? DEFAULT_ACCOUNT_ID,
-            senderId: preparedTarget.chatId,
-          });
-          return result.applied ? "close" : "end";
-        },
-      }));
-      if (!opened) {
-        logOf(context)?.warn?.(`yui: approval ${approvalId} was suppressed for the text fallback but could not open an Ask chat=${preparedTarget.chatId}`);
-        return null;
-      }
-      return { chatId: preparedTarget.chatId, approvalId };
+      const account = contextOf(context);
+      if (!account || !isApprovalKind(approvalKind)) return null;
+      const opened = await openApprovalAsk({
+        asks: account.asks,
+        cfg,
+        accountId,
+        chatId: preparedTarget.chatId,
+        request: request as Request,
+        kind: approvalKind,
+        ask: pendingPayload,
+      });
+      if (!opened) return null;
+      return { chatId: preparedTarget.chatId, approvalId: request.id };
     },
     deleteEntry: async ({ context, entry }) => {
-      asksOf(context)?.finish(entry.chatId, entry.approvalId, "closed");
+      contextOf(context)?.asks.finish(entry.chatId, entry.approvalId, "closed");
     },
   },
   interactions: {
     cancelDelivered: ({ context, entry }) => {
-      asksOf(context)?.finish(entry.chatId, entry.approvalId, "cancelled");
+      contextOf(context)?.asks.finish(entry.chatId, entry.approvalId, "cancelled");
     },
   },
 }) as ChannelApprovalCapability["nativeRuntimeAsync"];
 
 export const approvalCapability: ChannelApprovalCapability = {
   delivery: {
-    shouldSuppressForwardingFallbackAsync: async ({ cfg, approvalKind, target, request }) => {
-      if (approvalKind !== "exec" && approvalKind !== "plugin") return false;
+    shouldSuppressForwardingFallbackAsync: async ({ approvalKind, target, request }) => {
+      if (!isApprovalKind(approvalKind)) return false;
       if ((target.channel ?? "").toLowerCase() !== "yui") return false;
       const chatId = chatOf(target.to);
       const accountId = target.accountId?.trim() || DEFAULT_ACCOUNT_ID;
@@ -113,7 +103,7 @@ export const approvalCapability: ChannelApprovalCapability = {
     },
   },
   authorizeActorActionAsync: async ({ accountId, senderId, approvalKind, request }) => {
-    if (approvalKind !== "exec" && approvalKind !== "plugin") return { authorized: false, reason: "YUI does not approve this kind here." };
+    if (!isApprovalKind(approvalKind)) return { authorized: false, reason: "YUI does not approve this kind here." };
     const chatId = request ? aimed(request as Request, accountId) : null;
     return chatId !== null && chatId === senderId
       ? { authorized: true }

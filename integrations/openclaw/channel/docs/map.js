@@ -96,6 +96,7 @@ globalThis.YUI_MAP =
     {"id":"question-gateway","module":"question-gateway","label":"OpenClaw gateway","external":true,"paths":[],"role":"The same gateway process as the gateway node: it stores the question records its agents’ ask_user calls create and serves question.get and question.resolve to an operator client."},
     {"id":"asks/question-ask","module":"asks","label":"question ask","paths":["integrations/openclaw/channel/src/asks/question-ask.ts"],"role":"A core question record as one Ask: its read, frame, answer, cancel and its own registered end."},
     {"id":"asks/approval-frame","module":"asks","label":"approval ask","paths":["integrations/openclaw/channel/src/asks/approval-frame.ts"],"role":"An exec or plugin approval as one ask frame, and the decision its answer names."},
+    {"id":"asks/approval-ask","module":"asks","label":"approval ask","paths":["integrations/openclaw/channel/src/asks/approval-ask.ts"],"role":"An exec or plugin approval as one Ask: its entry, its answer and the Gateway decision it resolves."},
     {"id":"channel/approval-capability","module":"channel","label":"approval capability","paths":["integrations/openclaw/channel/src/channel/approval-capability.ts"],"role":"The channel’s exec and plugin approvals: availability, presentation, delivery to a chat’s Asks, actor authorization and the gateway resolve."}
   ],
   "edges": [
@@ -178,9 +179,9 @@ globalThis.YUI_MAP =
     {"id":"plugin-approval","from":"channel/plugin","to":"channel/approval-capability","carries":"approvalCapability on the channel object","kind":"call","transport":"push","wiring":"integrations/openclaw/channel/src/channel/plugin.ts"},
     {"id":"approval-events","from":"gateway","to":"channel/approval-capability","carries":"native approval events: exec and plugin approvals of a yui chat","kind":"call","transport":"push","wiring":"integrations/openclaw/channel/src/channel/plugin.ts"},
     {"id":"approval-resolve","from":"channel/approval-capability","to":"gateway","carries":"resolveApprovalOverGateway({approvalId, approvalKind, decision, channel, accountId, senderId})","kind":"call","transport":"push"},
-    {"id":"approval-open","from":"channel/approval-capability","to":"asks/asks","carries":"open, finish, accepts and canSend for the chat an approval names","kind":"call","transport":"push"},
+    {"id":"approval-open","from":"channel/approval-capability","to":"asks/asks","carries":"openApprovalAsk({asks, cfg, accountId, chatId, request, kind, ask}), finish, accepts and canSend","kind":"call","transport":"push"},
     {"id":"approval-frame","from":"channel/approval-capability","to":"asks/approval-frame","carries":"buildApprovalAsk, approvalDecision","kind":"call","transport":"push"},
-    {"id":"start-approval","from":"gateway/start-account","to":"channel/approval-capability","carries":"registerChannelRuntimeContext({channelId: yui, accountId, capability: approval.native, context: {asks}})","kind":"call","transport":"push"}
+    {"id":"start-approval","from":"gateway/start-account","to":"channel/approval-capability","carries":"registerChannelRuntimeContext({channelId: yui, accountId, capability: approval.native, context: {asks, log}})","kind":"call","transport":"push"}
   ],
   "flows": [
     {
