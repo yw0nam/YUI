@@ -38,6 +38,7 @@ const COMMANDS: &[&str] = &[
     "threads_snapshot",
     "thread_read",
     "append_turn_record",
+    "read_candidate_records",
     "set_frame_logical",
     "window_frame_logical",
     "threads_order_front",
