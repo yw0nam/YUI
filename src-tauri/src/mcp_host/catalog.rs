@@ -70,13 +70,13 @@ struct Schema {
 }
 
 #[derive(Deserialize)]
-struct Catalog {
+pub(crate) struct Catalog {
     official: Vec<Official>,
     community: Vec<Community>,
 }
 
 #[derive(Deserialize)]
-struct Official {
+pub(crate) struct Official {
     id: String,
     version: String,
     summary: String,
@@ -91,7 +91,7 @@ struct Asset {
 }
 
 #[derive(Deserialize)]
-struct Community {
+pub(crate) struct Community {
     id: String,
     /// `<owner>/<name>` on GitHub.
     repo: String,
@@ -229,14 +229,19 @@ async fn fetch(client: &reqwest::Client, config: &Config) -> Result<Catalog, Str
     let bytes = get(client, &config.catalog_url)
         .await
         .map_err(unavailable)?;
-    let schema: Schema = serde_json::from_slice(&bytes).map_err(unavailable)?;
+    parse(&bytes)
+}
+
+/// The catalog `bytes` hold; a schema other than 1 is refused.
+pub(crate) fn parse(bytes: &[u8]) -> Result<Catalog, String> {
+    let schema: Schema = serde_json::from_slice(bytes).map_err(unavailable)?;
     if schema.schema != 1 {
         return Err(format!(
             "unsupported plugin catalog schema: {}",
             schema.schema
         ));
     }
-    serde_json::from_slice(&bytes).map_err(unavailable)
+    serde_json::from_slice(bytes).map_err(unavailable)
 }
 
 fn unavailable(e: impl std::fmt::Display) -> String {
@@ -301,4 +306,51 @@ fn check_version(version: &str) -> Result<(), String> {
 async fn get(client: &reqwest::Client, url: &str) -> reqwest::Result<Vec<u8>> {
     let response = client.get(url).send().await?.error_for_status()?;
     Ok(response.bytes().await?.to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_checked_in_catalog_parses() {
+        let catalog = parse(include_bytes!("../../../plugins/catalog.json"))
+            .expect("plugins/catalog.json parses");
+
+        let ids: Vec<&str> = catalog
+            .official
+            .iter()
+            .map(|official| official.id.as_str())
+            .chain(catalog.community.iter().map(|entry| entry.id.as_str()))
+            .collect();
+        let invalid: Vec<&str> = ids
+            .iter()
+            .copied()
+            .filter(|id| !manifest::valid_id(id))
+            .collect();
+        assert!(
+            invalid.is_empty(),
+            "ids the install path refuses: {invalid:?}"
+        );
+
+        let mut all = ids.clone();
+        all.sort_unstable();
+        let repeated: Vec<&str> = all
+            .windows(2)
+            .filter(|pair| pair[0] == pair[1])
+            .map(|pair| pair[0])
+            .collect();
+        assert!(repeated.is_empty(), "ids listed twice: {repeated:?}");
+
+        let unordered: Vec<(&str, &str)> = catalog
+            .community
+            .windows(2)
+            .filter(|pair| pair[0].id > pair[1].id)
+            .map(|pair| (pair[0].id.as_str(), pair[1].id.as_str()))
+            .collect();
+        assert!(
+            unordered.is_empty(),
+            "community out of id order: {unordered:?}"
+        );
+    }
 }
