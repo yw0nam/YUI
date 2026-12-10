@@ -752,6 +752,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         onUtteranceEnd: voice.onUtteranceEnd,
         reconnect: voice.reconnectTts,
         surfaces,
+        turnNotice: phase1.turnNotice,
         isUnifiedShown: () => phase1.unifiedShown.get(),
         t,
       }).dispose,

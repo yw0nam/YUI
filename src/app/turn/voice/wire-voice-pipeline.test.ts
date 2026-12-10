@@ -315,6 +315,32 @@ describe("wireVoicePipeline", () => {
     expect(synthCalls()).toHaveLength(1);
   });
 
+  it("reports voiceAvailable from TTS enabled, URL presence, and server reach", async () => {
+    const state = setup();
+    expect(typeof state.voice.voiceAvailable).toBe("function");
+    expect(state.voice.voiceAvailable()).toBe(true);
+
+    state.setTtsEnabled(false);
+    expect(state.voice.voiceAvailable()).toBe(false);
+    state.setTtsEnabled(true);
+
+    state.setEndpoints(endpoints({ tts_base_url: "" }));
+    expect(state.voice.voiceAvailable()).toBe(false);
+    state.setEndpoints(endpoints());
+    expect(state.voice.voiceAvailable()).toBe(true);
+
+    // Network failure marks the TTS server unreachable until reconnect or a later ok reach.
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    expect(state.voice.voiceAvailable()).toBe(false);
+
+    mocks.fetchImpl.mockImplementation(async () => okResponse());
+    expect(await state.voice.reconnectTts()).toBe(true);
+    expect(state.voice.voiceAvailable()).toBe(true);
+  });
+
   // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
   // for the very conditions (toggle off, no server, no voice) that are not failures.
   it.each([

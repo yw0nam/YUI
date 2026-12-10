@@ -7,6 +7,7 @@
 import { createElement, createRef, type ReactNode } from "react";
 import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
 import type { BasePaceSettingsStore } from "../../../settings/active-hours/base-pace-settings";
+import type { BubbleDisplaySettingsStore } from "../../../settings/appearance/bubble-display-settings";
 import type { createTextSizeSettings } from "../../../settings/appearance/text-size-settings";
 import type { createThemeSettings } from "../../../settings/appearance/theme-settings";
 import type { ThreadReactionThresholdsSettingsStore } from "../../../settings/threads/thread-reaction-thresholds-settings";
@@ -291,8 +292,8 @@ interface QuickControlsOptions {
   threadReactionsSettings?: FlagSettingsStore;
   /** Reaction thresholds store. With threadReactionsSettings, renders the Reaction thresholds rows under Threads. */
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
-  /** "Keep bubble until dismissed" on/off store. If absent, that toggle row won't render. */
-  bubblePersistSettings?: FlagSettingsStore;
+  /** Bubble display mode store. If absent, the radio group won't render. */
+  bubbleDisplaySettings?: BubbleDisplaySettingsStore;
   /** Docked/popped message-window mode store. If absent, that toggle row won't render. */
   messageWindowSettings?: MessageWindowSettingsStore;
   /** Away detection store. If absent, presence row in Reactions tab won't render. */
@@ -447,7 +448,7 @@ export function createQuickControls({
   threadTurnsSettings,
   threadReactionsSettings,
   threadReactionThresholdsSettings,
-  bubblePersistSettings,
+  bubbleDisplaySettings,
   messageWindowSettings,
   presenceSettings,
   proactiveGapSettings,
@@ -702,7 +703,7 @@ export function createQuickControls({
     getEndpoints,
     checkSttServer,
     readingsSettings,
-    bubblePersistSettings,
+    bubbleDisplaySettings,
     log,
   });
 

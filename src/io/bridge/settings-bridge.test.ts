@@ -56,7 +56,6 @@ const MENU_STATE = {
   rest: null,
   clickThrough: false,
   listen: false,
-  bubble: false,
   unified: false,
   bodies: [{ id: "yui", label: "Yui" }],
   body: "yui",

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A reply's synth failure offers to open voice settings under that reply's bubble once it ends, once a run.
  *
@@ -8,6 +9,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { UtteranceIdentity } from "../../../contract";
+import { createSurfaces } from "../../../ui/surfaces/surfaces";
+import { noTool } from "../../../ui/surfaces/test-helpers";
 import { wireSynthFailureNotice } from "./wire-synth-failure-notice";
 
 const REPLY = { turn_id: "7", event_name: "user.text_submitted" };
@@ -129,5 +132,64 @@ describe("wireSynthFailureNotice", () => {
     s.end(REPLY);
 
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
+  });
+
+  it("in Voice only, a second synth failure still reveals the reply through finishSpeech even without a repeat action", () => {
+    vi.useFakeTimers();
+    const mount = document.body.appendChild(document.createElement("div"));
+    const surfaces = createSurfaces({
+      tool: noTool,
+      mount,
+      compact: true,
+      bubbleDisplay: () => "voice_only",
+      voiceAvailable: () => true,
+    });
+    const failureListeners = new Set<() => void>();
+    const endListeners = new Set<(identity: UtteranceIdentity) => void>();
+    const notice = wireSynthFailureNotice({
+      onSynthFailure: (cb) => {
+        failureListeners.add(cb);
+        return () => failureListeners.delete(cb);
+      },
+      onUtteranceEnd: (cb) => {
+        endListeners.add(cb);
+        return () => endListeners.delete(cb);
+      },
+      surfaces,
+      openSettings: vi.fn(),
+      isUnifiedShown: () => false,
+      t: (key) => key,
+    });
+    const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
+    const actionBtn = () =>
+      mount.querySelector<HTMLButtonElement>(".yui-bubble__speech-action button");
+
+    // First failed reply: revealed and gets the one-time action.
+    surfaces.beginSpeech(REPLY);
+    surfaces.pushSpeech("First failed reply.");
+    surfaces.endSpeech({ defer: true });
+    for (const cb of failureListeners) cb();
+    surfaces.finishSpeech({ played: false, failed: true });
+    for (const cb of endListeners) cb(REPLY);
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+    expect(actionBtn()?.textContent).toBe("voice.synth_failed_action");
+
+    // Second failed reply in the same run: action is throttled, yet the reply still reveals.
+    surfaces.beginSpeech(REPLY);
+    surfaces.pushSpeech("Second failed reply.");
+    surfaces.endSpeech({ defer: true });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+    for (const cb of failureListeners) cb();
+    surfaces.finishSpeech({ played: false, failed: true });
+    for (const cb of endListeners) cb(REPLY);
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+    expect(actionBtn()).toBeNull();
+
+    notice.dispose();
+    surfaces.dispose();
+    mount.remove();
+    vi.useRealTimers();
   });
 });

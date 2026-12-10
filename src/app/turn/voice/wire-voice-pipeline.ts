@@ -100,6 +100,8 @@ export interface VoicePipeline {
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
   reconnectTts(): Promise<boolean>;
+  /** True when TTS is on, a TTS URL is configured, and the server is not marked unreachable. */
+  voiceAvailable(): boolean;
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
@@ -291,6 +293,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,
+    voiceAvailable: () => deps.ttsSettings.get().enabled && hasTtsUrl() && reach.isReachable(),
     dispose() {
       fillerLoop?.stop();
       speechPlayback.dispose();

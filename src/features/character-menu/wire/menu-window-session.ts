@@ -71,7 +71,7 @@ export function createMenuWindowSession(deps: {
     } as CharacterMenu);
   };
   /** Sends a toggle's pick and draws it at once; the pet's state reply overwrites the guess. */
-  const flip = (action: "listen" | "bubble" | "unified", on: boolean): void => {
+  const flip = (action: "listen" | "unified", on: boolean): void => {
     if (opening && opening.id === picksTo?.id)
       opening = { ...opening, state: { ...opening.state, [action]: on } };
     send(action, on);
@@ -87,7 +87,6 @@ export function createMenuWindowSession(deps: {
     voice: (id) => send("voice", id),
     pace: (pace) => send("pace", pace),
     threads: (tab) => send("threads", tab),
-    bubble: (on) => flip("bubble", on),
     unified: (on) => flip("unified", on),
     reset: () => send("reset"),
     turnOff: () => send("turnOff"),

@@ -29,6 +29,7 @@ vi.mock("./voice/wire-voice", async (importOriginal) => {
           onSynthFailure: () => () => {},
           onTtsReach: () => () => {},
           reconnectTts: async () => true,
+          voiceAvailable: () => true,
           createSttEngine: createSttEngine as unknown as TurnVoice["voice"]["createSttEngine"],
           dispose: () => {},
           onUtteranceStart: () => () => {},

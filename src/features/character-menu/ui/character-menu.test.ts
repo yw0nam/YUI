@@ -27,7 +27,6 @@ function build(over: Partial<MenuState> = {}) {
     rest: null,
     clickThrough: false,
     listen: false,
-    bubble: false,
     unified: false,
     bodies: [
       { id: "yui", label: "Yui" },
@@ -54,7 +53,6 @@ function build(over: Partial<MenuState> = {}) {
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
-    bubble: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),

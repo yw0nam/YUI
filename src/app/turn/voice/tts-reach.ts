@@ -21,10 +21,14 @@ export function createTtsReach(deps: {
   synthFailed(error: unknown): boolean;
   /** Checks the server again; resolves whether it answered. */
   reconnect(): Promise<boolean>;
+  /** False while the last reported reach was unreachable. */
+  isReachable(): boolean;
   onReach(cb: (reach: TtsReach) => void): () => void;
 } {
+  let reachable = true;
   const listeners = new Set<(reach: TtsReach) => void>();
   const report = (reach: TtsReach): void => {
+    reachable = reach === "ok";
     for (const cb of [...listeners]) cb(reach);
   };
   let retry: Promise<VoiceListOutcome> | undefined;
@@ -71,6 +75,7 @@ export function createTtsReach(deps: {
       report(reached ? "ok" : "unreachable");
       return reached;
     },
+    isReachable: () => reachable,
     onReach(cb) {
       listeners.add(cb);
       return () => void listeners.delete(cb);

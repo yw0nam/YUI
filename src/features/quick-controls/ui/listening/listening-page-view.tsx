@@ -2,11 +2,13 @@
 
 import type { Ref } from "react";
 import type { Logger } from "../../../../logger";
+import type { BubbleDisplaySettingsStore } from "../../../../settings/appearance/bubble-display-settings";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createReadingsSettings } from "../../../../settings/voice/readings-settings";
 import type { createVadSettings } from "../../../../settings/voice/vad-settings";
 import { KeyRow, type KeyRowCommit } from "../sections/key-row/key-row";
 import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-row";
+import { BubbleDisplayRadio } from "./bubble-display/bubble-display-radio";
 import { ReadingsSection } from "./readings/readings-section";
 import { SilenceSlider } from "./silence/silence-slider";
 import { SttSection, type SttServerDeps, type SttServerHandle } from "./stt-server/stt-section";
@@ -28,19 +30,7 @@ const MIC_ICON = (
   </svg>
 );
 
-export function ListeningPageView({
-  showVoiceInput,
-  voiceInput,
-  bargeIn,
-  vad,
-  sttKeySettings,
-  readingsSettings,
-  bubblePersistSettings,
-  log,
-  sttKeyCommit,
-  stt,
-  ...server
-}: Omit<SttServerDeps, "sttKeySettings" | "log"> & {
+export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySettings" | "log"> {
   showVoiceInput: boolean;
   /** The voice input status as an on/off row: on is any state but idle. */
   voiceInput: SwitchRowStore;
@@ -49,11 +39,25 @@ export function ListeningPageView({
   vad: VadSettingsStore;
   sttKeySettings: ApiKeySettingsStore;
   readingsSettings: ReadingsSettingsStore;
-  bubblePersistSettings?: SwitchRowStore;
+  bubbleDisplaySettings?: BubbleDisplaySettingsStore;
   log: Logger;
   sttKeyCommit: Ref<KeyRowCommit>;
   stt: Ref<SttServerHandle>;
-}) {
+}
+
+export function ListeningPageView({
+  showVoiceInput,
+  voiceInput,
+  bargeIn,
+  vad,
+  sttKeySettings,
+  readingsSettings,
+  bubbleDisplaySettings,
+  log,
+  sttKeyCommit,
+  stt,
+  ...server
+}: ListeningPageViewProps) {
   return (
     <>
       {showVoiceInput ? (
@@ -85,16 +89,8 @@ export function ListeningPageView({
             logKey="bargein_toggle"
             log={log}
           />
-          {bubblePersistSettings ? (
-            <StoreSwitchRow
-              className="yui-bubble-persist-switch"
-              labelKey="bubble_persist.label"
-              subKey="bubble_persist.sub"
-              ariaKey="bubble_persist.aria"
-              store={bubblePersistSettings}
-              logKey="bubble_persist_toggle"
-              log={log}
-            />
+          {bubbleDisplaySettings ? (
+            <BubbleDisplayRadio store={bubbleDisplaySettings} log={log} />
           ) : null}
         </div>
       </div>

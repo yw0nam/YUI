@@ -80,7 +80,11 @@ function setup(mode: MessageWindowMode, bound = false) {
     characterName,
     mount: {} as HTMLElement,
     tool: { showTool: vi.fn(), finishTool: vi.fn(), hideTool: vi.fn() },
-    bubblePersistSettings: { get: () => ({ enabled: false }) },
+    bubbleDisplaySettings: {
+      get: () => ({ mode: "recede" as const }),
+      subscribe: () => () => {},
+    },
+    voiceAvailable: () => true,
     messageWindowSettings,
     shown: { get: () => false, subscribe: () => () => {} },
     register,

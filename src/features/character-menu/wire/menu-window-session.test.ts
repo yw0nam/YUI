@@ -13,7 +13,6 @@ const STATE = {
   rest: null,
   clickThrough: false,
   listen: false,
-  bubble: false,
   unified: false,
   bodies: [],
   body: "",

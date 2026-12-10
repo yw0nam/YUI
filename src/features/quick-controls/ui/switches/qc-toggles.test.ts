@@ -8,6 +8,7 @@ import type {
   SpeakerOption,
 } from "../../../../io/voice/voices/speaker-selection";
 import type { PickedVoiceImport } from "../../../../io/voice/voices/voice-import-flow";
+import { createBubbleDisplaySettings } from "../../../../settings/appearance/bubble-display-settings";
 import { createLipsyncSettings } from "../../../../settings/avatar/lipsync-settings";
 import { createAgentNotifySettings } from "../../../../settings/backend/agent-notify-settings";
 import { createAgentSettings } from "../../../../settings/backend/agent-settings";
@@ -482,7 +483,7 @@ describe("createQuickControls — message-window row", () => {
   });
 });
 
-describe("createQuickControls — keep bubble until dismissed switch", () => {
+describe("createQuickControls — bubble display radio group", () => {
   let mount: HTMLElement;
 
   beforeEach(() => {
@@ -505,36 +506,51 @@ describe("createQuickControls — keep bubble until dismissed switch", () => {
   it("is absent when no store is injected", () => {
     const qc = createQuickControls(defaultQcArgs(mount));
     qc.open();
-    expect(qc.el.querySelector(".yui-bubble-persist-switch")).toBeNull();
+    expect(qc.el.querySelector(".yui-bubble-display")).toBeNull();
     qc.dispose();
   });
 
-  it("renders in the Listening page, off by default, and toggles the store", () => {
-    const bubblePersistSettings = createFlagSettings(false);
-    const qc = createQuickControls({ ...defaultQcArgs(mount), bubblePersistSettings });
+  it("renders three Bubble display radios in the Listening page, defaults to Recede, and updates the store", () => {
+    const bubbleDisplaySettings = createBubbleDisplaySettings();
+    const qc = createQuickControls({ ...defaultQcArgs(mount), bubbleDisplaySettings });
     qc.open();
 
-    const sw = qc.el.querySelector<HTMLButtonElement>(".yui-bubble-persist-switch")!;
-    expect(qc.el.querySelector<HTMLElement>("#yui-panel-listening")!.contains(sw)).toBe(true);
-    expect(sw.getAttribute("aria-checked")).toBe("false");
+    const group = qc.el.querySelector<HTMLElement>(
+      '#yui-panel-listening .yui-bubble-display [role="radiogroup"]',
+    );
+    expect(group).not.toBeNull();
+    const radios = [...group!.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    expect(radios.map((r) => r.dataset.mode)).toEqual(["recede", "keep", "voice_only"]);
+    expect(radios.map((r) => r.querySelector(".yui-radio-opt__name")?.textContent)).toEqual([
+      "Recede",
+      "Keep until dismissed",
+      "Voice only",
+    ]);
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
 
-    act(() => sw.click());
-    expect(bubblePersistSettings.get().enabled).toBe(true);
-    expect(sw.getAttribute("aria-checked")).toBe("true");
+    act(() => radios[1]!.click());
+    expect(bubbleDisplaySettings.get().mode).toBe("keep");
+    expect(radios[1]!.getAttribute("aria-checked")).toBe("true");
+
+    act(() => radios[2]!.click());
+    expect(bubbleDisplaySettings.get().mode).toBe("voice_only");
+    expect(radios[2]!.getAttribute("aria-checked")).toBe("true");
 
     qc.dispose();
   });
 
   it("reflects an external store change while open", () => {
-    const bubblePersistSettings = createFlagSettings(false);
-    const qc = createQuickControls({ ...defaultQcArgs(mount), bubblePersistSettings });
+    const bubbleDisplaySettings = createBubbleDisplaySettings();
+    const qc = createQuickControls({ ...defaultQcArgs(mount), bubbleDisplaySettings });
     qc.open();
 
-    act(() => bubblePersistSettings.setEnabled(true));
+    act(() => bubbleDisplaySettings.setMode("voice_only"));
     expect(
       qc.el
-        .querySelector<HTMLButtonElement>(".yui-bubble-persist-switch")!
-        .getAttribute("aria-checked"),
+        .querySelector<HTMLButtonElement>(
+          '.yui-bubble-display [role="radio"][data-mode="voice_only"]',
+        )
+        ?.getAttribute("aria-checked"),
     ).toBe("true");
 
     qc.dispose();

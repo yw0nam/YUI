@@ -54,6 +54,8 @@ const ko: Record<string, string> = {
   "voice.synth_failed_action": "이 답변을 말하지 못했어요 · 음성 설정 열기",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "음성 서버에 연결되지 않았어요 · 다시 연결",
+  "voice.unreachable_message": "음성 서버에 연결되지 않았어요",
+  "voice.unreachable_reconnect": "다시 연결",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "목소리 조정",
@@ -209,7 +211,6 @@ const ko: Record<string, string> = {
   "character_menu.more_items": "더 보기…",
   "character_menu.voice_none": "없음",
   "character_menu.threads_waiting": "스레드, {n}개 대기 중",
-  "character_menu.bubble": "말풍선 유지",
   "character_menu.unified": "통합 채팅창",
   "character_menu.reset": "대화 초기화",
   "character_menu.turn_off": "끄기",
@@ -685,9 +686,15 @@ const ko: Record<string, string> = {
   "voice_input.silence_aria": "침묵 기준",
   "voice_input.bargein_label": "말 끊기",
   "voice_input.bargein_aria": "말 끊기 (내가 말하면 캐릭터가 멈춤)",
-  "bubble_persist.label": "닫을 때까지 말풍선 유지",
-  "bubble_persist.sub": "직접 닫을 때까지 말풍선이 사라지지 않아요",
-  "bubble_persist.aria": "닫을 때까지 말풍선 유지",
+  "bubble_display.label": "말풍선 표시",
+  "bubble_display.recede": "자동으로 물러나기",
+  "bubble_display.recede_sub":
+    "말이 끝난 뒤 잠시 머물다 부드럽게 물러나요. 이전 대화에서 다시 볼 수 있어요.",
+  "bubble_display.keep": "닫을 때까지 유지",
+  "bubble_display.keep_sub": "직접 닫을 때까지 말풍선을 그대로 유지해요.",
+  "bubble_display.voice_only": "목소리만",
+  "bubble_display.voice_only_sub":
+    "말하는 동안 답장을 숨기고, 음성이 실패하거나 링크·작업이 있을 때만 표시해요.",
   "message_window.label": "메시지 창 분리",
   "message_window.sub": "말풍선과 입력창을 원하는 자리에 두는 창으로 옮깁니다",
   "message_window.aria": "메시지 창 분리",
