@@ -24,7 +24,7 @@ Every key, click, and menu that moves her.
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |
-| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Keep bubble, Unified chat, Terminal, Reset chat, Turn off for another character) |
+| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Unified chat, Terminal, Reset chat, Turn off for another character) |
 
 ## Text input
 
@@ -32,7 +32,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| The bubble | A dialogue box with a name plate; the × closes it for the rest of that reply |
+| The bubble | A dialogue box with a name plate; **Bubble display** on Listening and bubble picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
 | Type | Sends a message; the send button turns into stop while she replies |
 | Attach | Images by the clip button, paste, or drag-and-drop, up to 6 |
 | **Backlog** | Opens the current session's earlier lines |

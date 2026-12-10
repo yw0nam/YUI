@@ -15,7 +15,7 @@ When the shifted columns would start less than 8px below her window's top, the m
 
 Each pill is a line glyph and a label of one or two words. Pills follow an 8px grid: 36px tall, with an 18px icon and a 13px label at weight 600. The accessible name is the glossary term, so Rest is named "Do-not-disturb".
 
-The top level holds Talk, Rest ›, Step aside, Click-through, Listen, Body ›, Voice ›, Pace ›, Settings and More ›. More holds Threads with its waiting count, Keep bubble, Unified chat, Terminal, Reset chat and Turn off. An item that cannot act in a window is hidden: Listen shows in the main window only, and Turn off shows only in a bound pet window. The Threads chip on the character opens Threads while something waits.
+The top level holds Talk, Rest ›, Step aside, Click-through, Listen, Body ›, Voice ›, Pace ›, Settings and More ›. More holds Threads with its waiting count, Unified chat, Terminal, Reset chat and Turn off. An item that cannot act in a window is hidden: Listen shows in the main window only, and Turn off shows only in a bound pet window. The Threads chip on the character opens Threads while something waits.
 
 Rest › replaces the right column with its list, and a "‹ Back" row returns to the top level. While a Rest or Focus runs, the list opens with a status row, such as "Resting until 08:00" or "Focus · 18 min left", then End now. The running choice is not listed again.
 

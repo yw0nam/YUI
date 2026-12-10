@@ -53,7 +53,9 @@ A thinking phrase or the greeting that cannot be spoken shows nothing.
 
 A reply that fails while the unified chat window shows, which hides the pet bubble, does not use up the action either. The next failed reply shows it.
 
-When the voice server does not answer at all, the bubble shows **Voice server not connected · Reconnect** under that reply instead, once until the server answers again.
+When the voice server does not answer at all, the bubble shows **Voice server not connected · Reconnect** under that reply and the status label shows a Danger icon with **Reconnect**, once until the server answers again.
+
+In **Voice only** mode, any reply that fails to speak or plays no audio reveals its bubble automatically so the text is never lost.
 
 **Reconnect** checks the server again without replaying the reply. The next reply also checks it by itself.
 
