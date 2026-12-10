@@ -16,7 +16,6 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
-<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
 <style>
 @font-face {
   font-family: "Pretendard JP Variable";
@@ -39,7 +38,6 @@
   --mock-icon-tile: oklch(0.955 0.008 82 / 0.88);
   --mock-icon-glyph: oklch(0.46 0.05 64);
   --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
-  --mock-hover-ring: oklch(0.68 0.15 62 / 0.55);
 }
 
 :root[data-theme="hearth"] {
@@ -54,7 +52,6 @@
   --mock-icon-tile: oklch(0.25 0.014 72 / 0.86);
   --mock-icon-glyph: oklch(0.8 0.09 75);
   --mock-win-edge: oklch(0.92 0.01 80 / 0.32);
-  --mock-hover-ring: oklch(0.8 0.13 75 / 0.55);
 }
 
 * { box-sizing: border-box; }
@@ -139,6 +136,7 @@ html, body {
 
 .mock-seg {
   display: inline-flex;
+  flex-wrap: wrap;
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--yui-edge);
@@ -350,8 +348,6 @@ html, body {
   user-select: none;
 }
 
-/* Desktop backdrop behind the character: readable document text + desktop icon grid
-   so "can see behind her and behind the bubble" is directly judgeable. */
 .mock-desk-bg {
   position: absolute;
   inset: 0;
@@ -515,10 +511,6 @@ html, body {
   --yui-input-slot-bottom: 72px;
 }
 
-.mock-root .yui-bubble.is-above-input {
-  bottom: 84px;
-}
-
 /* Real character face crop for .yui-plate */
 .mock-face-crop {
   flex: none;
@@ -562,15 +554,19 @@ html, body {
 
 /* ════════════════════════════════════════════════════════════
    PROPOSED #2512: Compact receding speech bubble
-   - No 132px floor, tighter padding (18px 20px 16px)
-   - 24vh cap (144px in 600px window; 20vh = 120px above open composer)
-   - Anchored lower (bottom: 8% = 48px at rest; 80px above open composer)
+   - No 132px floor, tighter padding (22px 20px 18px)
+   - 24vh cap (144px in 600px window; reflows cleanly at 140% text size)
+   - Anchored lower (bottom: 8% = 48px at rest; clear gap above composer + Backlog pill)
    - Scrim opacity (--yui-scrim: 0.85 Dawn / 0.80 Hearth) instead of Cloud plate 0.93
-   - Opacity-only recede (--yui-dur to dim/hide, --yui-dur-fast to restore), no height collapse
+   - Opacity-only recede: holds at full opacity (1.0), then fades straight out over --yui-dur
+     with NO lingering dimmed state (preserving DESIGN.md Legible-on-Anything).
+   - Recent handle: Backlog pill stays quietly at bottom-left; hover/focus brings the recent
+     bubble back at full opacity over --yui-dur-fast.
    ════════════════════════════════════════════════════════════ */
 .yui-bubble.is-proposed {
   --yui-bubble-bottom: 8%;
-  --yui-bubble-max-h: max(144px, calc(2 * 1.6 * var(--yui-fs-speech) + 40px));
+  --yui-bubble-max-h: max(144px, calc(3 * 1.55 * var(--yui-fs-speech) + 40px));
+  width: min(34ch, 82%);
   transition:
     opacity calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
     transform calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
@@ -578,7 +574,7 @@ html, body {
 }
 
 .yui-bubble.is-proposed.is-above-input {
-  --yui-bubble-bottom: calc(20px + 2.43rem * var(--yui-text-scale, 1) + 16px);
+  --yui-bubble-bottom: calc(20px + 2.43rem * var(--yui-text-scale, 1) + 20px);
   bottom: calc(var(--yui-bubble-bottom) + var(--yui-backlog-overhang));
 }
 
@@ -587,7 +583,8 @@ html, body {
   --yui-bubble-pad-top: 22px;
   --yui-bubble-pad-bottom: 18px;
   padding: var(--yui-bubble-pad-top) 20px var(--yui-bubble-pad-bottom);
-  line-height: 1.6;
+  line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .yui-bubble.is-proposed .yui-bubble__scroll {
@@ -600,7 +597,7 @@ html, body {
 
 .yui-bubble.is-proposed.is-above-input .yui-bubble__scroll {
   max-height: calc(
-    max(120px, calc(2 * 1.6 * var(--yui-fs-speech) + 40px)) -
+    max(120px, calc(3 * 1.55 * var(--yui-fs-speech) + 40px)) -
     var(--yui-bubble-pad-top) -
     var(--yui-bubble-pad-bottom)
   );
@@ -615,41 +612,7 @@ html, body {
   opacity: 0.92;
 }
 
-/* Recede: dim phase (opacity only, never resizes or redraws cloud) */
-.yui-bubble.is-proposed.is-dimmed {
-  opacity: 0.32;
-  transition:
-    opacity calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
-    visibility 0s;
-}
-
-.yui-bubble.is-proposed.is-dimmed .yui-bubble__float {
-  animation-play-state: paused;
-}
-
-/* Pointer hover or focus restores dimmed bubble at --yui-dur-fast */
-@media (hover: hover) and (pointer: fine) {
-  .yui-bubble.is-proposed.is-dimmed:hover {
-    opacity: 1;
-    transition:
-      opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
-      visibility 0s;
-  }
-}
-
-.yui-bubble.is-proposed.is-dimmed:focus-within,
-.yui-bubble.is-proposed.is-restored {
-  opacity: 1;
-  transition:
-    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
-    visibility 0s;
-}
-
-.yui-bubble.is-proposed.is-restored .yui-bubble__tools {
-  opacity: 1;
-}
-
-/* Recede: hidden phase (opacity 0 + visibility hidden + zero pointer blocking) */
+/* Recede: single opacity fade straight to hidden (zero lingering dim, zero pointer blocking) */
 .yui-bubble.is-proposed.is-receded-hidden {
   opacity: 0;
   visibility: hidden;
@@ -665,7 +628,80 @@ html, body {
   pointer-events: none !important;
 }
 
-/* Subtle hover-restore affordance badge shown in Frame 6 */
+/* Fast return to full opacity when hovered/focused */
+.yui-bubble.is-proposed.is-restored {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-bubble.is-proposed.is-restored .yui-bubble__tools {
+  opacity: 1;
+}
+
+/* Frame 8 TTS-failure action row: Danger ink on failure text + Reconnect as inline link */
+.yui-bubble__speech-action--danger {
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.yui-bubble__speech-danger {
+  color: var(--yui-danger);
+  font-weight: 500;
+}
+
+.yui-bubble__speech-sep {
+  color: var(--yui-text-mute);
+}
+
+/* Quiet Backlog handle anchored at bottom-left when a recent bubble has receded */
+.yui-recent-handle {
+  position: absolute;
+  left: 48px;
+  bottom: 33px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease);
+}
+
+.yui-recent-handle__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  flex: none;
+}
+
+.yui-recent-handle:hover,
+.yui-recent-handle:focus-visible {
+  color: var(--yui-text);
+  border-color: var(--yui-accent-soft);
+}
+
+.yui-recent-handle:focus-visible {
+  outline: none;
+  box-shadow: var(--yui-float), 0 0 0 2px var(--yui-accent-soft);
+}
+
 .mock-hover-badge {
   position: absolute;
   right: 12px;
@@ -723,27 +759,22 @@ html, body {
   box-shadow: var(--yui-float), 0 0 0 2px var(--yui-accent-soft);
 }
 
-.yui-voice-dock__btn svg {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
 .yui-voice-backlog {
   position: absolute;
   left: 50%;
-  bottom: calc(8% + 38px);
+  bottom: calc(8% + 40px);
   transform: translateX(-50%);
   width: min(34ch, 82%);
   margin-bottom: 0;
-  z-index: 3;
+  z-index: 4;
 }
 
 /* ════════════════════════════════════════════════════════════
    PROPOSED #2512: Icon-only status label with in-place reveal
-   - Every segment rests as a 0.9rem icon (no resting words)
-   - Hover, focus, or click reveals its detail and action in place
-   - Failure holds Danger color + Danger-soft border so it is never missed
-   - Fits within calc(100% - 1.5rem) = 376px at 400px window width
+   - Every segment rests as a 0.9rem icon with a native title tooltip
+   - Failure icon: exclamation-in-circle in Danger (never a speech bubble)
+   - All-commands standing cue: unlocked padlock in Amber ink (never Danger red)
+   - Failure detail wraps onto a second line (data-wrap) instead of ellipsizing
    ════════════════════════════════════════════════════════════ */
 .yui-status.yui-status--icons {
   gap: 0.25rem;
@@ -756,9 +787,12 @@ html, body {
     border-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-status--icons.has-failure,
-.yui-status--icons.is-allow-all-only {
+.yui-status--icons.has-failure {
   border-color: var(--yui-danger-soft);
+}
+
+.yui-status--icons.is-allow-all-only {
+  border-color: var(--yui-accent-soft);
 }
 
 .yui-st-seg {
@@ -817,24 +851,36 @@ html, body {
   color: var(--yui-text-mute);
 }
 
-.yui-st-seg__btn.is-danger {
-  color: var(--yui-danger);
+/* Standing permission (All commands): Amber ink, distinct from Danger failures */
+.yui-st-seg__btn.is-amber {
+  color: var(--yui-accent-ink);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .yui-st-seg__btn.is-amber:hover {
+    color: var(--yui-accent-ink);
+    background: var(--yui-accent-faint);
+  }
+}
+
+.yui-st-seg.is-open > .yui-st-seg__btn.is-amber {
+  color: var(--yui-accent-ink);
+  background: var(--yui-accent-faint);
+}
+
+/* Failure notice: exclamation-in-circle in Danger */
 .yui-st-seg__btn.is-failure {
   color: var(--yui-danger);
   background: var(--yui-danger-faint);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .yui-st-seg__btn.is-danger:hover,
   .yui-st-seg__btn.is-failure:hover {
     color: var(--yui-danger);
     background: var(--yui-danger-faint);
   }
 }
 
-.yui-st-seg__btn.is-danger:focus-visible,
 .yui-st-seg__btn.is-failure:focus-visible {
   outline-color: var(--yui-danger-soft);
 }
@@ -891,6 +937,11 @@ html, body {
   font-weight: 500;
 }
 
+.yui-st-seg__note {
+  color: var(--yui-text-mute);
+  font-weight: 400;
+}
+
 .yui-st-seg__sep {
   flex: none;
   width: 1px;
@@ -898,20 +949,44 @@ html, body {
   background: var(--yui-edge-strong);
 }
 
-.yui-status__allow-all-off {
-  text-decoration-color: var(--yui-danger-soft);
+/* Failure wrap rule (mirrors src/ui/chips/status-label.css [data-wrap]):
+   never ellipsize a failure notice at 140% or in a crowded pill; flatten the open segment
+   into the pill's flex container so icons + condition text share row 1 and the action wraps
+   cleanly to row 2 (right-aligned) without an extra blank row. */
+.yui-status.yui-status--icons[data-wrap] {
+  width: max-content;
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 14px;
+  white-space: normal;
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+  column-gap: 0.35rem;
 }
 
-.yui-status__allow-all-off:hover,
-.yui-status__allow-all-off:focus-visible {
-  color: var(--yui-danger);
-  text-decoration-color: var(--yui-danger);
+.yui-status--icons[data-wrap] .yui-st-seg.is-open,
+.yui-status--icons[data-wrap] .yui-st-seg.is-open > .yui-st-seg__detail {
+  display: contents;
+}
+
+.yui-status--icons[data-wrap] .yui-st-seg__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+
+.yui-status--icons[data-wrap] .yui-status__action {
+  margin-left: auto;
 }
 
 /* Toast note inside mock window when user clicks an in-place action */
 .mock-action-toast {
   position: absolute;
-  top: calc(4.5% + 2.2rem);
+  top: calc(4.5% + 3.4rem);
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -993,6 +1068,7 @@ html, body {
 
 .mock-phases {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
 }
@@ -1028,15 +1104,15 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Frame 10: Settings › Listening and bubble + Character menu ── */
+/* ── Frame 10: Settings › Listening and bubble (radio list showing all 3 descriptions together) ── */
 .mock-settings-stage {
   display: grid;
-  grid-template-columns: minmax(320px, 560px) 400px;
+  grid-template-columns: minmax(320px, 600px) minmax(260px, 1fr);
   gap: 20px;
   align-items: start;
 }
 
-@media (max-width: 1040px) {
+@media (max-width: 960px) {
   .mock-settings-stage {
     grid-template-columns: 1fr;
   }
@@ -1052,8 +1128,10 @@ html, body {
 
 .mock-settings-win__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 6px 12px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--yui-edge);
   background: var(--yui-stage-bg);
@@ -1076,7 +1154,95 @@ html, body {
   gap: 1.25rem;
 }
 
-/* Slider stub for Silence threshold row */
+/* Radio list inside Settings group: all 3 modes visible with their one-line descriptions */
+.yui-radio-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 0.45rem;
+}
+
+.yui-radio-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-radio-opt:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-radio-opt[aria-checked="true"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge);
+}
+
+.yui-radio-opt:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-radio-opt__dot {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--yui-edge-strong);
+  background: var(--yui-field);
+  display: grid;
+  place-items: center;
+  transition: border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__dot {
+  border-color: var(--yui-accent);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__dot::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--yui-accent);
+}
+
+.yui-radio-opt__copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.yui-radio-opt__name {
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--yui-text);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__name {
+  font-weight: 600;
+}
+
+.yui-radio-opt__desc {
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+}
+
 .mock-slider-stub {
   display: inline-flex;
   align-items: center;
@@ -1112,42 +1278,6 @@ html, body {
   border-radius: 50%;
   background: var(--yui-knob);
   box-shadow: 0 1px 3px var(--yui-knob-shadow);
-}
-
-/* Character menu staging inside Frame 10's 400x600 window */
-.mock-cmenu-wrap {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.mock-cmenu-wrap .yui-cmenu__plate {
-  top: 64px;
-}
-
-.mock-cmenu-wrap .yui-cmenu__col--left {
-  left: 10px;
-  top: 158px;
-}
-
-.mock-cmenu-wrap .yui-cmenu__col--right {
-  right: 10px;
-  top: 158px;
-}
-
-.mock-cmenu-wrap .yui-cmenu__pill {
-  height: 34px;
-  padding: 0 12px 0 10px;
-}
-
-.mock-cmenu-wrap .yui-cmenu__val {
-  font-size: var(--yui-fs-caption);
-  font-weight: 500;
-  color: var(--yui-text-mute);
-}
-
-.mock-cmenu-wrap .yui-cmenu__pill.is-on .yui-cmenu__val {
-  color: var(--yui-ink);
 }
 
 /* ── Dedicated Crowded Status Label Showcase (400px width) ── */
@@ -1190,13 +1320,13 @@ html, body {
 }
 
 .mock-crowded-pet {
-  height: 280px;
+  height: 290px;
 }
 
 .mock-crowded-pet .mock-petwin__her {
   height: 550px;
   bottom: auto;
-  top: 46px;
+  top: 54px;
 }
 
 .mock-seg-catalog {
@@ -1241,6 +1371,10 @@ html, body {
 
 .mock-seg-item__icon.is-danger {
   color: var(--yui-danger);
+}
+
+.mock-seg-item__icon.is-amber {
+  color: var(--yui-accent-ink);
 }
 
 .mock-seg-item__meta {
@@ -1293,8 +1427,7 @@ html, body {
 }
 
 :root.is-reduced .mock-seg button:active,
-:root.is-reduced .mock-btn:active,
-:root.is-reduced .yui-seg__btn:active {
+:root.is-reduced .mock-btn:active {
   transform: none !important;
 }
 
@@ -1311,7 +1444,7 @@ html, body {
     <span class="mock-eyebrow">mocks/character-window · #2512</span>
     <h1>Character window declutter: compact receding bubble and icon status label</h1>
     <p class="mock-lede">
-      Plays storyboard frames 1 to 10 of issue #2512 in the real 400 × 600 character window over readable desktop content. Compare the compact receding bubble against Today side by side on frames 3 to 6, test Voice only and its TTS-failure fallback on frames 7 and 8, hover or click status icons for in-place details on frames 1, 2, 9, and check the four-icon crowded width below.
+      Plays storyboard frames 1 to 10 of issue #2512 in the real 400 × 600 character window over readable desktop content. Compare the compact receding bubble against Today side by side on frames 3 to 6, test Recede (full-opacity hold, then a single opacity fade to hidden with the Backlog pill kept as the recent handle), Keep until dismissed, and Voice only, and check the icon-only status label across all eight segments below.
     </p>
   </header>
 
@@ -1336,7 +1469,7 @@ html, body {
       <span class="mock-bar__lbl">Bubble display</span>
       <div class="mock-seg" id="segMode" role="group" aria-label="Bubble display mode">
         <button type="button" data-v="recede" aria-pressed="true">Recede</button>
-        <button type="button" data-v="keep_dimmed" aria-pressed="false">Keep dimmed</button>
+        <button type="button" data-v="keep" aria-pressed="false">Keep until dismissed</button>
         <button type="button" data-v="voice_only" aria-pressed="false">Voice only</button>
       </div>
     </div>
@@ -1363,7 +1496,7 @@ html, body {
     <div class="mock-section__head">
       <h2 id="crowdedHeading">Crowded status label at 400 px width (four icons at once)</h2>
       <p>
-        Every status segment rests as a 0.9 rem icon. Hover, focus, or click any icon below to reveal its detail and action in place without exceeding the 376 px pill cap (<code>calc(100% - 1.5rem)</code>). Toggle presets or individual segments to test all eight icon types.
+        Every status segment rests as a 0.9 rem icon with a native <code>title</code> tooltip. Hover, focus, or click any icon below to reveal its detail and action in place within the 376 px pill cap (<code>calc(100% - 1.5rem)</code>). Failure notices wrap onto a second line instead of ellipsizing so both condition text and action stay legible at 140% text size.
       </p>
     </div>
     <div class="mock-crowded-grid">
@@ -1499,34 +1632,42 @@ function mountCloud(box, isCompact) {
   box.insertAdjacentHTML("afterbegin", svgHtml);
 }
 
-/* ── Real SVG icon paths from src/ui/chips/status-label-view.tsx & PR #2511 ── */
+/* ── SVG icon paths (24 viewBox, stroke 1.5 at 0.9rem; stroke 2 below) ── */
 const SVG_WRAP = (paths, cls = "yui-status__icon", sw = "1.5") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 const ICONS = {
-  allCommands: SVG_WRAP('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+  /* Standing permission (All commands): unlocked padlock in Amber ink (never Danger, never triangle) */
+  allCommands: SVG_WRAP('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>'),
   screen: SVG_WRAP('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/>'),
   capture: SVG_WRAP('<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/>'),
   voice: SVG_WRAP('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>'),
   tool: SVG_WRAP('<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>'),
   rest: SVG_WRAP('<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>'),
   passthrough: SVG_WRAP('<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>'),
-  failure: SVG_WRAP('<path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5Z"/>'),
+  /* Failure notice: exclamation-in-circle in Danger (never reads as unread message) */
+  failure: SVG_WRAP('<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/>'),
   pop: SVG_WRAP('<path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/>', "", "2"),
   close: SVG_WRAP('<path d="M6 6l12 12M18 6 6 18"/>', "", "2"),
   attach: SVG_WRAP('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>', "", "1.5"),
   send: SVG_WRAP('<path d="M12 19V5M5 12l7-7 7 7"/>', "", "1.5"),
   micSettings: SVG_WRAP('<path d="M12 4.5v7M8 9.5v1.8a4 4 0 0 0 8 0V9.5M12 15.5v3M9.5 18.5h5"/>', "", "1.5"),
-  chev: SVG_WRAP('<path d="m9 6 6 6-6 6"/>', "yui-cmenu__chev", "1.75"),
-  back: SVG_WRAP('<path d="m15 6-6 6 6 6"/>', "", "1.75"),
-  bubbleMenu: SVG_WRAP('<path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5Z"/>', "", "1.5"),
   folder: SVG_WRAP('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "", "1.5"),
   file: SVG_WRAP('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>', "", "1.5"),
   img: SVG_WRAP('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/>', "", "1.5"),
   term: SVG_WRAP('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>', "", "1.5"),
 };
 
-/* ── All 8 status-label segment definitions (strings verbatim from src/ui/i18n/en.ts & PR #2511) ── */
+/* ── Sample speech & hold-length calculation ── */
+const SAMPLE_QUOTE = "Did the release build finish?";
+const SAMPLE_REPLY = "All green with zero warnings. I can walk through the screenshots whenever you are ready.";
+
+function computeHoldSec(text, hasVoice) {
+  if (hasVoice) return 1.5;
+  return Math.max(3, Math.round((text.length / 15) * 10) / 10);
+}
+
+/* ── All 8 status-label segment definitions (strings verbatim from src/ui/i18n/en.ts) ── */
 const FAILURE_VARIANTS = {
   auth: {
     detail: "Auth failed · check API key",
@@ -1551,10 +1692,10 @@ function makeSegmentDef(id, overrides = {}) {
       id: "allCommands",
       name: "All commands",
       icon: ICONS.allCommands,
-      btnClass: "is-danger",
+      btnClass: "is-amber",
       detail: "All commands on",
+      detailNote: "",
       action: "Turn off",
-      actionClass: "yui-status__allow-all-off",
       toast: "Turned off Allow all commands",
     },
     screen: {
@@ -1563,6 +1704,7 @@ function makeSegmentDef(id, overrides = {}) {
       icon: ICONS.screen,
       btnClass: "",
       detail: "Watching screen changes",
+      detailNote: "",
       action: "Proactive",
       toast: "Opened Settings › Proactive (Screen changes)",
     },
@@ -1572,6 +1714,7 @@ function makeSegmentDef(id, overrides = {}) {
       icon: `${ICONS.capture}<span class="yui-status__capture-dot" aria-hidden="true"></span>`,
       btnClass: "",
       detail: "Watching your screen",
+      detailNote: "",
       action: "Permissions",
       toast: "Opened Settings › Permissions (Attach screenshot)",
     },
@@ -1581,16 +1724,18 @@ function makeSegmentDef(id, overrides = {}) {
       icon: `${ICONS.voice}<span class="yui-status__dot" data-voice="listening" aria-hidden="true"></span>`,
       btnClass: "",
       detail: "Listening…",
+      detailNote: "· amber dot: mic live",
       action: "",
       toast: "Stopped voice listening",
     },
     voiceError: {
       id: "voiceError",
       name: "Voice error",
-      icon: `${ICONS.voice}<span class="yui-status__dot" data-voice="error" aria-hidden="true"></span>`,
+      icon: ICONS.failure,
       btnClass: "is-failure",
       isFailure: true,
       detail: "Voice server not connected",
+      detailNote: "",
       action: "Reconnect",
       toast: "Reconnecting to voice server…",
     },
@@ -1600,6 +1745,7 @@ function makeSegmentDef(id, overrides = {}) {
       icon: `${ICONS.tool}<span class="yui-status__dot" data-tool="running" aria-hidden="true"></span>`,
       btnClass: "",
       detail: "Running a script…",
+      detailNote: "· dim dot: running",
       action: "",
       toast: "",
     },
@@ -1609,6 +1755,7 @@ function makeSegmentDef(id, overrides = {}) {
       icon: ICONS.rest,
       btnClass: "is-muted",
       detail: "Resting · until 08:00",
+      detailNote: "",
       action: "End now",
       toast: "Ended Rest early",
     },
@@ -1618,16 +1765,18 @@ function makeSegmentDef(id, overrides = {}) {
       icon: ICONS.passthrough,
       btnClass: "is-muted",
       detail: "Click-through · Off in tray",
+      detailNote: "",
       action: "",
       toast: "",
     },
     failure: {
       id: "failure",
       name: "Failure notice",
-      icon: `${ICONS.failure}<span class="yui-status__dot" data-voice="error" aria-hidden="true"></span>`,
+      icon: ICONS.failure,
       btnClass: "is-failure",
       isFailure: true,
       detail: FAILURE_VARIANTS.auth.detail,
+      detailNote: "",
       action: FAILURE_VARIANTS.auth.action,
       toast: FAILURE_VARIANTS.auth.toast,
     },
@@ -1639,25 +1788,25 @@ function makeSegmentDef(id, overrides = {}) {
 const MODE_INFO = {
   recede: {
     label: "Recede",
-    sub: "Dims after she finishes speaking, then hides. Hover or focus brings it back.",
+    sub: "Compact bubble holds at full opacity while you read, then fades straight out. Backlog stays as the way back.",
   },
-  keep_dimmed: {
-    label: "Keep dimmed",
-    sub: "Dims after she finishes speaking and stays until you dismiss it.",
+  keep: {
+    label: "Keep until dismissed",
+    sub: "Compact bubble stays at full opacity until you dismiss it.",
   },
   voice_only: {
     label: "Voice only",
-    sub: "Hides the reply bubble while she speaks aloud. Still shows if voice fails or a reply has an action or link.",
+    sub: "Hides the reply bubble while she speaks aloud. Needs a working voice; replies stay in Backlog and still show if voice fails or carries an action.",
   },
 };
 
-/* ── Storyboard Frames 1 to 10 (verbatim alignment with issue #2512) ── */
+/* ── Storyboard Frames 1 to 10 (issue #2512, revised after critique) ── */
 const FRAMES = [
   {
     n: 1,
     short: "Rest",
     title: "Frame 1: Rest",
-    sees: "Her on the desktop with the status label as icons only (screen watch eye and Rest moon). No words sit above her head and no bubble covers her body.",
+    sees: "Her on the desktop with the status label as icons only (screen watch eye and Rest moon, each carrying a native title tooltip). No words sit above her head and no bubble covers her body.",
     does: "Hover, focus, or click the moon icon.",
     next: "Frame 2 (Icon detail)",
   },
@@ -1673,7 +1822,7 @@ const FRAMES = [
     n: 3,
     short: "Typed turn",
     title: "Frame 3: Typed turn",
-    sees: "Composer open; she replies in the smaller bubble (no 132 px floor, tighter padding, 24 vh cap, anchored lower, Scrim fill) with your quoted line on top, typing with voice.",
+    sees: "Composer open; she replies in the compact bubble (no 132 px floor, tighter padding, 24 vh cap, anchored lower, Scrim fill) with your quoted line on top, typing with voice.",
     does: "Read her reply, or toggle \"Today side-by-side\" to compare against the current 132 px / 0.93 Cloud plate bubble.",
     next: "Frame 4 (Settled)",
   },
@@ -1681,24 +1830,24 @@ const FRAMES = [
     n: 4,
     short: "Settled",
     title: "Frame 4: Settled",
-    sees: "Typing and voice have both finished; the bubble holds at full opacity during dwell, then automatically dims and hides (or stays dimmed in Keep dimmed).",
-    does: "Watch the live recede sequence, use Replay or 3× slow-mo, or hover the bubble while dimming.",
+    sees: "Typing and voice have ended; the bubble holds at full opacity (1.5 s after voice ends, or max(3 s, chars / 15) when there is no voice), then fades straight out over --yui-dur (200 ms) with no lingering dimmed state.",
+    does: "Watch the live hold-to-hide fade, toggle Voice playback to compare hold lengths, or use Replay and 3× slow-mo.",
     next: "Frame 5 (Receded)",
   },
   {
     n: 5,
     short: "Receded",
     title: "Frame 5: Receded",
-    sees: "The bubble dims to 0.32 opacity so her body and the desktop notes and icons show through, then fades out and drops pointer events so clicks reach the desktop behind her.",
-    does: "Hover the dimmed bubble to restore it, click a desktop icon once hidden to confirm click-through, or press Replay.",
+    sees: "The bubble faded straight out (opacity 0, pointer-events: none) so her body and the desktop notes and icons behind her are unobstructed and clickable. The quiet Backlog pill stays at bottom-left as the recent handle.",
+    does: "Hover or focus the Backlog pill to bring the recent bubble back at full opacity, click it for earlier lines, click a desktop icon behind her, or press Replay.",
     next: "Frame 6 (Return) or Frame 1",
   },
   {
     n: 6,
     short: "Return",
     title: "Frame 6: Return",
-    sees: "Hovering or focusing the dimmed bubble returns it to full opacity over --yui-dur-fast (140 ms). Moving the pointer off dims it again over --yui-dur (200 ms).",
-    does: "Move your pointer onto and off the bubble (or toggle simulated hover) to feel the fast return and calm recede.",
+    sees: "Hovering or focusing the Backlog handle (or catching the bubble mid-fade) restores the recent bubble at full opacity over --yui-dur-fast (140 ms). Moving away fades it back out over --yui-dur (200 ms).",
+    does: "Move your pointer onto and off the bubble (or toggle simulated hover) to feel the fast return and clean fade-out.",
     next: "Frame 5 (Receded)",
   },
   {
@@ -1713,15 +1862,15 @@ const FRAMES = [
     n: 8,
     short: "TTS fails",
     title: "Frame 8: Voice only, TTS fails",
-    sees: "Even in Voice only mode, when the voice server fails the bubble appears with the full reply text and \"Voice server not connected · Reconnect\", and the voice icon turns Danger.",
-    does: "Press \"Voice server not connected · Reconnect\" to retry, or hover the Danger mic icon.",
+    sees: "Even in Voice only mode, when the voice server fails the bubble appears with the full reply text, \"Voice server not connected\" in Danger ink, Reconnect as an inline link, and a Danger failure icon in the status label.",
+    does: "Press Reconnect to retry, or hover the Danger icon.",
     next: "Frame 7 (recovered) or failure notice",
   },
   {
     n: 9,
     short: "Failed turn",
     title: "Frame 9: Failed spoken turn (any mode)",
-    sees: "The status label's icon turns Danger with a Danger-soft pill edge so a failed turn is never missed in icon-only or Voice only mode. Hovering reveals the condition text and its action.",
+    sees: "The status label shows an exclamation-in-circle icon in Danger with a Danger-soft pill edge so a failed turn is never missed. Hovering reveals the full condition text (wrapping onto a second line instead of ellipsizing at 140%) and its action.",
     does: "Press the action (Change key / Check connection / Connect) or switch failure variants below.",
     next: "Settings › Connection",
   },
@@ -1729,8 +1878,8 @@ const FRAMES = [
     n: 10,
     short: "Setting",
     title: "Frame 10: Bubble display setting",
-    sees: "Settings › Listening and bubble replaces \"Keep bubble until dismissed\" with the three-way Bubble display row (Recede / Keep dimmed / Voice only). The Character menu carries the same choice in place.",
-    does: "Pick a mode in either Settings or the Character menu; it stays synced with the storyboard.",
+    sees: "Settings › Listening and bubble replaces \"Keep bubble until dismissed\" with a radio list showing all three modes (Recede, Keep until dismissed, Voice only) and their one-line descriptions together.",
+    does: "Pick any mode in the radio list; the choice stays synced across the storyboard.",
     next: "Frame 3 (Typed turn)",
   },
 ];
@@ -1744,10 +1893,10 @@ const state = {
   compareToday: false,
   slow: false,
   reduced: false,
-  // Frame-specific interactive state
-  openIcon: { main: "rest", crowded: null },
+  hasVoice: true,
+  openIcon: { main: null, crowded: null },
   pinnedIcon: { main: null, crowded: null },
-  recedePhase: "hold", // "hold" | "dim" | "hidden"
+  recedePhase: "settled", // "settled" | "receded"
   recedeHovered: false,
   frame6Hovered: true,
   backlogOpen: false,
@@ -1755,18 +1904,22 @@ const state = {
   reconnectRecovered: false,
   failureVariant: "auth",
   actionToast: "",
-  cmenuSubOpen: true,
   crowdedPreset: "A",
   crowdedSegments: ["allCommands", "screen", "voice", "rest"],
 };
 
 let recedeTimers = [];
+let opacityRaf = null;
 let hoverOutTimers = { main: null, crowded: null };
 let toastTimer = null;
 
 function clearRecedeTimers() {
   recedeTimers.forEach((id) => clearTimeout(id));
   recedeTimers = [];
+  if (opacityRaf) {
+    cancelAnimationFrame(opacityRaf);
+    opacityRaf = null;
+  }
 }
 
 function mult() {
@@ -1788,7 +1941,7 @@ function desktopBackdropHtml(winId) {
           <ul class="mock-desk-doc__list">
             <li>Drop the 132 px bubble floor</li>
             <li>Anchor lower at 8% over the legs</li>
-            <li>Use Scrim opacity and recede to 0.30</li>
+            <li>Hold at full, then fade straight out</li>
           </ul>
           <div class="mock-desk-doc__code">pnpm build && cargo check<br>status: 0 warnings · ready</div>
           <p class="mock-desk-doc__p">Once the bubble fades out, clicks on this text or on the icons to the right pass straight through.</p>
@@ -1809,8 +1962,11 @@ function desktopBackdropHtml(winId) {
 /* ── Icon-only status label renderer ── */
 function buildIconStatusHtml(segDefs, scopeKey) {
   const openId = state.openIcon[scopeKey];
+  const openSeg = segDefs.find((s) => s.id === openId);
   const hasFailure = segDefs.some((s) => s.isFailure);
   const allowAllOnly = segDefs.length === 1 && segDefs[0].id === "allCommands";
+  const wrapAttr = openSeg?.isFailure ? 'data-wrap="true"' : "";
+
   const cls = [
     "yui-status",
     "yui-status--icons",
@@ -1825,25 +1981,26 @@ function buildIconStatusHtml(segDefs, scopeKey) {
       ? `<span class="yui-st-seg__sep" aria-hidden="true"></span>`
       : "";
     const actionBtn = seg.action
-      ? `<button class="yui-status__action ${seg.actionClass || ""}" type="button" data-st-action="${seg.id}" data-st-scope="${scopeKey}">${seg.action}</button>`
+      ? `<button class="yui-status__action" type="button" data-st-action="${seg.id}" data-st-scope="${scopeKey}">${seg.action}</button>`
       : "";
-    const aria = seg.action ? `${seg.detail}. ${seg.action}` : seg.detail;
+    const noteHtml = seg.detailNote ? ` <span class="yui-st-seg__note">${seg.detailNote}</span>` : "";
+    const fullTitle = [seg.detail, seg.detailNote, seg.action].filter(Boolean).join(" · ").replace(" · · ", " · ");
     return `${sepBefore}<span class="yui-st-seg ${isOpen ? "is-open" : ""}" data-st-seg="${seg.id}" data-st-scope="${scopeKey}">
-      <button class="yui-st-seg__btn ${seg.btnClass || ""}" type="button" aria-label="${aria}" aria-expanded="${isOpen}" data-st-btn="${seg.id}" data-st-scope="${scopeKey}">${seg.icon}</button>
+      <button class="yui-st-seg__btn ${seg.btnClass || ""}" type="button" title="${fullTitle}" aria-label="${fullTitle}" aria-expanded="${isOpen}" data-st-btn="${seg.id}" data-st-scope="${scopeKey}">${seg.icon}</button>
       <span class="yui-st-seg__detail" role="region" aria-label="${seg.name}">
-        <span class="yui-st-seg__text">${seg.detail}</span>
+        <span class="yui-st-seg__text">${seg.detail}${noteHtml}</span>
         ${actionBtn}
       </span>
     </span>`;
   }).join("");
 
-  return `<div class="${cls}" role="status" data-status-scope="${scopeKey}">${inner}</div>`;
+  return `<div class="${cls}" role="status" data-status-scope="${scopeKey}" ${wrapAttr}>${inner}</div>`;
 }
 
 /* ── Today status label (with full text words, for Today comparison column) ── */
 function buildTodayStatusHtml() {
   return `<div class="yui-status is-visible" role="status">
-    <button class="yui-status__screen" type="button" aria-label="Watching screen changes">${ICONS.screen}</button>
+    <button class="yui-status__screen" type="button" title="Watching screen changes" aria-label="Watching screen changes">${ICONS.screen}</button>
     <span class="yui-status__sep" aria-hidden="true"></span>
     <span class="yui-status__dot" data-voice="listening" aria-hidden="true"></span>
     <span class="yui-status__label">Listening…</span>
@@ -1860,11 +2017,12 @@ function buildBubbleHtml(opts) {
     plateState = "",
     plateLabel = "",
     aboveInput = false,
-    dimmed = false,
+    held = false,
     restored = false,
     recededHidden = false,
     showBacklogPill = false,
-    speechAction = "",
+    ttsDangerText = "",
+    ttsActionLabel = "",
     speechActionBusy = false,
     idAttr = "",
   } = opts;
@@ -1875,7 +2033,7 @@ function buildBubbleHtml(opts) {
     proposed ? "is-proposed" : "",
     typing ? "is-typing" : "",
     aboveInput ? "is-above-input" : "",
-    dimmed ? "is-dimmed" : "",
+    held ? "is-held" : "",
     restored ? "is-restored" : "",
     recededHidden ? "is-receded-hidden" : "",
   ].filter(Boolean).join(" ");
@@ -1884,20 +2042,24 @@ function buildBubbleHtml(opts) {
     ? `<div class="yui-bubble__quote"><span class="yui-bubble__quote-who">You</span><span class="yui-bubble__quote-text">${quote}</span></div>`
     : "";
 
-  const actionHtml = speechAction
-    ? `<div class="yui-bubble__speech-action"><button type="button" data-speech-action="reconnect" ${speechActionBusy ? "disabled" : ""}>${speechAction}</button></div>`
+  const actionHtml = ttsDangerText
+    ? `<div class="yui-bubble__speech-action yui-bubble__speech-action--danger">
+        <span class="yui-bubble__speech-danger">${ttsDangerText}</span>
+        <span class="yui-bubble__speech-sep" aria-hidden="true">·</span>
+        <button type="button" data-speech-action="reconnect" ${speechActionBusy ? "disabled" : ""}>${ttsActionLabel}</button>
+      </div>`
     : `<div class="yui-bubble__speech-action" hidden></div>`;
 
   const backlogBtn = showBacklogPill
     ? `<button class="yui-bubble__backlog-toggle" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}">${state.backlogOpen ? "Hide backlog" : "Backlog"}</button>`
     : `<button class="yui-bubble__backlog-toggle" type="button" hidden>Backlog</button>`;
 
-  const backlogPanel = showBacklogPill && state.backlogOpen
+  const backlogPanel = showBacklogPill && state.backlogOpen && !recededHidden
     ? `<div class="yui-bubble__backlog">
         <div class="yui-bubble__backlog-title">Earlier in this conversation</div>
         <ul class="yui-bubble__backlog-list">
-          <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text">Did the build finish?</span></li>
-          <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text">Just wrapped up with zero warnings. Want me to check the shots next?</span></li>
+          <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text">${SAMPLE_QUOTE}</span></li>
+          <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text">${SAMPLE_REPLY}</span></li>
         </ul>
       </div>`
     : "";
@@ -1944,6 +2106,33 @@ function buildComposerHtml(value = "") {
   `;
 }
 
+function buildVoiceBacklogHtml() {
+  return `<div class="yui-bubble__backlog yui-voice-backlog">
+    <div class="yui-bubble__backlog-title">Earlier in this conversation</div>
+    <ul class="yui-bubble__backlog-list">
+      <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text">${SAMPLE_QUOTE}</span></li>
+      <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text">${SAMPLE_REPLY}</span></li>
+    </ul>
+  </div>`;
+}
+
+function buildVoiceOnlyDockHtml() {
+  return `
+    ${state.backlogOpen ? buildVoiceBacklogHtml() : ""}
+    <div class="yui-voice-dock">
+      <div class="yui-plate" data-state="responding">
+        <span class="mock-face-crop" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>
+        <span class="yui-plate__name">Yui</span>
+        <span class="yui-plate__dot" aria-hidden="true"></span>
+        <span class="yui-plate__state">Responding</span>
+      </div>
+      <button class="yui-voice-dock__btn" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}">
+        ${state.backlogOpen ? "Hide backlog" : "Backlog"}
+      </button>
+    </div>
+  `;
+}
+
 /* ── Build character window for frames 1 to 9 ── */
 function buildFrameWindowHtml(frameNum, variant) {
   const isToday = variant === "today";
@@ -1951,9 +2140,6 @@ function buildFrameWindowHtml(frameNum, variant) {
   let bubbleHtml = "";
   let composerHtml = "";
   let extraHtml = "";
-
-  const sampleQuote = "Did the release build finish?";
-  const sampleReply = "All green with zero warnings. I can walk through the screenshots whenever you are ready.";
 
   if (frameNum === 1 || frameNum === 2) {
     const segs = [makeSegmentDef("screen"), makeSegmentDef("rest")];
@@ -1965,12 +2151,13 @@ function buildFrameWindowHtml(frameNum, variant) {
     } else {
       bubbleHtml = buildBubbleHtml({
         proposed: !isToday,
-        quote: sampleQuote,
+        quote: SAMPLE_QUOTE,
         text: "All green with zero warnings. I can walk through the shots",
         typing: true,
         plateState: "responding",
         plateLabel: "Responding",
         aboveInput: true,
+        held: !isToday && state.mode === "keep",
         showBacklogPill: true,
       });
     }
@@ -1980,39 +2167,37 @@ function buildFrameWindowHtml(frameNum, variant) {
     if (!isToday && state.mode === "voice_only") {
       extraHtml = buildVoiceOnlyDockHtml();
     } else {
-      let dimmed = false;
-      let restored = false;
       let hidden = false;
-      if (!isToday) {
+      let restored = false;
+      const isKeep = !isToday && state.mode === "keep";
+      if (!isToday && !isKeep) {
         if (frameNum === 4 || frameNum === 5) {
-          if (state.recedePhase === "dim") dimmed = true;
-          if (state.recedePhase === "hidden") hidden = state.mode === "recede";
-          if (state.recedePhase === "hidden" && state.mode === "keep_dimmed") dimmed = true;
-          if (state.recedeHovered && dimmed) restored = true;
+          hidden = state.recedePhase === "receded" && !state.recedeHovered;
+          restored = state.recedePhase === "receded" && state.recedeHovered;
         } else if (frameNum === 6) {
-          dimmed = true;
+          hidden = !state.frame6Hovered;
           restored = state.frame6Hovered;
         }
       }
       bubbleHtml = buildBubbleHtml({
         proposed: !isToday,
-        quote: sampleQuote,
-        text: sampleReply,
+        quote: SAMPLE_QUOTE,
+        text: SAMPLE_REPLY,
         typing: false,
         plateState: "",
         plateLabel: "",
         aboveInput: false,
-        dimmed,
+        held: isKeep,
         restored,
         recededHidden: hidden,
         showBacklogPill: true,
         idAttr: isToday ? "bubbleToday" : "bubbleProposed",
       });
-      if (!isToday && frameNum === 6) {
-        extraHtml = `<div class="mock-hover-badge">${state.frame6Hovered ? "Pointer hovering bubble · opacity 1 (140 ms)" : "Pointer left · dimmed to 0.32 (200 ms)"}</div>`;
+      if (!isToday && !isKeep && hidden) {
+        extraHtml = `${state.backlogOpen ? buildVoiceBacklogHtml() : ""}<button class="yui-recent-handle" id="recentHandle" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}" title="Hover or focus to restore recent reply; click for Backlog"><span class="yui-recent-handle__dot" aria-hidden="true"></span><span>${state.backlogOpen ? "Hide backlog" : "Backlog"}</span></button>`;
       }
-      if (!isToday && (frameNum === 4 || frameNum === 5) && hidden) {
-        extraHtml = `<div class="yui-voice-dock"><button class="yui-voice-dock__btn" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}">${state.backlogOpen ? "Hide backlog" : "Backlog"}</button></div>${state.backlogOpen ? buildVoiceBacklogHtml() : ""}`;
+      if (!isToday && !isKeep && frameNum === 6) {
+        extraHtml += `<div class="mock-hover-badge">${state.frame6Hovered ? "Recent reply restored · opacity 1.00 (140 ms)" : "Pointer left · faded out (200 ms) · Backlog stays"}</div>`;
       }
     }
   } else if (frameNum === 7) {
@@ -2026,14 +2211,15 @@ function buildFrameWindowHtml(frameNum, variant) {
       statusHtml = buildIconStatusHtml([makeSegmentDef("screen"), makeSegmentDef("voiceError")], "main");
       bubbleHtml = buildBubbleHtml({
         proposed: true,
-        quote: sampleQuote,
-        text: sampleReply,
+        quote: SAMPLE_QUOTE,
+        text: SAMPLE_REPLY,
         typing: false,
         plateState: "",
         plateLabel: "",
         aboveInput: false,
         showBacklogPill: true,
-        speechAction: "Voice server not connected · Reconnect",
+        ttsDangerText: "Voice server not connected",
+        ttsActionLabel: "Reconnect",
         speechActionBusy: state.reconnecting,
       });
     }
@@ -2067,134 +2253,67 @@ function buildFrameWindowHtml(frameNum, variant) {
   `;
 }
 
-function buildVoiceBacklogHtml() {
-  return `<div class="yui-bubble__backlog yui-voice-backlog">
-    <div class="yui-bubble__backlog-title">Earlier in this conversation</div>
-    <ul class="yui-bubble__backlog-list">
-      <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text">Did the release build finish?</span></li>
-      <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text">All green with zero warnings. I can walk through the screenshots whenever you are ready.</span></li>
-    </ul>
-  </div>`;
-}
-
-function buildVoiceOnlyDockHtml() {
-  return `
-    ${state.backlogOpen ? buildVoiceBacklogHtml() : ""}
-    <div class="yui-voice-dock">
-      <div class="yui-plate" data-state="responding">
-        <span class="mock-face-crop" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>
-        <span class="yui-plate__name">Yui</span>
-        <span class="yui-plate__dot" aria-hidden="true"></span>
-        <span class="yui-plate__state">Responding</span>
-      </div>
-      <button class="yui-voice-dock__btn" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}">
-        ${state.backlogOpen ? "Hide backlog" : "Backlog"}
-      </button>
-    </div>
-  `;
-}
-
-/* ── Frame 10: Settings › Listening and bubble + Character menu ── */
+/* ── Frame 10: Settings › Listening and bubble (radio list with all 3 descriptions visible) ── */
 function buildFrame10Html() {
-  const modeInfo = MODE_INFO[state.mode];
-  const segBtns = ["recede", "keep_dimmed", "voice_only"].map((m) => `
-    <button class="yui-seg__btn" type="button" role="radio" aria-checked="${state.mode === m}" data-settings-mode="${m}">${MODE_INFO[m].label}</button>
+  const radioItems = ["recede", "keep", "voice_only"].map((m) => `
+    <button class="yui-radio-opt" type="button" role="radio" aria-checked="${state.mode === m}" data-settings-mode="${m}">
+      <span class="yui-radio-opt__dot" aria-hidden="true"></span>
+      <span class="yui-radio-opt__copy">
+        <span class="yui-radio-opt__name">${MODE_INFO[m].label}</span>
+        <span class="yui-radio-opt__desc">${MODE_INFO[m].sub}</span>
+      </span>
+    </button>
   `).join("");
 
-  const cmenuSub = state.cmenuSubOpen
-    ? `<div class="yui-cmenu__col mock-cmenu-wrap__sub yui-cmenu__col--right" role="menu" aria-label="Bubble display">
-        <button class="yui-cmenu__pill is-back" type="button" data-cmenu-back>${ICONS.back}<span class="yui-cmenu__label">Back</span></button>
-        ${["recede", "keep_dimmed", "voice_only"].map((m) => `
-          <button class="yui-cmenu__pill ${state.mode === m ? "is-on" : ""}" type="button" data-cmenu-mode="${m}">
-            <span class="yui-cmenu__label">${MODE_INFO[m].label}</span>
-          </button>
-        `).join("")}
-      </div>`
-    : "";
-
   return `
-    <div class="mock-settings-stage">
-      <div class="mock-settings-win">
-        <div class="mock-settings-win__bar">
-          <span>YUI Settings › Listening and bubble</span>
-          <span>Replaces yui.bubble-persist</span>
-        </div>
-        <div class="mock-settings-win__body">
-          <div class="yui-quick">
-            <div class="yui-tabpanel">
-              <div>
-                <p class="mock-settings-win__scope">Applies to Yui only</p>
-                <h2 class="yui-tabpanel__title">Listening and bubble</h2>
-              </div>
-              <div class="yui-sec">
-                <div class="yui-group">
-                  <div class="yui-row">
-                    <div class="yui-row__main">
-                      <span class="yui-row__label">${ICONS.micSettings}Voice input</span>
-                      <span class="yui-row__sub">When you stop speaking, STT runs and sends it as user input</span>
-                    </div>
-                    <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="Voice input"></button>
+    <div class="mock-settings-win">
+      <div class="mock-settings-win__bar">
+        <span>YUI Settings › Listening and bubble</span>
+        <span>Replaces yui.bubble-persist</span>
+      </div>
+      <div class="mock-settings-win__body">
+        <div class="yui-quick">
+          <div class="yui-tabpanel">
+            <div>
+              <p class="mock-settings-win__scope">Applies to Yui only</p>
+              <h2 class="yui-tabpanel__title">Listening and bubble</h2>
+            </div>
+            <div class="yui-sec">
+              <div class="yui-group">
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${ICONS.micSettings}Voice input</span>
+                    <span class="yui-row__sub">When you stop speaking, STT runs and sends it as user input</span>
                   </div>
-                </div>
-              </div>
-              <div class="yui-sec">
-                <div class="yui-group">
-                  <div class="yui-row">
-                    <div class="yui-row__main">
-                      <span class="yui-row__label">Silence threshold</span>
-                      <span class="yui-row__sub">Waits this long after speech ends before sending</span>
-                    </div>
-                    <div class="mock-slider-stub" aria-hidden="true">
-                      <div class="mock-slider-track"><div class="mock-slider-fill"></div><div class="mock-slider-knob"></div></div>
-                      <span>1.2 s</span>
-                    </div>
-                  </div>
-                  <div class="yui-row">
-                    <div class="yui-row__main">
-                      <span class="yui-row__label">Barge-in</span>
-                    </div>
-                    <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="Barge-in (character stops when you speak)"></button>
-                  </div>
-                  <div class="yui-row">
-                    <div class="yui-row__main">
-                      <span class="yui-row__label">Bubble display</span>
-                      <span class="yui-row__sub">${modeInfo.sub}</span>
-                    </div>
-                    <div class="yui-seg" role="radiogroup" aria-label="Bubble display">
-                      ${segBtns}
-                    </div>
-                  </div>
+                  <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="Voice input"></button>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="mock-win-col">
-        <div class="mock-win-head">
-          <strong>Character menu › More</strong>
-          <span class="mock-win-tag">In-place picker</span>
-        </div>
-        <div class="mock-petwin">
-          ${desktopBackdropHtml("cmenu")}
-          <img class="mock-petwin__her" src="../../docs/public/shots/pet.png" alt="Yui standing in the character window">
-          <div class="mock-root yui-root">
-            <div class="yui-cmenu mock-cmenu-wrap">
-              <div class="yui-cmenu__plate">
-                <div class="yui-cmenu__name">Yui</div>
+            <div class="yui-sec">
+              <div class="yui-group">
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">Silence threshold</span>
+                    <span class="yui-row__sub">Waits this long after speech ends before sending</span>
+                  </div>
+                  <div class="mock-slider-stub" aria-hidden="true">
+                    <div class="mock-slider-track"><div class="mock-slider-fill"></div><div class="mock-slider-knob"></div></div>
+                    <span>1.2 s</span>
+                  </div>
+                </div>
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">Barge-in</span>
+                  </div>
+                  <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="Barge-in (character stops when you speak)"></button>
+                </div>
+                <div class="yui-stack">
+                  <span class="yui-row__label">Bubble display</span>
+                  <div class="yui-radio-list" role="radiogroup" aria-label="Bubble display">
+                    ${radioItems}
+                  </div>
+                </div>
               </div>
-              <div class="yui-cmenu__col yui-cmenu__col--left" role="menu" aria-label="More">
-                <button class="yui-cmenu__pill" type="button" data-cmenu-toggle-sub>
-                  ${ICONS.bubbleMenu}
-                  <span class="yui-cmenu__label">Bubble</span>
-                  <span class="yui-cmenu__val">${modeInfo.label}</span>
-                  ${ICONS.chev}
-                </button>
-                <button class="yui-cmenu__pill" type="button"><span class="yui-cmenu__label">Unified chat</span></button>
-                <button class="yui-cmenu__pill" type="button"><span class="yui-cmenu__label">Reset chat</span></button>
-              </div>
-              ${cmenuSub}
             </div>
           </div>
         </div>
@@ -2207,14 +2326,19 @@ function buildFrame10Html() {
 function buildCaptionHtml(frame) {
   let subbar = "";
   if (frame.n === 4 || frame.n === 5) {
-    const phases = state.mode === "keep_dimmed"
-      ? [["hold", "Hold (1.0)"], ["dim", "Dimmed (0.32)"]]
-      : [["hold", "Hold (1.0)"], ["dim", "Dim (0.32)"], ["hidden", "Hidden (0, pass-through)"]];
+    const holdSec = computeHoldSec(SAMPLE_REPLY, state.hasVoice);
+    const phases = state.mode === "keep"
+      ? [["settled", "Held until dismissed (1.0)"]]
+      : [["settled", `Settled (Hold ${holdSec} s)`], ["receded", "Receded (Hidden · Backlog stays)"]];
     subbar = `
       <div class="mock-subbar">
         <button class="mock-btn" type="button" id="btnReplayRecede">↺ Replay recede</button>
         <div class="mock-phases" role="group" aria-label="Recede phase">
           ${phases.map(([p, lbl]) => `<button class="mock-phase-pill ${state.recedePhase === p ? "is-active" : ""}" type="button" data-phase="${p}">${lbl}</button>`).join("")}
+        </div>
+        <div class="mock-seg" role="group" aria-label="Voice playback for hold calculation">
+          <button type="button" data-voice-hold="on" aria-pressed="${state.hasVoice}">With voice (1.5 s)</button>
+          <button type="button" data-voice-hold="off" aria-pressed="${!state.hasVoice}">No voice (reading time)</button>
         </div>
       </div>
     `;
@@ -2260,51 +2384,46 @@ function buildCaptionHtml(frame) {
   `;
 }
 
-/* ── Live recede playback for Frames 4 and 5 ── */
-function startRecedePlayback(startPhase) {
-  clearRecedeTimers();
-  state.recedePhase = startPhase;
-  updateRecedeDomOnly();
-
-  if (state.mode === "voice_only") return;
-  const holdMs = 1800 * mult();
-  const dimMs = 2400 * mult();
-
-  if (startPhase === "hold") {
-    recedeTimers.push(setTimeout(() => {
-      if (state.recedeHovered) return;
-      state.recedePhase = "dim";
-      updateRecedeDomOnly();
-      if (state.mode === "recede") {
-        recedeTimers.push(setTimeout(() => {
-          if (state.recedeHovered) return;
-          state.recedePhase = "hidden";
-          renderWorkspace();
-        }, dimMs));
-      }
-    }, holdMs));
-  } else if (startPhase === "dim" && state.mode === "recede") {
-    recedeTimers.push(setTimeout(() => {
-      if (state.recedeHovered) return;
-      state.recedePhase = "hidden";
-      renderWorkspace();
-    }, dimMs));
-  }
+/* ── Live opacity tracking during transitions ── */
+function trackBubbleOpacity(durationMs) {
+  if (opacityRaf) cancelAnimationFrame(opacityRaf);
+  const endAt = performance.now() + durationMs + 60;
+  const tick = () => {
+    measureWorkspace();
+    if (performance.now() < endAt) {
+      opacityRaf = requestAnimationFrame(tick);
+    } else {
+      opacityRaf = null;
+      measureWorkspace();
+    }
+  };
+  opacityRaf = requestAnimationFrame(tick);
 }
 
-function updateRecedeDomOnly() {
-  const b = document.getElementById("bubbleProposed");
-  if (b) {
-    const isDim = state.recedePhase === "dim" || (state.recedePhase === "hidden" && state.mode === "keep_dimmed");
-    const isHidden = state.recedePhase === "hidden" && state.mode === "recede";
-    b.classList.toggle("is-dimmed", isDim);
-    b.classList.toggle("is-restored", state.recedeHovered && isDim);
-    b.classList.toggle("is-receded-hidden", isHidden);
-  }
-  document.querySelectorAll(".mock-phase-pill").forEach((pill) => {
-    pill.classList.toggle("is-active", pill.dataset.phase === state.recedePhase);
-  });
-  measureWorkspace();
+/* ── Live recede playback for Frames 4 and 5 ── */
+function startRecedePlayback() {
+  clearRecedeTimers();
+  state.recedePhase = "settled";
+  state.recedeHovered = false;
+  renderWorkspace();
+
+  if (state.mode !== "recede") return;
+  const holdMs = computeHoldSec(SAMPLE_REPLY, state.hasVoice) * 1000 * mult();
+  recedeTimers.push(setTimeout(() => {
+    if (state.recedeHovered) return;
+    state.recedePhase = "receded";
+    const b = document.getElementById("bubbleProposed");
+    if (b) {
+      b.classList.remove("is-restored");
+      b.classList.add("is-receded-hidden");
+      trackBubbleOpacity(200 * mult());
+      recedeTimers.push(setTimeout(() => {
+        if (!state.recedeHovered) renderWorkspace();
+      }, 220 * mult()));
+    } else {
+      renderWorkspace();
+    }
+  }, holdMs));
 }
 
 /* ── Main render ── */
@@ -2330,7 +2449,7 @@ function renderWorkspace() {
   ws.classList.toggle("is-wide", showCompare || state.frame === 10);
 
   if (state.frame === 10) {
-    ws.innerHTML = `${buildFrame10Html()}${buildCaptionHtml(frame)}`;
+    ws.innerHTML = `<div class="mock-settings-stage">${buildFrame10Html()}${buildCaptionHtml(frame)}</div>`;
   } else if (showCompare) {
     ws.innerHTML = `
       <div class="mock-windows">
@@ -2345,7 +2464,7 @@ function renderWorkspace() {
         <div class="mock-win-col">
           <div class="mock-win-head">
             <strong>Proposed (#2512)</strong>
-            <span class="mock-win-tag">Compact · 24 vh · 8% · Scrim · Recede</span>
+            <span class="mock-win-tag">Compact · 24 vh · 8% · Scrim · ${MODE_INFO[state.mode].label}</span>
           </div>
           ${buildFrameWindowHtml(state.frame, "proposed")}
           <div class="mock-win-foot" id="footProposed"></div>
@@ -2367,10 +2486,13 @@ function renderWorkspace() {
     `;
   }
 
-  // Mount real cloud SVG paths after layout
   requestAnimationFrame(() => {
     ws.querySelectorAll(".yui-bubble").forEach((bubble) => {
       const box = bubble.querySelector(".yui-bubble__box");
+      const scroll = bubble.querySelector(".yui-bubble__scroll");
+      if (scroll) {
+        bubble.classList.toggle("is-scrollable", scroll.scrollHeight > scroll.clientHeight + 1);
+      }
       mountCloud(box, bubble.classList.contains("is-proposed"));
     });
     bindWorkspaceHover();
@@ -2385,6 +2507,10 @@ function measureWorkspace() {
   if (!metricsEl) return;
 
   const lines = [];
+  const holdVoice = computeHoldSec(SAMPLE_REPLY, true);
+  const holdText = computeHoldSec(SAMPLE_REPLY, false);
+  const activeHold = computeHoldSec(SAMPLE_REPLY, state.hasVoice);
+
   if (proposedWin) {
     const status = proposedWin.querySelector(".yui-status");
     const bubble = proposedWin.querySelector(".yui-bubble");
@@ -2394,18 +2520,27 @@ function measureWorkspace() {
 
     if (status) {
       const sw = Math.round(status.getBoundingClientRect().width);
-      lines.push(`Status label width: ${sw} px / 376 px cap (${sw <= 376 ? "fits" : "OVERFLOW"})`);
+      const wrapped = status.hasAttribute("data-wrap");
+      lines.push(`Status label width: ${sw} px / 376 px cap (${sw <= 376 ? "fits" : "OVERFLOW"}${wrapped ? " · wrapped" : ""})`);
       footParts.push(`Status: ${sw} / 376 px`);
     }
     if (bubble && box) {
       const bh = Math.round(box.getBoundingClientRect().height);
       const op = Number(getComputedStyle(bubble).opacity).toFixed(2);
       const hidden = bubble.classList.contains("is-receded-hidden");
-      lines.push(`Proposed bubble: ${bh} px tall (${Math.round((bh / 600) * 100)}% of window), opacity ${op}${hidden ? " · pointer-events: none" : ""}`);
+      lines.push(`Proposed bubble: ${bh} px tall (${Math.round((bh / 600) * 100)}% of window), live opacity ${op}${hidden ? " · pointer-events: none" : ""}`);
       footParts.push(`Bubble: ${bh} px · opacity ${op}`);
     } else if (state.frame === 7 || state.mode === "voice_only") {
-      lines.push("Bubble hidden (Voice only): 0 px body occlusion");
+      lines.push("Bubble hidden (Voice only): 0 px body occlusion, live opacity 0.00");
       footParts.push("Bubble: 0 px (Voice only)");
+    }
+    if (state.frame >= 3 && state.frame <= 6 && state.mode === "recede") {
+      const holdFormula = state.hasVoice
+        ? `Hold: ${holdVoice} s after voice ends (no-voice fallback: ${holdText} s = max(3 s, ${SAMPLE_REPLY.length} chars / 15 cps))`
+        : `Hold: ${activeHold} s after typing ends = max(3 s, ${SAMPLE_REPLY.length} chars / 15 cps)`;
+      lines.push(holdFormula);
+    } else if (state.frame >= 3 && state.frame <= 6 && state.mode === "keep") {
+      lines.push("Hold: stays at opacity 1.00 until dismissed (compact footprint)");
     }
     if (foot) foot.textContent = footParts.join(" · ");
   }
@@ -2421,7 +2556,7 @@ function measureWorkspace() {
   }
 
   if (state.frame === 10) {
-    lines.push(`Active Bubble display mode: ${MODE_INFO[state.mode].label} (synced across Settings, Character menu, and storyboard)`);
+    lines.push(`Active Bubble display mode: ${MODE_INFO[state.mode].label} (synced across Settings and storyboard; Character menu › More › Bubble carries the same three picks)`);
   }
 
   metricsEl.innerHTML = lines.map((l) => `<div>${l}</div>`).join("") || "<div>400 × 600 character window</div>";
@@ -2429,46 +2564,55 @@ function measureWorkspace() {
 
 function bindWorkspaceHover() {
   const bubble = document.getElementById("bubbleProposed");
-  if (!bubble) return;
-  if (state.frame === 4 || state.frame === 5) {
-    bubble.addEventListener("mouseenter", () => {
-      if (bubble.classList.contains("is-receded-hidden")) return;
-      state.recedeHovered = true;
-      clearRecedeTimers();
-      updateRecedeDomOnly();
-    });
-    bubble.addEventListener("mouseleave", () => {
-      state.recedeHovered = false;
-      updateRecedeDomOnly();
-      if (state.recedePhase === "dim" && state.mode === "recede") {
-        startRecedePlayback("dim");
-      }
-    });
-  } else if (state.frame === 6) {
-    bubble.addEventListener("mouseenter", () => {
-      state.frame6Hovered = true;
-      bubble.classList.add("is-restored");
-      const badge = document.querySelector(".mock-hover-badge");
-      if (badge) badge.textContent = "Pointer hovering bubble · opacity 1 (140 ms)";
-      const btn = document.getElementById("btnToggleHover6");
-      if (btn) {
-        btn.setAttribute("aria-pressed", "true");
-        btn.textContent = "Simulate pointer leave";
-      }
-      measureWorkspace();
-    });
-    bubble.addEventListener("mouseleave", () => {
-      state.frame6Hovered = false;
-      bubble.classList.remove("is-restored");
-      const badge = document.querySelector(".mock-hover-badge");
-      if (badge) badge.textContent = "Pointer left · dimmed to 0.32 (200 ms)";
-      const btn = document.getElementById("btnToggleHover6");
-      if (btn) {
-        btn.setAttribute("aria-pressed", "false");
-        btn.textContent = "Simulate pointer hover";
-      }
-      measureWorkspace();
-    });
+  const handle = document.getElementById("recentHandle");
+
+  if (bubble) {
+    bubble.addEventListener("transitionend", () => measureWorkspace());
+  }
+
+  if ((state.frame === 4 || state.frame === 5) && state.mode === "recede") {
+    if (handle) {
+      const restoreRecent = () => {
+        clearRecedeTimers();
+        state.recedeHovered = true;
+        renderWorkspace();
+        trackBubbleOpacity(140 * mult());
+      };
+      handle.addEventListener("mouseenter", restoreRecent);
+      handle.addEventListener("focus", restoreRecent);
+    }
+    if (bubble && state.recedeHovered) {
+      bubble.addEventListener("mouseleave", () => {
+        state.recedeHovered = false;
+        bubble.classList.remove("is-restored");
+        bubble.classList.add("is-receded-hidden");
+        trackBubbleOpacity(200 * mult());
+        recedeTimers.push(setTimeout(() => {
+          if (!state.recedeHovered) renderWorkspace();
+        }, 220 * mult()));
+      });
+    }
+  } else if (state.frame === 6 && state.mode === "recede") {
+    if (handle) {
+      const onEnter = () => {
+        state.frame6Hovered = true;
+        renderWorkspace();
+        trackBubbleOpacity(140 * mult());
+      };
+      handle.addEventListener("mouseenter", onEnter);
+      handle.addEventListener("focus", onEnter);
+    }
+    if (bubble && state.frame6Hovered) {
+      bubble.addEventListener("mouseleave", () => {
+        state.frame6Hovered = false;
+        bubble.classList.remove("is-restored");
+        bubble.classList.add("is-receded-hidden");
+        trackBubbleOpacity(200 * mult());
+        recedeTimers.push(setTimeout(() => {
+          if (!state.frame6Hovered) renderWorkspace();
+        }, 220 * mult()));
+      });
+    }
   }
 }
 
@@ -2497,13 +2641,15 @@ function renderCrowded() {
   document.getElementById("segCatalog").innerHTML = ALL_SEGMENT_IDS.map((id) => {
     const def = makeSegmentDef(id);
     const checked = state.crowdedSegments.includes(id);
+    const iconTone = def.isFailure ? "is-danger" : def.btnClass === "is-amber" ? "is-amber" : "";
+    const detailLine = [def.detail, def.detailNote, def.action].filter(Boolean).join(" ").replace("  ", " ");
     return `
       <label class="mock-seg-item">
         <input type="checkbox" data-crowded-toggle="${id}" ${checked ? "checked" : ""}>
-        <span class="mock-seg-item__icon ${def.btnClass === "is-danger" || def.isFailure ? "is-danger" : ""}">${def.icon}</span>
+        <span class="mock-seg-item__icon ${iconTone}">${def.icon}</span>
         <span class="mock-seg-item__meta">
           <span class="mock-seg-item__name">${def.name}</span>
-          <span class="mock-seg-item__detail">${def.detail}${def.action ? ` · ${def.action}` : ""}</span>
+          <span class="mock-seg-item__detail">${detailLine}</span>
         </span>
       </label>
     `;
@@ -2520,8 +2666,9 @@ function renderCrowded() {
     }
     const w = Math.round(pill.getBoundingClientRect().width);
     const clipped = pill.scrollWidth > pill.clientWidth + 1;
+    const wrapped = pill.hasAttribute("data-wrap");
     const fits = w <= 376 && !clipped;
-    measure.innerHTML = `<span>Pill width: <strong>${w} px</strong> / 376 px max</span><span>${state.openIcon.crowded ? `Expanded: ${makeSegmentDef(state.openIcon.crowded).name}` : "All segments at icon rest"}</span>${fits ? "" : '<span class="is-warn">OVERFLOW</span>'}`;
+    measure.innerHTML = `<span>Pill width: <strong>${w} px</strong> / 376 px max</span><span>${state.openIcon.crowded ? `Expanded: ${makeSegmentDef(state.openIcon.crowded).name}${wrapped ? " (wrapped, no ellipsis)" : ""}` : "All segments at icon rest"}</span>${fits ? "" : '<span class="is-warn">OVERFLOW</span>'}`;
     badge.textContent = fits ? `${w} / 376 px · fits` : `${w} px · clips`;
     badge.classList.toggle("is-muted", !fits);
   });
@@ -2557,9 +2704,9 @@ function goToFrame(n) {
   }
 
   if (state.frame === 4) {
-    state.recedePhase = "hold";
+    state.recedePhase = "settled";
   } else if (state.frame === 5) {
-    state.recedePhase = "dim";
+    state.recedePhase = "receded";
   } else if (state.frame === 6) {
     state.frame6Hovered = true;
   }
@@ -2567,10 +2714,8 @@ function goToFrame(n) {
   renderStepper();
   renderWorkspace();
 
-  if (state.frame === 4) {
-    startRecedePlayback("hold");
-  } else if (state.frame === 5) {
-    startRecedePlayback("dim");
+  if (state.frame === 4 && state.mode === "recede") {
+    startRecedePlayback();
   }
 }
 
@@ -2580,9 +2725,17 @@ function setMode(mode, rerender = true) {
     b.setAttribute("aria-pressed", String(b.dataset.v === mode));
   });
   if (rerender) {
-    if (state.frame === 4) startRecedePlayback("hold");
-    else if (state.frame === 5) startRecedePlayback("dim");
-    renderWorkspace();
+    clearRecedeTimers();
+    if (state.frame === 4) {
+      state.recedePhase = "settled";
+      renderWorkspace();
+      if (state.mode === "recede") startRecedePlayback();
+    } else if (state.frame === 5) {
+      state.recedePhase = state.mode === "keep" ? "settled" : "receded";
+      renderWorkspace();
+    } else {
+      renderWorkspace();
+    }
   }
 }
 
@@ -2690,21 +2843,28 @@ document.addEventListener("click", (e) => {
   if (phaseBtn) {
     clearRecedeTimers();
     state.recedePhase = phaseBtn.dataset.phase;
+    state.recedeHovered = false;
     renderWorkspace();
     return;
   }
 
+  const vhBtn = e.target.closest("[data-voice-hold]");
+  if (vhBtn) {
+    state.hasVoice = vhBtn.dataset.voiceHold === "on";
+    if (state.frame === 4 && state.mode === "recede") startRecedePlayback();
+    else renderWorkspace();
+    return;
+  }
+
   if (e.target.closest("#btnReplayRecede")) {
-    state.recedeHovered = false;
-    startRecedePlayback("hold");
-    renderWorkspace();
-    startRecedePlayback("hold");
+    startRecedePlayback();
     return;
   }
 
   if (e.target.closest("#btnToggleHover6")) {
     state.frame6Hovered = !state.frame6Hovered;
     renderWorkspace();
+    trackBubbleOpacity((state.frame6Hovered ? 140 : 200) * mult());
     return;
   }
 
@@ -2749,24 +2909,6 @@ document.addEventListener("click", (e) => {
     return;
   }
 
-  const cmenuMode = e.target.closest("[data-cmenu-mode]");
-  if (cmenuMode) {
-    setMode(cmenuMode.dataset.cmenuMode);
-    return;
-  }
-
-  if (e.target.closest("[data-cmenu-toggle-sub]")) {
-    state.cmenuSubOpen = !state.cmenuSubOpen;
-    renderWorkspace();
-    return;
-  }
-
-  if (e.target.closest("[data-cmenu-back]")) {
-    state.cmenuSubOpen = false;
-    renderWorkspace();
-    return;
-  }
-
   const deskIcon = e.target.closest("[data-desk-icon]");
   if (deskIcon) {
     deskIcon.classList.add("is-clicked");
@@ -2777,7 +2919,7 @@ document.addEventListener("click", (e) => {
 
   if (e.target.closest('[data-tool-btn="dismiss"]')) {
     clearRecedeTimers();
-    state.recedePhase = "hidden";
+    state.recedePhase = "receded";
     renderWorkspace();
     showToast("Dismissed bubble");
     return;
