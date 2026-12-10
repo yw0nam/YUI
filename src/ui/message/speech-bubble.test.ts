@@ -1376,6 +1376,26 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
       text: mount.querySelector(".yui-bubble__text")?.textContent,
     }).toEqual({ panelHidden: true, visible: true, receded: false, text: "Fresh line." });
   });
+
+  it("ignores a late or repeated endSpeech once the bubble has receded", () => {
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+
+    s.endSpeech();
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      receding: bubble().classList.contains("is-receding"),
+    }).toEqual({ visible: false, receded: true, receding: false });
+
+    // Dwell must not re-arm and kick off a fresh recede.
+    vi.advanceTimersByTime(DWELL + 900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      receding: bubble().classList.contains("is-receding"),
+    }).toEqual({ visible: false, receded: true, receding: false });
+  });
 });
 
 describe("recede — system-timed exit and mid-fade recovery", () => {
