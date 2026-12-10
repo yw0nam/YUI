@@ -87,6 +87,10 @@ describe("status-label.css — the status label's shape and colors come from tok
     expect(reduced).toContain(".yui-status__dot");
     expect(reduced).toMatch(/animation:\s*none/);
   });
+
+  it("keeps no padding on .yui-status__seg.is-open outside the hit-test selectors", () => {
+    expect(extractBlock(css(), ".yui-status__seg.is-open")).not.toMatch(/padding/);
+  });
 });
 
 // The status label's action reuses the inline-link idiom .yui-input__error-action already ships, so

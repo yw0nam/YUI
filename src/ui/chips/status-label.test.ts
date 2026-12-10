@@ -1398,4 +1398,115 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
     expect(p.root().classList.contains("is-truncate-passthrough")).toBe(false);
   });
+
+  it("does not steal the open slot from a hovered or focused segment when a failure arrives, and keeps it open past --yui-dwell", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const rest = fakeRest({
+      kind: "rest",
+      choice: "morning",
+      startedAt: Date.now(),
+      endsAt: at(8, 0),
+    });
+    const p = setup({ rest, onEndRest: vi.fn() });
+
+    // Hovering Rest keeps Rest open even when a failure arrives and past the failure dwell.
+    p.hover("rest");
+    expect(p.btn("rest")!.getAttribute("aria-expanded")).toBe("true");
+    p.notice.set({
+      message: "Auth failed · check API key",
+      action: { label: "Change key", onClick: vi.fn() },
+    });
+    flushFrames();
+
+    expect(p.btn("rest")!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.btn("failure")).not.toBeNull();
+    expect(p.root().classList.contains("has-failure")).toBe(true);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.detail()!.matches(sel))).toBe(true);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.action()!.matches(sel))).toBe(true);
+
+    vi.advanceTimersByTime(5000);
+    expect(p.btn("rest")!.getAttribute("aria-expanded")).toBe("true");
+
+    // Same while Rest holds keyboard focus.
+    p.leave("rest");
+    p.btn("rest")!.focus();
+    p.notice.set({ message: "No response · check connection" });
+    vi.advanceTimersByTime(5000);
+    expect(p.btn("rest")!.getAttribute("aria-expanded")).toBe("true");
+
+    // Hovering an auto-revealed failure holds it past --yui-dwell and folds after leave delay.
+    p.btn("rest")!.blur();
+    vi.advanceTimersByTime(200);
+    p.notice.set({
+      message: "Auth failed · check API key",
+      action: { label: "Change key", onClick: vi.fn() },
+    });
+    expect(p.btn("failure")!.getAttribute("aria-expanded")).toBe("true");
+    p.hover("failure");
+    vi.advanceTimersByTime(5000);
+    expect(p.btn("failure")!.getAttribute("aria-expanded")).toBe("true");
+    p.leave("failure");
+    vi.advanceTimersByTime(200);
+    expect(p.btn("failure")!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("auto-reveals Click-through's tray hint for --yui-dwell when turned on, then folds to the cursor icon", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const clickThrough = createFlagSettings(false);
+    const rest = fakeRest({
+      kind: "rest",
+      choice: "morning",
+      startedAt: Date.now(),
+      endsAt: at(8, 0),
+    });
+    const p = setup({ clickThrough, rest });
+
+    clickThrough.setEnabled(true);
+    flushFrames();
+    expect(p.btn("passthrough")!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.label()?.textContent).toBe("Click-through · Off in tray");
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.detail()!.matches(sel))).toBe(true);
+
+    // Unrelated renders mid-dwell must not reset the Click-through fold timer.
+    vi.advanceTimersByTime(2500);
+    p.screenSettings.setEnabled(true);
+    vi.advanceTimersByTime(2499);
+    expect(p.btn("passthrough")!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(p.btn("passthrough")!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.detail()).toBeNull();
+    expect(p.btn("passthrough")).not.toBeNull();
+
+    // Turning Click-through off and back on while hovering another segment does not steal its slot.
+    clickThrough.setEnabled(false);
+    p.hover("rest");
+    clickThrough.setEnabled(true);
+    expect(p.btn("rest")!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.btn("passthrough")!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("gives the failure icon a short accessible name and title so role=status does not read the message twice", () => {
+    const p = setup();
+    p.notice.set({
+      message: "Auth failed · check API key",
+      action: { label: "Change key", onClick: vi.fn() },
+    });
+    flushFrames();
+
+    const failBtn = p.btn("failure");
+    expect(failBtn).not.toBeNull();
+    expect(failBtn!.getAttribute("aria-label")).toBe("Something went wrong");
+    expect(failBtn!.getAttribute("title")).toBe("Something went wrong");
+    expect(p.label()?.textContent).toBe("Auth failed · check API key");
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.detail()!.matches(sel))).toBe(true);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.action()!.matches(sel))).toBe(true);
+
+    setLocale("ko");
+    expect(failBtn!.getAttribute("aria-label")).toBe("문제가 생겼어요");
+    expect(failBtn!.getAttribute("title")).toBe("문제가 생겼어요");
+
+    setLocale("ja");
+    expect(failBtn!.getAttribute("aria-label")).toBe("問題が起きました");
+    expect(failBtn!.getAttribute("title")).toBe("問題が起きました");
+  });
 });
