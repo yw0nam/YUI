@@ -446,7 +446,7 @@ export function createSpeechBubble(
   }
 
   function endSpeech(opts?: { defer?: boolean }): void {
-    if (dismissed) return;
+    if (dismissed || bubbleEl.classList.contains("is-receded")) return;
     if (bubbleEl.hidden && speechRaw === "") return;
     const pin = isPinnedToEnd();
     bubbleEl.hidden = false;
