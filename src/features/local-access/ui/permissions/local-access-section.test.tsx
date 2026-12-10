@@ -23,7 +23,12 @@ function fakeFolderAccessPort(
   revision = 1,
   commands: CommandAccessRow[] = [],
 ) {
-  let current: LocalAccessSnapshot | null = { revision, folders: initial, commands };
+  let current: LocalAccessSnapshot | null = {
+    revision,
+    folders: initial,
+    commands,
+    all_commands: [],
+  };
   const listeners = new Set<(snapshot: LocalAccessSnapshot) => void>();
   const unsub = vi.fn();
   const takeBack = vi.fn(async (_id: string) => {});
@@ -382,12 +387,12 @@ describe("createLocalAccessSection", () => {
       access: "read",
     };
 
-    emitSnapshot({ revision: 3, folders: [rowA, rowB], commands: [] });
+    emitSnapshot({ revision: 3, folders: [rowA, rowB], commands: [], all_commands: [] });
     expect(
       [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
     ).toEqual(["a", "b"]);
 
-    emitSnapshot({ revision: 4, folders: [rowB], commands: [] });
+    emitSnapshot({ revision: 4, folders: [rowB], commands: [], all_commands: [] });
     expect(
       [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
     ).toEqual(["b"]);

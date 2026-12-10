@@ -131,7 +131,7 @@ it.each([
       subscribe: () => () => {},
       turnOff: async () => {},
     },
-  } as Parameters<typeof createStatusLabel>[0]);
+  });
   disposers.push(() => statusLabel.dispose());
 
   await settle();

@@ -48,6 +48,7 @@ import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
+import { createAllCommandsWire } from "../features/local-access";
 import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
@@ -153,6 +154,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(() => voiceInputStatus.dispose());
   const turnNotice = createTurnNotice();
   register(turnNotice.dispose);
+  const allCommands = isTauri() ? createAllCommandsWire(presetIdForWindow()) : undefined;
+  if (allCommands) register(allCommands.dispose);
   // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
   const statusLabel = createStatusLabel({
     mount: root,
@@ -160,6 +163,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     screenSettings: settingsStores.screenSettings,
     voice: voiceInputStatus,
     rest: activeHours,
+    allCommands,
     clickThrough: clickThroughSettings,
     onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
@@ -322,6 +326,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       surfaces,
       settings: settingsStores,
       activeHours,
+      startAllCommands: allCommands?.start,
       clickThroughSettings,
       conversation: conversationStores,
       bus,

@@ -154,6 +154,12 @@ const ja: Record<string, string> = {
   "status.quiet": "静か",
   "status.click_through": "クリック透過",
   "status.click_through_long_hint": "クリック透過 · トレイでオフ",
+  "status.allow_all_on": "全コマンドオン",
+  "status.allow_all_off": "オフにする",
+  "status.allow_all_off_aria":
+    "警告: このセッション中すべてのコマンドがオン。クリックでオフにする。",
+  "status.allow_all_off_err": "オフにできませんでした。全コマンド許可はオンのままです。",
+  "status.allow_all_try_again": "再試行",
 
   // cue-list internal labels
   "cue.time_aria": "時刻",

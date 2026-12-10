@@ -11,6 +11,16 @@ import type { DrawStore } from "../react-root/draw-store";
 export type ToolMark = "running" | "done" | "failed";
 
 export interface StatusLabelDraw {
+  /** Null when the label carries no Allow all commands segment. */
+  allCommands: {
+    shown: boolean;
+    compact: boolean;
+    label: string;
+    offLabel: string;
+    ariaLabel: string;
+    tabIndex: number;
+  } | null;
+  allCommandsSeparator: boolean;
   /** Null when the label carries no screen-watch segment. */
   screen: { shown: boolean; label?: string } | null;
   /** Null when the label carries no capture segment. */
@@ -47,12 +57,15 @@ const ACTION_PATHS =
 const DND_PATHS = '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>';
 const PASSTHROUGH_PATHS =
   '<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>';
+const ALLOW_ALL_PATHS =
+  '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>';
 
 interface StatusLabelViewProps {
   store: DrawStore<StatusLabelDraw>;
   onOpenSettings?: (page?: SettingsPage) => void;
   onAction: () => void;
   onToggleVoice?: () => void;
+  onTurnOffAllCommands?: () => void;
 }
 
 export function StatusLabelView({
@@ -60,8 +73,11 @@ export function StatusLabelView({
   onOpenSettings,
   onAction,
   onToggleVoice,
+  onTurnOffAllCommands,
 }: StatusLabelViewProps) {
   const {
+    allCommands,
+    allCommandsSeparator,
     screen,
     capture,
     voice,
@@ -77,6 +93,52 @@ export function StatusLabelView({
   } = useSyncExternalStore(store.subscribe, store.get);
   return (
     <>
+      {allCommands?.shown && (
+        <>
+          {allCommands.compact ? (
+            <button
+              className="yui-status__allow-all-btn"
+              type="button"
+              tabIndex={allCommands.tabIndex}
+              aria-label={allCommands.ariaLabel}
+              title={allCommands.ariaLabel}
+              onClick={() => onTurnOffAllCommands?.()}
+            >
+              <Glyph
+                attrs={{ className: "yui-status__icon", ...ICON_ATTRS }}
+                paths={ALLOW_ALL_PATHS}
+              />
+            </button>
+          ) : (
+            <>
+              <span className="yui-status__allow-all-seg">
+                <span className="yui-status__allow-all-icon" aria-hidden="true">
+                  <Glyph
+                    attrs={{ className: "yui-status__icon", ...ICON_ATTRS }}
+                    paths={ALLOW_ALL_PATHS}
+                  />
+                </span>
+                <span className="yui-status__allow-all-label">{allCommands.label}</span>
+              </span>
+              <span className="yui-status__sep" aria-hidden="true" />
+              <button
+                className="yui-status__action yui-status__allow-all-off"
+                type="button"
+                tabIndex={allCommands.tabIndex}
+                onClick={() => onTurnOffAllCommands?.()}
+              >
+                {allCommands.offLabel}
+              </button>
+            </>
+          )}
+          <span
+            className="yui-status__sep"
+            data-allow-all=""
+            hidden={!allCommandsSeparator}
+            aria-hidden="true"
+          />
+        </>
+      )}
       {screen && (
         <button
           className="yui-status__screen"

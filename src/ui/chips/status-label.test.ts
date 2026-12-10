@@ -125,7 +125,7 @@ function setup(
     ...(rest ? { rest } : {}),
     ...(clickThrough ? { clickThrough } : {}),
     ...(allCommands ? { allCommands } : {}),
-  } as Parameters<typeof createStatusLabel>[0]);
+  });
   created.push(statusLabel);
   flushFrames();
   const q = <T extends Element>(sel: string): T => mount.querySelector<T>(sel)!;

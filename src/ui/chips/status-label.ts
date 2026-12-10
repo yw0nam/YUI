@@ -20,7 +20,7 @@ import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import { getToolLabel } from "./tool-labels";
-import type { TurnNoticeStore } from "./turn-notice";
+import type { TurnNotice, TurnNoticeStore } from "./turn-notice";
 import type { VoiceInputStatus, VoiceInputStatusSnapshot } from "./voice-input-status";
 
 export interface ToolStatus {
@@ -62,6 +62,8 @@ interface StatusLabelOptions {
   onToggleVoice?: () => void;
   /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
   rest?: { rest(): RestState | null; subscribeRest(cb: () => void): () => void };
+  /** Session-wide yui_exec Allow all commands mode; without it the standing cue is absent. */
+  allCommands?: { on(): boolean; subscribe(cb: () => void): () => void; turnOff(): Promise<void> };
   /** The window's Click-through flag behind the still passthrough segment; without it the segment is absent. */
   clickThrough?: Pick<FlagSettingsStore, "get" | "subscribe">;
 }
@@ -108,6 +110,7 @@ export function createStatusLabel({
   notice,
   onToggleVoice,
   rest,
+  allCommands,
   clickThrough,
 }: StatusLabelOptions): StatusLabel {
   const el = document.createElement("div");
@@ -121,13 +124,35 @@ export function createStatusLabel({
   let passthroughOn = false;
   let passthroughHint = false;
   let passthroughHintTimer: ReturnType<typeof setTimeout> | null = null;
+  let allCommandsOffErr = false;
+  let turningOffAllCommands = false;
   let measuring = false;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
   let action: (() => void) | null = null;
 
+  function handleTurnOffAllCommands(): void {
+    if (!allCommands || turningOffAllCommands || disposed) return;
+    turningOffAllCommands = true;
+    allCommandsOffErr = false;
+    void allCommands
+      .turnOff()
+      .catch(() => {
+        if (disposed) return;
+        allCommandsOffErr = true;
+        render();
+      })
+      .finally(() => {
+        turningOffAllCommands = false;
+      });
+  }
+
   const draw = createDrawStore<StatusLabelDraw>({
+    allCommands: allCommands
+      ? { shown: false, compact: false, label: "", offLabel: "", ariaLabel: "", tabIndex: -1 }
+      : null,
+    allCommandsSeparator: false,
     screen: screenSettings ? { shown: false } : null,
     capture: settings ? { shown: false } : null,
     voice: { shown: false, tabIndex: -1, toggle: false },
@@ -148,6 +173,7 @@ export function createStatusLabel({
       onOpenSettings,
       onAction: () => action?.(),
       onToggleVoice,
+      onTurnOffAllCommands: handleTurnOffAllCommands,
     }),
     { name: "status-label" },
   );
@@ -229,6 +255,8 @@ export function createStatusLabel({
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const dndOn = restState !== null;
+    const allCommandsOn = allCommands?.on() ?? false;
+    if (!allCommandsOn) allCommandsOffErr = false;
     const nextPassthrough = clickThrough ? clickThrough.get().enabled : false;
     if (nextPassthrough && !passthroughOn) {
       passthroughOn = true;
@@ -245,18 +273,30 @@ export function createStatusLabel({
       clearPassthroughHint();
     }
     const turnNotice = notice?.get() ?? null;
+    const offErrNotice: TurnNotice | null =
+      allCommandsOn && allCommandsOffErr
+        ? {
+            message: t("status.allow_all_off_err"),
+            action: { label: t("status.allow_all_try_again"), onClick: handleTurnOffAllCommands },
+            wrap: true,
+          }
+        : null;
+    const activeNotice = offErrNotice ?? turnNotice;
     const shown =
+      allCommandsOn ||
       screenOn ||
       captureOn ||
       snapshot.visible ||
       tool !== null ||
       dndOn ||
       passthroughOn ||
-      turnNotice !== null;
+      activeNotice !== null;
     // A leaving status label keeps its last content through the fade, but no longer offers its action.
     if (!shown) {
       action = null;
+      const prevAll = draw.get().allCommands;
       draw.set({
+        ...(prevAll ? { allCommands: { ...prevAll, tabIndex: -1 } } : {}),
         action: { ...draw.get().action, tabIndex: -1 },
         voice: { ...draw.get().voice, tabIndex: -1 },
       });
@@ -267,32 +307,32 @@ export function createStatusLabel({
 
     const mark: Pick<StatusLabelDraw["dot"], "tool" | "voice"> = tool
       ? { tool: tool.state }
-      : turnNotice
+      : activeNotice
         ? { voice: "error" }
         : snapshot.visible
           ? { voice: snapshot.state }
           : {};
     const label = tool
       ? tool.label
-      : turnNotice
-        ? turnNotice.message
+      : activeNotice
+        ? activeNotice.message
         : snapshot.visible
           ? voiceLabel
           : "";
     const labelKind: StatusLabelDraw["label"]["kind"] = tool
       ? "tool"
-      : turnNotice
+      : activeNotice
         ? "notice"
         : snapshot.visible
           ? "voice"
           : undefined;
     const segment = label !== "";
-    // A typed turn has no mic to lead its notice, so the notice brings its own mark.
-    const turnMark = turnNotice !== null && !tool && !snapshot.visible;
+    // A typed turn has no mic to lead its notice, so the notice brings its own mark; the off-error already leads with its warning triangle.
+    const turnMark = turnNotice !== null && !offErrNotice && !tool && !snapshot.visible;
 
     // The notice's action, or beside a blocked mic the privacy pane, whichever owns the label.
     const openMic =
-      !tool && !turnNotice && snapshot.state === "error" && snapshot.detail === "mic_denied"
+      !tool && !activeNotice && snapshot.state === "error" && snapshot.detail === "mic_denied"
         ? onOpenMicSettings
         : undefined;
     const micBlocked = openMic !== undefined;
@@ -300,18 +340,36 @@ export function createStatusLabel({
       ? undefined
       : openMic
         ? { label: t("voice.action_mic_settings"), onClick: openMic }
-        : turnNotice?.action;
+        : activeNotice?.action;
     // The notice's action is its last step: once taken, the notice has nothing left to say.
     action =
-      offered && offered === turnNotice?.action
+      offered && offered === activeNotice?.action
         ? () => {
-            notice?.clear();
+            if (offErrNotice) {
+              allCommandsOffErr = false;
+              render();
+            } else {
+              notice?.clear();
+            }
             offered.onClick();
           }
         : (offered?.onClick ?? null);
     const toggleOffered = onToggleVoice !== undefined && snapshot.visible;
+    const allCommandsCompact = tool !== null || activeNotice !== null;
 
     draw.set({
+      allCommands: allCommands
+        ? {
+            shown: allCommandsOn,
+            compact: allCommandsCompact,
+            label: t("status.allow_all_on"),
+            offLabel: t("status.allow_all_off"),
+            ariaLabel: t("status.allow_all_off_aria"),
+            tabIndex: allCommandsOn ? 0 : -1,
+          }
+        : null,
+      allCommandsSeparator:
+        allCommandsOn && (screenOn || captureOn || snapshot.visible || turnMark || segment),
       screen: screenSettings ? { shown: screenOn, label: t("screen.watching") } : null,
       capture: settings ? { shown: captureOn, label: t("capture.watching") } : null,
       voice: {
@@ -337,7 +395,8 @@ export function createStatusLabel({
         text: restState ? restTextOf(restState) : draw.get().dnd.text,
         collapsed: false,
       },
-      dndSeparator: dndOn && (screenOn || captureOn || snapshot.visible || segment),
+      dndSeparator:
+        dndOn && (allCommandsOn || screenOn || captureOn || snapshot.visible || segment),
       // Still Click-through segment: 5 s onset exit hint, then short label; no dot, no pulse.
       passthrough: {
         shown: passthroughOn,
@@ -346,15 +405,20 @@ export function createStatusLabel({
           : draw.get().passthrough.text,
       },
       passthroughSeparator:
-        passthroughOn && (screenOn || captureOn || snapshot.visible || segment || dndOn),
+        passthroughOn &&
+        (allCommandsOn || screenOn || captureOn || snapshot.visible || segment || dndOn),
     });
 
+    el.classList.toggle(
+      "is-allow-all-only",
+      allCommandsOn && !tool && (activeNotice === null || offErrNotice !== null),
+    );
     // A server message or a notice widens the label to the window's width less its gutters.
     const messaged =
-      !tool && (turnNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
+      !tool && (activeNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
     if (messaged) el.dataset.message = "true";
     else delete el.dataset.message;
-    if (!tool && turnNotice?.wrap) el.dataset.wrap = "true";
+    if (!tool && activeNotice?.wrap) el.dataset.wrap = "true";
     else delete el.dataset.wrap;
 
     setShown(true);
@@ -390,7 +454,7 @@ export function createStatusLabel({
     cancelFade = afterFadeOut(el, () => {
       cancelFade = null;
       el.hidden = true;
-      el.classList.remove("is-compact-siblings", "is-truncate-passthrough");
+      el.classList.remove("is-compact-siblings", "is-truncate-passthrough", "is-allow-all-only");
     });
   }
 
@@ -439,6 +503,7 @@ export function createStatusLabel({
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
+  const unsubscribeAllCommands = allCommands?.subscribe(render) ?? ((): void => {});
   const unsubscribeClickThrough = clickThrough?.subscribe(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
   const unsubscribeLocale = subscribeLocale(render);
@@ -455,6 +520,7 @@ export function createStatusLabel({
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();
+    unsubscribeAllCommands();
     unsubscribeClickThrough();
     unsubscribeNotice();
     unsubscribeLocale();

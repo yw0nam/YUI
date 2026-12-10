@@ -30,6 +30,7 @@ export const INTERACTIVE_OVERLAY_SELECTORS = [
   `${BUBBLE} .yui-bubble__backlog:not([hidden])`,
   ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__screen:not([hidden])",
   ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__capture:not([hidden])",
+  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__allow-all-btn:not([hidden])",
   ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__action:not([hidden])",
   `${CHIP_COLUMN} .yui-deleg.is-visible .yui-deleg__chip`,
   `${CHIP_COLUMN} .yui-deleg.is-visible .yui-deleg__list.is-open`,
