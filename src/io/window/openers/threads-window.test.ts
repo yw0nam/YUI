@@ -3,12 +3,19 @@
 
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { getByLabel, invoke, innerPosition, innerSize } = vi.hoisted(() => ({
-  innerPosition: vi.fn(async () => ({ x: 200, y: 100 })),
-  innerSize: vi.fn(async () => ({ width: 800, height: 600 })),
-  getByLabel: vi.fn(),
-  invoke: vi.fn(async () => {}),
-}));
+const { getByLabel, invoke, windows, innerPosition, innerSize } = vi.hoisted(() => {
+  const windows = new Set<string>();
+  return {
+    innerPosition: vi.fn(async () => ({ x: 200, y: 100 })),
+    innerSize: vi.fn(async () => ({ width: 800, height: 600 })),
+    getByLabel: vi.fn(async (label: string) => (windows.has(label) ? {} : null)),
+    invoke: vi.fn(async (command: string, args?: { options?: { label?: string } }) => {
+      const label = args?.options?.label;
+      if (command === "create_app_window" && label) windows.add(label);
+    }),
+    windows,
+  };
+});
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -51,7 +58,7 @@ const CHIP = { x: 10, y: 20, width: 100, height: 30 };
 
 beforeEach(() => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  getByLabel.mockResolvedValueOnce(null).mockResolvedValue({});
+  windows.clear();
   innerPosition.mockImplementation(async () => ({ x: 200, y: 100 }));
 });
 
@@ -202,6 +209,20 @@ it("present resolves closed when window creation fails", async () => {
   await vi.waitFor(() => expect(invoke).toHaveBeenCalled());
 
   await expect(result).resolves.toBe("closed");
+});
+
+it("present resolves closed when the created window is gone", async () => {
+  const b = bridge();
+  const controller = createThreadsWindowController({ bridge: b });
+  // The command succeeds but the label is still not there to take.
+  invoke.mockResolvedValueOnce(undefined);
+
+  const settled = Promise.race([
+    controller.present(),
+    new Promise((resolve) => setTimeout(resolve, 50, "pending")),
+  ]);
+
+  await expect(settled).resolves.toBe("closed");
 });
 
 it("present resolves closed when the chip rect cannot be placed", async () => {

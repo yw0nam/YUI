@@ -1,9 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getByLabel, invoke } = vi.hoisted(() => ({
-  getByLabel: vi.fn(),
-  invoke: vi.fn(async () => {}),
-}));
+const { getByLabel, invoke, windows } = vi.hoisted(() => {
+  const windows = new Set<string>();
+  return {
+    getByLabel: vi.fn(async (label: string) => (windows.has(label) ? {} : null)),
+    invoke: vi.fn(async (command: string, args?: { options?: { label?: string } }) => {
+      const label = args?.options?.label;
+      if (command === "create_app_window" && label) windows.add(label);
+    }),
+    windows,
+  };
+});
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -23,11 +30,14 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
+beforeEach(() => {
+  windows.clear();
+});
+
 describe("createUnifiedWindowController", () => {
   it("creates the window taking the click that activates it", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     vi.stubGlobal("navigator", { platform: "Linux" });
-    getByLabel.mockResolvedValueOnce(null).mockResolvedValue({});
     createUnifiedWindowController({
       get: () => ({ screenX: null, screenY: null }) as never,
       reloadFromStorage() {},

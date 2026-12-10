@@ -1,25 +1,35 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createPetWindowOpener } from "./pet-window";
 
-const { getAllWebviewWindows, getByLabel, invoke, once } = vi.hoisted(() => ({
-  getAllWebviewWindows: vi.fn(async () => [
-    { label: "main" },
-    { label: "pet-a" },
-    { label: "settings" },
-    { label: "settings-a" },
-    { label: "message-a" },
-  ]),
-  getByLabel: vi.fn(),
-  invoke: vi.fn(async () => {}),
-  once: vi.fn(async () => () => {}),
-}));
+const { getAllWebviewWindows, getByLabel, invoke, windows, once } = vi.hoisted(() => {
+  const once = vi.fn(async () => () => {});
+  const windows = new Map<string, { once: typeof once }>();
+  return {
+    getAllWebviewWindows: vi.fn(async () => [
+      { label: "main" },
+      { label: "pet-a" },
+      { label: "settings" },
+      { label: "settings-a" },
+      { label: "message-a" },
+    ]),
+    getByLabel: vi.fn(async (label: string) => windows.get(label) ?? null),
+    invoke: vi.fn(
+      async (command: string, args?: { options?: { label?: string } }): Promise<void> => {
+        const label = args?.options?.label;
+        if (command === "create_app_window" && label) windows.set(label, { once });
+      },
+    ),
+    windows,
+    once,
+  };
+});
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getAllWebviewWindows,
   WebviewWindow: { getByLabel },
 }));
 beforeEach(() => {
-  getByLabel.mockResolvedValue(null);
+  windows.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -32,14 +42,13 @@ it("lists pet labels and tolerates a window gone before listener registration", 
   const off = await opener.onDestroyed("missing", cb);
   off();
   expect(cb).toHaveBeenCalledTimes(0);
-  getByLabel.mockResolvedValue({ once });
+  windows.set("pet-a", { once });
   await opener.onDestroyed("a", cb);
   expect(once).toHaveBeenCalledWith("tauri://destroyed", cb);
 });
 it("creates the bound URL and pet options only when missing", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   const opener = createPetWindowOpener();
-  getByLabel.mockResolvedValueOnce(null).mockResolvedValue({ once });
   await opener.open("a&b");
   expect(invoke).toHaveBeenCalledWith("create_app_window", {
     options: expect.objectContaining({
@@ -50,9 +59,16 @@ it("creates the bound URL and pet options only when missing", async () => {
       decorations: false,
     }),
   });
-  getByLabel.mockResolvedValue({ once });
   await opener.open("a&b");
   expect(invoke).toHaveBeenCalledTimes(1);
+});
+it("rejects a failed creation with the command's message", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  invoke.mockRejectedValueOnce(new Error("error: this window may not create pet-a"));
+
+  await expect(createPetWindowOpener().open("a")).rejects.toThrow(
+    "error: this window may not create pet-a",
+  );
 });
 it("browser window discovery is unknown", async () => {
   expect(await createPetWindowOpener().existing()).toBeNull();
