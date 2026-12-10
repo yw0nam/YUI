@@ -123,9 +123,10 @@ export function StatusLabelView({
     <>
       {allCommands?.shown && (
         <>
-          <span ref={allowAllRef} className="yui-status__allow-all">
+          <span ref={allowAllRef} className="yui-status__allow-all" data-status-seg="allCommands">
             <button
               className="yui-status__allow-all-btn"
+              data-status-btn="allCommands"
               type="button"
               tabIndex={allCommands.tabIndex}
               aria-label={allCommands.compact ? allCommands.ariaLabel : allCommands.label}

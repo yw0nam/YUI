@@ -19,6 +19,7 @@ import { subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
+import { createStatusDisclosure } from "./status-disclosure";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import { getToolLabel } from "./tool-labels";
 import type { TurnNoticeStore } from "./turn-notice";
@@ -132,12 +133,12 @@ export function createStatusLabel({
   let disposed = false;
   let action: (() => void) | null = null;
 
-  const allCommandsCue = createAllCommandsCue(
-    allCommands,
-    () => render(),
+  const disclosure = createStatusDisclosure({
     el,
-    () => readDurationMs(el, "--yui-dur", DEFAULT_HIDE_DELAY_MS),
-  );
+    onChange: () => render(),
+    readHideDelayMs: () => readDurationMs(el, "--yui-dur", DEFAULT_HIDE_DELAY_MS),
+  });
+  const allCommandsCue = createAllCommandsCue(allCommands, () => render(), disclosure);
 
   const draw = createDrawStore<StatusLabelDraw>({
     allCommands: allCommands
@@ -500,6 +501,7 @@ export function createStatusLabel({
     unsubscribeVoice();
     unsubscribeDnd();
     allCommandsCue.dispose();
+    disclosure.dispose();
     unsubscribeClickThrough();
     unsubscribeNotice();
     unsubscribeLocale();
