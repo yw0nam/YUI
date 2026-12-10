@@ -154,6 +154,11 @@ const en: Record<string, string> = {
   "status.quiet": "Quiet",
   "status.click_through": "Click-through",
   "status.click_through_long_hint": "Click-through · Off in tray",
+  "status.allow_all_on": "All commands on",
+  "status.allow_all_off": "Turn off",
+  "status.allow_all_off_aria": "Warning: all commands on for this session. Click to turn off.",
+  "status.allow_all_off_err": "Could not turn off. All commands is still on.",
+  "status.allow_all_try_again": "Try again",
 
   // cue-list internal labels
   "cue.time_aria": "Time",
@@ -1339,6 +1344,17 @@ const en: Record<string, string> = {
   "local_access.ask.allow_session": "Allow this command here for this session",
   "local_access.ask.allow_session_note":
     "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+  "local_access.ask.allow_all_open": "Allow every command until I quit…",
+  "local_access.allow_all.title": "Allow all commands for {name}?",
+  "local_access.allow_all.risk":
+    "Every command {name} runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
+  "local_access.allow_all.scope":
+    "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
+  "local_access.allow_all.also_runs": "Also runs now",
+  "local_access.allow_all.cancel": "Cancel",
+  "local_access.allow_all.confirm": "Allow until I quit YUI",
+  "local_access.allow_all.expired":
+    "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
   "local_access.ask.cwd": "in {folder}",
   "local_access.ask.note_hint_exec":
     "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",
@@ -1354,9 +1370,14 @@ const en: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "Read (dropped)",
   "local_access.perms.scope_read_write": "Read & edit, subfolders included",
   "local_access.perms.command_sub": "{preset} · this exact command in {folder}",
+  "local_access.perms.allow_all_label": "All commands",
+  "local_access.perms.allow_all_sub":
+    "Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file",
   "local_access.perms.empty":
     "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
+  "local_access.perms.err_take_back_allow_all":
+    "Could not take back access. All commands is still on for {preset}. Try again, or quit YUI to clear it.",
 
   // system tray
   "tray.step_aside": "Step aside",

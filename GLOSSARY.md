@@ -308,6 +308,10 @@ _Avoid_: write access, full access
 One preset's session right to run one exact command in one folder without the Ask. The user's Allow this command here for this session answer on the command Ask card gives it; a later call matches only the exact command and canonical folder, with no prefix, regex or shell parsing. Take back, Take back all, Start fresh or quitting the app ends it, and Settings › Permissions lists it under Local files and commands.
 _Avoid_: exec grant, command permission
 
+**All commands**:
+One preset's session right to run any `yui_exec` command in any folder without the Ask, held in Rust memory only and never stored. It turns on only from the command Ask card behind its warning step (releasing that preset's other waiting `yui_exec` Asks), while other characters still ask and file tools still ask per folder. Turn off on her status label, Take back or Take back all in Settings › Permissions, Start fresh or quitting YUI ends it; Turn off and Take back leave any running command running and make the next call ask again.
+_Avoid_: YOLO mode, unrestricted shell, auto-approve all
+
 **Run once**:
 The command Ask card's answer that runs the held command once and stores nothing. It is bound to that request and redeemed only by the tool's retry.
 

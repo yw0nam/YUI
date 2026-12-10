@@ -11,6 +11,8 @@ export interface AskKeys {
   frame: AskWindowFrame | undefined;
   /** The shown Ask's card handle as it stands at the key; absent on a request. */
   card(): AskCardHandle | undefined;
+  /** Lets the shown card consume Escape before the window dismisses or defers. */
+  onEscape?(): boolean;
   go(step: number): void;
   later(): void;
   dismiss(id: string): void;
@@ -27,7 +29,9 @@ export function useAskKeys(doc: Document, keys: AskKeys): void {
       const card = latest.current.card();
       if (!frame || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
+        if (e.defaultPrevented) return;
         e.preventDefault();
+        if (flushSync(() => latest.current.onEscape?.())) return;
         if (frame.type === "plugin_request" && frame.phase === "failed") dismiss(frame.request_id);
         else if (waiting(frame)) later();
         return;

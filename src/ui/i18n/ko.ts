@@ -153,6 +153,11 @@ const ko: Record<string, string> = {
   "status.quiet": "조용히",
   "status.click_through": "마우스 투과",
   "status.click_through_long_hint": "마우스 투과 · 트레이에서 끄기",
+  "status.allow_all_on": "모든 명령 켜짐",
+  "status.allow_all_off": "끄기",
+  "status.allow_all_off_aria": "경고: 이번 세션 동안 모든 명령 켜짐. 클릭해서 끄기.",
+  "status.allow_all_off_err": "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
+  "status.allow_all_try_again": "다시 시도",
 
   // cue-list internal labels
   "cue.time_aria": "시각",
@@ -1328,6 +1333,17 @@ const ko: Record<string, string> = {
   "local_access.ask.allow_session": "이번 세션 동안 이 폴더에서 이 명령 허용",
   "local_access.ask.allow_session_note":
     "YUI를 종료할 때까지 이 폴더에서 똑같은 명령을 다시 묻지 않고 실행해요.",
+  "local_access.ask.allow_all_open": "종료할 때까지 모든 명령 허용…",
+  "local_access.allow_all.title": "{name}의 모든 명령을 허용할까요?",
+  "local_access.allow_all.risk":
+    "{name}이(가) 요청하는 모든 명령을 어느 폴더에서나 묻지 않고 내 계정 권한으로 실행해요. 파일 삭제나 네트워크로 데이터 전송도 포함돼요.",
+  "local_access.allow_all.scope":
+    "파일 도구는 폴더마다 계속 묻지만, 셸 명령은 내 계정으로 할 수 있는 모든 작업을 할 수 있어요. 상태 표시나 설정 › 권한에서 언제든 끌 수 있어요.",
+  "local_access.allow_all.also_runs": "지금 함께 실행",
+  "local_access.allow_all.cancel": "취소",
+  "local_access.allow_all.confirm": "YUI를 종료할 때까지 허용",
+  "local_access.allow_all.expired":
+    "시간이 지났어요. 모든 명령 허용은 켜지지 않았고 명령도 실행되지 않았어요. 계속 실행하려면 다시 요청해 주세요.",
   "local_access.ask.cwd": "{folder}에서",
   "local_access.ask.note_hint_exec": "거부할 때만 전달돼요. Enter로 거부, Shift+Enter로 줄 바꿈",
   "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
@@ -1342,9 +1358,14 @@ const ko: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
   "local_access.perms.scope_read_write": "읽기 및 편집, 하위 폴더 포함",
   "local_access.perms.command_sub": "{preset} · {folder}에서 똑같은 명령만",
+  "local_access.perms.allow_all_label": "모든 명령 허용",
+  "local_access.perms.allow_all_sub":
+    "어느 폴더에서나 내 계정 권한으로 모든 명령 실행 · 파일 도구는 계속 묻지만, 명령은 모든 파일에 접근할 수 있어요",
   "local_access.perms.empty":
     "아직 허용된 폴더나 명령이 없어요. 요청할 때 허용하거나 캐릭터 창에 파일을 놓아 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
+  "local_access.perms.err_take_back_allow_all":
+    "접근을 거두지 못했어요. {preset}의 모든 명령 허용이 아직 켜져 있어요. 다시 시도하거나 YUI를 종료해 해제하세요.",
 
   // system tray
   "tray.step_aside": "자리 비우기",

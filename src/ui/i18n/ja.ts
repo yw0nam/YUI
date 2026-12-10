@@ -154,6 +154,12 @@ const ja: Record<string, string> = {
   "status.quiet": "静か",
   "status.click_through": "クリック透過",
   "status.click_through_long_hint": "クリック透過 · トレイでオフ",
+  "status.allow_all_on": "全コマンドオン",
+  "status.allow_all_off": "オフにする",
+  "status.allow_all_off_aria":
+    "警告: このセッション中すべてのコマンドがオン。クリックでオフにする。",
+  "status.allow_all_off_err": "オフにできませんでした。全コマンド許可はオンのままです。",
+  "status.allow_all_try_again": "再試行",
 
   // cue-list internal labels
   "cue.time_aria": "時刻",
@@ -1349,6 +1355,17 @@ const ja: Record<string, string> = {
   "local_access.ask.allow_session": "このセッション中、このフォルダでこのコマンドを許可",
   "local_access.ask.allow_session_note":
     "YUIを終了するまで、このフォルダでまったく同じコマンドを確認なしで再実行します。",
+  "local_access.ask.allow_all_open": "終了まですべてのコマンドを許可…",
+  "local_access.allow_all.title": "{name}のすべてのコマンドを許可しますか？",
+  "local_access.allow_all.risk":
+    "{name}が実行するすべてのコマンドを、どのフォルダでも確認なしであなたのアカウント権限で動かします。ファイルの削除やネットワークへのデータ送信も含まれます。",
+  "local_access.allow_all.scope":
+    "ファイルツールは引き続きフォルダごとに確認しますが、シェルコマンドはあなたのアカウントでできるすべての操作を行えます。ステータス表示や設定 › 権限からいつでもオフにできます。",
+  "local_access.allow_all.also_runs": "今すぐ実行",
+  "local_access.allow_all.cancel": "キャンセル",
+  "local_access.allow_all.confirm": "YUIを終了するまで許可",
+  "local_access.allow_all.expired":
+    "時間切れになりました。全コマンド許可はオンにならず、コマンドも実行されませんでした。もう一度実行したい場合は、あらためて頼んでください。",
   "local_access.ask.cwd": "{folder}で",
   "local_access.ask.note_hint_exec": "拒否時のみ送信されます。Enterで拒否、Shift+Enterで改行",
   "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
@@ -1363,9 +1380,14 @@ const ja: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.scope_read_write": "読み取り・編集（サブフォルダを含む）",
   "local_access.perms.command_sub": "{preset} · {folder}でまったく同じコマンドのみ",
+  "local_access.perms.allow_all_label": "すべてのコマンド",
+  "local_access.perms.allow_all_sub":
+    "どのフォルダでもあなたの権限ですべてのコマンドを実行 · ファイルツールは引き続き確認しますが、コマンドはあらゆるファイルにアクセスできます",
   "local_access.perms.empty":
     "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
+  "local_access.perms.err_take_back_allow_all":
+    "アクセスを取り消せませんでした。{preset}の全コマンド許可はまだオンです。もう一度試すか、YUIを終了して解除してください。",
 
   // system tray
   "tray.step_aside": "席を外す",

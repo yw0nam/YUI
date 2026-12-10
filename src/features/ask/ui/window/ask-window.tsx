@@ -11,6 +11,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import type { LocalAccessRequestFrame } from "../../../../contract";
 import type {
   AskWindowAnswer,
   AskWindowFrame,
@@ -22,8 +23,10 @@ import type { AskCardHandle } from "../card/ask-card";
 import { AskCard } from "../card/ask-card";
 import { AskPrompt } from "../card/ask-prompt";
 import {
+  type AlsoRunCommand,
   type LocalAccessAnswerPort,
   LocalAccessRequestCard,
+  type LocalAccessRequestCardHandle,
   localAccessRequestTitle,
 } from "../local-access-request/local-access-request-card";
 import { PluginRequestCard, pluginRequestTitle } from "../plugin-request/plugin-request-card";
@@ -64,6 +67,31 @@ export interface AskWindowProps {
   onHeight(px: number): void;
   /** Starts the OS window drag from a press on the head, outside its buttons. */
   startDragging(): void;
+}
+
+/** Other waiting exec frames in this Ask window, released together if allow_all is confirmed. */
+function otherWaitingExecs(
+  frames: readonly AskWindowFrame[],
+  current: LocalAccessRequestFrame,
+): AlsoRunCommand[] | undefined {
+  if (current.kind !== "exec") return undefined;
+  const list: AlsoRunCommand[] = [];
+  for (const other of frames) {
+    if (
+      other.type === "local_access_request" &&
+      other.kind === "exec" &&
+      other.phase === undefined &&
+      other.request_id !== current.request_id &&
+      other.command !== undefined
+    ) {
+      list.push({
+        request_id: other.request_id,
+        command: other.command,
+        folder_path: other.folder_path,
+      });
+    }
+  }
+  return list;
 }
 
 /** A page's title in the head: a request's title, a 1-question Ask's prompt, or a multi-question Ask's heading. */
@@ -136,6 +164,7 @@ export function AskWindow({
     shown.kind === "exec" &&
     shown.phase === undefined;
   const cards = useRef(new Map<string, AskCardHandle>());
+  const localCards = useRef(new Map<string, LocalAccessRequestCardHandle>());
   const titles = useRef(new Map<string, HTMLDivElement>());
   const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
   useLayoutEffect(() => {
@@ -163,6 +192,7 @@ export function AskWindow({
   useAskKeys(mount.ownerDocument, {
     frame: shown,
     card: () => (shown ? cards.current.get(keyOf(shown)) : undefined),
+    onEscape: () => (shown ? (localCards.current.get(keyOf(shown))?.onEscape() ?? false) : false),
     go: store.go,
     later,
     dismiss: onDismiss,
@@ -259,7 +289,16 @@ export function AskWindow({
               ) : frame.type === "plugin_request" ? (
                 <PluginRequestCard frame={frame} onDecision={onAnswer} onDismiss={onDismiss} />
               ) : (
-                <LocalAccessRequestCard frame={frame} answer={onLocalAccessAnswer} />
+                <LocalAccessRequestCard
+                  handle={(card) => {
+                    if (!card) return;
+                    localCards.current.set(key, card);
+                    return () => void localCards.current.delete(key);
+                  }}
+                  frame={frame}
+                  answer={onLocalAccessAnswer}
+                  alsoRuns={otherWaitingExecs(frames, frame)}
+                />
               )}
             </div>
           );

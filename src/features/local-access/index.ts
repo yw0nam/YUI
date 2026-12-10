@@ -12,6 +12,11 @@ export {
 export { createDropCue, type DropCue } from "./ui/drop-cue/drop-cue";
 export { execEndMessage } from "./wire/exec-end-message";
 export {
+  type AllCommandsCue,
+  type AllCommandsWire,
+  createAllCommandsWire,
+} from "./wire/wire-all-commands";
+export {
   type PetFileDropClient,
   type PetFileDropSurfaces,
   type WirePetFileDropDeps,

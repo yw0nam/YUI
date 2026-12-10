@@ -68,6 +68,24 @@ function fakeRest(initial: RestState | null) {
   };
 }
 
+function fakeAllCommands(initial: boolean, turnOffImpl?: () => Promise<void>) {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  const turnOff = vi.fn(turnOffImpl ?? (async () => {}));
+  return {
+    on: () => current,
+    subscribe: (cb: () => void) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    turnOff,
+    set(next: boolean) {
+      current = next;
+      for (const cb of listeners) cb();
+    },
+  };
+}
+
 function setup(
   opts: {
     capture?: boolean;
@@ -77,10 +95,12 @@ function setup(
     withMicSettings?: boolean;
     rest?: ReturnType<typeof fakeRest>;
     clickThrough?: ReturnType<typeof createFlagSettings>;
+    allCommands?: ReturnType<typeof fakeAllCommands>;
   } = {},
 ) {
   const rest = opts.rest;
   const clickThrough = opts.clickThrough;
+  const allCommands = opts.allCommands;
   const notice = fakeNotice();
   // The pet window mounts the label in its root.
   const mount = document.createElement("div");
@@ -104,6 +124,7 @@ function setup(
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
     ...(rest ? { rest } : {}),
     ...(clickThrough ? { clickThrough } : {}),
+    ...(allCommands ? { allCommands } : {}),
   });
   created.push(statusLabel);
   flushFrames();
@@ -1037,5 +1058,83 @@ describe("status label — Click-through", () => {
     vi.advanceTimersByTime(5000);
     expect(vi.getTimerCount()).toBe(0);
     expect(root.isConnected).toBe(false);
+  });
+});
+
+describe("status label — Allow all commands", () => {
+  it("shows All commands on with Turn off, calls turnOff once, and leaves when on() turns false", async () => {
+    let resolveOff!: () => void;
+    const allCommands = fakeAllCommands(
+      true,
+      () =>
+        new Promise<void>((resolve) => {
+          resolveOff = resolve;
+        }),
+    );
+    const p = setup({ allCommands });
+
+    expect(p.root().hidden).toBe(false);
+    expect(p.root().classList.contains("is-allow-all-only")).toBe(true);
+    expect(p.mount.querySelector(".yui-status__allow-all-label")?.textContent).toBe(
+      "All commands on",
+    );
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    expect(offBtn!.textContent).toBe("Turn off");
+    expect(p.matchAny()).toBe(offBtn);
+
+    offBtn!.click();
+    offBtn!.click();
+    expect(allCommands.turnOff).toHaveBeenCalledTimes(1);
+
+    resolveOff();
+    await Promise.resolve();
+    allCommands.set(false);
+    opacityTransitionEnd(p.root());
+    expect(p.root().hidden).toBe(true);
+  });
+
+  it("compacts the cue to a clickable warning triangle button while a tool runs and turns off on click", () => {
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+
+    const compactBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(compactBtn).not.toBeNull();
+    expect(compactBtn!.hidden).toBe(false);
+    expect(compactBtn!.getAttribute("aria-label")).toBe(
+      "Warning: all commands on for this session. Click to turn off.",
+    );
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+    expect(p.label().textContent).toBe("Searching…");
+    expect(p.matchAny()).toBe(compactBtn);
+
+    compactBtn!.click();
+    expect(allCommands.turnOff).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the turn-off failure notice with Try again when turnOff rejects, and retries on click", async () => {
+    const turnOff = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ipc failed"))
+      .mockResolvedValueOnce(undefined);
+    const allCommands = fakeAllCommands(true, turnOff);
+    const p = setup({ allCommands });
+
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    offBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    flushFrames();
+
+    expect(p.label().textContent).toBe("Could not turn off. All commands is still on.");
+    expect(p.action()?.textContent).toBe("Try again");
+    expect(p.root().dataset.wrap).toBe("true");
+    expect(p.action()?.hidden).toBe(false);
+
+    p.action()!.click();
+    expect(turnOff).toHaveBeenCalledTimes(2);
   });
 });
