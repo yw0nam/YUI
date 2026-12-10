@@ -407,6 +407,7 @@ body {
     transform var(--yui-dur) var(--yui-ease);
 }
 .mock-pet.is-edge { left: 634px; } /* Body right edge sits at 908px (12px inside right screen edge per D-167) */
+.mock-pet.is-menu { left: 260px; } /* Centered on menu frames so both 140% columns fit cleanly inside 920px */
 .mock-pet.is-perched { left: 24px; top: 10px; }
 .mock-pet.is-dragged { left: 260px; top: 16px; cursor: grabbing; }
 .mock-pet.is-hidden-aside {
@@ -876,7 +877,8 @@ body {
 }
 .yui-diary__icon-btn:disabled { opacity: 0.36; cursor: default; }
 
-/* Inner view container + soft bottom scroll fade cue (F3) */
+/* Inner view container + soft bottom scroll fade cue (F3).
+   Motion gate: entry/month paging swaps at 0ms; card <-> calendar flip uses opacity-only 140ms (no scale). */
 .yui-diary__stage {
   position: relative;
   flex: 1 1 auto;
@@ -884,10 +886,7 @@ body {
   display: flex;
   flex-direction: column;
   opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 .yui-diary__stage::after {
   content: "";
@@ -904,9 +903,7 @@ body {
 .yui-diary__stage[data-more-below="true"]::after {
   opacity: 1;
 }
-.yui-diary__stage.is-flip-in { opacity: 0; transform: scale(0.98); }
-.yui-diary__stage.is-turn-prev { opacity: 0; transform: translateX(-4px); }
-.yui-diary__stage.is-turn-next { opacity: 0; transform: translateX(4px); }
+.yui-diary__stage.is-flip-in { opacity: 0; }
 
 /* Letter reading body (30 px horizontal padding -> 360 px inner column -> 32+ ch/line at 140%) */
 .yui-diary__scroll {
@@ -1349,11 +1346,10 @@ button.yui-cal__day:active { background: var(--yui-selected); }
 }
 :root[data-reduced-motion="true"] .yui-diary-win.is-entering,
 :root[data-reduced-motion="true"] .yui-diary-win.is-leaving,
-:root[data-reduced-motion="true"] .yui-diary__stage.is-flip-in,
-:root[data-reduced-motion="true"] .yui-diary__stage.is-turn-prev,
-:root[data-reduced-motion="true"] .yui-diary__stage.is-turn-next,
 :root[data-reduced-motion="true"] .mock-pet.is-hidden-aside,
-:root[data-reduced-motion="true"] .yui-cmenu__col.is-out {
+:root[data-reduced-motion="true"] .yui-cmenu__col.is-out,
+:root[data-reduced-motion="true"] .yui-cmenu__col.is-entering,
+:root[data-reduced-motion="true"] .yui-cmenu__col.is-leaving {
   transform: none !important;
 }
 :root[data-reduced-motion="true"] .yui-bubble { transform: translateX(-50%) !important; }
@@ -1376,9 +1372,6 @@ button.yui-cal__day:active { background: var(--yui-selected); }
   .yui-diary__stage::after { transition: none; }
   .yui-diary-win.is-entering,
   .yui-diary-win.is-leaving,
-  .yui-diary__stage.is-flip-in,
-  .yui-diary__stage.is-turn-prev,
-  .yui-diary__stage.is-turn-next,
   .yui-diary__date-btn:active,
   .yui-diary__icon-btn:active,
   .yui-diary__action-btn:active {
@@ -1390,10 +1383,10 @@ button.yui-cal__day:active { background: var(--yui-selected); }
 <body>
 <main class="mock-page">
   <header class="mock-head">
-    <span class="mock-mute">mocks/character-window · #2191 (Part of #2336 · D-92, D-93, D-167)</span>
+    <span class="mock-mute">mocks/character-window · #2191 (Part of #2336 · D-92, D-93, D-167, D-222)</span>
     <h1>Diary: warm stationery card, month calendar, chip row and Character menu</h1>
-    <p class="mock-lede">Interactive 30-frame storyboard mock at real sizes (pet window 400 × 600, borderless Diary card 420 × 500 anchored 20 px from her body box on the roomier side, and Character menu at its real widened size). Click directly inside the stage to tap or dismiss the diary chip, page with ‹ › or arrow keys, flip to the month calendar, test Today / empty-month actions, scroll long entries, or open Diary from the Character menu.</p>
-    <p class="mock-settled"><b>Settled (D-92, D-93, D-167, post-critique)</b> · Warm stationery card (30 px prose padding), Amber dot + halo + bold numeral unread mark, and line-glyph + title + quiet +N + dismiss × chip. The card anchors 16–24 px (20 px) from her <code>{ feet, box }</code> body footprint, overlapping the transparent pet window as needed and clamped 12 px inside the work area. The chip hides while the card is open and returns on close only if another unread entry remains.</p>
+    <p class="mock-lede">Interactive 32-frame storyboard mock at real sizes (pet window 400 × 600, borderless Diary card 420 × 500 anchored 20 px from her body box on the roomier side, and Character menu with Diary inside More ›). Click directly inside the stage to tap or dismiss the diary chip, page with ‹ › or arrow keys (instant 0 ms), flip to the month calendar, test Today / empty-month actions, scroll long entries, or open More › → Diary from the Character menu.</p>
+    <p class="mock-settled"><b>Settled (D-92, D-93, D-167, D-222)</b> · Warm stationery card (30 px prose padding), Amber dot + halo + bold numeral unread mark, and line-glyph + title + quiet +N + dismiss × chip. The Character menu top level keeps its 10 pills; <b>Diary</b> sits first under <code>‹ Back</code> inside <b>More ›</b> (7 rows in main, 300 px inside the 600 px window). The card anchors 20 px from her <code>{ feet, box }</code> body footprint, overlapping the transparent pet window as needed and clamped 12 px inside the work area. The chip hides while the card is open and returns on close only if another unread entry remains.</p>
   </header>
 
   <!-- Global controls -->
@@ -1703,6 +1696,12 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     voice: icon15('<path d="M4 9.8h3l4.5-3.6v11.6L7 14.2H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
     pace: icon15('<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.6-4.6"/>'),
     more: icon15('<path d="M5 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M16.6 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/>'),
+    back: icon15('<path d="M14.5 6.5 9 12l5.5 5.5"/>'),
+    threads: icon15('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+    bubble: icon15('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="m9 10.8 2 2 4-4"/>'),
+    unified: icon15('<path d="M3.8 5h9.7v7H8l-3 2.5V12H3.8z"/><path d="M16.5 9h3.7v7H19v2.5L16 16h-5.5v-1.8"/>'),
+    terminal: icon15('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M12.5 15H17"/>'),
+    reset: icon15('<path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5 4.5v3.7h3.7"/>'),
     chev: icon20('<path d="M9.5 6.5 15 12l-5.5 5.5"/>', "yui-cmenu__chev"),
     chevDown: icon20('<path d="M6 9.5 12 15l6-5.5"/>'),
     prev: icon15('<path d="M14.5 6.5 9 12l5.5 5.5"/>'),
@@ -1719,7 +1718,8 @@ button.yui-cal__day:active { background: var(--yui-selected); }
   const L = {
     en: {
       talk: "Talk", rest: "Rest", stepAside: "Step aside", clickThrough: "Click-through", listen: "Listen", settings: "Settings",
-      body: "Body", voice: "Voice", pace: "Pace", more: "More",
+      body: "Body", voice: "Voice", pace: "Pace", more: "More", back: "Back",
+      threads: "Threads", bubble: "Keep bubble", unified: "Unified chat", terminal: "Terminal", reset: "Reset chat", on: "On",
       attitudeWarm: "warm", responding: "Responding", waitingForYou: "Waiting for you", dismiss: "Dismiss", resume: "Resume",
       diary: "Diary",
       windowAria: (n) => `${n}'s diary`,
@@ -1754,7 +1754,8 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     },
     ko: {
       talk: "말하기", rest: "쉬기", stepAside: "자리 비우기", clickThrough: "마우스 투과", listen: "듣기", settings: "설정",
-      body: "몸", voice: "목소리", pace: "빈도", more: "더보기",
+      body: "몸", voice: "목소리", pace: "빈도", more: "더보기", back: "뒤로",
+      threads: "스레드", bubble: "말풍선 유지", unified: "통합 채팅창", terminal: "터미널", reset: "대화 초기화", on: "켜짐",
       attitudeWarm: "호감", responding: "답변 중", waitingForYou: "답변 대기 중", dismiss: "닫기", resume: "복귀",
       diary: "일기",
       windowAria: (n) => `${n}의 일기`,
@@ -1781,7 +1782,8 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     },
     ja: {
       talk: "話す", rest: "休む", stepAside: "席を外す", clickThrough: "クリック透過", listen: "聞き取り", settings: "設定",
-      body: "体", voice: "声", pace: "ペース", more: "その他",
+      body: "体", voice: "声", pace: "ペース", more: "その他", back: "戻る",
+      threads: "スレッド", bubble: "吹き出し保持", unified: "統合チャット", terminal: "ターミナル", reset: "会話リセット", on: "オン",
       attitudeWarm: "好感", responding: "応答中", waitingForYou: "確認待ち", dismiss: "閉じる", resume: "復帰",
       diary: "日記",
       windowAria: (n) => `${n}の日記`,
@@ -2020,8 +2022,8 @@ button.yui-cal__day:active { background: var(--yui-selected); }
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
       target: "[data-act='prev']",
       shows: "Newest entry (Dec 10, 2026). ‹ is enabled; › is disabled at 36% opacity.",
-      does: "Clicks ‹ (140 ms subtle shift) or presses ← (0 ms instant swap).",
-      next: "Steps back to Dec 9, 2026.",
+      does: "Clicks ‹ or presses ← (0 ms instant swap: paging motion cut under the animation gate).",
+      next: "Steps back immediately to Dec 9, 2026.",
     },
     {
       id: "2.2", journey: "J2", pill: "2.2 Middle", title: "J2.2 Paging: middle entry (both ‹ and › active)",
@@ -2087,16 +2089,25 @@ button.yui-cal__day:active { background: var(--yui-selected); }
       next: "Character menu opens around her (200 ms).",
     },
     {
-      id: "4.2", journey: "J4", pill: "4.2 Menu Diary", title: "J4.2 Character menu: Diary at top of left column",
-      meta: "Character menu window (real widened size) · Interactive: click Diary",
-      unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: true, posture: "standing",
+      id: "4.2", journey: "J4", pill: "4.2 Top level", title: "J4.2 Character menu top level: 10 pills intact, pick More ›",
+      meta: "Character menu window (real widened size) · Interactive: click More ›",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: "top", posture: "standing",
+      target: "[data-id='more']",
+      shows: "Per D-222, the top level keeps its 10 pills: left column holds Body ›, Voice ›, Pace ›, More ›; right column holds Talk, Rest ›, Step aside, Click-through, Listen, Settings.",
+      does: "Clicks More › (dashed outline).",
+      next: "Left column swaps in place (140 ms out / 200 ms in on mouse; 0 ms on keyboard) into the 7-row More › list without moving the columns vertically.",
+    },
+    {
+      id: "4.3", journey: "J4", pill: "4.3 More › list", title: "J4.3 More › list (7 rows inside 600 px): Diary first under ‹ Back",
+      meta: "Character menu More › list (7 rows = 300 px) · Interactive: click Diary or ‹ Back",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: "more", posture: "standing",
       target: "[data-id='diary']",
-      shows: "Diary sits at the top of the left column (main and bound characters), above Body ›, Voice ›, Pace ›, More › (5 rows, under the 7-row cap).",
-      does: "Clicks Diary (dashed outline).",
+      shows: "More › replaces the left column in place with 7 rows (300 px tall inside the 600 px window): ‹ Back, Diary, Threads, Keep bubble, Unified chat, Terminal, Reset chat. Diary sits first under ‹ Back as this character's personal surface, keeping workspace tools/toggles below and destructive Reset chat at the bottom.",
+      does: "Clicks Diary (dashed outline), or ‹ Back to return to top level.",
       next: "Menu closes at once (0 ms); Diary card opens 20 px left of her body.",
     },
     {
-      id: "4.3", journey: "J4", pill: "4.3 Reopened", title: "J4.3 Diary card reopened to latest entry",
+      id: "4.4", journey: "J4", pill: "4.4 Reopened", title: "J4.4 Diary card reopened to latest entry",
       meta: "Pet + Diary card 420 × 500",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
       shows: "Diary card open beside her body showing Dec 10, 2026.",
@@ -2105,11 +2116,11 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     },
     /* J5 */
     {
-      id: "5.1", journey: "J5", pill: "5.1 Empty menu", title: "J5.1 Empty diary: Diary item before any entry exists",
-      meta: "Character menu window (0 entries) · Interactive: click Diary",
-      emptyDiary: true, unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: true, posture: "standing",
+      id: "5.1", journey: "J5", pill: "5.1 Empty More ›", title: "J5.1 Empty diary: More › → Diary before any entry exists",
+      meta: "Character menu More › (0 entries) · Interactive: click Diary",
+      emptyDiary: true, unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: "more", posture: "standing",
       target: "[data-id='diary']",
-      shows: "Diary pill is present at the top of the left column even with 0 entries stored.",
+      shows: "Diary sits under ‹ Back inside More › even when 0 entries are stored yet.",
       does: "Clicks Diary (dashed outline).",
       next: "Menu closes; empty Diary card opens.",
     },
@@ -2227,7 +2238,16 @@ button.yui-cal__day:active { background: var(--yui-selected); }
       card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
       shows: "At 140% text scale with 420 px width and 30 px side padding (360 px inner): paragraphs and bullet lines read at 32+ characters per line with clean wrapping, and chip stays hidden while card is open. Tap the date to verify the 140% calendar too.",
       does: "Checks live chars-per-line readout below and taps the date for the 140% calendar.",
-      next: "Zero horizontal overflow across en, ko, ja.",
+      next: "Proceed to F4c for 140% Character menu More › (7 rows inside 600 px).",
+    },
+    {
+      id: "F4c", journey: "F", pill: "F4c 140% More ›", title: "F4c Stress: 140% text in Character menu More › (7 rows in 600 px)",
+      meta: "Character menu More › at --yui-text-scale: 1.4 · Interactive: click ‹ Back or Diary",
+      forceScale: 1.4, unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: "more", posture: "standing",
+      target: "[data-id='diary']",
+      shows: "All 7 rows of More › (‹ Back, Diary, Threads, Keep bubble, Unified chat, Terminal, Reset chat) at 140% text inside the 600 px pet window height (300 px column height, 128 px clear above window bottom, 8 px grid width). Switch en/ko/ja to verify zero clipping.",
+      does: "Inspects live column height and width measurements below, or clicks ‹ Back / Diary.",
+      next: "Zero clipping across en, ko, ja at 140% text.",
     },
     {
       id: "F5", journey: "F", pill: "F5 Entry removed", title: "F5 Failure: open entry was removed (store cleared)",
@@ -2257,6 +2277,9 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     chipRetry: false,
     statusRetry: false,
     menuOpen: false,
+    menuList: "top", /* top | more */
+    menuBubbleOn: false,
+    menuUnifiedOn: false,
     asideHidden: false,
     cardOpen: false,
     cardView: "entry", /* entry | calendar | empty | removed */
@@ -2327,6 +2350,7 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     state.chipRetry = Boolean(f.chipRetry);
     state.statusRetry = Boolean(f.statusRetry);
     state.menuOpen = Boolean(f.menu);
+    state.menuList = f.menu === "more" ? "more" : "top";
     state.asideHidden = f.posture === "aside";
     state.cardOpen = Boolean(f.card);
     state.cardView = f.card?.view || "entry";
@@ -2424,7 +2448,7 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     });
   }
 
-  function renderCharacterMenu() {
+  function renderCharacterMenu(swapDir = "") {
     const host = $("cmenuHost");
     const box = $("cmenuBox");
     const menu = $("cmenu");
@@ -2440,12 +2464,20 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     box.style.left = `${pet.offsetLeft}px`;
     box.style.top = `${pet.offsetTop}px`;
 
-    const leftItems = [
-      { id: "diary", label: t.diary, glyph: "diary", role: "action" },
+    const topLeft = [
       { id: "body", label: t.body, glyph: "body", role: "list" },
       { id: "voice", label: t.voice, glyph: "voice", role: "list" },
       { id: "pace", label: t.pace, glyph: "pace", role: "list" },
       { id: "more", label: t.more, glyph: "more", role: "list" },
+    ];
+    const moreLeft = [
+      { id: "back", label: t.back, glyph: "back", role: "back" },
+      { id: "diary", label: t.diary, glyph: "diary", role: "action" },
+      { id: "threads", label: t.threads, glyph: "threads", role: "action", badge: 1 },
+      { id: "bubble", label: t.bubble, glyph: "bubble", role: "toggle", on: state.menuBubbleOn },
+      { id: "unified", label: t.unified, glyph: "unified", role: "toggle", on: state.menuUnifiedOn },
+      { id: "terminal", label: t.terminal, glyph: "terminal", role: "action" },
+      { id: "reset", label: t.reset, glyph: "reset", role: "danger" },
     ];
     const rightItems = [
       { id: "talk", label: t.talk, glyph: "talk", role: "toggle" },
@@ -2455,10 +2487,20 @@ button.yui-cal__day:active { background: var(--yui-selected); }
       { id: "listen", label: t.listen, glyph: "listen", role: "toggle" },
       { id: "settings", label: t.settings, glyph: "settings", role: "action" },
     ];
-    const renderPill = (it) =>
-      `<button type="button" class="yui-cmenu__pill" data-id="${it.id}" role="menuitem">` +
-      `${G[it.glyph]}<span class="yui-cmenu__label">${esc(it.label)}</span>${it.role === "list" ? G.chev : ""}</button>`;
+    const renderPill = (it) => {
+      const cls = [
+        "yui-cmenu__pill",
+        it.role === "back" ? "is-back" : "",
+        it.role === "danger" ? "is-danger" : "",
+        it.on ? "is-on" : "",
+      ].filter(Boolean).join(" ");
+      return `<button type="button" class="${cls}" data-id="${it.id}" role="${it.role === "toggle" ? "menuitemcheckbox" : "menuitem"}"${it.role === "toggle" ? ` aria-checked="${Boolean(it.on)}"` : ""}>` +
+        `${G[it.glyph]}<span class="yui-cmenu__label">${esc(it.label)}</span>` +
+        (it.badge ? `<span class="yui-cmenu__badge">${it.badge}</span>` : "") +
+        (it.role === "list" ? G.chev : "") + `</button>`;
+    };
 
+    const leftItems = state.menuList === "more" ? moreLeft : topLeft;
     const grid8 = (px) => Math.ceil(px / 8) * 8;
     menu.innerHTML =
       `<div class="yui-cmenu__measure" id="mL">${leftItems.map(renderPill).join("")}</div>` +
@@ -2466,17 +2508,42 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     const wL = grid8(Math.max(108, $("mL").getBoundingClientRect().width / currentStageScale()));
     const wR = grid8(Math.max(128, $("mR").getBoundingClientRect().width / currentStageScale()));
 
-    const topY = 176;
+    /* Shared column top fixed at head (172 px): 7 rows = 300 px -> bottom 472 px inside 600 px pet window */
+    const topY = 172;
+    menu.classList.toggle("is-back", swapDir === "back");
     menu.innerHTML =
       `<div class="yui-cmenu__plate" style="top:84px">` +
         `<p class="yui-cmenu__name">Yui</p>` +
         `<div class="yui-cmenu__attitude">${WARM_HEARTS}<span>${esc(t.attitudeWarm)}</span></div>` +
       `</div>` +
-      `<div class="yui-cmenu__col" style="left:${200 - 88 - wL}px;top:${topY}px;width:${wL}px">${leftItems.map(renderPill).join("")}</div>` +
-      `<div class="yui-cmenu__col" style="left:${200 + 88}px;top:${topY}px;width:${wR}px">${rightItems.map(renderPill).join("")}</div>`;
+      `<div class="yui-cmenu__col" id="cmenuLeftCol" style="left:${200 - 88 - wL}px;top:${topY}px;width:${wL}px">${leftItems.map(renderPill).join("")}</div>` +
+      `<div class="yui-cmenu__col" id="cmenuRightCol" style="left:${200 + 88}px;top:${topY}px;width:${wR}px">${rightItems.map(renderPill).join("")}</div>`;
 
+    if (swapDir && !state.reduced) {
+      const col = $("cmenuLeftCol");
+      col.classList.add("is-entering");
+      requestAnimationFrame(() => requestAnimationFrame(() => col.classList.remove("is-entering")));
+    }
+
+    menu.querySelector("[data-id='more']")?.addEventListener("click", (ev) => {
+      state.menuList = "more";
+      renderAll("", ev.detail === 0 ? "" : "forward");
+    });
+    menu.querySelector("[data-id='back']")?.addEventListener("click", (ev) => {
+      state.menuList = "top";
+      renderAll("", ev.detail === 0 ? "" : "back");
+    });
+    menu.querySelector("[data-id='bubble']")?.addEventListener("click", () => {
+      state.menuBubbleOn = !state.menuBubbleOn;
+      renderAll();
+    });
+    menu.querySelector("[data-id='unified']")?.addEventListener("click", () => {
+      state.menuUnifiedOn = !state.menuUnifiedOn;
+      renderAll();
+    });
     menu.querySelector("[data-id='diary']")?.addEventListener("click", () => {
       state.menuOpen = false;
+      state.menuList = "top";
       state.cardOpen = true;
       state.chipVisible = false;
       if (state.entries.length === 0) {
@@ -2704,20 +2771,22 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     }
   }
 
-  function stepEntry(delta, fromKeyboard) {
+  function stepEntry(delta) {
     const idx = state.entries.findIndex((e) => e.id === state.currentId);
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= state.entries.length) return;
     state.currentId = state.entries[nextIdx].id;
     state.unreadSet.delete(state.currentId);
-    renderAll(fromKeyboard ? "" : delta < 0 ? "is-turn-prev" : "is-turn-next");
+    /* Motion gate: instant 0 ms swap for reading/paging */
+    renderAll("");
   }
 
   function shiftMonth(delta) {
     const [y, m] = state.calYm.split("-").map(Number);
     const dt = new Date(y, m - 1 + delta, 1);
     state.calYm = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
-    renderAll("is-flip-in");
+    /* Motion gate: instant 0 ms swap when stepping months */
+    renderAll("");
   }
 
   function closeCard(instant) {
@@ -2746,8 +2815,14 @@ button.yui-cal__day:active { background: var(--yui-selected); }
   });
 
   document.addEventListener("keydown", (e) => {
-    if (!state.cardOpen) return;
     if (e.target.closest("input, textarea, select")) return;
+    if (state.menuOpen && state.menuList === "more" && (e.key === "ArrowLeft" || e.key === "Escape")) {
+      e.preventDefault();
+      state.menuList = "top";
+      renderAll();
+      return;
+    }
+    if (!state.cardOpen) return;
     if (e.key === "Escape") {
       e.preventDefault();
       if (state.cardView === "calendar" && state.entries.length > 0) {
@@ -2812,6 +2887,21 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     } else if (state.cardOpen) {
       lines.push(`Diary chip: <span class="is-ok">hidden while card is open</span>.`);
     }
+    if (state.menuOpen) {
+      const leftCol = $("cmenuLeftCol");
+      const rightCol = $("cmenuRightCol");
+      const petRect = $("petWin").getBoundingClientRect();
+      if (leftCol && rightCol) {
+        const rows = leftCol.querySelectorAll(".yui-cmenu__pill").length;
+        const colH = Math.round(leftCol.getBoundingClientRect().height / s);
+        const colBottomInPet = Math.round((leftCol.getBoundingClientRect().bottom - petRect.top) / s);
+        const headroom = 600 - colBottomInPet;
+        const wL = Math.round(leftCol.getBoundingClientRect().width / s);
+        const wR = Math.round(rightCol.getBoundingClientRect().width / s);
+        const overH = colBottomInPet > 592;
+        lines.push(`Character menu (${state.menuList}): left <b>${rows} rows · ${colH} px</b> (bottom ${colBottomInPet}/600 px, ${headroom} px headroom) · widths L ${wL} px / R ${wR} px <span class="${overH ? "is-over" : "is-ok"}">${overH ? "CLIPS 600 px" : "fits 600 px window"}</span>`);
+      }
+    }
     out.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
   }
 
@@ -2828,7 +2918,7 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     }).join("");
   }
 
-  function renderAll(cardAnim = "") {
+  function renderAll(cardAnim = "", menuSwap = "") {
     const f = FRAMES[state.frameIdx];
     const t = L[state.locale];
 
@@ -2862,6 +2952,7 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     const pet = $("petWin");
     pet.className = "mock-pet" +
       (f.posture === "edge" ? " is-edge" : "") +
+      (state.menuOpen ? " is-menu" : "") +
       (f.posture === "perched" ? " is-perched" : "") +
       (f.posture === "dragging" ? " is-dragged" : "") +
       (state.asideHidden ? " is-hidden-aside" : "");
@@ -2928,7 +3019,7 @@ button.yui-cal__day:active { background: var(--yui-selected); }
     $("threadChip").hidden = !f.threads;
     $("threadChipLabel").textContent = t.waitingForYou;
 
-    renderCharacterMenu();
+    renderCharacterMenu(menuSwap);
     renderDiaryCard(cardAnim);
 
     $("desk").querySelectorAll(".mock-target").forEach((n) => n.classList.remove("mock-target"));
