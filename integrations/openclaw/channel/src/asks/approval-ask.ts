@@ -27,6 +27,7 @@ export function openApprovalAsk(params: {
   return asks.open(chatId, request.id, async (): Promise<AskEntry> => ({
     frame,
     deadline: request.expiresAtMs,
+    approval: { kind },
     resolve: async (answers) => {
       const decision = approvalDecision(decisions, answers);
       if (!decision) return "keep";

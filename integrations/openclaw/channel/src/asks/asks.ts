@@ -1,5 +1,6 @@
 // The open Asks of each chat: their ask frames, their answers, their ends, reset and replay.
 import { message } from "./questions.js";
+import type { ApprovalKind } from "./approval-ask.js";
 import type { Chats } from "../transport/chats.js";
 import { fitFrame, type Frame } from "../transport/frames.js";
 
@@ -15,6 +16,8 @@ export type AskEntry = {
   cancel?: () => void;
   /** Runs once the frame is stored and sent, registering the record's own end. */
   opened?: () => void;
+  /** The Gateway approval this Ask carries, when it is an approval. */
+  approval?: { kind: ApprovalKind };
 };
 
 type Entry = AskEntry & {
@@ -41,6 +44,14 @@ export class Asks {
   /** Whether the chat accepts an Ask and this frame fits the wire. */
   canSend(chatId: string, frame: Frame): boolean {
     return this.accepts(chatId) && fitFrame(frame) !== null;
+  }
+
+  /** Whether the chat holds an open Ask for that Gateway approval kind. */
+  holdsApproval(chatId: string, kind: ApprovalKind): boolean {
+    const chat = this.entries.get(chatId);
+    if (!chat) return false;
+    for (const entry of chat.values()) if (entry.approval?.kind === kind) return true;
+    return false;
   }
 
   /** Opens the built Ask; false leaves its record to the text path. */

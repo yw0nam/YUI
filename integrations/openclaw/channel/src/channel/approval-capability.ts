@@ -111,10 +111,14 @@ export const approvalCapability: ChannelApprovalCapability = {
   },
   authorizeActorActionAsync: async ({ accountId, senderId, approvalKind, request }) => {
     if (!isApprovalKind(approvalKind)) return { authorized: false, reason: "YUI does not approve this kind here." };
-    const chatId = request ? aimed(request as Request, accountId) : null;
-    return chatId !== null && chatId === senderId
-      ? { authorized: true }
-      : { authorized: false, reason: "❌ You are not authorized to approve this request on YUI." };
+    const refused = { authorized: false, reason: "❌ You are not authorized to approve this request on YUI." };
+    if (approvalKind === "plugin") {
+      const chatId = request ? aimed(request as Request, accountId) : null;
+      return chatId !== null && chatId === senderId ? { authorized: true } : refused;
+    }
+    // Core withholds the request for exec; the open Ask in the sender's chat is its record.
+    const asks = runningAccount(accountId ?? DEFAULT_ACCOUNT_ID)?.asks;
+    return asks?.holdsApproval(senderId ?? "", "exec") ? { authorized: true } : refused;
   },
   nativeAsync: {
     describeDeliveryCapabilities: async ({ cfg, accountId, request }) => {
