@@ -10,7 +10,12 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CommandAccessRow, FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
+import type {
+  AllCommandsRow,
+  CommandAccessRow,
+  FolderAccessRow,
+  LocalAccessSnapshot,
+} from "../../../../contract";
 import { setLocale } from "../../../../ui/i18n";
 import { createLocalAccessSection, type FolderAccessPort } from "./local-access-section";
 
@@ -22,12 +27,13 @@ function fakeFolderAccessPort(
   initial: FolderAccessRow[] = [],
   revision = 1,
   commands: CommandAccessRow[] = [],
+  allCommands: AllCommandsRow[] = [],
 ) {
   let current: LocalAccessSnapshot | null = {
     revision,
     folders: initial,
     commands,
-    all_commands: [],
+    all_commands: allCommands,
   };
   const listeners = new Set<(snapshot: LocalAccessSnapshot) => void>();
   const unsub = vi.fn();
@@ -65,8 +71,9 @@ function mountSection(
   initial: FolderAccessRow[] = [],
   names: Record<string, string> = { default: "Yui", mio: "Mio" },
   commands: CommandAccessRow[] = [],
+  allCommands: AllCommandsRow[] = [],
 ) {
-  const fake = fakeFolderAccessPort(initial, 1, commands);
+  const fake = fakeFolderAccessPort(initial, 1, commands, allCommands);
   const renderSection = createLocalAccessSection({
     client: fake.client,
     presetName: (id) => names[id] ?? id,
@@ -476,5 +483,68 @@ describe("createLocalAccessSection", () => {
     expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
     expect(allBtn?.hidden).toBe(true);
     expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+  });
+
+  it("lists all_commands rows first with preset name and scope, counts them for Take back all, and calls takeBack", async () => {
+    const folders: FolderAccessRow[] = [
+      {
+        id: "f1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/Desktop/docs",
+        kind: "folder",
+        access: "read",
+      },
+    ];
+    const allCommands: AllCommandsRow[] = [{ id: "aa-1", preset_id: "default" }];
+    const { host, takeBack } = mountSection(folders, { default: "Yui" }, [], allCommands);
+
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["aa-1", "f1"]);
+    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(false);
+
+    const row = host.querySelector<HTMLElement>('[data-access-id="aa-1"]');
+    expect(row).not.toBeNull();
+    expect({
+      label: row?.querySelector(".yui-local-access__label")?.textContent,
+      sub: row?.querySelector(".yui-local-access__sub")?.textContent,
+      buttonText: row?.querySelector("button")?.textContent,
+      buttonAria: row?.querySelector("button")?.getAttribute("aria-label"),
+    }).toEqual({
+      label: "All commands · Yui",
+      sub: "Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file",
+      buttonText: "Take back",
+      buttonAria: "Take back All commands for Yui",
+    });
+
+    const btn = row?.querySelector<HTMLButtonElement>("button");
+    expect(btn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(btn!);
+    });
+    expect(takeBack).toHaveBeenCalledExactlyOnceWith("aa-1");
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["f1"]);
+    expect(document.activeElement).toBe(
+      host.querySelector<HTMLButtonElement>('[data-access-id="f1"] button'),
+    );
+  });
+
+  it("shows the allow-all error message when taking back an all_commands row rejects", async () => {
+    const allCommands: AllCommandsRow[] = [{ id: "aa-1", preset_id: "default" }];
+    const { host, view, takeBack } = mountSection([], { default: "Yui" }, [], allCommands);
+    takeBack.mockRejectedValueOnce(new Error("ipc failed"));
+
+    const btn = host.querySelector<HTMLButtonElement>('[data-access-id="aa-1"] button');
+    expect(btn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(btn!);
+    });
+
+    expect(view.getByRole("alert").textContent).toBe(
+      "Could not take back access. All commands is still on for Yui. Try again, or quit YUI to clear it.",
+    );
   });
 });
