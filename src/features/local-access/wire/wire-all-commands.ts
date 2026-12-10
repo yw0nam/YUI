@@ -2,17 +2,12 @@
 
 import type { AllCommandsState } from "../../../contract";
 import type { SnapshotFeed } from "../../../io/snapshot-feed/snapshot-feed";
+import type { AllCommandsCue } from "../../../ui/chips/all-commands-cue";
 import type { PetLocalAccessClient } from "../io/local-access-client";
 
-export interface AllCommandsCue {
-  on(): boolean;
-  subscribe(cb: () => void): () => void;
-  turnOff(): Promise<void>;
-}
-
 export interface AllCommandsWire extends AllCommandsCue {
-  /** Starts the snapshot feed after the window's preset binding is ready; returns its disposer. */
-  start(client: Pick<PetLocalAccessClient, "allCommandsFeed" | "turnOffAllCommands">): () => void;
+  /** Starts the snapshot feed after the window's preset binding is ready. */
+  start(client: Pick<PetLocalAccessClient, "allCommandsFeed" | "turnOffAllCommands">): void;
   dispose(): void;
 }
 
@@ -45,14 +40,13 @@ export function createAllCommandsWire(presetId: string): AllCommandsWire {
     },
     turnOff: () => (clientRef ? clientRef.turnOffAllCommands() : Promise.resolve()),
     start(client) {
-      if (disposed) return () => {};
+      if (disposed) return;
       stopFeed();
       clientRef = client;
       feed = client.allCommandsFeed(presetId);
       unsubscribeFeed = feed.subscribe((state) => update(state.on));
       const initial = feed.snapshot();
       if (initial !== null) update(initial.on);
-      return stopFeed;
     },
     dispose() {
       disposed = true;

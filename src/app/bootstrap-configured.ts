@@ -141,7 +141,7 @@ interface Phase1Handles extends TurnCorePhase1 {
   /** What the Character menu reaches outside this window's stores. */
   menuHost: CharacterMenuHost;
   /** Starts the pet window's Allow all commands snapshot feed once preset binding is ready. */
-  startAllCommands?: (client: PetLocalAccessClient) => () => void;
+  startAllCommands?: (client: PetLocalAccessClient) => void;
   /** This window's per-label Click-through flag. */
   clickThroughSettings: ClickThroughSettings;
   /** This window's side of the Character menu window's channel. */
@@ -315,8 +315,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       const bindError = await bindMainPreset(presetIdForWindow());
       if (bindError !== null) log.warn("caller_preset.bind_failed", { error: bindError });
     }
-    const stopAllCommands = phase1.startAllCommands?.(localAccess);
-    if (stopAllCommands) register(stopAllCommands);
+    phase1.startAllCommands?.(localAccess);
     const activeMood = createActiveMood({
       store: phase1.conversation.moodStore,
       enabled: () => settings.moodSwitch.get().enabled,

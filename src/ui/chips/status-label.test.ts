@@ -1137,4 +1137,27 @@ describe("status label — Allow all commands", () => {
     p.action()!.click();
     expect(turnOff).toHaveBeenCalledTimes(2);
   });
+
+  it("calls turnOff again when the cue's control is clicked a second time after a failed Turn off", async () => {
+    const turnOff = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ipc failed"))
+      .mockResolvedValueOnce(undefined);
+    const allCommands = fakeAllCommands(true, turnOff);
+    const p = setup({ allCommands });
+
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    offBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    flushFrames();
+
+    const compactBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(compactBtn).not.toBeNull();
+    compactBtn!.click();
+
+    expect(turnOff).toHaveBeenCalledTimes(2);
+    expect(p.label().hidden).toBe(true);
+  });
 });

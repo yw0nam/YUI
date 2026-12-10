@@ -18,9 +18,10 @@ import { afterFadeOut } from "../fade-out/fade-out";
 import { subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
+import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import { getToolLabel } from "./tool-labels";
-import type { TurnNotice, TurnNoticeStore } from "./turn-notice";
+import type { TurnNoticeStore } from "./turn-notice";
 import type { VoiceInputStatus, VoiceInputStatusSnapshot } from "./voice-input-status";
 
 export interface ToolStatus {
@@ -63,7 +64,7 @@ interface StatusLabelOptions {
   /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
   rest?: { rest(): RestState | null; subscribeRest(cb: () => void): () => void };
   /** Session-wide yui_exec Allow all commands mode; without it the standing cue is absent. */
-  allCommands?: { on(): boolean; subscribe(cb: () => void): () => void; turnOff(): Promise<void> };
+  allCommands?: AllCommandsCue;
   /** The window's Click-through flag behind the still passthrough segment; without it the segment is absent. */
   clickThrough?: Pick<FlagSettingsStore, "get" | "subscribe">;
 }
@@ -124,29 +125,13 @@ export function createStatusLabel({
   let passthroughOn = false;
   let passthroughHint = false;
   let passthroughHintTimer: ReturnType<typeof setTimeout> | null = null;
-  let allCommandsOffErr = false;
-  let turningOffAllCommands = false;
   let measuring = false;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
   let action: (() => void) | null = null;
 
-  function handleTurnOffAllCommands(): void {
-    if (!allCommands || turningOffAllCommands || disposed) return;
-    turningOffAllCommands = true;
-    allCommandsOffErr = false;
-    void allCommands
-      .turnOff()
-      .catch(() => {
-        if (disposed) return;
-        allCommandsOffErr = true;
-        render();
-      })
-      .finally(() => {
-        turningOffAllCommands = false;
-      });
-  }
+  const allCommandsCue = createAllCommandsCue(allCommands, () => render());
 
   const draw = createDrawStore<StatusLabelDraw>({
     allCommands: allCommands
@@ -173,7 +158,7 @@ export function createStatusLabel({
       onOpenSettings,
       onAction: () => action?.(),
       onToggleVoice,
-      onTurnOffAllCommands: handleTurnOffAllCommands,
+      onTurnOffAllCommands: allCommandsCue.turnOff,
     }),
     { name: "status-label" },
   );
@@ -255,8 +240,7 @@ export function createStatusLabel({
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const dndOn = restState !== null;
-    const allCommandsOn = allCommands?.on() ?? false;
-    if (!allCommandsOn) allCommandsOffErr = false;
+    const allCommandsOn = allCommandsCue.on();
     const nextPassthrough = clickThrough ? clickThrough.get().enabled : false;
     if (nextPassthrough && !passthroughOn) {
       passthroughOn = true;
@@ -273,14 +257,7 @@ export function createStatusLabel({
       clearPassthroughHint();
     }
     const turnNotice = notice?.get() ?? null;
-    const offErrNotice: TurnNotice | null =
-      allCommandsOn && allCommandsOffErr
-        ? {
-            message: t("status.allow_all_off_err"),
-            action: { label: t("status.allow_all_try_again"), onClick: handleTurnOffAllCommands },
-            wrap: true,
-          }
-        : null;
+    const offErrNotice = allCommandsCue.errorNotice();
     const activeNotice = offErrNotice ?? turnNotice;
     const shown =
       allCommandsOn ||
@@ -345,29 +322,15 @@ export function createStatusLabel({
     action =
       offered && offered === activeNotice?.action
         ? () => {
-            if (offErrNotice) {
-              allCommandsOffErr = false;
-              render();
-            } else {
-              notice?.clear();
-            }
+            if (offErrNotice) allCommandsCue.clearError();
+            else notice?.clear();
             offered.onClick();
           }
         : (offered?.onClick ?? null);
     const toggleOffered = onToggleVoice !== undefined && snapshot.visible;
-    const allCommandsCompact = tool !== null || activeNotice !== null;
 
     draw.set({
-      allCommands: allCommands
-        ? {
-            shown: allCommandsOn,
-            compact: allCommandsCompact,
-            label: t("status.allow_all_on"),
-            offLabel: t("status.allow_all_off"),
-            ariaLabel: t("status.allow_all_off_aria"),
-            tabIndex: allCommandsOn ? 0 : -1,
-          }
-        : null,
+      allCommands: allCommandsCue.draw(tool !== null || activeNotice !== null),
       allCommandsSeparator:
         allCommandsOn && (screenOn || captureOn || snapshot.visible || turnMark || segment),
       screen: screenSettings ? { shown: screenOn, label: t("screen.watching") } : null,
@@ -503,7 +466,6 @@ export function createStatusLabel({
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
-  const unsubscribeAllCommands = allCommands?.subscribe(render) ?? ((): void => {});
   const unsubscribeClickThrough = clickThrough?.subscribe(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
   const unsubscribeLocale = subscribeLocale(render);
@@ -520,7 +482,7 @@ export function createStatusLabel({
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();
-    unsubscribeAllCommands();
+    allCommandsCue.dispose();
     unsubscribeClickThrough();
     unsubscribeNotice();
     unsubscribeLocale();

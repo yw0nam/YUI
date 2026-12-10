@@ -332,10 +332,6 @@
   border-color: var(--yui-danger-soft);
 }
 
-.yui-status.is-allow-all-only:has(.yui-status__allow-all-off:hover) {
-  border-color: var(--yui-danger-soft);
-}
-
 .yui-status__allow-all-seg {
   display: inline-flex;
   align-items: center;
