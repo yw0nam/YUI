@@ -57,7 +57,6 @@ function windowTools(bound = false, relationsEnabled = false) {
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
-      presetId: () => "default",
       asks: { put: vi.fn(), remove: vi.fn() },
       characterName: () => "Yui",
       onOsPermissionDenied: vi.fn(),

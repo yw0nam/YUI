@@ -20,8 +20,8 @@ export type PetFileDropSurfaces = Pick<
 
 /** The local access commands the drop wire runs. */
 export interface PetFileDropClient {
-  takeDropped(presetId: string): Promise<DroppedItem[]>;
-  activateDropped(presetId: string, tokens: string[]): Promise<ActivateDroppedResult>;
+  takeDropped(): Promise<DroppedItem[]>;
+  activateDropped(tokens: string[]): Promise<ActivateDroppedResult>;
   discardDropped(tokens: string[]): Promise<void>;
 }
 
@@ -29,7 +29,7 @@ export interface WirePetFileDropDeps {
   subscribeFileDrop: SubscribeFileDrop;
   client: PetFileDropClient;
   surfaces: PetFileDropSurfaces;
-  /** The preset current when a drop or a send happens, so main follows preset switches. */
+  /** The preset current when a reset arrives, so main follows preset switches. */
   presetIdForWindow: () => string;
   /** Mounted over the stage, which is the cue's positioned host. */
   cue: Pick<DropCue, "show" | "hide" | "dispose">;
@@ -76,7 +76,7 @@ export function wirePetFileDrop({
 
   async function handleDrop(): Promise<void> {
     const generation = lifecycle;
-    const batch = await client.takeDropped(presetIdForWindow());
+    const batch = await client.takeDropped();
     if (batch.length === 0) return;
     // The window closed while the take waited: its tokens are no longer wanted.
     if (disposed) {
@@ -142,42 +142,37 @@ export function wirePetFileDrop({
     // The send takes its pills now, so a × cannot race the activation.
     pills = [];
     redraw();
-    return client
-      .activateDropped(
-        presetIdForWindow(),
-        submitted.map((item) => item.token),
-      )
-      .then(
-        (result) => {
-          if (lifecycle !== generation) {
-            // A stop, Start fresh or the unified window dropped what it could while the activation ran.
-            if (result.outcome === "unknown") {
-              const valid = submitted.filter((item) => !result.tokens.includes(item.token));
-              discard(valid.map((item) => item.token));
-            }
-            return result.outcome === "attached"
-              ? { ok: true as const, files: result.files }
-              : { ok: false as const, message: t("local_access.activate_failed") };
+    return client.activateDropped(submitted.map((item) => item.token)).then(
+      (result) => {
+        if (lifecycle !== generation) {
+          // A stop, Start fresh or the unified window dropped what it could while the activation ran.
+          if (result.outcome === "unknown") {
+            const valid = submitted.filter((item) => !result.tokens.includes(item.token));
+            discard(valid.map((item) => item.token));
           }
-          if (result.outcome === "attached") {
-            return { ok: true as const, files: result.files };
-          }
-          // Rust changed nothing, so its pills come back ahead of any pill dropped meanwhile.
-          const valid = submitted.filter((item) => !result.tokens.includes(item.token));
-          pills = [...valid, ...pills];
+          return result.outcome === "attached"
+            ? { ok: true as const, files: result.files }
+            : { ok: false as const, message: t("local_access.activate_failed") };
+        }
+        if (result.outcome === "attached") {
+          return { ok: true as const, files: result.files };
+        }
+        // Rust changed nothing, so its pills come back ahead of any pill dropped meanwhile.
+        const valid = submitted.filter((item) => !result.tokens.includes(item.token));
+        pills = [...valid, ...pills];
+        redraw();
+        return { ok: false as const, message: t("local_access.activate_failed") };
+      },
+      (error) => {
+        if (lifecycle === generation) {
+          pills = [...submitted, ...pills];
           redraw();
-          return { ok: false as const, message: t("local_access.activate_failed") };
-        },
-        (error) => {
-          if (lifecycle === generation) {
-            pills = [...submitted, ...pills];
-            redraw();
-          } else {
-            discard(submitted.map((item) => item.token));
-          }
-          throw error;
-        },
-      );
+        } else {
+          discard(submitted.map((item) => item.token));
+        }
+        throw error;
+      },
+    );
   });
 
   const offStops = stopSources.map((subscribe) =>

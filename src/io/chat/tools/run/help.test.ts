@@ -25,9 +25,8 @@ const text = helpText(label, rows);
 /** The namespace blocks merged so far, in help()'s order. */
 const declarations = [
   createGuideApi().declaration,
-  createTerminalApi({ presetId: () => null, invoke: async () => "" }).declaration,
-  createPluginsApi({ host: {} as McpHost, presetId: () => "", request: {} as RequestPlugin })
-    .declaration,
+  createTerminalApi({ invoke: async () => "" }).declaration,
+  createPluginsApi({ host: {} as McpHost, request: {} as RequestPlugin }).declaration,
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
   createWaitingApi({ waiting: () => [] }).declaration,
