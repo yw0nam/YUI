@@ -55,6 +55,8 @@ interface ScreenSourceDeps {
   noteInteraction?: () => void;
   /** Skip-record JSONL sink — best-effort disk log of suppressed fires for analysis. */
   appendSkipRecord?: (record: ScreenSkipRecord) => void;
+  /** Reports a fire refused because the user was away, with the envelope it would have pushed. */
+  onRefused?: (env: BusEnvelope) => void;
   /** Injectable channel listen; defaults to the resolved Tauri `listen`. */
   listen?: OsEventListen;
   /** Injectable clock; defaults to Date.now. */

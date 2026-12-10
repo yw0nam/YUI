@@ -39,6 +39,7 @@ import type {
   TurnFailure,
   TurnOutcome,
 } from "./backend/backend-caller";
+import type { CandidateRecorder } from "./backend/candidate-recorder";
 import { userTextOf } from "./backend/context-builder";
 import { type AddressedChain, stampExchangeUsed } from "./core/addressed-chain";
 import { createAdmission } from "./core/admission";
@@ -113,6 +114,8 @@ export interface DispatcherDeps {
   onTurnSpoken?: (env: BusEnvelope) => void;
   /** Skip-record JSONL sink — best-effort disk log of the candidates the pacer held back. */
   appendSkipRecord?: (record: PacerSkipRecord) => void;
+  /** Candidate-record sink — one line per self-started candidate when it ended. */
+  candidates?: CandidateRecorder;
   /**
    * Report a backend call failure of a user-initiated turn (user.text_submitted /
    * user.voice_segment_ready) along with its source (which trigger it was) —
