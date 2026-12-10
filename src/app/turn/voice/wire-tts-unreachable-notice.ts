@@ -38,6 +38,9 @@ export function wireTtsUnreachableNotice(deps: {
 
   const postStatusNotice = (): void => {
     if (!deps.turnNotice) return;
+    // Never replace another source's active failure notice (the bubble's own Reconnect still shows).
+    const active = deps.turnNotice.get();
+    if (active !== null && active !== postedNotice) return;
     const notice: TurnNotice = {
       message: deps.t("voice.unreachable_message"),
       action: {
