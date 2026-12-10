@@ -24,7 +24,7 @@ beforeEach(() => {
   gateway.applied = true;
 });
 
-const EXPIRES = 1893456000000;
+const EXPIRES = Date.now() + 120_000;
 const HELLO_ASK = { type: "hello", chat_id: CHAT, accepts: ["error", "ask", "ask_end"] };
 const ORIGIN = { turnSourceChannel: "yui", turnSourceTo: `yui:${CHAT}`, turnSourceAccountId: "default" };
 

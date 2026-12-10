@@ -32,7 +32,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
   const questions = new QuestionClient(ctx.cfg);
   const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId), (chatId) => asks.replay(chatId));
-  const asks = new Asks(questions, chats, ctx.log);
+  const asks = new Asks(chats, ctx.log);
   const calls = new ToolCalls(chats);
   const cues = new Cues();
   const send = (chatId: string, frame: Frame) => chats.send(chatId, frame);
@@ -69,12 +69,14 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     channelId: "yui",
     accountId,
     capability: CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY,
-    context: { asks },
+    context: { asks, log: ctx.log },
     abortSignal: ctx.abortSignal,
   });
   const untrack = track(accountId, {
     turns,
     asks,
+    questions,
+    log: ctx.log,
     tools: {
       declared: (chatId) => chats.declared(chatId),
       runningTurn: (chatId) => turns.runningTurn(chatId),

@@ -49,6 +49,16 @@ An Ask reaches only a chat whose `hello` `accepts` lists `ask`. The question goe
 when the chat does not accept `ask`, when a question is secret, when the record cannot be read or
 shown, or when the frame cannot go out whole.
 
+## Approvals
+
+An OpenClaw exec or plugin approval aimed at a YUI chat opens as one Ask in that chat. It carries the
+approval id as `ask_id`, its expiry as `expires_at`, and one question with one choice per decision
+the SDK view offers, in the order `Allow Once` (`primary`), `Always Allow`, `Deny` (`danger`). An
+`answer` naming an offered decision resolves the approval through the Gateway's approval service with
+the chat as reviewer. A decision another surface won sends `ask_end`; so does expiry. A reset drops
+the chat's open approval Asks locally and does not decide the Gateway approval. A chat whose `hello`
+does not accept `ask` keeps core's text fallback.
+
 ## Layout
 
 | Path | Holds |
@@ -56,7 +66,7 @@ shown, or when the frame cannot go out whole.
 | `src/index.ts` | The OpenClaw channel plugin entry |
 | `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
 | `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
-| `src/asks/` | Each chat's open Asks: the question record as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
+| `src/asks/` | Each chat's open Asks: a question record or an approval as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
 | `src/turns/` | Each chat's turns: dispatch into OpenClaw, completion, `stop` and `reset` |
 | `src/replies/` | Reply text as `speech` and `render` frames, and the sentence cutting |

@@ -1,15 +1,25 @@
-// The open Asks of each chat: core question records mapped to ask frames, their answers, ends and replays.
-import { questionGatewayRuntime } from "openclaw/plugin-sdk/question-gateway-runtime";
-import { message, type QuestionClient, type QuestionRecord } from "./questions.js";
-import { answerToRecord, recordToAsk } from "./mapping.js";
+// The open Asks of each chat: their ask frames, their answers, their ends, reset and replay.
+import { message } from "./questions.js";
 import type { Chats } from "../transport/chats.js";
 import { fitFrame, type Frame } from "../transport/frames.js";
 
-type Entry = {
-  record: QuestionRecord;
+/** What resolving an answer does to the Ask: close it quietly, close it with an ask_end, or keep it open. */
+export type AskOutcome = "close" | "end" | "keep";
+
+export type AskEntry = {
   frame: Frame;
+  deadline: number;
+  /** Applies the client's answers; a rejection is a resolve that may be retried. */
+  resolve: (answers: unknown) => Promise<AskOutcome>;
+  /** Ends the record this Ask stands for; a chat reset calls it. */
+  cancel?: () => void;
+  /** Runs once the frame is stored and sent, registering the record's own end. */
+  opened?: () => void;
+};
+
+type Entry = AskEntry & {
   resolving: boolean;
-  /** The resolve failing after this end sends the ask_end. */
+  /** The record ended while the resolve was in flight; a failed resolve then sends the ask_end. */
   finalized: boolean;
 };
 
@@ -19,45 +29,39 @@ export class Asks {
   private readonly resets = new Map<string, number>();
 
   constructor(
-    private readonly questions: QuestionClient,
     private readonly chats: Chats,
     private readonly log?: { warn?: (message: string) => void; info?: (message: string) => void },
   ) {}
 
-  /** Presents the question record as one Ask; false leaves the question to the text path. */
-  async open(chatId: string, questionId: string): Promise<boolean> {
-    if (!this.chats.accepts(chatId, "ask")) return false;
-    // The second delivery of a question this chat already holds leaves the Ask exactly as it is.
-    if (this.entries.get(chatId)?.has(questionId)) return true;
+  /** Whether the chat's latest hello accepts an Ask. */
+  accepts(chatId: string): boolean {
+    return this.chats.accepts(chatId, "ask");
+  }
+
+  /** Whether the chat accepts an Ask and this frame fits the wire. */
+  canSend(chatId: string, frame: Frame): boolean {
+    return this.accepts(chatId) && fitFrame(frame) !== null;
+  }
+
+  /** Opens the built Ask; false leaves its record to the text path. */
+  async open(chatId: string, askId: string, build: () => Promise<AskEntry | null>): Promise<boolean> {
+    if (!this.accepts(chatId)) return false;
+    // The second delivery of an Ask this chat already holds leaves it exactly as it is.
+    if (this.entries.get(chatId)?.has(askId)) return true;
     const generation = this.resets.get(chatId) ?? 0;
-    let record: QuestionRecord;
-    let frame: Frame | null;
-    try {
-      record = await this.questions.get(questionId);
-      frame = recordToAsk(record);
-    } catch (error) {
-      this.log?.warn?.(`yui: question ${questionId} stays text: ${message(error)}`);
-      return false;
-    }
-    // An ask frame that cannot go out whole would drop the question silently; the text path carries it instead.
-    if (!frame || fitFrame(frame) === null) return false;
+    const entry = await build();
+    // An ask frame that cannot go out whole would drop the record silently; the text path carries it instead.
+    if (!entry || fitFrame(entry.frame) === null) return false;
     if ((this.resets.get(chatId) ?? 0) !== generation) {
-      // A reset raced the read: the question dies without reaching the client.
-      this.questions.cancel(questionId).catch((error: unknown) => {
-        this.log?.warn?.(`yui: could not cancel question ${questionId}: ${message(error)}`);
-      });
+      // A reset raced the build: the record dies without reaching the client.
+      entry.cancel?.();
       return true;
     }
     const chat = this.entries.get(chatId) ?? new Map();
     this.entries.set(chatId, chat);
-    chat.set(questionId, { record, frame, resolving: false, finalized: false });
-    // The SDK finalizes an already-terminal record inside the registration, so the frame goes first.
-    this.chats.trySend(chatId, frame);
-    questionGatewayRuntime.registerChannelDelivery({
-      questionId,
-      deliveryId: `yui:${questionId}`,
-      finalize: (statusLine) => this.finalize(chatId, questionId, statusLine),
-    });
+    chat.set(askId, { ...entry, resolving: false, finalized: false });
+    this.chats.trySend(chatId, entry.frame);
+    entry.opened?.();
     return true;
   }
 
@@ -65,27 +69,32 @@ export class Asks {
   handle(chatId: string, frame: Frame): void {
     if (frame.type !== "answer") return;
     const chat = this.entries.get(chatId);
-    const questionId = typeof frame.ask_id === "string" ? frame.ask_id : "";
-    const entry = questionId ? chat?.get(questionId) : undefined;
+    const askId = typeof frame.ask_id === "string" ? frame.ask_id : "";
+    const entry = askId ? chat?.get(askId) : undefined;
     if (!chat || !entry) {
-      this.log?.warn?.(`yui: an answer named no open Ask chat=${chatId} ask_id=${JSON.stringify(questionId)}`);
+      this.log?.warn?.(`yui: an answer named no open Ask chat=${chatId} ask_id=${JSON.stringify(askId)}`);
       return;
     }
     if (entry.resolving) return;
-    const answers = answerToRecord(frame.answers, entry.record);
-    if (!answers || Date.now() > entry.record.expiresAtMs) {
-      this.log?.warn?.(`yui: refused an answer chat=${chatId} ask_id=${JSON.stringify(questionId)}`);
+    if (Date.now() > entry.deadline) {
+      this.log?.warn?.(`yui: refused an answer chat=${chatId} ask_id=${JSON.stringify(askId)}`);
       return;
     }
     entry.resolving = true;
-    void this.questions.resolve(questionId, answers, `yui:${chatId}`).then(
-      () => {
-        if (chat.get(questionId) === entry) chat.delete(questionId);
+    void entry.resolve(frame.answers).then(
+      (outcome) => {
+        if (outcome === "keep") {
+          this.log?.warn?.(`yui: refused an answer chat=${chatId} ask_id=${JSON.stringify(askId)}`);
+          if (chat.get(askId) === entry) entry.resolving = false;
+          return;
+        }
+        if (chat.get(askId) === entry) chat.delete(askId);
+        if (outcome === "end") this.sendEnd(chatId, askId);
       },
       (error: unknown) => {
-        this.log?.warn?.(`yui: question ${questionId} stays open: ${message(error)}`);
-        if (entry.finalized) this.endAsk(chatId, questionId, entry);
-        else if (chat.get(questionId) === entry) {
+        this.log?.warn?.(`yui: ask ${askId} stays open: ${message(error)}`);
+        if (entry.finalized) this.end(chatId, askId, entry);
+        else if (chat.get(askId) === entry) {
           entry.resolving = false;
           // The client dropped its card when it answered; the stored frame replaces it in place.
           this.chats.trySend(chatId, entry.frame);
@@ -95,53 +104,55 @@ export class Asks {
   }
 
   /** The record ended: an in-flight answer keeps the Ask quiet, any other end closes it toward the client. */
-  private finalize(chatId: string, questionId: string, statusLine: string): void {
+  finish(chatId: string, askId: string, statusLine: string): void {
     const chat = this.entries.get(chatId);
-    const entry = chat?.get(questionId);
+    const entry = chat?.get(askId);
     if (!chat || !entry) return;
     if (entry.resolving) {
       entry.finalized = true;
-      chat.delete(questionId);
+      chat.delete(askId);
       return;
     }
-    this.log?.info?.(`yui: question ${questionId} ${statusLine.toLowerCase()} chat=${chatId}`);
-    this.endAsk(chatId, questionId, entry);
+    this.log?.info?.(`yui: ask ${askId} ${statusLine.toLowerCase()} chat=${chatId}`);
+    this.end(chatId, askId, entry);
   }
 
   /** Closes one Ask toward the client: dropped, then an ask_end for a chat that accepts it. */
-  private endAsk(chatId: string, questionId: string, entry: Entry): void {
+  private end(chatId: string, askId: string, entry: Entry): void {
     const chat = this.entries.get(chatId);
-    if (chat?.get(questionId) === entry) chat.delete(questionId);
-    if (this.chats.accepts(chatId, "ask_end")) this.chats.trySend(chatId, { type: "ask_end", ask_id: questionId });
+    if (chat?.get(askId) === entry) chat.delete(askId);
+    this.sendEnd(chatId, askId);
+  }
+
+  private sendEnd(chatId: string, askId: string): void {
+    if (this.chats.accepts(chatId, "ask_end")) this.chats.trySend(chatId, { type: "ask_end", ask_id: askId });
   }
 
   /** Sends the chat's unexpired Asks again on a fresh connection, dropping the expired ones. */
   replay(chatId: string): void {
-    if (!this.chats.accepts(chatId, "ask")) return;
+    if (!this.accepts(chatId)) return;
     const chat = this.entries.get(chatId);
     if (!chat) return;
-    for (const [questionId, entry] of chat) {
+    for (const [askId, entry] of chat) {
       // The client already answered this one; a re-sent card would sit unanswered with no ask_end coming.
       if (entry.resolving) continue;
-      if (entry.record.expiresAtMs <= Date.now()) {
-        chat.delete(questionId);
+      if (entry.deadline <= Date.now()) {
+        chat.delete(askId);
         continue;
       }
       this.chats.trySend(chatId, entry.frame);
     }
   }
 
-  /** Cancels every open Ask of the chat; an open still reading its record cancels once the read lands. */
+  /** Cancels every open Ask of the chat; an open still building cancels once the build lands. */
   reset(chatId: string): void {
     this.resets.set(chatId, (this.resets.get(chatId) ?? 0) + 1);
     const chat = this.entries.get(chatId);
     if (!chat) return;
     this.entries.set(chatId, new Map());
-    for (const [questionId, entry] of chat) {
-      this.questions.cancel(questionId).catch((error: unknown) => {
-        this.log?.warn?.(`yui: could not cancel question ${questionId}: ${message(error)}`);
-      });
-      this.endAsk(chatId, questionId, entry);
+    for (const [askId, entry] of chat) {
+      entry.cancel?.();
+      this.end(chatId, askId, entry);
     }
   }
 }
