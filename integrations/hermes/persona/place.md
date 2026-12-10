@@ -55,7 +55,7 @@ It prints the list, and the list holds `skills`.
 
 Test turns run from a working directory outside any code workspace: from inside one, Hermes adds its coding-agent block, which YUI turns never get.
 
-With the gateway running and a YUI character pointed at it (the install skill's last steps), send one user turn from YUI about the app or her body, then read the agent profile's `state.db`:
+With the gateway running and a YUI character pointed at it (the install skill's last steps), send one user turn from YUI that asks what she can see or do in the app, then read the agent profile's `state.db`:
 
 ```bash
 python3 - "<profile dir>/state.db" <<'EOF'
@@ -72,7 +72,7 @@ EOF
 
 Check: a row names `yui`, `yui-speaking` or `yui-control`. The model reads the skill whose description fits the turn, which is often `yui-speaking` with no stop at `yui`. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn.
 
-`no skill_view of a shared YUI skill` after a turn about the app or her body means the skills did not load: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists. A turn about something else can read no skill.
+`no skill_view of a shared YUI skill` means no recent turn read one. A turn that needs no skill reads none. When a question about the app also reads none, check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists.
 
 A Hermes profile with no stored session adds a first-contact note to its first message: after the task, that reply introduces her, mentions `/help` and may offer to write down a short description of the user. Judge her voice from the second turn on.
 

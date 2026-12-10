@@ -4,7 +4,7 @@ This page places an agent profile built by [`skills/yui-profile-build`](../../..
 
 Steps 1, 2 and 6 write OpenClaw's config. An agent with a shell on the gateway's computer runs the `openclaw` command each step gives. An agent running inside OpenClaw uses its `openclaw` tool instead: `create_agent` with `agentId`, `name` and `workspace` in step 1; `config_set` with the same path and value in step 2; and in step 6 a `config_set` of `bindings` that carries the new entry with the ones already there, because it replaces the whole list. Each waits for the user to approve it ("Allow once"). That tool route comes from OpenClaw's source, not from a run.
 
-Every command here was run on OpenClaw 2026.11.12.
+Every `openclaw` command here was run on OpenClaw 2026.11.12, step 1's with its workspace under another state folder.
 
 ## 1. Create the OpenClaw agent (config write)
 
@@ -84,9 +84,9 @@ A YUI chat is a direct peer on channel `yui` with an id of its own, so one chann
 openclaw agents bind --agent <id> --bind 'yui:*'
 ```
 
-The binding applies without a gateway restart, to chats created after it.
+Then restart the gateway, as the setup skill's restart step does. A chat opened after the binding reached the default agent until the gateway restarted.
 
-Check: open a new chat in YUI, send one message, then
+Check: after the restart, open a new chat in YUI, send one message, then
 
 ```bash
 openclaw sessions list --agent <id> --active 5 --json | grep -o '"key": "agent:<id>:yui:[^"]*"'
@@ -100,9 +100,11 @@ A turn reads a skill either as a file, at the `SKILL.md` path the system prompt 
 
 ```bash
 python3 - "<agent dir>/openclaw-agent.sqlite" <<'EOF'
-import json, sqlite3, sys
+import json, os, sqlite3, sys
 
-db = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+if not os.path.exists(sys.argv[1]):
+    sys.exit("no store at " + sys.argv[1])
+db = sqlite3.connect(sys.argv[1])
 found = db.execute(
     "select run_id from trajectory_runtime_events where run_id is not null "
     "order by created_at desc, seq desc limit 1").fetchone()
@@ -142,9 +144,9 @@ print("run", run, "read " + ", ".join(read) if read
 EOF
 ```
 
-Check: send one turn from YUI about the app or her body, then run the script. It prints `read skills/yui/SKILL.md`, `read skills/yui-speaking/SKILL.md` or `read skills/yui-control/SKILL.md` for the agent's most recent run; a turn can read `yui-speaking` or `yui-control` without stopping at `yui`. A turn about something else can read no skill and prints `no read of a shared YUI skill; tools: none`, and `no events in this store` means the store holds no run at all.
+Check: send one turn from YUI that asks what she can see or do in the app, then run the script. It prints `read skills/yui/SKILL.md`, `read skills/yui-speaking/SKILL.md` or `read skills/yui-control/SKILL.md` for the agent's most recent run; a turn can read `yui-speaking` or `yui-control` without stopping at `yui`. `no events in this store` means the store holds no run at all, and `no store at` that the path is wrong.
 
-`no read of a shared YUI skill` with tools named after it means the skills did not load: check that step 4's list holds `yui`, and that the agent's tool policy offers a file-read or skill-read tool.
+`no read of a shared YUI skill` means this run read none. A turn that needs no skill reads none: a request to show her mood ran its tools and read nothing. When a question about the app also reads none, check that step 4's list holds `yui`, and that the agent's tool policy offers a file-read or skill-read tool.
 
 ## What the agent profile holds
 
