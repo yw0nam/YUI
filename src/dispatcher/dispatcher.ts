@@ -476,7 +476,14 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           }
           return;
         }
-        if (outcome === "superseded_by_user") return;
+        if (outcome === "superseded_by_user") {
+          // A barge-in cuts a push turn without aborting: the user stopped it.
+          if (!abort.signal.aborted) {
+            const spoke = deps.turnLog.didSpeakText();
+            endMembers(spoke ? "spoken" : "dropped", spoke ? undefined : "stopped");
+          }
+          return;
+        }
         if (outcome === "dnd") {
           if (focus) focusQueue.unshift(focus);
           list.putBack(members);
