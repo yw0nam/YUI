@@ -8,6 +8,10 @@ import {
   localStorageBasePaceStorage,
 } from "./active-hours/base-pace-settings";
 import {
+  createBubbleDisplaySettings,
+  localStorageBubbleDisplayStorage,
+} from "./appearance/bubble-display-settings";
+import {
   createTextSizeSettings,
   localStorageTextSizeStorage,
 } from "./appearance/text-size-settings";
@@ -201,9 +205,9 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   });
   // Device-wide pronunciation list: rewrites the text sent to the TTS service, never the bubble.
   const readingsSettings = createReadingsSettings({ storage: localStorageReadingsStorage() });
-  // Speech bubble persistence: when on, speech holds until dismissed instead of fading after dwell. Default OFF.
-  const bubblePersistSettings = createFlagSettings(false, {
-    storage: localStorageStore("yui.bubble-persist"),
+  // Device-wide speech bubble display mode: recede (default), keep until dismissed, or voice only.
+  const bubbleDisplaySettings = createBubbleDisplaySettings({
+    storage: localStorageBubbleDisplayStorage(),
   });
   // Docked/popped message window plus its last outer position. The mode is edited from the
   // settings window too, so it broadcasts; the position is merged over storage on every write.
@@ -292,7 +296,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     activeHoursSettings,
     basePaceSettings,
     readingsSettings,
-    bubblePersistSettings,
+    bubbleDisplaySettings,
     messageWindowSettings,
     endpointsSettings,
     chatKeySettings,
@@ -357,7 +361,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   activeHoursSettings: "broadcast",
   basePaceSettings: "broadcast",
   readingsSettings: "broadcast",
-  bubblePersistSettings: "broadcast",
+  bubbleDisplaySettings: "broadcast",
   messageWindowSettings: "broadcast",
   endpointsSettings: "broadcast",
   chatKeySettings: "broadcast",

@@ -122,10 +122,10 @@ rounded:
 # No spacing group: no spacing custom property exists in the src/ CSS, and component padding is written as literal values.
 components:
   speech-bubble:
-    backgroundColor: "{colors.cloud-plate}"
+    backgroundColor: "{colors.scrim}"
     textColor: "{colors.text}"
     typography: "{typography.body}"
-    padding: "30px 28px 32px"
+    padding: "22px 20px 18px"
   text-input:
     backgroundColor: "{colors.cloud-plate}"
     textColor: "{colors.text}"
@@ -137,7 +137,7 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.chip}"
     height: "1.75rem"
-    padding: "0 0.7rem"
+    padding: "0 0.4rem"
   settings-row:
     backgroundColor: "{colors.group-bg}"
     rounded: "{rounded.group}"
@@ -208,7 +208,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
-- **Cloud plate**: the fill under the speech bubble and the text input, Plate at 0.93 in both themes.
+- **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, Plate at 0.93 in both themes.
 - **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
 - **Cloud line**: the 1.5px outline around the bubble and the text input at rest, and the 1.3px tail puffs on the bubble.
 
@@ -236,7 +236,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 ### Named Rules
 **The 10% Warmth Rule.** Amber occupies ≤10% of any surface. Scarcity is the warmth; once common it reads as branding and breaks invisible-by-default.
 
-**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the speech bubble and the text input on Cloud plate at 0.93 in both themes, and the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
+**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the character window's speech bubble on Surface (Scrim), the message and unified windows' speech bubble and the text input on Cloud plate at 0.93 in both themes, and the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
 
 ## 3. Typography
 
@@ -285,7 +285,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. The box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame, at least 132px tall (never past the height cap) with 30px of room above the text and 32px below it.
+The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below.
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`
@@ -327,7 +327,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse. While Click-through is on for the window, it adds a still cursor-pass icon and label, with no dot and no pulse: for the first 5 s (the `--yui-dwell` token) it reads "Click-through · Off in tray", then settles to "Click-through" with no transition under reduced motion.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool, Rest/Focus/Quiet, Click-through and failure notices. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
@@ -505,7 +505,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
-- **Do** let Cloud plate and Plate carry the bubble's, the text input's, the name plate's and the status label's contrast.
+- **Do** let Scrim carry the character window's speech bubble's contrast, and Cloud plate and Plate carry the message and unified windows' bubble's, the text input's, the name plate's and the status label's.
 - **Do** finish frequent picks in place in the Character menu, and confirm a destructive pick inline, with focus on Cancel.
 - **Do** keep her travel and reactions short, and keep the window usable while they play.
 - **Do** keep amber for ON states and focus in the Character menu.

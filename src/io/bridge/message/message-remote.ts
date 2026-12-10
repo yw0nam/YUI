@@ -9,7 +9,13 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type { AttachedThread, DroppedItem, SkillCall, UtteranceIdentity } from "../../../contract";
+import type {
+  AttachedThread,
+  DroppedItem,
+  PlaybackOutcome,
+  SkillCall,
+  UtteranceIdentity,
+} from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
 import { createCoalescingBridge } from "./coalesce-pushes";
@@ -58,7 +64,7 @@ export interface RemoteSurfaces {
   beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
   pushSpeech(delta: string): void;
   endSpeech(opts?: { defer?: boolean }): void;
-  finishSpeech(): void;
+  finishSpeech(outcome?: PlaybackOutcome): void;
   hideSpeech(): void;
   /** Opens the message window's bubble with the user's message quoted on its first line. */
   quoteUser(quote: UserQuote): void;

@@ -15,6 +15,7 @@ import type {
 } from "../../../io/voice/voices/speaker-selection";
 import type { PickedVoiceImport } from "../../../io/voice/voices/voice-import-flow";
 import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
+import { createBubbleDisplaySettings } from "../../../settings/appearance/bubble-display-settings";
 import { createExpressMotionSettings } from "../../../settings/avatar/express-motion-settings";
 import { createIdleMotionSettings } from "../../../settings/avatar/idle-motion-settings";
 import { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
@@ -161,7 +162,7 @@ describe("createQuickControls — settings layout", () => {
         "#yui-sttkey-input",
         ".yui-vad__slider",
         ".yui-bargein-switch",
-        ".yui-bubble-persist-switch",
+        ".yui-bubble-display",
         ".yui-reading",
       ],
     ],
@@ -227,7 +228,7 @@ describe("createQuickControls — settings layout", () => {
       presenceSettings: inMemoryPresenceStore(),
       proactiveGapSettings: inMemoryProactiveGapStore(),
       messageWindowSettings: createMessageWindowSettings(),
-      bubblePersistSettings: createFlagSettings(false),
+      bubbleDisplaySettings: createBubbleDisplaySettings(),
       onGuide: vi.fn(),
       onReplayFirstConversation: vi.fn(),
     });

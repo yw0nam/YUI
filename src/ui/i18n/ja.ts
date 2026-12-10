@@ -54,6 +54,8 @@ const ja: Record<string, string> = {
   "voice.synth_failed_action": "この返事を話せませんでした · 音声設定を開く",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "音声サーバーにつながっていません · 再接続",
+  "voice.unreachable_message": "音声サーバーにつながっていません",
+  "voice.unreachable_reconnect": "再接続",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "声の調整",
@@ -152,12 +154,10 @@ const ja: Record<string, string> = {
   "status.focus_left": "集中 · 残り{n}分",
   "status.quiet_until": "静か · {time}まで",
   "status.quiet": "静か",
-  "status.click_through": "クリック透過",
-  "status.click_through_long_hint": "クリック透過 · トレイでオフ",
+  "status.click_through": "クリック透過 · トレイでオフ",
+  "status.failure_icon": "問題が起きました",
   "status.allow_all_on": "全コマンドオン",
   "status.allow_all_off": "オフにする",
-  "status.allow_all_off_aria":
-    "警告: このセッション中すべてのコマンドがオン。クリックでオフにする。",
   "status.allow_all_off_err": "オフにできませんでした。全コマンド許可はオンのままです。",
   "status.allow_all_try_again": "再試行",
 
@@ -212,7 +212,6 @@ const ja: Record<string, string> = {
   "character_menu.more_items": "もっと…",
   "character_menu.voice_none": "なし",
   "character_menu.threads_waiting": "スレッド、{n}件待ち",
-  "character_menu.bubble": "吹き出し保持",
   "character_menu.unified": "統合チャット",
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",
@@ -692,9 +691,14 @@ const ja: Record<string, string> = {
   "voice_input.silence_aria": "無音のしきい値",
   "voice_input.bargein_label": "割り込み",
   "voice_input.bargein_aria": "割り込み（話すとキャラが止まる）",
-  "bubble_persist.label": "閉じるまで吹き出しを表示",
-  "bubble_persist.sub": "自分で閉じるまで吹き出しが消えません",
-  "bubble_persist.aria": "閉じるまで吹き出しを表示",
+  "bubble_display.label": "吹き出しの表示",
+  "bubble_display.recede": "自動で退く",
+  "bubble_display.recede_sub": "話し終わってからそっと退きます。バックログから戻せます。",
+  "bubble_display.keep": "閉じるまで表示",
+  "bubble_display.keep_sub": "自分で閉じるまで吹き出しを表示したままにします。",
+  "bubble_display.voice_only": "声のみ",
+  "bubble_display.voice_only_sub":
+    "話している間は返事を隠し、音声が失敗したときやリンク・操作があるときに表示します。",
   "message_window.label": "メッセージウィンドウを分離",
   "message_window.sub": "吹き出しと入力欄を自由に置ける別ウィンドウに移します",
   "message_window.aria": "メッセージウィンドウを分離",

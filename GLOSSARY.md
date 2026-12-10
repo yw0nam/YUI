@@ -329,6 +329,10 @@ _Avoid_: upload, attachment (for the readable item)
 A floating piece of chrome the character speaks or listens through (speech bubble, status label, text input) that appears only when it has something to show, then recedes.
 _Avoid_: widget, overlay, panel
 
+**Bubble display**:
+The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble with three modes: **Recede** (default: holds after speech, then recedes to the Backlog pill), **Keep until dismissed** (holds until closed), and **Voice only** (hides the character window's reply bubble while voice speaks aloud, revealing it when no voice is available, audio fails or never plays, or the reply carries an action or link; the message and unified windows treat Voice only as Recede).
+_Avoid_: bubble persist, keep bubble, silent bubble
+
 **Status label**:
 The small rounded strip at the top of the character window whose icons and short text show that screen watch is on (a still eye icon), that the screen is being captured, that she is listening, which tool the backend runs, or that she is resting. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
 _Avoid_: status bar, tell bar, status pill

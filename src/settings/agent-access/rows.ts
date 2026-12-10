@@ -5,6 +5,11 @@ import { createActiveHoursSettings } from "../active-hours/active-hours-settings
 import { type BasePace, createBasePaceSettings } from "../active-hours/base-pace-settings";
 import { PACES, type Span } from "../active-hours/spans";
 import {
+  BUBBLE_DISPLAYS,
+  type BubbleDisplay,
+  createBubbleDisplaySettings,
+} from "../appearance/bubble-display-settings";
+import {
   createTextSizeSettings,
   TEXT_SIZES,
   type TextSize,
@@ -254,14 +259,15 @@ export const ROWS: readonly SettingRow[] = [
     factory: (storage) => createTextSizeSettings({ storage }),
   }),
   row({
-    path: "bubble.keep",
-    store: "bubblePersistSettings",
-    field: ["enabled"],
+    path: "bubble.display",
+    store: "bubbleDisplaySettings",
+    field: ["mode"],
     scope: "global",
     access: "direct",
-    labelKey: "bubble_persist.label",
-    write: (stores, value) => stores.bubblePersistSettings.setEnabled(value as boolean),
-    factory: (storage) => createFlagSettings(false, { storage }),
+    labelKey: "bubble_display.label",
+    values: BUBBLE_DISPLAYS,
+    write: (stores, value) => stores.bubbleDisplaySettings.setMode(value as BubbleDisplay),
+    factory: (storage) => createBubbleDisplaySettings({ storage }),
   }),
   row({
     path: "body.gaze",

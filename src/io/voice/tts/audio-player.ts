@@ -6,8 +6,12 @@ const audioGlobal = globalThis as unknown as {
 };
 
 export interface AudioSink {
-  /** onAmplitude receives the normalized mouth-open value (0..1) every frame. */
-  play(wav: ArrayBuffer, onAmplitude?: (mouthOpen: number) => void): Promise<void>;
+  /** onAmplitude receives the normalized mouth-open value (0..1) every frame; onStart fires once playback starts. */
+  play(
+    wav: ArrayBuffer,
+    onAmplitude?: (mouthOpen: number) => void,
+    onStart?: () => void,
+  ): Promise<void>;
   stop(): void;
 }
 
@@ -68,7 +72,7 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
   }
 
   return {
-    async play(wav, onAmplitude) {
+    async play(wav, onAmplitude, onStart) {
       const audioCtx = ensureCtx();
       // decodeAudioData detaches the ArrayBuffer, so pass a copy.
       const buffer = await audioCtx.decodeAudioData(wav.slice(0));
@@ -116,6 +120,7 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
         };
 
         source.start();
+        onStart?.();
         rafId = requestAnimationFrame(sample);
       });
     },

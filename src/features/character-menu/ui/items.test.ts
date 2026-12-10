@@ -11,7 +11,6 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
   rest: null,
   clickThrough: false,
   listen: false,
-  bubble: false,
   unified: false,
   bodies: [
     { id: "yui", label: "Yui" },
@@ -176,14 +175,14 @@ it.each([
 });
 
 it.each([
-  ["main", ["back", "threads", "bubble", "unified", "terminal", "reset"], 2],
-  ["bound", ["back", "threads", "bubble", "unified", "terminal", "reset", "turn-off"], undefined],
+  ["main", ["back", "threads", "unified", "terminal", "reset"], 2],
+  ["bound", ["back", "threads", "unified", "terminal", "reset", "turn-off"], undefined],
 ] as const)("the %s window's More list holds %j", (kind, more, badge) => {
-  const items = listItems("more", kind, state({ bubble: true }));
+  const items = listItems("more", kind, state({ unified: true }));
 
   expect(ids(items)).toEqual(more);
   expect(items.find((i) => i.id === "threads")!.badge).toBe(badge);
-  expect(items.find((i) => i.id === "bubble")!.on).toBe(true);
+  expect(items.find((i) => i.id === "unified")!.on).toBe(true);
   expect(items.filter((i) => i.role === "danger").map((i) => i.id)).toEqual(
     more.filter((id) => id === "reset" || id === "turn-off"),
   );

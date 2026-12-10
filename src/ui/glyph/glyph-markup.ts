@@ -59,3 +59,10 @@ export const SMALL_CHEVRON_ATTRS = {
 } as const;
 /** The chevron the session, delegation and motion rows draw: 14px and the heavier stroke, CSS rotating it when the row opens. */
 export const SMALL_CHEVRON_SVG = glyph(CHEVRON_PATHS, SMALL_CHEVRON_ATTRS);
+
+/** An exclamation-in-circle warning mark: shared by inline error rows and the status label's failure cue. */
+export const WARN_PATHS = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/>';
+
+/** An unlocked padlock: the status label's standing Allow all commands cue. */
+export const PADLOCK_PATHS =
+  '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>';

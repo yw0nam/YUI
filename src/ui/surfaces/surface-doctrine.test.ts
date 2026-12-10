@@ -74,12 +74,22 @@ describe("status-label.css — the status label's shape and colors come from tok
     );
     expect(extractBlock(c, '.yui-status__dot[data-tool="done"]')).toMatch(/var\(--yui-ok\)/);
     expect(extractBlock(c, ".yui-status__capture-dot")).toMatch(/var\(--yui-accent\)/);
+    expect(extractBlock(c, ".yui-status.has-failure")).toMatch(/var\(--yui-danger-soft\)/);
+    expect(extractBlock(c, ".yui-status.is-allow-all-only")).toMatch(/var\(--yui-accent-soft\)/);
+    expect(extractBlock(c, ".yui-status__allow-all-btn")).toMatch(
+      /color:\s*var\(--yui-accent-ink\)/,
+    );
+    expect(extractBlock(c, ".yui-status__failure")).toMatch(/color:\s*var\(--yui-danger\)/);
   });
 
   it("stops every animation under reduced motion", () => {
     const reduced = css().slice(css().indexOf("@media (prefers-reduced-motion"));
     expect(reduced).toContain(".yui-status__dot");
     expect(reduced).toMatch(/animation:\s*none/);
+  });
+
+  it("keeps no padding on .yui-status__seg.is-open outside the hit-test selectors", () => {
+    expect(extractBlock(css(), ".yui-status__seg.is-open")).not.toMatch(/padding/);
   });
 });
 
@@ -269,10 +279,13 @@ describe("surfaces.css — the cloud frame carries the material", () => {
     expect(block).toMatch(/font-size:\s*var\(--yui-fs-speech\)/);
   });
 
-  it("fills and lines the cloud from the cloud tokens", () => {
+  it("fills the base cloud with Cloud plate and scopes Scrim to the character window's bubble", () => {
     const cloud = read("../cloud/cloud.css");
-    expect(cloud).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
+    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
     expect(cloud).toMatch(/stroke:\s*var\(--yui-cloud-line\)/);
+    expect(
+      extractBlock(css(), ".yui-ui:not(.yui-ui--message) .yui-bubble .yui-cloud__shape"),
+    ).toMatch(/fill:\s*var\(--yui-scrim\)/);
   });
 
   it("fades the top of the scroller, not the wrapper, once it overflows", () => {
@@ -349,29 +362,40 @@ describe("surfaces.css — the box keeps one width while it shows", () => {
   });
 });
 
-// The longest common reply must fit the cap in force, so the box's floor never rises above it.
-describe("surfaces.css — the box's floor stays under its cap, and its cap over three lines", () => {
-  it("bounds the min-height by the cap, with the input closed and open", () => {
+// The character window's bubble drops the 132px floor and caps at 24vh (20vh above input), never under three lines;
+// the message and unified windows keep their in-flow box footprint.
+describe("surfaces.css — compact character-window footprint, cap over three lines", () => {
+  it("drops the 132px floor and tightens padding to 22/20/18 in the character window only", () => {
     const c = read("surfaces.css");
-    expect(extractBlock(c, ".yui-bubble__box")).toMatch(
-      /min-height:\s*min\(132px,\s*var\(--yui-bubble-max-h, 34vh\)\)/,
+    const petBox = extractBlock(c, ".yui-ui:not(.yui-ui--message) .yui-bubble__box");
+    expect(petBox).toMatch(/min-height:\s*0/);
+    expect(petBox).toMatch(/--yui-bubble-pad-top:\s*22px/);
+    expect(petBox).toMatch(/--yui-bubble-pad-bottom:\s*18px/);
+    expect(petBox).toMatch(
+      /padding:\s*var\(--yui-bubble-pad-top\) 20px var\(--yui-bubble-pad-bottom\)/,
     );
-    expect(extractBlock(c, ".yui-bubble.is-above-input .yui-bubble__box")).toMatch(
-      /min-height:\s*min\(132px,[^;]*28vh\)/,
-    );
+    // In-flow bubbles (.yui-ui--message) keep the 132px floor on the base box.
+    expect(extractBlock(c, ".yui-bubble__box")).toMatch(/min-height:\s*min\(132px,/);
   });
 
-  it("keeps three speech lines under the cap, with the input closed and open", () => {
-    expect(read("../tokens.css")).toMatch(
-      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 62px\);/,
+  it("anchors at 8% and keeps three speech lines under the 24vh / 20vh cap", () => {
+    const tokens = read("../tokens.css");
+    expect(tokens).toMatch(/--yui-bubble-bottom:\s*8%;/);
+    expect(tokens).toMatch(/--yui-dur-recede:\s*700ms;/);
+    const c = read("surfaces.css");
+    expect(extractBlock(c, ".yui-ui")).not.toMatch(/--yui-bubble-max-h/);
+    const petRoot = extractBlock(c, ".yui-ui:not(.yui-ui--message)");
+    expect(petRoot).toMatch(
+      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 40px\);/,
     );
-    expect(read("../tokens.css")).toMatch(
-      /--yui-bubble-max-h:\s*max\(34vh, var\(--yui-bubble-three-lines\)\);/,
-    );
+    expect(petRoot).toMatch(/--yui-bubble-max-h:\s*max\(24vh, var\(--yui-bubble-three-lines\)\);/);
     expect(
-      extractBlock(read("surfaces.css"), ".yui-bubble.is-above-input .yui-bubble__scroll"),
+      extractBlock(
+        c,
+        ".yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input .yui-bubble__scroll",
+      ),
     ).toMatch(
-      /max-height:\s*calc\(\s*max\(min\(var\(--yui-bubble-max-h, 34vh\), 28vh\), var\(--yui-bubble-three-lines\)\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
+      /max-height:\s*calc\(\s*max\(min\(var\(--yui-bubble-max-h, 24vh\), 20vh\), var\(--yui-bubble-three-lines\)\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
     );
   });
 
@@ -382,14 +406,120 @@ describe("surfaces.css — the box's floor stays under its cap, and its cap over
     expect(extractBlock(c, ".yui-bubble__scroll")).toMatch(
       /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 34vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
     );
-    expect(extractBlock(c, ".yui-bubble.is-above-input .yui-bubble__box")).not.toMatch(
-      /max-height/,
-    );
     const message = read("../message/message-window.css");
     expect(
       extractBlock(message, ".yui-ui--message .yui-bubble.is-above-input .yui-bubble__scroll"),
     ).toMatch(
       /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 34vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
+    );
+  });
+});
+
+// Entrance rises 4px from scale 0.94; recede dissolves over --yui-dur-recede ease; dismiss exits fast with a 4px sink;
+// reduced motion drops slide/scale and keeps opacity-only transitions at the same durations.
+describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
+  it("defines entrance, recede, restore and dismiss transitions scoped for the character window", () => {
+    const c = read("surfaces.css");
+    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble")).toMatch(
+      /transform:\s*translateX\(-50%\) translateY\(4px\) scale\(0\.94\)/,
+    );
+    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible")).toMatch(
+      /transform:\s*translateX\(-50%\) translateY\(0\) scale\(1\)/,
+    );
+    const receding = extractBlock(
+      c,
+      ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding",
+    );
+    expect(receding).toMatch(/opacity:\s*0/);
+    expect(receding).toMatch(/transform:\s*translateX\(-50%\) translateY\(4px\) scale\(0\.98\)/);
+    expect(receding).toMatch(/opacity var\(--yui-dur-recede\) ease/);
+    expect(receding).toMatch(/transform var\(--yui-dur-recede\) ease/);
+    const dismissing = extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing");
+    expect(dismissing).toMatch(/opacity:\s*0/);
+    expect(dismissing).toMatch(/transform:\s*translateX\(-50%\) translateY\(4px\)/);
+    expect(dismissing).toMatch(/opacity var\(--yui-dur-fast\) var\(--yui-ease\)/);
+    expect(extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-restored")).toMatch(
+      /opacity var\(--yui-dur-fast\) var\(--yui-ease\)/,
+    );
+  });
+
+  it("keeps opacity-only transitions at their own durations under reduced motion", () => {
+    const c = read("surfaces.css");
+    const reduced = c.slice(
+      c.indexOf("@media (prefers-reduced-motion: reduce)"),
+      c.indexOf("/* ════════════════════════════════════════════════════════════"),
+    );
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*transition-duration:\s*var\(--yui-dur\), 0s !important/,
+    );
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-property:\s*opacity !important/,
+    );
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-duration:\s*var\(--yui-dur-recede\) !important/,
+    );
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-timing-function:\s*ease !important/,
+    );
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*transform:\s*translateX\(-50%\) !important/,
+    );
+  });
+
+  it("hides the reply box, tools and plate in the receded pill-only state", () => {
+    const c = read("surfaces.css");
+    const receded = extractBlock(c, ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded");
+    expect(receded).toMatch(/opacity:\s*1/);
+    expect(receded).toMatch(/pointer-events:\s*none/);
+    expect(
+      extractBlock(
+        c,
+        ".yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__box,\n.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__tools,\n.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__frame > .yui-plate",
+      ),
+    ).toMatch(/display:\s*none/);
+  });
+
+  it("keeps Cloud plate fill, 132px/34vh footprint and 200ms fade for the message window while scoping Scrim and 24vh/recede to the character window", () => {
+    const cloud = read("../cloud/cloud.css");
+    const tokens = read("../tokens.css");
+    const c = read("surfaces.css");
+    const reduced = c.slice(
+      c.indexOf("@media (prefers-reduced-motion: reduce)"),
+      c.indexOf("/* ════════════════════════════════════════════════════════════"),
+    );
+
+    // Base cloud frame and tokens keep Cloud plate, 62px three-line floor, and 34vh cap for message/unified windows.
+    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
+    expect(tokens).toMatch(
+      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 62px\);/,
+    );
+    expect(tokens).toMatch(/--yui-bubble-max-h:\s*max\(34vh, var\(--yui-bubble-three-lines\)\);/);
+    expect(extractBlock(c, ".yui-bubble__box")).toMatch(
+      /min-height:\s*min\(132px, var\(--yui-bubble-max-h, 34vh\)\)/,
+    );
+    expect(extractBlock(c, ".yui-bubble__scroll")).toMatch(
+      /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 34vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
+    );
+    expect(extractBlock(c, ".yui-bubble")).toMatch(
+      /transform:\s*translateX\(-50%\) scale\(0\.94\)/,
+    );
+    expect(reduced).toMatch(
+      /\.yui-bubble\s*\{[^}]*transition-duration:\s*var\(--yui-dur-fast\), 0s !important/,
+    );
+
+    // Character-window overrides live solely under .yui-ui:not(.yui-ui--message).
+    expect(c).toMatch(
+      /^\.yui-ui:not\(\.yui-ui--message\) \.yui-bubble \.yui-cloud__shape\s*\{[^}]*fill:\s*var\(--yui-scrim\)/m,
+    );
+    expect(c).toMatch(
+      /^\.yui-ui:not\(\.yui-ui--message\)\s*\{[^}]*--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 40px\);[^}]*--yui-bubble-max-h:\s*max\(24vh, var\(--yui-bubble-three-lines\)\);/m,
+    );
+    expect(c).not.toMatch(/^\.yui-bubble\.is-visible\.is-receding\s*\{/m);
+    expect(c).not.toMatch(/^\.yui-bubble\.is-dismissing\s*\{/m);
+    expect(c).not.toMatch(/^\.yui-bubble\.is-restored\s*\{/m);
+    expect(c).not.toMatch(/^\.yui-bubble\.is-receded\s*\{/m);
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-duration:\s*var\(--yui-dur-recede\) !important/,
     );
   });
 });

@@ -55,6 +55,8 @@ const en: Record<string, string> = {
   "voice.synth_failed_action": "Couldn't speak this reply · Open voice settings",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "Voice server not connected · Reconnect",
+  "voice.unreachable_message": "Voice server not connected",
+  "voice.unreachable_reconnect": "Reconnect",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "Voice tuning",
@@ -152,11 +154,10 @@ const en: Record<string, string> = {
   "status.focus_left": "Focus · {n} min left",
   "status.quiet_until": "Quiet · until {time}",
   "status.quiet": "Quiet",
-  "status.click_through": "Click-through",
-  "status.click_through_long_hint": "Click-through · Off in tray",
+  "status.click_through": "Click-through · Off in tray",
+  "status.failure_icon": "Something went wrong",
   "status.allow_all_on": "All commands on",
   "status.allow_all_off": "Turn off",
-  "status.allow_all_off_aria": "Warning: all commands on for this session. Click to turn off.",
   "status.allow_all_off_err": "Could not turn off. All commands is still on.",
   "status.allow_all_try_again": "Try again",
 
@@ -211,7 +212,6 @@ const en: Record<string, string> = {
   "character_menu.more_items": "More…",
   "character_menu.voice_none": "None",
   "character_menu.threads_waiting": "Threads, {n} waiting",
-  "character_menu.bubble": "Keep bubble",
   "character_menu.unified": "Unified chat",
   "character_menu.reset": "Reset chat",
   "character_menu.turn_off": "Turn off",
@@ -688,9 +688,15 @@ const en: Record<string, string> = {
   "voice_input.silence_aria": "Silence threshold",
   "voice_input.bargein_label": "Barge-in",
   "voice_input.bargein_aria": "Barge-in (character stops when you speak)",
-  "bubble_persist.label": "Keep bubble until dismissed",
-  "bubble_persist.sub": "The speech bubble stays on screen until you close it",
-  "bubble_persist.aria": "Keep speech bubble until dismissed",
+  "bubble_display.label": "Bubble display",
+  "bubble_display.recede": "Recede",
+  "bubble_display.recede_sub":
+    "Holds after she speaks, then settles out of view; Backlog stays as the way back.",
+  "bubble_display.keep": "Keep until dismissed",
+  "bubble_display.keep_sub": "Stays at full opacity until you dismiss it.",
+  "bubble_display.voice_only": "Voice only",
+  "bubble_display.voice_only_sub":
+    "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
   "message_window.label": "Separate message window",
   "message_window.sub": "Speech and typing live in a window you can drag anywhere",
   "message_window.aria": "Separate message window",

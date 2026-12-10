@@ -32,7 +32,7 @@ function build(
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown() {},
   });
   const model = createSignalChipsModel({

@@ -13,7 +13,13 @@
  * interrupt() disposes the current pipeline and builds a new one, releasing any held bubble immediately (non-defer).
  */
 
-import type { ControlEnvelope, EmotionId, ExpressArgs, UtteranceIdentity } from "../../../contract";
+import type {
+  ControlEnvelope,
+  EmotionId,
+  ExpressArgs,
+  PlaybackOutcome,
+  UtteranceIdentity,
+} from "../../../contract";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
@@ -58,7 +64,7 @@ interface PlaybackSurfaces {
   beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
-  finishSpeech(): void;
+  finishSpeech(outcome?: PlaybackOutcome): void;
 }
 
 export interface SpeechPlaybackOptions {
@@ -172,9 +178,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         renderer.setMouthOpen(rms);
       },
       onCuePlay: applyCue,
-      onPlaybackEnd: () => {
+      onPlaybackEnd: (outcome) => {
         renderer.stopMouth();
-        surfaces.finishSpeech();
+        surfaces.finishSpeech(outcome);
         // When speech ends, the expression also slowly returns to her rest — so the previous emotion isn't trapped forever.
         renderer.easeEmotionToRest(EMOTION_REVERT_MS);
         heardAudio = false;

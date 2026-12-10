@@ -88,8 +88,13 @@ export const surfaceOps = {
   ),
   finish: entry(
     "finishSpeech",
-    () => ({}),
-    (_, s) => s.finishSpeech(),
+    (outcome) => (outcome ? { played: outcome.played, failed: outcome.failed } : {}),
+    (p, s) =>
+      s.finishSpeech(
+        p.played !== undefined && p.failed !== undefined
+          ? { played: p.played, failed: p.failed }
+          : undefined,
+      ),
     { bubble: true },
   ),
   hide: entry(

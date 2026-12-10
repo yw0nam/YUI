@@ -39,7 +39,7 @@ function build({ urgent = true } = {}) {
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown: allShown,
   });
   const mount = surfaces.chipColumn;
@@ -140,6 +140,8 @@ const chipTargets = (column: HTMLElement): Element[] =>
   );
 
 it("sits at its place with nothing under it, and ends 8px above a bubble at its cap", async () => {
+  // The character window's capped bubble reaches the column only in a window shorter than 400x600.
+  await page.viewport(400, 460);
   const built = build();
   const { surfaces, column } = built;
   await settle();
@@ -155,8 +157,8 @@ it("sits at its place with nothing under it, and ends 8px above a bubble at its 
   });
 });
 
-it("in a 190x284 window over a bubble at its cap folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
-  await page.viewport(190, 284);
+it("in a 190x244 window over a bubble at its cap folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
+  await page.viewport(190, 244);
   const built = build();
   const { column, threads } = built;
   await showBubble(built);
@@ -474,6 +476,8 @@ it("a lifted details sheet opened over a bubble stays inside the window when the
 });
 
 it("a details sheet holds still while the column slides down as the bubble hides", async () => {
+  // The character window's capped bubble reaches the column only in a window shorter than 400x600.
+  await page.viewport(400, 460);
   const built = build();
   await showBubble(built);
   await settle();
@@ -489,5 +493,5 @@ it("a details sheet holds still while the column slides down as the bubble hides
   const { column } = built;
   const sliding = shiftOf(getComputedStyle(column).transform) !== shiftOf(column.style.transform);
 
-  expect({ sliding, ...sheetEdges() }).toEqual({ sliding: true, top: 8, bottom: 592 });
+  expect({ sliding, ...sheetEdges() }).toEqual({ sliding: true, top: 8, bottom: 452 });
 });

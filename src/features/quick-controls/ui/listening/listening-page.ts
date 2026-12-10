@@ -2,8 +2,8 @@
 
 import { createElement, createRef } from "react";
 import type { Logger } from "../../../../logger";
+import type { BubbleDisplaySettingsStore } from "../../../../settings/appearance/bubble-display-settings";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
-import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import type { createReadingsSettings } from "../../../../settings/voice/readings-settings";
 import type { createVadSettings } from "../../../../settings/voice/vad-settings";
 import type { VoiceInputStatus } from "../../../../ui/chips/voice-input-status";
@@ -45,7 +45,7 @@ export function createListeningPage(
     vad: VadSettingsStore;
     sttKeySettings: ApiKeySettingsStore;
     readingsSettings: ReadingsSettingsStore;
-    bubblePersistSettings?: FlagSettingsStore;
+    bubbleDisplaySettings?: BubbleDisplaySettingsStore;
     log: Logger;
   },
 ): ListeningPage {

@@ -12,7 +12,7 @@ The settings window opens from **Settings…** in the tray menu or from **Settin
 | Body | The model that renders her, her relations, and the camera |
 | History | The conversation, session by session, on this device, with the context meter and delegated tasks; a reset keeps the earlier turns |
 | Together | Several characters at once, up to 4, with main always on; Relations off hides the sliders and keeps the stored values; Mood off hides her Mood and keeps the stored one |
-| Listening and bubble | Her ears: the speech recognition server and key, voice input, and the speech bubble; the pronunciation list is case-sensitive and the longest word wins |
+| Listening and bubble | Her ears and speech bubble: the speech recognition server and key, voice input, Bubble display (Recede, Keep until dismissed, Voice only), and the pronunciation list (case-sensitive, longest word wins) |
 | Permissions | What she may see of your screen; both switches are off by default, and screen watch sends no pixels without Attach screenshot |
 | Plugins | MCP servers and skills for every character's backend; install from the catalog, then Allow each one before it runs ([Plugins](plugins.md)) |
 | Proactive | When she speaks first, and the workflows she fires on demand ([Features](features.md#proactive-and-context)) |
