@@ -60,6 +60,10 @@ mod terminal;
 #[cfg(desktop)]
 mod local_access;
 
+// The preset each character window's tool calls act for.
+#[cfg(desktop)]
+mod caller_preset;
+
 // Loopback HTTP ingress — receives signals, re-emits as Tauri events.
 mod agent_ingress;
 mod threads;
