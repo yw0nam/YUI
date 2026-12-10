@@ -256,7 +256,7 @@ A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <
 ## Test locally
 
 1. Run the app (`pnpm tauri dev`, or a release build).
-2. Open **Plugins**.
+2. Right-click the character, choose **Settings**, and open **Plugins**.
 3. Choose **Add from folder…**.
 4. Turn the plugin on, then choose **Allow** once.
 
@@ -268,7 +268,7 @@ A change to `plugin.json`, `.mcp.json` or a skill's frontmatter needs the plugin
 
 While a server is running, neither button appears.
 
-To call a server's tools without YUI, run the MCP Inspector: `npx @modelcontextprotocol/inspector <server command>`, for example `npx @modelcontextprotocol/inspector python3 /path/to/hello-plugin/server.py`.
+To list a server's tools without YUI, run the MCP Inspector in its CLI mode: `npx @modelcontextprotocol/inspector --cli <server command> --method tools/list`, for example `npx @modelcontextprotocol/inspector --cli python3 /path/to/hello-plugin/server.py --method tools/list`. Without `--cli` the Inspector opens its web page.
 
 ## Tips
 

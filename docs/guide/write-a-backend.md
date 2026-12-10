@@ -111,4 +111,4 @@ This test points one character at your backend. It needs your backend running wi
 5. Close the window and press `/`. Type one message and send it.
 6. Check the app log for `ws_ready` and `push.turn_end` ([Connection records](../reference/push-transport.md#connection-records)). The `push.render` line is a turn record, written apart from the app log, and it carries the same `turn_id` ([Turn records](../reference/push-transport.md#turn-records)).
 
-The turn should play one spoken line. A failed turn logs `push.error` with its message, and its `push.turn_end` still follows ([Turn end, error and stop](../reference/push-transport.md#turn-end-error-and-stop)).
+The character answers with the reply your backend sent. A failed turn logs `push.error` with its message, and its `push.turn_end` still follows ([Turn end, error and stop](../reference/push-transport.md#turn-end-error-and-stop)).
