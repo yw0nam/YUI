@@ -1,6 +1,7 @@
 /** The dispatcher's utterance sources, built and started. */
 import type { ScreenConfig } from "../../config/validators/screen";
 import type { SignalGroup } from "../../contract";
+import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import {
   composePacedPipelineBusy,
@@ -23,7 +24,6 @@ import { createSignalsSource, type SignalsSource } from "../../features/signals"
 import type { EffectiveHold } from "../../features/step-aside";
 import { createRoutedUserSource } from "../../features/unified";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
-import { appendRecord } from "../../io/chat/record/turn-record-log";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";
 import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
@@ -64,6 +64,8 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
+  /** Records a screen reaction the presence gate refused. */
+  candidates?: CandidateRecorder;
 }): {
   proactiveSource: ProactiveSource;
   scheduleSource: ScheduleSource;
@@ -88,6 +90,7 @@ export function wireDispatcherSources(deps: {
     hold,
     paceFactor,
     lastTogetherSettings,
+    candidates,
   } = deps;
   const holdBusy = {
     isHolding: () => hold.held(),
@@ -141,7 +144,7 @@ export function wireDispatcherSources(deps: {
     getConfig: getScreenConfig,
     isEnabled: () => screenSettings.get().enabled,
     noteInteraction: proactiveSource.noteInteraction,
-    appendSkipRecord: (record) => appendRecord(record),
+    onRefused: candidates ? (env) => candidates.end(env, "dropped", "not_present") : undefined,
   });
   void screenSource.start();
   const addressedSource = createAddressedSource({

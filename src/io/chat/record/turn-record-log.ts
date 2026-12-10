@@ -23,28 +23,6 @@ export interface TurnRecord {
   spoke_text: boolean;
 }
 
-export type SkipReason = "disabled" | "not_present";
-
-/** A screen candidate refused at the source's own gate, named by the transition it would have been. */
-export interface ScreenSkipRecord {
-  type: "skip";
-  ts: number;
-  source: "screen";
-  reason: SkipReason;
-  transition: "app_switched" | "long_session";
-}
-
-/** A fire the dispatcher's global proactive gap held back, named by its event. */
-export interface PacerSkipRecord {
-  type: "skip";
-  ts: number;
-  source: "dispatcher";
-  reason: "global_gap";
-  event_name: string;
-}
-
-type SkipRecord = ScreenSkipRecord | PacerSkipRecord;
-
 /** What kept a self-started candidate waiting. */
 export type Hold = "dnd" | "gap" | "away" | "cap";
 
@@ -108,20 +86,8 @@ export function buildRenderRecord(
   return { type: "turn", event_name: "push.render", trigger_kind: "push", ...fields };
 }
 
-export function buildSkipRecord(
-  fields: Omit<ScreenSkipRecord, "type" | "source">,
-): ScreenSkipRecord {
-  return { type: "skip", source: "screen", ...fields };
-}
-
-export function buildPacerSkipRecord(
-  fields: Omit<PacerSkipRecord, "type" | "source" | "reason">,
-): PacerSkipRecord {
-  return { type: "skip", source: "dispatcher", reason: "global_gap", ...fields };
-}
-
 export function buildCandidateRecord(fields: Omit<CandidateRecord, "type">): CandidateRecord {
-  return fields as CandidateRecord;
+  return { type: "candidate", ...fields };
 }
 
 export interface TurnRecordLogDeps {
@@ -140,7 +106,7 @@ async function defaultDeps(): Promise<TurnRecordLogDeps | undefined> {
  * write (no Tauri runtime, IPC error, etc.) is caught and logged at debug.
  */
 export function appendRecord(
-  record: TurnRecord | SkipRecord | RenderRecord | CandidateRecord,
+  record: TurnRecord | RenderRecord | CandidateRecord,
   deps?: TurnRecordLogDeps,
 ): void {
   const run = async () => {

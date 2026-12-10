@@ -106,7 +106,9 @@ let records: CandidateRecord[];
 let candidates: CandidateRecorder;
 let dndOn: boolean;
 
-const advance = (ms = 20): Promise<void> => vi.advanceTimersByTimeAsync(ms);
+const advance = async (ms = 20): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(ms);
+};
 
 async function resolveLast(outcome: TurnOutcome): Promise<void> {
   callDeferred.at(-1)?.resolve(outcome);
@@ -222,9 +224,7 @@ describe("dispatcher — candidate records", () => {
     bus.push(scheduleCue("lunch", NOW, { expires_at: NOW }));
     await advance();
 
-    expect(records).toEqual([
-      record({ holds: [], outcome: "expired", reason: "time" }),
-    ]);
+    expect(records).toEqual([record({ holds: [], outcome: "expired", reason: "time" })]);
     d.stop();
   });
 
@@ -352,7 +352,9 @@ describe("dispatcher — candidate records", () => {
   });
 
   it("drops an arrival the guardrail refuses", async () => {
-    const d = make({ guardrails: createGuardrails(realGuardrailsConfig(), { now: () => Date.now() }) });
+    const d = make({
+      guardrails: createGuardrails(realGuardrailsConfig(), { now: () => Date.now() }),
+    });
     bus.push(gestureCue(NOW));
     await advance();
     await resolveLast("ok");
@@ -416,9 +418,7 @@ describe("dispatcher — candidate records", () => {
     d.cancel();
     await advance();
 
-    expect(records).toEqual([
-      record({ holds: ["dnd"], outcome: "dropped", reason: "stopped" }),
-    ]);
+    expect(records).toEqual([record({ holds: ["dnd"], outcome: "dropped", reason: "stopped" })]);
 
     records.length = 0;
     bus.push(scheduleCue("lunch", NOW + 10));

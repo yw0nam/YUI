@@ -25,11 +25,6 @@
 
 import type { ScreenConfig } from "../../../config/validators/screen";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
-import {
-  buildSkipRecord,
-  type ScreenSkipRecord,
-  type SkipReason,
-} from "../../../io/chat/record/turn-record-log";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import { subscribeOsEvent } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
@@ -37,6 +32,8 @@ import { createLogger } from "../../../logger";
 const log = createLogger("screen-source");
 
 type ScreenTransition = "app_switched" | "long_session";
+
+type RefusalReason = "disabled" | "not_present";
 
 /** The app left behind by an identity change, awaiting the new app's settle. */
 interface PendingSwitch {
@@ -53,8 +50,6 @@ interface ScreenSourceDeps {
   isEnabled: () => boolean;
   /** Re-anchors the idle-cue gap on a fire. */
   noteInteraction?: () => void;
-  /** Skip-record JSONL sink — best-effort disk log of suppressed fires for analysis. */
-  appendSkipRecord?: (record: ScreenSkipRecord) => void;
   /** Reports a fire refused because the user was away, with the envelope it would have pushed. */
   onRefused?: (env: BusEnvelope) => void;
   /** Injectable channel listen; defaults to the resolved Tauri `listen`. */
@@ -82,29 +77,16 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
   /** Start of the current long-session period; re-stamped on each mark and each app change. */
   let markedAt: number | undefined;
 
-  function suppressionReason(present: boolean): SkipReason | undefined {
+  function suppressionReason(present: boolean): RefusalReason | undefined {
     if (!isEnabled()) return "disabled";
     if (!present) return "not_present";
     return undefined;
   }
 
-  function fire(
-    transition: ScreenTransition,
-    ts: number,
-    dwellMs: number,
-    from: PendingSwitch | undefined,
-  ): void {
-    const dwell_min = toMin(dwellMs);
-    const fromFields = from ? { from_app: from.app, from_dwell_min: toMin(from.dwell_ms) } : {};
-    const env: BusEnvelope = {
-      source: "screen_watcher",
-      event_name: `proactive.screen_${transition}`,
-      ts,
-      payload: { transition, app: currentApp, dwell_min, ...fromFields },
-    };
+  function fire(env: BusEnvelope, fields: Record<string, unknown>): void {
     bus.push(env);
     deps.noteInteraction?.();
-    log.info("fire", { transition, app: currentApp, dwell_min, ...fromFields });
+    log.info("fire", { app: currentApp, ...fields });
   }
 
   function resetClocks(): void {
@@ -153,16 +135,26 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     }
 
     if (transition !== undefined) {
+      const dwell_min = toMin(held);
+      const fromFields = from ? { from_app: from.app, from_dwell_min: toMin(from.dwell_ms) } : {};
+      const env: BusEnvelope = {
+        source: "screen_watcher",
+        event_name: `proactive.screen_${transition}`,
+        ts,
+        payload: { transition, app: currentApp, dwell_min, ...fromFields },
+      };
       const reason = suppressionReason(present);
       if (reason) {
         log.info("fire.suppressed", { transition, reason, app: currentApp });
-        try {
-          deps.appendSkipRecord?.(buildSkipRecord({ ts, reason, transition }));
-        } catch (err) {
-          log.debug("skip_record_append_failed", { error: String(err) });
+        if (reason === "not_present") {
+          try {
+            deps.onRefused?.(env);
+          } catch (err) {
+            log.debug("refused_record_failed", { error: String(err) });
+          }
         }
       } else {
-        fire(transition, ts, held, from);
+        fire(env, { transition, dwell_min, ...fromFields });
       }
     }
 

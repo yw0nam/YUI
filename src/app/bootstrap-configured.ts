@@ -481,6 +481,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       submitUser: core.submitUser,
       selfPresetId: presetIdForWindow(),
       onSignalArrival: signalChips.onArrival,
+      candidates: phase1.candidates,
     });
     core.setSources({ signals: signalsSource, schedule: scheduleSource });
     petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));

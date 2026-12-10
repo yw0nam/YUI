@@ -148,6 +148,16 @@ export const isGestureReaction = (env: BusEnvelope): boolean =>
 /** A grouped-signals turn; it never waits in the list, its groups stay in their buffers. */
 export const isSignalsEvent = (env: BusEnvelope): boolean => env.event_name.startsWith("signals.");
 
+/**
+ * A self-started candidate: a tier-2 envelope that is not a user turn, not a signals event and
+ * not a Focus end — exactly what `handle()` sends to the waiting list or drops before it.
+ */
+export const isCandidate = (env: BusEnvelope): boolean =>
+  classify(env).target === "backend_caller" &&
+  userTurnSourceOf(env) === undefined &&
+  !isSignalsEvent(env) &&
+  env.source !== "focus_source";
+
 /** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly. */
 export const waitsForPresence = (env: BusEnvelope): boolean =>
   env.source !== "addressed_source" && env.source !== "focus_source" && !isGestureReaction(env);
