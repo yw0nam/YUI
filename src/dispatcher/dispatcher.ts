@@ -29,7 +29,7 @@
 
 import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
 import type { BodyState, Posture, SignalGroup } from "../contract";
-import { buildPacerSkipRecord, type PacerSkipRecord } from "../io/chat/record/turn-record-log";
+import type { CandidateOutcome, CandidateReason } from "../io/chat/record/turn-record-log";
 import type { Logger, LogLevel } from "../logger";
 import { createLogger } from "../logger";
 import type { Renderer } from "../renderer";
@@ -39,6 +39,7 @@ import type {
   TurnFailure,
   TurnOutcome,
 } from "./backend/backend-caller";
+import type { CandidateRecorder } from "./backend/candidate-recorder";
 import { userTextOf } from "./backend/context-builder";
 import { type AddressedChain, stampExchangeUsed } from "./core/addressed-chain";
 import { createAdmission } from "./core/admission";
@@ -111,8 +112,8 @@ export interface DispatcherDeps {
   restoreSignals?: (env: BusEnvelope) => void;
   /** A turn ended ok, reported with its trigger envelope. */
   onTurnSpoken?: (env: BusEnvelope) => void;
-  /** Skip-record JSONL sink — best-effort disk log of the candidates the pacer held back. */
-  appendSkipRecord?: (record: PacerSkipRecord) => void;
+  /** Candidate-record sink — one line per self-started candidate when it ended. */
+  candidates?: CandidateRecorder;
   /**
    * Report a backend call failure of a user-initiated turn (user.text_submitted /
    * user.voice_segment_ready) along with its source (which trigger it was) —
@@ -358,17 +359,19 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     restoreGroups(groups);
     const { entry, evicted } = list.add(waiting);
     log.info("waiting_add", { id: entry.id, event_name: env.event_name, cls: entry.cls });
-    for (const e of evicted) recordDrop(e.env, "waiting_evicted");
-    if (!admission.heldByPacer(env)) return;
-    try {
-      deps.appendSkipRecord?.(buildPacerSkipRecord({ ts: env.ts, event_name: env.event_name }));
-    } catch (err) {
-      log.debug("skip_record_append_failed", { error: String(err) });
+    // Record the arrival holds first: the new entry may be the one this add evicts.
+    deps.candidates?.held(entry.id, admission.holdsOf(env));
+    for (const e of evicted) {
+      deps.candidates?.end(e.env, "dropped", "waiting_evicted", e.id);
+      recordDrop(e.env, "waiting_evicted");
     }
   }
 
   function expireOnActivity(): void {
-    for (const e of list.expireOnActivity()) recordDrop(e.env, "waiting_expired");
+    for (const e of list.expireOnActivity()) {
+      deps.candidates?.end(e.env, "expired", "activity", e.id);
+      recordDrop(e.env, "waiting_expired");
+    }
   }
 
   /** Backend call success: reset the consecutive-failure counter + return immediately if degraded. */
@@ -433,6 +436,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       userText: userTextOf(env),
     };
     deps.onTurnAdmitted?.(turn);
+    // Ending the members empties the in-flight list, so a later cancel or takeover finds none.
+    const endMembers = (outcome: CandidateOutcome, reason?: CandidateReason): void => {
+      for (const m of members) deps.candidates?.end(m.env, outcome, reason, m.id);
+      members.length = 0;
+    };
     // Server-side HTTP error detail, kept per call so a superseded turn's late detail
     // can never bleed into the next one.
     let errorDetail: TurnErrorDetail | undefined;
@@ -463,9 +471,19 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         if (outcome === "ok") {
           noteCallSuccess();
           deps.onTurnSpoken?.(env);
+          if (!abort.signal.aborted) {
+            endMembers(deps.turnLog.didSpeakText() ? "spoken" : "silent");
+          }
           return;
         }
-        if (outcome === "superseded_by_user") return;
+        if (outcome === "superseded_by_user") {
+          // A barge-in cuts a push turn without aborting: the user stopped it.
+          if (!abort.signal.aborted) {
+            const spoke = deps.turnLog.didSpeakText();
+            endMembers(spoke ? "spoken" : "dropped", spoke ? undefined : "stopped");
+          }
+          return;
+        }
         if (outcome === "dnd") {
           if (focus) focusQueue.unshift(focus);
           list.putBack(members);
@@ -480,6 +498,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         if (outcome !== "skill_too_large") noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.(outcome, source, errorDetail);
+        if (!abort.signal.aborted) endMembers("dropped", outcome);
       })
       .catch((err) => {
         if (openTurn?.id === turn.id) openTurn.outcome = "network_drop";
@@ -490,6 +509,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.("network_drop", source, errorDetail);
+        if (!abort.signal.aborted) endMembers("dropped", "network_drop");
       })
       .finally(() => {
         // Only while this call is still the current in-flight (an abort may have replaced it).
@@ -512,7 +532,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
    */
   function release(replacing = false): boolean {
     const now = Date.now();
-    for (const e of list.expire(now)) recordDrop(e.env, "waiting_expired");
+    for (const e of list.expire(now)) {
+      deps.candidates?.end(e.env, "expired", "time", e.id);
+      recordDrop(e.env, "waiting_expired");
+    }
     const dndOn = deps.isDndOn?.() === true;
     if (
       focusQueue.length === 0 &&
@@ -540,7 +563,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       drainUrgent: deps.drainUrgentSignals,
       now,
     });
-    for (const e of plan.overCap) recordDrop(e.env, "addressed_cap");
+    for (const e of plan.overCap) {
+      deps.candidates?.end(e.env, "dropped", "addressed_cap", e.id);
+      recordDrop(e.env, "addressed_cap");
+    }
+    for (const e of list.snapshot()) deps.candidates?.held(e.id, admission.holdsOf(e.env));
     if (!plan.trigger) return false;
     if (nextFocus) focusQueue.shift();
     log.info("waiting_release", {
@@ -571,15 +598,18 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
       if (state === "degraded" && env.dnd_override !== true) {
+        deps.candidates?.end(env, "dropped", "degraded_drop");
         recordDrop(env, "degraded_drop");
         return;
       }
       if (isAddressedEvent(env) && !deps.addressedChain.canAdmit()) {
+        deps.candidates?.end(env, "dropped", "addressed_cap");
         recordDrop(env, "addressed_cap");
         return;
       }
       const verdict = guardrails.arrive(env);
       if (!verdict.pass) {
+        deps.candidates?.end(env, "dropped", verdict.reason);
         recordDrop(env, verdict.reason);
         return;
       }
@@ -658,7 +688,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       return list.snapshot().map(({ id, env, cls }) => ({ id, env, cls }));
     },
     withdrawWaiting(matches) {
-      for (const { env } of list.take((entry) => matches(entry.env))) {
+      for (const { id, env } of list.take((entry) => matches(entry.env))) {
+        deps.candidates?.end(env, "expired", "withdrawn", id);
         recordDrop(env, "waiting_expired");
       }
     },
@@ -686,10 +717,20 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           reason: "superseded_by_user",
         });
         inFlight.abort.abort();
+        const spoke = deps.turnLog.didSpeakText();
         // A turn that already spoke ends here; only unspoken work waits for her return.
-        if (opts.keepWaiting === true && !deps.turnLog.didSpeakText()) {
+        if (opts.keepWaiting === true && !spoke) {
           list.putBack(inFlight.members);
           if (inFlight.focus) focusQueue.unshift(inFlight.focus);
+        } else {
+          for (const m of inFlight.members) {
+            deps.candidates?.end(
+              m.env,
+              spoke ? "spoken" : "dropped",
+              spoke ? undefined : "stopped",
+              m.id,
+            );
+          }
         }
         setInFlight(null);
       }
