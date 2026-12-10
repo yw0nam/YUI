@@ -70,7 +70,7 @@ print(rows or "no skill_view")
 EOF
 ```
 
-Check: a row names `yui`. On the Hermes profile this page just created, the test turn is the first turn, so a row can only come from it. `no skill_view` means the turn read no skill: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists.
+Check: a row names `yui`. Run this on a Hermes profile that has had no turn since step 1, so a row can only come from the test turn. `no skill_view` means the turn read no skill: check the step 4 list holds `skills`, and `<profile dir>/skills/yui/SKILL.md` exists.
 
 ## What the agent profile holds
 
