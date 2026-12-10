@@ -82,7 +82,16 @@ impl Watch {
     }
 }
 
-pub async fn run(watched: Watched, ssh: Option<PathBuf>, dir: PathBuf, notify: Notify) {
+/// How long a pane stays in done or blocked before it signals.
+pub const SETTLE: Duration = Duration::from_secs(30);
+
+pub async fn run(
+    watched: Watched,
+    ssh: Option<PathBuf>,
+    dir: PathBuf,
+    notify: Notify,
+    _settle: Duration,
+) {
     // The cache outlives restarts, so a reconnect reports only what changed meanwhile.
     let mut watch = Watch::new(&watched.machine, &watched.label, &notify);
     let mut backoff = Backoff {
@@ -538,12 +547,26 @@ mod tests {
     }
 
     fn watch(fake: &FakeServer, notify: Notify) -> tokio::task::JoinHandle<()> {
+        watch_settling(fake, notify, Duration::from_millis(50))
+    }
+
+    fn watch_settling(
+        fake: &FakeServer,
+        notify: Notify,
+        settle: Duration,
+    ) -> tokio::task::JoinHandle<()> {
         let watched = Watched {
             machine: "local".into(),
             label: "local".into(),
             endpoint: Endpoint::Local(fake.sock.clone()),
         };
-        tokio::spawn(run(watched, None, fake.dir.path().to_path_buf(), notify))
+        tokio::spawn(run(
+            watched,
+            None,
+            fake.dir.path().to_path_buf(),
+            notify,
+            settle,
+        ))
     }
 
     /// Polls with a deadline instead of sleeping bare.
@@ -879,6 +902,54 @@ mod tests {
         )
         .await;
         assert_eq!(params["signals"][0]["pane"], json!("p3"));
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_state_left_within_the_settle_sends_nothing_and_a_held_one_signals_after_it() {
+        let settle = Duration::from_millis(200);
+        let fake = FakeServer::start().await;
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+        let (notify, mut rx) = notifier();
+        let task = watch_settling(&fake, notify, settle);
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_subscribes() >= 1).await,
+            "no status subscription"
+        );
+        // A done that arrives proves the status connection is live before the quick changes.
+        emit_until_signal(
+            &fake,
+            &mut rx,
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "done", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        for status in ["working", "blocked", "working", "done", "idle"] {
+            fake.emit(
+                "pane.agent_status_changed",
+                json!({"agent": "claude", "agent_status": status, "pane_id": "p1", "workspace_id": "w1"}),
+            )
+            .await;
+        }
+        nothing_arrives(&mut rx, "a state left within the settle signalled").await;
+        let start = tokio::time::Instant::now();
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "blocked", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        let got = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+        assert!(
+            matches!(got, Ok(Some(_))),
+            "no blocked notification after the settle"
+        );
+        assert!(
+            start.elapsed() >= settle,
+            "blocked signalled before the settle"
+        );
+        let params = got.unwrap().unwrap();
+        assert_eq!(params["envelope"]["event_type"], json!("agent_blocked"));
+        nothing_arrives(&mut rx, "a held blocked signalled twice").await;
         task.abort();
     }
 }
