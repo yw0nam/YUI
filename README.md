@@ -13,33 +13,29 @@
 
 [Try it in your browser](https://yw0nam.github.io/YUI/) · [Quickstart](#quickstart) · [Demo video](https://youtu.be/dIOQdoAp0GE) · [Docs](https://yw0nam.github.io/YUI/docs/) · [Discussions](https://github.com/yw0nam/YUI/discussions) · [日本語](README.ja.md)
 
-<a href="https://youtu.be/dIOQdoAp0GE"><img src="docs/public/yui-hero.gif" alt="YUI — a VRM character standing over a browser window as a transparent, always-on-top overlay: her head and eyes follow the mouse cursor, then she answers a typed question about what is on screen in a speech bubble" width="820"></a>
+<a href="https://youtu.be/dIOQdoAp0GE"><img src="docs/public/yui-hero.gif" alt="YUI: a VRM character standing over a browser window as a transparent, always-on-top overlay. Her head and eyes follow the mouse cursor, then she answers a typed question about what is on screen in a speech bubble" width="820"></a>
 
 </div>
-
-- **She lives on your desktop.** A VRM character of your choice stands on top of your windows, follows the cursor with her eyes, and walks, sits, and jumps between them.
-- **You choose her brain.** A local model, a hosted API, or your own agent thinks for her. You write her persona text in the app, or your agent brings its own; the brain decides what she says.
-- **She speaks first, with restraint.** She greets you, checks in when you go quiet, and notices what you are doing, then stays silent when there is nothing worth saying.
 
 _Named after [Yui from *Sword Art Online*](https://swordartonline.fandom.com/wiki/Yui): an AI who stopped being a program and became someone you come home to._
 
 ## Quickstart
 
-You need a Mac with Apple Silicon or a Windows x64 PC. You do not need a terminal or a coding agent.
+You need a Mac with Apple Silicon or a Windows x64 PC. No terminal or coding agent is required.
 
-1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest): the `.dmg` for macOS 11 or later with Safari 16 or later (the app's web view is the system WebKit), or the `-setup.exe` or `.msi` for Windows. The macOS build is signed ad hoc, so on first launch choose System Settings → Privacy & Security → Open Anyway.
-2. Open YUI. She appears on your screen and says she is not connected yet. Choose **Connect**.
-3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to that agent, and it sets up its side. With OpenClaw, restart the gateway when your agent asks, then run the command the page shows and paste the key it prints. With Hermes Agent, restart the gateway when your agent asks, then run the command the page shows and paste the key it prints.
-   - No agent yet? Choose **No agent yet**, then **If you don't want an agent, start with a free Gemini key**. Make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
-4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. With a free key she greets you first on a new conversation; with OpenClaw or Hermes Agent her persona lives in the agent, so she waits for your first words.
+1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest). On a Mac, take the `.dmg`; it needs macOS 11 or later with Safari 16 or later, because the app's web view is the system WebKit. On Windows, take the `-setup.exe` or the `.msi`. The macOS build is signed ad hoc, so the first launch needs System Settings → Privacy & Security → Open Anyway.
+2. Open YUI. She appears on your screen and tells you she is not connected yet. Choose **Connect**.
+3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to your agent and it sets up its side. When the agent asks, restart its gateway, run the command the page shows, and paste the key that command prints.
+   - No agent yet? Choose **No agent yet**, then **If you don't want an agent, start with a free Gemini key**. Make a free key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
+4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. On a free key she greets you first in a new conversation. With OpenClaw or Hermes Agent her persona lives in the agent, so she waits for you to speak first.
 
-An agent over Push is the full path: it can bring persistent memory, background work, Ask cards, backend commands and turns it starts on its own. The free Gemini key and a plain OpenAI-compatible server are the light starter paths: chat, plus expressions and YUI's tools when the model calls tools.
+An agent connected this way gives her the most: memory that lasts, background work, Ask cards, backend commands, and turns the agent starts on its own. A free Gemini key or a plain OpenAI-compatible server is the lighter start. You get chat, plus expressions and YUI's tools when the model calls tools.
 
-Prefer to let a coding agent install it, or to build from source? See [Install](docs/guide/installation.md).
+To have a coding agent install YUI, or to build it from source, see [Install](docs/guide/installation.md).
 
-- To use another model or server, choose **Set it by hand** on the same page (right-click her and choose **Settings**, then **Connection**).
-- To talk by voice, set up the voice server on the **Voice** page and the speech recognition server on **Listening and bubble**. Then choose her voice in **Settings → Voice**.
-- On a Chat Completions server, use a model with tool-calling support, for example `gpt-5-mini` on OpenAI or `llama-3.3-70b-versatile` on Groq.
+- To use another model or server, choose **Set it by hand** on the same page. You can reopen it any time: right-click her and choose **Settings**, then **Connection**.
+- To talk by voice, set up a voice server on the **Voice** page and a speech recognition server on **Listening and bubble**, then pick her voice in **Settings → Voice**.
+- On a Chat Completions server, pick a model that supports tool calling, such as `gpt-5-mini` on OpenAI or `llama-3.3-70b-versatile` on Groq.
 
 ## What she does
 
@@ -53,7 +49,7 @@ She perches on a window top, peeks around a side edge, strolls the floor and win
 
 <img src="docs/public/yui-feature-cues.jpg" alt="YUI laughing with a hand raised to her mouth and her eyes closed in a happy expression, above a speech bubble that reads: The build passed. Want me to open the pull request for review?" width="360">
 
-Her brain picks an expression, a gesture, and a tone of voice for each reply, so she laughs, sulks, or gets embarrassed instead of only printing text. Her mouth moves with her speech, and she reacts when you tap or pat her.
+Her brain picks an expression, a gesture, and a tone of voice for each reply, so she laughs, sulks, or gets embarrassed while she talks. Her mouth moves with her speech, and she reacts when you tap or pat her.
 
 ### She speaks first, with restraint
 
@@ -83,25 +79,21 @@ See the [full feature list](docs/guide/features.md).
 
 ## How it works
 
-YUI is the body; the model or agent you plug in is the brain. YUI notices what happens (you sending a message, going idle, switching apps) and passes it to the brain, which decides whether and what to say. YUI then gives that answer a face, a voice, and a gesture.
+YUI is the body, and the model or agent you connect is the brain. YUI notices what happens, such as a message from you, a quiet stretch, or a switch to another app, and passes it to the brain. The brain decides whether to answer and what to say, and YUI gives that answer a face, a voice, and a gesture.
 
-## Bring your own brain
-
-YUI ships no model of its own. Choose the brain by what it can do.
-
-Her settings, your Threads, terminals and plugins all go through one tool, `yui_run`, in which the brain writes a short script; looking at the screen is the separate tool `yui_look_screen`. Writing the script asks a lot of the model's tool calling and coding. Claude Sonnet 5.5 through Hermes Agent handled it in all 40 of our test turns. Models such as GPT-OSS-120B and Gemma-4-26B sometimes lost their results or made up calls, so these features are less reliable with them.
+YUI ships no model of its own, so pick the brain by what it can do. Her settings, your Threads, terminals and plugins all go through one tool, `yui_run`, where the brain writes a short script. Looking at the screen is a separate tool, `yui_look_screen`. Writing those scripts takes a model that is good at tool calling and code. Claude Sonnet 5.5 through Hermes Agent handled all 40 of our test turns. GPT-OSS-120B and Gemma-4-26B sometimes lost their results or made up calls, so these features are less reliable on them.
 
 ### An open-source agent (recommended)
 
-Memory, its own persona, chat-history search, and much more come with the agent. That is why we recommend it for your waifu.
+The agent brings memory, its own persona, chat-history search and more, so it is the brain we recommend.
 
-Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). A new agent joins by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do, or over the Responses API when it only answers requests.
+YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md) today. Another agent can join by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do, or through the Responses API if it only answers requests.
 
 ### Any OpenAI-compatible endpoint
 
-It is light and quick to start. You get chat, persona text you write in the app, and expressions with a tool-calling model.
+This is the quickest start. You get chat, persona text you write in the app, and expressions when the model calls tools.
 
-It is not enough for everything YUI can do. Memory needs an agent. Turns the brain starts on its own, Ask cards, and backend commands also need that agent to speak push.
+Memory needs an agent. Turns the brain starts on its own, Ask cards and backend commands need an agent that speaks push.
 
 ### Providers
 
@@ -148,6 +140,18 @@ The [connection guide](docs/guide/connect-a-backend.md) covers each setup. Missi
 
 </details>
 
+## Privacy
+
+YUI has no telemetry, analytics, or crash reporting, and it does not update itself. New versions come from the Releases page.
+
+What you say goes only to the brain you connect, at the address you set on the Connection page. Each turn also tells the brain the time and which app is in front. Voice goes only to the speech recognition and voice servers you set. A hosted service you connect, such as Gemini, OpenAI, Groq or Fish Audio, handles what it receives under its own terms.
+
+She sees your screen only when you allow it. Both screen switches under **Permissions** are off by default, and screen watch sends no pixels unless **Attach screenshot** is on. Screenshots go to the brain you connect. On macOS, capture also needs the Screen Recording permission.
+
+On your computer, YUI keeps its settings and API keys in the app's local storage, in plain text. It keeps a 14-day log of the apps and window titles you have in front, and a 14-day record of turns. The local server that outside agents use to send her signals and Threads is off by default and listens only on 127.0.0.1.
+
+The app contacts GitHub only for plugins: to read the plugin catalog when you open it, and to download a plugin you install from it. A plugin you add runs as a local program with your user account's access, so add only plugins you trust.
+
 ## Known limitations
 
 - Intel Macs and Linux are not officially supported.
@@ -156,22 +160,10 @@ The [connection guide](docs/guide/connect-a-backend.md) covers each setup. Missi
 
 ## Documentation
 
-**Start**
-
-- [Install](docs/guide/installation.md) · [Install with a coding agent](docs/guide/install.md) · [Connect a backend](docs/guide/connect-a-backend.md) · [Voice in and out](docs/guide/voice.md)
-
-**Use**
-
-- [What she can do](docs/guide/capabilities.md) · [Features](docs/guide/features.md) · [Controls](docs/guide/controls.md) · [Settings](docs/guide/settings.md) · [Cards](docs/guide/cards.md) · [Plugins](docs/guide/plugins.md)
-
-**Extend**
-
-- [Write a plugin](docs/guide/write-a-plugin.md) · [Contribute a plugin](docs/guide/contribute-a-plugin.md) · [Add a TTS provider](docs/guide/add-a-tts-provider.md) · [Send signals from a producer](docs/guide/signals-producer.md) · [Motions](docs/guide/motions.md) · [Voice direction](docs/guide/tts-emotion/)
-
-**Developing YUI**
-
-- [Build, run, and logs](docs/agent-guide/build-run.md) · [Project structure](docs/agent-guide/project-structure.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- [`AGENTS.md`](AGENTS.md) for coding agents · [`GLOSSARY.md`](GLOSSARY.md) glossary · [Backend contract](docs/reference/client-context.md)
+- Getting started: [Install](docs/guide/installation.md) · [Install with a coding agent](docs/guide/install.md) · [Connect a backend](docs/guide/connect-a-backend.md) · [Voice in and out](docs/guide/voice.md)
+- Using YUI: [What she can do](docs/guide/capabilities.md) · [Features](docs/guide/features.md) · [Controls](docs/guide/controls.md) · [Settings](docs/guide/settings.md) · [Cards](docs/guide/cards.md) · [Plugins](docs/guide/plugins.md)
+- Extending YUI: [Write a plugin](docs/guide/write-a-plugin.md) · [Contribute a plugin](docs/guide/contribute-a-plugin.md) · [Add a TTS provider](docs/guide/add-a-tts-provider.md) · [Send signals from a producer](docs/guide/signals-producer.md) · [Motions](docs/guide/motions.md) · [Voice direction](docs/guide/tts-emotion/)
+- Developing YUI: [Build, run, and logs](docs/agent-guide/build-run.md) · [Project structure](docs/agent-guide/project-structure.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`AGENTS.md`](AGENTS.md) for coding agents · [`GLOSSARY.md`](GLOSSARY.md) glossary · [Backend contract](docs/reference/client-context.md)
 
 ## Community
 
@@ -181,7 +173,7 @@ The [connection guide](docs/guide/connect-a-backend.md) covers each setup. Missi
 
 ## Credits
 
-Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://booth.pm/ja/items/1065089), [Mixamo](https://www.mixamo.com/), and clips made for YUI by AI. The default character is **AvatarSample_A**, a sample model of [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc.
+Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://booth.pm/ja/items/1065089), [Mixamo](https://www.mixamo.com/), and clips made for YUI by AI. The default character is AvatarSample_A, a sample model of [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc.
 
 The demo videos and GIFs use other VRM models and voices, which YUI does not include. You can load your own VRM.
 
@@ -196,7 +188,7 @@ The necocoya clips are from `Emote詰め合わせ(無料版)` / EmoteSet_Free_v1
 
 The locomotion clips `walk`, `jump`, `falling`, `landing` and the climb set (`climb_up`, `climb_up_done`, `climb_down`, `climb_down_landing`) are from [Mixamo](https://www.mixamo.com/), royalty-free under the Mixamo terms.
 
-The bundled default VRM model (`resources/vrms/AvatarSample_A.vrm`) is **AvatarSample_A**, a sample model of [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc., distributed under pixiv's [AvatarSample conditions of use](https://vroid.pixiv.help/hc/ja/articles/4402394424089). It is not CC0; no credit is required. See [`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md) for the full notice.
+The bundled default VRM model (`resources/vrms/AvatarSample_A.vrm`) is AvatarSample_A, a sample model of [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc., distributed under pixiv's [AvatarSample conditions of use](https://vroid.pixiv.help/hc/ja/articles/4402394424089). It is not CC0; no credit is required. See [`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md) for the full notice.
 
 The voice-activity detection files in `public/vad/` come from [@ricky0123/vad-web](https://github.com/ricky0123/vad) (ISC License), the [Silero VAD](https://github.com/snakers4/silero-vad) model (MIT License), and [ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web) (MIT License). Their copyright lines and license texts are in [`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt).
 
@@ -206,4 +198,4 @@ The voice-activity detection files in `public/vad/` come from [@ricky0123/vad-we
 
 YUI is source-available. Its source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification, and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)).
 
-The bundled motion assets (`public/motions/*.vrma`) are **not** covered by this license. Each follows its original author's terms. See [Credits](#credits) above. The voice-activity detection files in `public/vad/` are not covered either; each follows its original license, listed under [Credits](#credits).
+The bundled motion assets (`public/motions/*.vrma`) are not covered by this license. Each follows its original author's terms. See [Credits](#credits) above. The voice-activity detection files in `public/vad/` are not covered either; each follows its original license, listed under [Credits](#credits).

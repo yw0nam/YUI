@@ -13,33 +13,29 @@
 
 [ブラウザで試す](https://yw0nam.github.io/YUI/) · [クイックスタート](#クイックスタート) · [デモ動画](https://youtu.be/dIOQdoAp0GE) · [ドキュメント](https://yw0nam.github.io/YUI/docs/) · [Discussions](https://github.com/yw0nam/YUI/discussions) · [English](README.md)
 
-<a href="https://youtu.be/dIOQdoAp0GE"><img src="docs/public/yui-hero.gif" alt="YUI — 透過・常に最前面のオーバーレイとして、ブラウザウィンドウの上に立つVRMキャラクター。頭と視線がマウスカーソルを追い、画面の内容について入力された質問に吹き出しで答える" width="820"></a>
+<a href="https://youtu.be/dIOQdoAp0GE"><img src="docs/public/yui-hero.gif" alt="YUI：透過・常に最前面のオーバーレイとして、ブラウザウィンドウの上に立つVRMキャラクター。頭と視線がマウスカーソルを追い、画面の内容について入力された質問に吹き出しで答える" width="820"></a>
 
 </div>
-
-- **デスクトップで暮らす。** お気に入りのVRMキャラクターがウィンドウの上に立ち、カーソルを目で追いかけます。ウィンドウの上を歩いたり、縁にちょこんと腰かけたり、別のウィンドウへ飛び移ったりも。
-- **「頭脳」は自由に選べる。** ローカルモデル、クラウドのAPI、自作のエージェントまで。彼女のペルソナはアプリで書いても、エージェントが持ってきてもかまいません。何を話すかを決めるのは頭脳です。
-- **自分から、控えめに話しかける。** あいさつやちょっとした声かけは自分から。話すことがないときは、静かに見守ってくれます。
 
 *名前の由来は[『ソードアート・オンライン』のユイ](https://swordartonline.fandom.com/wiki/Yui)。ただのプログラムから、「おかえり」と迎えてくれる存在になったAIです。*
 
 ## クイックスタート
 
-用意するもの: Apple Silicon搭載のMac、またはWindows x64のPC。ターミナルもコーディングエージェントも要りません。
+用意するもの: Apple Silicon搭載のMac、またはWindows x64のPC。ターミナルもコーディングエージェントも必要ありません。
 
-1. [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からインストーラーをダウンロードします。macOSは `.dmg`（macOS 11以降・Safari 16以降が必要です。画面の表示にはシステムのWebKitを使います）、Windowsは `-setup.exe` か `.msi` です。macOS版はアドホック署名なので、初回起動時にシステム設定 → プライバシーとセキュリティ → このまま開く を選んでください。
+1. [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からインストーラーをダウンロードします。Macなら `.dmg` を選びます。macOS 11以降とSafari 16以降が必要です。アプリの表示にはシステムのWebKitを使うためです。Windowsなら `-setup.exe` か `.msi` を選びます。macOS版はアドホック署名なので、初回起動時は、システム設定 → プライバシーとセキュリティ → このまま開く を選んでください。
 2. YUIを開きます。画面にキャラクターが現れて、まだ接続していないと伝えてきます。**接続する** を選びます。
-3. **接続** ページで、すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。OpenClawは、エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して出てきたキーを貼り付けます。Hermes Agentは、エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して出てきたキーを貼り付けます。
-   - まだエージェントがない場合は **まだない** を選び、**エージェントを使わない場合は、無料の Gemini キーではじめる** を選びます。Google AI StudioでGoogle Geminiの無料キーを作って貼り付け、**接続する** を選びます。無料枠には1日の上限があり、送った内容はGoogleがサービス改善に使うことがあります。
-4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。無料キーでつないだときは、会話がまだ始まっていなければ彼女のほうからあいさつしてくれます。OpenClaw や Hermes Agent ではペルソナがエージェント側にあるので、あなたの最初のひとことを待っています。
+3. **接続** ページで、すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して、そのコマンドが出力するキーを貼り付けます。
+   - まだエージェントがない場合は **まだない** を選び、**エージェントを使わない場合は、無料の Gemini キーではじめる** を選びます。Google AI Studioで無料キーを作って貼り付け、**接続する** を選びます。無料枠には1日の上限があり、送った内容はGoogleがサービス改善に使うことがあります。
+4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。無料キーでつないだ場合は、新しい会話で彼女のほうからあいさつします。OpenClawやHermes Agentでは、ペルソナはエージェント側にあるので、彼女はあなたの最初のひとことを待ちます。
 
-いちばんのおすすめは、Pushでつなぐエージェントです。永続的な記憶やバックグラウンドの作業を持てるうえ、Askカードやバックエンドのコマンドが使え、エージェントのほうから話しかけることもできます。無料のGeminiキーとOpenAI互換のサーバーは、手軽に始めたい人向けです。チャットができ、ツール呼び出しに対応したモデルなら表情やYUIのツールも使えます。
+このようにつないだエージェントがあると、彼女の機能を一番引き出せます。永続的な記憶、バックグラウンドの作業、Askカード、バックエンドのコマンド、そしてエージェントが自分から始めるターンが使えます。無料のGeminiキーやOpenAI互換のシンプルなサーバーは、手軽な入門です。チャットができ、モデルがツールを呼び出す場合は表情やYUIのツールも使えます。
 
-コーディングエージェントにインストールを任せたい場合や、ソースからビルドする場合は[インストール](docs/guide/installation.md)を見てください。
+コーディングエージェントにYUIのインストールを任せる場合や、ソースからビルドする場合は[インストール](docs/guide/installation.md)を見てください。
 
-- 別のモデルやサーバーを使うには、同じ画面の **手動で設定** を選びます(キャラクターを右クリックして **設定** を選び、**接続** へ)。
-- 声で話すには、**声** ページの **音声サーバー** と、**聞き取りと吹き出し** の音声認識サーバーを設定します。そのうえで **設定 → 声** で声(話者)を選んでください。
-- Chat Completions方式のサーバーでは、ツール呼び出し(tool calling)に対応したモデルを使います。たとえばOpenAIなら `gpt-5-mini`、Groqなら `llama-3.3-70b-versatile` が使えます。
+- 別のモデルやサーバーを使うには、同じ画面の **手動で設定** を選びます。いつでも開き直せます。キャラクターを右クリックして **設定** を選び、**接続** へ進んでください。
+- 声で話すには、**声** ページで音声サーバーを、**聞き取りと吹き出し** で音声認識サーバーを設定します。そのうえで **設定 → 声** で彼女の声を選んでください。
+- Chat Completions方式のサーバーでは、ツール呼び出し(tool calling)に対応したモデルを選びます。たとえばOpenAIなら `gpt-5-mini`、Groqなら `llama-3.3-70b-versatile` です。
 
 ## できること
 
@@ -53,7 +49,7 @@
 
 <img src="docs/public/yui-feature-cues.jpg" alt="口元に手を添え、目を閉じたうれしそうな表情で笑うYUI。その下の吹き出しには「The build passed. Want me to open the pull request for review?」と表示されている" width="360">
 
-つないだAIが、返事に合わせて表情やしぐさ、声の調子を選びます。文字を返すだけでなく、笑ったり、すねたり、照れたり。しゃべると口が動き、つついたりなでたりすると反応します。
+つないだAIが、返事に合わせて表情やしぐさ、声の調子を選びます。しゃべりながら笑ったり、すねたり、照れたりします。しゃべると口が動き、つついたりなでたりすると反応します。
 
 ### 自分から、控えめに話しかける
 
@@ -83,25 +79,21 @@
 
 ## 仕組み
 
-YUIは「体」、つないだモデルやエージェントが「頭脳」です。メッセージを送ったとき、しばらく操作しなかったとき、アプリを切り替えたとき。そんな出来事をYUIが拾って、つないだAIに伝えます。話すかどうか、何を話すかを決めるのはAIのほうです。その返事に、YUIが表情と声としぐさをつけます。
+YUIは「体」、つないだモデルやエージェントが「頭脳」です。YUIは、メッセージを送ったとき、しばらく操作しなかったとき、アプリを切り替えたときといった出来事に気づいて、頭脳に伝えます。頭脳が返事をするかどうか、何を話すかを決めて、YUIがその返事に表情と声としぐさをつけます。
 
-## 「頭脳」をつなぐ
-
-YUI自体はモデルを内蔵していません。何ができるかで頭脳を選んでください。
-
-設定、Threads、ターミナル、プラグインは`yui_run`という一つのツールを通り、頭脳が短いスクリプトを書いて使います。画面を見るのは別のツール`yui_look_screen`です。スクリプトを書くため、モデルのツール呼び出しとコードを書く力が問われます。Hermes Agent経由のClaude Sonnet 5.5は、私たちの40回のテストですべて正しく使えました。GPT-OSS-120BやGemma-4-26Bなどのモデルは、結果を取りこぼしたり存在しない呼び出しを作ったりすることがあり、これらの機能の信頼性が下がります。
+YUI自体はモデルを内蔵していないので、何ができるかで頭脳を選んでください。設定、Threads、ターミナル、プラグインは`yui_run`という一つのツールを通り、頭脳が短いスクリプトを書いて使います。画面を見るのは別のツール`yui_look_screen`です。これらのスクリプトを書くには、ツール呼び出しとコードを書く力が必要です。Hermes Agent経由のClaude Sonnet 5.5は、私たちのテストの40ターンすべてで正しく処理しました。GPT-OSS-120BやGemma-4-26Bなどのモデルは、結果を取りこぼしたり存在しない呼び出しを作ったりすることがあり、これらの機能の信頼性が下がります。
 
 ### オープンソースのエージェント(おすすめ)
 
-記憶、エージェント自身のペルソナ、会話履歴の検索、そのほか多くの機能がエージェントに備わっています。そのため、あなたの嫁にはこちらをおすすめします。
+記憶、エージェント自身のペルソナ、会話履歴の検索などはエージェントが持っています。そのため、おすすめの頭脳はこちらです。
 
-現在YUIが対応しているのは[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)です。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/reference/push-transport.md)を実装すればつながります。リクエストに答えるだけの構成なら、Responses APIでつなぐこともできます。
+YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/reference/push-transport.md)を実装すれば参加できます。リクエストに答えるだけのエージェントなら、Responses APIでつなぐこともできます。
 
 ### OpenAI互換の任意のエンドポイント
 
-手軽に始められます。チャット、アプリで書くペルソナ、ツール呼び出しに対応したモデルなら表情も付きます。
+最も手軽に始められます。チャット、アプリで書くペルソナ、ツール呼び出しに対応したモデルなら表情も付きます。
 
-ただし、YUIの全機能をまかなうには足りません。記憶にはエージェントが必要です。頭脳が自分から始めるターン、Askカード、バックエンドのコマンドは、そのエージェントがpushで話すことも必要です。
+記憶にはエージェントが必要です。頭脳が自分から始めるターン、Askカード、バックエンドのコマンドには、pushで話すエージェントが必要です。
 
 ### プロバイダー
 
@@ -148,6 +140,18 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 </details>
 
+## プライバシー
+
+YUIにはテレメトリー、アクセス解析、クラッシュレポートの送信機能はありません。また、自動では更新されません。新しいバージョンはReleasesページから入手してください。
+
+あなたが話した内容は、つないだ頭脳にだけ送られます。送り先は **接続** ページで設定したアドレスです。毎回のターンには、現在の時刻と最前面のアプリも頭脳に伝えられます。音声は、設定した音声認識サーバーと音声サーバーにだけ送られます。Gemini、OpenAI、Groq、Fish Audioなど、つないだホスト型サービスは、受け取った内容をそのサービスの規約に従って扱います。
+
+彼女が画面を見るのは、あなたが許可したときだけです。 **権限** ページの画面に関する2つのスイッチは、どちらも初期設定でオフです。画面の変化を見守る機能は、 **スクリーンショットを添付** がオンでないかぎり、画面のピクセルを送りません。スクリーンショットはつないだ頭脳に送られます。macOSでは、キャプチャに「画面収録」の許可も必要です。
+
+お使いのコンピューターでは、YUIは設定とAPIキーをアプリのローカルストレージに平文で保存します。前面にしたアプリとウィンドウタイトルの14日分のログと、ターンの14日分の記録も保存します。外部のエージェントがシグナルやThreadを送るためのローカルサーバーは初期設定でオフで、127.0.0.1でのみ待ち受けます。
+
+アプリがGitHubに接続するのはプラグインのときだけです。カタログを開くと一覧を読み込み、カタログからインストールするとそのプラグインをダウンロードします。追加したプラグインは、あなたのユーザーアカウントの権限でローカルのプログラムとして動きます。信頼できるプラグインだけを追加してください。
+
 ## 既知の制限
 
 - Intel MacとLinuxは公式サポート外です。
@@ -156,22 +160,13 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 ## ドキュメント
 
-**はじめる**
+- はじめる：[インストール](docs/guide/installation.md) · [コーディングエージェントでインストール](docs/guide/install.md) · [バックエンドをつなぐ](docs/guide/connect-a-backend.md) · [音声の入力と出力](docs/guide/voice.md)
 
-- [インストール](docs/guide/installation.md) · [コーディングエージェントでインストール](docs/guide/install.md) · [バックエンドをつなぐ](docs/guide/connect-a-backend.md) · [音声の入力と出力](docs/guide/voice.md)
+- 使う：[YUIと一緒にできること](docs/guide/capabilities.md) · [機能一覧](docs/guide/features.md) · [操作方法](docs/guide/controls.md) · [設定](docs/guide/settings.md) · [カード](docs/guide/cards.md) · [プラグイン](docs/guide/plugins.md)
 
-**使う**
+- 拡張する：[プラグインを書く](docs/guide/write-a-plugin.md) · [プラグインを公開する](docs/guide/contribute-a-plugin.md) · [TTSプロバイダーを追加する](docs/guide/add-a-tts-provider.md) · [プロデューサーからシグナルを送る](docs/guide/signals-producer.md) · [モーション](docs/guide/motions.md) · [声の演出](docs/guide/tts-emotion/)
 
-- [YUIと一緒にできること](docs/guide/capabilities.md) · [機能一覧](docs/guide/features.md) · [操作方法](docs/guide/controls.md) · [設定](docs/guide/settings.md) · [カード](docs/guide/cards.md) · [プラグイン](docs/guide/plugins.md)
-
-**拡張する**
-
-- [プラグインを書く](docs/guide/write-a-plugin.md) · [プラグインを公開する](docs/guide/contribute-a-plugin.md) · [TTSプロバイダーを追加する](docs/guide/add-a-tts-provider.md) · [プロデューサーからシグナルを送る](docs/guide/signals-producer.md) · [モーション](docs/guide/motions.md) · [声の演出](docs/guide/tts-emotion/)
-
-**開発する人向け**
-
-- [ビルド・実行・ログ](docs/agent-guide/build-run.md) · [プロジェクト構成](docs/agent-guide/project-structure.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- [`AGENTS.md`](AGENTS.md)(コーディングエージェント向け) · [`GLOSSARY.md`](GLOSSARY.md)(用語集) · [バックエンド連携の仕様](docs/reference/client-context.md)
+- 開発する人向け：[ビルド・実行・ログ](docs/agent-guide/build-run.md) · [プロジェクト構成](docs/agent-guide/project-structure.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`AGENTS.md`](AGENTS.md)(コーディングエージェント向け) · [`GLOSSARY.md`](GLOSSARY.md)(用語集) · [バックエンド連携の仕様](docs/reference/client-context.md)
 
 ## コミュニティ
 
@@ -181,7 +176,7 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 ## クレジット
 
-モーションはShiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://booth.pm/ja/items/1065089)、[Mixamo](https://www.mixamo.com/)、そしてYUIのためにAIで作ったクリップのものを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル **AvatarSample_A** です。
+モーションはShiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://booth.pm/ja/items/1065089)、[Mixamo](https://www.mixamo.com/)、そしてYUIのためにAIで作ったクリップのものを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。
 
 デモ動画とGIFでは、YUIに含まれていない別のVRMモデルと音声を使っています。自分のVRMを読み込んで使えます。
 
@@ -196,7 +191,7 @@ necocoya氏のクリップは、アンテナショップねここや氏の`Emote
 
 移動系のクリップ `walk`、`jump`、`falling`、`landing`、よじ登る・降りる動作のモーション一式(`climb_up`、`climb_up_done`、`climb_down`、`climb_down_landing`)は[Mixamo](https://www.mixamo.com/)のもので、Mixamoの規約に基づきロイヤリティフリーです。
 
-同梱している既定のVRMモデル(`resources/vrms/AvatarSample_A.vrm`)は **AvatarSample_A** です。ピクシブ株式会社の[AvatarSample利用条件](https://vroid.pixiv.help/hc/ja/articles/4402394424089)のもとで配布されています。CC0ではありません。クレジット表記は不要です。表記の全文は[`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md)をご覧ください。
+同梱している既定のVRMモデル(`resources/vrms/AvatarSample_A.vrm`)は AvatarSample_A です。ピクシブ株式会社の[AvatarSample利用条件](https://vroid.pixiv.help/hc/ja/articles/4402394424089)のもとで配布されています。CC0ではありません。クレジット表記は不要です。表記の全文は[`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md)をご覧ください。
 
 `public/vad/`にある音声区間検出(VAD)のファイルは、[@ricky0123/vad-web](https://github.com/ricky0123/vad)(ISCライセンス)、[Silero VAD](https://github.com/snakers4/silero-vad)のモデル(MITライセンス)、[ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web)(MITライセンス)のものです。著作権表示とライセンス本文は[`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt)にあります。
 
@@ -206,4 +201,4 @@ necocoya氏のクリップは、アンテナショップねここや氏の`Emote
 
 YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。
 
-同梱のモーションアセット(`public/motions/*.vrma`)は、このライセンスの対象には**含まれません**。それぞれ原作者の条件に従います。上の[クレジット](#クレジット)をご覧ください。`public/vad/`の音声区間検出ファイルも、このライセンスの対象には**含まれません**。それぞれ原ライセンスに従い、[クレジット](#クレジット)に挙げています。
+同梱のモーションアセット(`public/motions/*.vrma`)は、このライセンスの対象には含まれません。それぞれ原作者の条件に従います。上の[クレジット](#クレジット)をご覧ください。`public/vad/`の音声区間検出ファイルも、このライセンスの対象には含まれません。それぞれ原ライセンスに従い、[クレジット](#クレジット)に挙げています。
