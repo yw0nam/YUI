@@ -28,6 +28,7 @@ pub enum Answer {
     Deny,
     Once,
     Allow,
+    AllowAll,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -85,6 +86,13 @@ pub struct CommandAccessRow {
     pub display_cwd: String,
 }
 
+/// A character's all-commands mode, held until it is turned off or the app quits.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct AllCommandsRow {
+    pub id: String,
+    pub preset_id: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DroppedItemDto {
     pub token: String,
@@ -138,6 +146,7 @@ pub struct LocalAccessSnapshot {
     pub revision: u64,
     pub folders: Vec<FolderAccessRow>,
     pub commands: Vec<CommandAccessRow>,
+    pub all_commands: Vec<AllCommandsRow>,
 }
 
 #[derive(Clone, Debug)]
@@ -247,6 +256,7 @@ pub type Spawned = (Box<dyn ChildWrapper>, Tree, oneshot::Receiver<()>);
 struct State {
     folders: Vec<FolderAccess>,
     commands: Vec<CommandAccess>,
+    all_commands: Vec<AllCommandsRow>,
     pending: Vec<Pending>,
     onces: HashMap<String, Once>,
     running: HashMap<(String, String), Running>,
@@ -299,6 +309,7 @@ impl State {
             revision: self.revision,
             folders: self.folders.iter().map(FolderAccess::to_row).collect(),
             commands: self.commands.iter().map(CommandAccess::to_row).collect(),
+            all_commands: self.all_commands.clone(),
         }
     }
 
@@ -481,6 +492,7 @@ impl LocalAccessStore {
             state: Mutex::new(State {
                 folders: Vec::new(),
                 commands: Vec::new(),
+                all_commands: Vec::new(),
                 pending: Vec::new(),
                 onces: HashMap::new(),
                 running: HashMap::new(),
@@ -939,6 +951,46 @@ impl LocalAccessStore {
             state.pending[index].outcome = Some(LocalAccessOutcome::Denied { note });
             drop(state);
             self.changed.notify_all();
+            return Ok(());
+        }
+
+        if decision == Answer::AllowAll {
+            let preset_id = state.pending[index].request.preset_id.clone();
+            let now = Instant::now();
+            let until = now + self.once_limit;
+            let released: Vec<(usize, Once)> = state
+                .pending
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| {
+                    p.outcome.is_none()
+                        && p.request.kind == "exec"
+                        && p.request.preset_id == preset_id
+                        && p.until > now
+                })
+                .filter_map(|(i, p)| {
+                    let once = Once {
+                        window_label: p.window_label.clone(),
+                        call_id: p.call_id.clone()?,
+                        preset_id: preset_id.clone(),
+                        command: p.request.command.clone()?,
+                        canonical_cwd: p.canonical_folder.clone(),
+                        timeout_ms: p.timeout_ms,
+                        until,
+                    };
+                    Some((i, once))
+                })
+                .collect();
+            for (released_index, once) in released {
+                let id = state.pending[released_index].request.id.clone();
+                state.onces.insert(id, once);
+                state.pending[released_index].outcome = Some(LocalAccessOutcome::AllowedOnce);
+            }
+            if !state.all_commands.iter().any(|r| r.preset_id == preset_id) {
+                let id = state.alloc_id();
+                state.all_commands.push(AllCommandsRow { id, preset_id });
+            }
+            self.publish(state);
             return Ok(());
         }
 
@@ -3674,8 +3726,16 @@ mod tests {
         thread::sleep(Duration::from_millis(200));
         let answered =
             command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
-        let waiting =
-            command_request(store.request("main", "c2", "p1", "echo there", &cwd, None, None, None));
+        let waiting = command_request(store.request(
+            "main",
+            "c2",
+            "p1",
+            "echo there",
+            &cwd,
+            None,
+            None,
+            None,
+        ));
         let folder = require_needs_access(store.read_file(
             "p1",
             "main",
@@ -3684,16 +3744,9 @@ mod tests {
             None,
             None,
         ));
-        let outsider = command_request(store.request(
-            "main",
-            "c3",
-            "p2",
-            "echo hi",
-            &other_cwd,
-            None,
-            None,
-            None,
-        ));
+        let outsider = command_request(
+            store.request("main", "c3", "p2", "echo hi", &other_cwd, None, None, None),
+        );
 
         store
             .answer(&answered.id, "ask", Answer::AllowAll, None)
