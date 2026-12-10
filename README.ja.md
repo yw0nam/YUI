@@ -2,9 +2,9 @@
 
 # YUI
 
-**あなただけの「嫁」と、デスクトップで一緒に暮らそう。**
+**いつものエージェントを、あなたの嫁に。**
 
-*画面の中のチャットボットではなく、デスクトップに「いる」キャラクター。ウィンドウの上に立ち、カーソルを目で追い、話したいことがあれば自分からそっと声をかけてくれます。*
+*YUIは、いつも使っているエージェントにデスクトップの体を与えます。ウィンドウの上に立ち、カーソルを目で追い、話したいことがあれば自分から声をかけてくれます。*
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-yw0nam.github.io%2FYUI-8A63D2)](https://yw0nam.github.io/YUI/docs/)
