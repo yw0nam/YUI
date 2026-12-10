@@ -371,7 +371,7 @@ The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `r
 
 ### Local files and commands section
 
-The Local files and commands section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
+The Local files and commands section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's All commands rows, folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
 
 - **Spec:** [`docs/agent-guide/design/folder-access-section.md`](docs/agent-guide/design/folder-access-section.md)
 - **Surface:** `src/features/local-access/ui/permissions`
