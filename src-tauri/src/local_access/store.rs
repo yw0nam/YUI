@@ -3925,4 +3925,70 @@ mod tests {
             vec![(1, 1), (2, 0), (3, 1), (4, 0), (5, 1), (6, 0)]
         );
     }
+
+    #[test]
+    fn ending_all_commands_for_one_character_lets_its_released_calls_run_once() {
+        let dir = tempdir().unwrap();
+        let other = tempdir().unwrap();
+        let cwd = std::fs::canonicalize(dir.path()).unwrap();
+        let other_cwd = std::fs::canonicalize(other.path()).unwrap();
+        let published = Arc::new(Mutex::new(Vec::new()));
+        let recorder = published.clone();
+        let store = LocalAccessStore::new(Duration::from_secs(5), move |snap| {
+            recorder
+                .lock()
+                .unwrap()
+                .push((snap.revision, snap.all_commands.len()));
+        });
+
+        let answered =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
+        let waiting = command_request(store.request(
+            "main",
+            "c2",
+            "p1",
+            "echo there",
+            &cwd,
+            None,
+            None,
+            None,
+        ));
+        let elsewhere = command_request(
+            store.request("main", "c3", "p2", "echo hi", &other_cwd, None, None, None),
+        );
+        store
+            .answer(&answered.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+        store
+            .answer(&elsewhere.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+        assert!(store.all_commands_on("p1"));
+        assert!(store.all_commands_on("p2"));
+        assert!(!store.all_commands_on("p3"));
+
+        store.end_all_commands("p1");
+        assert!(!store.all_commands_on("p1"));
+        assert!(store.all_commands_on("p2"));
+        let snapshot = store.snapshot();
+        assert_eq!(snapshot.all_commands.len(), 1);
+        assert_eq!(snapshot.all_commands[0].preset_id, "p2");
+
+        // The call the confirmation released still runs once after the mode ended.
+        assert!(store
+            .request(
+                "main",
+                "c2",
+                "p1",
+                "echo there",
+                &cwd,
+                None,
+                Some(&waiting.id),
+                None
+            )
+            .is_ok());
+        assert_eq!(store.wait(&waiting.id), LocalAccessOutcome::AllowedOnce);
+
+        store.end_all_commands("p3");
+        assert_eq!(*published.lock().unwrap(), vec![(1, 1), (2, 2), (3, 1)]);
+    }
 }
