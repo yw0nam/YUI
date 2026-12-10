@@ -215,6 +215,7 @@ jobs:
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'plugins/*/Cargo.toml'
+              - 'plugins/catalog.json'
               - '.github/workflows/ci.yml'
       # 28 s of this job on main (run 38855786059); no apt cache.
       # Tauri v2 Linux build dependencies (official prerequisites, Ubuntu 24.04).

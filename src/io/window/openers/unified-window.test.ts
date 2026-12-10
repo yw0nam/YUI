@@ -1,16 +1,18 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { WebviewWindow, getByLabel } = vi.hoisted(() => ({
-  WebviewWindow: vi.fn(
-    class {
-      once = vi.fn();
-    },
-  ),
-  getByLabel: vi.fn(async () => null),
-}));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: Object.assign(WebviewWindow, { getByLabel }),
-}));
+const { getByLabel, invoke, windows } = vi.hoisted(() => {
+  const windows = new Set<string>();
+  return {
+    getByLabel: vi.fn(async (label: string) => (windows.has(label) ? {} : null)),
+    invoke: vi.fn(async (command: string, args?: { options?: { label?: string } }) => {
+      const label = args?.options?.label;
+      if (command === "create_app_window" && label) windows.add(label);
+    }),
+    windows,
+  };
+});
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     outerPosition: async () => ({ x: 1, y: 2 }),
@@ -28,6 +30,10 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
+beforeEach(() => {
+  windows.clear();
+});
+
 describe("createUnifiedWindowController", () => {
   it("creates the window taking the click that activates it", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
@@ -37,10 +43,13 @@ describe("createUnifiedWindowController", () => {
       reloadFromStorage() {},
     }).open();
     await vi.waitFor(() =>
-      expect(WebviewWindow).toHaveBeenCalledWith(
-        "unified",
-        expect.objectContaining({ url: "unified.html", acceptFirstMouse: true }),
-      ),
+      expect(invoke).toHaveBeenCalledWith("create_app_window", {
+        options: expect.objectContaining({
+          label: "unified",
+          url: "unified.html",
+          acceptFirstMouse: true,
+        }),
+      }),
     );
   });
 });

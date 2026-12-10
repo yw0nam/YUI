@@ -46,7 +46,7 @@ export const CARD_TEXT_FIELDS: readonly (keyof Card)[] = [
   "post_history_instructions",
 ];
 
-export const CARD_FIELD_MAX_LEN = 4000;
+export const CARD_FIELD_MAX_LEN = 8000;
 
 /** The UI languages a default card ships in. */
 export type Locale = "en" | "ja" | "ko";
