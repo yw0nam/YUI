@@ -58,7 +58,7 @@ describe("afterFadeOut", () => {
 
   it("accepts a longer fallback for a caller whose own transition outlasts the default", () => {
     const settle = vi.fn();
-    afterFadeOut(el, settle, 900);
+    afterFadeOut(el, settle, { fallbackMs: 900 });
 
     vi.advanceTimersByTime(899);
     expect(settle).not.toHaveBeenCalled();

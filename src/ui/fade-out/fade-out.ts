@@ -25,10 +25,10 @@ export interface FadeOutOptions {
 export function afterFadeOut(
   el: HTMLElement,
   settle: () => void,
-  opts: number | FadeOutOptions = FADE_FALLBACK_MS,
+  opts: FadeOutOptions = {},
 ): () => void {
-  const fallbackMs = typeof opts === "number" ? opts : (opts.fallbackMs ?? FADE_FALLBACK_MS);
-  const selfOnly = typeof opts === "object" && opts.selfOnly === true;
+  const fallbackMs = opts.fallbackMs ?? FADE_FALLBACK_MS;
+  const selfOnly = opts.selfOnly === true;
   const fallback = setTimeout(run, fallbackMs);
 
   function run(): void {
