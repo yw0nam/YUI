@@ -201,6 +201,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     boundId,
     agentSettings: settingsStores.agentSettings,
   });
+  // Replies show until the voice pipeline is configured (intended).
   let readVoiceAvailable: () => boolean = () => false;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,

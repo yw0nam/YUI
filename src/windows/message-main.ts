@@ -109,11 +109,7 @@ async function bootstrap(): Promise<void> {
     mount: app,
     // Tool tells stay with the character; this window draws none.
     tool: { showTool() {}, finishTool() {}, hideTool() {} },
-    // Message window treats Voice only as Recede (OD-6).
-    bubbleDisplay: () => {
-      const mode = bubbleDisplaySettings.get().mode;
-      return mode === "voice_only" ? "recede" : mode;
-    },
+    bubbleDisplay: () => bubbleDisplaySettings.get().mode,
     subscribeBubbleDisplay: bubbleDisplaySettings.subscribe,
     onInputOpenChange: (open) => bridge.emitControl({ op: "input-open", open }),
     reasoning,

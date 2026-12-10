@@ -1,4 +1,4 @@
-/** The Bubble display radio list on the Listening page: Recede, Keep until dismissed, and Voice only. */
+/** Bubble display radio list with a description row (which the shared Segment control does not offer). */
 
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
