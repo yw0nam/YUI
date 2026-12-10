@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diary Storyboard &amp; Visual Mock (#2191)</title>
-<!-- Standalone interactive storyboard + side-by-side variant mock for #2191 (D-92, D-93).
+<!-- Standalone interactive storyboard mock for #2191 (D-92, D-93, D-167).
      Links real stylesheets from ../../src/...; only mock-only staging and proposed Diary
      component CSS live in <style>. Open directly from disk, no build or server required. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
@@ -30,7 +30,8 @@
   --mock-desk-bg: linear-gradient(155deg, oklch(0.91 0.008 82) 0%, oklch(0.84 0.012 76) 100%);
   --mock-app-bg: oklch(0.975 0.005 84);
   --mock-app-edge: oklch(0.32 0.02 60 / 0.16);
-  --mock-win-edge: oklch(0.3 0.02 60 / 0.36);
+  --mock-win-edge: oklch(0.3 0.02 60 / 0.34);
+  --mock-body-edge: oklch(0.55 0.12 62 / 0.55);
   --mock-sil: oklch(0.42 0.02 60 / 0.34);
   --mock-mac-bg: oklch(0.97 0.004 250 / 0.96);
   --mock-mac-fg: oklch(0.2 0.008 250);
@@ -42,7 +43,8 @@
   --mock-desk-bg: linear-gradient(155deg, oklch(0.24 0.012 72) 0%, oklch(0.17 0.01 70) 100%);
   --mock-app-bg: oklch(0.21 0.01 70);
   --mock-app-edge: oklch(0.94 0.01 80 / 0.14);
-  --mock-win-edge: oklch(0.94 0.01 80 / 0.3);
+  --mock-win-edge: oklch(0.94 0.01 80 / 0.28);
+  --mock-body-edge: oklch(0.8 0.13 75 / 0.55);
   --mock-sil: oklch(0.75 0.02 74 / 0.42);
   --mock-mac-bg: oklch(0.24 0.006 250 / 0.96);
   --mock-mac-fg: oklch(0.95 0.006 250);
@@ -87,7 +89,7 @@ body {
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.mock-head h2, .mock-section h2 {
+.mock-section h2 {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
@@ -95,7 +97,7 @@ body {
 .mock-lede {
   margin: 0;
   color: var(--yui-text-dim);
-  max-width: 78ch;
+  max-width: 80ch;
 }
 .mock-mute {
   color: var(--yui-text-mute);
@@ -109,7 +111,7 @@ body {
   background: var(--yui-group-bg);
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-sub);
-  max-width: 96ch;
+  max-width: 98ch;
 }
 .mock-settled b { color: var(--yui-text); font-weight: 600; }
 
@@ -134,6 +136,14 @@ body {
   font-weight: 600;
   color: var(--yui-text-mute);
   white-space: nowrap;
+}
+.mock-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  cursor: pointer;
 }
 .mock-seg {
   display: inline-flex;
@@ -191,8 +201,7 @@ body {
 }
 .mock-seg button:focus-visible,
 .mock-btn:focus-visible,
-.mock-pill-step:focus-visible,
-.mock-vcard:focus-visible {
+.mock-pill-step:focus-visible {
   outline: 2px solid var(--yui-accent-ink);
   outline-offset: 2px;
 }
@@ -254,10 +263,10 @@ body {
   user-select: none;
 }
 
-/* Mock background app window (for context / J7.2 perch target) */
+/* Mock background app window */
 .mock-bgapp {
   position: absolute;
-  left: 28px;
+  left: 24px;
   top: 56px;
   width: 340px;
   height: 440px;
@@ -300,7 +309,7 @@ body {
 }
 .mock-bgapp[hidden] { display: none; }
 
-/* Native macOS menu bar & tray sketch (for J7.3 stepped aside) */
+/* Native macOS menu bar & tray sketch (J7.3 stepped aside) */
 .mock-menubar {
   position: absolute;
   inset: 0 0 auto;
@@ -389,7 +398,7 @@ body {
   width: 400px;
   height: 600px;
   top: 20px;
-  left: 492px;
+  left: 500px;
   outline: 1px dashed var(--mock-win-edge);
   outline-offset: -1px;
   z-index: 5;
@@ -397,8 +406,8 @@ body {
     opacity var(--yui-dur) var(--yui-ease),
     transform var(--yui-dur) var(--yui-ease);
 }
-.mock-pet.is-left { left: 28px; }
-.mock-pet.is-perched { left: 48px; top: 10px; }
+.mock-pet.is-edge { left: 634px; } /* Body right edge sits at 908px (12px inside right screen edge per D-167) */
+.mock-pet.is-perched { left: 24px; top: 10px; }
 .mock-pet.is-dragged { left: 260px; top: 16px; cursor: grabbing; }
 .mock-pet.is-hidden-aside {
   opacity: 0;
@@ -449,6 +458,65 @@ body {
   bottom: 132px;
   height: 410px;
 }
+
+/* Optional body-box & 20px gap geometry guide (D-167 footprint) */
+.mock-bodybox {
+  position: absolute;
+  left: 126px;
+  width: 148px;
+  top: 112px;
+  bottom: 8px;
+  border: 1px dashed var(--mock-body-edge);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+.mock-bodybox::after {
+  content: "body box";
+  position: absolute;
+  left: 50%;
+  top: -17px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+  background: var(--yui-scrim-strong);
+  padding: 0 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.mock-pet.is-perched .mock-bodybox {
+  top: 78px;
+  bottom: 138px;
+}
+.mock-bodybox[hidden] { display: none; }
+
+.mock-gap-guide {
+  position: absolute;
+  top: 256px;
+  height: 0;
+  border-top: 1.5px solid var(--yui-accent);
+  pointer-events: none;
+  z-index: 16;
+}
+.mock-gap-guide::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mock-gap-guide[hidden] { display: none; }
+
 .mock-posture-pill {
   position: absolute;
   bottom: 12px;
@@ -495,13 +563,12 @@ body {
 }
 .mock-hit[hidden] { display: none; }
 
-/* Target highlight cue for storyboard next action */
 .mock-target {
   outline: 2px dashed var(--yui-accent) !important;
   outline-offset: 2px !important;
 }
 
-/* Character menu host over the pet window (real widened window proportions) */
+/* Character menu host over the pet window */
 .mock-cmenu-host {
   position: absolute;
   inset: 0;
@@ -515,20 +582,20 @@ body {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   PROPOSED COMPONENT 1: Diary Chip (in .yui-chip-column below urgent rows)
+   SETTLED COMPONENT 1: Diary Chip (Variant A only, split open + dismiss X)
    Follows signal-chips.css pill family, Two-Stroke Rule, One-Pulse Rule,
    no badge (D-93), no press scale (#2483 floating desktop chip policy).
+   Glyph, +N and X stay whole at 100% and 140%; only the title ellipsizes.
+   F2 retry wraps cleanly without clipping at 100% or 140%.
    ═══════════════════════════════════════════════════════════════════════ */
 .yui-diarychip {
   display: flex;
   align-items: center;
-  gap: 0.42rem;
   box-sizing: border-box;
   min-height: var(--yui-sigchip-h);
   min-width: 0;
   max-width: 100%;
   flex-shrink: 0;
-  padding: 0.28rem 0.64rem;
   border-radius: var(--yui-radius-pill);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge);
@@ -539,15 +606,12 @@ body {
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
   pointer-events: auto;
   user-select: none;
   opacity: 1;
   transition:
     opacity var(--yui-dur) var(--yui-ease),
-    border-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
+    border-color var(--yui-dur-fast) var(--yui-ease);
 }
 .yui-diarychip[hidden] { display: none; }
 .yui-diarychip.is-entering { opacity: 0; }
@@ -557,15 +621,29 @@ body {
   pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .yui-diarychip:hover {
-    border-color: var(--yui-edge-strong);
-  }
+  .yui-diarychip:hover { border-color: var(--yui-edge-strong); }
 }
-.yui-diarychip:focus-visible {
+
+.yui-diarychip__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.28rem 0.18rem 0.28rem 0.56rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.yui-diarychip__open:focus-visible,
+.yui-diarychip__x:focus-visible {
   outline: 2px solid var(--yui-accent-ink);
   outline-offset: 2px;
 }
-/* Variant A: warm line glyph (12px, stroke 2 per Two-Stroke Rule) + newest title + quiet +N */
 .yui-diarychip__icon {
   flex: none;
   width: 0.78rem;
@@ -573,6 +651,7 @@ body {
   color: var(--yui-accent-ink);
 }
 .yui-diarychip__title {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -582,51 +661,71 @@ body {
   color: var(--yui-text-mute);
   font-variant-numeric: tabular-nums;
 }
-/* Variant B: steady Amber dot + "Diary" label + muted title (signal-chip twin) */
-.yui-diarychip__dot {
+.yui-diarychip__x {
   flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--yui-accent);
-  box-shadow: 0 0 0 3px var(--yui-accent-faint);
-}
-.yui-diarychip__prefix {
-  flex: none;
-  font-weight: 600;
-  color: var(--yui-text);
-}
-.yui-diarychip--b .yui-diarychip__title {
+  display: grid;
+  place-items: center;
+  padding: 0.28rem 0.48rem 0.28rem 0.16rem;
+  border: 0;
+  background: transparent;
   color: var(--yui-text-mute);
+  cursor: pointer;
+  transition: color var(--yui-dur-fast) var(--yui-ease);
 }
-/* Failure F2 retry state on chip */
+.yui-diarychip__x svg { width: 0.62rem; height: 0.62rem; }
+@media (hover: hover) and (pointer: fine) {
+  .yui-diarychip__x:hover { color: var(--yui-text); }
+}
+
+/* F2 retry state: drops title, wraps cleanly inside 144 px with zero clipping at 100% and 140% */
 .yui-diarychip.is-retry {
+  border-radius: var(--yui-radius);
   border-color: var(--yui-danger-soft);
   color: var(--yui-danger);
 }
-.yui-diarychip.is-retry .yui-diarychip__icon { color: var(--yui-danger); }
-.yui-diarychip.is-retry .yui-diarychip__dot {
-  background: var(--yui-danger);
-  box-shadow: 0 0 0 3px var(--yui-danger-faint);
+.yui-diarychip.is-retry .yui-diarychip__open {
+  align-items: flex-start;
+  padding: 0.34rem 0.58rem;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.32;
+}
+.yui-diarychip.is-retry .yui-diarychip__icon {
+  color: var(--yui-danger);
+  margin-top: 0.18em;
+}
+.yui-diarychip.is-retry .yui-diarychip__retry-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.yui-diarychip.is-retry:lang(ko) .yui-diarychip__retry-copy {
+  word-break: keep-all;
+}
+.yui-diarychip.is-retry .yui-diarychip__retry-act {
+  color: var(--yui-text);
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.16em;
 }
 
-/* Narrow column (< 9rem) behaviour, matching signal-chips.css */
 @container (width < 9rem) {
-  .yui-diarychip__title,
-  .yui-diarychip__prefix { display: none; }
-  .yui-diarychip { padding: 0.28rem 0.45rem; }
+  .yui-diarychip:not(.is-retry) .yui-diarychip__title,
+  .yui-diarychip:not(.is-retry) .yui-diarychip__x { display: none; }
+  .yui-diarychip:not(.is-retry) .yui-diarychip__open { padding: 0.28rem 0.45rem; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   PROPOSED COMPONENT 2: Borderless Diary Letter Card Window (380 x 500 px)
-   12 px beside pet window on its roomier side, 12 px inside work area.
+   SETTLED COMPONENT 2: Borderless Diary Letter Card Window (420 x 500 px)
+   Warm stationery card (Variant A). Anchored 20 px from her body box
+   (overlapping transparent pet window as needed), clamped 12 px inside work area.
    ═══════════════════════════════════════════════════════════════════════ */
 .yui-diary-win {
   position: absolute;
-  width: 380px;
+  width: 420px;
   height: 500px;
   top: 70px;
-  left: 100px; /* 492 - 12 - 380 = 100 px when pet is at right */
+  left: 186px; /* set dynamically from placeCardByBody() */
   z-index: 12;
   transform-origin: 100% 40%;
   opacity: 1;
@@ -636,7 +735,6 @@ body {
     transform var(--yui-dur) var(--yui-ease);
 }
 .yui-diary-win[data-side="right"] {
-  left: 460px; /* 48 + 400 + 12 = 460 px when pet is perched at left */
   transform-origin: 0% 40%;
 }
 .yui-diary-win.is-entering {
@@ -670,23 +768,17 @@ body {
 }
 .yui-diary-card:lang(ko) { word-break: keep-all; }
 
-/* Card header: date trigger (or month heading in calendar), < >, close X */
+/* Card header */
 .yui-diary__head {
   flex: none;
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 48px;
-  padding: 8px 12px 6px 18px;
+  padding: 8px 14px 6px 22px;
   cursor: grab;
 }
 .yui-diary__head:active { cursor: grabbing; }
-/* Variant B: Threads-family split header bar */
-.yui-diary-card--split .yui-diary__head {
-  background: var(--yui-threads-head);
-  border-bottom: 1px solid var(--yui-edge);
-  padding: 8px 12px 8px 16px;
-}
 
 .yui-diary__date-btn {
   display: inline-flex;
@@ -726,13 +818,17 @@ body {
 }
 .yui-diary__date-btn:focus-visible,
 .yui-diary__icon-btn:focus-visible,
-.yui-cal__day:focus-visible {
+.yui-cal__day:focus-visible,
+.yui-diary__link:focus-visible,
+.yui-diary__action-btn:focus-visible {
   outline: 2px solid var(--yui-accent-ink);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 :root[data-theme="hearth"] .yui-diary__date-btn:focus-visible,
 :root[data-theme="hearth"] .yui-diary__icon-btn:focus-visible,
-:root[data-theme="hearth"] .yui-cal__day:focus-visible {
+:root[data-theme="hearth"] .yui-cal__day:focus-visible,
+:root[data-theme="hearth"] .yui-diary__link:focus-visible,
+:root[data-theme="hearth"] .yui-diary__action-btn:focus-visible {
   outline-color: var(--yui-accent);
 }
 .yui-diary__date-btn.is-month {
@@ -770,10 +866,7 @@ body {
     color var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur-fast) var(--yui-ease);
 }
-.yui-diary__icon-btn svg {
-  width: 16px;
-  height: 16px;
-}
+.yui-diary__icon-btn svg { width: 16px; height: 16px; }
 .yui-diary__icon-btn:active:not(:disabled) { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
   .yui-diary__icon-btn:hover:not(:disabled) {
@@ -781,13 +874,11 @@ body {
     color: var(--yui-text);
   }
 }
-.yui-diary__icon-btn:disabled {
-  opacity: 0.36;
-  cursor: default;
-}
+.yui-diary__icon-btn:disabled { opacity: 0.36; cursor: default; }
 
-/* Inner view container (animates on entry turn or card <-> calendar flip) */
+/* Inner view container + soft bottom scroll fade cue (F3) */
 .yui-diary__stage {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -798,31 +889,34 @@ body {
     opacity var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur-fast) var(--yui-ease);
 }
-.yui-diary__stage.is-flip-in {
+.yui-diary__stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 8px;
+  bottom: 0;
+  height: 40px;
+  background: linear-gradient(to bottom, transparent, var(--yui-threads-base));
+  pointer-events: none;
   opacity: 0;
-  transform: scale(0.98);
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
-.yui-diary__stage.is-turn-prev {
-  opacity: 0;
-  transform: translateX(-4px);
+.yui-diary__stage[data-more-below="true"]::after {
+  opacity: 1;
 }
-.yui-diary__stage.is-turn-next {
-  opacity: 0;
-  transform: translateX(4px);
-}
+.yui-diary__stage.is-flip-in { opacity: 0; transform: scale(0.98); }
+.yui-diary__stage.is-turn-prev { opacity: 0; transform: translateX(-4px); }
+.yui-diary__stage.is-turn-next { opacity: 0; transform: translateX(4px); }
 
-/* Letter reading body */
+/* Letter reading body (30 px horizontal padding -> 360 px inner column -> 32+ ch/line at 140%) */
 .yui-diary__scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 26px 26px;
+  padding: 10px 30px 28px;
   scrollbar-width: thin;
   scrollbar-color: var(--yui-edge-strong) transparent;
-}
-.yui-diary-card--split .yui-diary__scroll {
-  padding: 18px 24px 24px;
 }
 .yui-diary__scroll::-webkit-scrollbar { width: 6px; }
 .yui-diary__scroll::-webkit-scrollbar-track { background: transparent; }
@@ -840,7 +934,6 @@ body {
   overflow-wrap: break-word;
   text-wrap: balance;
 }
-/* Variant A stationery accent mark: single 28px amber-soft stroke separating title from letter prose */
 .yui-diary__rule {
   width: 28px;
   height: 1.5px;
@@ -848,7 +941,6 @@ body {
   background: var(--yui-accent-soft);
   margin: 0 0 18px;
 }
-.yui-diary-card--split .yui-diary__rule { display: none; }
 
 .yui-diary__fallback-note {
   display: flex;
@@ -882,16 +974,13 @@ body {
 .yui-diary__body ul,
 .yui-diary__body ol {
   margin: 0.35em 0 0.95em;
-  padding-left: 1.25em;
+  padding-left: 1.15em;
 }
-.yui-diary__body li { margin: 0.2em 0; }
+.yui-diary__body li { margin: 0.22em 0; }
 .yui-diary__body li::marker { color: var(--yui-text-mute); }
 .yui-diary__body strong { font-weight: 600; }
 .yui-diary__body em { font-style: italic; }
-.yui-diary__body--plain {
-  white-space: pre-wrap;
-  color: var(--yui-text);
-}
+.yui-diary__body--plain { white-space: pre-wrap; }
 
 .yui-diary__sign {
   margin: 22px 0 0;
@@ -900,9 +989,60 @@ body {
   font-weight: 500;
   color: var(--yui-text-dim);
 }
-.yui-diary-card--split .yui-diary__sign { display: none; }
 
-/* Empty state (J5) */
+/* Inline text action link (no press scale per DESIGN.md) */
+.yui-diary__link {
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-link);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-diary__link:hover {
+    color: var(--yui-accent-ink);
+    text-decoration-color: var(--yui-accent);
+  }
+}
+
+/* Enclosed secondary button (for F5 Open calendar) */
+.yui-diary__action-btn {
+  margin-top: 8px;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-diary__action-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .yui-diary__action-btn:hover {
+    background: var(--yui-hover);
+    border-color: var(--yui-accent-soft);
+  }
+}
+
+/* Empty state (J5) & Removed-entry state (F5) */
 .yui-diary__empty {
   flex: 1 1 auto;
   display: flex;
@@ -911,7 +1051,7 @@ body {
   justify-content: center;
   text-align: center;
   gap: 8px;
-  padding: 28px 32px 48px;
+  padding: 28px 34px 48px;
 }
 .yui-diary__empty svg {
   width: 26px;
@@ -929,21 +1069,20 @@ body {
   margin: 0;
   font-size: var(--yui-fs-body);
   color: var(--yui-text-dim);
-  max-width: 28ch;
+  max-width: 30ch;
   text-wrap: balance;
 }
 
-/* ── Calendar view (inside the same 380 x 500 card) ── */
+/* ── Calendar view (inside the same 420 x 500 card) ── */
 .yui-cal {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 6px 22px 18px;
+  padding: 6px 24px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.yui-diary-card--split .yui-cal { padding-top: 12px; }
 .yui-cal__grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -956,6 +1095,7 @@ body {
   color: var(--yui-text-mute);
   padding: 2px 0 6px;
 }
+/* Borderless choice cell: no press scale per DESIGN.md § 5, answers in fill only */
 .yui-cal__day {
   position: relative;
   min-height: 46px;
@@ -977,11 +1117,9 @@ body {
 button.yui-cal__day {
   color: var(--yui-text);
   cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
 }
-button.yui-cal__day:active { transform: scale(0.97); }
+button.yui-cal__day:active { background: var(--yui-selected); }
 @media (hover: hover) and (pointer: fine) {
   button.yui-cal__day:hover { background: var(--yui-hover); }
 }
@@ -1005,37 +1143,39 @@ button.yui-cal__day:active { transform: scale(0.97); }
   background: var(--yui-text-mute);
 }
 .yui-cal__day:not(.has-entry) .yui-cal__dot { visibility: hidden; }
-
-/* Unread Variant A (Recommended): Amber dot with faint halo + bold numeral */
-.yui-cal--dot .yui-cal__day.is-unread .yui-cal__num { font-weight: 600; }
-.yui-cal--dot .yui-cal__day.is-unread .yui-cal__dot {
+/* Settled Variant A unread mark: Amber dot with faint halo + bold numeral */
+.yui-cal__day.is-unread .yui-cal__num { font-weight: 600; }
+.yui-cal__day.is-unread .yui-cal__dot {
   width: 6px;
   height: 6px;
   background: var(--yui-accent);
   box-shadow: 0 0 0 2.5px var(--yui-accent-faint);
 }
 
-/* Unread Variant B: Amber ring around day numeral + neutral entry dot */
-.yui-cal--ring .yui-cal__day.is-unread .yui-cal__num {
-  font-weight: 600;
-  background: var(--yui-accent-faint);
-  box-shadow: inset 0 0 0 1.5px var(--yui-accent);
-  color: var(--yui-text);
-}
-
 .yui-cal__empty-month {
-  margin: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 4px;
   text-align: center;
   font-size: var(--yui-fs-sub);
   color: var(--yui-text-mute);
+}
+.yui-cal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: auto;
+  padding: 12px 2px 0;
 }
 .yui-cal__legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin-top: auto;
-  padding: 12px 2px 0;
+  gap: 8px 14px;
   font-size: var(--yui-fs-caption);
   color: var(--yui-text-mute);
 }
@@ -1056,12 +1196,6 @@ button.yui-cal__day:active { transform: scale(0.97); }
   height: 6px;
   background: var(--yui-accent);
   box-shadow: 0 0 0 2.5px var(--yui-accent-faint);
-}
-.yui-cal__legend-swatch--ring {
-  width: 11px;
-  height: 11px;
-  background: var(--yui-accent-faint);
-  box-shadow: inset 0 0 0 1.5px var(--yui-accent);
 }
 
 /* ── Caption, beats, read-state & measurement panels ── */
@@ -1092,7 +1226,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
   font-weight: 600;
   padding-top: 1px;
 }
-.mock-cap dd { margin: 0; color: var(--yui-text); max-width: 82ch; }
+.mock-cap dd { margin: 0; color: var(--yui-text); max-width: 84ch; }
 
 .mock-subgrid {
   display: grid;
@@ -1167,7 +1301,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
 .mock-measure .is-over { color: var(--yui-danger); font-weight: 600; }
 .mock-measure .is-ok { color: var(--yui-ok); font-weight: 600; }
 
-/* Beats table */
+/* Beats & reference tables */
 .mock-beats {
   overflow-x: auto;
   border-top: 1px solid var(--yui-edge);
@@ -1192,123 +1326,11 @@ button.yui-cal__day:active { transform: scale(0.97); }
   font-weight: 600;
   white-space: nowrap;
 }
-
-/* ── Side-by-side Variant Comparisons ── */
 .mock-section {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--yui-edge);
-}
-.mock-choice-card {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-group);
-  background: var(--yui-group-bg);
-}
-.mock-choice-card__head { display: grid; gap: 4px; }
-.mock-choice-card__eyebrow {
-  font-size: var(--yui-fs-caption);
-  font-weight: 600;
-  color: var(--yui-accent-ink);
-}
-.mock-choice-card__rec {
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-dim);
-  max-width: 84ch;
-}
-.mock-choice-card__rec b { color: var(--yui-text); font-weight: 600; }
-.mock-vpair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: start;
-}
-@media (max-width: 860px) {
-  .mock-vpair { grid-template-columns: minmax(0, 1fr); }
-}
-.mock-vcard {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-row);
-  background: var(--yui-panel-bg);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--yui-dur-fast) var(--yui-ease);
-}
-.mock-vcard[data-picked="true"] {
-  border-color: var(--yui-accent-soft);
-  box-shadow: 0 0 0 1px var(--yui-accent-soft);
-}
-.mock-vcard__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  font-size: var(--yui-fs-sub);
-}
-.mock-vcard__head b { color: var(--yui-text); font-weight: 600; }
-.mock-badge-rec {
-  padding: 1px 7px;
-  border-radius: var(--yui-radius-pill);
-  border: 1px solid var(--yui-accent-soft);
-  background: var(--yui-accent-faint);
-  color: var(--yui-accent-ink);
-  font-size: var(--yui-fs-caption);
-  font-weight: 600;
-}
-.mock-vcard__desc {
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-dim);
-}
-.mock-vstage {
-  position: relative;
-  padding: 18px;
-  border-radius: var(--yui-radius-control);
-  background: var(--mock-desk-bg);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  overflow-x: auto;
-}
-/* Real-size 380 px previews inside variant stages so letter sign-off and full calendar grid are immediately visible */
-.mock-vstage .yui-diary-card {
-  width: 380px;
-  max-width: 100%;
-  height: 480px;
-  flex: none;
-}
-.mock-vstage--cal .yui-diary-card { height: 430px; }
-.mock-vstage--chip {
-  min-height: 156px;
-  align-items: center;
-}
-.mock-chip-strip {
-  position: relative;
-  box-sizing: content-box;
-  width: 144px;
-  padding: 10px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-  border-left: 1px dashed var(--mock-win-edge);
-  border-right: 1px dashed var(--mock-win-edge);
-  container-type: inline-size;
-}
-.mock-chip-strip__label {
-  font-size: 11px;
-  color: var(--yui-text-mute);
-  background: var(--yui-scrim);
-  padding: 1px 6px;
-  border-radius: var(--yui-radius-pill);
-  margin-bottom: 2px;
 }
 
 /* ── Reduced motion simulation toggle (mirrors @media (prefers-reduced-motion: reduce)) ── */
@@ -1322,6 +1344,9 @@ button.yui-cal__day:active { transform: scale(0.97); }
   transition-property: opacity !important;
   transition-duration: var(--yui-dur-fast) !important;
 }
+:root[data-reduced-motion="true"] .yui-diary__stage::after {
+  transition: none !important;
+}
 :root[data-reduced-motion="true"] .yui-diary-win.is-entering,
 :root[data-reduced-motion="true"] .yui-diary-win.is-leaving,
 :root[data-reduced-motion="true"] .yui-diary__stage.is-flip-in,
@@ -1331,9 +1356,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
 :root[data-reduced-motion="true"] .yui-cmenu__col.is-out {
   transform: none !important;
 }
-:root[data-reduced-motion="true"] .yui-bubble {
-  transform: translateX(-50%) !important;
-}
+:root[data-reduced-motion="true"] .yui-bubble { transform: translateX(-50%) !important; }
 :root[data-reduced-motion="true"] .yui-bubble__float,
 :root[data-reduced-motion="true"] .yui-bubble__caret,
 :root[data-reduced-motion="true"] .yui-sigchip--urgent .yui-sigchip__dot,
@@ -1341,9 +1364,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
 :root[data-reduced-motion="true"] .yui-hearts__slot {
   animation: none !important;
 }
-:root[data-reduced-motion="true"] button:active {
-  transform: none !important;
-}
+:root[data-reduced-motion="true"] button:active { transform: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .yui-diary-win,
@@ -1352,6 +1373,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
     transition-property: opacity;
     transition-duration: var(--yui-dur-fast);
   }
+  .yui-diary__stage::after { transition: none; }
   .yui-diary-win.is-entering,
   .yui-diary-win.is-leaving,
   .yui-diary__stage.is-flip-in,
@@ -1359,7 +1381,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
   .yui-diary__stage.is-turn-next,
   .yui-diary__date-btn:active,
   .yui-diary__icon-btn:active,
-  .yui-cal__day:active {
+  .yui-diary__action-btn:active {
     transform: none;
   }
 }
@@ -1368,10 +1390,10 @@ button.yui-cal__day:active { transform: scale(0.97); }
 <body>
 <main class="mock-page">
   <header class="mock-head">
-    <span class="mock-mute">mocks/character-window · #2191 (Part of #2336 · D-92, D-93)</span>
-    <h1>Diary: letter card, month calendar, chip row and Character menu</h1>
-    <p class="mock-lede">Interactive storyboard player for journeys J1 to J7 and all four failure paths at real window sizes (pet window 400 × 600, proposed borderless Diary card window 380 × 500 with 12 px gap on the roomier side, and Character menu at its real widened size). Click directly inside the stage to tap the diary chip, page with ‹ › or arrow keys, flip to the month calendar, pick dotted days, or open Diary from the Character menu.</p>
-    <p class="mock-settled"><b>Settled (D-92, D-93)</b> · Backend writes entries via <code>yui.diary.write</code>; read-only markdown text, never fed back to the model. Letter card opens in its own borderless window beside her on the roomier side; ‹ › page neighbours; tapping the date flips to the month calendar (dotted entry days, marked unread days). Announcement: her spoken line plus one chip row below urgent signals showing newest unread title; tapping opens it and removes the chip. Only shown entries become read. No badge, OS notification, sound, expiry, cap or favourites. Reopen via top-level <b>Diary</b> in the Character menu's left column (main and bound).</p>
+    <span class="mock-mute">mocks/character-window · #2191 (Part of #2336 · D-92, D-93, D-167)</span>
+    <h1>Diary: warm stationery card, month calendar, chip row and Character menu</h1>
+    <p class="mock-lede">Interactive 30-frame storyboard mock at real sizes (pet window 400 × 600, borderless Diary card 420 × 500 anchored 20 px from her body box on the roomier side, and Character menu at its real widened size). Click directly inside the stage to tap or dismiss the diary chip, page with ‹ › or arrow keys, flip to the month calendar, test Today / empty-month actions, scroll long entries, or open Diary from the Character menu.</p>
+    <p class="mock-settled"><b>Settled (D-92, D-93, D-167, post-critique)</b> · Warm stationery card (30 px prose padding), Amber dot + halo + bold numeral unread mark, and line-glyph + title + quiet +N + dismiss × chip. The card anchors 16–24 px (20 px) from her <code>{ feet, box }</code> body footprint, overlapping the transparent pet window as needed and clamped 12 px inside the work area. The chip hides while the card is open and returns on close only if another unread entry remains.</p>
   </header>
 
   <!-- Global controls -->
@@ -1413,6 +1435,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
         <button type="button" data-v="split" aria-pressed="false">Split</button>
       </div>
     </div>
+    <label class="mock-check"><input type="checkbox" id="chkBody"> Show body box</label>
   </section>
 
   <!-- Storyboard player -->
@@ -1470,6 +1493,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
                 <ellipse cx="115" cy="92" rx="54" ry="60"/>
                 <path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/>
               </svg>
+              <div class="mock-bodybox" id="bodyBox" hidden></div>
               <div class="mock-hit" id="petHit" data-label="Right-click" hidden></div>
               <div class="mock-posture-pill" id="posturePill" hidden></div>
 
@@ -1493,25 +1517,21 @@ button.yui-cal__day:active { transform: scale(0.97); }
                   </div>
                 </div>
 
-                <!-- Chip column: urgent signal row -> Diary chip -> batched / Threads / delegation -->
+                <!-- Chip column: urgent signal row -> Diary chip -> Threads -->
                 <div class="yui-chip-column" id="chipCol">
                   <div class="yui-sigchips" id="urgentHost" hidden></div>
-                  <button type="button" class="yui-diarychip" id="diaryChip" hidden></button>
+                  <div class="yui-diarychip" id="diaryChip" hidden></div>
                   <button type="button" class="yui-threadchip" id="threadChip" hidden>
                     <span class="yui-threadchip__marks" aria-hidden="true"><span class="yui-threadchip__mark">G</span></span>
                     <span class="yui-threadchip__label" id="threadChipLabel">Waiting for you</span>
                     <span class="yui-threadchip__count" aria-hidden="true">1</span>
                   </button>
-                  <div class="yui-deleg" id="delegChip" hidden>
-                    <button type="button" class="yui-deleg__chip" aria-expanded="false">
-                      <span class="yui-deleg__dot" aria-hidden="true"></span>
-                      <span class="yui-deleg__label" id="delegChipLabel">1 task in progress</span>
-                    </button>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          <div class="mock-gap-guide" id="gapGuide" hidden></div>
 
           <!-- Character menu window (real widened size around her) -->
           <div class="mock-cmenu-host" id="cmenuHost" hidden>
@@ -1520,7 +1540,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
             </div>
           </div>
 
-          <!-- Borderless Diary card window (proposed 380 x 500 px, 12 px beside pet window) -->
+          <!-- Borderless Diary card window (420 x 500 px, 20 px from her body box) -->
           <div class="yui-diary-win" id="diaryWin" hidden>
             <section class="yui-diary-card" id="diaryCard" role="dialog" aria-label="Yui's diary"></section>
           </div>
@@ -1558,41 +1578,9 @@ button.yui-cal__day:active { transform: scale(0.97); }
     </div>
   </section>
 
-  <!-- Side-by-side open visual choices -->
-  <section class="mock-section" aria-label="Open visual choices">
-    <h2>Open visual choices (click either variant to apply it to the live stage above)</h2>
-
-    <!-- Choice 1: Letter card styling -->
-    <article class="mock-choice-card">
-      <div class="mock-choice-card__head">
-        <span class="mock-choice-card__eyebrow">Choice 1 · Letter card styling</span>
-        <p class="mock-choice-card__rec"><b>Recommendation: Variant A (Warm stationery card).</b> Uses one continuous <code>--yui-threads-base</code> sheet with no grey utility titlebar, a 28 px <code>--yui-accent-soft</code> stroke under the title, and her quiet sign-off at the foot. Matches PRODUCT.md ("warm-when-present, not a utility widget") and DESIGN.md (Pretendard JP only, single Float shadow, Amber &le; 10%) while staying resilient under markdown lists and 140% text (unlike fixed-pitch ruled lines).</p>
-      </div>
-      <div class="mock-vpair" id="pairCard"></div>
-    </article>
-
-    <!-- Choice 2: Calendar unread mark -->
-    <article class="mock-choice-card">
-      <div class="mock-choice-card__head">
-        <span class="mock-choice-card__eyebrow">Choice 2 · Calendar's unread mark</span>
-        <p class="mock-choice-card__rec"><b>Recommendation: Variant A (Amber dot with faint halo + bold numeral).</b> Keeps Amber as a single point (10% Warmth Rule even with many unread days), reuses the chip dot grammar, conveys unread by size + halo + weight + hue (never color alone), and stays visually distinct from Today's hairline circle.</p>
-      </div>
-      <div class="mock-vpair" id="pairCal"></div>
-    </article>
-
-    <!-- Choice 3: Diary chip row look -->
-    <article class="mock-choice-card">
-      <div class="mock-choice-card__head">
-        <span class="mock-choice-card__eyebrow">Choice 3 · Diary chip row's look (shown inside the exact 144 px chip column)</span>
-        <p class="mock-choice-card__rec"><b>Recommendation: Variant A (Line glyph + newest unread title + quiet +N).</b> Leaves ~106 px for the title inside the 144 px chip column budget (vs ~71 px in Variant B), tells her personal letter apart from system signal chips at a glance, keeps zero filled badge (D-93) and zero pulse (One-Pulse Rule), and quietly hints at extra unread entries in J6.</p>
-      </div>
-      <div class="mock-vpair" id="pairChip"></div>
-    </article>
-  </section>
-
-  <!-- Window size justification & i18n reference -->
-  <section class="mock-section" aria-label="Space budget and localized strings">
-    <h2>Window size justification &amp; new UI strings (en / ko / ja)</h2>
+  <!-- i18n reference -->
+  <section class="mock-section" aria-label="Localized strings">
+    <h2>New UI strings (en / ko / ja)</h2>
     <div style="overflow-x:auto">
       <table class="mock-table">
         <thead>
@@ -1609,7 +1597,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-  /* ── Exact cloudPath() from src/ui/cloud/cloud-path.ts so the speech bubble uses the shipped cloud frame ── */
+  /* ── Exact cloudPath() from src/ui/cloud/cloud-path.ts for the shipped cloud speech bubble ── */
   const CLOUD_MARGIN = 24;
   function jitterFor(seed, index, spread) {
     let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
@@ -1697,13 +1685,12 @@ button.yui-cal__day:active { transform: scale(0.97); }
     );
   }
 
-  /* ── Line glyphs: Two-Stroke Rule (stroke 1.5 at >= 0.9rem, stroke 2 below 0.9rem) ── */
+  /* ── Line glyphs (Two-Stroke Rule: stroke 1.5 at >= 0.9rem, stroke 2 below 0.9rem) ── */
   const icon15 = (p, cls = "") => `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const icon20 = (p, cls = "") => `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
   const DIARY_PATHS = '<path d="M5.5 4.5h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5V4.5Z"/><path d="M5.5 4.5H4.5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h1"/><path d="M9.5 9h5.5M9.5 12.5h4"/>';
   const G = {
-    /* Existing Character menu glyphs copied from src/features/character-menu/ui/glyphs.ts */
     talk: icon15('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="M9 10.5h6"/>'),
     rest: icon15('<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/><path d="M15 4.5h3.5L15 8h3.5"/>'),
     step_aside: icon15('<path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M14.5 8.5 19 12l-4.5 3.5"/><path d="M19 12H9.5"/>'),
@@ -1723,6 +1710,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
     close: icon15('<path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/>'),
     crossSm: icon20('<path d="M6 6l12 12M18 6L6 18"/>'),
     info: icon20('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/>'),
+    info15: icon15('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/>'),
   };
   const HEART_PATH = "M12 20.4c-1-.8-8-5.7-8-11.2A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8 3.2c0 5.5-7 10.4-8 11.2Z";
   const WARM_HEARTS = `<span class="yui-hearts" data-attitude="warm" aria-hidden="true">${[1,1,1,0,0].map((f) => `<svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="${f ? "yui-hearts__rose" : "yui-hearts__outline"}" d="${HEART_PATH}"/></svg>`).join("")}</span>`;
@@ -1730,26 +1718,28 @@ button.yui-cal__day:active { transform: scale(0.97); }
   /* ── Strings: existing keys verbatim from src/ui/i18n/{en,ko,ja}.ts; new diary.* keys below ── */
   const L = {
     en: {
-      /* existing */
       talk: "Talk", rest: "Rest", stepAside: "Step aside", clickThrough: "Click-through", listen: "Listen", settings: "Settings",
       body: "Body", voice: "Voice", pace: "Pace", more: "More",
-      attitudeWarm: "warm", responding: "Responding", waitingForYou: "Waiting for you", delegOne: "1 task in progress", dismiss: "Dismiss",
-      resume: "Resume",
-      /* new */
+      attitudeWarm: "warm", responding: "Responding", waitingForYou: "Waiting for you", dismiss: "Dismiss", resume: "Resume",
       diary: "Diary",
       windowAria: (n) => `${n}'s diary`,
       prev: "Older entry", next: "Newer entry", close: "Close diary",
       openCal: (m) => `Open calendar for ${m}`, backToEntry: "Back to entry",
       prevMonth: "Previous month", nextMonth: "Next month",
+      today: "Today", goLatest: "Go to latest entry",
       legendRead: "Read", legendUnread: "Unread",
       emptyTitle: "No diary entries yet",
       emptySub: (n) => `When ${n} writes about a day, it will show up here.`,
+      emptyMonth: "No entries in this month",
+      removedTitle: "This entry is no longer here",
+      removedSub: "It may have been cleared from this character's diary.",
+      openCalAction: "Open calendar",
       chipAria: (t) => `New diary entry: ${t}`,
       chipAriaMore: (t, n) => `New diary entry: ${t}, and ${n} more unread`,
-      chipRetry: "Open diary · Try again",
+      chipDismiss: "Dismiss diary notice",
+      chipRetryLead: "Couldn't open diary",
       openFailed: "Could not open diary", tryAgain: "Try again",
       plainFallback: "Shown as plain text · formatting unavailable",
-      emptyMonth: "No entries in this month",
       weekdays: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
       fmtDate: (iso) => {
         const [y, m, d] = iso.split("-").map(Number);
@@ -1765,22 +1755,26 @@ button.yui-cal__day:active { transform: scale(0.97); }
     ko: {
       talk: "말하기", rest: "쉬기", stepAside: "자리 비우기", clickThrough: "마우스 투과", listen: "듣기", settings: "설정",
       body: "몸", voice: "목소리", pace: "빈도", more: "더보기",
-      attitudeWarm: "호감", responding: "답변 중", waitingForYou: "답변 대기 중", delegOne: "작업 1개 진행 중", dismiss: "닫기",
-      resume: "복귀",
+      attitudeWarm: "호감", responding: "답변 중", waitingForYou: "답변 대기 중", dismiss: "닫기", resume: "복귀",
       diary: "일기",
       windowAria: (n) => `${n}의 일기`,
       prev: "이전 일기", next: "다음 일기", close: "일기 닫기",
       openCal: (m) => `${m} 달력 열기`, backToEntry: "일기로 돌아가기",
       prevMonth: "이전 달", nextMonth: "다음 달",
+      today: "오늘", goLatest: "최근 일기로 가기",
       legendRead: "읽음", legendUnread: "안 읽음",
       emptyTitle: "아직 일기가 없어요",
       emptySub: (n) => `${n}의 하루가 기록되면 여기에 쌓여요.`,
+      emptyMonth: "이달에는 일기가 없어요",
+      removedTitle: "이 일기를 찾을 수 없어요",
+      removedSub: "이 캐릭터의 일기에서 지워졌을 수 있어요.",
+      openCalAction: "달력 열기",
       chipAria: (t) => `새 일기: ${t}`,
       chipAriaMore: (t, n) => `새 일기: ${t}, 외 안 읽은 일기 ${n}편`,
-      chipRetry: "일기 열기 · 다시 시도",
+      chipDismiss: "일기 알림 닫기",
+      chipRetryLead: "일기를 열지 못했어요",
       openFailed: "일기를 열지 못했어요", tryAgain: "다시 시도",
       plainFallback: "서식을 불러오지 못해 일반 텍스트로 보여 줘요",
-      emptyMonth: "이달에는 일기가 없어요",
       weekdays: ["일", "월", "화", "수", "목", "금", "토"],
       fmtDate: (iso) => iso.replaceAll("-", "."),
       fmtMonth: (ym) => { const [y, m] = ym.split("-").map(Number); return `${y}년 ${m}월`; },
@@ -1788,47 +1782,51 @@ button.yui-cal__day:active { transform: scale(0.97); }
     ja: {
       talk: "話す", rest: "休む", stepAside: "席を外す", clickThrough: "クリック透過", listen: "聞き取り", settings: "設定",
       body: "体", voice: "声", pace: "ペース", more: "その他",
-      attitudeWarm: "好感", responding: "応答中", waitingForYou: "確認待ち", delegOne: "1件の作業を実行中", dismiss: "閉じる",
-      resume: "復帰",
+      attitudeWarm: "好感", responding: "応答中", waitingForYou: "確認待ち", dismiss: "閉じる", resume: "復帰",
       diary: "日記",
       windowAria: (n) => `${n}の日記`,
       prev: "前の日記", next: "次の日記", close: "日記を閉じる",
       openCal: (m) => `${m}のカレンダーを開く`, backToEntry: "日記に戻る",
       prevMonth: "前の月", nextMonth: "次の月",
+      today: "今日", goLatest: "最新の日記へ",
       legendRead: "既読", legendUnread: "未読",
       emptyTitle: "まだ日記はありません",
       emptySub: (n) => `${n}がその日のことを書くと、ここに届きます。`,
+      emptyMonth: "この月の日記はありません",
+      removedTitle: "この日記はもうありません",
+      removedSub: "このキャラクターの日記から消去された可能性があります。",
+      openCalAction: "カレンダーを開く",
       chipAria: (t) => `新しい日記：${t}`,
       chipAriaMore: (t, n) => `新しい日記：${t}（ほか未読${n}件）`,
-      chipRetry: "日記を開く · 再試行",
+      chipDismiss: "日記のお知らせを閉じる",
+      chipRetryLead: "日記を開けませんでした",
       openFailed: "日記を開けませんでした", tryAgain: "再試行",
       plainFallback: "書式を表示できないため、プレーンテキストで表示しています",
-      emptyMonth: "この月の日記はありません",
       weekdays: ["日", "月", "火", "水", "木", "金", "土"],
       fmtDate: (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${y}年${m}月${d}日`; },
       fmtMonth: (ym) => { const [y, m] = ym.split("-").map(Number); return `${y}年${m}月`; },
     },
   };
 
-  /* Populate i18n reference table */
   const I18N_ROWS = [
     ["character_menu.diary", "Diary", "일기", "日記"],
     ["diary.window_aria", "{name}'s diary", "{name}의 일기", "{name}の日記"],
     ["diary.prev / diary.next", "Older entry / Newer entry", "이전 일기 / 다음 일기", "前の日記 / 次の日記"],
     ["diary.close", "Close diary", "일기 닫기", "日記を閉じる"],
-    ["diary.open_calendar", "Open calendar for {month}", "{month} 달력 열기", "{month}のカレンダーを開く"],
-    ["diary.back_to_entry", "Back to entry", "일기로 돌아가기", "日記に戻る"],
-    ["diary.legend_read / unread", "Read / Unread", "읽음 / 안 읽음", "既読 / 未読"],
+    ["diary.today / diary.go_latest", "Today / Go to latest entry", "오늘 / 최근 일기로 가기", "今日 / 最新の日記へ"],
+    ["diary.empty_month", "No entries in this month", "이달에는 일기가 없어요", "この月の日記はありません"],
     ["diary.empty_title", "No diary entries yet", "아직 일기가 없어요", "まだ日記はありません"],
     ["diary.empty_sub", "When {name} writes about a day, it will show up here.", "{name}의 하루가 기록되면 여기에 쌓여요.", "{name}がその日のことを書くと、ここに届きます。"],
-    ["diary.chip_aria", "New diary entry: {title}", "새 일기: {title}", "新しい日記：{title}"],
-    ["diary.chip_retry", "Open diary · Try again", "일기 열기 · 다시 시도", "日記を開く · 再試行"],
-    ["diary.open_failed", "Could not open diary", "일기를 열지 못했어요", "日記を開けませんでした"],
+    ["diary.removed_title", "This entry is no longer here", "이 일기를 찾을 수 없어요", "この日記はもうありません"],
+    ["diary.removed_sub", "It may have been cleared from this character's diary.", "이 캐릭터의 일기에서 지워졌을 수 있어요.", "このキャラクターの日記から消去された可能性があります。"],
+    ["diary.open_calendar_action", "Open calendar", "달력 열기", "カレンダーを開く"],
+    ["diary.chip_dismiss", "Dismiss diary notice", "일기 알림 닫기", "日記のお知らせを閉じる"],
+    ["diary.chip_retry", "Couldn't open diary · Try again", "일기를 열지 못했어요 · 다시 시도", "日記を開けませんでした · 再試行"],
     ["diary.plain_fallback", "Shown as plain text · formatting unavailable", "서식을 불러오지 못해 일반 텍스트로 보여 줘요", "書式を表示できないため、プレーンテキストで表示しています"],
   ];
   $("i18nTable").innerHTML = I18N_ROWS.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
 
-  /* ── Sample diary entries (warm, first-person, plain markdown, no real people's names, no em dashes) ── */
+  /* ── Sample diary entries ── */
   const BASE_ENTRIES = [
     {
       id: "e-1128", date: "2026-11-28", title: "Saturday tidy-up",
@@ -1848,7 +1846,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
     },
     {
       id: "e-1210", date: "2026-12-10", title: "Rain on the window",
-      body: "You stayed quiet at your desk all afternoon while the rain tapped on the glass. The whole corner warmed up once you turned the lamp on.\n\nSmall things I wanted to keep:\n- the mug you refilled twice\n- that sigh when the build turned green\n- pausing to say goodnight before closing the lid\n\nTomorrow looks clear. I hope it feels lighter too.",
+      body: "You stayed quiet at your desk all afternoon while the rain tapped on the glass. The whole corner warmed up once you turned the lamp on.\n\nSmall things I wanted to keep:\n- the mug you refilled twice without leaving the chair\n- that quiet sigh when the build finally turned green\n- pausing a second to say goodnight before closing the lid\n\nTomorrow looks clear. I hope it feels lighter too.",
     },
   ];
 
@@ -1862,27 +1860,44 @@ button.yui-cal__day:active { transform: scale(0.97); }
     id: "e-broken", date: "2026-12-10",
     title: "Rain on the window",
     brokenMd: true,
-    body: "You stayed quiet at your desk all afternoon while the rain kept tapping on the glass.\n\nSmall things I wanted to keep from today:\n- the mug you refilled twice\n- that quiet sigh when the build turned green\n\n**Tomorrow looks clear.** I hope it feels a little lighter too.",
+    body: "You stayed quiet at your desk all afternoon while the rain tapped on the glass.\n\nSmall things I wanted to keep:\n- the mug you refilled twice\n- that sigh when the build turned green\n\n**Tomorrow looks clear.** I hope it feels lighter too.",
   };
 
   const TODAY_ISO = "2026-12-10";
+  const TODAY_YM = "2026-12";
 
-  /* Tiny safe markdown renderer (paragraphs, unordered lists, **bold**, *italic*) */
+  /* Body-box placement constants (D-167 footprint geometry inside 920 x 640 desktop) */
+  const BODY_LEFT_IN_PET = 126;
+  const BODY_RIGHT_IN_PET = 274;
+  const BODY_GAP = 20;
+  const WORK_PAD = 12;
+  const CARD_W = 420;
+
+  function placeCardByBody(petLeft) {
+    const bodyLeft = petLeft + BODY_LEFT_IN_PET;
+    const bodyRight = petLeft + BODY_RIGHT_IN_PET;
+    const roomLeft = bodyLeft - WORK_PAD;
+    const roomRight = (920 - WORK_PAD) - bodyRight;
+    const side = roomRight >= roomLeft ? "right" : "left";
+    const rawLeft = side === "right" ? bodyRight + BODY_GAP : bodyLeft - BODY_GAP - CARD_W;
+    const left = Math.max(WORK_PAD, Math.min(920 - WORK_PAD - CARD_W, rawLeft));
+    const gap = side === "right" ? left - bodyRight : bodyLeft - (left + CARD_W);
+    return { side, left, bodyLeft, bodyRight, gap };
+  }
+
   function renderMd(raw) {
     const blocks = raw.trim().split(/\n{2,}/);
     return blocks.map((blk) => {
       const lines = blk.split("\n");
       const out = [];
-      let pBuf = [];
-      let liBuf = [];
+      let pBuf = [], liBuf = [];
       const flushP = () => { if (pBuf.length) { out.push(`<p>${pBuf.map(inlineMd).join("<br>")}</p>`); pBuf = []; } };
       const flushLi = () => { if (liBuf.length) { out.push(`<ul>${liBuf.map((x) => `<li>${inlineMd(x)}</li>`).join("")}</ul>`); liBuf = []; } };
       for (const l of lines) {
         if (l.trim().startsWith("- ")) { flushP(); liBuf.push(l.trim().slice(2)); }
         else { flushLi(); pBuf.push(l); }
       }
-      flushP();
-      flushLi();
+      flushP(); flushLi();
       return out.join("");
     }).join("");
   }
@@ -1892,38 +1907,64 @@ button.yui-cal__day:active { transform: scale(0.97); }
       .replace(/\*(.+?)\*/g, "<em>$1</em>");
   }
 
-  /* ── Motion beat tables for frames where she moves or performs ── */
+  /* Measure true wrapped full-line character capacity (excludes short trailing stub lines) */
+  function measureCharsPerLine(els) {
+    const lineLens = [];
+    for (const el of els) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node, lastTop = null, count = 0;
+      const range = document.createRange();
+      while ((node = walker.nextNode())) {
+        const str = node.nodeValue || "";
+        for (let i = 0; i < str.length; i++) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const rect = range.getBoundingClientRect();
+          if (rect.width < 0.5 && str[i] !== " ") continue;
+          if (lastTop !== null && Math.abs(rect.top - lastTop) > 6) {
+            lineLens.push(count);
+            count = 0;
+          }
+          lastTop = rect.top;
+          count++;
+        }
+      }
+      /* Omit final stub line when the element wrapped onto multiple lines */
+      if (lineLens.length === 0 && count > 0) lineLens.push(count);
+    }
+    return lineLens.length ? Math.round(lineLens.reduce((a, b) => a + b, 0) / lineLens.length) : null;
+  }
+
+  /* ── Motion beats ── */
   const BEATS = {
     j1Arrival: [
       ["1. Persist & chip in", "Entry saved (read: false). Diary chip mounts below urgent rows and fades opacity 0 to 1 (--yui-ease); chip column shifts up 200 ms if needed.", "200 ms", "Parallel with beat 2", "Yes, immediately"],
-      ["2. Express & speech", "VRM crossfades idle to backend express cue (e.g. happy + gentle nod); cloud speech bubble enters (200 ms, scale 0.94 to 1 + opacity; opacity-only under reduced motion) and types at 40 ms/char with TTS + lipsync.", "300 ms VRM crossfade; line length", "Holds 5000 ms dwell after speech", "Yes, throughout"],
-      ["3. Settle", "Speech bubble fades out (200 ms); VRM crossfades back to resting idle (400 ms). Diary chip remains waiting in the chip column.", "400 ms crossfade", "Holds at idle", "Yes, throughout"],
+      ["2. Express & speech", "VRM crossfades idle to backend express cue (300 ms); cloud speech bubble enters (200 ms, scale 0.94 to 1 + opacity; opacity-only under reduced motion) and types at 40 ms/char with TTS + lipsync.", "300 ms crossfade; line length", "Holds 5000 ms dwell after speech", "Yes, throughout"],
+      ["3. Settle", "Speech bubble fades out (200 ms); VRM crossfades to resting idle (400 ms). Diary chip stays steadily until read or dismissed via ×.", "400 ms crossfade", "Holds at idle", "Yes, throughout"],
     ],
     j7Drag: [
-      ["1. Mid-drag arrival", "Entry saved (read: false). Drag posture stays uninterrupted; diary chip fades in quietly (200 ms) without stealing focus or popping a bubble mid-drag.", "Until pointerup", "Cut on pointerup to beat 2", "Yes (drag stays smooth)"],
-      ["2. Land & settle", "VRM crossfades from dragging pose to grounded standing (or sitting).", "200 ms crossfade", "Cut to beat 3", "Yes, immediately"],
-      ["3. Announcement", "Speech bubble enters (200 ms; opacity-only under reduced motion) with her line; VRM blends upper-body express cue (300 ms).", "200 ms enter + 5000 ms dwell", "Bubble fades; chip stays", "Yes, throughout"],
+      ["1. Mid-drag arrival", "Entry saved (read: false). Drag posture stays uninterrupted; diary chip fades in quietly (200 ms) without popping a bubble while held.", "Until pointerup", "Cut on pointerup to beat 2", "Yes (drag stays smooth)"],
+      ["2. Land & speak", "VRM crossfades drag to grounded standing (200 ms); bubble enters (200 ms) + upper-body express cue (300 ms).", "200 ms + 5000 ms dwell", "Bubble fades; chip stays", "Yes, throughout"],
     ],
     j7Perch: [
-      ["1. Seated express & chip", "Lower body stays locked to perched_on window edge; upper body/face crossfades to backend express cue (300 ms). Diary chip fades in (200 ms) below urgent rows.", "300 ms crossfade / 200 ms chip", "Parallel with beat 2", "Yes, immediately"],
-      ["2. Bubble & card on roomier side", "Speech bubble enters (200 ms) over her lower band without un-perching her. Tapping the chip opens the 380 x 500 card 12 px to her right (roomier side).", "200 ms card enter", "She stays perched", "Yes, throughout"],
+      ["1. Seated arrival", "Lower body stays locked to perched_on edge; upper body/face crossfades to express cue (300 ms). Diary chip fades in (200 ms) below urgent rows; bubble enters (200 ms).", "300 ms crossfade / 200 ms chip", "Stays perched, chip waits", "Yes, throughout"],
     ],
     j7Aside: [
-      ["1. Silent arrival while stepped aside", "Desktop stays completely empty (0 fps, hidden). Entry persists (read: false); diary chip queues in state; zero sound or OS notification.", "0 ms (silent)", "Holds until Resume", "Tray + CmdOrCtrl+Shift+Y"],
-      ["2. Resume", "OS window.show() at saved spot; pet window rises in (200 ms opacity + translateY 6 px to 0; opacity-only 140 ms under reduced motion) with diary chip ready in chip column.", "200 ms", "Settles into idle", "Yes, from t = 0 ms"],
+      ["1. Silent hold", "Desktop stays empty (0 fps, hidden). Entry persists (read: false); chip queues in state; zero sound or OS notification.", "0 ms (silent)", "Holds until Resume", "Tray + CmdOrCtrl+Shift+Y"],
+      ["2. Resume", "OS window.show() at saved spot; rise fade 200 ms (opacity-only 140 ms under reduced motion) with diary chip ready in chip column.", "200 ms", "Settles into idle", "Yes, from t = 0 ms"],
     ],
   };
 
-  /* ── Journeys & Storyboard Frames (J1–J7 + F1–F4) ── */
+  /* ── Journeys & 28 Storyboard Frames ── */
   const JOURNEYS = [
     { id: "J1", label: "J1 Arrival" },
     { id: "J2", label: "J2 Paging" },
     { id: "J3", label: "J3 Calendar" },
-    { id: "J4", label: "J4 Menu reopen" },
+    { id: "J4", label: "J4 Menu" },
     { id: "J5", label: "J5 Empty" },
     { id: "J6", label: "J6 Multi-unread" },
     { id: "J7", label: "J7 Postures" },
-    { id: "F", label: "F1–F4 Failures" },
+    { id: "F", label: "F1–F5 Failures" },
   ];
 
   const FRAMES = [
@@ -1932,90 +1973,108 @@ button.yui-cal__day:active { transform: scale(0.97); }
       id: "1.1", journey: "J1", pill: "1.1 Quiet desk", title: "J1.1 Before arrival: pet window at rest",
       meta: "Pet window 400 × 600",
       unreadIds: [], chip: false, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
-      shows: "Yui stands idle in her 400 × 600 pet window at the right edge of the desktop. One urgent signal chip (herdr) sits in the chip column; no diary chip is present.",
+      shows: "Yui stands idle at the right side of the desktop. One urgent herdr chip sits in the chip column; no diary chip is present.",
       does: "Works in their app.",
-      next: "Backend runs yui.diary.write() inside yui_run and starts her announcement turn.",
+      next: "Backend calls yui.diary.write() inside yui_run and starts her announcement turn.",
     },
     {
-      id: "1.2", journey: "J1", pill: "1.2 Entry arrives", title: "J1.2 New entry arrives: her spoken line + diary chip",
+      id: "1.2", journey: "J1", pill: "1.2 Arrival", title: "J1.2 New entry arrives: her spoken line + steady diary chip",
       meta: "Pet window 400 × 600 · Beats below",
       unreadIds: ["e-1210"], chip: true, urgent: true, bubble: "I wrote down a few lines about today, whenever you feel like reading.",
       card: null, menu: false, posture: "standing", beats: "j1Arrival", replay: "arrival",
-      shows: "Her cloud speech bubble opens with her backend-authored line. Directly below the urgent signal row, one Diary chip fades in (200 ms) showing the newest unread title (Rain on the window). No badge, OS notification or sound.",
-      does: "Hears her line and finishes a thought while the bubble dwells (5000 ms) and fades.",
-      next: "Her speech bubble fades out; the diary chip stays quietly waiting below urgent signals.",
+      shows: "Cloud speech bubble plays her backend line while one steady Diary chip fades in (200 ms) below the urgent row. No badge, OS notification, pulse, or sound.",
+      does: "Finishes a thought while the bubble dwells (5000 ms) and fades.",
+      next: "Bubble fades; Diary chip stays steadily in the chip column until read or dismissed.",
     },
     {
-      id: "1.3", journey: "J1", pill: "1.3 Tap chip", title: "J1.3 Waiting chip: user taps to open",
-      meta: "Pet window 400 × 600 · Interactive: click the Diary chip",
+      id: "1.3", journey: "J1", pill: "1.3 Lifetime & tap", title: "J1.3 Chip lifetime: steady until read or dismissed via ×",
+      meta: "Pet 400 × 600 · Interactive: click chip to open, or × to dismiss without reading",
       unreadIds: ["e-1210"], chip: true, urgent: true, threads: true, bubble: null, card: null, menu: false, posture: "standing",
-      target: "#diaryChip",
-      shows: "Pet window back at calm rest. The Diary chip sits below the urgent herdr row and above the Threads chip. Click it directly in the stage to test opening.",
-      does: "Clicks the Diary chip (dashed outline).",
-      next: "Diary chip fades out (140 ms); borderless 380 × 500 letter card opens 12 px to her roomier side (left).",
+      target: ".yui-diarychip__open",
+      shows: "The Diary chip stays steadily below urgent rows with no expiry timer and no pulse. Tapping the title opens the entry; clicking the chip's quiet × dismisses the chip without marking Dec 10 read (open owner question).",
+      does: "Clicks the Diary chip (dashed outline) to open it.",
+      next: "Chip hides (140 ms). Borderless 420 × 500 card opens 20 px left of her body box.",
     },
     {
-      id: "1.4", journey: "J1", pill: "1.4 Card opens", title: "J1.4 Letter card open beside her; entry marked read",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 (12 px gap, roomier side)",
+      id: "1.4", journey: "J1", pill: "1.4 Card by body", title: "J1.4 Letter card placed 20 px from her body box (chip hidden)",
+      meta: "Pet 400 × 600 + Diary card 420 × 500 (20 px left of body box)",
       unreadIds: [], chip: false, urgent: true, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
-      replay: "cardOpen",
-      shows: "Borderless 380 × 500 letter card enters over 200 ms (scale 0.95 to 1 + opacity anchored toward her; opacity-only under reduced motion). Showing Dec 10 marks it read: true immediately; diary chip is gone.",
-      does: "Reads the entry, drags by header, pages with ‹ ›, or closes with × / Escape.",
+      showBody: true, replay: "cardOpen",
+      shows: "Card anchors 20 px from her body box (overlapping her transparent pet window's left margin) instead of leaving empty air outside the 400 px window. Chip is hidden while card is open; Dec 10 becomes read: true.",
+      does: "Reads the warm stationery letter (30 px side padding, 28 px amber-soft rule, Yui sign-off).",
+      next: "See J1.5 for placement when her body stands right at the screen edge.",
+    },
+    {
+      id: "1.5", journey: "J1", pill: "1.5 Screen edge", title: "J1.5 Near screen edge (D-167): body meets edge, card stays on screen",
+      meta: "Body right edge 12 px from screen edge + Diary card 420 × 500 (20 px left of body)",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "edge",
+      showBody: true,
+      shows: "Per D-167, her body (not her 400 px transparent window) reaches the right screen edge. The card anchors 20 px left of her body box and stays cleanly inside the work area (12 px inset).",
+      does: "Reads beside her at the screen edge.",
       next: "End of J1.",
     },
     /* J2 */
     {
-      id: "2.1", journey: "J2", pill: "2.1 Newest (› off)", title: "J2.1 Paging: at newest entry, › is disabled",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click ‹ or press ←",
+      id: "2.1", journey: "J2", pill: "2.1 Newest (› off)", title: "J2.1 Paging: newest entry, › disabled",
+      meta: "Pet + Diary card 420 × 500 · Interactive: click ‹ or press ←",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
       target: "[data-act='prev']",
-      shows: "Card displays the newest entry (Dec 10, 2026). ‹ (older) is active; › (newer) is disabled at 36% opacity with no hover fill.",
-      does: "Clicks ‹ (or presses ← on keyboard for 0 ms instant swap).",
-      next: "Steps back to Dec 9, 2026 (Late coffee, slow music); both ‹ and › become enabled.",
+      shows: "Newest entry (Dec 10, 2026). ‹ is enabled; › is disabled at 36% opacity.",
+      does: "Clicks ‹ (140 ms subtle shift) or presses ← (0 ms instant swap).",
+      next: "Steps back to Dec 9, 2026.",
     },
     {
       id: "2.2", journey: "J2", pill: "2.2 Middle", title: "J2.2 Paging: middle entry (both ‹ and › active)",
-      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      meta: "Pet + Diary card 420 × 500",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1209" }, menu: false, posture: "standing",
       target: "[data-act='prev']",
-      shows: "Card displays Dec 9, 2026 (Late coffee, slow music) with both ‹ and › enabled. Pointer paging uses a subtle 140 ms opacity + 4 px crossfade; keyboard arrows swap instantly at 0 ms.",
-      does: "Keeps stepping back with ‹ to the oldest stored entry.",
-      next: "Reaches Nov 28, 2026 (Saturday tidy-up).",
+      shows: "Middle entry (Dec 9, 2026). Both ‹ and › are active; showing the entry marks it read.",
+      does: "Steps back with ‹ until the oldest entry.",
+      next: "Reaches Nov 28, 2026.",
     },
     {
-      id: "2.3", journey: "J2", pill: "2.3 Oldest (‹ off)", title: "J2.3 Paging: reached first (oldest) entry, ‹ disabled",
-      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      id: "2.3", journey: "J2", pill: "2.3 Oldest (‹ off)", title: "J2.3 Paging: oldest entry, ‹ disabled",
+      meta: "Pet + Diary card 420 × 500",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1128" }, menu: false, posture: "standing",
       target: "[data-act='next']",
-      shows: "Card displays the earliest stored entry (Nov 28, 2026). ‹ is disabled with no wrap-around, no shake and no sound; › steps forward toward newer entries.",
-      does: "Clicks › to step forward or closes with × / Escape.",
+      shows: "Earliest stored entry (Nov 28, 2026). ‹ is disabled with no wrap, no shake, no sound.",
+      does: "Clicks › or closes card.",
       next: "End of J2.",
     },
     /* J3 */
     {
       id: "3.1", journey: "J3", pill: "3.1 Tap date", title: "J3.1 Calendar entry: tap the date in the card header",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click the date",
+      meta: "Pet + Diary card 420 × 500 · Interactive: click date",
       unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
       target: "[data-act='toggle-cal']",
-      shows: "Letter view for Dec 10, 2026. The date button sits cleanly at the top-left with a quiet chevron cue.",
+      shows: "Letter view for Dec 10, 2026. Date pill at top-left flips to the month calendar.",
       does: "Clicks Dec 10, 2026 (dashed outline).",
-      next: "The same 380 × 500 card swaps smoothly (140 ms fade + scale 0.98 to 1) into December 2026's calendar.",
+      next: "Card swaps (140 ms) to December 2026 calendar.",
     },
     {
-      id: "3.2", journey: "J3", pill: "3.2 Month grid", title: "J3.2 Month calendar: dotted entry days and unread marks",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click any dotted day or ‹ › month",
+      id: "3.2", journey: "J3", pill: "3.2 Month grid", title: "J3.2 Month calendar: dots, unread Amber dot+halo, borderless days",
+      meta: "Pet + Diary card 420 × 500 · Interactive: click dotted days or ‹ month",
       unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "calendar", id: "e-1210", ym: "2026-12" }, menu: false, posture: "standing",
       target: "[data-day='2026-12-04']",
-      shows: "December 2026 month grid inside the same borderless card. Days with read entries (4, 10) carry a neutral 5 px dot; unread days (8, 9) wear the unread mark; 10 has Today's hairline circle and the current entry's selected fill. Click ‹ to inspect November (day 28 dotted) or click any dotted day.",
-      does: "Clicks dotted day 4 (Dec 4, 2026).",
-      next: "Card flips back (140 ms) to the letter for Dec 4, 2026.",
+      shows: "December 2026 grid. Read days (4, 10) wear a 5 px neutral dot; unread days (8, 9) wear the 6 px Amber dot + faint halo + bold numeral; 10 wears Today's hairline circle and current selected fill. Day cells are borderless choices with zero press scale (DESIGN.md).",
+      does: "Steps ‹ to check an empty month (3.3), or clicks dotted day 4 (3.4).",
+      next: "October shows empty-month actions; clicking 4 opens Dec 4.",
     },
     {
-      id: "3.3", journey: "J3", pill: "3.3 Back to card", title: "J3.3 Returned to letter card for the picked day",
-      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      id: "3.3", journey: "J3", pill: "3.3 Empty month", title: "J3.3 Empty month: 'Go to latest entry' and 'Today' return",
+      meta: "Pet + Diary card 420 × 500 (October 2026) · Interactive: click Today or Go to latest entry",
+      unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "calendar", id: "e-1210", ym: "2026-10" }, menu: false, posture: "standing",
+      target: "[data-act='go-latest']",
+      shows: "October 2026 has zero entries. Below the grid sits 'No entries in this month' plus an inline 'Go to latest entry' link; the bottom bar shows 'Today' to jump straight back to December 2026.",
+      does: "Clicks 'Go to latest entry' or 'Today'.",
+      next: "Returns immediately without tapping › repeatedly.",
+    },
+    {
+      id: "3.4", journey: "J3", pill: "3.4 Back to card", title: "J3.4 Returned to letter card for the picked day",
+      meta: "Pet + Diary card 420 × 500",
       unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1204" }, menu: false, posture: "standing",
-      shows: "Letter view for Dec 4, 2026 (First cold snap). Notice that Dec 8 and Dec 9 remain unread in the read-state panel because they were not shown on screen.",
-      does: "Continues reading, taps date again, or closes the card.",
+      shows: "Letter view for Dec 4, 2026. Unread entries (Dec 8, Dec 9) stay unread until shown on screen.",
+      does: "Reads or closes the card.",
       next: "End of J3.",
     },
     /* J4 */
@@ -2023,127 +2082,161 @@ button.yui-cal__day:active { transform: scale(0.97); }
       id: "4.1", journey: "J4", pill: "4.1 Right-click", title: "J4.1 Reopen with no unread entry: right-click character",
       meta: "Pet window 400 × 600",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: false, posture: "standing", hit: "Right-click",
-      shows: "All entries are read, so no diary chip appears in the chip column. The user wants to reread a past entry.",
+      shows: "All entries are read, so no diary chip appears.",
       does: "Right-clicks Yui.",
-      next: "Character menu window opens around her chest (200 ms, scale 0.92 to 1 + fade).",
+      next: "Character menu opens around her (200 ms).",
     },
     {
       id: "4.2", journey: "J4", pill: "4.2 Menu Diary", title: "J4.2 Character menu: Diary at top of left column",
-      meta: "Character menu window (real widened size around 400 × 600) · Interactive: click Diary",
+      meta: "Character menu window (real widened size) · Interactive: click Diary",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: true, posture: "standing",
       target: "[data-id='diary']",
-      shows: "Real Character menu flanking Yui (88 px gutter, 36 px pills on 8 px grid, name + warm hearts above head). Diary sits at the top of the left column above Body ›, Voice ›, Pace ›, More › (5 rows total; shown for both main and bound characters).",
+      shows: "Diary sits at the top of the left column (main and bound characters), above Body ›, Voice ›, Pace ›, More › (5 rows, under the 7-row cap).",
       does: "Clicks Diary (dashed outline).",
-      next: "Character menu closes at once (0 ms) and the Diary card opens to her latest entry.",
+      next: "Menu closes at once (0 ms); Diary card opens 20 px left of her body.",
     },
     {
       id: "4.3", journey: "J4", pill: "4.3 Reopened", title: "J4.3 Diary card reopened to latest entry",
-      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      meta: "Pet + Diary card 420 × 500",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
-      shows: "Diary card opens beside her showing Dec 10, 2026, ready to page back with ‹ or jump via the calendar.",
+      shows: "Diary card open beside her body showing Dec 10, 2026.",
       does: "Reads or browses past entries.",
       next: "End of J4.",
     },
     /* J5 */
     {
       id: "5.1", journey: "J5", pill: "5.1 Empty menu", title: "J5.1 Empty diary: Diary item before any entry exists",
-      meta: "Character menu window (0 entries stored) · Interactive: click Diary",
+      meta: "Character menu window (0 entries) · Interactive: click Diary",
       emptyDiary: true, unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: true, posture: "standing",
       target: "[data-id='diary']",
-      shows: "Before the backend has ever written a diary entry, the Diary pill is still present at the top of the left column (consistent across characters, never disabled or hidden).",
+      shows: "Diary pill is present at the top of the left column even with 0 entries stored.",
       does: "Clicks Diary (dashed outline).",
-      next: "Character menu closes at once and the Diary card opens to the calm empty state.",
+      next: "Menu closes; empty Diary card opens.",
     },
     {
       id: "5.2", journey: "J5", pill: "5.2 Empty card", title: "J5.2 Empty diary card: quiet client copy",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 (empty state)",
+      meta: "Pet + Diary card 420 × 500 (empty state)",
       emptyDiary: true, unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "empty" }, menu: false, posture: "standing",
-      shows: "Card header shows Diary and × (no pager). Body shows a quiet line glyph, 'No diary entries yet', and one plain app line ('When Yui writes about a day, it will show up here.') without fabricating character speech.",
+      shows: "Header shows Diary and ×. Body centers a quiet line glyph, 'No diary entries yet', and plain app copy 'When Yui writes about a day, it will show up here.'",
       does: "Clicks × or presses Escape.",
       next: "Card closes cleanly. End of J5.",
     },
     /* J6 */
     {
-      id: "6.1", journey: "J6", pill: "6.1 3 unread chip", title: "J6.1 Several unread entries: one chip row, newest title",
-      meta: "Pet window 400 × 600 (3 unread: Dec 8, Dec 9, Dec 10) · Interactive: click chip",
+      id: "6.1", journey: "J6", pill: "6.1 3 unread chip", title: "J6.1 Several unread entries: one chip, newest title +2",
+      meta: "Pet 400 × 600 (3 unread: Dec 8, 9, 10) · Interactive: click chip",
       unreadIds: ["e-1208", "e-1209", "e-1210"], chip: true, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
-      target: "#diaryChip",
-      shows: "Even with three unread entries waiting (Dec 8, 9, 10), the chip column holds exactly ONE diary row below urgent signals, showing the newest unread title (Rain on the window; Variant A adds quiet muted '+2' with no filled badge).",
+      target: ".yui-diarychip__open",
+      shows: "One Diary chip row below urgent signals: glyph + truncated newest title + whole '+2' + whole '×'. Zero filled badge, zero pulse.",
       does: "Clicks the Diary chip (dashed outline).",
-      next: "Chip leaves (140 ms). Card opens to Dec 10, marking ONLY Dec 10 read while Dec 8 and Dec 9 remain unread.",
+      next: "Chip hides while card is open; Dec 10 opens and marks ONLY Dec 10 read.",
     },
     {
-      id: "6.2", journey: "J6", pill: "6.2 Only Dec 10 read", title: "J6.2 Only shown entry becomes read; chip stays gone",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click date or ‹",
+      id: "6.2", journey: "J6", pill: "6.2 Card open (chip hidden)", title: "J6.2 Only Dec 10 marked read; chip stays hidden while open",
+      meta: "Pet + Diary card 420 × 500 · Interactive: click × to test chip return",
       unreadIds: ["e-1208", "e-1209"], chip: false, urgent: true, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
-      target: "[data-act='toggle-cal']",
-      shows: "Dec 10 is now shown and marked read: true (see store panel below). Dec 8 and Dec 9 stay unread, and the chip does NOT reappear to nag. Tapping the date shows 8 and 9 marked unread in the calendar; paging ‹ to Dec 9 marks Dec 9 read.",
-      does: "Taps the date to inspect unread marks in the calendar (or pages ‹ to Dec 9).",
-      next: "Each remaining unread entry flips to read: true only when shown on screen. End of J6.",
+      target: "[data-act='close']",
+      shows: "Dec 10 is shown and marked read: true; Dec 8 and Dec 9 remain unread. While the card is open, the Diary chip stays hidden. Click × to close without reading Dec 8/9.",
+      does: "Clicks × (dashed outline) to close the card.",
+      next: "Because Dec 8 and Dec 9 are still unread, the chip returns showing the next newest unread title.",
+    },
+    {
+      id: "6.3", journey: "J6", pill: "6.3 Returns on close", title: "J6.3 Card closed with unread remaining: chip returns (+1)",
+      meta: "Pet 400 × 600 (2 unread left: Dec 8, Dec 9)",
+      unreadIds: ["e-1208", "e-1209"], chip: true, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
+      shows: "After closing the card with unread entries still remaining, the steady Diary chip returns showing the newest remaining unread title ('Late coffee, slow music' + '+1' + '×'). Clicking × on the chip dismisses it without marking them read.",
+      does: "Taps chip to read Dec 9, or clicks × to clear her shoulder.",
+      next: "End of J6.",
     },
     /* J7 */
     {
       id: "7.1", journey: "J7", pill: "7.1 Dragged", title: "J7.1 Entry arrives while she is dragged",
-      meta: "Pet window 400 × 600 (Posture: dragging) · Beats below",
+      meta: "Pet 400 × 600 (Posture: dragging) · Beats below",
       unreadIds: ["e-1210"], chip: true, urgent: false, bubble: null, card: null, menu: false, posture: "dragging",
       beats: "j7Drag", replay: "dragRelease",
-      shows: "User holds Yui mid-drag. Entry persists (read: false) and the Diary chip mounts quietly (200 ms) without dropping the drag or popping a bubble while held. Click Replay beats to see release -> settle -> announcement.",
-      does: "Releases the pointer to set her down.",
-      next: "She settles (200 ms crossfade), speaks her announcement line, and the diary chip waits to be tapped.",
+      shows: "Entry saves while pointer holds her mid-drag. Drag is never interrupted; Diary chip fades in quietly while bubble waits for release.",
+      does: "Releases pointer (or clicks Replay beats).",
+      next: "She lands (200 ms), speaks her line, and the chip waits.",
     },
     {
-      id: "7.2", journey: "J7", pill: "7.2 Perched", title: "J7.2 Entry arrives while she is perched on a window",
-      meta: "Pet 400 × 600 (perched left) + Diary card 380 × 500 (opens right) · Beats below",
+      id: "7.2a", journey: "J7", pill: "7.2a Perched arrival", title: "J7.2a Entry arrives while perched on a left window",
+      meta: "Pet 400 × 600 (perched left) · Beats below · Interactive: click chip",
       unreadIds: ["e-1210"], chip: true, urgent: false, bubble: "I jotted a note about our afternoon, whenever you want to peek.",
-      card: { view: "entry", id: "e-1210", side: "right" }, menu: false, posture: "perched",
-      beats: "j7Perch", replay: "perchArrival",
-      shows: "Yui stays perched on the left app window (never jumps off). Upper-body express cue + speech bubble play in place while the Diary chip fades in. Because more screen room lies to her right, tapping the chip opens the 380 × 500 card 12 px to her right.",
-      does: "Taps the chip while she stays perched.",
-      next: "Card opens on her roomier right side, fully inside the work area.",
+      card: null, menu: false, posture: "perched", beats: "j7Perch", replay: "perchArrival",
+      target: ".yui-diarychip__open",
+      shows: "Yui stays perched on the left app window (never jumps down). Upper-body express cue + speech bubble play in place while the Diary chip fades in.",
+      does: "Clicks the Diary chip (dashed outline).",
+      next: "Chip hides; card opens 20 px right of her perched body box (roomier side).",
+    },
+    {
+      id: "7.2b", journey: "J7", pill: "7.2b Perched card right", title: "J7.2b Perched: card opens 20 px right of body (chip hidden)",
+      meta: "Pet (perched left) + Diary card 420 × 500 (20 px right of body box)",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "perched",
+      showBody: true,
+      shows: "More room lies to her right, so the card anchors 20 px right of her body box (overlapping the transparent right margin of her pet window) and stays cleanly inside the work area. Diary chip is hidden while the card is open.",
+      does: "Reads beside her while she stays perched.",
+      next: "Closing the card leaves her perched.",
     },
     {
       id: "7.3", journey: "J7", pill: "7.3 Stepped aside", title: "J7.3 Entry arrives while stepped aside -> Resume",
-      meta: "Empty desktop + OS tray · Beats below · Interactive: click Resume in tray",
+      meta: "Empty desktop + OS tray · Beats below · Interactive: click Resume",
       unreadIds: ["e-1210"], chip: true, urgent: false, bubble: null, card: null, menu: false, posture: "aside",
       beats: "j7Aside", replay: "asideResume", target: "#trayResume",
-      shows: "She is stepped aside (0 fps, hidden). Entry saves silently with zero window pop-up, sound, or OS notification. Click Resume in the tray (or Replay beats) to watch her return with the Diary chip already waiting.",
-      does: "Clicks Resume in the system tray (or presses CmdOrCtrl+Shift+Y).",
-      next: "Pet window returns at its saved spot (200 ms rise fade) with the Diary chip mounted in her chip column. End of J7.",
+      shows: "Stepped aside (0 fps, hidden). Entry saves silently with zero popup, sound, or OS notification. Click Resume in the tray to return with the chip waiting.",
+      does: "Clicks Resume in tray (or CmdOrCtrl+Shift+Y).",
+      next: "Pet window returns (200 ms rise fade) with the Diary chip mounted. End of J7.",
     },
-    /* Failures F1–F4 */
+    /* Failures F1–F5 */
     {
       id: "F1", journey: "F", pill: "F1 Broken markdown", title: "F1 Failure: entry markdown fails to render",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 (plain-text fallback)",
+      meta: "Pet + Diary card 420 × 500 (plain-text fallback)",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-broken", extra: "broken" }, menu: false, posture: "standing",
-      shows: "Markdown parsing failed for this entry. The card still opens normally with date, ‹ ›, ×, and title; one quiet notice ('Shown as plain text · formatting unavailable') sits above her raw text in white-space: pre-wrap so zero words are lost. Entry marks read: true.",
-      does: "Reads her words normally or pages ‹ › to other entries.",
-      next: "No crash, no blank screen, no reload required.",
+      shows: "Markdown parsing failed. Card still opens with date, ‹ ›, ×, and title; quiet caption notice ('Shown as plain text · formatting unavailable') sits above escaped raw text (white-space: pre-wrap). Marks read: true.",
+      does: "Reads her raw words or pages ‹ ›.",
+      next: "Zero crash, zero blank screen.",
     },
     {
-      id: "F2", journey: "F", pill: "F2 Cannot open", title: "F2 Failure: card window cannot open (retry in place)",
-      meta: "Pet window 400 × 600 · Interactive: click retry chip or status link",
+      id: "F2", journey: "F", pill: "F2 Cannot open", title: "F2 Failure: card window cannot open (wrapped retry, zero clip)",
+      meta: "Pet 400 × 600 · Interactive: click retry chip or status link",
       unreadIds: ["e-1210"], chip: true, chipRetry: true, statusRetry: true, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
-      target: "#diaryChip",
-      shows: "OS webview creation failed. Because the entry was NEVER shown on screen, read stays false! The Diary chip stays in place as 'Open diary · Try again' (matching Ask chip retry). When opened from Character menu without a chip, the top status label shows 'Could not open diary · Try again'. Click either to retry.",
-      does: "Clicks the retry chip (or status label Try again link).",
-      next: "Retries opening the card window; on success the card opens, Dec 10 becomes read, and the retry cue clears.",
+      target: ".yui-diarychip__open",
+      shows: "OS window creation failed. Entry was never shown, so read stays false. The Diary chip drops the title and wraps 'Couldn't open diary · Try again' cleanly inside 144 px with zero clipping at 100% or 140% (en/ko/ja). Menu-open failure uses the top status label.",
+      does: "Clicks the retry chip (or status label Try again).",
+      next: "Retries opening the card; on success, opens Dec 10 and clears retry cues.",
     },
     {
-      id: "F3", journey: "F", pill: "F3 Very long entry", title: "F3 Stress: very long entry scrolls inside 380 × 500",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 (fixed cap, pinned header)",
+      id: "F3", journey: "F", pill: "F3 Long + fade", title: "F3 Stress: very long entry with bottom scroll fade cue",
+      meta: "Pet + Diary card 420 × 500 · Interactive: scroll to bottom to watch fade disappear",
       unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-long", extra: "long" }, menu: false, posture: "standing",
-      shows: "A 5-paragraph + 5-bullet entry with a long wrapping title. The borderless card holds its exact 380 × 500 footprint: header stays pinned, body scrolls smoothly inside with a thin scrollbar, and her sign-off waits at the bottom.",
-      does: "Scrolls inside the letter body.",
-      next: "Nothing clips or stretches off screen.",
+      shows: "5-paragraph + 5-bullet entry inside fixed 420 × 500 footprint. A 38 px soft fade at the body's bottom edge signals more text below and fades away once scrolled to the end (static under reduced motion).",
+      does: "Scrolls down inside the letter body to the Yui sign-off.",
+      next: "Bottom fade disappears at scroll end so the sign-off reads cleanly.",
     },
     {
-      id: "F4", journey: "F", pill: "F4 140% text", title: "F4 Stress: 140% text scale across card, calendar and chip",
-      meta: "Pet 400 × 600 + Diary card 380 × 500 at --yui-text-scale: 1.4",
-      forceScale: 1.4, unreadIds: ["e-1208", "e-1209"], chip: true, urgent: true, bubble: null,
-      card: { view: "calendar", id: "e-1210", ym: "2026-12" }, menu: false, posture: "standing",
-      shows: "At 140% text scale: the 7-column calendar stays inside 380 px with zero horizontal overflow, header buttons stay on one row, and the Diary chip ellipsizes cleanly inside the 144 px chip column. Tap any dotted day to verify 140% prose too.",
-      does: "Inspects live pixel budget readout below, taps a day, or switches en/ko/ja.",
-      next: "All surfaces stay within budget at 140% text.",
+      id: "F4a", journey: "F", pill: "F4a 140% chips", title: "F4a Stress: 140% text in 144 px chip column (zero clipping)",
+      meta: "Pet 400 × 600 at --yui-text-scale: 1.4 (card closed so chip shows)",
+      forceScale: 1.4, unreadIds: ["e-1208", "e-1209", "e-1210"], chip: true, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
+      shows: "At 140% text scale inside the 144 px chip column: ONLY the title truncates with an ellipsis while the diary glyph, '+2', and '×' stay 100% whole. Switch to F2 at 140% to confirm the wrapped retry chip never clips either.",
+      does: "Inspects live measurements below, or switches en/ko/ja.",
+      next: "Proceed to F4b for 140% prose measure & calendar.",
+    },
+    {
+      id: "F4b", journey: "F", pill: "F4b 140% card", title: "F4b Stress: 140% text prose (32+ ch/line) & calendar",
+      meta: "Pet + Diary card 420 × 500 at --yui-text-scale: 1.4 (chip hidden while open)",
+      forceScale: 1.4, unreadIds: ["e-1208", "e-1209"], chip: false, urgent: true, bubble: null,
+      card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
+      shows: "At 140% text scale with 420 px width and 30 px side padding (360 px inner): paragraphs and bullet lines read at 32+ characters per line with clean wrapping, and chip stays hidden while card is open. Tap the date to verify the 140% calendar too.",
+      does: "Checks live chars-per-line readout below and taps the date for the 140% calendar.",
+      next: "Zero horizontal overflow across en, ko, ja.",
+    },
+    {
+      id: "F5", journey: "F", pill: "F5 Entry removed", title: "F5 Failure: open entry was removed (store cleared)",
+      meta: "Pet + Diary card 420 × 500 · Interactive: click Open calendar",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "removed" }, menu: false, posture: "standing",
+      target: "[data-act='open-cal-from-removed']",
+      shows: "The entry open in the card was removed (e.g. character's store was cleared). Card does not crash or blank: shows 'This entry is no longer here', calm explanation, and an 'Open calendar' action.",
+      does: "Clicks 'Open calendar' (dashed outline).",
+      next: "Flips smoothly into the current month's calendar.",
     },
   ];
 
@@ -2156,26 +2249,22 @@ button.yui-cal__day:active { transform: scale(0.97); }
     reduced: false,
     locale: "en",
     backdrop: "light",
-    /* Open choice variants (A = recommended default for all 3) */
-    cardStyle: "A",   /* A: stationery, B: split */
-    unreadMark: "A",  /* A: dot+bold, B: ring */
-    chipLook: "A",    /* A: glyph+title+N, B: dot+Diary+title */
-    /* Live mutable state for current frame interactions */
+    showBodyOverride: null,
     entries: [],
     unreadSet: new Set(),
     chipVisible: false,
+    chipDismissed: false,
     chipRetry: false,
     statusRetry: false,
     menuOpen: false,
     asideHidden: false,
     cardOpen: false,
-    cardView: "entry", /* entry | calendar | empty */
-    cardSide: "left",
+    cardView: "entry", /* entry | calendar | empty | removed */
     currentId: "e-1210",
-    calYm: "2026-12",
+    calYm: TODAY_YM,
   };
 
-  /* Build journey selector & frame pills */
+  /* Build journey & frame pills */
   const segJourney = $("segJourney");
   JOURNEYS.forEach((j) => {
     const b = document.createElement("button");
@@ -2223,7 +2312,6 @@ button.yui-cal__day:active { transform: scale(0.97); }
       $("segScale").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === state.scale)));
     }
 
-    /* Seed entries & read state for this frame */
     if (f.emptyDiary) {
       state.entries = [];
     } else if (f.card?.extra === "long") {
@@ -2234,22 +2322,23 @@ button.yui-cal__day:active { transform: scale(0.97); }
       state.entries = BASE_ENTRIES.map((e) => ({ ...e }));
     }
     state.unreadSet = new Set(f.unreadIds || []);
-    state.chipVisible = Boolean(f.chip);
+    state.chipDismissed = false;
+    state.chipVisible = Boolean(f.chip) && !f.card;
     state.chipRetry = Boolean(f.chipRetry);
     state.statusRetry = Boolean(f.statusRetry);
     state.menuOpen = Boolean(f.menu);
     state.asideHidden = f.posture === "aside";
     state.cardOpen = Boolean(f.card);
     state.cardView = f.card?.view || "entry";
-    state.cardSide = f.card?.side || "left";
     state.currentId = f.card?.id || (state.entries.at(-1)?.id ?? "");
-    state.calYm = f.card?.ym || (state.entries.find((e) => e.id === state.currentId)?.date.slice(0, 7) || "2026-12");
+    state.calYm = f.card?.ym || (state.entries.find((e) => e.id === state.currentId)?.date.slice(0, 7) || TODAY_YM);
 
-    /* Show frame */
+    if (state.showBodyOverride === null) {
+      $("chkBody").checked = Boolean(f.showBody);
+    }
     renderAll();
   }
 
-  /* ── Render helpers ── */
   function renderUrgentChip() {
     const f = FRAMES[state.frameIdx];
     const host = $("urgentHost");
@@ -2270,44 +2359,69 @@ button.yui-cal__day:active { transform: scale(0.97); }
       `<button type="button" class="yui-sigchip__x" aria-label="${esc(t.dismiss)}" tabindex="-1">${G.crossSm}</button></div>`;
   }
 
-  function renderDiaryChipMarkup(t, look, unreadList, retry) {
-    const newest = unreadList.at(-1) || BASE_ENTRIES.at(-1);
-    const more = Math.max(0, unreadList.length - 1);
-    if (retry) {
-      const lead = look === "A" ? G.diaryChip : `<span class="yui-diarychip__dot" aria-hidden="true"></span>`;
-      return {
-        cls: `yui-diarychip ${look === "B" ? "yui-diarychip--b" : ""} is-retry`,
-        aria: t.chipRetry,
-        html: `${lead}<span class="yui-diarychip__title">${esc(t.chipRetry)}</span>`,
-      };
-    }
-    if (look === "A") {
-      return {
-        cls: "yui-diarychip",
-        aria: more > 0 ? t.chipAriaMore(newest.title, more) : t.chipAria(newest.title),
-        html: `${G.diaryChip}<span class="yui-diarychip__title">${esc(newest.title)}</span>${more > 0 ? `<span class="yui-diarychip__more">+${more}</span>` : ""}`,
-      };
-    }
-    return {
-      cls: "yui-diarychip yui-diarychip--b",
-      aria: t.chipAria(newest.title),
-      html: `<span class="yui-diarychip__dot" aria-hidden="true"></span><span class="yui-diarychip__prefix">${esc(t.diary)}</span><span class="yui-diarychip__title">${esc(newest.title)}</span>`,
-    };
-  }
-
   function renderDiaryChip() {
     const t = L[state.locale];
     const chip = $("diaryChip");
-    if (!state.chipVisible) {
+    /* Hard rule: chip always hides while the Diary card is open */
+    if (!state.chipVisible || state.cardOpen) {
       chip.hidden = true;
       return;
     }
     const unreadList = state.entries.filter((e) => state.unreadSet.has(e.id));
-    const m = renderDiaryChipMarkup(t, state.chipLook, unreadList, state.chipRetry);
-    chip.className = m.cls;
-    chip.setAttribute("aria-label", m.aria);
-    chip.innerHTML = m.html;
+    const newest = unreadList.at(-1) || BASE_ENTRIES.at(-1);
+    const more = Math.max(0, unreadList.length - 1);
+
+    chip.className = "yui-diarychip" + (state.chipRetry ? " is-retry" : "");
+    if (state.chipRetry) {
+      chip.innerHTML =
+        `<button type="button" class="yui-diarychip__open" aria-label="${esc(t.chipRetryLead + " · " + t.tryAgain)}">` +
+          `${G.diaryChip}` +
+          `<span class="yui-diarychip__retry-copy">${esc(t.chipRetryLead)} · <span class="yui-diarychip__retry-act">${esc(t.tryAgain)}</span></span>` +
+        `</button>`;
+    } else {
+      const aria = more > 0 ? t.chipAriaMore(newest.title, more) : t.chipAria(newest.title);
+      chip.innerHTML =
+        `<button type="button" class="yui-diarychip__open" aria-label="${esc(aria)}">` +
+          `${G.diaryChip}` +
+          `<span class="yui-diarychip__title">${esc(newest.title)}</span>` +
+          (more > 0 ? `<span class="yui-diarychip__more">+${more}</span>` : "") +
+        `</button>` +
+        `<button type="button" class="yui-diarychip__x" aria-label="${esc(t.chipDismiss)}">${G.crossSm}</button>`;
+    }
     chip.hidden = false;
+
+    chip.querySelector(".yui-diarychip__open").addEventListener("click", () => {
+      if (state.chipRetry) {
+        state.chipRetry = false;
+        state.statusRetry = false;
+      }
+      const targetUnread = state.entries.filter((e) => state.unreadSet.has(e.id)).at(-1) || state.entries.at(-1);
+      const openNow = () => {
+        state.chipVisible = false;
+        state.cardOpen = true;
+        state.cardView = "entry";
+        if (targetUnread) {
+          state.currentId = targetUnread.id;
+          state.unreadSet.delete(targetUnread.id);
+        }
+        renderAll();
+        animateCardEnter();
+      };
+      if (state.reduced) { openNow(); return; }
+      chip.classList.add("is-leaving");
+      setTimeout(() => { chip.classList.remove("is-leaving"); openNow(); }, 140);
+    });
+
+    chip.querySelector(".yui-diarychip__x")?.addEventListener("click", () => {
+      const dismissNow = () => {
+        state.chipDismissed = true;
+        state.chipVisible = false;
+        renderAll();
+      };
+      if (state.reduced) { dismissNow(); return; }
+      chip.classList.add("is-leaving");
+      setTimeout(() => { chip.classList.remove("is-leaving"); dismissNow(); }, 140);
+    });
   }
 
   function renderCharacterMenu() {
@@ -2322,7 +2436,6 @@ button.yui-cal__day:active { transform: scale(0.97); }
     }
     host.hidden = false;
     $("yuiUi").setAttribute("data-menu-open", "");
-    /* Align Character menu box over the pet window's exact position */
     const pet = $("petWin");
     box.style.left = `${pet.offsetLeft}px`;
     box.style.top = `${pet.offsetTop}px`;
@@ -2342,12 +2455,10 @@ button.yui-cal__day:active { transform: scale(0.97); }
       { id: "listen", label: t.listen, glyph: "listen", role: "toggle" },
       { id: "settings", label: t.settings, glyph: "settings", role: "action" },
     ];
-
     const renderPill = (it) =>
       `<button type="button" class="yui-cmenu__pill" data-id="${it.id}" role="menuitem">` +
       `${G[it.glyph]}<span class="yui-cmenu__label">${esc(it.label)}</span>${it.role === "list" ? G.chev : ""}</button>`;
 
-    /* Measure on 8 px grid, matching src/features/character-menu/ui/layout.ts (GUTTER = 88) */
     const grid8 = (px) => Math.ceil(px / 8) * 8;
     menu.innerHTML =
       `<div class="yui-cmenu__measure" id="mL">${leftItems.map(renderPill).join("")}</div>` +
@@ -2364,50 +2475,94 @@ button.yui-cal__day:active { transform: scale(0.97); }
       `<div class="yui-cmenu__col" style="left:${200 - 88 - wL}px;top:${topY}px;width:${wL}px">${leftItems.map(renderPill).join("")}</div>` +
       `<div class="yui-cmenu__col" style="left:${200 + 88}px;top:${topY}px;width:${wR}px">${rightItems.map(renderPill).join("")}</div>`;
 
-    const diaryBtn = menu.querySelector("[data-id='diary']");
-    if (diaryBtn) {
-      diaryBtn.addEventListener("click", () => {
-        state.menuOpen = false;
-        state.cardOpen = true;
-        if (state.entries.length === 0) {
-          state.cardView = "empty";
-        } else {
-          state.cardView = "entry";
-          const latest = state.entries.at(-1);
-          state.currentId = latest.id;
-          state.unreadSet.delete(latest.id);
-        }
-        renderAll();
-        animateCardEnter();
-      });
-    }
+    menu.querySelector("[data-id='diary']")?.addEventListener("click", () => {
+      state.menuOpen = false;
+      state.cardOpen = true;
+      state.chipVisible = false;
+      if (state.entries.length === 0) {
+        state.cardView = "empty";
+      } else {
+        state.cardView = "entry";
+        const latest = state.entries.at(-1);
+        state.currentId = latest.id;
+        state.unreadSet.delete(latest.id);
+      }
+      renderAll();
+      animateCardEnter();
+    });
   }
 
-  function buildCardHtml({ view, entry, entries, unreadSet, calYm, cardStyle, unreadMark, locale, interactive = true }) {
-    const t = L[locale];
-    const cls = `yui-diary-card${cardStyle === "B" ? " yui-diary-card--split" : ""}`;
-    if (view === "empty") {
-      return {
-        cls,
-        html:
-          `<div class="yui-diary__head">` +
-            `<button type="button" class="yui-diary__date-btn is-month" disabled>${esc(t.diary)}</button>` +
-            `<span class="yui-diary__spacer"></span>` +
-            `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}"${interactive ? "" : " tabindex='-1'"}>${G.close}</button>` +
-          `</div>` +
-          `<div class="yui-diary__stage">` +
-            `<div class="yui-diary__empty">${G.diary}<p class="yui-diary__empty-title">${esc(t.emptyTitle)}</p><p class="yui-diary__empty-sub">${esc(t.emptySub("Yui"))}</p></div>` +
-          `</div>`,
-      };
+  function updateScrollCue() {
+    const stage = $("cardStage");
+    const scroll = stage?.querySelector(".yui-diary__scroll");
+    if (!stage || !scroll) return;
+    const more = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4;
+    stage.setAttribute("data-more-below", String(more));
+  }
+
+  function renderDiaryCard(animClass = "") {
+    const win = $("diaryWin");
+    const card = $("diaryCard");
+    const gapGuide = $("gapGuide");
+    const t = L[state.locale];
+    if (!state.cardOpen) {
+      win.hidden = true;
+      gapGuide.hidden = true;
+      return;
     }
 
-    if (view === "calendar") {
-      const [y, m] = calYm.split("-").map(Number);
+    const petLeft = $("petWin").offsetLeft;
+    const pos = placeCardByBody(petLeft);
+    win.hidden = false;
+    win.dataset.side = pos.side;
+    win.style.left = `${pos.left}px`;
+    card.setAttribute("aria-label", t.windowAria("Yui"));
+
+    const showGuides = $("chkBody").checked;
+    if (showGuides) {
+      gapGuide.hidden = false;
+      gapGuide.style.left = `${pos.side === "right" ? pos.bodyRight : pos.left + CARD_W}px`;
+      gapGuide.style.width = `${Math.max(0, pos.gap)}px`;
+      gapGuide.dataset.label = `${pos.gap} px`;
+    } else {
+      gapGuide.hidden = true;
+    }
+
+    const view = state.cardView === "removed" ? "removed" : state.entries.length === 0 ? "empty" : state.cardView;
+    const entry = state.entries.find((e) => e.id === state.currentId) || state.entries.at(-1);
+
+    if (view === "empty") {
+      card.innerHTML =
+        `<div class="yui-diary__head">` +
+          `<button type="button" class="yui-diary__date-btn is-month" disabled>${esc(t.diary)}</button>` +
+          `<span class="yui-diary__spacer"></span>` +
+          `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}">${G.close}</button>` +
+        `</div>` +
+        `<div class="yui-diary__stage" id="cardStage">` +
+          `<div class="yui-diary__empty">${G.diary}<p class="yui-diary__empty-title">${esc(t.emptyTitle)}</p><p class="yui-diary__empty-sub">${esc(t.emptySub("Yui"))}</p></div>` +
+        `</div>`;
+    } else if (view === "removed") {
+      card.innerHTML =
+        `<div class="yui-diary__head">` +
+          `<button type="button" class="yui-diary__date-btn is-month" disabled>${esc(t.diary)}</button>` +
+          `<span class="yui-diary__spacer"></span>` +
+          `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}">${G.close}</button>` +
+        `</div>` +
+        `<div class="yui-diary__stage" id="cardStage">` +
+          `<div class="yui-diary__empty">` +
+            `${G.info15}` +
+            `<p class="yui-diary__empty-title">${esc(t.removedTitle)}</p>` +
+            `<p class="yui-diary__empty-sub">${esc(t.removedSub)}</p>` +
+            `<button type="button" class="yui-diary__action-btn" data-act="open-cal-from-removed">${esc(t.openCalAction)}</button>` +
+          `</div>` +
+        `</div>`;
+    } else if (view === "calendar") {
+      const [y, m] = state.calYm.split("-").map(Number);
       const firstDow = new Date(y, m - 1, 1).getDay();
       const daysInMonth = new Date(y, m, 0).getDate();
-      const byDate = new Map(entries.map((e) => [e.date, e]));
-      const currentEntry = entries.find((e) => e.id === entry?.id);
-      const monthEntries = entries.filter((e) => e.date.startsWith(calYm));
+      const byDate = new Map(state.entries.map((e) => [e.date, e]));
+      const monthEntries = state.entries.filter((e) => e.date.startsWith(state.calYm));
+      const isCurrentMonth = state.calYm === TODAY_YM;
 
       let cells = t.weekdays.map((wd) => `<div class="yui-cal__wd">${esc(wd)}</div>`).join("");
       for (let i = 0; i < firstDow; i++) cells += `<div class="yui-cal__day" aria-hidden="true"></div>`;
@@ -2416,8 +2571,8 @@ button.yui-cal__day:active { transform: scale(0.97); }
         const hit = byDate.get(iso);
         const isToday = iso === TODAY_ISO;
         const isFuture = iso > TODAY_ISO;
-        const isCur = currentEntry?.date === iso;
-        const isUnread = hit ? unreadSet.has(hit.id) : false;
+        const isCur = entry?.date === iso;
+        const isUnread = hit ? state.unreadSet.has(hit.id) : false;
         const dayCls = [
           "yui-cal__day",
           hit ? "has-entry" : "",
@@ -2428,110 +2583,104 @@ button.yui-cal__day:active { transform: scale(0.97); }
         ].filter(Boolean).join(" ");
         const inner = `<span class="yui-cal__num">${d}</span><span class="yui-cal__dot" aria-hidden="true"></span>`;
         if (hit) {
-          cells += `<button type="button" class="${dayCls}" data-day="${iso}" data-entry="${hit.id}" aria-label="${esc(t.fmtDate(iso) + ": " + hit.title + (isUnread ? " (" + t.legendUnread + ")" : ""))}"${interactive ? "" : " tabindex='-1'"}>${inner}</button>`;
+          cells += `<button type="button" class="${dayCls}" data-day="${iso}" data-entry="${hit.id}" aria-label="${esc(t.fmtDate(iso) + ": " + hit.title + (isUnread ? " (" + t.legendUnread + ")" : ""))}">${inner}</button>`;
         } else {
           cells += `<div class="${dayCls}">${inner}</div>`;
         }
       }
-      const calCls = `yui-cal ${unreadMark === "B" ? "yui-cal--ring" : "yui-cal--dot"}`;
-      const unreadSwatch = unreadMark === "B" ? "yui-cal__legend-swatch--ring" : "yui-cal__legend-swatch--dot";
-      return {
-        cls,
-        html:
-          `<div class="yui-diary__head">` +
-            `<button type="button" class="yui-diary__date-btn is-month" data-act="toggle-cal" aria-label="${esc(t.backToEntry)}"${interactive ? "" : " tabindex='-1'"}>` +
-              `<span>${esc(t.fmtMonth(calYm))}</span>${G.chevDown}` +
-            `</button>` +
-            `<span class="yui-diary__spacer"></span>` +
-            `<div class="yui-diary__nav">` +
-              `<button type="button" class="yui-diary__icon-btn" data-act="prev-month" aria-label="${esc(t.prevMonth)}"${interactive ? "" : " tabindex='-1'"}>${G.prev}</button>` +
-              `<button type="button" class="yui-diary__icon-btn" data-act="next-month" aria-label="${esc(t.nextMonth)}"${calYm >= "2026-12" ? " disabled" : ""}${interactive ? "" : " tabindex='-1'"}>${G.next}</button>` +
-              `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}"${interactive ? "" : " tabindex='-1'"}>${G.close}</button>` +
-            `</div>` +
+      const emptyMonthBlock = monthEntries.length === 0
+        ? `<div class="yui-cal__empty-month"><span>${esc(t.emptyMonth)}</span>` +
+          (state.entries.length > 0 ? `<button type="button" class="yui-diary__link" data-act="go-latest">${esc(t.goLatest)}</button>` : "") +
+          `</div>`
+        : "";
+      const todayBtn = !isCurrentMonth
+        ? `<button type="button" class="yui-diary__link" data-act="go-today">${esc(t.today)}</button>`
+        : "";
+      card.innerHTML =
+        `<div class="yui-diary__head">` +
+          `<button type="button" class="yui-diary__date-btn is-month" data-act="toggle-cal" aria-label="${esc(t.backToEntry)}">` +
+            `<span>${esc(t.fmtMonth(state.calYm))}</span>${G.chevDown}` +
+          `</button>` +
+          `<span class="yui-diary__spacer"></span>` +
+          `<div class="yui-diary__nav">` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="prev-month" aria-label="${esc(t.prevMonth)}">${G.prev}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="next-month" aria-label="${esc(t.nextMonth)}"${state.calYm >= TODAY_YM ? " disabled" : ""}>${G.next}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}">${G.close}</button>` +
           `</div>` +
-          `<div class="yui-diary__stage" id="${interactive ? "cardStage" : ""}">` +
-            `<div class="${calCls}">` +
-              `<div class="yui-cal__grid">${cells}</div>` +
-              (monthEntries.length === 0 ? `<p class="yui-cal__empty-month">${esc(t.emptyMonth)}</p>` : "") +
+        `</div>` +
+        `<div class="yui-diary__stage" id="cardStage">` +
+          `<div class="yui-cal">` +
+            `<div class="yui-cal__grid">${cells}</div>` +
+            emptyMonthBlock +
+            `<div class="yui-cal__foot">` +
               `<div class="yui-cal__legend">` +
                 `<span class="yui-cal__legend-item"><span class="yui-cal__legend-swatch"></span>${esc(t.legendRead)}</span>` +
-                `<span class="yui-cal__legend-item"><span class="yui-cal__legend-swatch ${unreadSwatch}"></span>${esc(t.legendUnread)}</span>` +
+                `<span class="yui-cal__legend-item"><span class="yui-cal__legend-swatch yui-cal__legend-swatch--dot"></span>${esc(t.legendUnread)}</span>` +
               `</div>` +
+              todayBtn +
             `</div>` +
-          `</div>`,
-      };
-    }
-
-    /* Entry view */
-    const idx = entries.findIndex((e) => e.id === entry.id);
-    const hasPrev = idx > 0;
-    const hasNext = idx >= 0 && idx < entries.length - 1;
-    const bodyHtml = entry.brokenMd
-      ? `<div class="yui-diary__fallback-note">${G.info}<span>${esc(t.plainFallback)}</span></div><div class="yui-diary__body yui-diary__body--plain">${esc(entry.body)}</div>`
-      : `<div class="yui-diary__body">${renderMd(entry.body)}</div>`;
-
-    return {
-      cls,
-      html:
+          `</div>` +
+        `</div>`;
+    } else {
+      /* Entry view */
+      const idx = state.entries.findIndex((e) => e.id === entry.id);
+      const hasPrev = idx > 0;
+      const hasNext = idx >= 0 && idx < state.entries.length - 1;
+      const bodyHtml = entry.brokenMd
+        ? `<div class="yui-diary__fallback-note">${G.info}<span>${esc(t.plainFallback)}</span></div><div class="yui-diary__body yui-diary__body--plain">${esc(entry.body)}</div>`
+        : `<div class="yui-diary__body">${renderMd(entry.body)}</div>`;
+      card.innerHTML =
         `<div class="yui-diary__head">` +
-          `<button type="button" class="yui-diary__date-btn" data-act="toggle-cal" aria-label="${esc(t.openCal(t.fmtMonth(entry.date.slice(0, 7))))}"${interactive ? "" : " tabindex='-1'"}>` +
+          `<button type="button" class="yui-diary__date-btn" data-act="toggle-cal" aria-label="${esc(t.openCal(t.fmtMonth(entry.date.slice(0, 7))))}">` +
             `<span>${esc(t.fmtDate(entry.date))}</span>${G.chevDown}` +
           `</button>` +
           `<span class="yui-diary__spacer"></span>` +
           `<div class="yui-diary__nav">` +
-            `<button type="button" class="yui-diary__icon-btn" data-act="prev" aria-label="${esc(t.prev)}"${hasPrev ? "" : " disabled"}${interactive ? "" : " tabindex='-1'"}>${G.prev}</button>` +
-            `<button type="button" class="yui-diary__icon-btn" data-act="next" aria-label="${esc(t.next)}"${hasNext ? "" : " disabled"}${interactive ? "" : " tabindex='-1'"}>${G.next}</button>` +
-            `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}"${interactive ? "" : " tabindex='-1'"}>${G.close}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="prev" aria-label="${esc(t.prev)}"${hasPrev ? "" : " disabled"}>${G.prev}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="next" aria-label="${esc(t.next)}"${hasNext ? "" : " disabled"}>${G.next}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}">${G.close}</button>` +
           `</div>` +
         `</div>` +
-        `<div class="yui-diary__stage" id="${interactive ? "cardStage" : ""}">` +
+        `<div class="yui-diary__stage" id="cardStage">` +
           `<div class="yui-diary__scroll">` +
             `<h2 class="yui-diary__title">${esc(entry.title)}</h2>` +
             `<div class="yui-diary__rule" aria-hidden="true"></div>` +
             bodyHtml +
             `<p class="yui-diary__sign">Yui</p>` +
           `</div>` +
-        `</div>`,
-    };
-  }
-
-  function renderDiaryCard(animClass = "") {
-    const win = $("diaryWin");
-    const card = $("diaryCard");
-    const t = L[state.locale];
-    if (!state.cardOpen) {
-      win.hidden = true;
-      return;
+        `</div>`;
+      card.querySelector(".yui-diary__scroll")?.addEventListener("scroll", updateScrollCue, { passive: true });
+      requestAnimationFrame(updateScrollCue);
     }
-    win.hidden = false;
-    win.dataset.side = state.cardSide;
-    card.setAttribute("aria-label", t.windowAria("Yui"));
-    const entry = state.entries.find((e) => e.id === state.currentId) || state.entries.at(-1);
-    const view = state.entries.length === 0 ? "empty" : state.cardView;
-    const built = buildCardHtml({
-      view,
-      entry,
-      entries: state.entries,
-      unreadSet: state.unreadSet,
-      calYm: state.calYm,
-      cardStyle: state.cardStyle,
-      unreadMark: state.unreadMark,
-      locale: state.locale,
-      interactive: true,
-    });
-    card.className = built.cls;
-    card.innerHTML = built.html;
 
     /* Wire card interactions */
     card.querySelector("[data-act='close']")?.addEventListener("click", () => closeCard(false));
     card.querySelector("[data-act='toggle-cal']")?.addEventListener("click", () => {
       if (state.cardView === "calendar") {
-        state.cardView = "entry";
+        state.cardView = state.entries.length > 0 ? "entry" : "empty";
       } else {
         state.cardView = "calendar";
         if (entry) state.calYm = entry.date.slice(0, 7);
       }
       renderAll("is-flip-in");
+    });
+    card.querySelector("[data-act='open-cal-from-removed']")?.addEventListener("click", () => {
+      state.cardView = "calendar";
+      state.calYm = TODAY_YM;
+      renderAll("is-flip-in");
+    });
+    card.querySelector("[data-act='go-today']")?.addEventListener("click", () => {
+      state.calYm = TODAY_YM;
+      renderAll("is-flip-in");
+    });
+    card.querySelector("[data-act='go-latest']")?.addEventListener("click", () => {
+      const latest = state.entries.at(-1);
+      if (latest) {
+        state.currentId = latest.id;
+        state.unreadSet.delete(latest.id);
+        state.cardView = "entry";
+        renderAll("is-flip-in");
+      }
     });
     card.querySelector("[data-act='prev']")?.addEventListener("click", () => stepEntry(-1, false));
     card.querySelector("[data-act='next']")?.addEventListener("click", () => stepEntry(1, false));
@@ -2573,17 +2722,15 @@ button.yui-cal__day:active { transform: scale(0.97); }
 
   function closeCard(instant) {
     const win = $("diaryWin");
-    if (instant || state.reduced) {
+    const finish = () => {
       state.cardOpen = false;
+      /* Chip returns on close ONLY if another unread entry remains (and wasn't dismissed) */
+      state.chipVisible = state.unreadSet.size > 0 && !state.chipDismissed;
       renderAll();
-      return;
-    }
+    };
+    if (instant || state.reduced) { finish(); return; }
     win.classList.add("is-leaving");
-    setTimeout(() => {
-      win.classList.remove("is-leaving");
-      state.cardOpen = false;
-      renderAll();
-    }, 150);
+    setTimeout(() => { win.classList.remove("is-leaving"); finish(); }, 150);
   }
 
   function animateCardEnter() {
@@ -2593,42 +2740,17 @@ button.yui-cal__day:active { transform: scale(0.97); }
     requestAnimationFrame(() => requestAnimationFrame(() => win.classList.remove("is-entering")));
   }
 
-  /* Wire Diary chip click */
-  $("diaryChip").addEventListener("click", () => {
-    if (state.chipRetry) {
-      state.chipRetry = false;
-      state.statusRetry = false;
-    }
-    const newestUnread = state.entries.filter((e) => state.unreadSet.has(e.id)).at(-1) || state.entries.at(-1);
-    const openNow = () => {
-      state.chipVisible = false;
-      state.cardOpen = true;
-      state.cardView = "entry";
-      if (newestUnread) {
-        state.currentId = newestUnread.id;
-        state.unreadSet.delete(newestUnread.id);
-      }
-      renderAll();
-      animateCardEnter();
-    };
-    if (state.reduced) { openNow(); return; }
-    $("diaryChip").classList.add("is-leaving");
-    setTimeout(() => { $("diaryChip").classList.remove("is-leaving"); openNow(); }, 140);
-  });
-
-  /* Wire Tray Resume click (J7.3) */
   $("trayResume").addEventListener("click", () => {
     state.asideHidden = false;
     renderAll();
   });
 
-  /* Keyboard support when card is open: Left/Right page at 0ms, Escape back/close at 0ms */
   document.addEventListener("keydown", (e) => {
     if (!state.cardOpen) return;
     if (e.target.closest("input, textarea, select")) return;
     if (e.key === "Escape") {
       e.preventDefault();
-      if (state.cardView === "calendar") {
+      if (state.cardView === "calendar" && state.entries.length > 0) {
         state.cardView = "entry";
         renderAll();
       } else {
@@ -2643,73 +2765,6 @@ button.yui-cal__day:active { transform: scale(0.97); }
     }
   });
 
-  function renderSideBySideVariants() {
-    const t = L[state.locale];
-    const sampleEntry = BASE_ENTRIES.at(-1);
-    const sampleUnread = new Set(["e-1208", "e-1209"]);
-
-    /* Choice 1: Card styling */
-    const cardA = buildCardHtml({ view: "entry", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: new Set(), calYm: "2026-12", cardStyle: "A", unreadMark: state.unreadMark, locale: state.locale, interactive: false });
-    const cardB = buildCardHtml({ view: "entry", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: new Set(), calYm: "2026-12", cardStyle: "B", unreadMark: state.unreadMark, locale: state.locale, interactive: false });
-    $("pairCard").innerHTML = [
-      { v: "A", title: "Variant A · Warm stationery card", rec: true, desc: "Single continuous paper sheet, quiet top controls, 28 px amber-soft rule, quiet name sign-off.", built: cardA },
-      { v: "B", title: "Variant B · Split-head panel card", rec: false, desc: "Threads-family tinted 48 px header band with bottom hairline, no accent rule or sign-off.", built: cardB },
-    ].map((o) =>
-      `<div class="mock-vcard" role="button" tabindex="0" data-choice="cardStyle" data-v="${o.v}" data-picked="${state.cardStyle === o.v}">` +
-        `<div class="mock-vcard__head"><b>${o.title}</b>${o.rec ? `<span class="mock-badge-rec">Recommended</span>` : ""}</div>` +
-        `<p class="mock-vcard__desc">${o.desc}</p>` +
-        `<div class="mock-vstage"><div class="${o.built.cls}">${o.built.html}</div></div>` +
-      `</div>`
-    ).join("");
-
-    /* Choice 2: Calendar unread mark */
-    const calA = buildCardHtml({ view: "calendar", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: sampleUnread, calYm: "2026-12", cardStyle: state.cardStyle, unreadMark: "A", locale: state.locale, interactive: false });
-    const calB = buildCardHtml({ view: "calendar", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: sampleUnread, calYm: "2026-12", cardStyle: state.cardStyle, unreadMark: "B", locale: state.locale, interactive: false });
-    $("pairCal").innerHTML = [
-      { v: "A", title: "Variant A · Amber dot with faint halo + bold numeral", rec: true, desc: "Amber stays a single point (days 8 & 9), dual-coded by dot size, halo, bold weight and hue; Today's hairline ring stays clear.", built: calA },
-      { v: "B", title: "Variant B · Amber ring around day numeral", rec: false, desc: "Neutral entry dot below every entry day; unread days (8 & 9) gain a 1.5 px Amber ring + faint fill around the number.", built: calB },
-    ].map((o) =>
-      `<div class="mock-vcard" role="button" tabindex="0" data-choice="unreadMark" data-v="${o.v}" data-picked="${state.unreadMark === o.v}">` +
-        `<div class="mock-vcard__head"><b>${o.title}</b>${o.rec ? `<span class="mock-badge-rec">Recommended</span>` : ""}</div>` +
-        `<p class="mock-vcard__desc">${o.desc}</p>` +
-        `<div class="mock-vstage mock-vstage--cal"><div class="${o.built.cls}">${o.built.html}</div></div>` +
-      `</div>`
-    ).join("");
-
-    /* Choice 3: Chip row look (inside real 144 px chip column strip) */
-    const threeUnread = BASE_ENTRIES.slice(2);
-    const chipA = renderDiaryChipMarkup(t, "A", threeUnread, false);
-    const chipB = renderDiaryChipMarkup(t, "B", threeUnread, false);
-    const urgentMini = `<div class="yui-sigchip yui-sigchip--urgent" style="pointer-events:none"><span class="yui-sigchip__open"><span class="yui-sigchip__dot"></span><b class="yui-sigchip__src">herdr</b><span class="yui-sigchip__text">fix login</span></span></div>`;
-    $("pairChip").innerHTML = [
-      { v: "A", title: "Variant A · Line glyph + newest title + quiet +2", rec: true, desc: "~106 px left for title in the 144 px column; warm diary glyph separates it from system signals with no filled badge.", m: chipA },
-      { v: "B", title: "Variant B · Steady Amber dot + Diary + title", rec: false, desc: "Signal-chip twin; prefix consumes ~38 px leaving ~71 px for title, and reads closer to a system notification.", m: chipB },
-    ].map((o) =>
-      `<div class="mock-vcard" role="button" tabindex="0" data-choice="chipLook" data-v="${o.v}" data-picked="${state.chipLook === o.v}">` +
-        `<div class="mock-vcard__head"><b>${o.title}</b>${o.rec ? `<span class="mock-badge-rec">Recommended</span>` : ""}</div>` +
-        `<p class="mock-vcard__desc">${o.desc}</p>` +
-        `<div class="mock-vstage mock-vstage--chip">` +
-          `<div class="mock-chip-strip">` +
-            `<span class="mock-chip-strip__label">144 px chip column</span>` +
-            urgentMini +
-            `<span class="${o.m.cls}" style="pointer-events:none">${o.m.html}</span>` +
-          `</div>` +
-        `</div>` +
-      `</div>`
-    ).join("");
-
-    document.querySelectorAll(".mock-vcard").forEach((el) => {
-      const pick = () => {
-        state[el.dataset.choice] = el.dataset.v;
-        renderAll();
-      };
-      el.addEventListener("click", pick);
-      el.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
-      });
-    });
-  }
-
   function renderMeasurements() {
     const out = $("measureOut");
     const lines = [];
@@ -2719,10 +2774,11 @@ button.yui-cal__day:active { transform: scale(0.97); }
       const card = $("diaryCard");
       const rect = card.getBoundingClientRect();
       const cw = Math.round(rect.width / s), ch = Math.round(rect.height / s);
+      const pos = placeCardByBody($("petWin").offsetLeft);
       const head = card.querySelector(".yui-diary__head");
-      const headH = head ? Math.round(head.getBoundingClientRect().height / s) : 0;
-      const headWrap = head ? head.scrollWidth > head.clientWidth + 1 : false;
-      lines.push(`Card window: <b>${cw} × ${ch} px</b> (budget 380 × 500) · header ${headH} px <span class="${headWrap ? "is-over" : "is-ok"}">${headWrap ? "OVERFLOW" : "OK"}</span>`);
+      const headOver = head ? head.scrollWidth > head.clientWidth + 1 : false;
+      lines.push(`Card: <b>${cw} × ${ch} px</b> · <b>${pos.gap} px</b> ${pos.side} of body box (work area 12 px safe) · header <span class="${headOver ? "is-over" : "is-ok"}">${headOver ? "OVERFLOW" : "OK"}</span>`);
+
       const calGrid = card.querySelector(".yui-cal__grid");
       if (calGrid) {
         const overflow = calGrid.scrollWidth > calGrid.clientWidth + 1;
@@ -2730,24 +2786,31 @@ button.yui-cal__day:active { transform: scale(0.97); }
       }
       const scroll = card.querySelector(".yui-diary__scroll");
       if (scroll) {
-        const scrollable = scroll.scrollHeight > scroll.clientHeight + 2;
-        lines.push(`Letter prose scroll: ${Math.round(scroll.scrollHeight)} px content in ${Math.round(scroll.clientHeight)} px box (${scrollable ? "scrolls cleanly inside" : "fits without scroll"})`);
+        const pCh = measureCharsPerLine(scroll.querySelectorAll(".yui-diary__body p"));
+        const liCh = measureCharsPerLine(scroll.querySelectorAll(".yui-diary__body li"));
+        const more = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4;
+        const chParts = [pCh ? `paragraphs ~${pCh} ch/line` : null, liCh ? `bullets ~${liCh} ch/line` : null].filter(Boolean).join(" · ");
+        lines.push(`Prose (30 px side pad): ${chParts || "short lines"} · bottom fade: <b>${more ? "active" : "off (at end)"}</b>`);
       }
     } else {
-      lines.push(`Card window: closed in this frame (opens at 380 × 500 px, 12 px on roomier side).`);
+      lines.push(`Card window: closed (opens 420 × 500 px, 20 px from her body box on roomier side).`);
     }
 
-    if (state.chipVisible && !$("diaryChip").hidden) {
-      const col = $("chipCol");
-      const chip = $("diaryChip");
+    const chip = $("diaryChip");
+    if (!chip.hidden) {
       const chipW = Math.round(chip.getBoundingClientRect().width / s);
       const over = chipW > 144 + 1;
-      lines.push(`Diary chip in 144 px column: <b>${chipW} px</b> wide <span class="${over ? "is-over" : "is-ok"}">${over ? "EXCEEDS 144 px" : "within 144 px budget"}</span>`);
-    }
-    if (state.menuOpen) {
-      const leftCol = $("cmenu").querySelectorAll(".yui-cmenu__col")[0];
-      const wL = leftCol ? Math.round(leftCol.getBoundingClientRect().width / s) : 0;
-      lines.push(`Character menu left column (5 rows, Diary on top): <b>${wL} px</b> on 8 px grid (under 7-row cap).`);
+      const iconEl = chip.querySelector(".yui-diarychip__icon");
+      const moreEl = chip.querySelector(".yui-diarychip__more");
+      const xEl = chip.querySelector(".yui-diarychip__x");
+      const retryEl = chip.querySelector(".yui-diarychip__retry-copy");
+      const partsWhole = (!iconEl || iconEl.getBoundingClientRect().width >= 10) &&
+        (!moreEl || moreEl.scrollWidth <= moreEl.clientWidth + 1) &&
+        (!xEl || xEl.scrollWidth <= xEl.clientWidth + 1) &&
+        (!retryEl || retryEl.scrollWidth <= retryEl.clientWidth + 1);
+      lines.push(`Diary chip in 144 px column: <b>${chipW} px</b> <span class="${over || !partsWhole ? "is-over" : "is-ok"}">${over ? "EXCEEDS 144 px" : !partsWhole ? "CLIPPED" : "within 144 px, zero clipping"}</span>`);
+    } else if (state.cardOpen) {
+      lines.push(`Diary chip: <span class="is-ok">hidden while card is open</span>.`);
     }
     out.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
   }
@@ -2776,7 +2839,6 @@ button.yui-cal__day:active { transform: scale(0.97); }
     if (state.reduced) document.documentElement.dataset.reducedMotion = "true";
     else delete document.documentElement.dataset.reducedMotion;
 
-    /* Journey + frame pills */
     segJourney.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.j === f.journey)));
     framePills.querySelectorAll("button").forEach((b, i) => {
       if (i === state.frameIdx) b.setAttribute("aria-current", "step");
@@ -2787,7 +2849,6 @@ button.yui-cal__day:active { transform: scale(0.97); }
     $("btnNext").disabled = state.frameIdx === FRAMES.length - 1;
     $("btnReplay").hidden = !f.replay;
 
-    /* Desktop props & postures */
     const bgApp = $("bgApp");
     bgApp.hidden = state.asideHidden;
     bgApp.classList.toggle("mock-bgapp--perch", f.posture === "perched");
@@ -2800,10 +2861,13 @@ button.yui-cal__day:active { transform: scale(0.97); }
 
     const pet = $("petWin");
     pet.className = "mock-pet" +
+      (f.posture === "edge" ? " is-edge" : "") +
       (f.posture === "perched" ? " is-perched" : "") +
       (f.posture === "dragging" ? " is-dragged" : "") +
       (state.asideHidden ? " is-hidden-aside" : "");
-    $("petTag").textContent = f.posture === "perched" ? "Pet window · 400 × 600 (perched)" : "Pet window · 400 × 600";
+    $("petTag").textContent = f.posture === "perched" ? "Pet window · 400 × 600 (perched)" :
+      f.posture === "edge" ? "Pet window · body at screen edge (D-167)" : "Pet window · 400 × 600";
+    $("bodyBox").hidden = !$("chkBody").checked || state.asideHidden;
 
     const posturePill = $("posturePill");
     if (f.posture === "dragging") {
@@ -2820,7 +2884,7 @@ button.yui-cal__day:active { transform: scale(0.97); }
     hit.hidden = !f.hit;
     if (f.hit) hit.dataset.label = f.hit;
 
-    /* Status label (F2 retry notice when opened from Character menu without chip) */
+    /* Status label (F2 menu-open retry) */
     const status = $("statusLabel");
     if (state.statusRetry) {
       status.hidden = false;
@@ -2859,25 +2923,20 @@ button.yui-cal__day:active { transform: scale(0.97); }
       bubble.classList.remove("is-visible");
     }
 
-    /* Chip column */
     renderUrgentChip();
     renderDiaryChip();
     $("threadChip").hidden = !f.threads;
     $("threadChipLabel").textContent = t.waitingForYou;
-    $("delegChip").hidden = true;
 
-    /* Character menu & Diary card */
     renderCharacterMenu();
     renderDiaryCard(cardAnim);
 
-    /* Apply target dashed highlight */
     $("desk").querySelectorAll(".mock-target").forEach((n) => n.classList.remove("mock-target"));
     if (f.target) {
       const targetEl = $("desk").querySelector(f.target);
       if (targetEl && !targetEl.hidden) targetEl.classList.add("mock-target");
     }
 
-    /* Caption & beats */
     $("capTitle").textContent = f.title;
     $("capMeta").textContent = f.meta;
     $("capShows").textContent = f.shows;
@@ -2893,12 +2952,10 @@ button.yui-cal__day:active { transform: scale(0.97); }
     }
 
     renderReadStateList();
-    renderSideBySideVariants();
     fitStage();
     requestAnimationFrame(renderMeasurements);
   }
 
-  /* ── Replay beats preview ── */
   $("btnReplay").addEventListener("click", () => {
     const f = FRAMES[state.frameIdx];
     if (f.replay === "arrival" || f.replay === "perchArrival") {
@@ -2924,14 +2981,10 @@ button.yui-cal__day:active { transform: scale(0.97); }
     } else if (f.replay === "asideResume") {
       state.asideHidden = true;
       renderAll();
-      setTimeout(() => {
-        state.asideHidden = false;
-        renderAll();
-      }, 380);
+      setTimeout(() => { state.asideHidden = false; renderAll(); }, 380);
     }
   });
 
-  /* ── Toolbar bindings ── */
   function bindSeg(id, key, transform = (v) => v) {
     $(id).querySelectorAll("button").forEach((b) => {
       b.addEventListener("click", () => {
@@ -2948,11 +3001,14 @@ button.yui-cal__day:active { transform: scale(0.97); }
   bindSeg("segMotion", "reduced", (v) => v === "reduce");
   bindSeg("segLocale", "locale");
   bindSeg("segBg", "backdrop");
+  $("chkBody").addEventListener("change", () => {
+    state.showBodyOverride = $("chkBody").checked;
+    renderAll();
+  });
 
   $("btnPrev").addEventListener("click", () => loadFrame(state.frameIdx - 1));
   $("btnNext").addEventListener("click", () => loadFrame(state.frameIdx + 1));
 
-  /* Responsive stage scaler (never overflows narrow viewports while keeping real px inside) */
   let stageScale = 1;
   function currentStageScale() { return stageScale; }
   function fitStage() {
