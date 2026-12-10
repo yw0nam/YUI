@@ -1,34 +1,55 @@
-//! Turn-record JSONL append — a minimal Tauri command that appends an opaque
+//! Turn-record JSONL append and candidate read — one command appends an opaque
 //! JSON line (built on the TS side) to the day's `turns_YYYY-MM-DD.jsonl` file,
-//! sharing the app's dated-log directory and rotation/retention.
+//! sharing the app's dated-log directory and rotation/retention; another reads a
+//! preset's candidate lines back.
 //!
 //! One line per completed backend turn or per skipped screen-source fire; the
 //! long-horizon analysis source for speak-rate/suppression measurement. TS
 //! calls this fire-and-forget — a failed append surfaces only as an `Err`
 //! string, which the caller swallows and logs at debug.
 
-use crate::log_rotation::DateRotatingFile;
-use std::io::Write;
-use std::path::PathBuf;
+use crate::log_rotation::{dated_files_since, DateRotatingFile};
+use serde::Deserialize;
+use std::fs::File;
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::State;
-use time::UtcOffset;
+use time::{Date, OffsetDateTime, UtcOffset};
 
 /// Shared append target: `turns_YYYY-MM-DD.jsonl` in the resolved log directory.
-pub struct TurnRecordLog(Mutex<DateRotatingFile>);
+pub struct TurnRecordLog {
+    dir: PathBuf,
+    offset: UtcOffset,
+    inner: Mutex<DateRotatingFile>,
+}
 
 impl TurnRecordLog {
     pub fn new(dir: PathBuf, offset: UtcOffset) -> Self {
-        Self(Mutex::new(DateRotatingFile::new(
+        Self {
+            inner: Mutex::new(DateRotatingFile::new(
+                dir.clone(),
+                "turns".into(),
+                "jsonl",
+                offset,
+            )),
             dir,
-            "turns".into(),
-            "jsonl",
             offset,
-        )))
+        }
+    }
+
+    /// The directory the dated turn files live in.
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// The offset the file-name dates are taken in.
+    pub fn offset(&self) -> UtcOffset {
+        self.offset
     }
 
     fn append_line(&self, line: &str) -> std::io::Result<()> {
-        let mut file = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let mut file = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         // Single write_all call: writeln! issues two writes (body, then newline), and a
         // midnight rollover between them would split the line across two day files.
         file.write_all(format!("{line}\n").as_bytes())
@@ -40,14 +61,68 @@ pub fn append_turn_record(state: State<TurnRecordLog>, line: String) -> Result<(
     state.append_line(&line).map_err(|e| e.to_string())
 }
 
-/// Reads this preset's candidate lines back from the dated turn files.
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn read_candidate_records(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    state: State<'_, TurnRecordLog>,
+    since_ms: i64,
+) -> Result<Vec<String>, String> {
+    let preset_id = crate::caller_preset::resolve(&app, window.label())?;
+    let dir = state.dir().to_path_buf();
+    let offset = state.offset();
+    tauri::async_runtime::spawn_blocking(move || {
+        read_candidates(&dir, offset, &preset_id, since_ms)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// The fields of a line's head that decide whether it is this preset's recent candidate.
+#[derive(Deserialize)]
+struct Head {
+    r#type: String,
+    ts: i64,
+    preset_id: Option<String>,
+}
+
+const MAX_CANDIDATE_LINES: usize = 5_000;
+
+/// The newest candidates of `preset_id` since `since_ms`, oldest first, read from the day files.
 pub fn read_candidates(
-    _dir: &std::path::Path,
-    _offset: UtcOffset,
-    _preset_id: &str,
-    _since_ms: i64,
+    dir: &Path,
+    offset: UtcOffset,
+    preset_id: &str,
+    since_ms: i64,
 ) -> Vec<String> {
-    Vec::new()
+    // The cutoff picks the first day file; lines inside it are filtered again by `ts`.
+    let since_date = OffsetDateTime::from_unix_timestamp_nanos(i128::from(since_ms) * 1_000_000)
+        .map(|t| t.to_offset(offset).date())
+        .unwrap_or(Date::MIN);
+    let mut kept = Vec::new();
+    for path in dated_files_since(dir, "turns", "jsonl", since_date) {
+        let Ok(file) = File::open(&path) else {
+            continue;
+        };
+        for line in BufReader::new(file).lines() {
+            let Ok(line) = line else { continue };
+            let Ok(head) = serde_json::from_str::<Head>(&line) else {
+                continue;
+            };
+            if head.r#type == "candidate"
+                && head.preset_id.as_deref() == Some(preset_id)
+                && head.ts >= since_ms
+            {
+                kept.push(line);
+            }
+        }
+    }
+    // Append order means the tail holds the newest lines.
+    if kept.len() > MAX_CANDIDATE_LINES {
+        kept.drain(..kept.len() - MAX_CANDIDATE_LINES);
+    }
+    kept
 }
 
 #[cfg(test)]
