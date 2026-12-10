@@ -26,6 +26,16 @@ it.each(SHIPPED)("passes the shipped %s through its validator", (file, validate)
   expect(() => validate(file, read(file))).not.toThrow();
 });
 
+describe("configs/persona.json", () => {
+  const persona = validatePersona("configs/persona.json", read("configs/persona.json"));
+
+  it("ships card descriptions of 6712, 3800 and 3336 characters", () => {
+    expect(persona.cards.en.description).toHaveLength(6712);
+    expect(persona.cards.ko.description).toHaveLength(3800);
+    expect(persona.cards.ja.description).toHaveLength(3336);
+  });
+});
+
 describe("configs/endpoints.json", () => {
   const ep = read("configs/endpoints.json");
 
