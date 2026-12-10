@@ -84,7 +84,7 @@ A YUI chat is a direct peer on channel `yui` with an id of its own, so one chann
 openclaw agents bind --agent <id> --bind 'yui:*'
 ```
 
-Then restart the gateway, as the setup skill's restart step does. A chat opened after the binding reached the default agent until the gateway restarted.
+The YUI channel reads the bindings when it starts, so a chat opened after the binding still reaches the default agent until the gateway restarts. Ask the user to restart it, as the setup skill's restart step does.
 
 Check: after the restart, open a new chat in YUI, send one message, then
 
