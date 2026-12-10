@@ -691,12 +691,12 @@ const en: Record<string, string> = {
   "bubble_display.label": "Bubble display",
   "bubble_display.recede": "Recede",
   "bubble_display.recede_sub":
-    "Compact bubble holds at full opacity for 5 s after speech (or reading time without voice), then settles gently out of view. Backlog stays as the way back.",
+    "Holds after she speaks, then settles out of view; Backlog stays as the way back.",
   "bubble_display.keep": "Keep until dismissed",
-  "bubble_display.keep_sub": "Compact bubble stays at full opacity until you dismiss it.",
+  "bubble_display.keep_sub": "Stays at full opacity until you dismiss it.",
   "bubble_display.voice_only": "Voice only",
   "bubble_display.voice_only_sub":
-    "Hides the reply bubble while she speaks aloud. Needs a working voice; replies stay in Backlog and still show if voice fails or carries an action.",
+    "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
   "message_window.label": "Separate message window",
   "message_window.sub": "Speech and typing live in a window you can drag anywhere",
   "message_window.aria": "Separate message window",
