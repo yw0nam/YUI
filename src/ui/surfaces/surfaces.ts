@@ -184,7 +184,11 @@ export function createSurfaces({
     el,
     bubble,
   );
-  const cloud = mountCloudFrame(bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!);
+  // Compact puff spacing and corner radius keep 22/20/18 text clear of the cloud's corner arcs.
+  const cloud = mountCloudFrame(bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!, {
+    spacing: 30,
+    corner: 34,
+  });
   backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
   // A reasoning cycle's first delta shows the bubble and holds off its fade until the cycle ends; the end hands
   // a bubble with no speech in flight to the dwell, or hides it when nothing is left to show.
