@@ -20,8 +20,8 @@ function extractBlock(css: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`^${escaped}\\s*\\{`, "m");
   const match = re.exec(css);
-  expect(match, `selector not found: ${selector}`).not.toBeNull();
-  const start = match!.index + match![0].length;
+  if (!match) throw new Error(`selector not found: ${selector}`);
+  const start = match.index + match[0].length;
   const end = css.indexOf("\n}", start);
   return css.slice(start, end);
 }
@@ -464,6 +464,48 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
         ".yui-bubble.is-receded .yui-bubble__box,\n.yui-bubble.is-receded .yui-bubble__tools,\n.yui-bubble.is-receded .yui-bubble__frame > .yui-plate",
       ),
     ).toMatch(/display:\s*none/);
+  });
+
+  it("keeps Cloud plate fill, 132px/34vh footprint and 200ms fade for the message window while scoping Scrim and 24vh/recede to the character window", () => {
+    const cloud = read("../cloud/cloud.css");
+    const tokens = read("../tokens.css");
+    const c = read("surfaces.css");
+    const reduced = c.slice(
+      c.indexOf("@media (prefers-reduced-motion: reduce)"),
+      c.indexOf("/* ════════════════════════════════════════════════════════════"),
+    );
+
+    // Base cloud frame and tokens keep Cloud plate, 62px three-line floor, and 34vh cap for message/unified windows.
+    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
+    expect(tokens).toMatch(
+      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 62px\);/,
+    );
+    expect(tokens).toMatch(/--yui-bubble-max-h:\s*max\(34vh, var\(--yui-bubble-three-lines\)\);/);
+    expect(extractBlock(c, ".yui-bubble__box")).toMatch(
+      /min-height:\s*min\(132px, var\(--yui-bubble-max-h, 34vh\)\)/,
+    );
+    expect(extractBlock(c, ".yui-bubble__scroll")).toMatch(
+      /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 34vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
+    );
+    expect(extractBlock(c, ".yui-bubble")).toMatch(/transform:\s*translateX\(-50%\) scale\(0\.94\)/);
+    expect(reduced).toMatch(
+      /\.yui-bubble\s*\{[^}]*transition-duration:\s*var\(--yui-dur-fast\), 0s !important/,
+    );
+
+    // Character-window overrides live solely under .yui-ui:not(.yui-ui--message).
+    expect(c).toMatch(
+      /^\.yui-ui:not\(\.yui-ui--message\) \.yui-bubble \.yui-cloud__shape\s*\{[^}]*fill:\s*var\(--yui-scrim\)/m,
+    );
+    expect(c).toMatch(
+      /^\.yui-ui:not\(\.yui-ui--message\)\s*\{[^}]*--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 40px\);[^}]*--yui-bubble-max-h:\s*max\(24vh, var\(--yui-bubble-three-lines\)\);/m,
+    );
+    expect(c).not.toMatch(/^\.yui-bubble\.is-visible\.is-receding\s*\{/m);
+    expect(c).not.toMatch(/^\.yui-bubble\.is-dismissing\s*\{/m);
+    expect(c).not.toMatch(/^\.yui-bubble\.is-restored\s*\{/m);
+    expect(c).not.toMatch(/^\.yui-bubble\.is-receded\s*\{/m);
+    expect(reduced).toMatch(
+      /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\.is-visible\.is-receding\s*\{[^}]*transition-duration:\s*var\(--yui-dur-recede\) !important/,
+    );
   });
 });
 

@@ -1535,4 +1535,40 @@ describe("recede — system-timed exit and mid-fade recovery", () => {
     vi.advanceTimersByTime(DWELL);
     expect(bubble().classList.contains("is-receding")).toBe(true);
   });
+
+  it("hides a message-window bubble directly at dwell without recede, dismiss class, hover-catch, or receded pill", () => {
+    const msgMount = document.createElement("div");
+    document.body.appendChild(msgMount);
+    const msg = createSurfaces({
+      tool: noTool,
+      mount: msgMount,
+      dwellMs: DWELL,
+      backlog: { read: () => [{ who: "You", text: "Earlier" }] },
+    });
+    msg.el.classList.add("yui-ui--message");
+    const msgBubble = msgMount.querySelector<HTMLElement>(".yui-bubble")!;
+
+    msg.beginSpeech();
+    msg.pushSpeech("Message window reply.");
+    msg.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+    expect({
+      visible: msgBubble.classList.contains("is-visible"),
+      receding: msgBubble.classList.contains("is-receding"),
+      dismissing: msgBubble.classList.contains("is-dismissing"),
+    }).toEqual({ visible: false, receding: false, dismissing: false });
+
+    // Hovering mid-fade does not catch a message-window hide, and settling leaves no Backlog pill.
+    msgBubble.dispatchEvent(new Event("pointerenter"));
+    vi.advanceTimersByTime(400);
+    expect({
+      hidden: msgBubble.hidden,
+      receded: msgBubble.classList.contains("is-receded"),
+      restored: msgBubble.classList.contains("is-restored"),
+    }).toEqual({ hidden: true, receded: false, restored: false });
+
+    msg.dispose();
+    msgMount.remove();
+  });
 });

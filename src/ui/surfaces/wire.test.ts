@@ -121,6 +121,11 @@ describe("wireMessageSurfaces", () => {
     expect(result.getMode()).toBe("docked");
   });
 
+  it("builds the character window's local surfaces in the compact variant", () => {
+    setup("docked");
+    expect(createSurfaces).toHaveBeenCalledWith(expect.objectContaining({ compact: true }));
+  });
+
   it("returns the local, remote, and routed surfaces it built", () => {
     const { result, local, remote, surfaces } = setup("docked");
 
