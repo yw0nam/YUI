@@ -181,4 +181,17 @@ describe("wireTtsUnreachableNotice", () => {
     expect(s.turnNotice.get()).toBe(unrelated);
     s.turnNotice.dispose();
   });
+
+  it("skips posting the status-label notice when another failure notice is already shown, keeping the bubble action", () => {
+    const s = setup();
+    const existing = { message: "Turn failed" };
+    s.turnNotice.show(existing);
+
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    expect(s.turnNotice.get()).toBe(existing);
+    expect(s.labels()).toEqual([[OFFER]]);
+    s.turnNotice.dispose();
+  });
 });
