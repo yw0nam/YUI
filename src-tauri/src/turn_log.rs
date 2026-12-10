@@ -194,10 +194,10 @@ mod tests {
         let before =
             r#"{"type":"candidate","ts":1796814000000,"preset_id":"yui","outcome":"expired"}"#;
         let first =
-            r#"{"type":"candidate","ts":1796821200000,"preset_id":"yui","outcome":"spoken"}"#;
+            r#"{"type":"candidate","ts":1796817600000,"preset_id":"yui","outcome":"spoken"}"#;
         let other =
             r#"{"type":"candidate","ts":1796824800000,"preset_id":"other","outcome":"spoken"}"#;
-        let turn = r#"{"type":"turn","ts":1796828400000}"#;
+        let turn = r#"{"type":"turn","ts":1796828400000,"preset_id":"yui"}"#;
         let second =
             r#"{"type":"candidate","ts":1796893200000,"preset_id":"yui","outcome":"dropped"}"#;
         let third =
@@ -232,6 +232,17 @@ mod tests {
             got,
             vec![first.to_string(), second.to_string(), third.to_string()]
         );
+    }
+
+    #[test]
+    fn read_candidates_returns_empty_for_an_out_of_range_cutoff() {
+        let dir = scratch("read_candidates_far_future");
+        std::fs::create_dir_all(&dir).unwrap();
+        let plus_nine = UtcOffset::from_hms(9, 0, 0).unwrap();
+
+        let got = read_candidates(&dir, plus_nine, "yui", 253_402_300_799_000);
+
+        assert_eq!(got, Vec::<String>::new());
     }
 
     #[test]
