@@ -20,7 +20,7 @@ Add one entry to `configs/motions.json`. The validator requires five fields:
 | `priority` | 0 to 100, higher wins; an incoming motion at equal or higher priority replaces the current one |
 | `interrupt_policy` | `replace`, `queue` or `ignore`: what a lower-priority motion does |
 
-`kind` decides whether a finishing oneshot returns to the clip, and `loop` whether the player holds the clip or waits for it to end. The other fields are optional:
+`kind` decides the motion a finishing oneshot returns to: `ambient` and `state` entries are kept as that target, `reactive` and `oneshot` entries are not, so the body falls back to the last ambient or state motion, or to `idle`. `loop` decides whether the player holds the clip or waits for it to end. The other fields are optional:
 
 | field | rule |
 |---|---|
