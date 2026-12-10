@@ -152,11 +152,10 @@ const en: Record<string, string> = {
   "status.focus_left": "Focus · {n} min left",
   "status.quiet_until": "Quiet · until {time}",
   "status.quiet": "Quiet",
-  "status.click_through": "Click-through",
-  "status.click_through_long_hint": "Click-through · Off in tray",
+  "status.click_through": "Click-through · Off in tray",
+  "status.failure_icon": "Something went wrong",
   "status.allow_all_on": "All commands on",
   "status.allow_all_off": "Turn off",
-  "status.allow_all_off_aria": "Warning: all commands on for this session. Click to turn off.",
   "status.allow_all_off_err": "Could not turn off. All commands is still on.",
   "status.allow_all_try_again": "Try again",
 

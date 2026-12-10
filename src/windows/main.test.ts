@@ -130,3 +130,36 @@ it("reloads when another window switches the preset", async () => {
   await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   settings.dispose();
 });
+
+it("ends Rest early from the status label's End now action", async () => {
+  localStorage.setItem("yui.dnd", JSON.stringify({ choice: "until_off", startedAt: Date.now() }));
+  await bootToErrorCard();
+
+  const restBtn = document.querySelector<HTMLButtonElement>('[data-status-btn="rest"]');
+  expect(restBtn).not.toBeNull();
+  restBtn!.click();
+  const endBtn = document.querySelector<HTMLButtonElement>(
+    ".yui-status__detail .yui-status__action",
+  );
+  expect(endBtn?.textContent).toBe("End now");
+  endBtn!.click();
+
+  expect(JSON.parse(localStorage.getItem("yui.dnd") ?? "null")).toEqual({});
+});
+
+it("toggles voice input off from the status label's voice button", async () => {
+  await bootToErrorCard();
+  const settings = createSettingsBridge(undefined, { windowKind: "settings" });
+  const states: string[] = [];
+  settings.onVoiceState((s) => states.push(s.state));
+
+  await settings.emitVoiceSet(true);
+  await vi.waitFor(() => expect(states).toContain("listening"));
+
+  const voiceBtn = document.querySelector<HTMLButtonElement>(".yui-status__voice");
+  expect(voiceBtn).not.toBeNull();
+  voiceBtn!.click();
+
+  await vi.waitFor(() => expect(states.at(-1)).toBe("idle"));
+  settings.dispose();
+});

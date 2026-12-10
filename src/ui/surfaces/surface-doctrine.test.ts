@@ -74,12 +74,22 @@ describe("status-label.css — the status label's shape and colors come from tok
     );
     expect(extractBlock(c, '.yui-status__dot[data-tool="done"]')).toMatch(/var\(--yui-ok\)/);
     expect(extractBlock(c, ".yui-status__capture-dot")).toMatch(/var\(--yui-accent\)/);
+    expect(extractBlock(c, ".yui-status.has-failure")).toMatch(/var\(--yui-danger-soft\)/);
+    expect(extractBlock(c, ".yui-status.is-allow-all-only")).toMatch(/var\(--yui-accent-soft\)/);
+    expect(extractBlock(c, ".yui-status__allow-all-btn")).toMatch(
+      /color:\s*var\(--yui-accent-ink\)/,
+    );
+    expect(extractBlock(c, ".yui-status__failure")).toMatch(/color:\s*var\(--yui-danger\)/);
   });
 
   it("stops every animation under reduced motion", () => {
     const reduced = css().slice(css().indexOf("@media (prefers-reduced-motion"));
     expect(reduced).toContain(".yui-status__dot");
     expect(reduced).toMatch(/animation:\s*none/);
+  });
+
+  it("keeps no padding on .yui-status__seg.is-open outside the hit-test selectors", () => {
+    expect(extractBlock(css(), ".yui-status__seg.is-open")).not.toMatch(/padding/);
   });
 });
 

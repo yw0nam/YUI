@@ -14,8 +14,8 @@ const ASK_CHIP = `.yui-ui:not([${MENU_OPEN_ATTR}]) .yui-askchip.is-in`;
  * Overlay elements that must take OS pointer events while shown — everything else in the overlay
  * stays click-through. Of the bubble, the box (a click completes the line), the buttons on its edge,
  * the speech action button under the text, and the backlog's toggle and open panel are targets; the
- * area around them passes through to the character. The status label takes them on its screen-watch
- * button, its capture button and its action button while it offers one, and on none while a relation
+ * area around them passes through to the character. The status label takes them on every icon
+ * button, its revealed detail and its action button, and on none while a relation
  * shift's staging plays. The chips, the column's "+N" button and the Ask chip take
  * them while they show and the Character menu is closed.
  */
@@ -28,10 +28,8 @@ export const INTERACTIVE_OVERLAY_SELECTORS = [
   `${BUBBLE} .yui-bubble__speech-action button`,
   `${BUBBLE} .yui-bubble__backlog-toggle:not([hidden])`,
   `${BUBBLE} .yui-bubble__backlog:not([hidden])`,
-  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__screen:not([hidden])",
-  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__capture:not([hidden])",
-  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__allow-all-btn:not([hidden])",
-  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__allow-all-detail:not([hidden])",
+  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__btn:not([hidden])",
+  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__detail:not([hidden])",
   ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__action:not([hidden])",
   `${CHIP_COLUMN} .yui-deleg.is-visible .yui-deleg__chip`,
   `${CHIP_COLUMN} .yui-deleg.is-visible .yui-deleg__list.is-open`,
