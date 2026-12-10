@@ -615,6 +615,47 @@ html, body {
   opacity: 0.92;
 }
 
+.yui-bubble.is-proposed.is-visible .yui-cloud__puff {
+  animation-duration: calc(var(--yui-dur) * var(--mock-slow, 1));
+}
+
+.yui-bubble.is-proposed.is-visible .yui-cloud__puff:nth-child(2) {
+  animation-delay: calc(40ms * var(--mock-slow, 1));
+}
+
+/* Entrance start state (Frame 3): Proposed adds a +4px rise so entrance (+4px -> 0) and
+   exit (0 -> +4px) share one spatial path; Today uses scale 0.94 only (no vertical rise). */
+.yui-bubble.is-proposed.is-entering {
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.94);
+  transition: none;
+}
+
+.yui-bubble.is-proposed.is-entrance-today.is-entering {
+  transform: translateX(-50%) scale(0.94);
+}
+
+.yui-bubble.is-proposed.is-entering .yui-cloud__puff {
+  animation: none;
+  opacity: 0;
+}
+
+/* User-caused dismiss (x button): fast 140ms --yui-ease opacity + 4px sink. */
+.yui-bubble.is-proposed.is-dismissing {
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition:
+    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease);
+}
+
+.yui-bubble.is-proposed.is-dismissing *,
+.yui-bubble.is-proposed.is-dismissing .yui-bubble__box,
+.yui-bubble.is-proposed.is-dismissing .yui-bubble__tools {
+  pointer-events: none !important;
+}
+
 /* Recede: active fade phase (CSS transition, not keyframes, so hovering mid-fade reverses
    smoothly from the current opacity and transform). Pointers stay live during the fade so
    a pointer entering mid-fade catches it; .is-receded-hidden drops pointers once settled. */
@@ -1423,8 +1464,14 @@ html, body {
 /* ── Simulated Reduced Motion (mirrors @media (prefers-reduced-motion: reduce)) ── */
 :root.is-reduced .yui-bubble,
 :root.is-reduced .yui-bubble.is-proposed {
-  transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)), 0s !important;
+  transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)), 0s !important;
   transition-property: opacity, visibility !important;
+  transition-timing-function: var(--yui-ease), linear !important;
+  transform: translateX(-50%) !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-entering {
+  transition: none !important;
   transform: translateX(-50%) !important;
 }
 
@@ -1438,6 +1485,13 @@ html, body {
 
 :root.is-reduced .yui-bubble.is-proposed.is-exit-today.is-receding {
   transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)) !important;
+  transition-timing-function: var(--yui-ease) !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-dismissing {
+  transform: translateX(-50%) !important;
+  transition-property: opacity !important;
+  transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)) !important;
   transition-timing-function: var(--yui-ease) !important;
 }
 
@@ -1479,11 +1533,22 @@ html, body {
   .yui-st-seg.is-open > .yui-st-seg__detail {
     animation-name: mock-detail-fade;
   }
+  .yui-bubble.is-proposed {
+    transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)), 0s !important;
+    transition-property: opacity, visibility !important;
+    transform: translateX(-50%) !important;
+  }
   .yui-bubble.is-proposed.is-receding {
     transform: translateX(-50%) !important;
     transition-property: opacity !important;
     transition-duration: calc(var(--yui-dur-recede) * var(--mock-slow, 1)) !important;
     transition-timing-function: ease !important;
+  }
+  .yui-bubble.is-proposed.is-dismissing {
+    transform: translateX(-50%) !important;
+    transition-property: opacity !important;
+    transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)) !important;
+    transition-timing-function: var(--yui-ease) !important;
   }
 }
 </style>
@@ -1710,6 +1775,7 @@ const ICONS = {
 
 /* ── Sample speech & hold-length calculation ── */
 const SAMPLE_QUOTE = "Did the release build finish?";
+const SAMPLE_TYPED_REPLY = "All green with zero warnings. I can walk through the shots.";
 const SAMPLE_REPLY = "All green with zero warnings. I can walk through the screenshots whenever you are ready.";
 
 function computeHoldSec(text, hasVoice) {
@@ -1876,8 +1942,8 @@ const FRAMES = [
     n: 3,
     short: "Typed turn",
     title: "Frame 3: Typed turn",
-    sees: "Composer open; she replies in the compact bubble (no 132 px floor, tighter padding, 24 vh cap, anchored lower, Scrim fill) with your quoted line on top, typing with voice.",
-    does: "Read her reply, or toggle \"Today side-by-side\" to compare against the current 132 px / 0.93 Cloud plate bubble.",
+    sees: "Composer open; the compact bubble enters over --yui-dur (200 ms --yui-ease, opacity 0 -> 1, scale 0.94 -> 1, +4 px rise) with its two puffs, quoted line on top, then types at 40 ms/char.",
+    does: "Press Play entrance, switch Entrance: Proposed vs Today (no rise), or toggle Today side-by-side.",
     next: "Frame 4 (Settled)",
   },
   {
@@ -1900,8 +1966,8 @@ const FRAMES = [
     n: 6,
     short: "Return",
     title: "Frame 6: Return",
-    sees: "Hovering or focusing the Backlog handle (or catching the bubble mid-fade) reverses it back to full opacity over --yui-dur-fast (140 ms, --yui-ease). Moving away settles it back out over --yui-dur-recede (700 ms ease).",
-    does: "Move your pointer onto and off the bubble (or toggle simulated hover) to feel the fast return and slow peripheral settle.",
+    sees: "Hovering or focusing the Backlog handle (or catching the bubble mid-fade) reverses it back to full opacity over --yui-dur-fast (140 ms, --yui-ease). Clicking Dismiss (×) leaves fast over 140 ms with a 4 px sink; pointer leave settles slowly over 700 ms ease.",
+    does: "Click Dismiss (×) to feel the fast 140 ms user-caused exit, or move your pointer off to compare the 700 ms system-timed recede.",
     next: "Frame 5 (Receded)",
   },
   {
@@ -1948,12 +2014,16 @@ const state = {
   slow: false,
   reduced: false,
   hasVoice: true,
+  entranceStyle: "proposed", // "proposed" (200ms --yui-ease, +4px rise, scale 0.94->1) | "today" (no rise)
   exitStyle: "proposed", // "proposed" (700ms ease + 4px + 0.98) | "today" (200ms --yui-ease + 0.94)
+  frame3Entering: false,
+  frame3TypedChars: SAMPLE_TYPED_REPLY.length,
   openIcon: { main: null, crowded: null },
   pinnedIcon: { main: null, crowded: null },
   recedePhase: "settled", // "settled" | "receded"
   recedeHovered: false,
   frame6Hovered: true,
+  frame6Dismissed: false,
   backlogOpen: false,
   reconnecting: false,
   reconnectRecovered: false,
@@ -1964,6 +2034,7 @@ const state = {
 };
 
 let recedeTimers = [];
+let typingTimer = null;
 let opacityRaf = null;
 let hoverOutTimers = { main: null, crowded: null };
 let toastTimer = null;
@@ -1971,6 +2042,10 @@ let toastTimer = null;
 function clearRecedeTimers() {
   recedeTimers.forEach((id) => clearTimeout(id));
   recedeTimers = [];
+  if (typingTimer) {
+    clearInterval(typingTimer);
+    typingTimer = null;
+  }
   if (opacityRaf) {
     cancelAnimationFrame(opacityRaf);
     opacityRaf = null;
@@ -2073,6 +2148,7 @@ function buildBubbleHtml(opts) {
     plateLabel = "",
     aboveInput = false,
     held = false,
+    entering = false,
     restored = false,
     recededHidden = false,
     showBacklogPill = false,
@@ -2086,7 +2162,9 @@ function buildBubbleHtml(opts) {
     "yui-bubble",
     "is-visible",
     proposed ? "is-proposed" : "",
+    proposed && state.entranceStyle === "today" ? "is-entrance-today" : "",
     proposed && state.exitStyle === "today" ? "is-exit-today" : "",
+    entering ? "is-entering" : "",
     typing ? "is-typing" : "",
     aboveInput ? "is-above-input" : "",
     held ? "is-held" : "",
@@ -2205,16 +2283,21 @@ function buildFrameWindowHtml(frameNum, variant) {
     if (!isToday && state.mode === "voice_only") {
       extraHtml = buildVoiceOnlyDockHtml();
     } else {
+      const shownText = isToday
+        ? SAMPLE_TYPED_REPLY
+        : SAMPLE_TYPED_REPLY.slice(0, state.frame3TypedChars);
       bubbleHtml = buildBubbleHtml({
         proposed: !isToday,
         quote: SAMPLE_QUOTE,
-        text: "All green with zero warnings. I can walk through the shots",
-        typing: true,
+        text: shownText,
+        typing: isToday || state.frame3TypedChars < SAMPLE_TYPED_REPLY.length || state.frame3Entering,
         plateState: "responding",
         plateLabel: "Responding",
         aboveInput: true,
         held: !isToday && state.mode === "keep",
+        entering: !isToday && state.frame3Entering,
         showBacklogPill: true,
+        idAttr: isToday ? "bubbleToday" : "bubbleProposed",
       });
     }
     composerHtml = buildComposerHtml("");
@@ -2253,8 +2336,12 @@ function buildFrameWindowHtml(frameNum, variant) {
         extraHtml = `${state.backlogOpen ? buildVoiceBacklogHtml() : ""}<button class="yui-recent-handle" id="recentHandle" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}" title="Hover or focus to restore recent reply; click for Backlog"><span class="yui-recent-handle__dot" aria-hidden="true"></span><span>${state.backlogOpen ? "Hide backlog" : "Backlog"}</span></button>`;
       }
       if (!isToday && !isKeep && frameNum === 6) {
-        const exitDesc = state.exitStyle === "today" ? "Today 200 ms --yui-ease" : "700 ms ease · 4 px · 0.98";
-        extraHtml += `<div class="mock-hover-badge">${state.frame6Hovered ? "Recent reply restored · opacity 1.00 (140 ms)" : `Pointer left · ${exitDesc} · Backlog stays`}</div>`;
+        const exitDesc = state.frame6Dismissed
+          ? "Dismissed · 140 ms --yui-ease (+4 px sink)"
+          : state.exitStyle === "today"
+            ? "Pointer left · Today 200 ms --yui-ease"
+            : "Pointer left · 700 ms ease · 4 px · 0.98";
+        extraHtml += `<div class="mock-hover-badge">${state.frame6Hovered ? "Recent reply restored · opacity 1.00 (140 ms)" : `${exitDesc} · Backlog stays`}</div>`;
       }
     }
   } else if (frameNum === 7) {
@@ -2382,7 +2469,17 @@ function buildFrame10Html() {
 /* ── Caption & Frame Controls Card ── */
 function buildCaptionHtml(frame) {
   let subbar = "";
-  if (frame.n === 4 || frame.n === 5) {
+  if (frame.n === 3) {
+    subbar = `
+      <div class="mock-subbar">
+        <button class="mock-btn" type="button" id="btnPlayEntrance">▶ Play entrance</button>
+        <div class="mock-seg" role="group" aria-label="Entrance animation comparison">
+          <button type="button" data-entrance-style="proposed" aria-pressed="${state.entranceStyle === "proposed"}">Entrance: Proposed (+4 px rise)</button>
+          <button type="button" data-entrance-style="today" aria-pressed="${state.entranceStyle === "today"}">Entrance: Today (no rise)</button>
+        </div>
+      </div>
+    `;
+  } else if (frame.n === 4 || frame.n === 5) {
     const holdSec = computeHoldSec(SAMPLE_REPLY, state.hasVoice);
     const phases = state.mode === "keep"
       ? [["settled", "Held until dismissed (1.0)"]]
@@ -2407,7 +2504,8 @@ function buildCaptionHtml(frame) {
   } else if (frame.n === 6) {
     subbar = `
       <div class="mock-subbar">
-        <button class="mock-btn" type="button" id="btnToggleHover6" aria-pressed="${state.frame6Hovered}">${state.frame6Hovered ? "Simulate pointer leave" : "Simulate pointer hover"}</button>
+        <button class="mock-btn" type="button" id="btnDismiss6" ${!state.frame6Hovered ? "disabled" : ""}>× Dismiss (140 ms)</button>
+        <button class="mock-btn" type="button" id="btnToggleHover6" aria-pressed="${state.frame6Hovered}">${state.frame6Hovered ? "Simulate pointer leave (700 ms)" : "Restore bubble (140 ms)"}</button>
       </div>
     `;
   } else if (frame.n === 8) {
@@ -2460,6 +2558,83 @@ function trackBubbleOpacity(durationMs) {
     }
   };
   opacityRaf = requestAnimationFrame(tick);
+}
+
+/* ── Frame 3 entrance playback: 200ms --yui-ease (scale 0.94->1, optional +4px rise) + puffs + 40ms/char typing ── */
+function playEntrance() {
+  clearRecedeTimers();
+  if (state.frame !== 3 || state.mode === "voice_only") return;
+  state.frame3Entering = true;
+  state.frame3TypedChars = state.reduced ? SAMPLE_TYPED_REPLY.length : 0;
+  renderWorkspace();
+
+  const durMs = 200 * mult();
+  // Wait until renderWorkspace's rAF has mounted the cloud SVG, then release .is-entering
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const b = document.getElementById("bubbleProposed");
+      if (!b || state.frame !== 3) return;
+      b.classList.toggle("is-entrance-today", state.entranceStyle === "today");
+      void b.offsetWidth;
+      state.frame3Entering = false;
+      b.classList.remove("is-entering");
+      trackBubbleOpacity(durMs);
+
+      if (state.reduced) return;
+
+      recedeTimers.push(setTimeout(() => {
+        if (state.frame !== 3) return;
+        const box = document.querySelector("#bubbleProposed .yui-bubble__box");
+        const p = document.querySelector("#bubbleProposed .yui-bubble__text p");
+        if (!box || !p) return;
+        let lastH = box.offsetHeight;
+        typingTimer = setInterval(() => {
+          if (state.frame !== 3) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+            return;
+          }
+          state.frame3TypedChars += 1;
+          p.textContent = SAMPLE_TYPED_REPLY.slice(0, state.frame3TypedChars);
+          if (box.offsetHeight !== lastH) {
+            lastH = box.offsetHeight;
+            mountCloud(box, true);
+            measureWorkspace();
+          }
+          if (state.frame3TypedChars >= SAMPLE_TYPED_REPLY.length) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+            const cur = document.getElementById("bubbleProposed");
+            if (cur) cur.classList.remove("is-typing");
+            measureWorkspace();
+          }
+        }, 40 * mult());
+      }, durMs));
+    });
+  });
+}
+
+/* ── User-caused fast dismiss (x button): 140ms --yui-ease opacity + 4px sink ── */
+function triggerFastDismiss() {
+  const b = document.getElementById("bubbleProposed");
+  if (!b || b.classList.contains("is-receded-hidden")) return;
+  clearRecedeTimers();
+  const durMs = 140 * mult();
+  b.classList.remove("is-restored", "is-receding", "is-entering");
+  void b.offsetWidth;
+  b.classList.add("is-dismissing");
+  trackBubbleOpacity(durMs);
+  recedeTimers.push(setTimeout(() => {
+    if (state.frame === 6) {
+      state.frame6Hovered = false;
+      state.frame6Dismissed = true;
+    } else {
+      state.recedePhase = "receded";
+      state.recedeHovered = false;
+    }
+    renderWorkspace();
+    showToast("Dismissed bubble (140 ms)");
+  }, durMs + 30));
 }
 
 /* ── Trigger the CSS exit transition from full opacity (reusable for scheduled fade & Fade now) ── */
@@ -2608,15 +2783,23 @@ function measureWorkspace() {
       lines.push("Bubble hidden (Voice only): 0 px body occlusion, live opacity 0.00");
       footParts.push("Bubble: 0 px (Voice only)");
     }
-    if (state.frame >= 3 && state.frame <= 6 && state.mode === "recede") {
+    if (state.frame === 3 && state.mode !== "voice_only") {
+      const entDesc = state.reduced
+        ? `Entrance: Reduced motion (${200 * mult()} ms opacity only, line appears whole)`
+        : state.entranceStyle === "today"
+          ? `Entrance: Today (${200 * mult()} ms --yui-ease, scale 0.94 -> 1, no rise) · typing ${40 * mult()} ms/char`
+          : `Entrance: Proposed (${200 * mult()} ms --yui-ease, +4 px rise, scale 0.94 -> 1) · typing ${40 * mult()} ms/char`;
+      lines.push(entDesc);
+    }
+    if (state.frame >= 4 && state.frame <= 6 && state.mode === "recede") {
       const holdFormula = state.hasVoice
         ? `Hold: ${holdVoice} s (--yui-dwell) after voice ends (no-voice: ${holdText} s = max(5 s, ${SAMPLE_REPLY.length} chars / 15 cps))`
         : `Hold: ${activeHold} s after typing ends = max(5 s, ${SAMPLE_REPLY.length} chars / 15 cps)`;
       const exitDesc = state.exitStyle === "today"
         ? `Exit: Today (${200 * mult()} ms --yui-ease, scale 0.94)`
         : state.reduced
-          ? `Exit: Proposed reduced motion (${700 * mult()} ms ease, opacity only)`
-          : `Exit: Proposed (${700 * mult()} ms ease, +4 px down, scale 0.98; return ${140 * mult()} ms --yui-ease)`;
+          ? `Exit: Proposed reduced motion (${700 * mult()} ms ease, opacity only) · Dismiss ${140 * mult()} ms`
+          : `Exit: Proposed (${700 * mult()} ms ease, +4 px sink, scale 0.98) · Return/Dismiss ${140 * mult()} ms --yui-ease`;
       lines.push(holdFormula);
       lines.push(exitDesc);
     } else if (state.frame >= 3 && state.frame <= 6 && state.mode === "keep") {
@@ -2803,19 +2986,27 @@ function goToFrame(n) {
     }
   }
 
-  if (state.frame === 4) {
+  if (state.frame === 3) {
+    state.frame3Entering = false;
+    state.frame3TypedChars = SAMPLE_TYPED_REPLY.length;
+  } else if (state.frame === 4) {
     state.recedePhase = "settled";
   } else if (state.frame === 5) {
     state.recedePhase = "receded";
   } else if (state.frame === 6) {
     state.frame6Hovered = true;
+    state.frame6Dismissed = false;
   }
 
   renderStepper();
-  renderWorkspace();
 
-  if (state.frame === 4 && state.mode === "recede") {
-    startRecedePlayback();
+  if (state.frame === 3 && state.mode !== "voice_only") {
+    playEntrance();
+  } else {
+    renderWorkspace();
+    if (state.frame === 4 && state.mode === "recede") {
+      startRecedePlayback();
+    }
   }
 }
 
@@ -2956,6 +3147,23 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  const entranceBtn = e.target.closest("[data-entrance-style]");
+  if (entranceBtn) {
+    state.entranceStyle = entranceBtn.dataset.entranceStyle;
+    playEntrance();
+    return;
+  }
+
+  if (e.target.closest("#btnPlayEntrance")) {
+    playEntrance();
+    return;
+  }
+
+  if (e.target.closest("#btnDismiss6")) {
+    triggerFastDismiss();
+    return;
+  }
+
   const exitBtn = e.target.closest("[data-exit-style]");
   if (exitBtn) {
     state.exitStyle = exitBtn.dataset.exitStyle;
@@ -2978,6 +3186,7 @@ document.addEventListener("click", (e) => {
     if (state.frame6Hovered && bubble && state.mode === "recede") {
       clearRecedeTimers();
       state.frame6Hovered = false;
+      state.frame6Dismissed = false;
       const durMs = exitDurationMs() * mult();
       bubble.classList.toggle("is-exit-today", state.exitStyle === "today");
       bubble.classList.remove("is-restored");
@@ -2989,6 +3198,7 @@ document.addEventListener("click", (e) => {
     } else {
       clearRecedeTimers();
       state.frame6Hovered = true;
+      state.frame6Dismissed = false;
       renderWorkspace();
       trackBubbleOpacity(140 * mult());
     }
@@ -3045,10 +3255,7 @@ document.addEventListener("click", (e) => {
   }
 
   if (e.target.closest('[data-tool-btn="dismiss"]')) {
-    clearRecedeTimers();
-    state.recedePhase = "receded";
-    renderWorkspace();
-    showToast("Dismissed bubble");
+    triggerFastDismiss();
     return;
   }
 
