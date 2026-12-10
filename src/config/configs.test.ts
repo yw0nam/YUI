@@ -115,7 +115,7 @@ describe("configs/avatar.json", () => {
     ]);
   });
 
-  it("names stage entry clips that are registered motions with a shipped clip file", () => {
+  it("names stage entry clips that are registered motions", () => {
     expect(a.stage).toHaveProperty(["entry_sets", "plain"]);
     const sets = Object.values(a.stage.entry_sets) as Array<{ clips: string[] }>;
     const clips = sets.flatMap((set) => set.clips);
@@ -218,7 +218,7 @@ describe("configs/motions.json", () => {
     ["body_tap", "embarrassed"],
     ["body_tap_closer", "shy_02"],
     ["body_tap_distant", "suneru"],
-  ])("maps the touch clip %s to %s.vrma, a file under public/", (id, clip) => {
+  ])("maps the touch clip %s to %s.vrma", (id, clip) => {
     expect(m[id]?.vrma_path).toBe(`/motions/${clip}.vrma`);
     expect(m[id]?.grounded).toBe(true);
   });
@@ -344,8 +344,6 @@ describe("configs/motions.json and its clips", () => {
             discrepancies.push(`${id}: ${path} has no file under public/motions/`);
           }
         } else if (path.startsWith("/purchased_motions/")) {
-          const name = path.slice("/purchased_motions/".length);
-          if (existsSync(resolve(process.cwd(), "public/purchased_motions", name))) continue;
           const fallbackClip =
             entry.fallback === undefined ? undefined : m[entry.fallback]?.vrma_path;
           if (
@@ -354,7 +352,7 @@ describe("configs/motions.json and its clips", () => {
             !files.has(fallbackClip.slice("/motions/".length))
           ) {
             discrepancies.push(
-              `${id}: ${path} is absent and no registered fallback names a bundled clip`,
+              `${id}: ${path} needs a registered fallback whose own clip is bundled`,
             );
           }
         } else {
@@ -382,6 +380,10 @@ describe("configs/motions.json and its clips", () => {
       "\n",
     );
     const head = lines.findIndex((line) => line.startsWith("| id | kind |"));
+    expect(
+      head,
+      "docs/guide/motions.md has no `| id | kind |` catalog table",
+    ).toBeGreaterThanOrEqual(0);
     const cells: string[] = [];
     for (const line of lines.slice(head + 1)) {
       if (!line.startsWith("|")) break;
