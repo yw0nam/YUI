@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Feature idea or request
+    url: https://github.com/yw0nam/YUI/discussions/categories/ideas
+    about: Ask for a feature or share an idea in Discussions › Ideas; issues are for bugs and agreed build work
   - name: Design docs (docs/)
     url: https://github.com/yw0nam/YUI/tree/main/docs
     about: Review PRODUCT.md and docs/reference/client-context.md before opening an issue

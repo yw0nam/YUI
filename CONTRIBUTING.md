@@ -29,11 +29,12 @@ repo; the backend agent, TTS and STT are separate and optional: see
 ## What to send
 
 - **A fix** (a bug, a typo, a doc correction): open the PR directly.
-- **A feature, or anything the user sees change**: agree it on an issue first.
-  Issues labelled [`help wanted`](https://github.com/yw0nam/YUI/labels/help%20wanted)
-  are open to contributors, and ideas start in
-  [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas). For a UI
-  change, the issue says how it should look; a sketch helps.
+- **A feature, or anything the user sees change**: start it in
+  [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas); once it
+  is agreed there, a maintainer opens the issue you build from. Issues labelled
+  [`help wanted`](https://github.com/yw0nam/YUI/labels/help%20wanted) are
+  already agreed and open to contributors. For a UI change, the issue says how
+  it should look; a sketch helps.
 
 To claim an issue, comment `/take` on it: the `Take` workflow assigns it to
 you (on a `ready-for-agent` issue it also removes that label). Open the PR
@@ -110,8 +111,9 @@ Internal modules, names and file layout change freely.
 
 ## Reporting issues
 
-Open an issue from the matching template: **bug**, **feature / task**, or
-**spike** (`.github/ISSUE_TEMPLATE/`).
+Report a bug from the **bug** template. The **feature / task** and **spike**
+templates (`.github/ISSUE_TEMPLATE/`) are for agreed work; a feature idea goes
+to [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas) first.
 
 ## Plugins
 

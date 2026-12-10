@@ -169,8 +169,9 @@ The app contacts GitHub only for plugins: to read the plugin catalog when you op
 
 ## Community
 
-- Questions, ideas, and show-and-tell: [GitHub Discussions](https://github.com/yw0nam/YUI/discussions)
-- Bugs and feature requests: [open an issue](https://github.com/yw0nam/YUI/issues/new/choose)
+- Feature ideas and requests: [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas)
+- Questions and show-and-tell: [GitHub Discussions](https://github.com/yw0nam/YUI/discussions)
+- Bugs: [open an issue](https://github.com/yw0nam/YUI/issues/new?template=bug.md)
 - If YUI made your desktop a little warmer, a ⭐ helps others find her.
 
 ## Credits
