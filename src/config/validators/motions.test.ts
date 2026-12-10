@@ -447,6 +447,50 @@ describe("validateMotions — closeness_variants", () => {
   });
 });
 
+describe("validateMotions — mood_variants", () => {
+  const idle = (mood_variants: unknown, overrides: Record<string, unknown> = {}) => ({
+    idle: baseEntry({
+      variants: ["/motions/idle.vrma", "/motions/calm.vrma"],
+      mood_variants,
+      ...overrides,
+    }),
+  });
+
+  it("keeps the Mood pools, including one without the entry's vrma_path", () => {
+    const pools = {
+      happy: ["/motions/happy.vrma", "/motions/idle.vrma"],
+      sad: ["/motions/sad.vrma"],
+    };
+    expect(validateMotions(FILE, idle(pools)).idle?.mood_variants).toEqual(pools);
+  });
+
+  it.each([
+    ["an unknown key", idle({ neutral: ["/motions/idle.vrma"] }), 'key "neutral"'],
+    ["an empty pool", idle({ happy: [] }), "non-empty"],
+    ["a repeated path", idle({ happy: ["/motions/idle.vrma", "/motions/idle.vrma"] }), "unique"],
+    ["a path that is not a .vrma", idle({ happy: ["/motions/idle.vrma", "x.png"] }), ".vrma"],
+    [
+      "an idle entry without variants",
+      idle({ happy: ["/motions/idle.vrma"] }, { variants: undefined }),
+      "requires variants",
+    ],
+    [
+      "an entry other than idle",
+      {
+        idle: baseEntry(),
+        wave: baseEntry({
+          vrma_path: "/motions/wave.vrma",
+          variants: ["/motions/wave.vrma", "/motions/a.vrma"],
+          mood_variants: { happy: ["/motions/wave.vrma"] },
+        }),
+      },
+      "only on the idle entry",
+    ],
+  ])("rejects %s", (_name, raw, fragment) => {
+    expectIssue(raw, fragment);
+  });
+});
+
 describe("validateMotions — multiple issues accumulate", () => {
   it("reports issues for every offending entry, not just the first", () => {
     try {

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Closeness, MoodEmotion } from "../../contract";
 import {
   createIdleMotionSettings,
   enabledIdleVariants,
@@ -110,6 +111,46 @@ describe("enabledIdleVariants — closeness pools", () => {
     for (const closeness of ["closer", "neutral", "distant"] as const) {
       expect(enabledIdleVariants(STAGED, allOff, closeness)).toEqual(["/motions/calm.vrma"]);
     }
+  });
+});
+
+describe("enabledIdleVariants — Mood pools", () => {
+  const MOODED = {
+    ...POOL,
+    mood_variants: {
+      happy: ["/motions/happy_01.vrma", "/motions/happy_02.vrma"],
+      sad: ["/motions/sad_01.vrma", "/motions/calm.vrma"],
+    },
+  };
+
+  it("returns the active Mood's pool instead of the Relation-stage pool", () => {
+    expect(enabledIdleVariants(MOODED, { disabled: [] }, "neutral", "happy")).toEqual([
+      "/motions/happy_01.vrma",
+      "/motions/happy_02.vrma",
+    ]);
+  });
+
+  it("drops a disabled clip from the active Mood's pool", () => {
+    expect(
+      enabledIdleVariants(MOODED, { disabled: ["/motions/happy_01.vrma"] }, "closer", "happy"),
+    ).toEqual(["/motions/happy_02.vrma"]);
+  });
+
+  const FALLBACKS: Array<[string, IdleMotionSettings, Closeness, MoodEmotion | null]> = [
+    ["no Mood", { disabled: [] }, "neutral", null],
+    ["a Mood without a pool", { disabled: [] }, "neutral", "angry"],
+    [
+      "a Mood pool with every clip disabled",
+      { disabled: ["/motions/happy_01.vrma", "/motions/happy_02.vrma"] },
+      "neutral",
+      "happy",
+    ],
+  ];
+
+  it.each(
+    FALLBACKS,
+  )("falls back to the Relation-stage pool for %s", (_name, state, closeness, mood) => {
+    expect(enabledIdleVariants(MOODED, state, closeness, mood)).toEqual(POOL.variants);
   });
 });
 
