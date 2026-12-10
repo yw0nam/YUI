@@ -3783,4 +3783,31 @@ mod tests {
         assert_eq!(snapshot.all_commands[0].preset_id, "p1");
         assert!(snapshot.commands.is_empty());
     }
+
+    #[test]
+    fn a_command_under_allow_all_commands_skips_the_ask_for_that_character_only() {
+        let dir = tempdir().unwrap();
+        let other = tempdir().unwrap();
+        let cwd = std::fs::canonicalize(dir.path()).unwrap();
+        let other_cwd = std::fs::canonicalize(other.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let request =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
+        store
+            .answer(&request.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+        assert_eq!(store.wait(&request.id), LocalAccessOutcome::AllowedOnce);
+
+        let mut ticket = store
+            .request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+            .expect("a command under the mode runs without an Ask");
+        assert!(matches!(
+            store.request("main", "c3", "p2", "echo hi", &other_cwd, None, None, None),
+            Err(LocalOpResponse::NeedsAccess { .. })
+        ));
+
+        store.exec_cancel("main", "c2");
+        assert!(ticket.cancel.try_recv().is_ok());
+    }
 }
