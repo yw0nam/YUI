@@ -250,7 +250,7 @@ export function buildStatusSegments({
   if (activeFailure !== null) {
     segments.push({
       key: "failure",
-      ariaLabel: activeFailure.message,
+      ariaLabel: t("status.failure_icon"),
       detail: activeFailure.message,
       expanded: expanded === "failure",
       tabIndex: 0,

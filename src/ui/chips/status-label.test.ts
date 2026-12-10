@@ -913,7 +913,8 @@ describe("status label — teardown", () => {
 });
 
 describe("status label — Click-through", () => {
-  it("rests as its cursor icon with the tray hint as its detail and hides when turned off", () => {
+  it("auto-reveals the tray hint on turn-on, folds to its cursor icon after dwell, and hides when turned off", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const clickThrough = createFlagSettings(false);
     const p = setup({ clickThrough });
 
@@ -925,6 +926,11 @@ describe("status label — Click-through", () => {
     expect(ptBtn).not.toBeNull();
     expect(ptBtn!.getAttribute("aria-label")).toBe("Click-through · Off in tray");
     expect(ptBtn!.getAttribute("title")).toBe("Click-through · Off in tray");
+    expect(ptBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.label()?.textContent).toBe("Click-through · Off in tray");
+
+    vi.advanceTimersByTime(5000);
+    expect(ptBtn!.getAttribute("aria-expanded")).toBe("false");
     expect(p.detail()).toBeNull();
 
     ptBtn!.click();
@@ -1174,6 +1180,8 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     p.voice.set("listening");
     p.statusLabel.showTool("web_search");
     flushFrames();
+    // Click-through auto-reveals on onset for --yui-dwell before settling to its resting icon.
+    vi.advanceTimersByTime(5000);
 
     // At rest, no detail words appear in the pill; every active segment is an icon button.
     expect(p.root().textContent).toBe("");
@@ -1203,6 +1211,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     restSeg.dispatchEvent(new Event("pointerenter"));
     expect(restBtn.getAttribute("aria-expanded")).toBe("true");
     expect(p.mount.querySelectorAll(".yui-status__detail")).toHaveLength(1);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.detail()!.matches(sel))).toBe(true);
     expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
       "Resting · until 08:00",
     );
@@ -1257,10 +1266,12 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     // Clicking Rest reveals its detail with End now; clicking End now invokes onEndRest.
     restBtn!.click();
     expect(restBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.detail()!.matches(sel))).toBe(true);
     const endBtn = p.mount.querySelector<HTMLButtonElement>(
       ".yui-status__detail .yui-status__action",
     );
     expect(endBtn?.textContent).toBe("End now");
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => endBtn!.matches(sel))).toBe(true);
     endBtn!.click();
     expect(onEndRest).toHaveBeenCalledTimes(1);
 

@@ -162,13 +162,20 @@ export function createStatusDisclosure({
 
   function autoReveal(key: StatusSegmentKey, foldMs: number): void {
     if (disposed) return;
+    // Never steal the open slot while the user is actively hovering or focusing another segment.
+    if (
+      (hoveredKey !== null && hoveredKey !== key) ||
+      (focusedKey !== null && focusedKey !== key)
+    ) {
+      return;
+    }
     clearTimers();
     expandedKey = key;
     syncGlobalListeners();
     foldTimer = setTimeout(() => {
       foldTimer = null;
       if (disposed || expandedKey !== key) return;
-      if (hoveredKey === key || focusedKey === key) return;
+      if (hoveredKey !== null || focusedKey !== null) return;
       setExpanded(null);
     }, foldMs);
   }

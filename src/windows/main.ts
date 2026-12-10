@@ -164,8 +164,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     voice: voiceInputStatus,
     rest: activeHours,
     onEndRest: () => settingsStores.restSettings.end(),
-    onToggleVoice: () =>
-      voiceInputStatus.set(voiceInputStatus.get().state === "idle" ? "listening" : "idle"),
+    onToggleVoice: () => voiceInputStatus.set("idle"),
     allCommands,
     clickThrough: clickThroughSettings,
     onOpenSettings: (page) => openSettings(page),

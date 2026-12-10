@@ -111,6 +111,7 @@ export function createStatusLabel({
   let tool: { state: ToolMark; label: string } | null = null;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let prevFailureToken: string | TurnNotice | null = null;
+  let prevPassthroughOn = false;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
@@ -164,6 +165,7 @@ export function createStatusLabel({
     // A leaving status label keeps its last content through the fade, but no longer takes focus or actions.
     if (activeKeys.size === 0) {
       prevFailureToken = null;
+      prevPassthroughOn = false;
       disclosure.clearTimers();
       draw.set({
         segments: draw.get().segments.map((seg) => ({
@@ -178,6 +180,12 @@ export function createStatusLabel({
     }
 
     disclosure.prune(activeKeys);
+
+    // Click-through ignores OS cursor events, so its tray hint auto-reveals on onset for --yui-dwell.
+    if (passthroughOn && !prevPassthroughOn) {
+      disclosure.autoReveal("passthrough", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+    }
+    prevPassthroughOn = passthroughOn;
 
     // Failure notices auto-reveal on arrival and fold after --yui-dwell without resetting on unrelated renders.
     const nextFailureToken = activeFailure?.token ?? null;

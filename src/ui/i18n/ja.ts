@@ -153,6 +153,7 @@ const ja: Record<string, string> = {
   "status.quiet_until": "静か · {time}まで",
   "status.quiet": "静か",
   "status.click_through": "クリック透過 · トレイでオフ",
+  "status.failure_icon": "問題が起きました",
   "status.allow_all_on": "全コマンドオン",
   "status.allow_all_off": "オフにする",
   "status.allow_all_off_err": "オフにできませんでした。全コマンド許可はオンのままです。",

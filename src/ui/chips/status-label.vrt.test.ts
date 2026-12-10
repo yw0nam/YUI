@@ -1,4 +1,4 @@
-// Icon-only status label geometry, four-icon fit and wrapped failure notices measured in WebKit at 400x600.
+// Icon-only status label geometry, four-icon fit, Click-through onset and wrapped failure notices measured in WebKit at 400x600.
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "../../styles.css";
@@ -71,7 +71,11 @@ it.each([
   expect(rootRect.width).toBeLessThanOrEqual(377);
   expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
   expect(rootRect.height).toBeGreaterThan(32);
-  expect(actionRect.top).toBeGreaterThanOrEqual(labelRect.bottom - 4);
+  // The action sits after the message text (below it or to its right) and inside the pill.
+  const belowLabel = actionRect.top >= labelRect.bottom - 4;
+  const rightOfLabel = actionRect.left >= labelRect.right - 1;
+  expect(belowLabel || rightOfLabel).toBe(true);
+  expect(actionRect.left).toBeGreaterThanOrEqual(rootRect.left);
   expect(actionRect.right).toBeLessThanOrEqual(rootRect.right);
   expect(rootRect.right - actionRect.right).toBeLessThanOrEqual(24);
 });
@@ -80,13 +84,13 @@ it.each([
   "en",
   "ko",
   "ja",
-] as const)("fits four icons at once inside 400px and reveals Click-through detail cleanly at 140% (%s)", async (locale) => {
+] as const)("fits four icons at rest and auto-reveals Click-through cleanly at 140% inside 400px (%s)", async (locale) => {
   setLocale(locale);
   document.documentElement.style.setProperty("--yui-text-scale", "1.4");
   const mount = document.querySelector<HTMLElement>(".yui-root")!;
   const screenSettings = createFlagSettings(true);
   const voice = createVoiceInputStatus();
-  const clickThrough = createFlagSettings(true);
+  const clickThrough = createFlagSettings(false);
   const statusLabel = createStatusLabel({
     mount,
     screenSettings,
@@ -119,17 +123,20 @@ it.each([
 
   const root = statusLabel.el;
   const restRect = root.getBoundingClientRect();
-  expect(root.querySelectorAll("[data-status-btn]").length).toBe(5);
+  expect(root.querySelectorAll("[data-status-btn]").length).toBe(4);
+  expect(root.querySelector(".yui-status__detail")).toBeNull();
   expect(restRect.left).toBeGreaterThanOrEqual(0);
   expect(restRect.right).toBeLessThanOrEqual(400);
-  expect(restRect.width).toBeLessThanOrEqual(220);
+  expect(restRect.width).toBeLessThanOrEqual(200);
 
-  const ptBtn = root.querySelector<HTMLButtonElement>('[data-status-btn="passthrough"]')!;
-  ptBtn.click();
+  // Turning Click-through on auto-reveals its tray hint cleanly within the 400px window.
+  clickThrough.setEnabled(true);
   await settle();
 
   const revealedRect = root.getBoundingClientRect();
+  const ptBtn = root.querySelector<HTMLButtonElement>('[data-status-btn="passthrough"]')!;
   const detailLabel = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__label")!;
+  expect(ptBtn.getAttribute("aria-expanded")).toBe("true");
   expect(revealedRect.left).toBeGreaterThanOrEqual(0);
   expect(revealedRect.right).toBeLessThanOrEqual(400);
   expect(revealedRect.width).toBeLessThanOrEqual(377);

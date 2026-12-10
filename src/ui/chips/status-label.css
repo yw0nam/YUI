@@ -61,7 +61,6 @@
 
 .yui-status__seg.is-open {
   flex: 0 1 auto;
-  padding-right: 0.2rem;
   pointer-events: auto;
 }
 
@@ -184,7 +183,7 @@
   gap: 0.4rem;
   min-width: 0;
   padding-left: 0.35rem;
-  padding-right: 0.1rem;
+  padding-right: 0.3rem;
   overflow: hidden;
   pointer-events: auto;
   color: var(--yui-text);
@@ -336,7 +335,6 @@
 .yui-status[data-wrap] .yui-status__seg.is-open {
   flex: 1 1 auto;
   align-items: flex-start;
-  padding-right: 0;
 }
 
 .yui-status[data-wrap] .yui-status__detail {

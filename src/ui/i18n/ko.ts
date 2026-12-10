@@ -152,6 +152,7 @@ const ko: Record<string, string> = {
   "status.quiet_until": "조용히 · {time}까지",
   "status.quiet": "조용히",
   "status.click_through": "마우스 투과 · 트레이에서 끄기",
+  "status.failure_icon": "문제가 생겼어요",
   "status.allow_all_on": "모든 명령 켜짐",
   "status.allow_all_off": "끄기",
   "status.allow_all_off_err": "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
