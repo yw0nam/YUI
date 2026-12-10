@@ -145,7 +145,7 @@ export function wireDispatcher(deps: {
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;
   appendTurnRecord: (record: TurnRecord) => void;
   /** Records one line per self-started candidate when it ended. */
-  candidates?: CandidateRecorder;
+  candidates: CandidateRecorder;
   t: (key: string, vars?: Record<string, string | number>) => string;
   register: (teardown: () => void) => void;
 }): {

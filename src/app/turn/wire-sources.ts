@@ -65,7 +65,7 @@ export function wireDispatcherSources(deps: {
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
   /** Records a screen reaction the presence gate refused. */
-  candidates?: CandidateRecorder;
+  candidates: CandidateRecorder;
 }): {
   proactiveSource: ProactiveSource;
   scheduleSource: ScheduleSource;
@@ -143,7 +143,7 @@ export function wireDispatcherSources(deps: {
     getConfig: getScreenConfig,
     isEnabled: () => screenSettings.get().enabled,
     noteInteraction: proactiveSource.noteInteraction,
-    onRefused: candidates ? (env) => candidates.end(env, "dropped", "not_present") : undefined,
+    onRefused: (env) => candidates.end(env, "dropped", "not_present"),
   });
   void screenSource.start();
   const addressedSource = createAddressedSource({
