@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { agentTriggerableMotionIds } from "../io/chat/vocabulary/express-vocabulary";
@@ -121,8 +121,6 @@ describe("configs/avatar.json", () => {
     const clips = sets.flatMap((set) => set.clips);
     for (const id of [...clips, ...Object.keys(a.stage.edge_entries)]) {
       expect(m, `stage clip ${id}`).toHaveProperty([id]);
-      const file = resolve(process.cwd(), "public", m[id].vrma_path.replace(/^\//, ""));
-      expect(existsSync(file), m[id].vrma_path).toBe(true);
     }
     for (const id of Object.keys(a.stage.edge_entries)) {
       expect(clips, `edge entry ${id}`).toContain(id);
@@ -222,7 +220,6 @@ describe("configs/motions.json", () => {
     ["body_tap_distant", "suneru"],
   ])("maps the touch clip %s to %s.vrma, a file under public/", (id, clip) => {
     expect(m[id]?.vrma_path).toBe(`/motions/${clip}.vrma`);
-    expect(existsSync(resolve(process.cwd(), "public/motions", `${clip}.vrma`))).toBe(true);
     expect(m[id]?.grounded).toBe(true);
   });
 
@@ -278,11 +275,6 @@ describe("configs/motions.json", () => {
     });
     for (const pool of Object.values<string[]>(m.idle.closeness_variants)) {
       expect(pool).toContain(m.idle.vrma_path);
-      for (const clip of pool) {
-        expect(existsSync(resolve(process.cwd(), "public", clip.replace(/^\//, ""))), clip).toBe(
-          true,
-        );
-      }
     }
   });
 
@@ -325,5 +317,94 @@ describe("configs/motions.json", () => {
       "climb_up",
       "climb_up_done",
     ]);
+  });
+});
+
+describe("configs/motions.json and its clips", () => {
+  const m = read("configs/motions.json");
+  const clipsOf = (entry: any): string[] => [
+    entry.vrma_path,
+    ...(entry.variants ?? []),
+    ...Object.values<string[]>(entry.closeness_variants ?? {}).flat(),
+  ];
+  const clipFiles = (): Set<string> =>
+    new Set(
+      readdirSync(resolve(process.cwd(), "public/motions"), { withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => entry.name),
+    );
+
+  it("names a bundled clip for every motion, or a purchased one with a bundled fallback", () => {
+    const files = clipFiles();
+    const discrepancies: string[] = [];
+    for (const [id, entry] of Object.entries<any>(m)) {
+      for (const path of clipsOf(entry)) {
+        if (path.startsWith("/motions/")) {
+          if (!files.has(path.slice("/motions/".length))) {
+            discrepancies.push(`${id}: ${path} has no file under public/motions/`);
+          }
+        } else if (path.startsWith("/purchased_motions/")) {
+          const name = path.slice("/purchased_motions/".length);
+          if (existsSync(resolve(process.cwd(), "public/purchased_motions", name))) continue;
+          const fallbackClip =
+            entry.fallback === undefined ? undefined : m[entry.fallback]?.vrma_path;
+          if (
+            typeof fallbackClip !== "string" ||
+            !fallbackClip.startsWith("/motions/") ||
+            !files.has(fallbackClip.slice("/motions/".length))
+          ) {
+            discrepancies.push(
+              `${id}: ${path} is absent and no registered fallback names a bundled clip`,
+            );
+          }
+        } else {
+          discrepancies.push(`${id}: ${path} is neither /motions/ nor /purchased_motions/`);
+        }
+      }
+    }
+    expect(discrepancies).toEqual([]);
+  });
+
+  it("names every clip file under public/motions/ from one motion", () => {
+    const named = new Set(
+      Object.values<any>(m)
+        .flatMap(clipsOf)
+        .filter((path) => path.startsWith("/motions/")),
+    );
+    const discrepancies = [...clipFiles()]
+      .filter((name) => name.endsWith(".vrma") && !named.has(`/motions/${name}`))
+      .map((name) => `public/motions/${name} is named by no motion`);
+    expect(discrepancies).toEqual([]);
+  });
+
+  it("gives every motion one row in the docs/guide/motions.md catalog table", () => {
+    const lines = readFileSync(resolve(process.cwd(), "docs/guide/motions.md"), "utf-8").split(
+      "\n",
+    );
+    const head = lines.findIndex((line) => line.startsWith("| id | kind |"));
+    const cells: string[] = [];
+    for (const line of lines.slice(head + 1)) {
+      if (!line.startsWith("|")) break;
+      if (/^\|\s*:?-/.test(line)) continue;
+      cells.push(line.split("|")[1].trim());
+    }
+    const discrepancies: string[] = [];
+    const listed = new Set<string>();
+    for (const cell of cells) {
+      const id = /^`([^`]+)`$/.exec(cell)?.[1];
+      if (id === undefined) {
+        discrepancies.push(`the catalog table's first cell ${cell} is not a backticked id`);
+        continue;
+      }
+      if (!Object.hasOwn(m, id)) {
+        discrepancies.push(`the catalog table lists ${id}, which is no registered motion`);
+      }
+      if (listed.has(id)) discrepancies.push(`the catalog table lists ${id} twice`);
+      listed.add(id);
+    }
+    for (const id of Object.keys(m)) {
+      if (!listed.has(id)) discrepancies.push(`${id} has no row in the catalog table`);
+    }
+    expect(discrepancies).toEqual([]);
   });
 });
