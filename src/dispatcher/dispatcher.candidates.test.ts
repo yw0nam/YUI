@@ -562,4 +562,127 @@ describe("dispatcher — candidate records", () => {
     ]);
     d.stop();
   });
+
+  it("records a hold first seen at a release pass after the arrival hold", async () => {
+    let present = false;
+    let holding = false;
+    const d = make({
+      isPresent: () => present,
+      pacer: {
+        isHolding: () => holding,
+        noteTurnStart: () => {
+          holding = true;
+        },
+      },
+    });
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    holding = true;
+    await advance();
+    present = true;
+    holding = false;
+    await advance();
+
+    await resolveLast("ok");
+
+    expect(records).toEqual([record({ holds: ["away", "gap"], outcome: "silent" })]);
+    d.stop();
+  });
+
+  it("drops an arrival refused as degraded", async () => {
+    const d = make();
+    for (let i = 0; i < 3; i++) {
+      bus.push(userEnv(`turn${i}`));
+      await advance();
+      await resolveLast("network_drop");
+    }
+    expect(d.state()).toBe("degraded");
+
+    bus.push(scheduleCue("lunch", NOW + 10));
+    await advance();
+
+    expect(records).toEqual([
+      record({ due_at: NOW + 10, holds: [], outcome: "dropped", reason: "degraded_drop" }),
+    ]);
+    d.stop();
+  });
+
+  it("records a turn that already spoke as spoken when cancelled", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    dndOn = false;
+    await advance();
+    turnLog.setSpokeText(turnLog.current()!.id, true);
+
+    d.cancel();
+    await advance();
+
+    expect(records).toEqual([record({ holds: ["dnd"], outcome: "spoken" })]);
+    d.stop();
+  });
+
+  it("records nothing when a lock-waiting turn is held by do-not-disturb, then records it once", async () => {
+    const waiting: Array<{ signal: AbortSignal; grant: () => void }> = [];
+    const turnGate = {
+      acquire: (signal: AbortSignal) =>
+        new Promise<void>((grant) => {
+          waiting.push({ signal, grant });
+          signal.addEventListener("abort", () => grant());
+        }),
+      release: vi.fn(),
+    };
+    const d = make({ turnGate });
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    dndOn = true;
+    waiting[0]!.grant();
+    await advance();
+
+    expect(records).toEqual([]);
+
+    dndOn = false;
+    await advance();
+    waiting[1]!.grant();
+    await advance();
+    await resolveLast("ok");
+
+    expect(records).toEqual([record({ holds: ["dnd"], outcome: "silent" })]);
+    d.stop();
+  });
+
+  it("records one line per member when a failure settles in the same task as cancel", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(scheduleCue("first", NOW));
+    bus.push(scheduleCue("second", NOW + 1));
+    await advance();
+    dndOn = false;
+    await advance();
+
+    callDeferred.at(-1)!.resolve("network_drop");
+    d.cancel();
+    await advance();
+
+    expect(records).toEqual([
+      record({
+        event_name: "schedule.first",
+        label: "first",
+        due_at: NOW,
+        holds: ["dnd"],
+        outcome: "dropped",
+        reason: "stopped",
+      }),
+      record({
+        event_name: "schedule.second",
+        label: "second",
+        due_at: NOW + 1,
+        holds: ["dnd"],
+        outcome: "dropped",
+        reason: "stopped",
+      }),
+    ]);
+    d.stop();
+  });
 });

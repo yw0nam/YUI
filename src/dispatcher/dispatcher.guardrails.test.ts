@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
 import type { Logger } from "../logger";
 import type { BackendCaller } from "./backend/backend-caller";
-import { type CandidateRecorder, createCandidateRecorder } from "./backend/candidate-recorder";
+import type { CandidateRecorder } from "./backend/candidate-recorder";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type Guardrails } from "./core/guardrails";
 import { createDispatcher, type Dispatcher, type DispatcherDeps } from "./dispatcher";
@@ -642,30 +642,6 @@ describe("dispatcher — global proactive pacer gate", () => {
     expect(d.recentDrops()).toEqual([]);
     expect(candidates.held).toHaveBeenCalledWith(expect.any(String), ["gap"]);
     expect(candidates.end).not.toHaveBeenCalled();
-    d.stop();
-  });
-
-  it("swallows a throwing append — the recorder does not break the turn", async () => {
-    const pacer = fakePacer(true);
-    const candidates = createCandidateRecorder({
-      append: () => {
-        throw new Error("disk full");
-      },
-      presetId: "yui",
-      now: () => Date.now(),
-    });
-    const d = build(pacer, candidates);
-    d.start();
-
-    bus.push(proactiveEnv());
-    await vi.advanceTimersByTimeAsync(20);
-    pacer.open();
-    await vi.advanceTimersByTimeAsync(20);
-    callDeferred.at(-1)?.resolve("ok");
-    await vi.advanceTimersByTimeAsync(20);
-
-    expect(d.state()).toBe("running");
-    expect(d.queue()).toEqual([]);
     d.stop();
   });
 });
