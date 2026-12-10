@@ -484,4 +484,37 @@ describe("dispatcher — candidate records", () => {
     ]);
     d.stop();
   });
+
+  it("records a member once when cancel lands between the ok and the finally", async () => {
+    dndOn = true;
+    let d: Dispatcher;
+    d = make({ onTurnSpoken: () => queueMicrotask(() => d.cancel()) });
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    dndOn = false;
+    await advance();
+
+    turnLog.setSpokeText(turnLog.current()!.id, true);
+    await resolveLast("ok");
+
+    expect(records).toEqual([record({ holds: ["dnd"], outcome: "spoken" })]);
+    d.stop();
+  });
+
+  it("records a member once when cancel lands between a failure and the finally", async () => {
+    dndOn = true;
+    let d: Dispatcher;
+    d = make({ onTurnFailed: () => queueMicrotask(() => d.cancel()) });
+    bus.push(scheduleCue("lunch"));
+    await advance();
+    dndOn = false;
+    await advance();
+
+    await resolveLast("network_drop");
+
+    expect(records).toEqual([
+      record({ holds: ["dnd"], outcome: "dropped", reason: "network_drop" }),
+    ]);
+    d.stop();
+  });
 });
