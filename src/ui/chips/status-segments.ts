@@ -1,0 +1,265 @@
+/** Pure segment builder for the status label: maps tell states to icon draws and failure metadata. */
+
+import { isMicErrorCode } from "../../io/voice/mic-error";
+import type { SettingsPage } from "../../settings/panels/settings-pages";
+import { isRunning, type RestState } from "../../settings/rest/rest-choices";
+import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
+import { t } from "../i18n";
+import type { StatusSegmentKey } from "./status-disclosure";
+import type { StatusSegmentDraw, ToolMark } from "./status-label-view";
+import type { TurnNotice } from "./turn-notice";
+import type { VoiceInputStatusSnapshot } from "./voice-input-status";
+
+export interface ActiveFailure {
+  token: string | TurnNotice;
+  message: string;
+  action?: { label: string; onClick: () => void; glyph?: boolean };
+}
+
+export interface FailureInputs {
+  offErrNotice: TurnNotice | null;
+  offErrId: number | null;
+  clearOffErr: () => void;
+  turnNotice: TurnNotice | null;
+  clearTurnNotice?: () => void;
+  voice: VoiceInputStatusSnapshot;
+  onOpenMicSettings?: () => void;
+}
+
+export interface StatusSegmentsInput {
+  allCommandsOn: boolean;
+  turnOffAllCommands: () => void;
+  screenOn: boolean;
+  captureOn: boolean;
+  voice: VoiceInputStatusSnapshot;
+  tool: { state: ToolMark; label: string } | null;
+  restState: RestState | null;
+  passthroughOn: boolean;
+  activeFailure: ActiveFailure | null;
+  expanded: StatusSegmentKey | null;
+  onOpenSettings?: (page?: SettingsPage) => void;
+  onToggleVoice?: () => void;
+  onEndRest?: () => void;
+}
+
+export interface StatusSegmentsOutput {
+  segments: StatusSegmentDraw[];
+  wrapFailure: boolean;
+  messaged: boolean;
+}
+
+/** The moon segment's text: the Rest, Focus or quiet span and its end. */
+function restTextOf(state: RestState): string {
+  if (state.kind === "focus" && state.endsAt !== undefined)
+    return t("status.focus_left", { n: minutesLeft(state.endsAt, Date.now()) });
+  const time = state.endsAt === undefined ? undefined : clockOf(state.endsAt);
+  if (state.kind === "quiet") return time ? t("status.quiet_until", { time }) : t("status.quiet");
+  return time ? t("status.resting_until", { time }) : t("status.resting");
+}
+
+function voiceLabelOf(snapshot: VoiceInputStatusSnapshot): string {
+  if (snapshot.state === "error" && snapshot.message) return snapshot.message;
+  if (snapshot.state === "error" && isMicErrorCode(snapshot.detail)) {
+    return t(`voice.error.${snapshot.detail}`);
+  }
+  return t(`voice.state.${snapshot.state}`);
+}
+
+/** Resolves the highest-priority active failure notice and its stable arrival token. */
+export function resolveFailure({
+  offErrNotice,
+  offErrId,
+  clearOffErr,
+  turnNotice,
+  clearTurnNotice,
+  voice,
+  onOpenMicSettings,
+}: FailureInputs): ActiveFailure | null {
+  if (offErrNotice) {
+    return {
+      token: `allCommands:${offErrId}`,
+      message: offErrNotice.message,
+      action: offErrNotice.action
+        ? {
+            label: offErrNotice.action.label,
+            onClick: () => {
+              clearOffErr();
+              offErrNotice.action!.onClick();
+            },
+          }
+        : undefined,
+    };
+  }
+  if (turnNotice) {
+    return {
+      token: turnNotice,
+      message: turnNotice.message,
+      action: turnNotice.action
+        ? {
+            label: turnNotice.action.label,
+            // The notice's action is its last step: once taken, the notice has nothing left to say.
+            onClick: () => {
+              clearTurnNotice?.();
+              turnNotice.action!.onClick();
+            },
+          }
+        : undefined,
+    };
+  }
+  if (voice.state === "error" && voice.detail === "mic_denied") {
+    return {
+      token: "mic_denied",
+      message: t("voice.error.mic_denied"),
+      action: onOpenMicSettings
+        ? {
+            label: t("voice.action_mic_settings"),
+            onClick: onOpenMicSettings,
+            glyph: true,
+          }
+        : undefined,
+    };
+  }
+  return null;
+}
+
+/** Returns the set of active segment keys for disclosure pruning. */
+export function activeSegmentKeys(state: {
+  allCommandsOn: boolean;
+  screenOn: boolean;
+  captureOn: boolean;
+  voiceVisible: boolean;
+  hasTool: boolean;
+  dndOn: boolean;
+  passthroughOn: boolean;
+  hasFailure: boolean;
+}): Set<StatusSegmentKey> {
+  const keys = new Set<StatusSegmentKey>();
+  if (state.allCommandsOn) keys.add("allCommands");
+  if (state.screenOn) keys.add("screen");
+  if (state.captureOn) keys.add("capture");
+  if (state.voiceVisible) keys.add("voice");
+  if (state.hasTool) keys.add("tool");
+  if (state.dndOn) keys.add("rest");
+  if (state.passthroughOn) keys.add("passthrough");
+  if (state.hasFailure) keys.add("failure");
+  return keys;
+}
+
+/** Maps active status tells and the expanded segment key to view draw payloads. */
+export function buildStatusSegments({
+  allCommandsOn,
+  turnOffAllCommands,
+  screenOn,
+  captureOn,
+  voice,
+  tool,
+  restState,
+  passthroughOn,
+  activeFailure,
+  expanded,
+  onOpenSettings,
+  onToggleVoice,
+  onEndRest,
+}: StatusSegmentsInput): StatusSegmentsOutput {
+  const voiceLabel = voiceLabelOf(voice);
+  const segments: StatusSegmentDraw[] = [];
+
+  if (allCommandsOn) {
+    const label = t("status.allow_all_on");
+    segments.push({
+      key: "allCommands",
+      ariaLabel: label,
+      detail: label,
+      expanded: expanded === "allCommands",
+      tabIndex: 0,
+      action: {
+        label: t("status.allow_all_off"),
+        onClick: turnOffAllCommands,
+        className: "yui-status__allow-all-off",
+      },
+    });
+  }
+  if (screenOn) {
+    const label = t("screen.watching");
+    segments.push({
+      key: "screen",
+      ariaLabel: label,
+      detail: label,
+      expanded: expanded === "screen",
+      tabIndex: 0,
+      onIconClick: () => onOpenSettings?.("react"),
+    });
+  }
+  if (captureOn) {
+    const label = t("capture.watching");
+    segments.push({
+      key: "capture",
+      ariaLabel: label,
+      detail: label,
+      expanded: expanded === "capture",
+      tabIndex: 0,
+      onIconClick: () => onOpenSettings?.(),
+    });
+  }
+  if (voice.visible) {
+    segments.push({
+      key: "voice",
+      ariaLabel: t("aria.voice_input", { label: voiceLabel }),
+      detail: voiceLabel,
+      expanded: expanded === "voice",
+      tabIndex: 0,
+      voiceState: voice.state,
+      voiceToggle: onToggleVoice !== undefined,
+      onIconClick: onToggleVoice,
+    });
+  }
+  if (tool !== null) {
+    segments.push({
+      key: "tool",
+      ariaLabel: tool.label,
+      detail: tool.label,
+      expanded: expanded === "tool",
+      tabIndex: 0,
+      toolState: tool.state,
+    });
+  }
+  if (restState !== null) {
+    const text = restTextOf(restState);
+    segments.push({
+      key: "rest",
+      ariaLabel: text,
+      detail: text,
+      expanded: expanded === "rest",
+      tabIndex: 0,
+      action:
+        isRunning(restState) && onEndRest
+          ? { label: t("character_menu.rest_end"), onClick: onEndRest }
+          : undefined,
+    });
+  }
+  if (passthroughOn) {
+    const text = t("status.click_through");
+    segments.push({
+      key: "passthrough",
+      ariaLabel: text,
+      detail: text,
+      expanded: expanded === "passthrough",
+      tabIndex: 0,
+    });
+  }
+  if (activeFailure !== null) {
+    segments.push({
+      key: "failure",
+      ariaLabel: activeFailure.message,
+      detail: activeFailure.message,
+      expanded: expanded === "failure",
+      tabIndex: 0,
+      action: activeFailure.action,
+    });
+  }
+
+  const wrapFailure = expanded === "failure" && activeFailure !== null;
+  const messaged =
+    wrapFailure || (expanded === "voice" && voice.state === "error" && Boolean(voice.message));
+  return { segments, wrapFailure, messaged };
+}
