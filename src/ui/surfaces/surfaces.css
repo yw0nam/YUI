@@ -348,7 +348,8 @@
 /* The bubble steps aside while the command list or a Command reply shows; its line keeps playing
    and typing underneath. surfaces.ts derives data-cmd-aside; returning restores visibility at once. */
 .yui-bubble[data-cmd-aside],
-.yui-bubble.is-visible[data-cmd-aside] {
+.yui-bubble.is-visible[data-cmd-aside],
+.yui-bubble.is-receded[data-cmd-aside] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -358,7 +359,8 @@
 }
 /* The box and its scroller normally take their own pointers; aside, nothing inside does. */
 .yui-bubble[data-cmd-aside] *,
-.yui-bubble.is-visible[data-cmd-aside] * {
+.yui-bubble.is-visible[data-cmd-aside] *,
+.yui-bubble.is-receded[data-cmd-aside] * {
   pointer-events: none;
 }
 
@@ -887,6 +889,54 @@
   width: 0.75rem;
   height: 0.75rem;
   stroke-width: 2;
+}
+
+/* Pill-only state after receding: the wrapper passes pointers through while the Backlog pill stays as the way back. */
+.yui-bubble.is-receded {
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded {
+  transform: translateX(-50%);
+}
+
+.yui-bubble.is-receded .yui-bubble__box,
+.yui-bubble.is-receded .yui-bubble__tools,
+.yui-bubble.is-receded .yui-bubble__frame > .yui-plate {
+  display: none;
+}
+
+.yui-bubble.is-receded .yui-bubble__backlog-toggle {
+  box-shadow: var(--yui-float);
+}
+
+/* Restoring from the receded pill fades the box back in smoothly over --yui-dur-fast. */
+.yui-bubble.is-visible.is-restored .yui-bubble__box {
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+@starting-style {
+  .yui-bubble.is-visible.is-restored .yui-bubble__box {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-bubble.is-visible.is-restored .yui-bubble__box {
+    transition-property: opacity;
+    transform: none;
+  }
+  @starting-style {
+    .yui-bubble.is-visible.is-restored .yui-bubble__box {
+      opacity: 0;
+      transform: none;
+    }
+  }
 }
 
 /* ── Inline markdown links (inside bubble) ──

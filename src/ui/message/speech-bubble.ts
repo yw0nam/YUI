@@ -92,11 +92,13 @@ interface SpeechBubbleOptions {
   keepUntilDismissed?: () => boolean;
   /** Called each time a line's typing reports all of it shown, a click-to-complete included. */
   onAllShown?: () => void;
+  /** Syncs the Backlog pill's visibility and reports whether the session has lines to keep after recede. */
+  hasBacklog?: () => boolean;
 }
 
 export function createSpeechBubble(
   { root, bubbleEl, bubbleSr }: SpeechBubbleElements,
-  { dwellMs, keepUntilDismissed, onAllShown }: SpeechBubbleOptions = {},
+  { dwellMs, keepUntilDismissed, onAllShown, hasBacklog }: SpeechBubbleOptions = {},
 ): SpeechBubble & SpeechBubbleParts {
   const dwell = dwellMs ?? readDurationToken(root, "--yui-dwell") ?? DEFAULT_DWELL;
   const recedeFallbackMs =
@@ -120,8 +122,10 @@ export function createSpeechBubble(
   // Whether the user is hovering over or focusing inside the bubble.
   let hovering = false;
   let focusInside = false;
-  // Held after catching a recede mid-fade until both pointer and focus leave.
+  // Held after catching a recede mid-fade or restoring from the receded pill until pointer and focus leave.
   let recedeHeld = false;
+  // Whether this bubble was restored from the receded pill-only state.
+  let restoredFromRecede = false;
   // Whether a dwell debt remains (timer-arming can be held).
   let dwellArmed = false;
   // Whether the user dismissed this utterance — the rest of its stream stays hidden.
@@ -222,17 +226,9 @@ export function createSpeechBubble(
     );
   }
 
-  function finishRecede(): void {
-    clearDwell();
-    dwellArmed = false;
-    deferred = false;
-    turnHeld = false;
-    keptOpen = false;
-    recedeHeld = false;
-    notifyShown(false);
-    stopTyping();
-    lastRenderAt = Number.NEGATIVE_INFINITY;
-    cancelShowFrame();
+  // Keep the Backlog pill alone at the bubble's place in the character window when the session has lines.
+  function enterReceded(): boolean {
+    if (root.classList.contains("yui-ui--message") || !hasBacklog?.()) return false;
     bubbleEl.classList.remove(
       "is-visible",
       "is-streaming",
@@ -240,7 +236,33 @@ export function createSpeechBubble(
       "is-receding",
       "is-restored",
     );
+    bubbleEl.classList.add("is-receded");
+    bubbleEl.hidden = false;
+    return true;
+  }
+
+  function finishRecede(): void {
+    clearDwell();
+    dwellArmed = false;
+    deferred = false;
+    turnHeld = false;
+    keptOpen = false;
+    recedeHeld = false;
+    restoredFromRecede = false;
+    notifyShown(false);
+    stopTyping();
+    lastRenderAt = Number.NEGATIVE_INFINITY;
+    cancelShowFrame();
     clearSpeechActions();
+    if (enterReceded()) return;
+    bubbleEl.classList.remove(
+      "is-visible",
+      "is-streaming",
+      "is-held",
+      "is-receding",
+      "is-receded",
+      "is-restored",
+    );
     bubbleEl.hidden = true;
     clearLine();
     bubbleQuote.hidden = true;
@@ -341,16 +363,26 @@ export function createSpeechBubble(
   }
 
   function beginSpeech(): void {
+    const wasRecededOpen = bubbleEl.classList.contains("is-receded") && keptOpen;
     clearDwell();
     // An old hide's fade would drop this line when its transitionend lands; drop it instead.
     cancelFade?.();
     cancelFade = null;
+    if (wasRecededOpen) notifyShown(false);
     deferred = false;
     voiced = false;
     dismissed = false;
     revealHeld = false;
+    keptOpen = false;
     recedeHeld = false;
-    bubbleEl.classList.remove("is-held", "is-receding", "is-restored", "is-dismissing");
+    restoredFromRecede = false;
+    bubbleEl.classList.remove(
+      "is-held",
+      "is-receding",
+      "is-receded",
+      "is-restored",
+      "is-dismissing",
+    );
     clearLine();
     revealed = 0;
     lastRenderAt = Number.NEGATIVE_INFINITY;
@@ -373,7 +405,8 @@ export function createSpeechBubble(
     dwellArmed = false;
     revealHeld = true;
     recedeHeld = false;
-    bubbleEl.classList.remove("is-receding", "is-restored", "is-dismissing");
+    restoredFromRecede = false;
+    bubbleEl.classList.remove("is-receding", "is-receded", "is-restored", "is-dismissing");
     if (cancelFade || opts?.clearSpeech) {
       // The fade was about to drop this speech; drop it now so it doesn't return beside the new content.
       cancelFade?.();
@@ -404,7 +437,7 @@ export function createSpeechBubble(
 
   function pushSpeech(delta: string): void {
     if (dismissed) return;
-    if (bubbleEl.hidden) beginSpeech();
+    if (bubbleEl.hidden || bubbleEl.classList.contains("is-receded")) beginSpeech();
     speechRaw += delta;
     parseThrottled();
   }
@@ -468,6 +501,7 @@ export function createSpeechBubble(
     turnHeld = false;
     keptOpen = false;
     recedeHeld = false;
+    restoredFromRecede = false;
     notifyShown(false);
     stopTyping();
     lastRenderAt = Number.NEGATIVE_INFINITY;
@@ -477,6 +511,7 @@ export function createSpeechBubble(
       "is-streaming",
       "is-held",
       "is-receding",
+      "is-receded",
       "is-restored",
     );
     bubbleEl.classList.add("is-dismissing");
@@ -505,6 +540,13 @@ export function createSpeechBubble(
     if (keptOpen === on) return;
     keptOpen = on;
     if (!on) {
+      if (bubbleEl.classList.contains("is-receded")) return;
+      if (restoredFromRecede) {
+        restoredFromRecede = false;
+        recedeHeld = false;
+        if (!enterReceded()) hideSpeech();
+        return;
+      }
       settleIntoDwell();
       return;
     }
@@ -555,16 +597,30 @@ export function createSpeechBubble(
     bubbleEl.style.removeProperty("--yui-bubble-bottom");
   }
 
-  // Catch a recede in flight and return to full opacity until pointer and focus leave.
+  function hasRestorableReply(): boolean {
+    return speechRaw !== "" || !bubbleQuote.hidden;
+  }
+
+  // Catch a recede in flight, or restore the recent reply from the receded Backlog pill.
   function catchRecede(): boolean {
-    if (!bubbleEl.classList.contains("is-receding")) return false;
-    cancelFade?.();
-    cancelFade = null;
-    bubbleEl.classList.remove("is-receding");
-    bubbleEl.classList.add("is-restored");
-    recedeHeld = true;
-    dwellArmed = true;
-    return true;
+    if (bubbleEl.classList.contains("is-receding")) {
+      cancelFade?.();
+      cancelFade = null;
+      bubbleEl.classList.remove("is-receding");
+      bubbleEl.classList.add("is-restored");
+      recedeHeld = true;
+      dwellArmed = true;
+      return true;
+    }
+    if (bubbleEl.classList.contains("is-receded") && !keptOpen && hasRestorableReply()) {
+      bubbleEl.classList.remove("is-receded");
+      bubbleEl.classList.add("is-visible", "is-restored");
+      recedeHeld = true;
+      restoredFromRecede = true;
+      dwellArmed = true;
+      return true;
+    }
+    return false;
   }
 
   // Hovering or focusing catches a recede mid-fade and pauses dwell on an overflowing bubble.
