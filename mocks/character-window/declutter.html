@@ -1,0 +1,3383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Character Window Declutter Mock (#2512)</title>
+<!-- Storyboard mock for issue #2512: compact receding speech bubble, Bubble display setting,
+     and icon-only status label with in-place detail reveal.
+     Links the app's real tokens and component stylesheets; mock-only staging and proposed
+     #2512 rules live in the <style> block below. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only staging tokens (OKLCH warm neutrals, never pure black or white) ── */
+:root {
+  --mock-slow: 1;
+  /* Mock-local token for the gentle system-timed recede; the real change adds --yui-dur-recede to src/ui/tokens.css. */
+  --yui-dur-recede: 700ms;
+  --mock-desk-bg: oklch(0.88 0.012 80);
+  --mock-desk-grid: oklch(0.78 0.015 76 / 0.42);
+  --mock-doc-bg: oklch(0.965 0.007 84);
+  --mock-doc-bar: oklch(0.93 0.009 80);
+  --mock-doc-edge: oklch(0.35 0.025 62 / 0.16);
+  --mock-doc-ink: oklch(0.28 0.018 62);
+  --mock-doc-dim: oklch(0.45 0.018 62);
+  --mock-doc-chip: oklch(0.91 0.012 78);
+  --mock-icon-tile: oklch(0.955 0.008 82 / 0.88);
+  --mock-icon-glyph: oklch(0.46 0.05 64);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
+}
+
+:root[data-theme="hearth"] {
+  --mock-desk-bg: oklch(0.22 0.012 72);
+  --mock-desk-grid: oklch(0.32 0.014 72 / 0.35);
+  --mock-doc-bg: oklch(0.18 0.012 72);
+  --mock-doc-bar: oklch(0.15 0.012 70);
+  --mock-doc-edge: oklch(0.95 0.01 80 / 0.12);
+  --mock-doc-ink: oklch(0.91 0.012 80);
+  --mock-doc-dim: oklch(0.71 0.014 75);
+  --mock-doc-chip: oklch(0.24 0.014 72);
+  --mock-icon-tile: oklch(0.25 0.014 72 / 0.86);
+  --mock-icon-glyph: oklch(0.8 0.09 75);
+  --mock-win-edge: oklch(0.92 0.01 80 / 0.32);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.mock-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 20px 72px;
+  display: grid;
+  gap: 18px;
+}
+
+.mock-header {
+  display: grid;
+  gap: 6px;
+}
+
+.mock-eyebrow {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+.mock-header h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.mock-lede {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 74ch;
+}
+
+.mock-page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* ── Control bar and stepper ── */
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+
+.mock-bar__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.mock-bar__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+
+.mock-btn[aria-pressed="true"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mock-seg button:active:not(:disabled),
+.mock-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+  .mock-btn[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--yui-accent-faint);
+    color: var(--yui-accent-ink);
+  }
+}
+
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-step-pill:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+
+.mock-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mock-count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  min-width: 44px;
+  text-align: center;
+}
+
+.mock-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 320px;
+}
+
+.mock-step-pill {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-step-pill[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+/* ── Main storyboard workspace ── */
+.mock-workspace {
+  display: grid;
+  grid-template-columns: auto minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.mock-workspace.is-wide {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 920px) {
+  .mock-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mock-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.mock-win-col {
+  display: grid;
+  gap: 8px;
+  width: 400px;
+}
+
+.mock-win-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-size: var(--yui-fs-sub);
+}
+
+.mock-win-head strong {
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.mock-win-tag {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+
+.mock-win-tag.is-muted {
+  color: var(--yui-text-mute);
+}
+
+.mock-win-foot {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.mock-win-foot .is-warn {
+  color: var(--yui-danger);
+  font-weight: 600;
+}
+
+/* ── 400 x 600 character window over readable desktop backdrop ── */
+.mock-petwin {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--yui-edge-strong);
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -5px;
+  background: var(--mock-desk-bg);
+  user-select: none;
+}
+
+.mock-desk-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--mock-desk-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.mock-desk-doc {
+  position: absolute;
+  left: 14px;
+  top: 76px;
+  width: 264px;
+  bottom: 22px;
+  border-radius: 10px;
+  border: 1px solid var(--mock-doc-edge);
+  background: var(--mock-doc-bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mock-desk-doc__bar {
+  height: 26px;
+  padding: 0 10px;
+  background: var(--mock-doc-bar);
+  border-bottom: 1px solid var(--mock-doc-edge);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mock-doc-dim);
+}
+
+.mock-desk-doc__dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 4px;
+}
+
+.mock-desk-doc__dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mock-doc-edge);
+  display: block;
+}
+
+.mock-desk-doc__body {
+  padding: 12px 13px;
+  display: grid;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--mock-doc-ink);
+}
+
+.mock-desk-doc__h {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.mock-desk-doc__p {
+  margin: 0;
+  color: var(--mock-doc-dim);
+}
+
+.mock-desk-doc__list {
+  margin: 0;
+  padding-left: 15px;
+  display: grid;
+  gap: 5px;
+  color: var(--mock-doc-ink);
+}
+
+.mock-desk-doc__code {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--mock-doc-chip);
+  font-family: var(--yui-font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mock-doc-ink);
+}
+
+.mock-desk-icons {
+  position: absolute;
+  right: 12px;
+  top: 76px;
+  width: 98px;
+  display: grid;
+  grid-template-columns: repeat(2, 44px);
+  gap: 12px 10px;
+  align-content: start;
+}
+
+.mock-desk-icon {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mock-doc-ink);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mock-desk-icon__tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--mock-doc-edge);
+  background: var(--mock-icon-tile);
+  display: grid;
+  place-items: center;
+  color: var(--mock-icon-glyph);
+  transition: transform var(--yui-dur-fast) var(--yui-ease), border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-desk-icon__tile svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mock-desk-icon.is-clicked .mock-desk-icon__tile {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+}
+
+/* Standing character render (reused from docs/public/shots/pet.png) */
+.mock-petwin__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 92%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mock-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  line-height: normal;
+}
+
+/* Pin vh calculations to the real 600px window height */
+.mock-root .yui-ui {
+  --yui-bubble-max-h: max(204px, var(--yui-bubble-three-lines));
+  --yui-input-bottom: 20px;
+  --yui-input-slot-bottom: 72px;
+}
+
+/* Real character face crop for .yui-plate */
+.mock-face-crop {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
+  position: relative;
+}
+
+.mock-face-crop img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* ── Today baseline tweaks for side-by-side comparison (exact current src/ values) ── */
+.mock-root--today .yui-bubble {
+  --yui-bubble-bottom: 16%;
+  --yui-bubble-max-h: max(204px, var(--yui-bubble-three-lines));
+}
+
+.mock-root--today .yui-bubble.is-above-input {
+  --yui-bubble-bottom: calc(20px + 2.43rem * var(--yui-text-scale, 1) + 22px);
+  bottom: calc(var(--yui-bubble-bottom) + var(--yui-backlog-overhang));
+}
+
+.mock-root--today .yui-bubble.is-above-input .yui-bubble__box {
+  min-height: min(132px, 168px);
+}
+
+.mock-root--today .yui-bubble.is-above-input .yui-bubble__scroll {
+  max-height: calc(168px - 62px);
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROPOSED #2512: Compact receding speech bubble
+   - No 132px floor, tighter padding (22px 20px 18px)
+   - 24vh cap (144px in 600px window; reflows cleanly at 140% text size)
+   - Anchored lower (bottom: 8% = 48px at rest; clear gap above composer + Backlog pill)
+   - Scrim opacity (--yui-scrim: 0.85 Dawn / 0.80 Hearth) instead of Cloud plate 0.93
+   - System-timed recede: holds at full opacity (5 s after voice, or max(5 s, chars / 15)
+     without voice), then settles away over --yui-dur-recede (700ms ease, 4px down, scale 0.98)
+     using CSS transitions so hover mid-fade reverses smoothly from where it is.
+   - Recent handle: Backlog pill stays quietly at bottom-left; hover/focus brings the recent
+     bubble back at full opacity over --yui-dur-fast with --yui-ease.
+   ════════════════════════════════════════════════════════════ */
+.yui-bubble.is-proposed {
+  --yui-bubble-bottom: 8%;
+  --yui-bubble-max-h: max(144px, calc(3 * 1.55 * var(--yui-fs-speech) + 40px));
+  width: min(34ch, 82%);
+  transition:
+    opacity calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-bubble.is-proposed.is-above-input {
+  --yui-bubble-bottom: calc(20px + 2.43rem * var(--yui-text-scale, 1) + 20px);
+  bottom: calc(var(--yui-bubble-bottom) + var(--yui-backlog-overhang));
+}
+
+.yui-bubble.is-proposed .yui-bubble__box {
+  min-height: 0;
+  --yui-bubble-pad-top: 22px;
+  --yui-bubble-pad-bottom: 18px;
+  padding: var(--yui-bubble-pad-top) 20px var(--yui-bubble-pad-bottom);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.yui-bubble.is-proposed .yui-bubble__scroll {
+  max-height: calc(var(--yui-bubble-max-h) - var(--yui-bubble-pad-top) - var(--yui-bubble-pad-bottom));
+}
+
+.yui-bubble.is-proposed.is-above-input .yui-bubble__box {
+  min-height: 0;
+}
+
+.yui-bubble.is-proposed.is-above-input .yui-bubble__scroll {
+  max-height: calc(
+    max(120px, calc(3 * 1.55 * var(--yui-fs-speech) + 40px)) -
+    var(--yui-bubble-pad-top) -
+    var(--yui-bubble-pad-bottom)
+  );
+}
+
+.yui-bubble.is-proposed .yui-cloud__shape {
+  fill: var(--yui-scrim);
+}
+
+.yui-bubble.is-proposed .yui-cloud__puff {
+  fill: var(--yui-cloud-puff);
+  opacity: 0.92;
+}
+
+.yui-bubble.is-proposed.is-visible .yui-cloud__puff {
+  animation-duration: calc(var(--yui-dur) * var(--mock-slow, 1));
+}
+
+.yui-bubble.is-proposed.is-visible .yui-cloud__puff:nth-child(2) {
+  animation-delay: calc(40ms * var(--mock-slow, 1));
+}
+
+/* Entrance start state (Frame 3): Proposed adds a +4px rise so entrance (+4px -> 0) and
+   exit (0 -> +4px) share one spatial path; Today uses scale 0.94 only (no vertical rise). */
+.yui-bubble.is-proposed.is-entering {
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.94);
+  transition: none;
+}
+
+.yui-bubble.is-proposed.is-entrance-today.is-entering {
+  transform: translateX(-50%) scale(0.94);
+}
+
+.yui-bubble.is-proposed.is-entering .yui-cloud__puff {
+  animation: none;
+  opacity: 0;
+}
+
+/* User-caused dismiss (x button): fast 140ms --yui-ease opacity + 4px sink. */
+.yui-bubble.is-proposed.is-dismissing {
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition:
+    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease);
+}
+
+.yui-bubble.is-proposed.is-dismissing *,
+.yui-bubble.is-proposed.is-dismissing .yui-bubble__box,
+.yui-bubble.is-proposed.is-dismissing .yui-bubble__tools {
+  pointer-events: none !important;
+}
+
+/* Recede: active fade phase (CSS transition, not keyframes, so hovering mid-fade reverses
+   smoothly from the current opacity and transform). Pointers stay live during the fade so
+   a pointer entering mid-fade catches it; .is-receded-hidden drops pointers once settled. */
+.yui-bubble.is-proposed.is-receding {
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.98);
+  transition:
+    opacity calc(var(--yui-dur-recede) * var(--mock-slow, 1)) ease,
+    transform calc(var(--yui-dur-recede) * var(--mock-slow, 1)) ease;
+}
+
+/* Today exit comparison (Frames 4-5 Exit: Today toggle): 200ms --yui-ease snap out. */
+.yui-bubble.is-proposed.is-exit-today.is-receding {
+  opacity: 0;
+  transform: translateX(-50%) scale(0.94);
+  transition:
+    opacity calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease);
+}
+
+/* Settled hidden state after the fade finishes (zero pointer blocking on the desktop). */
+.yui-bubble.is-proposed.is-receded-hidden {
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.98);
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+.yui-bubble.is-proposed.is-receded-hidden *,
+.yui-bubble.is-proposed.is-receded-hidden .yui-bubble__box,
+.yui-bubble.is-proposed.is-receded-hidden .yui-bubble__tools {
+  pointer-events: none !important;
+}
+
+/* Fast return to full opacity when hovered/focused (mid-fade or from Backlog handle) */
+.yui-bubble.is-proposed.is-restored {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  visibility: visible;
+  transition:
+    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-bubble.is-proposed.is-restored .yui-bubble__tools {
+  opacity: 1;
+}
+
+/* Frame 8 TTS-failure action row: Danger ink on failure text + Reconnect as inline link */
+.yui-bubble__speech-action--danger {
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.yui-bubble__speech-danger {
+  color: var(--yui-danger);
+  font-weight: 500;
+}
+
+.yui-bubble__speech-sep {
+  color: var(--yui-text-mute);
+}
+
+/* Quiet Backlog handle anchored at bottom-left when a recent bubble has receded */
+.yui-recent-handle {
+  position: absolute;
+  left: 48px;
+  bottom: 33px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    opacity calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease);
+}
+
+.yui-recent-handle__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  flex: none;
+}
+
+.yui-recent-handle:hover,
+.yui-recent-handle:focus-visible {
+  color: var(--yui-text);
+  border-color: var(--yui-accent-soft);
+}
+
+.yui-recent-handle:focus-visible {
+  outline: none;
+  box-shadow: var(--yui-float), 0 0 0 2px var(--yui-accent-soft);
+}
+
+.mock-hover-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 3px 8px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* ── Voice-only speaking dock (Frame 7): name plate + Backlog pill with no reply bubble ── */
+.yui-voice-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.yui-voice-dock__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--yui-dur-fast) var(--yui-ease), border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-voice-dock__btn:hover,
+.yui-voice-dock__btn:focus-visible {
+  color: var(--yui-text);
+  border-color: var(--yui-edge-strong);
+}
+
+.yui-voice-dock__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--yui-float), 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-voice-backlog {
+  position: absolute;
+  left: 50%;
+  bottom: calc(8% + 40px);
+  transform: translateX(-50%);
+  width: min(34ch, 82%);
+  margin-bottom: 0;
+  z-index: 4;
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROPOSED #2512: Icon-only status label with in-place reveal
+   - Every segment rests as a 0.9rem icon with a native title tooltip
+   - Failure icon: exclamation-in-circle in Danger (never a speech bubble)
+   - All-commands standing cue: unlocked padlock in Amber ink (never Danger red)
+   - Failure detail wraps onto a second line (data-wrap) instead of ellipsizing
+   ════════════════════════════════════════════════════════════ */
+.yui-status.yui-status--icons {
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+  pointer-events: auto;
+  max-width: calc(100% - 1.5rem);
+  transition:
+    opacity calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
+    transform calc(var(--yui-dur) * var(--mock-slow, 1)) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-status--icons.has-failure {
+  border-color: var(--yui-danger-soft);
+}
+
+.yui-status--icons.is-allow-all-only {
+  border-color: var(--yui-accent-soft);
+}
+
+.yui-st-seg {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.yui-st-seg.is-open {
+  flex: 0 1 auto;
+  gap: 0.35rem;
+  padding-right: 0.2rem;
+}
+
+.yui-st-seg__btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 1.45rem;
+  min-width: 1.45rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-st-seg__btn:hover {
+    color: var(--yui-text);
+    background: var(--yui-hover);
+  }
+}
+
+.yui-st-seg.is-open > .yui-st-seg__btn {
+  color: var(--yui-text);
+  background: var(--yui-selected);
+}
+
+.yui-st-seg__btn:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 1px;
+}
+
+.yui-st-seg__btn.is-muted {
+  color: var(--yui-text-mute);
+}
+
+/* Standing permission (All commands): Amber ink, distinct from Danger failures */
+.yui-st-seg__btn.is-amber {
+  color: var(--yui-accent-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-st-seg__btn.is-amber:hover {
+    color: var(--yui-accent-ink);
+    background: var(--yui-accent-faint);
+  }
+}
+
+.yui-st-seg.is-open > .yui-st-seg__btn.is-amber {
+  color: var(--yui-accent-ink);
+  background: var(--yui-accent-faint);
+}
+
+/* Failure notice: exclamation-in-circle in Danger */
+.yui-st-seg__btn.is-failure {
+  color: var(--yui-danger);
+  background: var(--yui-danger-faint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-st-seg__btn.is-failure:hover {
+    color: var(--yui-danger);
+    background: var(--yui-danger-faint);
+  }
+}
+
+.yui-st-seg__btn.is-failure:focus-visible {
+  outline-color: var(--yui-danger-soft);
+}
+
+/* Inline status dots inside icon segments */
+.yui-st-seg__btn .yui-status__capture-dot {
+  top: 0.14rem;
+  right: 0.14rem;
+}
+
+.yui-st-seg__btn .yui-status__dot {
+  width: 0.38rem;
+  height: 0.38rem;
+}
+
+/* In-place detail panel revealed next to the active icon */
+.yui-st-seg__detail {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow: hidden;
+  padding-right: 0.1rem;
+}
+
+.yui-st-seg.is-open > .yui-st-seg__detail {
+  display: inline-flex;
+  animation: mock-detail-in calc(var(--yui-dur-fast) * var(--mock-slow, 1)) var(--yui-ease) both;
+}
+
+@keyframes mock-detail-in {
+  from {
+    opacity: 0;
+    transform: translateX(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mock-detail-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.yui-st-seg__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+.yui-st-seg__note {
+  color: var(--yui-text-mute);
+  font-weight: 400;
+}
+
+.yui-st-seg__sep {
+  flex: none;
+  width: 1px;
+  height: 0.85rem;
+  background: var(--yui-edge-strong);
+}
+
+/* Failure wrap rule (mirrors src/ui/chips/status-label.css [data-wrap]):
+   never ellipsize a failure notice at 140% or in a crowded pill; flatten the open segment
+   into the pill's flex container so icons + condition text share row 1 and the action wraps
+   cleanly to row 2 (right-aligned) without an extra blank row. */
+.yui-status.yui-status--icons[data-wrap] {
+  width: max-content;
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 14px;
+  white-space: normal;
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+  column-gap: 0.35rem;
+}
+
+.yui-status--icons[data-wrap] .yui-st-seg.is-open,
+.yui-status--icons[data-wrap] .yui-st-seg.is-open > .yui-st-seg__detail {
+  display: contents;
+}
+
+.yui-status--icons[data-wrap] .yui-st-seg__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+
+.yui-status--icons[data-wrap] .yui-status__action {
+  margin-left: auto;
+}
+
+/* Toast note inside mock window when user clicks an in-place action */
+.mock-action-toast {
+  position: absolute;
+  top: calc(4.5% + 3.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: calc(100% - 24px);
+  padding: 4px 10px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-caption);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.mock-action-toast[hidden] {
+  display: none;
+}
+
+/* ── Storyboard caption & live phase panel ── */
+.mock-cap {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.mock-cap__head h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+
+.mock-cap__step {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 6px 12px;
+}
+
+.mock-cap dt {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+
+.mock-cap dd {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-body);
+}
+
+.mock-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+}
+
+.mock-phases {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.mock-phase-pill {
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-mute);
+  font: inherit;
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  padding: 2px 9px;
+  cursor: pointer;
+}
+
+.mock-phase-pill.is-active {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+
+.mock-metrics {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  border: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Frame 10: Settings › Listening and bubble (radio list showing all 3 descriptions together) ── */
+.mock-settings-stage {
+  display: grid;
+  grid-template-columns: minmax(320px, 600px) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .mock-settings-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mock-settings-win {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: 12px;
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+  overflow: hidden;
+}
+
+.mock-settings-win__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--yui-edge);
+  background: var(--yui-stage-bg);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+}
+
+.mock-settings-win__body {
+  padding: 18px 22px 24px;
+}
+
+.mock-settings-win__scope {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  margin: 0 0 4px;
+}
+
+.mock-settings-win .yui-tabpanel {
+  gap: 1.25rem;
+}
+
+/* Radio list inside Settings group: all 3 modes visible with their one-line descriptions */
+.yui-radio-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 0.45rem;
+}
+
+.yui-radio-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-radio-opt:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-radio-opt[aria-checked="true"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge);
+}
+
+.yui-radio-opt:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-radio-opt__dot {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--yui-edge-strong);
+  background: var(--yui-field);
+  display: grid;
+  place-items: center;
+  transition: border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__dot {
+  border-color: var(--yui-accent);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__dot::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--yui-accent);
+}
+
+.yui-radio-opt__copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.yui-radio-opt__name {
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--yui-text);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__name {
+  font-weight: 600;
+}
+
+.yui-radio-opt__desc {
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+}
+
+.mock-slider-stub {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-slider-track {
+  position: relative;
+  width: 112px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--yui-track);
+}
+
+.mock-slider-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: 999px;
+  background: var(--yui-accent);
+}
+
+.mock-slider-knob {
+  position: absolute;
+  top: 50%;
+  left: 42%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--yui-knob);
+  box-shadow: 0 1px 3px var(--yui-knob-shadow);
+}
+
+/* ── Dedicated Crowded Status Label Showcase (400px width) ── */
+.mock-section {
+  display: grid;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--yui-edge);
+}
+
+.mock-section__head {
+  display: grid;
+  gap: 4px;
+}
+
+.mock-section__head h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+
+.mock-section__head p {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  max-width: 78ch;
+}
+
+.mock-crowded-grid {
+  display: grid;
+  grid-template-columns: 400px minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .mock-crowded-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mock-crowded-pet {
+  height: 290px;
+}
+
+.mock-crowded-pet .mock-petwin__her {
+  height: 550px;
+  bottom: auto;
+  top: 54px;
+}
+
+.mock-seg-catalog {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+
+.mock-seg-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.mock-seg-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+}
+
+.mock-seg-item input {
+  accent-color: var(--yui-accent);
+  margin: 0;
+}
+
+.mock-seg-item__icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--yui-text-dim);
+  flex: none;
+}
+
+.mock-seg-item__icon.is-danger {
+  color: var(--yui-danger);
+}
+
+.mock-seg-item__icon.is-amber {
+  color: var(--yui-accent-ink);
+}
+
+.mock-seg-item__meta {
+  min-width: 0;
+  display: grid;
+}
+
+.mock-seg-item__name {
+  font-weight: 600;
+  color: var(--yui-text);
+  line-height: 1.25;
+}
+
+.mock-seg-item__detail {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Simulated Reduced Motion (mirrors @media (prefers-reduced-motion: reduce)) ── */
+:root.is-reduced .yui-bubble,
+:root.is-reduced .yui-bubble.is-proposed {
+  transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)), 0s !important;
+  transition-property: opacity, visibility !important;
+  transition-timing-function: var(--yui-ease), linear !important;
+  transform: translateX(-50%) !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-entering {
+  transition: none !important;
+  transform: translateX(-50%) !important;
+}
+
+/* Reduced motion keeps the full 700ms ease fade on recede (opacity only, no drift or scale). */
+:root.is-reduced .yui-bubble.is-proposed.is-receding {
+  transform: translateX(-50%) !important;
+  transition-property: opacity !important;
+  transition-duration: calc(var(--yui-dur-recede) * var(--mock-slow, 1)) !important;
+  transition-timing-function: ease !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-exit-today.is-receding {
+  transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)) !important;
+  transition-timing-function: var(--yui-ease) !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-dismissing {
+  transform: translateX(-50%) !important;
+  transition-property: opacity !important;
+  transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)) !important;
+  transition-timing-function: var(--yui-ease) !important;
+}
+
+:root.is-reduced .yui-bubble.is-proposed.is-restored {
+  transform: translateX(-50%) !important;
+  transition-property: opacity, visibility !important;
+  transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)), 0s !important;
+  transition-timing-function: var(--yui-ease), linear !important;
+}
+
+:root.is-reduced .yui-bubble__float,
+:root.is-reduced .yui-bubble__caret,
+:root.is-reduced .yui-status__dot,
+:root.is-reduced .yui-plate__dot,
+:root.is-reduced .yui-bubble__speech-action button:disabled {
+  animation: none !important;
+}
+
+:root.is-reduced .yui-bubble.is-visible .yui-cloud__puff {
+  animation-name: yui-cloud-puff-fade !important;
+}
+
+:root.is-reduced .yui-st-seg.is-open > .yui-st-seg__detail {
+  animation-name: mock-detail-fade !important;
+}
+
+:root.is-reduced .yui-status {
+  transform: translate(-50%, 0) !important;
+  transition-property: opacity !important;
+  transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)) !important;
+}
+
+:root.is-reduced .mock-seg button:active,
+:root.is-reduced .mock-btn:active {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-st-seg.is-open > .yui-st-seg__detail {
+    animation-name: mock-detail-fade;
+  }
+  .yui-bubble.is-proposed {
+    transition-duration: calc(var(--yui-dur) * var(--mock-slow, 1)), 0s !important;
+    transition-property: opacity, visibility !important;
+    transform: translateX(-50%) !important;
+  }
+  .yui-bubble.is-proposed.is-receding {
+    transform: translateX(-50%) !important;
+    transition-property: opacity !important;
+    transition-duration: calc(var(--yui-dur-recede) * var(--mock-slow, 1)) !important;
+    transition-timing-function: ease !important;
+  }
+  .yui-bubble.is-proposed.is-dismissing {
+    transform: translateX(-50%) !important;
+    transition-property: opacity !important;
+    transition-duration: calc(var(--yui-dur-fast) * var(--mock-slow, 1)) !important;
+    transition-timing-function: var(--yui-ease) !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-header">
+    <span class="mock-eyebrow">mocks/character-window · #2512</span>
+    <h1>Character window declutter: compact receding bubble and icon status label</h1>
+    <p class="mock-lede">
+      Plays storyboard frames 1 to 10 of issue #2512 in the real 400 × 600 character window over readable desktop content. Compare the compact receding bubble against Today side by side on frames 3 to 6, test Recede (full-opacity hold, then a single opacity fade to hidden with the Backlog pill kept as the recent handle), Keep until dismissed, and Voice only, and check the icon-only status label across all eight segments below.
+    </p>
+  </header>
+
+  <section class="mock-bar" aria-label="Mock controls">
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Theme</span>
+      <div class="mock-seg" id="segTheme" role="group" aria-label="Theme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Text size</span>
+      <div class="mock-seg" id="segScale" role="group" aria-label="Text size">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Bubble display</span>
+      <div class="mock-seg" id="segMode" role="group" aria-label="Bubble display mode">
+        <button type="button" data-v="recede" aria-pressed="true">Recede</button>
+        <button type="button" data-v="keep" aria-pressed="false">Keep until dismissed</button>
+        <button type="button" data-v="voice_only" aria-pressed="false">Voice only</button>
+      </div>
+    </div>
+
+    <div class="mock-bar__group">
+      <button class="mock-btn" id="btnToday" type="button" aria-pressed="false">Today side-by-side</button>
+      <button class="mock-btn" id="btnSlow" type="button" aria-pressed="false">3× slow-mo</button>
+      <button class="mock-btn" id="btnRm" type="button" aria-pressed="false">Reduced motion</button>
+    </div>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <div class="mock-nav-group">
+      <button class="mock-btn" id="btnPrev" type="button" aria-label="Previous frame">← Prev</button>
+      <span class="mock-count" id="frameCount" aria-live="polite">1 / 10</span>
+      <button class="mock-btn" id="btnNext" type="button" aria-label="Next frame">Next →</button>
+    </div>
+    <div class="mock-steps" id="stepPills"></div>
+  </nav>
+
+  <section class="mock-workspace" id="workspace" aria-live="polite"></section>
+
+  <section class="mock-section" id="crowdedSection" aria-labelledby="crowdedHeading">
+    <div class="mock-section__head">
+      <h2 id="crowdedHeading">Crowded status label at 400 px width (four icons at once)</h2>
+      <p>
+        Every status segment rests as a 0.9 rem icon with a native <code>title</code> tooltip. Hover, focus, or click any icon below to reveal its detail and action in place within the 376 px pill cap (<code>calc(100% - 1.5rem)</code>). Failure notices wrap onto a second line instead of ellipsizing so both condition text and action stay legible at 140% text size.
+      </p>
+    </div>
+    <div class="mock-crowded-grid">
+      <div class="mock-win-col">
+        <div class="mock-win-head">
+          <strong id="crowdedTitle">Four icons at once (400 px window)</strong>
+          <span class="mock-win-tag" id="crowdedCapBadge">Fits 376 px</span>
+        </div>
+        <div class="mock-petwin mock-crowded-pet" id="crowdedWin"></div>
+        <div class="mock-win-foot" id="crowdedMeasure"></div>
+      </div>
+
+      <div class="mock-seg-catalog">
+        <div class="mock-bar__group">
+          <span class="mock-bar__lbl">Presets</span>
+          <button class="mock-btn" type="button" id="presetCrowdedA" aria-pressed="true">4 icons: All commands · Eye · Voice · Rest</button>
+          <button class="mock-btn" type="button" id="presetCrowdedB" aria-pressed="false">4 icons: Capture · Tool · Click-through · Failure</button>
+          <button class="mock-btn" type="button" id="btnExpandLongest">Expand widest detail</button>
+        </div>
+        <div class="mock-seg-list" id="segCatalog"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ── Exact cloudPath() from src/ui/cloud/cloud-path.ts ── */
+const CLOUD_MARGIN = 24;
+const RADIUS_JITTER = 0.12;
+const RADIUS_CHANNEL = 0x5bd1e995;
+const round1 = (n) => Math.round(n * 10) / 10;
+
+function jitterFor(seed, index, spread) {
+  let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+  return ((state / 4294967296) * 2 - 1) * spread;
+}
+
+function roundedOutline(x, y, width, height, radius) {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const points = [];
+  const line = (x0, y0, x1, y1) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+    for (let i = 0; i < n; i++) points.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+  };
+  const arc = (cx, cy, from) => {
+    const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+    for (let i = 0; i < n; i++) {
+      const a = from + ((Math.PI / 2) * i) / n;
+      points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+  };
+  line(x + r, y, x + width - r, y);
+  arc(x + width - r, y + r, -Math.PI / 2);
+  line(x + width, y + r, x + width, y + height - r);
+  arc(x + width - r, y + height - r, 0);
+  line(x + width - r, y + height, x + r, y + height);
+  arc(x + r, y + height - r, Math.PI / 2);
+  line(x, y + height - r, x, y + r);
+  arc(x + r, y + r, Math.PI);
+  return points;
+}
+
+function cloudPath(width, height, opts = {}) {
+  const { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+  const half = spacing / 2;
+  const radius = half * lift;
+  const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+  if (!(inset > 0)) return "";
+  const pts = roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner);
+  const cumulative = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const a = pts[i % pts.length];
+    const b = pts[i - 1];
+    cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+  }
+  const length = cumulative[cumulative.length - 1];
+  const at = (distance) => {
+    const s = ((distance % length) + length) % length;
+    let i = 1;
+    while (cumulative[i] < s) i++;
+    const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+    const a = pts[i - 1];
+    const b = pts[i % pts.length];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  const chords = [];
+  let total = 0;
+  while (total < length - spacing * 0.5) {
+    const chord = spacing * (1 + jitterFor(seed, chords.length, jitter));
+    chords.push(chord);
+    total += chord;
+  }
+  if (!chords.length) return "";
+  let walked = 0;
+  const walkedPts = chords.map((chord) => {
+    const p = at(walked);
+    walked += chord;
+    return p;
+  });
+  let d = `M${round1(walkedPts[0][0])} ${round1(walkedPts[0][1])}`;
+  walkedPts.forEach((a, i) => {
+    const b = walkedPts[(i + 1) % walkedPts.length];
+    const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+    d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+  });
+  return `${d}Z`;
+}
+
+function mountCloud(box, isCompact) {
+  if (!box) return;
+  box.querySelectorAll(":scope > .yui-cloud, :scope > .yui-cloud-glow").forEach((n) => n.remove());
+  const w = Math.round(box.offsetWidth);
+  const h = Math.round(box.offsetHeight);
+  if (w < 16 || h < 16) return;
+  const m = CLOUD_MARGIN;
+  const d = cloudPath(w, h, {
+    x: m,
+    y: m,
+    spacing: isCompact ? 30 : 34,
+    corner: isCompact ? Math.min(34, h / 2) : 46,
+  });
+  const puffs = `<g class="yui-cloud__tail"><circle class="yui-cloud__puff" cx="${round1(m + w * 0.7)}" cy="${round1(m - 5)}" r="6"/><circle class="yui-cloud__puff" cx="${round1(m + w * 0.7 + 9)}" cy="${round1(m - 17)}" r="4"/></g>`;
+  const svgHtml = `
+    <svg class="yui-cloud" style="left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px" viewBox="0 0 ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">
+      <path class="yui-cloud__shape" d="${d}"/>${puffs}
+    </svg>
+    <svg class="yui-cloud-glow" style="left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px" viewBox="0 0 ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">
+      <path class="yui-cloud__line" d="${d}"/>
+    </svg>
+  `;
+  box.insertAdjacentHTML("afterbegin", svgHtml);
+}
+
+/* ── SVG icon paths (24 viewBox, stroke 1.5 at 0.9rem; stroke 2 below) ── */
+const SVG_WRAP = (paths, cls = "yui-status__icon", sw = "1.5") =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+const ICONS = {
+  /* Standing permission (All commands): unlocked padlock in Amber ink (never Danger, never triangle) */
+  allCommands: SVG_WRAP('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>'),
+  screen: SVG_WRAP('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/>'),
+  capture: SVG_WRAP('<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/>'),
+  voice: SVG_WRAP('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>'),
+  tool: SVG_WRAP('<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>'),
+  rest: SVG_WRAP('<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>'),
+  passthrough: SVG_WRAP('<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>'),
+  /* Failure notice: exclamation-in-circle in Danger (never reads as unread message) */
+  failure: SVG_WRAP('<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><path d="M12 16h.01"/>'),
+  pop: SVG_WRAP('<path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/>', "", "2"),
+  close: SVG_WRAP('<path d="M6 6l12 12M18 6 6 18"/>', "", "2"),
+  attach: SVG_WRAP('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>', "", "1.5"),
+  send: SVG_WRAP('<path d="M12 19V5M5 12l7-7 7 7"/>', "", "1.5"),
+  micSettings: SVG_WRAP('<path d="M12 4.5v7M8 9.5v1.8a4 4 0 0 0 8 0V9.5M12 15.5v3M9.5 18.5h5"/>', "", "1.5"),
+  folder: SVG_WRAP('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>', "", "1.5"),
+  file: SVG_WRAP('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>', "", "1.5"),
+  img: SVG_WRAP('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/>', "", "1.5"),
+  term: SVG_WRAP('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>', "", "1.5"),
+};
+
+/* ── Sample speech & hold-length calculation ── */
+const SAMPLE_QUOTE = "Did the release build finish?";
+const SAMPLE_TYPED_REPLY = "All green with zero warnings. I can walk through the shots.";
+const SAMPLE_REPLY = "All green with zero warnings. I can walk through the screenshots whenever you are ready.";
+
+function computeHoldSec(text, hasVoice) {
+  if (hasVoice) return 5;
+  return Math.max(5, Math.round((text.length / 15) * 10) / 10);
+}
+
+function exitDurationMs() {
+  return state.exitStyle === "today" ? 200 : 700;
+}
+
+/* ── All 8 status-label segment definitions (strings verbatim from src/ui/i18n/en.ts) ── */
+const FAILURE_VARIANTS = {
+  auth: {
+    detail: "Auth failed · check API key",
+    action: "Change key",
+    toast: "Opened Settings › Connection (API key field)",
+  },
+  network: {
+    detail: "No response · check connection",
+    action: "Check connection",
+    toast: "Opened Settings › Connection",
+  },
+  notConfigured: {
+    detail: "Not connected yet",
+    action: "Connect",
+    toast: "Opened Settings › Connection",
+  },
+};
+
+function makeSegmentDef(id, overrides = {}) {
+  const base = {
+    allCommands: {
+      id: "allCommands",
+      name: "All commands",
+      icon: ICONS.allCommands,
+      btnClass: "is-amber",
+      detail: "All commands on",
+      detailNote: "",
+      action: "Turn off",
+      toast: "Turned off Allow all commands",
+    },
+    screen: {
+      id: "screen",
+      name: "Screen watch",
+      icon: ICONS.screen,
+      btnClass: "",
+      detail: "Watching screen changes",
+      detailNote: "",
+      action: "Proactive",
+      toast: "Opened Settings › Proactive (Screen changes)",
+    },
+    capture: {
+      id: "capture",
+      name: "Attach screenshot",
+      icon: `${ICONS.capture}<span class="yui-status__capture-dot" aria-hidden="true"></span>`,
+      btnClass: "",
+      detail: "Watching your screen",
+      detailNote: "",
+      action: "Permissions",
+      toast: "Opened Settings › Permissions (Attach screenshot)",
+    },
+    voice: {
+      id: "voice",
+      name: "Voice input",
+      icon: `${ICONS.voice}<span class="yui-status__dot" data-voice="listening" aria-hidden="true"></span>`,
+      btnClass: "",
+      detail: "Listening…",
+      detailNote: "· amber dot: mic live",
+      action: "",
+      toast: "Stopped voice listening",
+    },
+    voiceError: {
+      id: "voiceError",
+      name: "Voice error",
+      icon: ICONS.failure,
+      btnClass: "is-failure",
+      isFailure: true,
+      detail: "Voice server not connected",
+      detailNote: "",
+      action: "Reconnect",
+      toast: "Reconnecting to voice server…",
+    },
+    tool: {
+      id: "tool",
+      name: "Running tool",
+      icon: `${ICONS.tool}<span class="yui-status__dot" data-tool="running" aria-hidden="true"></span>`,
+      btnClass: "",
+      detail: "Running a script…",
+      detailNote: "· dim dot: running",
+      action: "",
+      toast: "",
+    },
+    rest: {
+      id: "rest",
+      name: "Rest",
+      icon: ICONS.rest,
+      btnClass: "is-muted",
+      detail: "Resting · until 08:00",
+      detailNote: "",
+      action: "End now",
+      toast: "Ended Rest early",
+    },
+    passthrough: {
+      id: "passthrough",
+      name: "Click-through",
+      icon: ICONS.passthrough,
+      btnClass: "is-muted",
+      detail: "Click-through · Off in tray",
+      detailNote: "",
+      action: "",
+      toast: "",
+    },
+    failure: {
+      id: "failure",
+      name: "Failure notice",
+      icon: ICONS.failure,
+      btnClass: "is-failure",
+      isFailure: true,
+      detail: FAILURE_VARIANTS.auth.detail,
+      detailNote: "",
+      action: FAILURE_VARIANTS.auth.action,
+      toast: FAILURE_VARIANTS.auth.toast,
+    },
+  }[id];
+  return { ...base, ...overrides };
+}
+
+/* ── Mode metadata (Settings › Listening and bubble) ── */
+const MODE_INFO = {
+  recede: {
+    label: "Recede",
+    sub: "Compact bubble holds at full opacity for 5 s after speech (or reading time without voice), then settles gently out of view. Backlog stays as the way back.",
+  },
+  keep: {
+    label: "Keep until dismissed",
+    sub: "Compact bubble stays at full opacity until you dismiss it.",
+  },
+  voice_only: {
+    label: "Voice only",
+    sub: "Hides the reply bubble while she speaks aloud. Needs a working voice; replies stay in Backlog and still show if voice fails or carries an action.",
+  },
+};
+
+/* ── Storyboard Frames 1 to 10 (issue #2512, revised after critique) ── */
+const FRAMES = [
+  {
+    n: 1,
+    short: "Rest",
+    title: "Frame 1: Rest",
+    sees: "Her on the desktop with the status label as icons only (screen watch eye and Rest moon, each carrying a native title tooltip). No words sit above her head and no bubble covers her body.",
+    does: "Hover, focus, or click the moon icon.",
+    next: "Frame 2 (Icon detail)",
+  },
+  {
+    n: 2,
+    short: "Icon detail",
+    title: "Frame 2: Icon detail",
+    sees: "The moon reveals \"Resting · until 08:00\" and \"End now\" in place beside it. Moving away hides the detail after a brief hover-out delay.",
+    does: "Click \"End now\" or move the pointer away to collapse back to icons.",
+    next: "Frame 1 (detail hides after hover-out delay)",
+  },
+  {
+    n: 3,
+    short: "Typed turn",
+    title: "Frame 3: Typed turn",
+    sees: "Composer open; the compact bubble enters over --yui-dur (200 ms --yui-ease, opacity 0 -> 1, scale 0.94 -> 1, +4 px rise) with its two puffs, quoted line on top, then types at 40 ms/char.",
+    does: "Press Play entrance, switch Entrance: Proposed vs Today (no rise), or toggle Today side-by-side.",
+    next: "Frame 4 (Settled)",
+  },
+  {
+    n: 4,
+    short: "Settled",
+    title: "Frame 4: Settled",
+    sees: "Typing and voice have ended; the bubble holds at full opacity (--yui-dwell 5 s after voice ends, or max(5 s, chars / 15) without voice), then settles away over --yui-dur-recede (700 ms ease, 4 px down, scale 0.98).",
+    does: "Watch the gentle hold-to-exit fade, press Fade now to compare Exit: Proposed vs Today immediately, or hover mid-fade to reverse it.",
+    next: "Frame 5 (Receded)",
+  },
+  {
+    n: 5,
+    short: "Receded",
+    title: "Frame 5: Receded",
+    sees: "The bubble settled gently out (opacity 0, pointer-events: none) so her body and the desktop notes and icons behind her are unobstructed and clickable. The quiet Backlog pill stays at bottom-left as the recent handle.",
+    does: "Hover or focus the Backlog pill to restore the recent bubble at full opacity, press Fade now to compare Proposed vs Today exits, or click a desktop icon behind her.",
+    next: "Frame 6 (Return) or Frame 1",
+  },
+  {
+    n: 6,
+    short: "Return",
+    title: "Frame 6: Return",
+    sees: "Hovering or focusing the Backlog handle (or catching the bubble mid-fade) reverses it back to full opacity over --yui-dur-fast (140 ms, --yui-ease). Clicking Dismiss (×) leaves fast over 140 ms with a 4 px sink; pointer leave settles slowly over 700 ms ease.",
+    does: "Click Dismiss (×) to feel the fast 140 ms user-caused exit, or move your pointer off to compare the 700 ms system-timed recede.",
+    next: "Frame 5 (Receded)",
+  },
+  {
+    n: 7,
+    short: "Voice only",
+    title: "Frame 7: Voice only",
+    sees: "Spoken reply plays with no reply bubble. The name plate (Responding) and the icon-only status label show she is speaking while her whole body and desktop stay clear.",
+    does: "Press Backlog to reread earlier lines in place, or pop out the message window.",
+    next: "Message window / Backlog",
+  },
+  {
+    n: 8,
+    short: "TTS fails",
+    title: "Frame 8: Voice only, TTS fails",
+    sees: "Even in Voice only mode, when the voice server fails the bubble appears with the full reply text, \"Voice server not connected\" in Danger ink, Reconnect as an inline link, and a Danger failure icon in the status label.",
+    does: "Press Reconnect to retry, or hover the Danger icon.",
+    next: "Frame 7 (recovered) or failure notice",
+  },
+  {
+    n: 9,
+    short: "Failed turn",
+    title: "Frame 9: Failed spoken turn (any mode)",
+    sees: "The status label shows an exclamation-in-circle icon in Danger with a Danger-soft pill edge so a failed turn is never missed. Hovering reveals the full condition text (wrapping onto a second line instead of ellipsizing at 140%) and its action.",
+    does: "Press the action (Change key / Check connection / Connect) or switch failure variants below.",
+    next: "Settings › Connection",
+  },
+  {
+    n: 10,
+    short: "Setting",
+    title: "Frame 10: Bubble display setting",
+    sees: "Settings › Listening and bubble replaces \"Keep bubble until dismissed\" with a radio list showing all three modes (Recede, Keep until dismissed, Voice only) and their one-line descriptions together.",
+    does: "Pick any mode in the radio list; the choice stays synced across the storyboard.",
+    next: "Frame 3 (Typed turn)",
+  },
+];
+
+/* ── App State ── */
+const state = {
+  frame: 1,
+  theme: "dawn",
+  scale: 1,
+  mode: "recede",
+  compareToday: false,
+  slow: false,
+  reduced: false,
+  hasVoice: true,
+  entranceStyle: "proposed", // "proposed" (200ms --yui-ease, +4px rise, scale 0.94->1) | "today" (no rise)
+  exitStyle: "proposed", // "proposed" (700ms ease + 4px + 0.98) | "today" (200ms --yui-ease + 0.94)
+  frame3Entering: false,
+  frame3TypedChars: SAMPLE_TYPED_REPLY.length,
+  openIcon: { main: null, crowded: null },
+  pinnedIcon: { main: null, crowded: null },
+  recedePhase: "settled", // "settled" | "receded"
+  recedeHovered: false,
+  frame6Hovered: true,
+  frame6Dismissed: false,
+  backlogOpen: false,
+  reconnecting: false,
+  reconnectRecovered: false,
+  failureVariant: "auth",
+  actionToast: "",
+  crowdedPreset: "A",
+  crowdedSegments: ["allCommands", "screen", "voice", "rest"],
+};
+
+let recedeTimers = [];
+let typingTimer = null;
+let opacityRaf = null;
+let hoverOutTimers = { main: null, crowded: null };
+let toastTimer = null;
+
+function clearRecedeTimers() {
+  recedeTimers.forEach((id) => clearTimeout(id));
+  recedeTimers = [];
+  if (typingTimer) {
+    clearInterval(typingTimer);
+    typingTimer = null;
+  }
+  if (opacityRaf) {
+    cancelAnimationFrame(opacityRaf);
+    opacityRaf = null;
+  }
+}
+
+function mult() {
+  return state.slow ? 3 : 1;
+}
+
+/* ── Desktop backdrop HTML (readable document text + clickable desktop icon grid) ── */
+function desktopBackdropHtml(winId) {
+  return `
+    <div class="mock-desk-bg" data-desk="${winId}">
+      <div class="mock-desk-doc" aria-hidden="true">
+        <div class="mock-desk-doc__bar">
+          <span class="mock-desk-doc__dots"><i></i><i></i><i></i></span>
+          <span>release-notes.md</span>
+        </div>
+        <div class="mock-desk-doc__body">
+          <p class="mock-desk-doc__h">Desktop notes behind Yui</p>
+          <p class="mock-desk-doc__p">Keep the character window light enough to read what is underneath without dragging her away.</p>
+          <ul class="mock-desk-doc__list">
+            <li>Drop the 132 px bubble floor</li>
+            <li>Anchor lower at 8% over the legs</li>
+            <li>Hold at full, then fade straight out</li>
+          </ul>
+          <div class="mock-desk-doc__code">pnpm build && cargo check<br>status: 0 warnings · ready</div>
+          <p class="mock-desk-doc__p">Once the bubble fades out, clicks on this text or on the icons to the right pass straight through.</p>
+        </div>
+      </div>
+      <div class="mock-desk-icons">
+        <button class="mock-desk-icon" type="button" data-desk-icon="Notes" tabindex="-1"><span class="mock-desk-icon__tile">${ICONS.file}</span><span>Notes</span></button>
+        <button class="mock-desk-icon" type="button" data-desk-icon="Design" tabindex="-1"><span class="mock-desk-icon__tile">${ICONS.folder}</span><span>Design</span></button>
+        <button class="mock-desk-icon" type="button" data-desk-icon="Shots" tabindex="-1"><span class="mock-desk-icon__tile">${ICONS.img}</span><span>Shots</span></button>
+        <button class="mock-desk-icon" type="button" data-desk-icon="Build" tabindex="-1"><span class="mock-desk-icon__tile">${ICONS.term}</span><span>Build</span></button>
+        <button class="mock-desk-icon" type="button" data-desk-icon="Inbox" tabindex="-1"><span class="mock-desk-icon__tile">${ICONS.folder}</span><span>Inbox</span></button>
+        <button class="mock-desk-icon" type="button" data-desk-icon="Archive" tabindex="-1"><span class="mock-desk-icon__tile">${ICONS.file}</span><span>Archive</span></button>
+      </div>
+    </div>
+  `;
+}
+
+/* ── Icon-only status label renderer ── */
+function buildIconStatusHtml(segDefs, scopeKey) {
+  const openId = state.openIcon[scopeKey];
+  const openSeg = segDefs.find((s) => s.id === openId);
+  const hasFailure = segDefs.some((s) => s.isFailure);
+  const allowAllOnly = segDefs.length === 1 && segDefs[0].id === "allCommands";
+  const wrapAttr = openSeg?.isFailure ? 'data-wrap="true"' : "";
+
+  const cls = [
+    "yui-status",
+    "yui-status--icons",
+    "is-visible",
+    hasFailure ? "has-failure" : "",
+    allowAllOnly ? "is-allow-all-only" : "",
+  ].filter(Boolean).join(" ");
+
+  const inner = segDefs.map((seg, idx) => {
+    const isOpen = openId === seg.id;
+    const sepBefore = idx > 0 && (isOpen || openId === segDefs[idx - 1].id)
+      ? `<span class="yui-st-seg__sep" aria-hidden="true"></span>`
+      : "";
+    const actionBtn = seg.action
+      ? `<button class="yui-status__action" type="button" data-st-action="${seg.id}" data-st-scope="${scopeKey}">${seg.action}</button>`
+      : "";
+    const noteHtml = seg.detailNote ? ` <span class="yui-st-seg__note">${seg.detailNote}</span>` : "";
+    const fullTitle = [seg.detail, seg.detailNote, seg.action].filter(Boolean).join(" · ").replace(" · · ", " · ");
+    return `${sepBefore}<span class="yui-st-seg ${isOpen ? "is-open" : ""}" data-st-seg="${seg.id}" data-st-scope="${scopeKey}">
+      <button class="yui-st-seg__btn ${seg.btnClass || ""}" type="button" title="${fullTitle}" aria-label="${fullTitle}" aria-expanded="${isOpen}" data-st-btn="${seg.id}" data-st-scope="${scopeKey}">${seg.icon}</button>
+      <span class="yui-st-seg__detail" role="region" aria-label="${seg.name}">
+        <span class="yui-st-seg__text">${seg.detail}${noteHtml}</span>
+        ${actionBtn}
+      </span>
+    </span>`;
+  }).join("");
+
+  return `<div class="${cls}" role="status" data-status-scope="${scopeKey}" ${wrapAttr}>${inner}</div>`;
+}
+
+/* ── Today status label (with full text words, for Today comparison column) ── */
+function buildTodayStatusHtml() {
+  return `<div class="yui-status is-visible" role="status">
+    <button class="yui-status__screen" type="button" title="Watching screen changes" aria-label="Watching screen changes">${ICONS.screen}</button>
+    <span class="yui-status__sep" aria-hidden="true"></span>
+    <span class="yui-status__dot" data-voice="listening" aria-hidden="true"></span>
+    <span class="yui-status__label">Listening…</span>
+  </div>`;
+}
+
+/* ── Speech bubble HTML (both Today and Proposed) ── */
+function buildBubbleHtml(opts) {
+  const {
+    proposed,
+    quote = "",
+    text = "",
+    typing = false,
+    plateState = "",
+    plateLabel = "",
+    aboveInput = false,
+    held = false,
+    entering = false,
+    restored = false,
+    recededHidden = false,
+    showBacklogPill = false,
+    ttsDangerText = "",
+    ttsActionLabel = "",
+    speechActionBusy = false,
+    idAttr = "",
+  } = opts;
+
+  const classes = [
+    "yui-bubble",
+    "is-visible",
+    proposed ? "is-proposed" : "",
+    proposed && state.entranceStyle === "today" ? "is-entrance-today" : "",
+    proposed && state.exitStyle === "today" ? "is-exit-today" : "",
+    entering ? "is-entering" : "",
+    typing ? "is-typing" : "",
+    aboveInput ? "is-above-input" : "",
+    held ? "is-held" : "",
+    restored ? "is-restored" : "",
+    recededHidden ? "is-receded-hidden" : "",
+  ].filter(Boolean).join(" ");
+
+  const quoteHtml = quote
+    ? `<div class="yui-bubble__quote"><span class="yui-bubble__quote-who">You</span><span class="yui-bubble__quote-text">${quote}</span></div>`
+    : "";
+
+  const actionHtml = ttsDangerText
+    ? `<div class="yui-bubble__speech-action yui-bubble__speech-action--danger">
+        <span class="yui-bubble__speech-danger">${ttsDangerText}</span>
+        <span class="yui-bubble__speech-sep" aria-hidden="true">·</span>
+        <button type="button" data-speech-action="reconnect" ${speechActionBusy ? "disabled" : ""}>${ttsActionLabel}</button>
+      </div>`
+    : `<div class="yui-bubble__speech-action" hidden></div>`;
+
+  const backlogBtn = showBacklogPill
+    ? `<button class="yui-bubble__backlog-toggle" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}">${state.backlogOpen ? "Hide backlog" : "Backlog"}</button>`
+    : `<button class="yui-bubble__backlog-toggle" type="button" hidden>Backlog</button>`;
+
+  const backlogPanel = showBacklogPill && state.backlogOpen && !recededHidden
+    ? `<div class="yui-bubble__backlog">
+        <div class="yui-bubble__backlog-title">Earlier in this conversation</div>
+        <ul class="yui-bubble__backlog-list">
+          <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text">${SAMPLE_QUOTE}</span></li>
+          <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text">${SAMPLE_REPLY}</span></li>
+        </ul>
+      </div>`
+    : "";
+
+  return `
+    <div class="${classes}" ${idAttr ? `id="${idAttr}"` : ""} data-bubble-kind="${proposed ? "proposed" : "today"}">
+      ${backlogPanel}
+      <div class="yui-bubble__float">
+        <div class="yui-bubble__frame">
+          <div class="yui-bubble__box" tabindex="0">
+            <div class="yui-bubble__scroll">
+              ${quoteHtml}
+              <span class="yui-bubble__text"><span><p>${text}</p></span></span><span class="yui-bubble__caret" aria-hidden="true">|</span>
+            </div>
+            ${actionHtml}
+          </div>
+          <div class="yui-plate" ${plateState ? `data-state="${plateState}"` : ""}>
+            <span class="mock-face-crop" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>
+            <span class="yui-plate__name">Yui</span>
+            <span class="yui-plate__dot" aria-hidden="true"></span>
+            <span class="yui-plate__state">${plateLabel}</span>
+          </div>
+          <div class="yui-bubble__tools">
+            <button type="button" aria-label="Move speech to the message window" data-tool-btn="pop">${ICONS.pop}</button>
+            <button type="button" aria-label="Dismiss speech bubble" data-tool-btn="dismiss">${ICONS.close}</button>
+          </div>
+          ${backlogBtn}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildComposerHtml(value = "") {
+  return `
+    <div class="yui-input is-open">
+      <div class="yui-input__row">
+        <button class="yui-input__btn yui-input__attach" type="button" aria-label="Attach image" tabindex="-1">${ICONS.attach}</button>
+        <textarea class="yui-input__field" rows="1" aria-label="Talk to YUI" placeholder="Say something…" readonly>${value}</textarea>
+        <button class="yui-input__btn yui-input__pop" type="button" aria-label="Move speech to the message window" tabindex="-1">${ICONS.pop}</button>
+        <button class="yui-input__btn yui-input__send" type="button" aria-label="Send" tabindex="-1"><span class="icon-send">${ICONS.send}</span></button>
+      </div>
+    </div>
+  `;
+}
+
+function buildVoiceBacklogHtml() {
+  return `<div class="yui-bubble__backlog yui-voice-backlog">
+    <div class="yui-bubble__backlog-title">Earlier in this conversation</div>
+    <ul class="yui-bubble__backlog-list">
+      <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text">${SAMPLE_QUOTE}</span></li>
+      <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text">${SAMPLE_REPLY}</span></li>
+    </ul>
+  </div>`;
+}
+
+function buildVoiceOnlyDockHtml() {
+  return `
+    ${state.backlogOpen ? buildVoiceBacklogHtml() : ""}
+    <div class="yui-voice-dock">
+      <div class="yui-plate" data-state="responding">
+        <span class="mock-face-crop" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>
+        <span class="yui-plate__name">Yui</span>
+        <span class="yui-plate__dot" aria-hidden="true"></span>
+        <span class="yui-plate__state">Responding</span>
+      </div>
+      <button class="yui-voice-dock__btn" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}">
+        ${state.backlogOpen ? "Hide backlog" : "Backlog"}
+      </button>
+    </div>
+  `;
+}
+
+/* ── Build character window for frames 1 to 9 ── */
+function buildFrameWindowHtml(frameNum, variant) {
+  const isToday = variant === "today";
+  let statusHtml = "";
+  let bubbleHtml = "";
+  let composerHtml = "";
+  let extraHtml = "";
+
+  if (frameNum === 1 || frameNum === 2) {
+    const segs = [makeSegmentDef("screen"), makeSegmentDef("rest")];
+    statusHtml = buildIconStatusHtml(segs, "main");
+  } else if (frameNum === 3) {
+    statusHtml = isToday ? buildTodayStatusHtml() : buildIconStatusHtml([makeSegmentDef("screen"), makeSegmentDef("voice")], "main");
+    if (!isToday && state.mode === "voice_only") {
+      extraHtml = buildVoiceOnlyDockHtml();
+    } else {
+      const shownText = isToday
+        ? SAMPLE_TYPED_REPLY
+        : SAMPLE_TYPED_REPLY.slice(0, state.frame3TypedChars);
+      bubbleHtml = buildBubbleHtml({
+        proposed: !isToday,
+        quote: SAMPLE_QUOTE,
+        text: shownText,
+        typing: isToday || state.frame3TypedChars < SAMPLE_TYPED_REPLY.length || state.frame3Entering,
+        plateState: "responding",
+        plateLabel: "Responding",
+        aboveInput: true,
+        held: !isToday && state.mode === "keep",
+        entering: !isToday && state.frame3Entering,
+        showBacklogPill: true,
+        idAttr: isToday ? "bubbleToday" : "bubbleProposed",
+      });
+    }
+    composerHtml = buildComposerHtml("");
+  } else if (frameNum === 4 || frameNum === 5 || frameNum === 6) {
+    statusHtml = isToday ? buildTodayStatusHtml() : buildIconStatusHtml([makeSegmentDef("screen")], "main");
+    if (!isToday && state.mode === "voice_only") {
+      extraHtml = buildVoiceOnlyDockHtml();
+    } else {
+      let hidden = false;
+      let restored = false;
+      const isKeep = !isToday && state.mode === "keep";
+      if (!isToday && !isKeep) {
+        if (frameNum === 4 || frameNum === 5) {
+          hidden = state.recedePhase === "receded" && !state.recedeHovered;
+          restored = state.recedePhase === "receded" && state.recedeHovered;
+        } else if (frameNum === 6) {
+          hidden = !state.frame6Hovered;
+          restored = state.frame6Hovered;
+        }
+      }
+      bubbleHtml = buildBubbleHtml({
+        proposed: !isToday,
+        quote: SAMPLE_QUOTE,
+        text: SAMPLE_REPLY,
+        typing: false,
+        plateState: "",
+        plateLabel: "",
+        aboveInput: false,
+        held: isKeep,
+        restored,
+        recededHidden: hidden,
+        showBacklogPill: true,
+        idAttr: isToday ? "bubbleToday" : "bubbleProposed",
+      });
+      if (!isToday && !isKeep && hidden) {
+        extraHtml = `${state.backlogOpen ? buildVoiceBacklogHtml() : ""}<button class="yui-recent-handle" id="recentHandle" type="button" data-backlog-toggle aria-expanded="${state.backlogOpen}" title="Hover or focus to restore recent reply; click for Backlog"><span class="yui-recent-handle__dot" aria-hidden="true"></span><span>${state.backlogOpen ? "Hide backlog" : "Backlog"}</span></button>`;
+      }
+      if (!isToday && !isKeep && frameNum === 6) {
+        const exitDesc = state.frame6Dismissed
+          ? "Dismissed · 140 ms --yui-ease (+4 px sink)"
+          : state.exitStyle === "today"
+            ? "Pointer left · Today 200 ms --yui-ease"
+            : "Pointer left · 700 ms ease · 4 px · 0.98";
+        extraHtml += `<div class="mock-hover-badge">${state.frame6Hovered ? "Recent reply restored · opacity 1.00 (140 ms)" : `${exitDesc} · Backlog stays`}</div>`;
+      }
+    }
+  } else if (frameNum === 7) {
+    statusHtml = buildIconStatusHtml([makeSegmentDef("screen"), makeSegmentDef("voice")], "main");
+    extraHtml = buildVoiceOnlyDockHtml();
+  } else if (frameNum === 8) {
+    if (state.reconnectRecovered) {
+      statusHtml = buildIconStatusHtml([makeSegmentDef("screen"), makeSegmentDef("voice")], "main");
+      extraHtml = buildVoiceOnlyDockHtml();
+    } else {
+      statusHtml = buildIconStatusHtml([makeSegmentDef("screen"), makeSegmentDef("voiceError")], "main");
+      bubbleHtml = buildBubbleHtml({
+        proposed: true,
+        quote: SAMPLE_QUOTE,
+        text: SAMPLE_REPLY,
+        typing: false,
+        plateState: "",
+        plateLabel: "",
+        aboveInput: false,
+        showBacklogPill: true,
+        ttsDangerText: "Voice server not connected",
+        ttsActionLabel: "Reconnect",
+        speechActionBusy: state.reconnecting,
+      });
+    }
+  } else if (frameNum === 9) {
+    const fv = FAILURE_VARIANTS[state.failureVariant];
+    const segs = [
+      makeSegmentDef("screen"),
+      makeSegmentDef("failure", { detail: fv.detail, action: fv.action, toast: fv.toast }),
+    ];
+    statusHtml = buildIconStatusHtml(segs, "main");
+  }
+
+  const toastHtml = !isToday && state.actionToast
+    ? `<div class="mock-action-toast">${state.actionToast}</div>`
+    : `<div class="mock-action-toast" hidden></div>`;
+
+  return `
+    <div class="mock-petwin" data-petwin="${variant}">
+      ${desktopBackdropHtml(variant)}
+      <img class="mock-petwin__her" src="../../docs/public/shots/pet.png" alt="Yui standing in the character window">
+      <div class="mock-root ${isToday ? "mock-root--today" : ""} yui-root">
+        <div class="yui-ui">
+          ${statusHtml}
+          ${toastHtml}
+          ${bubbleHtml}
+          ${composerHtml}
+          ${extraHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ── Frame 10: Settings › Listening and bubble (radio list with all 3 descriptions visible) ── */
+function buildFrame10Html() {
+  const radioItems = ["recede", "keep", "voice_only"].map((m) => `
+    <button class="yui-radio-opt" type="button" role="radio" aria-checked="${state.mode === m}" data-settings-mode="${m}">
+      <span class="yui-radio-opt__dot" aria-hidden="true"></span>
+      <span class="yui-radio-opt__copy">
+        <span class="yui-radio-opt__name">${MODE_INFO[m].label}</span>
+        <span class="yui-radio-opt__desc">${MODE_INFO[m].sub}</span>
+      </span>
+    </button>
+  `).join("");
+
+  return `
+    <div class="mock-settings-win">
+      <div class="mock-settings-win__bar">
+        <span>YUI Settings › Listening and bubble</span>
+        <span>Replaces yui.bubble-persist</span>
+      </div>
+      <div class="mock-settings-win__body">
+        <div class="yui-quick">
+          <div class="yui-tabpanel">
+            <div>
+              <p class="mock-settings-win__scope">Applies to Yui only</p>
+              <h2 class="yui-tabpanel__title">Listening and bubble</h2>
+            </div>
+            <div class="yui-sec">
+              <div class="yui-group">
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${ICONS.micSettings}Voice input</span>
+                    <span class="yui-row__sub">When you stop speaking, STT runs and sends it as user input</span>
+                  </div>
+                  <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="Voice input"></button>
+                </div>
+              </div>
+            </div>
+            <div class="yui-sec">
+              <div class="yui-group">
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">Silence threshold</span>
+                    <span class="yui-row__sub">Waits this long after speech ends before sending</span>
+                  </div>
+                  <div class="mock-slider-stub" aria-hidden="true">
+                    <div class="mock-slider-track"><div class="mock-slider-fill"></div><div class="mock-slider-knob"></div></div>
+                    <span>1.2 s</span>
+                  </div>
+                </div>
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">Barge-in</span>
+                  </div>
+                  <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="Barge-in (character stops when you speak)"></button>
+                </div>
+                <div class="yui-stack">
+                  <span class="yui-row__label">Bubble display</span>
+                  <div class="yui-radio-list" role="radiogroup" aria-label="Bubble display">
+                    ${radioItems}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ── Caption & Frame Controls Card ── */
+function buildCaptionHtml(frame) {
+  let subbar = "";
+  if (frame.n === 3) {
+    subbar = `
+      <div class="mock-subbar">
+        <button class="mock-btn" type="button" id="btnPlayEntrance">▶ Play entrance</button>
+        <div class="mock-seg" role="group" aria-label="Entrance animation comparison">
+          <button type="button" data-entrance-style="proposed" aria-pressed="${state.entranceStyle === "proposed"}">Entrance: Proposed (+4 px rise)</button>
+          <button type="button" data-entrance-style="today" aria-pressed="${state.entranceStyle === "today"}">Entrance: Today (no rise)</button>
+        </div>
+      </div>
+    `;
+  } else if (frame.n === 4 || frame.n === 5) {
+    const holdSec = computeHoldSec(SAMPLE_REPLY, state.hasVoice);
+    const phases = state.mode === "keep"
+      ? [["settled", "Held until dismissed (1.0)"]]
+      : [["settled", `Settled (Hold ${holdSec} s)`], ["receded", "Receded (Hidden · Backlog stays)"]];
+    subbar = `
+      <div class="mock-subbar">
+        <button class="mock-btn" type="button" id="btnReplayRecede">↺ Replay (${holdSec} s hold)</button>
+        <button class="mock-btn" type="button" id="btnFadeNow">▶ Fade now</button>
+        <div class="mock-phases" role="group" aria-label="Recede phase">
+          ${phases.map(([p, lbl]) => `<button class="mock-phase-pill ${state.recedePhase === p ? "is-active" : ""}" type="button" data-phase="${p}">${lbl}</button>`).join("")}
+        </div>
+        <div class="mock-seg" role="group" aria-label="Exit animation comparison">
+          <button type="button" data-exit-style="proposed" aria-pressed="${state.exitStyle === "proposed"}">Exit: Proposed (700 ms)</button>
+          <button type="button" data-exit-style="today" aria-pressed="${state.exitStyle === "today"}">Exit: Today (200 ms)</button>
+        </div>
+        <div class="mock-seg" role="group" aria-label="Voice playback for hold calculation">
+          <button type="button" data-voice-hold="on" aria-pressed="${state.hasVoice}">With voice (5 s)</button>
+          <button type="button" data-voice-hold="off" aria-pressed="${!state.hasVoice}">No voice (reading time)</button>
+        </div>
+      </div>
+    `;
+  } else if (frame.n === 6) {
+    subbar = `
+      <div class="mock-subbar">
+        <button class="mock-btn" type="button" id="btnDismiss6" ${!state.frame6Hovered ? "disabled" : ""}>× Dismiss (140 ms)</button>
+        <button class="mock-btn" type="button" id="btnToggleHover6" aria-pressed="${state.frame6Hovered}">${state.frame6Hovered ? "Simulate pointer leave (700 ms)" : "Restore bubble (140 ms)"}</button>
+      </div>
+    `;
+  } else if (frame.n === 8) {
+    subbar = `
+      <div class="mock-subbar">
+        <button class="mock-btn" type="button" id="btnResetTts">↺ Reset TTS failure</button>
+      </div>
+    `;
+  } else if (frame.n === 9) {
+    subbar = `
+      <div class="mock-subbar">
+        <span class="mock-bar__lbl">Failure variant</span>
+        <div class="mock-seg" role="group" aria-label="Failure variant">
+          <button type="button" data-fail-var="auth" aria-pressed="${state.failureVariant === "auth"}">Change key</button>
+          <button type="button" data-fail-var="network" aria-pressed="${state.failureVariant === "network"}">Check connection</button>
+          <button type="button" data-fail-var="notConfigured" aria-pressed="${state.failureVariant === "notConfigured"}">Connect</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <aside class="mock-cap">
+      <div class="mock-cap__head">
+        <h2>${frame.title}</h2>
+        <span class="mock-cap__step">Frame ${frame.n} of 10</span>
+      </div>
+      <dl>
+        <dt>Sees</dt><dd>${frame.sees}</dd>
+        <dt>Action</dt><dd>${frame.does}</dd>
+        <dt>Next</dt><dd>${frame.next}</dd>
+      </dl>
+      ${subbar}
+      <div class="mock-metrics" id="liveMetrics">Measuring layout…</div>
+    </aside>
+  `;
+}
+
+/* ── Live opacity tracking during transitions ── */
+function trackBubbleOpacity(durationMs) {
+  if (opacityRaf) cancelAnimationFrame(opacityRaf);
+  const endAt = performance.now() + durationMs + 60;
+  const tick = () => {
+    measureWorkspace();
+    if (performance.now() < endAt) {
+      opacityRaf = requestAnimationFrame(tick);
+    } else {
+      opacityRaf = null;
+      measureWorkspace();
+    }
+  };
+  opacityRaf = requestAnimationFrame(tick);
+}
+
+/* ── Frame 3 entrance playback: 200ms --yui-ease (scale 0.94->1, optional +4px rise) + puffs + 40ms/char typing ── */
+function playEntrance() {
+  clearRecedeTimers();
+  if (state.frame !== 3 || state.mode === "voice_only") return;
+  state.frame3Entering = true;
+  state.frame3TypedChars = state.reduced ? SAMPLE_TYPED_REPLY.length : 0;
+  renderWorkspace();
+
+  const durMs = 200 * mult();
+  // Wait until renderWorkspace's rAF has mounted the cloud SVG, then release .is-entering
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const b = document.getElementById("bubbleProposed");
+      if (!b || state.frame !== 3) return;
+      b.classList.toggle("is-entrance-today", state.entranceStyle === "today");
+      void b.offsetWidth;
+      state.frame3Entering = false;
+      b.classList.remove("is-entering");
+      trackBubbleOpacity(durMs);
+
+      if (state.reduced) return;
+
+      recedeTimers.push(setTimeout(() => {
+        if (state.frame !== 3) return;
+        const box = document.querySelector("#bubbleProposed .yui-bubble__box");
+        const p = document.querySelector("#bubbleProposed .yui-bubble__text p");
+        if (!box || !p) return;
+        let lastH = box.offsetHeight;
+        typingTimer = setInterval(() => {
+          if (state.frame !== 3) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+            return;
+          }
+          state.frame3TypedChars += 1;
+          p.textContent = SAMPLE_TYPED_REPLY.slice(0, state.frame3TypedChars);
+          if (box.offsetHeight !== lastH) {
+            lastH = box.offsetHeight;
+            mountCloud(box, true);
+            measureWorkspace();
+          }
+          if (state.frame3TypedChars >= SAMPLE_TYPED_REPLY.length) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+            const cur = document.getElementById("bubbleProposed");
+            if (cur) cur.classList.remove("is-typing");
+            measureWorkspace();
+          }
+        }, 40 * mult());
+      }, durMs));
+    });
+  });
+}
+
+/* ── User-caused fast dismiss (x button): 140ms --yui-ease opacity + 4px sink ── */
+function triggerFastDismiss() {
+  const b = document.getElementById("bubbleProposed");
+  if (!b || b.classList.contains("is-receded-hidden")) return;
+  clearRecedeTimers();
+  const durMs = 140 * mult();
+  b.classList.remove("is-restored", "is-receding", "is-entering");
+  void b.offsetWidth;
+  b.classList.add("is-dismissing");
+  trackBubbleOpacity(durMs);
+  recedeTimers.push(setTimeout(() => {
+    if (state.frame === 6) {
+      state.frame6Hovered = false;
+      state.frame6Dismissed = true;
+    } else {
+      state.recedePhase = "receded";
+      state.recedeHovered = false;
+    }
+    renderWorkspace();
+    showToast("Dismissed bubble (140 ms)");
+  }, durMs + 30));
+}
+
+/* ── Trigger the CSS exit transition from full opacity (reusable for scheduled fade & Fade now) ── */
+function triggerBubbleFade() {
+  const b = document.getElementById("bubbleProposed");
+  if (!b || state.mode !== "recede") return;
+  const durMs = exitDurationMs() * mult();
+  b.classList.toggle("is-exit-today", state.exitStyle === "today");
+  b.classList.remove("is-restored", "is-receded-hidden");
+  // Force a style flush so starting from full opacity always transitions cleanly
+  void b.offsetWidth;
+  b.classList.add("is-receding");
+  trackBubbleOpacity(durMs);
+  recedeTimers.push(setTimeout(() => {
+    if (!state.recedeHovered && b.classList.contains("is-receding")) {
+      state.recedePhase = "receded";
+      renderWorkspace();
+    }
+  }, durMs + 30));
+}
+
+/* ── Live recede playback for Frames 4 and 5 ── */
+function startRecedePlayback(immediate = false) {
+  clearRecedeTimers();
+  state.recedePhase = "settled";
+  state.recedeHovered = false;
+  renderWorkspace();
+
+  if (state.mode !== "recede") return;
+  if (immediate) {
+    requestAnimationFrame(() => requestAnimationFrame(() => triggerBubbleFade()));
+    return;
+  }
+  const holdMs = computeHoldSec(SAMPLE_REPLY, state.hasVoice) * 1000 * mult();
+  recedeTimers.push(setTimeout(() => {
+    if (state.recedeHovered) return;
+    triggerBubbleFade();
+  }, holdMs));
+}
+
+/* ── Main render ── */
+function renderStepper() {
+  document.getElementById("frameCount").textContent = `${state.frame} / ${FRAMES.length}`;
+  document.getElementById("btnPrev").disabled = state.frame <= 1;
+  document.getElementById("btnNext").disabled = state.frame >= FRAMES.length;
+
+  const canCompare = state.frame >= 3 && state.frame <= 6;
+  const btnToday = document.getElementById("btnToday");
+  btnToday.disabled = !canCompare;
+  btnToday.setAttribute("aria-pressed", String(canCompare && state.compareToday));
+
+  document.getElementById("stepPills").innerHTML = FRAMES.map((f) => `
+    <button class="mock-step-pill" type="button" data-go-frame="${f.n}" ${f.n === state.frame ? 'aria-current="step"' : ""}>${f.n} ${f.short}</button>
+  `).join("");
+}
+
+function renderWorkspace() {
+  const frame = FRAMES[state.frame - 1];
+  const ws = document.getElementById("workspace");
+  const showCompare = state.compareToday && state.frame >= 3 && state.frame <= 6;
+  ws.classList.toggle("is-wide", showCompare || state.frame === 10);
+
+  if (state.frame === 10) {
+    ws.innerHTML = `<div class="mock-settings-stage">${buildFrame10Html()}${buildCaptionHtml(frame)}</div>`;
+  } else if (showCompare) {
+    ws.innerHTML = `
+      <div class="mock-windows">
+        <div class="mock-win-col">
+          <div class="mock-win-head">
+            <strong>Today</strong>
+            <span class="mock-win-tag is-muted">132 px floor · 34 vh · 16% · 0.93 Cloud plate</span>
+          </div>
+          ${buildFrameWindowHtml(state.frame, "today")}
+          <div class="mock-win-foot" id="footToday"></div>
+        </div>
+        <div class="mock-win-col">
+          <div class="mock-win-head">
+            <strong>Proposed (#2512)</strong>
+            <span class="mock-win-tag">Compact · 24 vh · 8% · Scrim · ${MODE_INFO[state.mode].label}</span>
+          </div>
+          ${buildFrameWindowHtml(state.frame, "proposed")}
+          <div class="mock-win-foot" id="footProposed"></div>
+        </div>
+      </div>
+      ${buildCaptionHtml(frame)}
+    `;
+  } else {
+    ws.innerHTML = `
+      <div class="mock-win-col">
+        <div class="mock-win-head">
+          <strong>Character window (400 × 600)</strong>
+          <span class="mock-win-tag">Mode: ${MODE_INFO[state.mode].label}</span>
+        </div>
+        ${buildFrameWindowHtml(state.frame, "proposed")}
+        <div class="mock-win-foot" id="footProposed"></div>
+      </div>
+      ${buildCaptionHtml(frame)}
+    `;
+  }
+
+  requestAnimationFrame(() => {
+    ws.querySelectorAll(".yui-bubble").forEach((bubble) => {
+      const box = bubble.querySelector(".yui-bubble__box");
+      const scroll = bubble.querySelector(".yui-bubble__scroll");
+      if (scroll) {
+        bubble.classList.toggle("is-scrollable", scroll.scrollHeight > scroll.clientHeight + 1);
+      }
+      mountCloud(box, bubble.classList.contains("is-proposed"));
+    });
+    bindWorkspaceHover();
+    measureWorkspace();
+  });
+}
+
+function measureWorkspace() {
+  const proposedWin = document.querySelector('[data-petwin="proposed"]');
+  const todayWin = document.querySelector('[data-petwin="today"]');
+  const metricsEl = document.getElementById("liveMetrics");
+  if (!metricsEl) return;
+
+  const lines = [];
+  const holdVoice = computeHoldSec(SAMPLE_REPLY, true);
+  const holdText = computeHoldSec(SAMPLE_REPLY, false);
+  const activeHold = computeHoldSec(SAMPLE_REPLY, state.hasVoice);
+
+  if (proposedWin) {
+    const status = proposedWin.querySelector(".yui-status");
+    const bubble = proposedWin.querySelector(".yui-bubble");
+    const box = proposedWin.querySelector(".yui-bubble__box");
+    const foot = document.getElementById("footProposed");
+    const footParts = [];
+
+    if (status) {
+      const sw = Math.round(status.getBoundingClientRect().width);
+      const wrapped = status.hasAttribute("data-wrap");
+      lines.push(`Status label width: ${sw} px / 376 px cap (${sw <= 376 ? "fits" : "OVERFLOW"}${wrapped ? " · wrapped" : ""})`);
+      footParts.push(`Status: ${sw} / 376 px`);
+    }
+    if (bubble && box) {
+      const bh = Math.round(box.getBoundingClientRect().height);
+      const op = Number(getComputedStyle(bubble).opacity).toFixed(2);
+      const hidden = bubble.classList.contains("is-receded-hidden");
+      lines.push(`Proposed bubble: ${bh} px tall (${Math.round((bh / 600) * 100)}% of window), live opacity ${op}${hidden ? " · pointer-events: none" : ""}`);
+      footParts.push(`Bubble: ${bh} px · opacity ${op}`);
+    } else if (state.frame === 7 || state.mode === "voice_only") {
+      lines.push("Bubble hidden (Voice only): 0 px body occlusion, live opacity 0.00");
+      footParts.push("Bubble: 0 px (Voice only)");
+    }
+    if (state.frame === 3 && state.mode !== "voice_only") {
+      const entDesc = state.reduced
+        ? `Entrance: Reduced motion (${200 * mult()} ms opacity only, line appears whole)`
+        : state.entranceStyle === "today"
+          ? `Entrance: Today (${200 * mult()} ms --yui-ease, scale 0.94 -> 1, no rise) · typing ${40 * mult()} ms/char`
+          : `Entrance: Proposed (${200 * mult()} ms --yui-ease, +4 px rise, scale 0.94 -> 1) · typing ${40 * mult()} ms/char`;
+      lines.push(entDesc);
+    }
+    if (state.frame >= 4 && state.frame <= 6 && state.mode === "recede") {
+      const holdFormula = state.hasVoice
+        ? `Hold: ${holdVoice} s (--yui-dwell) after voice ends (no-voice: ${holdText} s = max(5 s, ${SAMPLE_REPLY.length} chars / 15 cps))`
+        : `Hold: ${activeHold} s after typing ends = max(5 s, ${SAMPLE_REPLY.length} chars / 15 cps)`;
+      const exitDesc = state.exitStyle === "today"
+        ? `Exit: Today (${200 * mult()} ms --yui-ease, scale 0.94)`
+        : state.reduced
+          ? `Exit: Proposed reduced motion (${700 * mult()} ms ease, opacity only) · Dismiss ${140 * mult()} ms`
+          : `Exit: Proposed (${700 * mult()} ms ease, +4 px sink, scale 0.98) · Return/Dismiss ${140 * mult()} ms --yui-ease`;
+      lines.push(holdFormula);
+      lines.push(exitDesc);
+    } else if (state.frame >= 3 && state.frame <= 6 && state.mode === "keep") {
+      lines.push("Hold: stays at opacity 1.00 until dismissed (compact footprint)");
+    }
+    if (foot) foot.textContent = footParts.join(" · ");
+  }
+
+  if (todayWin) {
+    const tBox = todayWin.querySelector(".yui-bubble__box");
+    const foot = document.getElementById("footToday");
+    if (tBox) {
+      const th = Math.round(tBox.getBoundingClientRect().height);
+      lines.push(`Today bubble: ${th} px tall (${Math.round((th / 600) * 100)}% of window), Cloud plate 0.93`);
+      if (foot) foot.textContent = `Bubble: ${th} px · Cloud plate 0.93 · no recede`;
+    }
+  }
+
+  if (state.frame === 10) {
+    lines.push(`Active Bubble display mode: ${MODE_INFO[state.mode].label} (synced across Settings and storyboard; Character menu › More › Bubble carries the same three picks)`);
+  }
+
+  metricsEl.innerHTML = lines.map((l) => `<div>${l}</div>`).join("") || "<div>400 × 600 character window</div>";
+}
+
+function bindWorkspaceHover() {
+  const bubble = document.getElementById("bubbleProposed");
+  const handle = document.getElementById("recentHandle");
+
+  if (bubble) {
+    bubble.addEventListener("transitionend", () => measureWorkspace());
+  }
+
+  if ((state.frame === 4 || state.frame === 5) && state.mode === "recede") {
+    if (handle) {
+      const restoreRecent = () => {
+        clearRecedeTimers();
+        state.recedeHovered = true;
+        renderWorkspace();
+        trackBubbleOpacity(140 * mult());
+      };
+      handle.addEventListener("mouseenter", restoreRecent);
+      handle.addEventListener("focus", restoreRecent);
+    }
+    if (bubble) {
+      const catchMidFade = () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
+        clearRecedeTimers();
+        state.recedeHovered = true;
+        bubble.classList.remove("is-receding");
+        bubble.classList.add("is-restored");
+        trackBubbleOpacity(140 * mult());
+      };
+      bubble.addEventListener("mouseenter", catchMidFade);
+      bubble.addEventListener("focusin", catchMidFade);
+      bubble.addEventListener("mouseleave", () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
+        state.recedeHovered = false;
+        triggerBubbleFade();
+      });
+    }
+  } else if (state.frame === 6 && state.mode === "recede") {
+    if (handle) {
+      const onEnter = () => {
+        clearRecedeTimers();
+        state.frame6Hovered = true;
+        renderWorkspace();
+        trackBubbleOpacity(140 * mult());
+      };
+      handle.addEventListener("mouseenter", onEnter);
+      handle.addEventListener("focus", onEnter);
+    }
+    if (bubble) {
+      const catchMidFade6 = () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
+        clearRecedeTimers();
+        state.frame6Hovered = true;
+        bubble.classList.remove("is-receding");
+        bubble.classList.add("is-restored");
+        trackBubbleOpacity(140 * mult());
+      };
+      bubble.addEventListener("mouseenter", catchMidFade6);
+      bubble.addEventListener("focusin", catchMidFade6);
+      bubble.addEventListener("mouseleave", () => {
+        if (bubble.classList.contains("is-receded-hidden")) return;
+        state.frame6Hovered = false;
+        const durMs = exitDurationMs() * mult();
+        bubble.classList.toggle("is-exit-today", state.exitStyle === "today");
+        bubble.classList.remove("is-restored");
+        bubble.classList.add("is-receding");
+        trackBubbleOpacity(durMs);
+        recedeTimers.push(setTimeout(() => {
+          if (!state.frame6Hovered && bubble.classList.contains("is-receding")) renderWorkspace();
+        }, durMs + 30));
+      });
+    }
+  }
+}
+
+/* ── Crowded 4-icon status label showcase ── */
+const ALL_SEGMENT_IDS = ["allCommands", "screen", "capture", "voice", "tool", "rest", "passthrough", "failure"];
+
+function renderCrowded() {
+  const win = document.getElementById("crowdedWin");
+  const segDefs = state.crowdedSegments.map((id) => makeSegmentDef(id));
+  const statusHtml = segDefs.length ? buildIconStatusHtml(segDefs, "crowded") : "";
+
+  win.innerHTML = `
+    ${desktopBackdropHtml("crowded")}
+    <img class="mock-petwin__her" src="../../docs/public/shots/pet.png" alt="Yui under the crowded status label">
+    <div class="mock-root yui-root">
+      <div class="yui-ui">
+        ${statusHtml}
+      </div>
+    </div>
+  `;
+
+  document.getElementById("crowdedTitle").textContent = `${segDefs.length} icon${segDefs.length === 1 ? "" : "s"} at once (400 px window)`;
+  document.getElementById("presetCrowdedA").setAttribute("aria-pressed", String(state.crowdedPreset === "A"));
+  document.getElementById("presetCrowdedB").setAttribute("aria-pressed", String(state.crowdedPreset === "B"));
+
+  document.getElementById("segCatalog").innerHTML = ALL_SEGMENT_IDS.map((id) => {
+    const def = makeSegmentDef(id);
+    const checked = state.crowdedSegments.includes(id);
+    const iconTone = def.isFailure ? "is-danger" : def.btnClass === "is-amber" ? "is-amber" : "";
+    const detailLine = [def.detail, def.detailNote, def.action].filter(Boolean).join(" ").replace("  ", " ");
+    return `
+      <label class="mock-seg-item">
+        <input type="checkbox" data-crowded-toggle="${id}" ${checked ? "checked" : ""}>
+        <span class="mock-seg-item__icon ${iconTone}">${def.icon}</span>
+        <span class="mock-seg-item__meta">
+          <span class="mock-seg-item__name">${def.name}</span>
+          <span class="mock-seg-item__detail">${detailLine}</span>
+        </span>
+      </label>
+    `;
+  }).join("");
+
+  requestAnimationFrame(() => {
+    const pill = win.querySelector(".yui-status");
+    const measure = document.getElementById("crowdedMeasure");
+    const badge = document.getElementById("crowdedCapBadge");
+    if (!pill) {
+      measure.textContent = "Hidden at rest (0 px)";
+      badge.textContent = "0 px";
+      return;
+    }
+    const w = Math.round(pill.getBoundingClientRect().width);
+    const clipped = pill.scrollWidth > pill.clientWidth + 1;
+    const wrapped = pill.hasAttribute("data-wrap");
+    const fits = w <= 376 && !clipped;
+    measure.innerHTML = `<span>Pill width: <strong>${w} px</strong> / 376 px max</span><span>${state.openIcon.crowded ? `Expanded: ${makeSegmentDef(state.openIcon.crowded).name}${wrapped ? " (wrapped, no ellipsis)" : ""}` : "All segments at icon rest"}</span>${fits ? "" : '<span class="is-warn">OVERFLOW</span>'}`;
+    badge.textContent = fits ? `${w} / 376 px · fits` : `${w} px · clips`;
+    badge.classList.toggle("is-muted", !fits);
+  });
+}
+
+/* ── Navigation & Frame transitions ── */
+function goToFrame(n) {
+  clearRecedeTimers();
+  state.frame = Math.max(1, Math.min(FRAMES.length, n));
+  state.backlogOpen = false;
+  state.reconnecting = false;
+  state.reconnectRecovered = false;
+  state.recedeHovered = false;
+  state.actionToast = "";
+  state.pinnedIcon.main = null;
+
+  if (state.frame === 1) {
+    state.openIcon.main = null;
+  } else if (state.frame === 2) {
+    state.openIcon.main = "rest";
+    state.pinnedIcon.main = "rest";
+  } else if (state.frame === 7 || state.frame === 8) {
+    setMode("voice_only", false);
+    state.openIcon.main = null;
+  } else if (state.frame === 9) {
+    state.openIcon.main = "failure";
+    state.pinnedIcon.main = "failure";
+  } else {
+    state.openIcon.main = null;
+    if (state.frame >= 3 && state.frame <= 6 && state.mode === "voice_only") {
+      setMode("recede", false);
+    }
+  }
+
+  if (state.frame === 3) {
+    state.frame3Entering = false;
+    state.frame3TypedChars = SAMPLE_TYPED_REPLY.length;
+  } else if (state.frame === 4) {
+    state.recedePhase = "settled";
+  } else if (state.frame === 5) {
+    state.recedePhase = "receded";
+  } else if (state.frame === 6) {
+    state.frame6Hovered = true;
+    state.frame6Dismissed = false;
+  }
+
+  renderStepper();
+
+  if (state.frame === 3 && state.mode !== "voice_only") {
+    playEntrance();
+  } else {
+    renderWorkspace();
+    if (state.frame === 4 && state.mode === "recede") {
+      startRecedePlayback();
+    }
+  }
+}
+
+function setMode(mode, rerender = true) {
+  state.mode = mode;
+  document.querySelectorAll("#segMode button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.v === mode));
+  });
+  if (rerender) {
+    clearRecedeTimers();
+    if (state.frame === 4) {
+      state.recedePhase = "settled";
+      renderWorkspace();
+      if (state.mode === "recede") startRecedePlayback();
+    } else if (state.frame === 5) {
+      state.recedePhase = state.mode === "keep" ? "settled" : "receded";
+      renderWorkspace();
+    } else {
+      renderWorkspace();
+    }
+  }
+}
+
+function showToast(msg) {
+  state.actionToast = msg;
+  clearTimeout(toastTimer);
+  const el = document.querySelector('[data-petwin="proposed"] .mock-action-toast');
+  if (el) {
+    el.textContent = msg;
+    el.hidden = false;
+  }
+  toastTimer = setTimeout(() => {
+    state.actionToast = "";
+    const cur = document.querySelector('[data-petwin="proposed"] .mock-action-toast');
+    if (cur) cur.hidden = true;
+  }, 2400);
+}
+
+/* ── Status-icon hover / focus / click delegation (with hover-out delay) ── */
+function setOpenIcon(scope, id) {
+  if (state.openIcon[scope] === id) return;
+  state.openIcon[scope] = id;
+  if (scope === "main") {
+    const win = document.querySelector('[data-petwin="proposed"] .yui-ui');
+    if (win) {
+      const oldPill = win.querySelector('[data-status-scope="main"]');
+      if (oldPill) {
+        const segIds = [...oldPill.querySelectorAll("[data-st-seg]")].map((el) => el.dataset.stSeg);
+        const defs = segIds.map((s) => {
+          if (s === "failure") {
+            const fv = FAILURE_VARIANTS[state.failureVariant];
+            return makeSegmentDef("failure", { detail: fv.detail, action: fv.action, toast: fv.toast });
+          }
+          return makeSegmentDef(s);
+        });
+        oldPill.outerHTML = buildIconStatusHtml(defs, "main");
+        measureWorkspace();
+      }
+    }
+  } else {
+    renderCrowded();
+  }
+}
+
+document.addEventListener("pointerover", (e) => {
+  const seg = e.target.closest("[data-st-seg]");
+  if (!seg) return;
+  const scope = seg.dataset.stScope;
+  clearTimeout(hoverOutTimers[scope]);
+  setOpenIcon(scope, seg.dataset.stSeg);
+});
+
+document.addEventListener("pointerout", (e) => {
+  const pill = e.target.closest("[data-status-scope]");
+  if (!pill) return;
+  if (e.relatedTarget && pill.contains(e.relatedTarget)) return;
+  const scope = pill.dataset.statusScope;
+  if (state.pinnedIcon[scope]) return;
+  clearTimeout(hoverOutTimers[scope]);
+  hoverOutTimers[scope] = setTimeout(() => {
+    setOpenIcon(scope, null);
+  }, 180 * mult());
+});
+
+document.addEventListener("focusin", (e) => {
+  const seg = e.target.closest("[data-st-seg]");
+  if (!seg) return;
+  const scope = seg.dataset.stScope;
+  clearTimeout(hoverOutTimers[scope]);
+  setOpenIcon(scope, seg.dataset.stSeg);
+});
+
+document.addEventListener("click", (e) => {
+  const stBtn = e.target.closest("[data-st-btn]");
+  if (stBtn) {
+    const scope = stBtn.dataset.stScope;
+    const id = stBtn.dataset.stBtn;
+    if (state.pinnedIcon[scope] === id) {
+      state.pinnedIcon[scope] = null;
+      setOpenIcon(scope, null);
+    } else {
+      state.pinnedIcon[scope] = id;
+      setOpenIcon(scope, id);
+    }
+    return;
+  }
+
+  const stAction = e.target.closest("[data-st-action]");
+  if (stAction) {
+    const id = stAction.dataset.stAction;
+    const def = id === "failure"
+      ? makeSegmentDef("failure", FAILURE_VARIANTS[state.failureVariant])
+      : makeSegmentDef(id);
+    if (stAction.dataset.stScope === "main") showToast(def.toast || `${def.action} pressed`);
+    return;
+  }
+
+  const goBtn = e.target.closest("[data-go-frame]");
+  if (goBtn) {
+    goToFrame(Number(goBtn.dataset.goFrame));
+    return;
+  }
+
+  const phaseBtn = e.target.closest("[data-phase]");
+  if (phaseBtn) {
+    clearRecedeTimers();
+    state.recedePhase = phaseBtn.dataset.phase;
+    state.recedeHovered = false;
+    renderWorkspace();
+    return;
+  }
+
+  const vhBtn = e.target.closest("[data-voice-hold]");
+  if (vhBtn) {
+    state.hasVoice = vhBtn.dataset.voiceHold === "on";
+    if (state.frame === 4 && state.mode === "recede") startRecedePlayback();
+    else renderWorkspace();
+    return;
+  }
+
+  const entranceBtn = e.target.closest("[data-entrance-style]");
+  if (entranceBtn) {
+    state.entranceStyle = entranceBtn.dataset.entranceStyle;
+    playEntrance();
+    return;
+  }
+
+  if (e.target.closest("#btnPlayEntrance")) {
+    playEntrance();
+    return;
+  }
+
+  if (e.target.closest("#btnDismiss6")) {
+    triggerFastDismiss();
+    return;
+  }
+
+  const exitBtn = e.target.closest("[data-exit-style]");
+  if (exitBtn) {
+    state.exitStyle = exitBtn.dataset.exitStyle;
+    startRecedePlayback(true);
+    return;
+  }
+
+  if (e.target.closest("#btnFadeNow")) {
+    startRecedePlayback(true);
+    return;
+  }
+
+  if (e.target.closest("#btnReplayRecede")) {
+    startRecedePlayback(false);
+    return;
+  }
+
+  if (e.target.closest("#btnToggleHover6")) {
+    const bubble = document.getElementById("bubbleProposed");
+    if (state.frame6Hovered && bubble && state.mode === "recede") {
+      clearRecedeTimers();
+      state.frame6Hovered = false;
+      state.frame6Dismissed = false;
+      const durMs = exitDurationMs() * mult();
+      bubble.classList.toggle("is-exit-today", state.exitStyle === "today");
+      bubble.classList.remove("is-restored");
+      bubble.classList.add("is-receding");
+      trackBubbleOpacity(durMs);
+      recedeTimers.push(setTimeout(() => {
+        if (!state.frame6Hovered && bubble.classList.contains("is-receding")) renderWorkspace();
+      }, durMs + 30));
+    } else {
+      clearRecedeTimers();
+      state.frame6Hovered = true;
+      state.frame6Dismissed = false;
+      renderWorkspace();
+      trackBubbleOpacity(140 * mult());
+    }
+    return;
+  }
+
+  if (e.target.closest("[data-backlog-toggle]")) {
+    state.backlogOpen = !state.backlogOpen;
+    renderWorkspace();
+    return;
+  }
+
+  if (e.target.closest('[data-speech-action="reconnect"]')) {
+    if (state.reconnecting) return;
+    state.reconnecting = true;
+    renderWorkspace();
+    setTimeout(() => {
+      state.reconnecting = false;
+      state.reconnectRecovered = true;
+      renderWorkspace();
+      showToast("Voice server reconnected · back to Voice only");
+    }, 900 * mult());
+    return;
+  }
+
+  if (e.target.closest("#btnResetTts")) {
+    state.reconnecting = false;
+    state.reconnectRecovered = false;
+    renderWorkspace();
+    return;
+  }
+
+  const failBtn = e.target.closest("[data-fail-var]");
+  if (failBtn) {
+    state.failureVariant = failBtn.dataset.failVar;
+    state.openIcon.main = "failure";
+    state.pinnedIcon.main = "failure";
+    renderWorkspace();
+    return;
+  }
+
+  const settingsMode = e.target.closest("[data-settings-mode]");
+  if (settingsMode) {
+    setMode(settingsMode.dataset.settingsMode);
+    return;
+  }
+
+  const deskIcon = e.target.closest("[data-desk-icon]");
+  if (deskIcon) {
+    deskIcon.classList.add("is-clicked");
+    showToast(`Desktop click reached "${deskIcon.dataset.deskIcon}" behind Yui`);
+    setTimeout(() => deskIcon.classList.remove("is-clicked"), 600);
+    return;
+  }
+
+  if (e.target.closest('[data-tool-btn="dismiss"]')) {
+    triggerFastDismiss();
+    return;
+  }
+
+  if (e.target.closest('[data-tool-btn="pop"]')) {
+    showToast("Opened separate message window");
+  }
+});
+
+/* ── Top control bar listeners ── */
+document.getElementById("segTheme").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  state.theme = btn.dataset.v;
+  if (state.theme === "hearth") document.documentElement.dataset.theme = "hearth";
+  else delete document.documentElement.dataset.theme;
+  for (const b of e.currentTarget.children) b.setAttribute("aria-pressed", String(b === btn));
+  renderWorkspace();
+  renderCrowded();
+});
+
+document.getElementById("segScale").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  state.scale = Number(btn.dataset.v);
+  document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+  for (const b of e.currentTarget.children) b.setAttribute("aria-pressed", String(b === btn));
+  renderWorkspace();
+  renderCrowded();
+});
+
+document.getElementById("segMode").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  setMode(btn.dataset.v);
+});
+
+document.getElementById("btnToday").addEventListener("click", () => {
+  state.compareToday = !state.compareToday;
+  renderStepper();
+  renderWorkspace();
+});
+
+document.getElementById("btnSlow").addEventListener("click", (e) => {
+  state.slow = !state.slow;
+  document.documentElement.style.setProperty("--mock-slow", state.slow ? "3" : "1");
+  e.currentTarget.setAttribute("aria-pressed", String(state.slow));
+  measureWorkspace();
+});
+
+document.getElementById("btnRm").addEventListener("click", (e) => {
+  state.reduced = !state.reduced;
+  document.documentElement.classList.toggle("is-reduced", state.reduced);
+  e.currentTarget.setAttribute("aria-pressed", String(state.reduced));
+  measureWorkspace();
+});
+
+document.getElementById("btnPrev").addEventListener("click", () => goToFrame(state.frame - 1));
+document.getElementById("btnNext").addEventListener("click", () => goToFrame(state.frame + 1));
+
+/* Keyboard stepper: ArrowLeft / ArrowRight and Escape */
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    goToFrame(state.frame - 1);
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    goToFrame(state.frame + 1);
+  } else if (e.key === "Escape") {
+    state.pinnedIcon.main = null;
+    state.pinnedIcon.crowded = null;
+    setOpenIcon("main", null);
+    setOpenIcon("crowded", null);
+  }
+});
+
+/* Crowded status label controls */
+document.getElementById("presetCrowdedA").addEventListener("click", () => {
+  state.crowdedPreset = "A";
+  state.crowdedSegments = ["allCommands", "screen", "voice", "rest"];
+  state.openIcon.crowded = null;
+  state.pinnedIcon.crowded = null;
+  renderCrowded();
+});
+
+document.getElementById("presetCrowdedB").addEventListener("click", () => {
+  state.crowdedPreset = "B";
+  state.crowdedSegments = ["capture", "tool", "passthrough", "failure"];
+  state.openIcon.crowded = null;
+  state.pinnedIcon.crowded = null;
+  renderCrowded();
+});
+
+document.getElementById("btnExpandLongest").addEventListener("click", () => {
+  const target = state.crowdedSegments.includes("failure")
+    ? "failure"
+    : state.crowdedSegments.includes("rest")
+      ? "rest"
+      : state.crowdedSegments[0] || null;
+  state.pinnedIcon.crowded = target;
+  state.openIcon.crowded = target;
+  renderCrowded();
+});
+
+document.getElementById("segCatalog").addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-crowded-toggle]");
+  if (!cb) return;
+  const id = cb.dataset.crowdedToggle;
+  state.crowdedPreset = "custom";
+  if (cb.checked && !state.crowdedSegments.includes(id)) {
+    state.crowdedSegments = ALL_SEGMENT_IDS.filter((x) => x === id || state.crowdedSegments.includes(x));
+  } else if (!cb.checked) {
+    state.crowdedSegments = state.crowdedSegments.filter((x) => x !== id);
+    if (state.openIcon.crowded === id) state.openIcon.crowded = null;
+  }
+  renderCrowded();
+});
+
+/* Initial boot */
+goToFrame(1);
+renderCrowded();
+</script>
+</body>
+</html>
