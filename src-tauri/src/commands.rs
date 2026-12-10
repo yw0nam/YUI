@@ -58,6 +58,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::turn_log::append_turn_record,
         crate::window_frame::set_frame_logical,
         crate::window_frame::window_frame_logical,
+        crate::window_create::create_app_window,
         #[cfg(desktop)]
         crate::threads_window::threads_order_front,
         #[cfg(desktop)]

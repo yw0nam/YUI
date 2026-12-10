@@ -5,6 +5,7 @@ import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsBridge, ThreadsOpen, ThreadsTab } from "../../bridge/settings-bridge";
 import { screenWindow } from "../geometry/tauri-frame-window";
+import { createAppWindow } from "./create-app-window";
 import { createReadyWindowController } from "./ready-window";
 
 const log = createLogger("threads-window");
@@ -14,25 +15,25 @@ export const THREADS_WINDOW_LABEL = "threads";
 
 function createTauriThreadsWindow(onError: () => void): void {
   void (async () => {
-    const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-    const win = new WebviewWindow(THREADS_WINDOW_LABEL, {
-      url: "threads.html",
-      title: "YUI",
-      resizable: false,
-      decorations: false,
-      transparent: true,
-      shadow: false,
-      alwaysOnTop: false,
-      skipTaskbar: true,
-      visible: false,
-      focus: false,
-      // The first click into the unfocused window lands as well as focusing it (macOS).
-      acceptFirstMouse: true,
-    });
-    void win.once("tauri://error", (event) => {
-      log.error("threads_window_create_error", { error: String(event) });
+    try {
+      await createAppWindow(THREADS_WINDOW_LABEL, {
+        url: "threads.html",
+        title: "YUI",
+        resizable: false,
+        decorations: false,
+        transparent: true,
+        shadow: false,
+        alwaysOnTop: false,
+        skipTaskbar: true,
+        visible: false,
+        focus: false,
+        // The first click into the unfocused window lands as well as focusing it (macOS).
+        acceptFirstMouse: true,
+      });
+    } catch (error) {
+      log.error("threads_window_create_error", { error: String(error) });
       onError();
-    });
+    }
   })();
 }
 

@@ -6,15 +6,21 @@ import type { TerminalSnapshot, ThreadsSnapshot } from "../../../../contract";
 import type { ThreadsClient } from "../../../../io/threads/threads-client";
 
 vi.mock("../../ui/chip/threads-chip.css", () => ({}));
+const h = vi.hoisted(() => {
+  const state = {
+    created: false,
+    invoke: vi.fn(async () => {
+      state.created = true;
+    }),
+  };
+  return state;
+});
+vi.mock("@tauri-apps/api/core", () => ({ invoke: h.invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: Object.assign(
-    vi.fn(
-      class {
-        once = vi.fn();
-      },
-    ),
-    { getByLabel: async () => null },
-  ),
+  WebviewWindow: {
+    getByLabel: async () =>
+      h.created ? { once: async () => () => {}, destroy: async () => {} } : null,
+  },
 }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
@@ -105,6 +111,7 @@ beforeEach(() => {
   document.body.innerHTML = "";
   closed.clear();
   ready.clear();
+  h.created = false;
 });
 
 const wirings: (() => void)[] = [];

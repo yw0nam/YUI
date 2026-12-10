@@ -1,13 +1,65 @@
 //! The label policy that decides which window an app window may create.
 
-use tauri::WebviewUrl;
+use tauri::{utils::config::WindowConfig, WebviewUrl, WebviewWindowBuilder};
 
-pub fn page_for(_caller: &str, _label: &str) -> Option<&'static str> {
-    Some("")
+/// The page `label` loads when `caller` may create it, else `None`.
+pub fn page_for(caller: &str, label: &str) -> Option<&'static str> {
+    if caller == "main" {
+        return match label {
+            "settings" => Some("settings.html"),
+            "message" => Some("message.html"),
+            "ask" => Some("ask.html"),
+            "devtools" => Some("devtools.html"),
+            "unified" => Some("unified.html"),
+            "character-menu" => Some("character-menu.html"),
+            "threads" => Some("threads.html"),
+            _ => label
+                .strip_prefix("pet-")
+                .filter(|id| !id.is_empty())
+                .map(|_| "index.html"),
+        };
+    }
+    let id = caller.strip_prefix("pet-").filter(|id| !id.is_empty())?;
+    [
+        ("settings-", "settings.html"),
+        ("message-", "message.html"),
+        ("ask-", "ask.html"),
+    ]
+    .into_iter()
+    .find_map(|(prefix, page)| (label.strip_prefix(prefix) == Some(id)).then_some(page))
 }
 
-pub fn loads_page(_url: &WebviewUrl, _page: &str) -> bool {
-    true
+/// True when `url` loads `page` itself, with any query after its path.
+pub fn loads_page(url: &WebviewUrl, page: &str) -> bool {
+    match url {
+        WebviewUrl::App(path) => path
+            .to_str()
+            .and_then(|path| path.split('?').next())
+            .is_some_and(|path| path == page),
+        _ => false,
+    }
+}
+
+/// Creates an app window when the caller's label may create `options.label`, loading its page.
+#[tauri::command]
+pub async fn create_app_window(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    options: WindowConfig,
+) -> Result<(), String> {
+    let Some(page) = page_for(window.label(), &options.label) else {
+        return Err(format!(
+            "error: this window may not create {}",
+            options.label
+        ));
+    };
+    if !loads_page(&options.url, page) {
+        return Err(format!("error: {} does not load {page}", options.label));
+    }
+    WebviewWindowBuilder::from_config(&app, &options)
+        .and_then(|builder| builder.build())
+        .map(|_| ())
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

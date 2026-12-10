@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { WebviewWindow, getByLabel } = vi.hoisted(() => ({
-  WebviewWindow: vi.fn(
-    class {
-      once = vi.fn();
-    },
-  ),
+const { getByLabel, invoke } = vi.hoisted(() => ({
   getByLabel: vi.fn(),
+  invoke: vi.fn(async () => {}),
 }));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: Object.assign(WebviewWindow, { getByLabel }),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     outerPosition: async () => ({ x: 1, y: 2 }),
@@ -25,7 +20,6 @@ import { createMessageWindowController } from "./message-window";
 
 beforeEach(() => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  getByLabel.mockResolvedValue(null);
 });
 afterEach(() => vi.unstubAllGlobals());
 it.each([null, "a"])("targets and reuses companion (bound: %s)", async (id) => {
@@ -34,15 +28,16 @@ it.each([null, "a"])("targets and reuses companion (bound: %s)", async (id) => {
     setMode: vi.fn(),
   };
   const controller = createMessageWindowController(store, id);
+  getByLabel.mockResolvedValueOnce(null).mockResolvedValue({});
   controller.open();
   await vi.waitFor(() =>
-    expect(WebviewWindow).toHaveBeenCalledWith(
-      id ? "message-a" : "message",
-      expect.objectContaining({
+    expect(invoke).toHaveBeenCalledWith("create_app_window", {
+      options: expect.objectContaining({
+        label: id ? "message-a" : "message",
         url: id ? "message.html?preset=a" : "message.html",
         acceptFirstMouse: true,
       }),
-    ),
+    }),
   );
   const show = vi.fn(async () => {}),
     hide = vi.fn(async () => {});

@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 /** threads-window.test.ts — main's Threads window controller: the create, the ready/open handshake, a failed request to the open window, and present() settling once. */
 
-import { beforeEach, expect, it, type Mock, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
-const { WebviewWindow, getByLabel, innerPosition, innerSize } = vi.hoisted(() => ({
+const { getByLabel, invoke, innerPosition, innerSize } = vi.hoisted(() => ({
   innerPosition: vi.fn(async () => ({ x: 200, y: 100 })),
   innerSize: vi.fn(async () => ({ width: 800, height: 600 })),
-  WebviewWindow: vi.fn(
-    class {
-      once = vi.fn();
-    },
-  ),
   getByLabel: vi.fn(),
+  invoke: vi.fn(async () => {}),
 }));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: Object.assign(WebviewWindow, { getByLabel }),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     innerPosition,
@@ -56,7 +51,7 @@ const CHIP = { x: 10, y: 20, width: 100, height: 30 };
 
 beforeEach(() => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  getByLabel.mockResolvedValue(null);
+  getByLabel.mockResolvedValueOnce(null).mockResolvedValue({});
   innerPosition.mockImplementation(async () => ({ x: 200, y: 100 }));
 });
 
@@ -65,10 +60,10 @@ it("creates the hidden window and holds an open made before its ready report", a
   const controller = createThreadsWindowController({ bridge: b });
 
   expect(controller.open(CHIP)).toBe(true);
-  await vi.waitFor(() => expect(WebviewWindow).toHaveBeenCalledTimes(1));
-  expect(WebviewWindow).toHaveBeenCalledWith(
-    "threads",
-    expect.objectContaining({
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+  expect(invoke).toHaveBeenCalledWith("create_app_window", {
+    options: expect.objectContaining({
+      label: "threads",
       url: "threads.html",
       decorations: false,
       transparent: true,
@@ -77,7 +72,7 @@ it("creates the hidden window and holds an open made before its ready report", a
       visible: false,
       acceptFirstMouse: true,
     }),
-  );
+  });
   expect(b.sent).toEqual([]);
 
   b.fire("ready");
@@ -161,7 +156,7 @@ it("a present made before the ready report is sent with its own id once the wind
   const b = bridge();
   const controller = createThreadsWindowController({ bridge: b });
   const first = controller.present(CHIP, { thread: "t1" });
-  await vi.waitFor(() => expect(WebviewWindow).toHaveBeenCalled());
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalled());
   expect(b.sent).toEqual([]);
 
   b.fire("ready");
@@ -199,15 +194,12 @@ it("present resolves closed on the closed report", async () => {
   await expect(result).resolves.toBe("closed");
 });
 
-it("present resolves closed when the window reports a creation error", async () => {
+it("present resolves closed when window creation fails", async () => {
   const b = bridge();
   const controller = createThreadsWindowController({ bridge: b });
+  invoke.mockRejectedValueOnce(new Error("boom"));
   const result = controller.present();
-  await vi.waitFor(() => expect(WebviewWindow).toHaveBeenCalled());
-  const { once } = WebviewWindow.mock.instances[0] as unknown as { once: Mock };
-  const [, fail] = once.mock.calls.find(([name]) => name === "tauri://error") ?? [];
-
-  fail({ payload: "boom" });
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalled());
 
   await expect(result).resolves.toBe("closed");
 });
@@ -257,7 +249,7 @@ it("a present replaced by a later request before the ready report resolves close
   void controller.present(CHIP, { thread: "t1" }).then((result) => {
     settled = result;
   });
-  await vi.waitFor(() => expect(WebviewWindow).toHaveBeenCalled());
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalled());
   controller.open(CHIP);
 
   await vi.waitFor(() => expect(settled).toBe("closed"));

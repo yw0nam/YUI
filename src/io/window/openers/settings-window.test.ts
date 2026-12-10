@@ -14,21 +14,15 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { WebviewWindow, setTitle, log } = vi.hoisted(() => ({
-  // A class, not an arrow: the production code reaches this mock through `new`.
-  WebviewWindow: Object.assign(
-    vi.fn(
-      class {
-        once = vi.fn();
-      },
-    ),
-    { getByLabel: vi.fn(async () => null) },
-  ),
+const { getByLabel, invoke, setTitle, log } = vi.hoisted(() => ({
+  getByLabel: vi.fn(),
+  invoke: vi.fn(async () => {}),
   setTitle: vi.fn(async () => {}),
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel } }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setTitle }) }));
 vi.mock("../../../logger", () => ({ createLogger: () => log }));
 
@@ -39,6 +33,13 @@ import {
   titleSettingsWindow,
   wireStorageSync,
 } from "./settings-window";
+
+/** The handle `createAppWindow` finds once the command returns, after the "already open" check. */
+function creation(): { once: ReturnType<typeof vi.fn> } {
+  const win = { once: vi.fn() };
+  getByLabel.mockResolvedValueOnce(null).mockResolvedValue(win);
+  return win;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // openSettingsWindow — routing
@@ -75,11 +76,18 @@ describe("openSettingsWindow", () => {
     globals.__TAURI_INTERNALS__ = {};
     document.documentElement.dataset.theme = theme;
     try {
+      creation();
       createSettingsWindowOpener(undefined, vi.fn())();
-      await vi.waitFor(() => expect(WebviewWindow).toHaveBeenCalledOnce());
-      expect(WebviewWindow).toHaveBeenCalledWith(
-        "settings",
-        expect.objectContaining({ title: "YUI Settings", backgroundColor: rgb }),
+      await vi.waitFor(() => expect(invoke).toHaveBeenCalledOnce());
+      expect(invoke).toHaveBeenCalledWith(
+        "create_app_window",
+        expect.objectContaining({
+          options: expect.objectContaining({
+            label: "settings",
+            title: "YUI Settings",
+            backgroundColor: rgb,
+          }),
+        }),
       );
     } finally {
       delete globals.__TAURI_INTERNALS__;
@@ -91,11 +99,9 @@ describe("openSettingsWindow", () => {
     const globals = globalThis as { __TAURI_INTERNALS__?: unknown };
     globals.__TAURI_INTERNALS__ = {};
     try {
+      const win = creation();
       createSettingsWindowOpener(undefined, vi.fn())();
-      await vi.waitFor(() => expect(WebviewWindow).toHaveBeenCalledOnce());
-      const win = vi.mocked(WebviewWindow).mock.instances[0] as unknown as {
-        once: ReturnType<typeof vi.fn>;
-      };
+      await vi.waitFor(() => expect(win.once).toHaveBeenCalled());
       const destroyed = win.once.mock.calls.find(([event]) => event === "tauri://destroyed");
       expect(log.info).not.toHaveBeenCalledWith("settings_window_closed", expect.anything());
 
@@ -110,19 +116,25 @@ describe("openSettingsWindow", () => {
   it("creates and reuses the bound settings singleton", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     try {
+      creation();
       createSettingsWindowOpener("a", vi.fn())();
       await vi.waitFor(() =>
-        expect(WebviewWindow).toHaveBeenCalledWith(
-          "settings-a",
-          expect.objectContaining({ url: "settings.html?preset=a" }),
+        expect(invoke).toHaveBeenCalledWith(
+          "create_app_window",
+          expect.objectContaining({
+            options: expect.objectContaining({
+              label: "settings-a",
+              url: "settings.html?preset=a",
+            }),
+          }),
         ),
       );
       const show = vi.fn(async () => {}),
         setFocus = vi.fn(async () => {});
-      WebviewWindow.getByLabel.mockResolvedValue({ show, setFocus } as never);
+      getByLabel.mockResolvedValue({ show, setFocus } as never);
       createSettingsWindowOpener("a", vi.fn())();
       await vi.waitFor(() => expect(setFocus).toHaveBeenCalledTimes(1));
-      expect(WebviewWindow).toHaveBeenCalledTimes(1);
+      expect(invoke).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -146,13 +158,22 @@ describe("createSettingsWindowOpener page request", () => {
   ] as const)("creates the Tauri window for %s on page %s at %s", async (boundId, page, url) => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     const emit = vi.fn();
+    creation();
 
     createSettingsWindowOpener(boundId, emit)(page);
 
     await vi.waitFor(() =>
-      expect(WebviewWindow).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ url, width: 1160, height: 712, minWidth: 880, minHeight: 672 }),
+      expect(invoke).toHaveBeenCalledWith(
+        "create_app_window",
+        expect.objectContaining({
+          options: expect.objectContaining({
+            url,
+            width: 1160,
+            height: 712,
+            minWidth: 880,
+            minHeight: 672,
+          }),
+        }),
       ),
     );
     expect(emit).not.toHaveBeenCalled();
@@ -178,25 +199,30 @@ describe("createSettingsWindowOpener page request", () => {
     const order: string[] = [];
     const show = vi.fn(async () => void order.push("show"));
     const setFocus = vi.fn(async () => void order.push("focus"));
-    WebviewWindow.getByLabel.mockResolvedValue({ show, setFocus } as never);
+    getByLabel.mockResolvedValue({ show, setFocus } as never);
     const emit = vi.fn(() => void order.push("emit"));
 
     createSettingsWindowOpener(boundId, emit)(page);
 
     await vi.waitFor(() => expect(emit).toHaveBeenCalledExactlyOnceWith(request));
     expect(order).toEqual(["show", "focus", "emit"]);
-    expect(WebviewWindow).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it("a new Tauri window carries the key focus in its URL", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
+    creation();
 
     createSettingsWindowOpener("a", vi.fn())("conn", "chat_key");
 
     await vi.waitFor(() =>
-      expect(WebviewWindow).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ url: "settings.html?preset=a&page=conn&focus=chat_key" }),
+      expect(invoke).toHaveBeenCalledWith(
+        "create_app_window",
+        expect.objectContaining({
+          options: expect.objectContaining({
+            url: "settings.html?preset=a&page=conn&focus=chat_key",
+          }),
+        }),
       ),
     );
   });
@@ -215,7 +241,7 @@ describe("createSettingsWindowOpener page request", () => {
 
   it("an open window is asked for the key focus with its page", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
-    WebviewWindow.getByLabel.mockResolvedValue({ show: vi.fn(), setFocus: vi.fn() } as never);
+    getByLabel.mockResolvedValue({ show: vi.fn(), setFocus: vi.fn() } as never);
     const emit = vi.fn();
 
     createSettingsWindowOpener("a", emit)("conn", "chat_key");

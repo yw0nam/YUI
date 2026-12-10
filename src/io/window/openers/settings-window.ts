@@ -9,6 +9,7 @@ import type {
 import { windowLabel } from "../../../settings/preset/pet-windows";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsBridge } from "../../bridge/settings-bridge";
+import { createAppWindow } from "./create-app-window";
 
 const log = createLogger("settings-window");
 
@@ -74,23 +75,24 @@ async function openTauriSettingsWindow(
       return;
     }
     // Window params mirror src-tauri/src/tray.rs open_settings — keep both in sync.
-    const win = new WebviewWindow(label, {
-      url,
-      title: SETTINGS_TITLE,
-      width: 1160,
-      height: 680 + TITLE_BAR,
-      minWidth: 880,
-      minHeight: 640 + TITLE_BAR,
-      resizable: true,
-      decorations: true,
-      transparent: false,
-      // Every window applies the same stored theme, so this window's is the new one's.
-      backgroundColor: panelBackground(document.documentElement.dataset.theme),
-    });
-    win.once("tauri://error", (e) =>
-      log.error("settings_window_create_error", { error: String(e) }),
-    );
-    win.once("tauri://destroyed", () => log.info("settings_window_closed", { label }));
+    try {
+      const win = await createAppWindow(label, {
+        url,
+        title: SETTINGS_TITLE,
+        width: 1160,
+        height: 680 + TITLE_BAR,
+        minWidth: 880,
+        minHeight: 640 + TITLE_BAR,
+        resizable: true,
+        decorations: true,
+        transparent: false,
+        // Every window applies the same stored theme, so this window's is the new one's.
+        backgroundColor: panelBackground(document.documentElement.dataset.theme),
+      });
+      win.once("tauri://destroyed", () => log.info("settings_window_closed", { label }));
+    } catch (err) {
+      log.error("settings_window_create_error", { error: String(err) });
+    }
   } catch (err) {
     log.error("settings_window_open_failed", { error: String(err) });
   }
