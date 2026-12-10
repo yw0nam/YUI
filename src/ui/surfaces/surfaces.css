@@ -174,12 +174,6 @@
     transition-duration: var(--yui-dur-fast), 0s !important;
     transition-timing-function: var(--yui-ease), linear !important;
   }
-  .yui-ui:not(.yui-ui--message) > .yui-bubble[data-cmd-aside],
-  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible[data-cmd-aside],
-  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded[data-cmd-aside] {
-    transition-duration: var(--yui-dur-fast), 0s !important;
-    transition-property: opacity, visibility !important;
-  }
   /* The pet window's composer slides up; hold it centered without the slide. Never bare
      `.yui-input`: Unified Chat's dock sets `transform: none` and must keep it. */
   .yui-ui:not(.yui-ui--message) > .yui-input {
@@ -370,6 +364,14 @@
 .yui-bubble.is-visible[data-cmd-aside] *,
 .yui-bubble.is-receded[data-cmd-aside] * {
   pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble[data-cmd-aside],
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible[data-cmd-aside],
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded[data-cmd-aside] {
+    transition-duration: var(--yui-dur-fast), 0s !important;
+    transition-property: opacity, visibility !important;
+  }
 }
 
 /* Screen-reader-only narration area — not visible on screen. */

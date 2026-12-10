@@ -490,7 +490,9 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
     expect(extractBlock(c, ".yui-bubble__scroll")).toMatch(
       /max-height:\s*calc\(\s*var\(--yui-bubble-max-h, 34vh\)\s*-\s*var\(--yui-bubble-pad-top\)\s*-\s*var\(--yui-bubble-pad-bottom\)\s*\);/,
     );
-    expect(extractBlock(c, ".yui-bubble")).toMatch(/transform:\s*translateX\(-50%\) scale\(0\.94\)/);
+    expect(extractBlock(c, ".yui-bubble")).toMatch(
+      /transform:\s*translateX\(-50%\) scale\(0\.94\)/,
+    );
     expect(reduced).toMatch(
       /\.yui-bubble\s*\{[^}]*transition-duration:\s*var\(--yui-dur-fast\), 0s !important/,
     );
