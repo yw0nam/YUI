@@ -1224,3 +1224,128 @@ describe("backlog — holds the bubble while open", () => {
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
   });
 });
+
+describe("recede — system-timed exit and mid-fade recovery", () => {
+  const DWELL = 5000;
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({ tool: noTool, mount, dwellMs: DWELL });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
+  const tools = () => mount.querySelector<HTMLElement>(".yui-bubble__tools")!;
+  const closeBtn = () => mount.querySelector<HTMLButtonElement>(".yui-bubble__close")!;
+
+  function dispatchOpacityEnd(target: HTMLElement, bubbles = false): void {
+    const e = new Event("transitionend", { bubbles }) as TransitionEvent & {
+      propertyName: string;
+    };
+    Object.defineProperty(e, "propertyName", { value: "opacity", configurable: true });
+    target.dispatchEvent(e);
+  }
+
+  it("enters is-receding after dwell while keeping hit-testing live, ignores descendant transitionend, and hides once recede finishes", () => {
+    s.beginSpeech();
+    s.pushSpeech("Short.");
+    s.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: true, receding: true, hidden: false });
+
+    // A bubbling opacity transitionend from a child (e.g. edge tools) must not cut the 700ms recede short.
+    dispatchOpacityEnd(tools(), true);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: true, receding: true, hidden: false });
+
+    vi.advanceTimersByTime(900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: false, receding: false, hidden: true });
+  });
+
+  it.each([
+    "pointer",
+    "focus",
+  ] as const)("%s entering mid-recede cancels the recede and leaving re-arms the dwell", (how) => {
+    s.beginSpeech();
+    s.pushSpeech("Catch me.");
+    s.endSpeech();
+
+    vi.advanceTimersByTime(DWELL + 300);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerenter"));
+    } else {
+      closeBtn().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    }
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      restored: bubble().classList.contains("is-restored"),
+    }).toEqual({ visible: true, receding: false, restored: true });
+
+    vi.advanceTimersByTime(DWELL * 2);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: true, receding: false, hidden: false });
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerleave"));
+    } else {
+      closeBtn().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    }
+    vi.advanceTimersByTime(DWELL - 1);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    dispatchOpacityEnd(bubble());
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: false, hidden: true });
+  });
+
+  it("dismiss hides immediately with is-dismissing instead of receding", () => {
+    s.beginSpeech();
+    s.pushSpeech("Close now.");
+    s.endSpeech();
+
+    closeBtn().click();
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      dismissing: bubble().classList.contains("is-dismissing"),
+    }).toEqual({ visible: false, receding: false, dismissing: true });
+
+    vi.advanceTimersByTime(400);
+    expect({
+      hidden: bubble().hidden,
+      dismissing: bubble().classList.contains("is-dismissing"),
+    }).toEqual({ hidden: true, dismissing: false });
+  });
+});
