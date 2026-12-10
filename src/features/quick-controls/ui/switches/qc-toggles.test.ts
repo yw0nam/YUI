@@ -547,7 +547,9 @@ describe("createQuickControls — bubble display radio group", () => {
     act(() => bubbleDisplaySettings.setMode("voice_only"));
     expect(
       qc.el
-        .querySelector<HTMLButtonElement>('.yui-bubble-display [role="radio"][data-mode="voice_only"]')
+        .querySelector<HTMLButtonElement>(
+          '.yui-bubble-display [role="radio"][data-mode="voice_only"]',
+        )
         ?.getAttribute("aria-checked"),
     ).toBe("true");
 

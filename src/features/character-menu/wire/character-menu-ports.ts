@@ -62,10 +62,7 @@ export function createCharacterMenuPorts(deps: {
   host: CharacterMenuHost;
   stores: Pick<
     SettingsStores,
-    | "restSettings"
-    | "basePaceSettings"
-    | "unifiedChatSwitch"
-    | "endpointsSettings"
+    "restSettings" | "basePaceSettings" | "unifiedChatSwitch" | "endpointsSettings"
   >;
   /** What holds her own turns now, read fresh. */
   rest: () => RestState | null;

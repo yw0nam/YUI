@@ -210,9 +210,7 @@ describe("createSettingsStores", () => {
     stores.bubbleDisplaySettings.setMode("voice_only");
 
     expect(broadcastSyncStores(stores)).toContain(stores.bubbleDisplaySettings);
-    expect(localStorage.getItem("yui.bubble-display")).toBe(
-      JSON.stringify({ mode: "voice_only" }),
-    );
+    expect(localStorage.getItem("yui.bubble-display")).toBe(JSON.stringify({ mode: "voice_only" }));
     localStorage.clear();
   });
 

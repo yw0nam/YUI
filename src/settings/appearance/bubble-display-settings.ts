@@ -39,8 +39,6 @@ export function createBubbleDisplaySettings(opts?: { storage?: BubbleDisplayStor
 
 export type BubbleDisplaySettingsStore = ReturnType<typeof createBubbleDisplaySettings>;
 
-export function localStorageBubbleDisplayStorage(
-  key = "yui.bubble-display",
-): BubbleDisplayStorage {
+export function localStorageBubbleDisplayStorage(key = "yui.bubble-display"): BubbleDisplayStorage {
   return localStorageStore<BubbleDisplaySettings>(key);
 }

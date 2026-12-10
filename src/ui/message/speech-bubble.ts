@@ -560,7 +560,16 @@ export function createSpeechBubble(
 
   // A settled, visible bubble takes its dwell — unless something holds it open or speech is still in flight.
   function settleIntoDwell(): void {
-    if (voiceHidden || hold() || deferred || revealHeld || turnHeld || keptOpen || streaming || typing) {
+    if (
+      voiceHidden ||
+      hold() ||
+      deferred ||
+      revealHeld ||
+      turnHeld ||
+      keptOpen ||
+      streaming ||
+      typing
+    ) {
       return;
     }
     dwellArmed = true;

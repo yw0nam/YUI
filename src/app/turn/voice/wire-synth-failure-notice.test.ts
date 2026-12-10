@@ -161,7 +161,8 @@ describe("wireSynthFailureNotice", () => {
       t: (key) => key,
     });
     const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
-    const actionBtn = () => mount.querySelector<HTMLButtonElement>(".yui-bubble__speech-action button");
+    const actionBtn = () =>
+      mount.querySelector<HTMLButtonElement>(".yui-bubble__speech-action button");
 
     // First failed reply: revealed and gets the one-time action.
     surfaces.beginSpeech(REPLY);

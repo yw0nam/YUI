@@ -249,8 +249,7 @@ function menuState(v: unknown): MenuState | undefined {
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
   const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
-  if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool))
-    return undefined;
+  if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;

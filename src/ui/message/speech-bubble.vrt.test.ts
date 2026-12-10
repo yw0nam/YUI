@@ -139,3 +139,42 @@ it("keeps Cloud plate fill, 132px floor and 30/28/32 padding in the message wind
 
   surfaces.dispose();
 });
+
+it("keeps Voice only hidden while speaking and reveals the fallback bubble cleanly at 400x600", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "voice_only",
+    voiceAvailable: () => true,
+    backlog: { read: () => [{ who: "You", text: "Earlier" }] },
+  });
+  const reply = { turn_id: "t1", event_name: "user.text_submitted" };
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+
+  surfaces.beginSpeech(reply);
+  surfaces.pushSpeech("I checked the weather — rain clears by evening.");
+  surfaces.endSpeech({ defer: true });
+  expect(bubble.classList.contains("is-visible")).toBe(false);
+  expect(bubble.classList.contains("is-receded")).toBe(true);
+  expect(getComputedStyle(box).display).toBe("none");
+
+  surfaces.finishSpeech({ played: false, failed: true });
+  surfaces.showSpeechActions([
+    { label: "Voice server not connected · Reconnect", onClick: () => {} },
+  ]);
+  await document.fonts.ready;
+  await new Promise((r) => setTimeout(r, 40));
+
+  expect(bubble.classList.contains("is-visible")).toBe(true);
+  const rect = box.getBoundingClientRect();
+  expect(rect.left).toBeGreaterThanOrEqual(0);
+  expect(rect.right).toBeLessThanOrEqual(400);
+  expect(rect.height).toBeGreaterThan(40);
+  expect(rect.height).toBeLessThan(200);
+
+  surfaces.dispose();
+});
