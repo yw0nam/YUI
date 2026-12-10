@@ -104,6 +104,7 @@ const LONG_READ = [
   'guide/cards.md',
   'guide/plugins.md',
   'guide/write-a-plugin.md',
+  'guide/write-a-backend.md',
   'guide/contribute-a-plugin.md',
   'guide/signals-producer.md',
   'guide/whats-new.md',

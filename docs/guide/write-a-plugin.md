@@ -28,7 +28,7 @@ The work takes four steps:
 
 ## Smallest plugin
 
-This plugin has one server and one tool, `greet`. Copy the three files into a folder named `hello-plugin/`. The server follows the [stdio fixture the host tests use](https://github.com/yw0nam/YUI/tree/main/src-tauri/fixtures/mcp-test-plugin), with the stdlib only. It needs `python3` on the server's PATH ([Servers](#servers)).
+This plugin has one server and one tool, `greet`. Copy the three files into a folder named `hello-plugin/`. The server follows the [stdio fixture the host tests use](https://github.com/yw0nam/YUI/tree/main/src-tauri/fixtures/mcp-test-plugin), with the stdlib only. It needs `python3` on the server's PATH ([Servers](#servers)). Where `python3` is not on the PATH, use `python`.
 
 **`.claude-plugin/plugin.json`**
 
