@@ -6,7 +6,7 @@
 
 Voice direction is the `voice` field of a `generate_express` cue: per-sentence direction for the TTS voice, in the shape the active TTS provider declares. It is separate from `emotion_id`, the VRM face blendshape. A happy face and a whispered line can fire at the same time.
 
-The model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Responses mode it comes from the `/v1/responses` stream. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas, handled the same way.
+The model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Responses mode (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) it comes from the `/v1/responses` stream. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas, handled the same way.
 
 YUI hands it to the TTS provider beside the sentence. It is never spoken or shown in the speech bubble.
 
