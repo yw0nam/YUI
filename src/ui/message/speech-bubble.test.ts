@@ -31,6 +31,10 @@ const BOX_SELECTOR = `${BUBBLE} .yui-bubble__box`;
 const SPEECH_ACTION_SELECTOR = `${BUBBLE} .yui-bubble__speech-action button`;
 const BACKLOG_TOGGLE_SELECTOR = `${BUBBLE} .yui-bubble__backlog-toggle:not([hidden])`;
 const BACKLOG_PANEL_SELECTOR = `${BUBBLE} .yui-bubble__backlog:not([hidden])`;
+const RECEDED_BACKLOG_TOGGLE_SELECTOR =
+  ".yui-bubble.is-receded:not([data-cmd-aside]) .yui-bubble__backlog-toggle:not([hidden])";
+const RECEDED_BACKLOG_PANEL_SELECTOR =
+  ".yui-bubble.is-receded:not([data-cmd-aside]) .yui-bubble__backlog:not([hidden])";
 
 // The edge buttons, the box, the speech action button and the backlog take OS pointer events; markdown links do not.
 describe("hit-test registration", () => {
@@ -43,6 +47,8 @@ describe("hit-test registration", () => {
       SPEECH_ACTION_SELECTOR,
       BACKLOG_TOGGLE_SELECTOR,
       BACKLOG_PANEL_SELECTOR,
+      RECEDED_BACKLOG_TOGGLE_SELECTOR,
+      RECEDED_BACKLOG_PANEL_SELECTOR,
     ]);
   });
 });
@@ -1232,6 +1238,132 @@ describe("backlog — holds the bubble while open", () => {
     s.hideSpeech();
     expect(panel().hidden).toBe(true);
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  const hitTargets = () =>
+    INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...mount.querySelectorAll(sel)]).filter((el) =>
+      el.closest(".yui-bubble"),
+    );
+
+  it("keeps the Backlog pill visible and targetable alone after recede, while dismiss hides it outright", () => {
+    vi.advanceTimersByTime(DWELL + 900);
+
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      toggleHidden: toggle().hidden,
+      targets: hitTargets().map((el) => el.className),
+    }).toEqual({
+      hidden: false,
+      visible: false,
+      receded: true,
+      toggleHidden: false,
+      targets: ["yui-bubble__backlog-toggle"],
+    });
+
+    // A dismiss leaves no pill behind.
+    s.beginSpeech();
+    s.pushSpeech("Bye.");
+    s.endSpeech();
+    mount.querySelector<HTMLButtonElement>(".yui-bubble__close")!.click();
+    vi.advanceTimersByTime(400);
+    expect({
+      hidden: bubble().hidden,
+      receded: bubble().classList.contains("is-receded"),
+      targets: hitTargets(),
+    }).toEqual({ hidden: true, receded: false, targets: [] });
+
+    // An in-flow message or unified window also hides completely on recede instead of leaving a pill.
+    s.el.classList.add("yui-ui--message");
+    s.beginSpeech();
+    s.pushSpeech("In flow.");
+    s.endSpeech();
+    vi.advanceTimersByTime(DWELL + 900);
+    expect({
+      hidden: bubble().hidden,
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ hidden: true, receded: false });
+  });
+
+  it.each([
+    "pointer",
+    "focus",
+  ] as const)("%s on the receded Backlog pill restores the recent reply and leaving re-arms recede", (how) => {
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerenter"));
+    } else {
+      toggle().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    }
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      restored: bubble().classList.contains("is-restored"),
+      text: mount.querySelector(".yui-bubble__text")?.textContent,
+    }).toEqual({ visible: true, receded: false, restored: true, text: "Hello!" });
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerleave"));
+    } else {
+      toggle().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    }
+    vi.advanceTimersByTime(DWELL + 900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+  });
+
+  it("opens and closes the backlog panel from the receded pill, returning to pill-only state, and resets on beginSpeech", () => {
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+
+    // Direct click while receded: panel opens with only pill + panel hit-testable.
+    toggle().click();
+    expect({
+      panelHidden: panel().hidden,
+      receded: bubble().classList.contains("is-receded"),
+      targets: hitTargets().map((el) => el.className),
+    }).toEqual({
+      panelHidden: false,
+      receded: true,
+      targets: ["yui-bubble__backlog-toggle", "yui-bubble__backlog"],
+    });
+
+    // Closing returns to pill-only state.
+    toggle().click();
+    expect({
+      panelHidden: panel().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ panelHidden: true, visible: false, receded: true });
+
+    // Restoring via hover, then opening and closing the panel, also returns to pill-only state.
+    bubble().dispatchEvent(new Event("pointerenter"));
+    toggle().click();
+    expect(panel().hidden).toBe(false);
+    toggle().click();
+    expect({
+      panelHidden: panel().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ panelHidden: true, visible: false, receded: true });
+
+    // Next beginSpeech resets to the normal bubble and closes any open panel.
+    toggle().click();
+    expect(panel().hidden).toBe(false);
+    s.beginSpeech();
+    s.pushSpeech("Fresh line.");
+    s.endSpeech();
+    expect({
+      panelHidden: panel().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      text: mount.querySelector(".yui-bubble__text")?.textContent,
+    }).toEqual({ panelHidden: true, visible: true, receded: false, text: "Fresh line." });
   });
 });
 

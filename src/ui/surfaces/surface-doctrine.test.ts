@@ -452,6 +452,19 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
       /\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*transform:\s*translateX\(-50%\) !important/,
     );
   });
+
+  it("hides the reply box, tools and plate in the receded pill-only state", () => {
+    const c = read("surfaces.css");
+    const receded = extractBlock(c, ".yui-bubble.is-receded");
+    expect(receded).toMatch(/opacity:\s*1/);
+    expect(receded).toMatch(/pointer-events:\s*none/);
+    expect(
+      extractBlock(
+        c,
+        ".yui-bubble.is-receded .yui-bubble__box,\n.yui-bubble.is-receded .yui-bubble__tools,\n.yui-bubble.is-receded .yui-bubble__frame > .yui-plate",
+      ),
+    ).toMatch(/display:\s*none/);
+  });
 });
 
 // The toggle hangs under the box, so a bubble lifted above the input clears that overhang too.
