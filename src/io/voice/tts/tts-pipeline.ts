@@ -14,12 +14,18 @@ import type { VoiceGate } from "./voice-gate";
 /** When synth rejects with this value it's a silent skip — takes the failed-skip path with no error log. */
 export const TTS_SKIP: unique symbol = Symbol("TTS_SKIP");
 
+/** Whether an utterance played audio on the sink and whether any clip failed to synth or play. */
+export interface PlaybackOutcome {
+  played: boolean;
+  failed: boolean;
+}
+
 export interface TtsPipelineOptions {
   synth: TtsSynth;
   sink?: AudioSink;
   onAmplitude?: (rms: number) => void;
   // Fires once after end() when the last chunk finishes playing (or when there are no chunks to play).
-  onPlaybackEnd?: () => void;
+  onPlaybackEnd?: (outcome?: PlaybackOutcome) => void;
   // Fires once when each sentence starts playing (or on synth-failure skip). null = no cue for this sentence.
   // `voiced` is true once the sentence reaches its sink playback attempt, false when its synth failed or was skipped.
   onCuePlay?: (cue: ExpressArgs | null, voiced: boolean) => void;
@@ -73,7 +79,10 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
 
   const results = new Map<number, ArrayBuffer>();
   // One entry per submitted sentence, in index order, until its completion boundary fires.
-  const entries = new Map<number, { text: string; tracked: boolean; played: boolean }>();
+  const entries = new Map<
+    number,
+    { text: string; tracked: boolean; played: boolean; started: boolean; failed: boolean }
+  >();
   // The flag of the most recent push — it owns whatever is still sitting in the segmenter.
   let tailTracked = false;
   const failed = new Set<number>();
@@ -100,9 +109,17 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         held = false;
       }
       // A finished utterance is reported complete, so it is no longer what a later interrupt cut.
-      for (const index of entries.keys()) if (index < boundary) entries.delete(index);
+      let played = false;
+      let anyFailed = false;
+      for (const [index, entry] of entries) {
+        if (index < boundary) {
+          if (entry.started) played = true;
+          if (entry.failed) anyFailed = true;
+          entries.delete(index);
+        }
+      }
       log.info("playback", { state: "complete", segments: nextToPlay });
-      options.onPlaybackEnd?.();
+      options.onPlaybackEnd?.({ played, failed: anyFailed });
     }
   }
 
@@ -140,10 +157,13 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             if (v > peak) peak = v;
             options.onAmplitude?.(v);
           };
-          await sink.play(wav, onAmp);
+          await sink.play(wav, onAmp, () => {
+            if (entry) entry.started = true;
+          });
           log.debug("playback", { index: idx, state: "end", peak_mouth: peak });
         } catch (err) {
           if (disposed) break;
+          if (entry) entry.failed = true;
           log.error("playback", { index: idx, error: String(err) });
         }
       }
@@ -174,8 +194,10 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             log.debug("synth", { index, skip: true });
           } else {
             log.error("synth", { index, error: String(err) });
+            const entry = entries.get(index);
+            if (entry) entry.failed = true;
             // Before pump, so a listener that suppresses rescheduling wins over this index's onPlaybackEnd.
-            options.onSynthFailure?.(entries.get(index)?.tracked === true, err);
+            options.onSynthFailure?.(entry?.tracked === true, err);
           }
           failed.add(index);
           drainSynth();
@@ -195,7 +217,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       cue?.voice !== undefined ? { voice: cue.voice, voice_spec_id: cue.voice_spec_id } : undefined;
     const index = submitted++;
     cues.set(index, cue);
-    entries.set(index, { text: trimmed, tracked, played: false });
+    entries.set(index, { text: trimmed, tracked, played: false, started: false, failed: false });
     log.debug("synth", { index, chars: trimmed.length });
     pending.push({ index, input: trimmed, opts });
     drainSynth();

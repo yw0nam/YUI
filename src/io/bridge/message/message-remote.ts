@@ -31,6 +31,12 @@ export interface InputErrorAction {
 /** What an inline error offers: a fix button that opens settings, or the composer resending its own draft. */
 export type InputErrorOffer = InputErrorAction | "retry";
 
+/** Whether a finished line played audio on the sink and whether any clip failed to synth or play. */
+export interface SpeechOutcome {
+  played: boolean;
+  failed: boolean;
+}
+
 /** In-place fix offered under the speech text (e.g. "Open Connection" on an unconfigured backend). */
 export interface SpeechAction {
   label: string;
@@ -58,7 +64,7 @@ export interface RemoteSurfaces {
   beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
   pushSpeech(delta: string): void;
   endSpeech(opts?: { defer?: boolean }): void;
-  finishSpeech(): void;
+  finishSpeech(outcome?: SpeechOutcome): void;
   hideSpeech(): void;
   /** Opens the message window's bubble with the user's message quoted on its first line. */
   quoteUser(quote: UserQuote): void;

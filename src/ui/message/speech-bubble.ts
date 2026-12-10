@@ -6,7 +6,7 @@
  */
 
 import { createElement } from "react";
-import type { SpeechAction } from "../../io/bridge/message/message-remote";
+import type { SpeechAction, SpeechOutcome } from "../../io/bridge/message/message-remote";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
@@ -27,7 +27,7 @@ export interface SpeechBubble {
    */
   endSpeech(opts?: { defer?: boolean }): void;
   /** Playback ended: a deferred bubble takes its dwell once all of the line shows. */
-  finishSpeech(): void;
+  finishSpeech(outcome?: SpeechOutcome): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
@@ -78,6 +78,8 @@ export interface SpeechBubbleParts {
 const DEFAULT_DWELL = 5000;
 const DEFAULT_RECEDE = 700;
 const RECEDE_FALLBACK_MARGIN_MS = 200;
+// Unvoiced reading pace: holds max(dwell, rendered chars / 15 s) after typing ends.
+const READ_CHARS_PER_SEC = 15;
 // Rendering keeps pace with the typing.
 const SPEECH_RENDER_INTERVAL_MS = TYPE_MS_PER_CHAR;
 // If the user is within this many px of the bottom, treat as pinned for auto-scroll.
@@ -103,6 +105,8 @@ export function createSpeechBubble(
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
   // Whether the fade is being held by endSpeech({ defer:true }) — finishSpeech() releases it.
   let deferred = false;
+  // Whether at least one clip actually played for this line; voiced lines hold dwell, unvoiced lines hold reading time.
+  let voiced = false;
   // The line's markdown as received.
   let speechRaw = "";
   // The received line's rendering — its stable part while it streams, all of it once it ends.
@@ -184,6 +188,12 @@ export function createSpeechBubble(
     }
   }
 
+  function lineDwell(): number {
+    if (voiced) return dwell;
+    const chars = (bubbleText.textContent ?? "").length;
+    return Math.max(dwell, (chars / READ_CHARS_PER_SEC) * 1000);
+  }
+
   // Arm dwell — held while reading an overflowing bubble or after catching a recede mid-fade.
   function armDwell(): void {
     clearDwell();
@@ -192,7 +202,7 @@ export function createSpeechBubble(
     dwellTimer = setTimeout(() => {
       dwellArmed = false;
       startRecede();
-    }, dwell);
+    }, lineDwell());
   }
 
   // System-timed exit: dissolve gently while keeping hit-testing live so hover/focus can catch it.
@@ -336,6 +346,7 @@ export function createSpeechBubble(
     cancelFade?.();
     cancelFade = null;
     deferred = false;
+    voiced = false;
     dismissed = false;
     revealHeld = false;
     recedeHeld = false;
@@ -369,6 +380,7 @@ export function createSpeechBubble(
       cancelFade = null;
       stopTyping();
       clearLine();
+      voiced = false;
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
@@ -416,9 +428,10 @@ export function createSpeechBubble(
     typer.end();
   }
 
-  function finishSpeech(): void {
+  function finishSpeech(outcome?: SpeechOutcome): void {
     if (!deferred) return;
     deferred = false;
+    voiced = outcome?.played === true;
     if (bubbleEl.hidden) return;
     settleIntoDwell();
   }
