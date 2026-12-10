@@ -57,4 +57,5 @@ A push backend can ask you questions in an Ask card and offer slash commands ([C
 ## Go deeper
 
 - Exact keys in `configs/endpoints.json`: [Configuration](../reference/configuration.md).
+- [Write a backend](write-a-backend.md): a walkthrough of the push contract for an agent author.
 - [Push transport](../reference/push-transport.md): the wire contract a push backend implements.
