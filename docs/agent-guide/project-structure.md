@@ -389,6 +389,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
       README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
+      persona/                       # The placement page that puts a built agent profile on a Hermes profile
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
@@ -399,6 +400,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
     yui/                             # Backend-agnostic skill: the router, read first to find the YUI skill for each job
     yui-speaking/                    # Backend-agnostic skill: the words a character speaks, Express cues, silence, and the mood, relation, addressing and file tools
+    yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
     yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity

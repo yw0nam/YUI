@@ -25,6 +25,10 @@ _Avoid_: server, LLM (as a component name)
 The service a preset's chat connection talks to: an agent, over the push transport or the Responses API, or an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
 _Avoid_: server, LLM (for the connection's target)
 
+**Agent profile**:
+A backend agent's own home for one persona: a Hermes profile, or an OpenClaw agent with its workspace. It holds the persona file `SOUL.md`, the character's tastes skill and the shared YUI skills.
+_Avoid_: profile (alone, for a Preset, a Card or an agent profile)
+
 **Push transport**:
 The transport `chat_api: "push"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/push-transport.md`.
 _Avoid_: socket mode, streaming API
