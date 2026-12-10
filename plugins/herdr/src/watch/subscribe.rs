@@ -10,8 +10,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// What one server's watch carries: its identity, its notifier, its pane cache, and the
-/// panes waiting out the settle.
+/// One server's watch: its identity, its notifier, its pane cache, and the panes settling.
 struct Watch {
     machine: String,
     label: String,
@@ -57,16 +56,15 @@ impl Watch {
         self.settling.values().map(|s| s.due).min()
     }
 
-    /// Signals every pane whose settle ended, in the order they moved.
+    /// Signals every pane whose settle ended and that is still done or blocked.
     fn settle_due(&mut self) {
         let now = tokio::time::Instant::now();
-        let mut due: Vec<(String, Settling)> = self
+        let due: Vec<(String, Settling)> = self
             .settling
             .iter()
             .filter(|(_, s)| s.due <= now)
             .map(|(pane, s)| (pane.clone(), *s))
             .collect();
-        due.sort_by_key(|(_, s)| s.due);
         for (pane, settled) in due {
             self.settling.remove(&pane);
             let Some(row) = self.cache.get(&pane) else {
@@ -84,8 +82,7 @@ impl Watch {
         }
     }
 
-    /// Every listing is ground truth: it overwrites the cache, inserts a new pane silently,
-    /// and settles only a cached state that moves. The first seeds it.
+    /// Every listing is ground truth: new panes enter silently, a cached pane's move goes to `moved`.
     fn reconcile(&mut self, listed: &[AgentRow]) {
         for row in listed {
             let changed = self
@@ -99,6 +96,9 @@ impl Watch {
         }
         self.cache
             .retain(|id, _| listed.iter().any(|r| &r.id == id));
+        self.settling.retain(|id, _| self.cache.contains_key(id));
+        // A listing confirms the state, so a due pane signals even while a rebuild keeps retrying.
+        self.settle_due();
     }
 
     fn status_event(&mut self, data: &Value) {
@@ -984,12 +984,14 @@ mod tests {
         }
         nothing_arrives(&mut rx, "a state left within the settle signalled").await;
         let start = tokio::time::Instant::now();
+        let moved_ms = super::now_ms();
         fake.emit(
             "pane.agent_status_changed",
             json!({"agent": "claude", "agent_status": "blocked", "pane_id": "p1", "workspace_id": "w1"}),
         )
         .await;
         let got = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+        let received_ms = super::now_ms();
         assert!(
             matches!(got, Ok(Some(_))),
             "no blocked notification after the settle"
@@ -1000,7 +1002,38 @@ mod tests {
         );
         let params = got.unwrap().unwrap();
         assert_eq!(params["envelope"]["event_type"], json!("agent_blocked"));
+        let occurred = params["envelope"]["occurred_at"].as_u64().unwrap();
+        assert!(
+            occurred >= moved_ms && received_ms - occurred >= 200,
+            "occurred_at is not the moment the pane moved"
+        );
         nothing_arrives(&mut rx, "a held blocked signalled twice").await;
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_listing_during_a_rejected_rebuild_signals_a_settled_pane() {
+        let fake = FakeServer::start().await;
+        {
+            let mut s = fake.state.lock().await;
+            s.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+            s.reject_all = true;
+        }
+        let (notify, mut rx) = notifier();
+        let task = watch_settling(&fake, notify, Duration::ZERO);
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_attempts() >= 1).await,
+            "no subscribe attempt"
+        );
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "done", "T1", "/tmp")];
+        // The next listing comes after the 5 s backoff, and every subscription stays rejected.
+        let got = tokio::time::timeout(Duration::from_secs(10), rx.recv()).await;
+        assert!(
+            matches!(got, Ok(Some(_))),
+            "no done notification while the rebuild retries"
+        );
+        let params = got.unwrap().unwrap();
+        assert_eq!(params["envelope"]["event_type"], json!("agent_done"));
         task.abort();
     }
 }
