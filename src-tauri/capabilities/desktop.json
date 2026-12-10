@@ -13,6 +13,7 @@
   "permissions": [
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
-    "global-shortcut:allow-unregister-all"
+    "global-shortcut:allow-unregister-all",
+    "allow-bind-main-preset"
   ]
 }

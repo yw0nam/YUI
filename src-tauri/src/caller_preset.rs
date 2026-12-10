@@ -1,6 +1,7 @@
 //! The preset each character window's tool calls act for.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
+use tauri::{AppHandle, Manager, State, Window};
 
 /// The refusal a caller-bound command answers when its window has no preset.
 pub const REFUSAL: &str = "error: this window has no preset";
@@ -11,19 +12,61 @@ pub struct CallerPresets {
     main: Mutex<Option<String>>,
 }
 
+/// A pet window names its own preset; main names the one it bound.
+fn preset_for_label(label: &str, main: Option<&str>) -> Result<String, String> {
+    let preset = match label.strip_prefix("pet-") {
+        Some(id) => Some(id).filter(|id| !id.is_empty()),
+        None if label == "main" => main,
+        None => None,
+    };
+    preset.map(str::to_owned).ok_or_else(|| REFUSAL.into())
+}
+
 impl CallerPresets {
-    pub fn resolve(&self, _label: &str) -> Result<String, String> {
-        Ok(String::new())
+    /// The preset a window's tool calls act for.
+    pub fn resolve(&self, label: &str) -> Result<String, String> {
+        preset_for_label(label, self.main().as_deref())
     }
 
+    /// Binds main to the active preset; a refused bind clears it, so no stale preset acts.
     pub fn bind(
         &self,
-        _label: &str,
-        _preset_id: String,
-        _pet_window_open: impl Fn(&str) -> bool,
+        label: &str,
+        preset_id: String,
+        pet_window_open: impl Fn(&str) -> bool,
     ) -> Result<(), String> {
+        if label != "main" {
+            return Err(REFUSAL.into());
+        }
+        if preset_id.is_empty() || pet_window_open(&format!("pet-{preset_id}")) {
+            *self.main() = None;
+            return Err(REFUSAL.into());
+        }
+        *self.main() = Some(preset_id);
         Ok(())
     }
+
+    fn main(&self) -> MutexGuard<'_, Option<String>> {
+        self.main.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+/// The preset a window's tool calls act for, read from the running app.
+pub fn resolve(app: &AppHandle, label: &str) -> Result<String, String> {
+    app.state::<CallerPresets>().resolve(label)
+}
+
+/// Binds main to the preset its tool calls act for; a preset with its own pet window is refused.
+#[tauri::command]
+pub fn bind_main_preset(
+    window: Window,
+    presets: State<'_, CallerPresets>,
+    app: AppHandle,
+    preset_id: String,
+) -> Result<(), String> {
+    presets.bind(window.label(), preset_id, |label| {
+        app.get_webview_window(label).is_some()
+    })
 }
 
 #[cfg(test)]

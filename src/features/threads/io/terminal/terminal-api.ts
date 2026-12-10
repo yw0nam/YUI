@@ -55,11 +55,7 @@ const isBoolean = (value: unknown): value is boolean => typeof value === "boolea
 const isLines = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_LINES;
 
-export function createTerminalApi(deps: {
-  /** The preset of the calling window, sent with each call. */
-  presetId: () => string | null;
-  invoke: TerminalInvoke;
-}): YuiNamespace {
+export function createTerminalApi(deps: { invoke: TerminalInvoke }): YuiNamespace {
   /** An invoke that rejects anyway is a failure, not a wrong argument: it answers as text. */
   const invokeAsText = async (...call: Parameters<TerminalInvoke>): Promise<string> => {
     try {
@@ -82,7 +78,7 @@ export function createTerminalApi(deps: {
     };
     signal.addEventListener("abort", onAbort, { once: true });
     try {
-      return await invokeAsText(command, { callId, presetId: deps.presetId(), ...args });
+      return await invokeAsText(command, { callId, ...args });
     } finally {
       signal.removeEventListener("abort", onAbort);
     }
@@ -91,7 +87,7 @@ export function createTerminalApi(deps: {
   const methods: Record<string, YuiMethod> = {
     open: async (_signal, opts) => {
       const cwd = optional("open", "cwd", optionsOf("open", opts).cwd, isString, "a string");
-      return invokeAsText("terminal_tool_open", { presetId: deps.presetId(), cwd });
+      return invokeAsText("terminal_tool_open", { cwd });
     },
     list: async () => invokeAsText("terminal_tool_list"),
     read: async (signal, id, opts) => {
@@ -118,10 +114,7 @@ export function createTerminalApi(deps: {
       return waiting("terminal_tool_write", { id: terminal, text: sent, enter }, signal);
     },
     close: async (_signal, id) =>
-      invokeAsText("terminal_tool_close", {
-        presetId: deps.presetId(),
-        id: stringArg("close", "id", id),
-      }),
+      invokeAsText("terminal_tool_close", { id: stringArg("close", "id", id) }),
   };
 
   return { methods, declaration: TERMINAL_DECLARATION };

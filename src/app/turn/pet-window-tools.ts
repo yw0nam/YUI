@@ -21,7 +21,7 @@ import type { ThreadsClient } from "../../io/threads/threads-client";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
 import type { MoodStore } from "../../settings/mood/mood-store";
-import { type PresetEntry, presetIdForWindow } from "../../settings/preset/active-preset";
+import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
 
@@ -96,10 +96,9 @@ export function createPetWindowTools(deps: {
   if (!isTauri()) return { tools: [rate, mood, address], setLocomotion() {}, setWaiting() {} };
   const namespaces = {
     guide: createGuideApi(),
-    terminal: createTerminalApi({ presetId: presetIdForWindow, invoke }),
+    terminal: createTerminalApi({ invoke }),
     plugins: createPluginsApi({
       host: deps.mcpHost,
-      presetId: presetIdForWindow,
       request: deps.requestPlugin,
     }),
     ...(deps.bound ? {} : { look: createLookApi(getExecutor) }),
