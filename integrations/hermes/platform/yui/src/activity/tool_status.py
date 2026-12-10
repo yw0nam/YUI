@@ -44,8 +44,8 @@ def on_post_tool_call(
 
 
 def _failed(tool_name: object, result: object, status: object) -> bool:
-    """The client's own verdicts read as failures: a non-ok body action (a non-string is not ok)."""
-    if status == "error":
+    """A call that errored or Hermes refused fails, and so does a non-ok body action (a non-string is not ok)."""
+    if status in ("error", "blocked"):
         return True
     name = str(tool_name or "")
     if name == "body_action":

@@ -39,10 +39,14 @@ def test_a_post_tool_call_hands_done_to_the_sink():
     assert taken == [(CHAT, "done", "read_file")]
 
 
-def test_an_errored_call_hands_failed_to_the_sink():
+@pytest.mark.parametrize(
+    ("status", "result"),
+    [("error", "boom"), ("blocked", "blocked by a plugin")],
+)
+def test_a_call_that_errored_or_was_refused_hands_failed_to_the_sink(status, result):
     taken = collect()
     tool_status.on_post_tool_call(
-        tool_name="read_file", task_id="", session_id="", status="error", result="boom"
+        tool_name="read_file", task_id="", session_id="", status=status, result=result
     )
     assert taken == [(CHAT, "failed", "read_file")]
 
