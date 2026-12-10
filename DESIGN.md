@@ -518,7 +518,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.
 - **Don't** put uppercase or letter-spaced eyebrow labels, per-row bordered cards, or dashed add buttons in the settings panel.
 - **Don't** use amber as a fill: warmth is a point, not a plane (the 10% Warmth Rule). The fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop.
-- **Don't** import decorative asset packs (3D icons, hand-drawn illustrations) or spring/bounce motion presets; icons are inline line glyphs (the Two-Stroke Rule). Motion is ease-out, except the looping pulses and the character's own spring and bounce named above, which are hand-written keyframes.
+- **Don't** import spring/bounce motion presets. Motion is ease-out, except the looping pulses and the character's own spring and bounce named above, which are hand-written keyframes.
 - **Don't** open the settings window for a frequent pick. Among the Character menu's items, only "Settings" and a trailing "More…" open it.
 - **Don't** block input while she travels or reacts.
 - **Don't** open the Character menu on a long-press, or let it time out.
