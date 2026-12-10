@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mood-Driven Desktop Behaviour &amp; Opt-In Window Nudge (#2373)</title>
-<!-- Storyboard mock for issue #2373 parts 1 and 3 (decisions settled in #2097, layered on #2347).
-     Links the app's real tokens and component stylesheets by relative path and uses their class names.
-     Only mock-only staging (desktop backdrop, app window sketches, macOS/Windows system sketches,
-     storyboard controls, motion overlays, beat player) lives in <style>. -->
+<!-- Storyboard mock for issue #2373 parts 1 and 3 (decisions settled in #2097, layered on #2347,
+     revised after design critique). Links real tokens and component stylesheets by relative path.
+     Only mock-only staging (desktop backdrop, app window sketches, side staging notes panel,
+     macOS/Windows system sketches, storyboard controls, beat player) lives in <style>. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
@@ -210,7 +210,7 @@ html, body {
   outline-offset: 2px;
 }
 
-/* Stepper row */
+/* Stepper row (0 ms instant navigation on high-frequency frame stepping) */
 .mock-stepper {
   display: flex;
   flex-wrap: wrap;
@@ -228,10 +228,6 @@ html, body {
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    border-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
 }
 .mock-pill-step[aria-current="step"] {
   border-color: var(--yui-accent);
@@ -247,10 +243,10 @@ html, body {
   text-align: center;
 }
 
-/* Contextual open-choice / scenario bar */
+/* Condition switcher bar (used on J5 fallback test conditions) */
 .mock-choice {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 14px;
   border: 1px solid var(--yui-accent-soft);
   border-radius: var(--yui-radius-group);
@@ -274,6 +270,23 @@ html, body {
   max-width: 74ch;
 }
 
+/* Desktop + Side Staging Panel layout (staging notes live beside the desktop, never covering Yui or apps) */
+.mock-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.mock-stage-grid.has-side {
+  grid-template-columns: minmax(0, 1fr) 304px;
+}
+@media (max-width: 980px) {
+  .mock-stage-grid.has-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Stage scaler: real window sizes scaled cleanly to fit any viewport, with isolated text-scale tokens */
 .mock-stagewrap {
   width: 100%;
@@ -291,7 +304,96 @@ html, body {
   width: max-content;
 }
 
-/* 1440 x 900 real desktop backdrop */
+/* Side staging notes panel beside desktop frames */
+.mock-side {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mock-side[hidden] { display: none; }
+.mock-side-card {
+  padding: 11px 13px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.mock-side-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mock-side-card__head b { font-size: 12px; font-weight: 600; color: var(--yui-text); }
+.mock-side-card__mono {
+  font-family: var(--yui-font-mono);
+  font-size: 11px;
+  color: var(--yui-accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mock-expr-bar {
+  height: 5px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  overflow: hidden;
+}
+/* Compositor-only scaleX instead of animating layout width */
+.mock-expr-bar__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-accent);
+  transform-origin: left center;
+  transition: transform 300ms var(--yui-ease);
+}
+.mock-side-sub {
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  line-height: 1.4;
+}
+.mock-side-dl {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+}
+.mock-side-dl div { display: grid; gap: 1px; }
+.mock-side-dl dt { color: var(--yui-text-mute); font-weight: 600; }
+.mock-side-dl dd { margin: 0; color: var(--yui-text-dim); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.mock-gate-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+}
+.mock-gate-item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  color: var(--yui-text-dim);
+  line-height: 1.38;
+}
+.mock-gate-item svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--yui-ok);
+  flex: none;
+}
+.mock-gate-item.is-guard svg { color: var(--yui-accent-ink); }
+.mock-side-settings-preview {
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  padding: 6px;
+}
+
+/* 1440 x 900 real desktop backdrop (clean desktop + apps + pet window only) */
 .mock-desk {
   position: relative;
   width: 1440px;
@@ -352,7 +454,7 @@ html, body {
   font-size: 12px;
 }
 
-/* Foreign app windows on 1440 x 900 desktop */
+/* Foreign app windows on 1440 x 900 desktop (no static will-change; scoped in JS while moving) */
 .mock-appwin {
   position: absolute;
   border-radius: 10px;
@@ -362,21 +464,20 @@ html, body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  will-change: transform;
 }
 .mock-appwin.is-active {
   border-color: var(--mock-win-active-edge);
-  z-index: 5;
+  z-index: 6;
 }
 .mock-appwin.is-inactive {
   background: var(--mock-win-inactive);
-  z-index: 2;
+  z-index: 3;
 }
 .mock-appwin.is-admin {
   background: var(--mock-admin-bg);
   color: var(--mock-admin-fg);
   border-color: oklch(0.75 0.08 250 / 0.35);
-  z-index: 5;
+  z-index: 4;
 }
 .mock-appwin__bar {
   height: 34px;
@@ -395,7 +496,12 @@ html, body {
   color: var(--mock-admin-fg);
   border-bottom-color: oklch(0.9 0.01 80 / 0.12);
 }
-.mock-dots { display: inline-flex; gap: 6px; }
+.mock-appwin__bar svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.mock-dots { display: inline-flex; gap: 6px; flex: none; }
 .mock-dots i {
   width: 10px;
   height: 10px;
@@ -403,7 +509,13 @@ html, body {
   background: var(--yui-edge-strong);
   display: block;
 }
-.mock-appwin__title { font-weight: 600; color: var(--yui-text); }
+.mock-appwin__title {
+  font-weight: 600;
+  color: var(--yui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mock-appwin.is-admin .mock-appwin__title { color: var(--mock-admin-fg); }
 .mock-appwin__badge {
   margin-left: auto;
@@ -483,7 +595,7 @@ html, body {
   color: var(--yui-text-dim);
 }
 
-/* Real 400 x 600 transparent pet window on 1440 x 900 desktop */
+/* Real 400 x 600 transparent pet window on 1440 x 900 desktop (clean: no staging card covering her) */
 .mock-pet {
   position: absolute;
   width: 400px;
@@ -493,7 +605,6 @@ html, body {
   outline-offset: -1px;
   background: transparent;
   z-index: 12;
-  will-change: transform;
 }
 .mock-pet__inner {
   position: relative;
@@ -502,7 +613,6 @@ html, body {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  will-change: transform;
 }
 .mock-pet__sil {
   width: 224px;
@@ -510,7 +620,6 @@ html, body {
   color: var(--mock-sil);
   pointer-events: none;
   user-select: none;
-  transition: transform 240ms var(--yui-ease);
 }
 .mock-pet__sil.is-seated {
   height: 360px;
@@ -534,49 +643,7 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Resting-face & Mood indicator card (reused from mocks/settings/mood.html) */
-.mock-expr-card {
-  position: absolute;
-  left: 50%;
-  top: 26px;
-  transform: translateX(-50%);
-  width: 264px;
-  padding: 8px 10px;
-  border-radius: var(--yui-radius-control);
-  border: 1px dashed var(--yui-edge-strong);
-  background: var(--yui-scrim-strong);
-  box-shadow: var(--yui-float);
-  display: grid;
-  gap: 5px;
-  z-index: 6;
-}
-.mock-expr-card__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.mock-expr-card__name { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text); }
-.mock-expr-card__w {
-  font-family: var(--yui-font-mono);
-  font-size: var(--yui-fs-caption);
-  color: var(--yui-accent-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mock-expr-card__bar {
-  height: 5px;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-track);
-  overflow: hidden;
-}
-.mock-expr-card__fill {
-  height: 100%;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-accent);
-  transition: width 300ms var(--yui-ease);
-}
-.mock-expr-card__sub {
-  font-size: var(--yui-fs-caption);
-  color: var(--yui-text-mute);
-  line-height: 1.35;
-}
-
-/* Subtle mock-only path / target / gaze / telemetry overlays on desktop */
+/* Subtle mock-only path / target / cursor overlays on desktop */
 .mock-overlay-svg {
   position: absolute;
   inset: 0;
@@ -585,45 +652,6 @@ html, body {
   pointer-events: none;
   z-index: 10;
 }
-.mock-hud-card {
-  position: absolute;
-  left: 20px;
-  bottom: 20px;
-  max-width: 470px;
-  padding: 10px 12px;
-  border-radius: var(--yui-radius-control);
-  border: 1px solid var(--yui-edge-strong);
-  background: var(--yui-scrim-strong);
-  box-shadow: var(--yui-float);
-  display: grid;
-  gap: 5px;
-  z-index: 16;
-  font-size: 12px;
-}
-.mock-hud-card--win { bottom: 54px; }
-.mock-hud-card__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-.mock-hud-card__head b { color: var(--yui-text); font-weight: 600; }
-.mock-hud-card__mono {
-  font-family: var(--yui-font-mono);
-  font-size: 11px;
-  color: var(--yui-accent-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mock-hud-grid {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px 12px;
-  font-size: 11px;
-}
-.mock-hud-grid dt { color: var(--yui-text-mute); font-weight: 600; }
-.mock-hud-grid dd { margin: 0; color: var(--yui-text-dim); font-variant-numeric: tabular-nums; }
-
-/* Simulated cursor pointer for Embarrassed & Drag-conflict frames */
 .mock-cursor {
   position: absolute;
   width: 22px;
@@ -665,8 +693,8 @@ html, body {
   background: var(--mock-desk);
   overflow: hidden;
 }
-.mock-mon--1 { height: 560px; }
-.mock-mon--2 { height: 610px; }
+.mock-mon--1 { height: 590px; }
+.mock-mon--2 { height: 640px; }
 .mock-mon__cap {
   position: absolute;
   top: 8px;
@@ -767,40 +795,64 @@ html, body {
 .mock-settings-win--min .yui-settings-stage__meta::before { content: "· "; }
 .mock-settings-win--min .yui-settings-stage__mood { line-height: 1.25; }
 
-/* Inline Accessibility status inside SwitchRow (Choice A Variant A) */
+/* Inline Accessibility status & Windows one-time passive UIPI note inside SwitchRow (icon + text, never colour alone) */
 .yui-nudge-ax {
   display: grid;
-  gap: 4px;
-  margin-top: 6px;
+  gap: 5px;
+  margin-top: 7px;
   font-size: var(--yui-fs-sub);
   line-height: 1.4;
+  min-width: 0;
 }
-.yui-nudge-ax__line {
+.yui-nudge-ax__status {
   display: grid;
-  grid-template-columns: 7px minmax(0, 1fr);
-  gap: 7px;
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: 6px;
   align-items: start;
 }
-.yui-nudge-ax__dot {
-  width: 7px;
-  height: 7px;
-  margin-top: 0.42em;
-  border-radius: 50%;
+.yui-nudge-ax__icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
   flex: none;
-  background: var(--yui-text-mute);
+  color: var(--yui-text-dim);
 }
-.yui-row__label .yui-nudge-ax__dot { margin-top: 0; }
-.yui-nudge-ax__dot.is-ok { background: var(--yui-ok); }
-.yui-nudge-ax__dot.is-wait { background: var(--yui-accent); }
-.yui-nudge-ax__dot.is-off { background: var(--yui-text-mute); }
-.yui-nudge-ax__text { color: var(--yui-text-dim); }
-.yui-nudge-ax__text.is-ok { color: var(--yui-ok); font-weight: 500; }
+.yui-nudge-ax__icon.is-ok { color: var(--yui-ok); }
+.yui-nudge-ax__icon.is-needs { color: var(--yui-accent-ink); }
+.yui-nudge-ax__copy {
+  min-width: 0;
+  color: var(--yui-text-dim);
+  overflow-wrap: break-word;
+}
+.yui-nudge-ax__badge {
+  display: inline;
+  font-weight: 600;
+  color: var(--yui-text);
+  margin-right: 4px;
+}
+.yui-nudge-ax__copy.is-ok {
+  color: var(--yui-ok);
+  font-weight: 500;
+}
 .yui-nudge-ax .yui-help-btn {
   justify-self: start;
   margin-left: -0.25rem;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+.yui-nudge-uipi {
+  display: block;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
 }
 
-/* Highlight target row softly without side-stripe borders */
+/* Soft row highlight hugging .yui-group rounded corners, never side-stripe borders */
 .mock-row-focus {
   background: var(--yui-accent-faint);
 }
@@ -827,10 +879,6 @@ html, body {
   display: grid;
   gap: 10px;
   text-align: center;
-  transform-origin: center;
-  transition:
-    opacity var(--yui-dur) var(--yui-ease),
-    transform var(--yui-dur) var(--yui-ease);
 }
 .mock-tcc__cap {
   font-size: 11px;
@@ -935,23 +983,16 @@ html, body {
 }
 
 /* Split layout for F1 (revoked on desktop + next Settings open) */
-.mock-f1-split {
-  display: grid;
-  gap: 16px;
-}
+.mock-f1-split { display: grid; gap: 16px; }
 .mock-f1-card {
   padding: 12px 14px;
   border-radius: var(--yui-radius-group);
   border: 1px solid var(--yui-edge-strong);
   background: var(--yui-panel-bg);
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
-.mock-f1-card__title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--yui-text-dim);
-}
+.mock-f1-card__title { font-size: 12px; font-weight: 600; color: var(--yui-text-dim); }
 
 /* Caption, beats table, reference tables */
 .mock-cap,
@@ -1015,12 +1056,11 @@ html, body {
 }
 .mock-table td b { color: var(--yui-text); }
 
-/* Reduced motion: both OS media query and explicit mock toggle */
-:root[data-reduced-motion="true"] *,
-:root[data-reduced-motion="true"] *::before,
-:root[data-reduced-motion="true"] *::after {
-  transition-duration: 0ms !important;
-}
+/* Reduced motion: disable press scales and CSS slide transitions; WAAPI handles travel fade-out/in & 0 px nudge */
+:root[data-reduced-motion="true"] .mock-seg button:active:not(:disabled),
+:root[data-reduced-motion="true"] .mock-btn:active:not(:disabled) { transform: none; }
+:root[data-reduced-motion="true"] .yui-switch,
+:root[data-reduced-motion="true"] .yui-switch::after { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .mock-seg button:active:not(:disabled),
   .mock-btn:active:not(:disabled) { transform: none; }
@@ -1033,7 +1073,7 @@ html, body {
     <span class="mock-kicker">Storyboard mock · Issue #2373 (Parts 1 &amp; 3) · Settled in #2097 · Layered on #2347</span>
     <h1>Mood-driven desktop behaviour and opt-in foreign-window nudge</h1>
     <p class="mock-lede">
-      Interactive frame-by-frame storyboard on a real 1440 × 900 desktop backdrop (400 × 600 pet window with three app windows) and real 1160 × 680 / 880 × 640 Settings windows using YUI's live stylesheets. No new polling timers, no backend turns on decay, and zero macOS Accessibility prompts at startup.
+      Interactive 22-frame storyboard on a clean 1440 × 900 desktop backdrop (400 × 600 pet window with three app windows, staging notes beside the desktop) and real 1160 × 680 / 880 × 640 Settings windows using YUI's live stylesheets. No new polling timers, no backend turns on decay, and zero macOS Accessibility prompts at startup.
     </p>
   </header>
 
@@ -1109,8 +1149,11 @@ html, body {
 
   <div class="mock-choice" id="choiceBar" hidden></div>
 
-  <div class="mock-stagewrap" id="stageWrap">
-    <div class="mock-scaler" id="scaler"></div>
+  <div class="mock-stage-grid" id="stageGrid">
+    <div class="mock-stagewrap" id="stageWrap">
+      <div class="mock-scaler" id="scaler"></div>
+    </div>
+    <aside class="mock-side" id="sidePanel" aria-label="Staging notes" hidden></aside>
   </div>
 
   <section class="mock-cap" aria-live="polite">
@@ -1136,15 +1179,14 @@ html, body {
     <div class="mock-tablewrap"><table class="mock-table" id="moodTable"></table></div>
   </section>
 
-  <section class="mock-ref" aria-label="Open choices and recommendations">
-    <h2>Variants and recommendations</h2>
-    <p>Switch both variants live on their frames above (J3, J4, J7.1, J7.4). Recommendations are marked below.</p>
-    <div class="mock-tablewrap"><table class="mock-table" id="choicesTable"></table></div>
+  <section class="mock-ref" aria-label="Settled design decisions">
+    <h2>Settled design choices (B variants dropped)</h2>
+    <div class="mock-tablewrap"><table class="mock-table" id="settledTable"></table></div>
   </section>
 
   <section class="mock-ref" aria-label="Proposed new strings in en, ko, and ja">
     <h2>Proposed new strings (en / ko / ja)</h2>
-    <p>Existing Settings and Mood labels come verbatim from <code>src/ui/i18n/{en,ko,ja}.ts</code>. New keys for the opt-in switch and macOS Accessibility status are localized below and checked for honesty about system-wide window control.</p>
+    <p>Existing Settings and Mood labels come verbatim from <code>src/ui/i18n/{en,ko,ja}.ts</code>. New keys explicitly state what macOS Accessibility permits and how YUI restricts its use.</p>
     <div class="mock-tablewrap"><table class="mock-table" id="stringsTable"></table></div>
   </section>
 </main>
@@ -1156,9 +1198,9 @@ html, body {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-  /* ── Inline SVG glyphs (Two-Stroke Rule) ── */
-  const icon = (p, cls = "") =>
-    `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  /* ── Inline SVG glyphs (Two-Stroke Rule: stroke 1.5 at >= 0.9rem, 2 below) ── */
+  const icon = (p, cls = "", sw = 1.5) =>
+    `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
   const SILHOUETTE_SVG = (cls) =>
     `<svg class="${cls}" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
@@ -1182,8 +1224,12 @@ html, body {
   const SMALL_CHEV = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg>`;
   const MOUTH_ICON = icon('<path d="M4 10c2.4-2.4 4.9-3.6 8-3.6s5.6 1.2 8 3.6c-2.4 1.1-4.9 1.7-8 1.7s-5.6-.6-8-1.7Z"/><path d="M4 14c2.4 2.4 4.9 3.6 8 3.6s5.6-1.2 8-3.6c-2.4-1.1-4.9-1.7-8-1.7s-5.6.6-8 1.7Z"/>');
   const SHIELD_ICON = icon('<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="M12 8.5v4.5M12 15.8h.01"/>');
+  const AX_OK_ICON = icon('<circle cx="12" cy="12" r="9"/><path d="m8.8 12.2 2.2 2.2 4.3-4.6"/>', "yui-nudge-ax__icon is-ok", 2);
+  const AX_NEEDS_ICON = icon('<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="M12 8.5v4.2M12 15.6h.01"/>', "yui-nudge-ax__icon is-needs", 2);
+  const GATE_OK_ICON = icon('<circle cx="12" cy="12" r="9"/><path d="m8.8 12.2 2.2 2.2 4.3-4.6"/>', "", 2);
+  const GATE_SHIELD_ICON = icon('<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="M12 8.5v4.2M12 15.6h.01"/>', "", 2);
 
-  /* ── Strings: existing verbatim from src/ui/i18n/{en,ko,ja}.ts + proposed #2373 keys ── */
+  /* ── Strings: existing verbatim from src/ui/i18n/{en,ko,ja}.ts + revised #2373 keys ── */
   const L = {
     en: {
       scopeEvery: "Applies to every character",
@@ -1208,7 +1254,6 @@ html, body {
       perfSub: "Lowers the frame rate while the character is still to save power. It smooths out automatically when speaking or moving.",
       presLabel: "Step aside in presentations",
       presSub: "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
-      /* Mood labels verbatim from en.ts */
       mood: {
         happy: { low: "A little happy", medium: "Happy", high: "Very happy" },
         relaxed: { low: "A little relaxed", medium: "Relaxed", high: "Very relaxed" },
@@ -1217,17 +1262,17 @@ html, body {
         sleepy: { low: "A little sleepy", medium: "Sleepy", high: "Very sleepy" },
         embarrassed: { low: "A little embarrassed", medium: "Embarrassed", high: "Very embarrassed" },
       },
-      /* New #2373 strings */
+      /* Settled #2373 strings (honest permission copy + Needs permission + Windows UIPI passive note) */
       nudgeLabel: "Interact with other windows",
-      nudgeSubMacA: "Lets her briefly nudge another app's window and put it right back. Uses macOS Accessibility permission (system-wide window control). Without it, she acts it out on her own window instead.",
-      nudgeSubMacB: "Lets her briefly nudge another app's window and return it to its exact spot. Uses macOS Accessibility permission (window control across apps).",
-      nudgeSubWin: "Lets her briefly nudge another app's window and put it right back. Fullscreen, presentation, and administrator windows are never moved; she acts it out on her own window instead.",
-      axRowLabel: "macOS Accessibility",
-      axAllowed: "macOS Accessibility allowed",
-      axWaiting: "Waiting for macOS Accessibility permission. Allow YUI in System Settings to enable physical nudges.",
-      axDenied: "macOS Accessibility is off. She will act nudges out on her own window until allowed.",
-      axRevoked: "macOS Accessibility was turned off. She is acting nudges out on her own window.",
+      nudgeSubMac: "macOS Accessibility lets YUI read and control other apps' windows; YUI uses it only to briefly nudge an idle background window and put it right back. Off by default; without it, she acts it out on her own window.",
+      nudgeSubWin: "Lets her briefly nudge an idle background window and put it right back. Focused, fullscreen, presentation, and administrator windows are never moved; she acts it out on her own window instead.",
+      axAllowed: "On · macOS Accessibility allowed",
+      axNeedsBadge: "Needs permission",
+      axWaiting: "Waiting for macOS Accessibility. Allow YUI in System Settings to enable physical nudges.",
+      axDenied: "macOS Accessibility is off, so she acts nudges out on her own window until allowed.",
+      axRevoked: "macOS Accessibility was turned off, so she is acting nudges out on her own window.",
       openAxSettings: "Open Accessibility settings",
+      winUipiNote: "A nudge was skipped because an administrator window cannot be moved by YUI. She acted it out on her own window instead.",
     },
     ko: {
       scopeEvery: "모든 캐릭터에 적용",
@@ -1261,15 +1306,15 @@ html, body {
         embarrassed: { low: "조금 부끄러움", medium: "부끄러움", high: "아주 부끄러움" },
       },
       nudgeLabel: "다른 창과 상호작용",
-      nudgeSubMacA: "화가 났을 때처럼 가끔 다른 앱의 창을 살짝 흔든 뒤 제자리에 돌려놓습니다. macOS 손쉬운 사용 권한(다른 창 이동 및 제어 권한)이 필요하며, 허용하지 않으면 자신의 창 안에서만 표현합니다.",
-      nudgeSubMacB: "다른 앱의 창을 살짝 흔든 뒤 원래 위치로 돌려놓습니다. macOS 손쉬운 사용 권한(앱 간 창 제어)을 사용합니다.",
-      nudgeSubWin: "가끔 다른 앱의 창을 살짝 흔든 뒤 제자리에 돌려놓습니다. 전체 화면, 발표 모드, 관리자 권한 창은 움직이지 않으며 자신의 창 안에서만 표현합니다.",
-      axRowLabel: "macOS 손쉬운 사용",
-      axAllowed: "macOS 손쉬운 사용 허용됨",
-      axWaiting: "macOS 손쉬운 사용 권한을 기다리는 중입니다. 시스템 설정에서 YUI를 허용하면 실제 창 흔들기가 켜집니다.",
-      axDenied: "macOS 손쉬운 사용이 꺼져 있습니다. 허용하기 전까지는 자신의 창 안에서만 표현합니다.",
-      axRevoked: "macOS 손쉬운 사용 권한이 해제되었습니다. 지금은 자신의 창 안에서만 표현합니다.",
+      nudgeSubMac: "macOS 손쉬운 사용 권한은 YUI가 다른 앱의 창을 읽고 제어할 수 있게 합니다. YUI는 이 권한을 사용하지 않는 배경 창을 살짝 흔든 뒤 제자리에 돌려놓는 데에만 씁니다. 기본값은 꺼짐이며, 권한이 없으면 자신의 창 안에서만 표현합니다.",
+      nudgeSubWin: "사용하지 않는 배경 창을 가끔 살짝 흔든 뒤 제자리에 돌려놓습니다. 현재 작업 중인 창, 전체 화면, 발표 모드, 관리자 권한 창은 움직이지 않으며 자신의 창 안에서만 표현합니다.",
+      axAllowed: "켜짐 · macOS 손쉬운 사용 허용됨",
+      axNeedsBadge: "권한 필요",
+      axWaiting: "macOS 손쉬운 사용 허용을 기다리는 중입니다. 시스템 설정에서 YUI를 허용하면 실제 창 흔들기가 켜집니다.",
+      axDenied: "macOS 손쉬운 사용이 꺼져 있어, 허용하기 전까지는 자신의 창 안에서만 표현합니다.",
+      axRevoked: "macOS 손쉬운 사용 권한이 꺼져 있어, 지금은 자신의 창 안에서만 표현합니다.",
       openAxSettings: "손쉬운 사용 설정 열기",
+      winUipiNote: "관리자 권한 창은 YUI가 움직일 수 없어 창 흔들기를 건너뛰고 자신의 창 안에서만 표현했습니다.",
     },
     ja: {
       scopeEvery: "すべてのキャラクターに適用",
@@ -1303,60 +1348,67 @@ html, body {
         embarrassed: { low: "少し恥ずかしい", medium: "恥ずかしい", high: "とても恥ずかしい" },
       },
       nudgeLabel: "他のウィンドウに触れる",
-      nudgeSubMacA: "怒ったときなどに他のアプリのウィンドウを軽く揺らして元の位置に戻します。macOSのアクセシビリティ権限（他ウィンドウの移動・操作）が必要です。許可しない場合は自分のウィンドウ内だけで表現します。",
-      nudgeSubMacB: "他のアプリのウィンドウを軽く揺らし、元の位置に戻します。macOSのアクセシビリティ権限（アプリ間のウィンドウ操作）を使います。",
-      nudgeSubWin: "ときどき他のアプリのウィンドウを軽く揺らして元の位置に戻します。フルスクリーン、プレゼンモード、管理者権限のウィンドウは動かさず、自分のウィンドウ内だけで表現します。",
-      axRowLabel: "macOS アクセシビリティ",
-      axAllowed: "macOS アクセシビリティ許可済み",
-      axWaiting: "macOSのアクセシビリティ権限を待っています。システム設定でYUIを許可するとウィンドウの揺らしが有効になります。",
-      axDenied: "macOSのアクセシビリティがオフです。許可されるまで自分のウィンドウ内だけで表現します。",
-      axRevoked: "macOSのアクセシビリティ権限がオフになりました。現在は自分のウィンドウ内だけで表現します。",
+      nudgeSubMac: "macOSのアクセシビリティ権限ではYUIが他のアプリのウィンドウを読み取り・操作できるようになります。YUIはこの権限を、操作していない背景ウィンドウを軽く揺らして元に戻すためだけに使います。既定はオフで、許可がない場合は自分のウィンドウ内だけで表現します。",
+      nudgeSubWin: "操作していない背景ウィンドウをときどき軽く揺らして元の位置に戻します。作業中のウィンドウ、フルスクリーン、プレゼンモード、管理者権限のウィンドウは動かさず、自分のウィンドウ内だけで表現します。",
+      axAllowed: "オン · macOS アクセシビリティ許可済み",
+      axNeedsBadge: "権限が必要",
+      axWaiting: "macOSのアクセシビリティ許可を待っています。システム設定でYUIを許可するとウィンドウの揺らしが有効になります。",
+      axDenied: "macOSのアクセシビリティがオフのため、許可されるまで自分のウィンドウ内だけで表現します。",
+      axRevoked: "macOSのアクセシビリティ権限がオフになったため、現在は自分のウィンドウ内だけで表現します。",
       openAxSettings: "アクセシビリティ設定を開く",
+      winUipiNote: "管理者権限のウィンドウはYUIから動かせないため、揺らしを見送り自分のウィンドウ内だけで表現しました。",
     },
   };
 
-  /* ── Per-Mood proposed multipliers (medium band) + band scaling helper ── */
+  /* ── Revised Per-Mood Multipliers (widened for pet-size legibility + workday calm + climb-OFF notes) ── */
   const MOOD_SPEC = {
     neutral: {
       name: "None / Neutral (baseline)",
       intM: 1.0, distM: 1.0, rate: 1.0, climbM: 1.0, dwellM: 1.0, stepOff: 0.1,
-      target: "Uniform 50/50 floor direction clamped to work area",
+      climbOff: "Normal balanced floor strolls (30-60 s, 200-600 px).",
+      target: "Uniform 50/50 floor strolls, neutral standing posture.",
       reason: "",
     },
     happy: {
       name: "Happy",
-      intM: 0.75, distM: 1.1, rate: 1.08, climbM: 1.0, dwellM: 0.85, stepOff: 0.1,
-      target: "75% bias toward active window / user side when > 160 px away",
+      intM: 0.65, distM: 1.15, rate: 1.1, climbM: 1.0, dwellM: 0.75, stepOff: 0.1,
+      climbOff: "Lively floor strolls across full work area.",
+      target: "Visit-and-leave: 65% chance to stroll near active window, then next stroll leaves (>= 240 px away) so she never camps by your work.",
       reason: "Good news on the release",
     },
     relaxed: {
       name: "Relaxed",
-      intM: 1.35, distM: 0.9, rate: 0.92, climbM: 0.65, dwellM: 1.35, stepOff: 0.05,
-      target: "Higher perch preference; climbs and sits on window tops longer",
+      intM: 1.5, distM: 0.85, rate: 0.9, climbM: 0.55, dwellM: 1.6, stepOff: 0.04,
+      climbOff: "When Window climbing is OFF: unhurried floor strolls (45-90 s, 0.90× pace) pausing comfortably near open mid-screen spots (no corner retreat).",
+      target: "Higher perch preference (0.55× climb, 1.60× dwell); sits on window tops longer when climbing is ON.",
       reason: "Quiet afternoon music",
     },
     sad: {
       name: "Sad",
-      intM: 1.7, distM: 0.65, rate: 0.88, climbM: 1.75, dwellM: 1.2, stepOff: 0.1,
-      target: "75% bias toward nearer lower screen corner; 50% skip once settled",
+      intM: 2.1, distM: 0.55, rate: 0.84, climbM: 2.2, dwellM: 1.3, stepOff: 0.1,
+      climbOff: "When Window climbing is OFF: identical floor behaviour (already avoids climbing), resting in the lower corner with 60% skip.",
+      target: "Retreats toward nearer lower screen corner (160 px edge zone), skipping 60% of fires once settled.",
       reason: "Missed the afternoon walk",
     },
     angry: {
       name: "Angry",
-      intM: 0.85, distM: 0.95, rate: 1.06, climbM: 1.2, dwellM: 0.75, stepOff: 0.12,
-      target: "35% roll at decision points to approach a reachable window edge and kick/nudge (120-180 s cooldown)",
+      intM: 0.8, distM: 0.9, rate: 1.08, climbM: 1.25, dwellM: 0.7, stepOff: 0.12,
+      climbOff: "Brisk short floor patrols; still checks eligible unfocused background windows for edge nudge.",
+      target: "35% roll at decision points for background-window nudge, strictly gated: unfocused window only + >= 10 s input idle + <= 3/hour.",
       reason: "Ignored her three times in a row",
     },
     sleepy: {
       name: "Sleepy",
-      intM: 2.2, distM: 0.55, rate: 0.85, climbM: 1.8, dwellM: 1.85, stepOff: 0.02,
-      target: "Skips 60% of floor strolls; stays put or keeps resting on a perch",
+      intM: 2.6, distM: 0.45, rate: 0.8, climbM: 2.4, dwellM: 2.2, stepOff: 0.01,
+      climbOff: "When Window climbing is OFF: stays put on the floor right where she is (75% skip chance, tiny 90-270 px shift on rare ticks, no corner retreat).",
+      target: "Virtually stationary: stays perched resting if up, else rests in place on floor.",
       reason: "Late night past 01:00",
     },
     embarrassed: {
       name: "Embarrassed",
-      intM: 1.15, distM: 0.75, rate: 1.0, climbM: 1.15, dwellM: 1.0, stepOff: 0.1,
-      target: "80% shy sidestep (140-240 px, 45 s cooldown) when cursor < 220 px; 12-18° shy gaze when cursor lingers < 160 px",
+      intM: 1.2, distM: 0.7, rate: 1.0, climbM: 1.2, dwellM: 1.0, stepOff: 0.1,
+      climbOff: "Floor-only shy sidestep and damped shy gaze.",
+      target: "Stationary cursor < 160 px (> 600 ms): 12-18° shy glance. Stationary cursor < 220 px: 80% shy sidestep (140-220 px, 45 s cooldown). Never sidesteps when pointer moves toward her, button held, or dragging.",
       reason: "Caught staring at the screen",
     },
   };
@@ -1369,83 +1421,57 @@ html, body {
   }
   const fmtRange = (lo, hi, m, unit) => `${Math.round(lo * m)}-${Math.round(hi * m)} ${unit}`;
 
-  /* ── Open Choices Registry ── */
-  const CHOICES = {
-    ca: {
-      id: "ca",
-      title: "Choice A: Switch helper text & macOS Accessibility status placement",
-      options: [
-        { v: "A", label: "Variant A: Honest sub-line + inline status (Recommended)" },
-        { v: "B", label: "Variant B: Short sub-line + separate status row" },
-      ],
-      rec: "Recommend A: keeps the Motion and desktop switch group uniform (one row per toggle), adds zero visual noise while OFF, honestly names system-wide window control, and puts the recovery link right where the user flipped the switch.",
-    },
-    cb: {
-      id: "cb",
-      title: "Choice B: Angry foreign-window shake feel",
-      options: [
-        { v: "A", label: "Variant A: Push-and-return nudge · 340 ms, +12 px (Recommended)" },
-        { v: "B", label: "Variant B: Small quick shake · 280 ms, ±7 px" },
-      ],
-      rec: "Recommend A: directional displacement away from her edge reads as her physical kick/nudge transferring momentum, whereas a symmetric horizontal rattle mimics macOS's wrong-password shake.",
-    },
-  };
-
-  /* ── Motion Beat Tables ── */
+  /* ── Motion Beat Tables (settled push-and-return nudge + reduced-motion travel fade) ── */
   const BEATS = {
     happy: [
-      ["1. Decision sample", "walker.ts fires existing nextAtMs, reads moodStore.read(now) -> happy, biases target toward active Editor window with repeat avoidance.", "0 ms", "Cut to beat 2", "Yes"],
-      ["2. Lively stroll (walk)", "walk clip at 1.08× rate; OS window translates along floor at foot-locked speed; root yaws ±90° over 400 ms. Reduced motion: skipped.", "~1.8 s (360 px)", "300 ms crossfade + 400 ms yaw ease", "Yes (drag/click cancels)"],
-      ["3. Settle near user", "Returns to idle with happy resting face (0.35); rearms nextAtMs at 0.75× (22.5-45 s + jitter).", "Continuous", "Holds until next decision", "Yes"],
+      ["1. Decision sample", "walker.ts fires existing nextAtMs, reads moodStore.read(now) -> happy; rolls 65% visit toward Editor and arms leaveNext = true.", "0 ms", "Cut to beat 2", "Yes"],
+      ["2. Lively visit stroll", "walk clip at 1.10× rate translates along floor; yaw ±90° (400 ms). Reduced motion: fade out 140 ms -> move -> fade in 200 ms at destination.", "~1.6 s (340 ms RM)", "300 ms crossfade + 400 ms yaw ease", "Yes (drag/click cancels)"],
+      ["3. Visit-and-leave next tick", "After 20-39 s (+ jitter), leaveNext biases the next stroll >= 240 px away from active Editor so she never camps by your work.", "Next tick", "Holds idle between ticks", "Yes"],
     ],
     relaxed: [
-      ["1. Stand up (sitter.standUp)", "Releases sit pin; crossfades window_sit -> idle while pet window eases up to standing height.", "500 ms", "Cut to beat 2", "Yes"],
-      ["2. Unhurried perch stroll", "walk clip at 0.92× rate along Browser top edge (68-340 px); root yaws ±90° (400 ms). Reduced motion: stays seated.", "~1.4 s (180 px)", "400 ms yaw ease into beat 3", "Yes"],
-      ["3. Re-sit (sitter.sitDown)", "Crossfades idle -> window_sit over 500 ms while window eases down; rearms perch dwell at 1.35× (61-162 s).", "500 ms", "Holds window_sit", "Yes"],
+      ["1. Stand up (sitter.standUp)", "Releases sit pin; crossfades window_sit -> idle while window eases up. Reduced motion: fade out 140 ms -> reposition -> fade in 200 ms.", "500 ms (340 ms RM)", "Cut to beat 2", "Yes"],
+      ["2. Unhurried perch stroll", "walk clip at 0.90× rate along Browser top edge (68-340 px); yaw ±90° (400 ms).", "~1.5 s", "400 ms yaw ease into beat 3", "Yes"],
+      ["3. Re-sit (sitter.sitDown)", "Crossfades idle -> window_sit (500 ms); rearms perch dwell at 1.60× (72-192 s). When climbing is OFF: slow floor pauses instead.", "500 ms", "Holds window_sit", "Yes"],
     ],
     sad: [
-      ["1. Corner-biased stroll", "walk clip at 0.88× rate moving slowly toward lower-right corner zone (130-390 px); root yaws ±90° (400 ms). Reduced motion: skipped.", "~1.6 s (180 px)", "300 ms crossfade + 400 ms yaw ease", "Yes"],
-      ["2. Quiet corner rest", "Returns to idle (sad resting face 0.35); rearms 1.70× (51-102 s) and skips 50% of next fires inside corner zone.", "Continuous", "Holds", "Yes"],
+      ["1. Slow corner drift", "walk clip at 0.84× rate drifts toward lower-right corner (110-330 px). Reduced motion: fade out 140 ms -> move -> fade in 200 ms.", "~1.7 s (340 ms RM)", "300 ms crossfade + 400 ms yaw ease", "Yes"],
+      ["2. Quiet corner rest", "Returns to idle (sad face 0.35); rearms 2.10× (63-126 s) and skips 60% of fires inside corner zone (same with climbing OFF).", "Continuous", "Holds", "Yes"],
     ],
     angryApproach: [
-      ["1. Brisk approach (walk)", "walk clip at 1.06× rate translates pet window to Editor left edge minus 12 px; root yaws +90° toward Editor (400 ms).", "~1.2 s", "200 ms crossfade into kick/nudge beat", "Yes (Editor keeps focus)"],
+      ["1. Hard gate check", "Verifies all 3 gates: unfocused target (Browser, never focused Editor), >= 10 s input idle, < 3 nudges this hour, per-window cooldown clear.", "0 ms", "Cut to beat 2", "Yes"],
+      ["2. Brisk approach", "walk clip at 1.08× rate translates to unfocused Browser's left edge minus 12 px; yaw +90° (400 ms). Reduced motion: fade out 140 ms -> place -> fade in 200 ms.", "~1.2 s (340 ms RM)", "200 ms crossfade into kick/nudge beat", "Yes (any new input aborts before nudge)"],
     ],
     sleepy: [
-      ["1. Drowsy stay-put tick", "Existing dwell timer fires (2.20× floor / 1.85× perch); 60% floor skip holds her still; only Tier 1 blink/sway runs.", "0 ms (no move)", "Rearms long dwell", "Yes"],
+      ["1. Drowsy stay-put tick", "Existing dwell timer fires (2.60× floor / 2.20× perch); 75% floor skip holds her in place (no corner retreat); only Tier 1 blink/sway runs.", "0 ms (no move)", "Rearms long dwell", "Yes"],
     ],
     embarrassed: [
-      ["1. Shy gaze aversion", "Cursor < 160 px for > 600 ms: damped gaze shifts 15° down-and-away for 1.6 s, then eases back. Reduced motion: subtle eye-only glance.", "~2.0 s", "Damped return (~350 ms)", "Yes"],
-      ["2. Short shy sidestep", "At stroll decision point with cursor < 220 px, translates 180 px away from cursor (1.0× rate) and sets 45 s cooldown. Reduced motion: skipped.", "~1.0 s", "300 ms crossfade + 400 ms yaw ease", "Yes"],
+      ["1. Click-safety check + shy glance", "Confirms cursor stationary (speed < 15 px/s, buttons === 0, not moving toward body, not dragging). Damped 12-18° shy glance (850 ms). Reduced motion: eye-only, 0 px body tilt.", "850 ms (0 ms RM)", "Damped return (~350 ms)", "Yes (never dodges a click)"],
+      ["2. Click-safe shy sidestep", "At stroll decision point with stationary cursor < 220 px, moves 160 px away (1.0× rate, 45 s cooldown). Reduced motion: fade out 140 ms -> place -> fade in 200 ms.", "~1.0 s (340 ms RM)", "300 ms crossfade + 400 ms yaw ease", "Yes"],
     ],
     decay: [
-      ["1. Stroll finishes unbroken", "Mid-stroll time crosses floor_at (level < 0.20). Active walk finishes smoothly to planned toX; zero abort, zero backend turn, zero storage write.", "~0.9 s remaining", "300 ms crossfade + 400 ms yaw ease", "Yes"],
-      ["2. Resting face eases (#2347)", "emotion participant eases happy weight 0.35 -> 0.0 over 300 ms (unchanged under reduced motion). Next decision point arms neutral 1.00×.", "300 ms (concurrent)", "Settles on neutral", "Yes"],
+      ["1. Stroll finishes unbroken", "Mid-stroll time crosses floor_at (level < 0.20). Active walk finishes smoothly to planned toX; 0 backend turns, 0 storage writes. Reduced motion: finishes destination fade (340 ms).", "~0.9 s (340 ms RM)", "300 ms crossfade + 400 ms yaw ease", "Yes"],
+      ["2. Resting face eases (#2347)", "emotion participant eases happy weight 0.35 -> 0.0 over 300 ms (scaleX in side panel; unchanged under reduced motion per #2347).", "300 ms (concurrent)", "Settles on neutral", "Yes"],
     ],
-    nudgeA: [
-      ["1. Contact wind-up", "Character plays angry kick/push beat against Editor's left edge inside her own 400 × 600 canvas.", "120 ms", "Cut at impact (t = 120 ms) to beat 2", "Yes (Editor keeps focus)"],
-      ["2. Push-and-return nudge (Variant A)", "AX / SetWindowPos displaces Editor away along X: +12 px (60 ms) -> -5 px (70) -> +3 px (65) -> -1 px (65) -> 0 px (80). Checks user drag before every step. Reduced motion: 0 px, 0 ms (skipped).", "340 ms (0 ms RM)", "Final step commits exact (520, 140)", "Yes (drag aborts immediately)"],
-      ["3. Exact restore & settle", "Verifies (520, 140) restored; character eases yaw to 0° (400 ms) while crossfading (300 ms) to idle; sets 120-180 s cooldown.", "400 ms", "Holds idle (angry face 0.35)", "Yes"],
-    ],
-    nudgeB: [
-      ["1. Contact wind-up", "Character plays angry kick/nudge beat against Editor's left edge inside her own 400 × 600 canvas.", "120 ms", "Cut at impact (t = 120 ms) to beat 2", "Yes (Editor keeps focus)"],
-      ["2. Small quick shake (Variant B)", "AX / SetWindowPos rattles Editor symmetrically: +7 px (45 ms) -> -7 px (55) -> +5 px (55) -> -3 px (55) -> 0 px (70). Checks user drag before every step. Reduced motion: 0 px, 0 ms (skipped).", "280 ms (0 ms RM)", "Final step commits exact (520, 140)", "Yes (drag aborts immediately)"],
-      ["3. Exact restore & settle", "Verifies (520, 140) restored; character eases yaw to 0° (400 ms) while crossfading (300 ms) to idle; sets 120-180 s cooldown.", "400 ms", "Holds idle (angry face 0.35)", "Yes"],
+    nudge: [
+      ["1. Contact wind-up", "Character plays angry kick/push beat against unfocused Browser's left edge inside her own 400 × 600 canvas (scoped will-change).", "120 ms", "Cut at impact (t = 120 ms) to beat 2", "Yes (Editor keeps focus)"],
+      ["2. Push-and-return nudge (340 ms)", "AX / SetWindowPos displaces unfocused Browser away along X: +12 px (60 ms) -> -5 (70) -> +3 (65) -> -1 (65) -> 0 (80). Checks user drag before every step. Reduced motion: 0 px, 0 ms.", "340 ms (0 ms RM)", "Final step commits exact (840, 180)", "Yes (drag aborts without restore)"],
+      ["3. Exact restore & settle", "Verifies (840, 180) restored; yaw eases to 0° (400 ms) + 300 ms crossfade to idle; increments hourly cap (2 / 3) and arms 120-180 s cooldown.", "400 ms", "Holds idle", "Yes"],
     ],
     actout: [
-      ["1. Guard check", "Toggle OFF / Accessibility denied / fullscreen-presentation / Windows UIPI detected. Zero OS window move, zero prompt, zero error UI.", "0 ms", "Cut to beat 2", "Yes"],
-      ["2. In-window act-out", "Character performs kick/pout inside her own 400 × 600 window with brief self-recoil (-6 -> +2 -> 0 px); foreign window moves 0 px. Reduced motion: static angry expression, 0 px recoil.", "260 ms (0 ms RM)", "300 ms crossfade + 400 ms yaw ease", "Yes"],
+      ["1. Guard check", "Toggle OFF / Accessibility denied / fullscreen-presentation / Windows UIPI detected. Zero OS move, zero desktop toast or bubble.", "0 ms", "Cut to beat 2", "Yes"],
+      ["2. In-window act-out", "Kick/pout inside her 400 × 600 window (-6 -> +2 -> 0 px, 260 ms, scoped will-change); foreign window moves 0 px. Reduced motion: static angry beat, 0 px recoil.", "260 ms (0 ms RM)", "300 ms crossfade + 400 ms yaw ease", "Yes"],
     ],
     f2Close: [
-      ["1. Impact step 1", "Editor shifts +12 px to (532, 140) at t = 60 ms.", "60 ms", "User closes Editor mid-shake", "Yes"],
-      ["2. Immediate clean abort", "Next AX / SetWindowPos write gets invalid-window; loop exits with zero retry and zero error; character eases yaw (400 ms) and returns to idle.", "400 ms", "Holds idle", "Yes"],
+      ["1. Impact step 1", "Unfocused Browser shifts +12 px to (852, 180) at t = 60 ms.", "60 ms", "Browser closes mid-shake", "Yes"],
+      ["2. Immediate clean abort", "Next write returns invalid-window; loop exits with zero retry and zero error; character eases yaw (400 ms) and returns to idle.", "400 ms", "Holds idle", "Yes"],
     ],
     f3Drag: [
-      ["1. Impact step 1", "Rust writes x = 532 and records lastWritten = (532, 140).", "60 ms", "User drags Editor to (640, 210)", "Yes"],
-      ["2. Drag-conflict abort", "Pre-step read sees (640, 210) != lastWritten (> 2 px). Aborts immediately WITHOUT restoring (520, 140), so YUI never fights the user's hand.", "0 ms window / 300 ms char", "Editor stays at user's (640, 210)", "Yes"],
+      ["1. Impact step 1", "Rust writes x = 852 and records lastWritten = (852, 180).", "60 ms", "User drags Browser to (960, 250)", "Yes"],
+      ["2. Drag-conflict abort", "Pre-step read sees (960, 250) != lastWritten (> 2 px). Aborts WITHOUT restoring (840, 180), so YUI never fights the user's hand.", "0 ms window / 300 ms char", "Browser stays at (960, 250)", "Yes"],
     ],
     f4Multi: [
-      ["1. Monitor & edge-room check", "Filters to Yui's current monitor (Display 1, 1440×900 @ 2×). Target sits 4 px from Display 1's right seam, so outward +12 px is blocked; flips nudge inward (-10 px) in logical points.", "0 ms", "Cut to beat 2", "Yes"],
-      ["2. Clamped inward nudge & restore", "Runs chosen shake variant strictly inside Display 1's work area (0 px under reduced motion) and restores exact logical coordinates.", "340 ms / 280 ms (0 ms RM)", "400 ms yaw ease + 300 ms crossfade", "Yes"],
+      ["1. Monitor & edge-room check", "Targets Yui's monitor (Display 1, 1440×900 @ 2×) only; unfocused Browser sits 4 px from right seam, so push flips inward (-10 px) in logical screen points.", "0 ms", "Cut to beat 2", "Yes"],
+      ["2. Clamped inward nudge & restore", "Runs 340 ms push-and-return strictly inside Display 1 (0 px under reduced motion) and restores exact logical (1140, 94).", "340 ms (0 ms RM)", "400 ms yaw ease + 300 ms crossfade", "Yes"],
     ],
   };
 
@@ -1461,171 +1487,171 @@ html, body {
   ];
 
   const FRAMES = [
-    /* J1: 6 frames, one per Mood */
+    /* J1: 6 Moods */
     {
-      id: "1.1", journey: "J1", pill: "1.1 Happy", title: "J1.1 Happy: livelier strolls near the active window",
+      id: "1.1", journey: "J1", pill: "1.1 Happy", title: "J1.1 Happy: lively visit-and-leave strolls (never camps by work)",
       kind: "desktop", mood: "happy", motion: "happy", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Yui wears her happy resting face (0.35 weight) and strolls at 0.75× interval (22.5-45 s), 1.10× distance (220-660 px), and 1.08× foot-locked clip rate, biasing 75% toward the active Editor window without pacing back and forth on one spot.",
-      does: "Works in Editor; switch Mood band (Low / Medium / High) or click Replay beats to preview the livelier stroll.",
-      next: "Arrives beside the active window, squares up, and idles without interrupting input.",
+      shows: "Happy runs 0.65× interval (20-39 s), 1.15× distance (230-690 px), and 1.10× clip rate. She may drop by near the active Editor window, then her next stroll automatically leaves (>= 240 px away) so she stays cheerful without camping beside your workspace.",
+      does: "Switch Mood band (Low / Medium / High) or click Replay beats (also test Reduced motion fade travel).",
+      next: "Visits warmly, then moves away on the next tick.",
     },
     {
-      id: "1.2", journey: "J1", pill: "1.2 Relaxed", title: "J1.2 Relaxed: unhurried strolls and higher perch preference",
+      id: "1.2", journey: "J1", pill: "1.2 Relaxed", title: "J1.2 Relaxed: perched window sitting (or calm floor pauses when climb is OFF)",
       kind: "desktop", mood: "relaxed", motion: "relaxed", winSize: "1440 × 900 desktop · 400 × 600 pet window (perched)",
-      shows: "Relaxed lowers climb wait to 0.65× (58.5-117 s) and stretches perch dwell to 1.35× (61-162 s), so she climbs onto window tops more often and lingers calmly there. Floor strolls slow to 1.35× interval (40.5-81 s) at 0.92× rate.",
-      does: "Reads or browses; clicks Replay beats to see an unhurried perched stand-up, short ledge stroll, and re-sit.",
-      next: "Settles back into window_sit on Browser's top edge with halved step-off chance (0.05).",
+      shows: "Relaxed climbs onto window tops more often (0.55× climb interval 50-99 s) and sits longer (1.60× dwell 72-192 s, step-off 0.04). When Window climbing is OFF, she takes unhurried floor strolls (45-90 s, 0.90× pace) pausing calmly near open mid-screen areas without retreating to corners.",
+      does: "Clicks Replay beats to preview an unhurried perched stroll and re-sit.",
+      next: "Settles back into window_sit on Browser's top edge.",
     },
     {
-      id: "1.3", journey: "J1", pill: "1.3 Sad", title: "J1.3 Sad: reduced strolling, resting near a lower screen corner",
+      id: "1.3", journey: "J1", pill: "1.3 Sad", title: "J1.3 Sad: quiet lower-corner retreat (same with climbing OFF)",
       kind: "desktop", mood: "sad", motion: "sad", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Sad stretches stroll interval to 1.70× (51-102 s), shortens distance to 0.65× (130-390 px) at 0.88× rate, rarely climbs (1.75×), and biases 75% toward the nearer lower screen corner (skipping 50% of fires once settled there).",
-      does: "Notices her tucked quietly in the lower-right corner; clicks Replay beats to watch a short slow drift toward the corner.",
-      next: "Rests quietly near the edge without pacing or nagging.",
+      shows: "Sad stretches strolls to 2.10× (63-126 s), shortens distance to 0.55× (110-330 px) at 0.84× rate, avoids climbing (2.20×), and drifts into the nearer lower screen corner (skipping 60% of fires once settled). Identical when Window climbing is OFF.",
+      does: "Clicks Replay beats to watch a slow corner drift.",
+      next: "Rests quietly in the lower corner.",
     },
     {
-      id: "1.4", journey: "J1", pill: "1.4 Angry", title: "J1.4 Angry: brisk patrols and occasional window-edge nudge roll",
+      id: "1.4", journey: "J1", pill: "1.4 Angry", title: "J1.4 Angry: brisk patrols and gated background-window nudge roll",
       kind: "desktop", mood: "angry", motion: "angryApproach", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Angry speeds up strolls to 0.85× interval (25.5-51 s) at 1.06× rate with restless 0.75× perch dwell (34-90 s). At an existing stroll decision point, a 35% roll (120-180 s cooldown, no same-window repeat) sends her to a reachable foreign window's edge to kick/nudge. Settings visits also play sulk (#2347).",
-      does: "Clicks Replay beats to preview her brisk approach to Editor's left edge.",
-      next: "Hands straight into J4 (physical restoring nudge when opted in & permitted) or J5 (in-window act-out fallback).",
+      shows: "Angry paces at 0.80× interval (24-48 s, 1.08× rate) with restless 0.70× perch dwell. Its 35% nudge roll ONLY fires when all 3 hard gates pass: unfocused target (Browser, never focused Editor), >= 10 s input idle, and <= 3 nudges/hour. Settings visits also play sulk (#2347).",
+      does: "Clicks Replay beats to preview approaching unfocused Browser's left edge.",
+      next: "Hands into J4 (push-and-return nudge) or J5 (in-window act-out fallback).",
     },
     {
-      id: "1.5", journey: "J1", pill: "1.5 Sleepy", title: "J1.5 Sleepy: minimal strolling, stays put or perched resting",
+      id: "1.5", journey: "J1", pill: "1.5 Sleepy", title: "J1.5 Sleepy: stays put resting (perched or in place on floor)",
       kind: "desktop", mood: "sleepy", motion: "sleepy", winSize: "1440 × 900 desktop · 400 × 600 pet window (perched)",
-      shows: "Sleepy stretches floor strolls to 2.20× (66-132 s) with a 60% skip chance and tiny 0.55× distance (110-330 px). Perched dwell lengthens to 1.85× (83-222 s) with 0.02 step-off chance so she mostly stays put resting.",
-      does: "Works undisturbed while only Tier 1 blink and slow breathing continue.",
-      next: "No distracting travel; waits quietly until Mood decays or user interacts.",
+      shows: "Sleepy holds 2.60× floor interval (78-156 s) and 2.20× perch dwell (99-264 s, step-off 0.01). When Window climbing is OFF, she stays put on the floor right where she is (75% skip chance, tiny 90-270 px shift on rare awake ticks, no corner retreat).",
+      does: "Works undisturbed while only Tier 1 blink and slow sway continue.",
+      next: "Stays put until Mood decays or user interacts.",
     },
     {
-      id: "1.6", journey: "J1", pill: "1.6 Embarrassed", title: "J1.6 Embarrassed: subtle shy retreat and gaze shyness near cursor",
+      id: "1.6", journey: "J1", pill: "1.6 Embarrassed", title: "J1.6 Embarrassed: click-safe shy retreat and gaze aversion",
       kind: "desktop", mood: "embarrassed", motion: "embarrassed", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "When the cursor lingers within 160 px for > 600 ms, cursor-gaze smoothly averts 12-18° down-and-away for 1.2-2.2 s before sneaking a look back. At a stroll decision point with cursor < 220 px, an 80% shy sidestep moves 140-240 px away (45 s cooldown so she never flees continuously).",
-      does: "Clicks Replay beats to preview the shy glance aversion followed by a short sidestep away from the pointer.",
-      next: "Settles a short step away, still visible and immediately interactive.",
+      shows: "When a stationary cursor lingers < 160 px (> 600 ms), she averts her gaze 12-18° down-and-away and may take a short shy sidestep (140-220 px, 45 s cooldown). Hard click-safety rule: NO sidestep while pointer moves toward her, any mouse button is held, or during a drag, so she never dodges a click.",
+      does: "Clicks Replay beats to watch the toned-down shy turn and click-safe sidestep.",
+      next: "Settles a short step away, always clickable.",
     },
 
-    /* J2: Mood decays to none mid-stroll */
+    /* J2: Decay mid-stroll */
     {
       id: "2.1", journey: "J2", pill: "2.1 Crossing floor", title: "J2.1 Mood decays below 0.20 mid-stroll (no cut, no turn)",
       kind: "desktop", mood: "decay_mid", motion: "decay", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Mid-way through a happy floor stroll toward Editor, wall-clock time crosses floor_at (level < 0.20). The running stroll finishes cleanly to toX without aborting, no backend turn fires, no storage write occurs, and her resting face eases from happy (0.35) to neutral (0.0) over 300 ms (#2347).",
-      does: "Clicks Replay beats to watch the stroll complete smoothly while the resting face fades to neutral.",
-      next: "When the stroll ends, endStroll() arms the next interval using neutral 1.00×.",
+      shows: "Mid-way through a happy stroll, wall-clock time crosses floor_at (level < 0.20). The running stroll finishes cleanly without aborting, no backend turn fires, no storage write occurs, and her resting face eases 0.35 -> 0.00 over 300 ms in the side panel.",
+      does: "Clicks Replay beats to watch the stroll complete smoothly while resting face weight eases to 0.00.",
+      next: "endStroll() arms the next interval using neutral 1.00×.",
     },
     {
       id: "2.2", journey: "J2", pill: "2.2 Next decision", title: "J2.2 Next decision point silently returns to neutral baseline",
       kind: "desktop", mood: "neutral", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Yui stands idle with neutral face. On the next decision point, moodStore.read(now) returns null, so stroll interval (30-60 s), distance (200-600 px), clip rate (1.00×), and direction (50/50) resume neutral baseline automatically.",
-      does: "Inspects the before/after decision parameters in the desktop readout card.",
+      shows: "Yui stands idle with neutral face. On the next decision point, moodStore.read(now) returns null, reverting interval (30-60 s), distance (200-600 px), clip rate (1.00×), and direction (50/50) to neutral.",
+      does: "Checks the before/after parameters in the side staging panel.",
       next: "End of J2.",
     },
 
-    /* J3: Turning on Interact with other windows on macOS */
+    /* J3: macOS opt-in */
     {
       id: "3.1", journey: "J3", pill: "3.1 Default OFF", title: "J3.1 Settings > Motion and desktop: opt-in switch OFF by default",
-      kind: "settings", os: "mac", axState: "off", choices: ["ca"], winSize: "Settings window (1160 × 680 / 880 × 640)",
-      shows: "Real Settings window on Motion and desktop (macOS omits Step aside in presentations per #2351). Interact with other windows defaults to OFF, triggers zero Accessibility prompts at startup, and shows no permission status line while OFF. Compare Choice A Variant A vs B, 1160 × 680 vs 880 × 640, 100% vs 140% text, and en/ko/ja.",
-      does: "Reads the honest Accessibility helper copy and toggles Interact with other windows ON (clicking the live switch advances to 3.2).",
-      next: "Only on this explicit opt-in does YUI invoke macOS's Accessibility prompt.",
+      kind: "settings", os: "mac", axState: "off", winSize: "Settings window (1160 × 680 / 880 × 640)",
+      shows: "Real Settings window on Motion and desktop. Interact with other windows defaults to OFF, triggers zero Accessibility prompts at startup, and honestly states that macOS Accessibility lets YUI read and control other apps' windows, used only to nudge an idle background window and put it right back.",
+      does: "Reads the honest helper text and clicks the live switch ON (advances to 3.2); tests 880 × 640, 140%, en/ko/ja.",
+      next: "Only on this explicit opt-in does YUI call the macOS Accessibility prompt.",
     },
     {
       id: "3.2", journey: "J3", pill: "3.2 macOS prompt", title: "J3.2 macOS Accessibility prompt appears only after turning switch ON",
-      kind: "settings", os: "mac", axState: "waiting", tccPrompt: true, choices: ["ca"], winSize: "Settings window + native macOS TCC prompt sketch",
-      shows: "Flipping the switch ON calls AXIsProcessTrustedWithOptions({ prompt: true }). The native macOS prompt asks to allow YUI in Accessibility. While waiting, the row shows a calm waiting status without any error.",
-      does: "Clicks Open System Settings in the prompt (goes to 3.3) or Deny (goes to 3.4).",
-      next: "System Settings opens Privacy & Security > Accessibility, or Deny falls back cleanly.",
+      kind: "settings", os: "mac", axState: "waiting", tccPrompt: true, winSize: "Settings window + native macOS TCC prompt sketch",
+      shows: "Flipping the switch ON invokes macOS's native Accessibility prompt. Behind it, the row shows the Needs permission state (shield icon + explicit text, never colour alone) while waiting.",
+      does: "Clicks Open System Settings (advances to 3.3) or Deny (advances to 3.4).",
+      next: "System Settings opens Privacy & Security > Accessibility, or Deny enters Frame 3.4.",
     },
     {
       id: "3.3", journey: "J3", pill: "3.3 Allowed & back", title: "J3.3 User allows YUI in System Settings and returns to YUI",
-      kind: "settings", os: "mac", axState: "allowed", showSysSet: true, choices: ["ca"], winSize: "macOS System Settings sketch + YUI Settings window",
-      shows: "User enables YUI under System Settings > Privacy & Security > Accessibility and switches back to YUI. On window focus, AXIsProcessTrusted() returns true immediately and the row updates to macOS Accessibility allowed (no restart required).",
-      does: "Closes Settings; physical restoring nudges are now active when she is angry.",
-      next: "Proceeds to J4 on the next angry window-edge nudge.",
+      kind: "settings", os: "mac", axState: "allowed", showSysSet: true, winSize: "macOS System Settings sketch + YUI Settings window",
+      shows: "User enables YUI in System Settings > Privacy & Security > Accessibility and returns focus to YUI. AXIsProcessTrusted() re-checks automatically on window focus and shows checkmark icon + On · macOS Accessibility allowed.",
+      does: "Closes Settings; physical restoring nudges are enabled (subject to J4's 3 hard gates).",
+      next: "Proceeds to J4 when an angry nudge passes all gates.",
     },
     {
-      id: "3.4", journey: "J3", pill: "3.4 Denied path", title: "J3.4 Denied path: calm act-out fallback with recovery link",
-      kind: "settings", os: "mac", axState: "denied", choices: ["ca"], winSize: "Settings window (1160 × 680 / 880 × 640)",
-      shows: "User clicked Deny or closed System Settings without enabling YUI. Zero error dialog and zero modal nag. The row calmly notes that macOS Accessibility is off so she will act nudges out on her own window instead, paired with Open Accessibility settings.",
-      does: "Clicks Open Accessibility settings to grant later, toggles the switch OFF, or leaves act-out fallback active.",
+      id: "3.4", journey: "J3", pill: "3.4 Denied path", title: "J3.4 Denied path: distinct Needs permission state (icon + text)",
+      kind: "settings", os: "mac", axState: "denied", winSize: "Settings window (1160 × 680 / 880 × 640)",
+      shows: "After clicking Deny or closing System Settings without enabling YUI, the row shows a distinct Needs permission state (shield icon + Needs permission text, clearly different from OFF) with Open Accessibility settings. The switch stays interactive so the user can turn it OFF; returning with permission granted re-checks and shows On.",
+      does: "Clicks Open Accessibility settings (goes to 3.3 to preview granting & returning) or clicks the switch OFF (goes to 3.1).",
       next: "End of J3.",
     },
 
-    /* J4: Angry nudge of a foreign window */
+    /* J4: Angry nudge with hard safety gates */
     {
-      id: "4.1", journey: "J4", pill: "4.1 Approach", title: "J4.1 Angry nudge beat 1: approach target window edge",
-      kind: "desktop", mood: "angry", motion: "angryApproach", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Interact with other windows is ON and permitted. Editor sits at exact (520, 140) with user typing. Yui approaches Editor's left edge along the floor, facing right; Editor keeps keyboard focus throughout.",
-      does: "Clicks Replay beats to preview the brisk floor approach.",
-      next: "At arrival, beat 2 winds up and triggers the physical restoring nudge.",
+      id: "4.1", journey: "J4", pill: "4.1 Gates & approach", title: "J4.1 Angry nudge beat 1: hard safety gates pass -> approach unfocused Browser",
+      kind: "desktop", mood: "angry", motion: "angryApproach", showGates: true, winSize: "1440 × 900 desktop · 400 × 600 pet window",
+      shows: "Editor on the left is focused (never touched). All 3 hard gates pass in the side panel: (1) unfocused target Browser (840, 180), (2) 14 s with no keyboard/mouse input (>= 10 s required), (3) 1 / 3 nudges used this hour. Yui approaches Browser's left edge; any new input aborts before nudging.",
+      does: "Clicks Replay beats to preview approaching unfocused Browser.",
+      next: "On arrival, beat 2 winds up and nudges Browser.",
     },
     {
-      id: "4.2", journey: "J4", pill: "4.2 Shake & restore", title: "J4.2 Beats 2-4: foreign-window shake and exact coordinate restore",
-      kind: "desktop", mood: "angry", motion: "nudge", choices: ["cb"], winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Live comparison of Choice B: Variant A (Recommended: Push-and-return nudge, 340 ms, +12 / -5 / +3 / -1 / 0 px away from her) vs Variant B (Small quick shake, 280 ms, ±7 px symmetric rattle). Watch the live coordinate badge on Editor return to exact (520, 140). Toggle Reduced motion to confirm 0 px movement.",
-      does: "Clicks Replay beats (try 3× slow-mo and Reduced motion) and switches Variant A vs B.",
-      next: "Editor returns to exact (520, 140) without resizing, minimizing, leaving screen, or losing focus.",
+      id: "4.2", journey: "J4", pill: "4.2 Push & restore", title: "J4.2 Beats 2-3: 340 ms push-and-return nudge on unfocused Browser & exact restore",
+      kind: "desktop", mood: "angry", motion: "nudge", showGates: true, winSize: "1440 × 900 desktop · 400 × 600 pet window",
+      shows: "Clean desktop with zero staging card covering Yui or Editor. Unfocused Browser receives the 340 ms push-and-return nudge (+12 -> -5 -> +3 -> -1 -> 0 px) and restores exact (840, 180) while focused Editor on the left stays untouched. Toggle Reduced motion to confirm 0 px movement.",
+      does: "Clicks Replay beats (try 3× slow-mo and Reduced motion).",
+      next: "Browser returns to exact (840, 180) without stealing focus from Editor.",
     },
     {
-      id: "4.3", journey: "J4", pill: "4.3 Restored", title: "J4.3 Restored in place: exact (520, 140), focus untouched",
-      kind: "desktop", mood: "angry", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Editor rests at its exact original (520, 140) with the text caret untouched. Yui eases back to idle with angry resting face (0.35), and a 120-180 s randomized cooldown plus repeat avoidance prevents spamming the same window.",
-      does: "Keeps typing without needing to drag the window back.",
+      id: "4.3", journey: "J4", pill: "4.3 Restored", title: "J4.3 Restored in place: Browser at exact (840, 180), Editor untouched",
+      kind: "desktop", mood: "angry", showGates: true, winSize: "1440 × 900 desktop · 400 × 600 pet window",
+      shows: "Unfocused Browser sits at its exact original (840, 180), focused Editor keeps its cursor untouched, hourly count increments to 2 / 3, and 120-180 s cooldown plus repeat avoidance prevents spamming.",
+      does: "Resumes working without repositioning any window.",
       next: "End of J4.",
     },
 
     /* J5: Act-out fallback */
     {
-      id: "5.1", journey: "J5", pill: "5.1 Act-out fallback", title: "J5.1 Act-out fallback: off, denied, fullscreen/presentation, or UIPI",
+      id: "5.1", journey: "J5", pill: "5.1 Act-out fallback", title: "J5.1 Act-out fallback: off, denied, fullscreen/presentation, or Windows UIPI",
       kind: "desktop", mood: "angry", motion: "actout", fallbackModes: true, winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "Whenever the switch is OFF, Accessibility is denied, fullscreen/presentation mode (#2351) is active, or Windows UIPI blocks an elevated app, YUI skips physical window movement completely (Delta x = 0 px) and acts out the kick/pout inside her own 400 × 600 pet window. Zero error UI and zero permission prompt.",
-      does: "Switches between the 4 fallback triggers above the stage and clicks Replay beats (and Reduced motion).",
-      next: "Returns cleanly to idle on her own window.",
+      shows: "When the switch is OFF, Accessibility is denied, fullscreen/presentation mode (#2351) is active, or Windows UIPI blocks an elevated app, YUI moves the foreign window 0 px and acts out the kick/pout inside her own 400 × 600 window. Zero desktop toast or bubble; on Windows UIPI, a one-time passive line explains why under the switch in Settings (previewed in side panel).",
+      does: "Switches between the 4 fallback conditions above and clicks Replay beats (and Reduced motion).",
+      next: "Returns cleanly to idle.",
     },
 
     /* J6: Windows variant */
     {
       id: "6.1", journey: "J6", pill: "6.1 Win Settings", title: "J6.1 Windows Settings: immediate ON with zero permission prompt",
       kind: "settings", os: "win", axState: "win_on", winSize: "Settings window (Windows · 1160 × 680 / 880 × 640)",
-      shows: "On Windows, Interact with other windows sits directly below Step aside in presentations (#2351). Turning it ON takes effect immediately with no OS prompt and no extra Accessibility status line; its helper copy notes that fullscreen, presentation, and administrator windows are never moved.",
-      does: "Toggles the live switch and tests 1160 × 680 vs 880 × 640 and 100% vs 140% text.",
-      next: "Non-elevated windows use SetWindowPos; elevated windows fall back silently (6.2).",
+      shows: "On Windows, Interact with other windows sits below Step aside in presentations (#2351). Turning it ON takes effect immediately with zero OS prompt; helper copy states focused, fullscreen, presentation, and administrator windows are never moved.",
+      does: "Toggles the live switch and tests 1160 × 680 vs 880 × 640 at 100% and 140% text.",
+      next: "Non-elevated idle background windows use SetWindowPos; elevated windows trigger the silent fallback and one-time passive Settings note (6.2).",
     },
     {
-      id: "6.2", journey: "J6", pill: "6.2 Win UIPI", title: "J6.2 Windows UIPI-blocked elevated window: silent act-out fallback",
+      id: "6.2", journey: "J6", pill: "6.2 Win UIPI", title: "J6.2 Windows UIPI elevated window: silent act-out + one-time passive Settings note",
       kind: "desktop", os: "win", mood: "angry", motion: "actout", adminTarget: true, winSize: "1440 × 900 Windows desktop · 400 × 600 pet window",
-      shows: "Administrator Terminal runs at high integrity. SetWindowPos returns ERROR_ACCESS_DENIED (UIPI). YUI absorbs it silently (debug log only, switch stays ON, zero error notice) and plays the in-window act-out on her own 400 × 600 window while Administrator Terminal moves 0 px.",
-      does: "Clicks Replay beats to verify the silent UIPI act-out fallback.",
+      shows: "Background Administrator: Terminal returns ERROR_ACCESS_DENIED (UIPI). On the desktop there is zero toast and zero bubble: Yui plays her in-window act-out while Admin Terminal moves 0 px. The side panel previews the one-time passive muted line shown under the switch the next time Settings > Motion and desktop opens.",
+      does: "Clicks Replay beats to verify silent desktop act-out and inspects the passive Settings row preview.",
       next: "End of J6.",
     },
 
     /* J7: Failure paths F1-F4 */
     {
       id: "7.1", journey: "J7", pill: "F1 Revoked", title: "F1 Failure path: macOS Accessibility revoked while switch is ON",
-      kind: "f1_revoked", choices: ["ca"], winSize: "Desktop fallback + Settings next-open status (1160 × 680 / 880 × 640)",
-      shows: "User disables YUI in macOS System Settings while the switch is ON. On the desktop, the next angry nudge detects AXIsProcessTrusted() === false and plays the in-window act-out with zero surprise TCC popup and zero error toast. When Settings > Motion and desktop next opens, the row shows the revoked status with Open Accessibility settings.",
-      does: "Switches Choice A Variant A vs B to verify how revoked status surfaces cleanly in Settings.",
-      next: "User can re-allow in one click or turn the switch OFF.",
+      kind: "f1_revoked", winSize: "Desktop fallback + Settings next-open status (1160 × 680 / 880 × 640)",
+      shows: "After the user turns off YUI in macOS Accessibility while the switch is ON, the next angry nudge silently plays the in-window act-out (0 px window move, zero TCC popup, zero toast). When Settings next opens, the row shows the Needs permission state (shield icon + text) with Open Accessibility settings and an interactive switch; returning after granting in System Settings re-checks and shows On.",
+      does: "Clicks Open Accessibility settings (goes to 3.3 to preview returning with permission granted) or turns the switch OFF (goes to 3.1).",
+      next: "Zero mid-work interruption; clear status in Settings.",
     },
     {
       id: "7.2", journey: "J7", pill: "F2 Closes mid-shake", title: "F2 Failure path: target window closes mid-shake",
       kind: "desktop", mood: "angry", motion: "f2Close", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "At t = 60 ms (step 1 of beat 3, Editor at +12 px), the user closes Editor. The next AX / SetWindowPos call returns invalid-window / handle gone. Rust aborts the remaining steps immediately with zero retry and zero error; Yui returns cleanly to idle.",
-      does: "Clicks Replay beats to watch Editor vanish at t = 60 ms and Yui abort smoothly.",
-      next: "No stuck posture, no error banner.",
+      shows: "At t = 60 ms (unfocused Browser at +12 px), Browser closes. The next AX / SetWindowPos write receives invalid-window / handle gone. Rust aborts immediately with zero retry and zero error; Yui returns cleanly to idle.",
+      does: "Clicks Replay beats to watch Browser vanish at t = 60 ms and Yui abort smoothly.",
+      next: "No stuck posture, no error UI.",
     },
     {
       id: "7.3", journey: "J7", pill: "F3 Moved mid-shake", title: "F3 Failure path: user drags target window mid-shake",
       kind: "desktop", mood: "angry", motion: "f3Drag", winSize: "1440 × 900 desktop · 400 × 600 pet window",
-      shows: "At t = 60 ms (Editor at lastWritten 532, 140), the user grabs the titlebar and drags Editor to (640, 210). Before step 2, Rust reads live origin, sees |actual - lastWritten| > 2 px, and ABORTS WITHOUT WRITING (520, 140) so YUI never fights the user's hand or yanks the window back.",
-      does: "Clicks Replay beats to verify Editor stays at the user's dragged (640, 210) spot.",
-      next: "User keeps full control of window placement (user > agent > ambient).",
+      shows: "At t = 60 ms (Browser at lastWritten 852, 180), the user grabs Browser's titlebar and drags it to (960, 250). Before step 2, Rust reads live origin, sees |actual - lastWritten| > 2 px, and aborts WITHOUT writing (840, 180) so YUI never fights the user's hand.",
+      does: "Clicks Replay beats to confirm Browser stays at the user's dragged (960, 250) spot.",
+      next: "User retains full ownership of window placement.",
     },
     {
       id: "7.4", journey: "J7", pill: "F4 Multi-monitor", title: "F4 Failure path: multiple monitors & screen-edge clamping",
-      kind: "dual_monitor", mood: "angry", motion: "f4Multi", choices: ["cb"], winSize: "Display 1 (1440×900 @ 2×) + Display 2 (1920×1080 @ 1×)",
-      shows: "Three multi-monitor guardrails: (1) Windows on Display 2 are ignored while Yui is on Display 1; (2) Browser sits 4 px from Display 1's right seam, so outward +12 px is clamped and flipped inward (-10 px) so it never crosses onto Display 2 or off-screen; (3) Read and restore use logical screen points across mixed DPI.",
-      does: "Clicks Replay beats (and toggles Choice B / Reduced motion) to verify Display 1 containment and exact logical restore.",
+      kind: "dual_monitor", mood: "angry", motion: "f4Multi", winSize: "Display 1 (1440×900 @ 2×) + Display 2 (1920×1080 @ 1×)",
+      shows: "Three multi-monitor guardrails: (1) Windows on Display 2 are ignored while Yui is on Display 1; (2) unfocused Browser sits 4 px from Display 1's right seam, so outward +12 px flips inward (-10 px) and never crosses onto Display 2; (3) read and exact restore use logical screen points across mixed DPI.",
+      does: "Clicks Replay beats (and toggles Reduced motion) to verify Display 1 containment and exact logical restore.",
       next: "End of storyboard.",
     },
   ];
@@ -1645,28 +1671,35 @@ html, body {
     winSize: qs.get("size") === "min" ? "min" : "default",
     band: ["low", "medium", "high"].includes(qs.get("band")) ? qs.get("band") : "medium",
     fallbackMode: ["off", "denied", "fullscreen", "uipi"].includes(qs.get("fb")) ? qs.get("fb") : "off",
-    v: {
-      ca: qs.get("ca") === "B" ? "B" : "A",
-      cb: qs.get("cb") === "B" ? "B" : "A",
-    },
     winSwitchOn: true,
-    anims: [],
+    activeAnims: [],
     timers: [],
   };
 
+  /* Scoped will-change helper: only applies while element is actively animating, cleared on finish/cancel */
+  function animateScoped(el, willProp, keyframes, opts) {
+    if (!el) return null;
+    el.style.willChange = willProp;
+    const a = el.animate(keyframes, opts);
+    const clear = () => { el.style.willChange = ""; };
+    a.onfinish = clear;
+    a.oncancel = clear;
+    state.activeAnims.push({ anim: a, el });
+    return a;
+  }
+
   function clearMotion() {
-    while (state.anims.length) {
-      try { state.anims.pop().cancel(); } catch (_) {}
+    while (state.activeAnims.length) {
+      const item = state.activeAnims.pop();
+      try { item.anim.cancel(); } catch (_) {}
+      if (item.el) item.el.style.willChange = "";
     }
     while (state.timers.length) clearTimeout(state.timers.pop());
   }
 
-  /* ── Desktop Scene Builder (1440 x 900 with 3 app windows + 400 x 600 pet window) ── */
-  function renderDesktop(f, t) {
-    const isWin = f.os === "win" || (f.fallbackModes && state.fallbackMode === "uipi");
-    const isFull = f.fallbackModes && state.fallbackMode === "fullscreen";
-    const isAdmin = f.adminTarget || (f.fallbackModes && state.fallbackMode === "uipi");
-
+  /* ── Side Staging Panel Builder (lives beside the desktop, never covers Yui or apps) ── */
+  function buildSidePanelHTML(f, t) {
+    const isUipi = f.adminTarget || (f.fallbackModes && state.fallbackMode === "uipi");
     const moodKey = f.mood === "decay_mid" ? "happy" : (f.mood || "neutral");
     const spec = MOOD_SPEC[moodKey];
     const band = f.mood === "neutral" ? "medium" : state.band;
@@ -1675,70 +1708,197 @@ html, body {
     const climbM = scaleByBand(spec.climbM, band);
     const dwellM = scaleByBand(spec.dwellM, band);
 
-    /* Pet window placement on 1440 x 900 logical screen */
-    let petX = 880, petY = 292, seated = false, pathSvg = "", cursorHTML = "";
+    const exprLabel = f.mood === "neutral" ? "Neutral (none)" : t.mood[moodKey][band];
+    const exprWeight = f.mood === "neutral" ? 0 : 0.35;
+    const exprNote = f.mood === "neutral"
+      ? "No active Mood; neutral baseline (1.00×)."
+      : f.mood === "decay_mid"
+        ? "Crossing 0.20 floor mid-stroll; eases 0.35 -> 0.00 over 300 ms with 0 turns and 0 storage writes."
+        : `Effective Mood: ${moodKey} (${band}) · "${spec.reason}"`;
+
+    let cards = `
+      <div class="mock-side-card">
+        <div class="mock-side-card__head">
+          <b id="exprName">Resting face: ${esc(exprLabel)}</b>
+          <span class="mock-side-card__mono" id="exprW">weight ${exprWeight.toFixed(2)}</span>
+        </div>
+        <div class="mock-expr-bar"><div class="mock-expr-bar__fill" id="exprFill" style="transform:scaleX(${exprWeight})"></div></div>
+        <span class="mock-side-sub" id="exprSub">${esc(exprNote)}</span>
+      </div>`;
+
+    if (f.showGates || f.id === "1.4") {
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Hard nudge gates (always win)</b><span class="mock-side-card__mono">3 / 3 pass</span></div>
+          <ul class="mock-gate-list">
+            <li class="mock-gate-item">${GATE_OK_ICON}<span><b>Unfocused target only:</b> Browser (840, 180). Focused Editor is excluded.</span></li>
+            <li class="mock-gate-item">${GATE_OK_ICON}<span><b>Input idle &gt;= 10 s:</b> 14 s since last keyboard or mouse input.</span></li>
+            <li class="mock-gate-item">${GATE_OK_ICON}<span><b>Hourly cap &lt;= 3/h:</b> ${f.id === "4.3" ? "2" : "1"} / 3 used this hour (120-180 s cooldown).</span></li>
+          </ul>
+        </div>`;
+    }
+
+    if (f.id === "1.6") {
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Click-safety guard</b><span class="mock-side-card__mono">never dodges</span></div>
+          <ul class="mock-gate-list">
+            <li class="mock-gate-item is-guard">${GATE_SHIELD_ICON}<span><b>Blocked</b> while pointer moves toward her.</span></li>
+            <li class="mock-gate-item is-guard">${GATE_SHIELD_ICON}<span><b>Blocked</b> while any mouse button is held or during a drag.</span></li>
+            <li class="mock-gate-item">${GATE_OK_ICON}<span><b>Allowed</b> only after stationary linger (&gt; 600 ms, 45 s cooldown).</span></li>
+          </ul>
+        </div>`;
+    }
+
+    if (f.journey === "J1") {
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Decision parameters</b><span class="mock-side-card__mono">${esc(band)} band</span></div>
+          <dl class="mock-side-dl">
+            <div><dt>Stroll interval</dt><dd>${intM.toFixed(2)}× -> ${fmtRange(30, 60, intM, "s")} (base 30-60 s)</dd></div>
+            <div><dt>Stroll distance &amp; pace</dt><dd>${distM.toFixed(2)}× -> ${fmtRange(200, 600, distM, "px")} · clip ${spec.rate.toFixed(2)}×</dd></div>
+            <div><dt>Perch / climb (when ON)</dt><dd>Climb ${climbM.toFixed(2)}× (${fmtRange(90, 180, climbM, "s")}) · Dwell ${dwellM.toFixed(2)}× (${fmtRange(45, 120, dwellM, "s")})</dd></div>
+            <div><dt>When Window climbing is OFF</dt><dd>${esc(spec.climbOff)}</dd></div>
+            <div><dt>Placement &amp; posture</dt><dd>${esc(spec.target)}</dd></div>
+          </dl>
+        </div>`;
+    } else if (f.id === "2.1" || f.id === "2.2") {
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Decay behaviour</b><span class="mock-side-card__mono">read-time only</span></div>
+          <dl class="mock-side-dl">
+            <div><dt>Before floor (&gt;= 0.20)</dt><dd>Happy: 20-39 s interval · 230-690 px · visit-and-leave</dd></div>
+            <div><dt>After floor (&lt; 0.20)</dt><dd>None: 30-60 s interval · 200-600 px · 50/50 direction</dd></div>
+            <div><dt>Running stroll</dt><dd>${f.id === "2.1" ? "Finishes to toX unbroken; 0 turns, 0 storage writes." : "Next tick sampled null and armed neutral 1.00×."}</dd></div>
+          </dl>
+        </div>`;
+    } else if (f.journey === "J4") {
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Push-and-return nudge</b><span class="mock-side-card__mono">${state.reduced ? "0 px (RM)" : "340 ms"}</span></div>
+          <dl class="mock-side-dl">
+            <div><dt>Displacement curve</dt><dd>${state.reduced ? "Reduced motion: 0 px movement, 0 ms (skipped)." : "+12 -> -5 -> +3 -> -1 -> 0 px away from her edge (340 ms)."}</dd></div>
+            <div><dt>Exact restore</dt><dd>Browser origin (840, 180) -> verified (840, 180).</dd></div>
+            <div><dt>Focus &amp; drag guard</dt><dd>Focused Editor stays untouched; user drag on Browser aborts immediately.</dd></div>
+          </dl>
+        </div>`;
+    } else if (f.id === "5.1" || f.id === "6.2") {
+      const reasonMap = {
+        off: "Interact with other windows is OFF (default).",
+        denied: "macOS Accessibility is not allowed.",
+        fullscreen: "Fullscreen / presentation mode is active (#2351).",
+        uipi: "Windows UIPI blocked elevated Admin Terminal (ERROR_ACCESS_DENIED).",
+      };
+      const why = f.id === "6.2" ? reasonMap.uipi : reasonMap[state.fallbackMode];
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Fallback outcome</b><span class="mock-side-card__mono">Delta x 0 px</span></div>
+          <dl class="mock-side-dl">
+            <div><dt>Why skipped</dt><dd>${esc(why)}</dd></div>
+            <div><dt>Desktop chrome</dt><dd>Zero toast, zero bubble, zero permission prompt.</dd></div>
+            <div><dt>Her own window</dt><dd>${state.reduced ? "Static angry beat (0 px recoil under reduced motion)." : "In-window act-out recoil (-6 -> +2 -> 0 px, 260 ms)."}</dd></div>
+          </dl>
+        </div>`;
+      if (isUipi) {
+        cards += `
+          <div class="mock-side-card">
+            <div class="mock-side-card__head"><b>One-time passive Settings note</b><span class="mock-side-card__mono">Windows</span></div>
+            <span class="mock-side-sub">Shown once under the switch in Settings &gt; Motion and desktop (no desktop toast or bubble):</span>
+            <div class="mock-side-settings-preview">
+              <div class="yui-group">
+                <div class="yui-row">
+                  <div class="yui-row__main">
+                    <span class="yui-row__label">${esc(t.nudgeLabel)}</span>
+                    <span class="yui-nudge-uipi">${esc(t.winUipiNote)}</span>
+                  </div>
+                  <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="${esc(t.nudgeLabel)}" disabled></button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+    } else if (f.id === "7.2" || f.id === "7.3" || f.id === "7.4") {
+      const rows = f.id === "7.2"
+        ? [["At t = 60 ms", "Unfocused Browser closes while at +12 px."], ["OS return", "AX invalid-window / Win32 invalid HWND."], ["Recovery", "Immediate abort, 0 retries, 0 errors; returns to idle."]]
+        : f.id === "7.3"
+          ? [["At t = 60 ms", "User drags Browser from (852, 180) to (960, 250)."], ["Guard check", "|actual - lastWritten| > 2 px detected before step 2."], ["Recovery", "Aborts WITHOUT restoring (840, 180) so YUI never fights user."]]
+          : [["Same-monitor filter", "Display 2 windows ignored while Yui stands on Display 1."], ["Edge-room clamp", "4 px from right seam -> flips inward (-10 px) so window never leaves Display 1."], ["DPI safety", "Reads and restores exact logical screen points (1140, 94)."]];
+      cards += `
+        <div class="mock-side-card">
+          <div class="mock-side-card__head"><b>Guardrail detail</b><span class="mock-side-card__mono">${state.reduced ? "Reduced motion" : `${state.speed}× speed`}</span></div>
+          <dl class="mock-side-dl">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+        </div>`;
+    }
+
+    return cards;
+  }
+
+  /* ── Clean 1440 x 900 Desktop Scene Builder (zero floating HUD / resting-face card covering desktop) ── */
+  function renderDesktop(f) {
+    const isWin = f.os === "win" || (f.fallbackModes && state.fallbackMode === "uipi");
+    const isFull = f.fallbackModes && state.fallbackMode === "fullscreen";
+    const isAdmin = f.adminTarget || (f.fallbackModes && state.fallbackMode === "uipi");
+    const dwellM = scaleByBand(MOOD_SPEC.relaxed.dwellM, state.band);
+
+    /* Pet window placement: unfocused Browser sits at (840, 180) on right; focused Editor sits at (52, 108) on left */
+    let petX = 526, petY = 292, seated = false, pathSvg = "", cursorHTML = "";
     if (f.id === "1.1") {
-      petX = 760; petY = 292;
-      pathSvg = `<path d="M 1140 860 L 960 860" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
-        <circle cx="1140" cy="860" r="5" fill="var(--mock-path)"/>
-        <polygon points="952,860 966,853 966,867" fill="var(--mock-path)"/>
-        <text x="1050" y="844" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">75% active-window bias (1.08× rate)</text>`;
+      petX = 560; petY = 292;
+      pathSvg = `<path d="M 960 852 L 760 852" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+        <polygon points="750,852 764,845 764,859" fill="var(--mock-path)"/>
+        <text x="860" y="836" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">1. Visit near active Editor (1.10× rate)</text>
+        <path d="M 760 874 L 1060 874" stroke="var(--mock-path)" stroke-width="2" stroke-dasharray="4 4" fill="none" opacity="0.8"/>
+        <polygon points="1070,874 1058,868 1058,880" fill="var(--mock-path)" opacity="0.8"/>
+        <text x="915" y="892" text-anchor="middle" fill="var(--mock-path)" font-size="11" font-weight="600">2. Next tick leaves (&gt;= 240 px away, never camps)</text>`;
     } else if (f.id === "1.2") {
       petX = 910; petY = 28; seated = true;
-      pathSvg = `<path d="M 920 432 L 1310 432" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
-        <text x="1115" y="420" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">Perched ledge stroll · dwell ${fmtRange(45, 120, dwellM, "s")}</text>`;
+      pathSvg = `<path d="M 900 432 L 1310 432" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+        <text x="1105" y="418" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">Perched ledge stroll · dwell ${fmtRange(45, 120, dwellM, "s")}</text>`;
     } else if (f.id === "1.3") {
       petX = 1020; petY = 292;
-      pathSvg = `<rect x="1220" y="770" width="204" height="114" rx="8" fill="var(--mock-path-soft)" stroke="var(--mock-path)" stroke-dasharray="5 4"/>
-        <text x="1322" y="794" text-anchor="middle" fill="var(--mock-path)" font-size="11" font-weight="600">Corner zone (180 px)</text>
-        <path d="M 1010 860 L 1210 860" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>`;
+      pathSvg = `<rect x="1240" y="768" width="184" height="116" rx="8" fill="var(--mock-path-soft)" stroke="var(--mock-path)" stroke-dasharray="5 4"/>
+        <text x="1332" y="792" text-anchor="middle" fill="var(--mock-path)" font-size="11" font-weight="600">Corner zone (160 px)</text>
+        <path d="M 1010 858 L 1226 858" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>`;
     } else if (f.id === "1.4" || f.id === "4.1" || f.id === "4.2" || f.id === "4.3" || f.id === "5.1" || f.id === "6.2" || f.id === "7.2" || f.id === "7.3") {
-      petX = 224; petY = 292;
+      petX = 526; petY = 292;
       if (f.id === "1.4" || f.id === "4.1") {
-        pathSvg = `<path d="M 120 860 L 420 860" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
-          <polygon points="430,860 416,853 416,867" fill="var(--mock-path)"/>
-          <text x="275" y="844" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">Approach target edge (1.06× rate)</text>`;
+        pathSvg = `<path d="M 520 856 L 730 856" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+          <polygon points="740,856 726,849 726,863" fill="var(--mock-path)"/>
+          <text x="630" y="840" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">Approach unfocused Browser edge</text>`;
       }
     } else if (f.id === "1.5") {
-      petX = 56; petY = 48; seated = true;
+      petX = 56; petY = 148; seated = true;
     } else if (f.id === "1.6") {
-      petX = 820; petY = 292;
-      cursorHTML = `<div class="mock-cursor" style="left:875px;top:430px">${CURSOR_SVG}<span class="mock-cursor__tag">Cursor &lt; 160 px (&gt; 600 ms)</span></div>`;
-      pathSvg = `<circle cx="995" cy="480" r="160" fill="var(--mock-path-soft)" stroke="var(--mock-path)" stroke-dasharray="5 5"/>
-        <path d="M 1020 860 L 1190 860" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
-        <polygon points="1200,860 1186,853 1186,867" fill="var(--mock-path)"/>
-        <text x="1110" y="844" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">Shy sidestep 140-240 px (45 s cooldown)</text>`;
+      petX = 760; petY = 292;
+      cursorHTML = `<div class="mock-cursor" style="left:820px;top:430px">${CURSOR_SVG}<span class="mock-cursor__tag">Stationary &lt; 160 px (buttons: 0)</span></div>`;
+      pathSvg = `<circle cx="960" cy="480" r="160" fill="var(--mock-path-soft)" stroke="var(--mock-path)" stroke-dasharray="5 5"/>
+        <path d="M 960 858 L 1126 858" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+        <polygon points="1136,858 1122,851 1122,865" fill="var(--mock-path)"/>
+        <text x="1048" y="842" text-anchor="middle" fill="var(--mock-path)" font-size="12" font-weight="600">Click-safe shy sidestep (140-220 px)</text>`;
     } else if (f.id === "2.1") {
-      petX = 690; petY = 292;
-      pathSvg = `<path d="M 1060 860 L 740 860" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
-        <line x1="900" y1="836" x2="900" y2="884" stroke="var(--yui-danger)" stroke-width="2"/>
-        <text x="900" y="826" text-anchor="middle" fill="var(--yui-danger)" font-size="12" font-weight="600">floor_at crossed (&lt; 0.20) · stroll finishes</text>`;
+      petX = 680; petY = 292;
+      pathSvg = `<path d="M 1020 858 L 710 858" stroke="var(--mock-path)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+        <line x1="870" y1="834" x2="870" y2="882" stroke="var(--yui-danger)" stroke-width="2"/>
+        <text x="870" y="824" text-anchor="middle" fill="var(--yui-danger)" font-size="12" font-weight="600">floor_at crossed (&lt; 0.20) · stroll finishes</text>`;
     } else if (f.id === "2.2") {
       petX = 560; petY = 292;
     }
 
     if (f.id === "7.3") {
-      cursorHTML = `<div class="mock-cursor" id="dragCursor" style="left:650px;top:152px">${CURSOR_SVG}<span class="mock-cursor__tag">User drags titlebar mid-shake</span></div>`;
+      cursorHTML = `<div class="mock-cursor" id="dragCursor" style="left:970px;top:192px">${CURSOR_SVG}<span class="mock-cursor__tag">User drags Browser titlebar mid-shake</span></div>`;
     }
 
-    const exprName = f.mood === "neutral"
-      ? "Resting face: neutral"
-      : `Resting face: ${t.mood[moodKey][band]}`;
-    const exprWeight = f.mood === "neutral" ? "0.00" : "0.35";
-    const exprFill = f.mood === "neutral" ? 0 : 35;
-    const exprSub = f.mood === "neutral"
-      ? "No active Mood · neutral baseline (1.00×)"
-      : f.mood === "decay_mid"
-        ? "Crossing 0.20 floor · eases 0.35 -> 0.00 over 300 ms"
-        : `Effective Mood: ${moodKey} (${band}) · "${spec.reason}"`;
-
-    /* Target app window (Editor or Admin Terminal) */
-    const targetTitle = isAdmin ? "Administrator: Terminal (Elevated · UIPI)" : "Editor · project/main.ts";
+    /* Browser top sits at 440 on 1.2 (perched); sits at 180 on nudge frames so Yui stands flush beside its left edge */
+    const browserTop = f.id === "1.2" ? 440 : 180;
+    const browserLeft = 840;
+    const targetTitle = isAdmin ? "Administrator: Terminal (Elevated · UIPI)" : "Browser · YUI #2373";
     const targetBadge = f.id === "4.3"
-      ? `<span class="mock-appwin__badge is-ok" id="targetCoord">Restored (520, 140)</span>`
+      ? `<span class="mock-appwin__badge is-ok" id="targetCoord">Restored (840, 180)</span>`
       : f.id === "5.1" || f.id === "6.2"
-        ? `<span class="mock-appwin__badge is-ok" id="targetCoord">Protected · Δx 0 px (520, 140)</span>`
-        : `<span class="mock-appwin__badge" id="targetCoord">Origin (520, 140)</span>`;
+        ? `<span class="mock-appwin__badge is-ok" id="targetCoord">Protected · Δx 0 px (840, 180)</span>`
+        : f.id === "1.2"
+          ? `<span class="mock-appwin__badge" id="targetCoord">(840, 440)</span>`
+          : `<span class="mock-appwin__badge" id="targetCoord">Unfocused · Origin (840, 180)</span>`;
 
     const windowsHTML = isFull
       ? `<div class="mock-slide-full">
@@ -1747,24 +1907,30 @@ html, body {
           <p>Fullscreen apps, games, and presentation slides are never moved. When angry, she acts it out inside her own 400 × 600 pet window with zero error.</p>
         </div>`
       : `
-        <div class="mock-appwin is-inactive" style="left:60px;top:460px;width:380px;height:300px">
-          <div class="mock-appwin__bar"><span class="mock-dots"><i></i><i></i><i></i></span><span class="mock-appwin__title">Notes</span><span class="mock-appwin__badge">(60, 460)</span></div>
+        <div class="mock-appwin is-active" style="left:52px;top:108px;width:490px;height:400px">
+          <div class="mock-appwin__bar">
+            <span class="mock-dots"><i></i><i></i><i></i></span>
+            <span class="mock-appwin__title">Editor · project/main.ts</span>
+            <span class="mock-appwin__badge is-ok">Focused · never nudged</span>
+          </div>
           <div class="mock-appwin__body">
-            <div>Release checklist</div>
-            <div>1. Verify Mood decay floor at 0.20</div>
-            <div>2. Keep startup Accessibility prompts at 0</div>
-            <div>3. Check exact window restore on mixed DPI</div>
+            <div class="mock-code-line"><b>export function</b> nextWalkDelay(cfg, mood, rng) {</div>
+            <div class="mock-code-line">&nbsp;&nbsp;const mult = moodMultiplier(mood);</div>
+            <div class="mock-code-line">&nbsp;&nbsp;return randRange(cfg.min * mult, cfg.max * mult, rng);<span class="mock-caret"></span></div>
+            <div class="mock-code-line">}</div>
+            <div class="mock-code-line" style="margin-top:8px;opacity:0.75">Active focused window: always excluded from physical nudges.</div>
           </div>
         </div>
-        <div class="mock-appwin is-inactive" style="left:860px;top:440px;width:510px;height:340px">
-          <div class="mock-appwin__bar"><span class="mock-dots"><i></i><i></i><i></i></span><span class="mock-appwin__title">Browser · YUI #2373</span><span class="mock-appwin__badge">(860, 440)</span></div>
+        <div class="mock-appwin is-inactive" style="left:60px;top:560px;width:380px;height:286px">
+          <div class="mock-appwin__bar"><span class="mock-dots"><i></i><i></i><i></i></span><span class="mock-appwin__title">Notes</span><span class="mock-appwin__badge">(60, 560)</span></div>
           <div class="mock-appwin__body">
-            <div><b>[feature] Ambient: Mood-driven desktop behaviour &amp; opt-in nudge</b></div>
-            <div>Settled in #2097 · Layered on #2347 Mood store and #2209 stage pools.</div>
-            <div>No new polling timers; fresh effective Mood sampled at existing decision points.</div>
+            <div>Workday checklist</div>
+            <div>1. Keep focused window untouched</div>
+            <div>2. Require 10 s idle + max 3 nudges/hour</div>
+            <div>3. Never dodge an incoming click</div>
           </div>
         </div>
-        <div class="mock-appwin ${isAdmin ? "is-admin" : "is-active"}" id="targetWin" style="left:520px;top:140px;width:520px;height:420px">
+        <div class="mock-appwin ${isAdmin ? "is-admin" : "is-inactive"}" id="targetWin" style="left:${browserLeft}px;top:${browserTop}px;width:530px;height:390px">
           <div class="mock-appwin__bar">
             ${isAdmin ? SHIELD_ICON : '<span class="mock-dots"><i></i><i></i><i></i></span>'}
             <span class="mock-appwin__title">${esc(targetTitle)}</span>
@@ -1774,82 +1940,18 @@ html, body {
             ${isAdmin
               ? `<div class="mock-code-line"><b>PS C:\\Windows\\System32&gt;</b> whoami /groups | findstr High</div>
                  <div class="mock-code-line">Mandatory Label\\High Mandatory Level (Elevated)</div>
-                 <div class="mock-code-line"><b>UIPI:</b> SetWindowPos from medium-integrity YUI returns ERROR_ACCESS_DENIED.</div>
-                 <div class="mock-code-line">YUI absorbs silently and plays in-window act-out (0 px window move).</div>`
-              : `<div class="mock-code-line"><b>export function</b> nextWalkDelay(cfg, mood, rng) {</div>
-                 <div class="mock-code-line">&nbsp;&nbsp;const mult = moodMultiplier(mood);</div>
-                 <div class="mock-code-line">&nbsp;&nbsp;return randRange(cfg.min * mult, cfg.max * mult, rng);<span class="mock-caret"></span></div>
-                 <div class="mock-code-line">}</div>
-                 <div class="mock-code-line" style="margin-top:8px;opacity:0.75">Focus stays active here during every approach, shake, and restore.</div>`
+                 <div class="mock-code-line"><b>UIPI:</b> SetWindowPos returns ERROR_ACCESS_DENIED.</div>
+                 <div class="mock-code-line">Desktop stays quiet (0 px move, no toast, no bubble).</div>`
+              : `<div><b>[feature] Ambient: Mood-driven desktop behaviour &amp; opt-in nudge</b></div>
+                 <div>Unfocused background window on the same monitor.</div>
+                 <div>Eligible for a 340 ms push-and-return nudge only when idle &gt;= 10 s and hourly cap (&lt;= 3/h) allows.</div>`
             }
           </div>
         </div>`;
 
-    /* Telemetry HUD card (mock-only, bottom-left) */
-    let hudTitle = `${spec.name}${f.mood && f.mood !== "neutral" && f.mood !== "decay_mid" ? ` (${band} band)` : ""}`;
-    let hudMono = state.reduced ? "Reduced motion ON" : (state.speed === 3 ? "3× slow-mo" : "1× real time");
-    let hudRows = [];
-    if (f.journey === "J1") {
-      hudRows = [
-        ["Stroll interval", `${intM.toFixed(2)}× -> ${fmtRange(30, 60, intM, "s")} (base 30-60 s)`],
-        ["Stroll distance", `${distM.toFixed(2)}× -> ${fmtRange(200, 600, distM, "px")} · clip ${spec.rate.toFixed(2)}×`],
-        ["Perch / climb", `climb ${climbM.toFixed(2)}× (${fmtRange(90, 180, climbM, "s")}) · dwell ${dwellM.toFixed(2)}× (${fmtRange(45, 120, dwellM, "s")})`],
-        ["Placement", spec.target],
-      ];
-    } else if (f.id === "2.1") {
-      hudRows = [
-        ["Crossing event", "moodStore.read(now) -> null (level < 0.20 floor)"],
-        ["Running stroll", "Continues to toX = 580 without aborting"],
-        ["Backend / storage", "0 backend turns · 0 localStorage writes"],
-        ["Resting face", "Eases happy 0.35 -> neutral 0.00 over 300 ms"],
-      ];
-    } else if (f.id === "2.2") {
-      hudRows = [
-        ["Previous (happy)", "22.5-45 s interval · 220-660 px · 75% active-window bias"],
-        ["Now (none)", "30-60 s interval · 200-600 px · 50/50 uniform direction"],
-        ["Trigger source", "Sampled inside endStroll() + next begin() (no polling timer)"],
-      ];
-    } else if (f.journey === "J4") {
-      const shakeSpec = state.v.cb === "A"
-        ? "Variant A (Push-and-return): +12 -> -5 -> +3 -> -1 -> 0 px over 340 ms"
-        : "Variant B (Quick shake): +7 -> -7 -> +5 -> -3 -> 0 px over 280 ms";
-      hudRows = [
-        ["Shake curve", state.reduced ? "Reduced motion: 0 px, 0 ms (physical shake disabled)" : shakeSpec],
-        ["Exact restore", "Origin (520, 140) -> verified (520, 140) on final step"],
-        ["Input / focus", "Editor keeps keyboard focus; user drag aborts immediately"],
-        ["Cooldown", "120-180 s randomized; never repeats same window twice in a row"],
-      ];
-    } else if (f.id === "5.1" || f.id === "6.2") {
-      const reasonMap = {
-        off: "Interact with other windows is OFF (default)",
-        denied: "macOS Accessibility permission denied",
-        fullscreen: "Fullscreen / presentation mode active (#2351)",
-        uipi: "Windows UIPI blocked elevated window (ERROR_ACCESS_DENIED)",
-      };
-      const why = f.id === "6.2" ? reasonMap.uipi : reasonMap[state.fallbackMode];
-      hudRows = [
-        ["Fallback reason", why],
-        ["Foreign window", "Delta x = 0 px (untouched, zero OS move call / silent skip)"],
-        ["Her own window", state.reduced ? "Static angry expression beat (0 px recoil under reduced motion)" : "In-window kick/pout act-out with -6 -> +2 -> 0 px canvas recoil (260 ms)"],
-        ["Error UI", "None (no toast, no modal, no permission nag)"],
-      ];
-    } else if (f.id === "7.2") {
-      hudRows = [
-        ["Event at t = 60 ms", "Target window closes while at +12 px"],
-        ["OS return", "AX invalid-window / Win32 invalid HWND"],
-        ["Recovery", "Immediate abort, 0 retries, 0 errors; Yui eases back to idle"],
-      ];
-    } else if (f.id === "7.3") {
-      hudRows = [
-        ["Event at t = 60 ms", "User drags Editor from (532, 140) to (640, 210)"],
-        ["Guard check", "|actual - lastWritten| > 2 px detected before step 2"],
-        ["Recovery", "Aborts immediately WITHOUT writing (520, 140) so YUI never fights user"],
-      ];
-    }
-
     const osChrome = isWin
       ? `<div class="mock-taskbar">
-          <div class="mock-taskbar__apps"><span class="mock-taskbar__pill">Start</span><span class="mock-taskbar__pill">${isAdmin ? "Admin Terminal" : "Editor"}</span><span class="mock-taskbar__pill">Browser</span><span class="mock-taskbar__pill">Notes</span></div>
+          <div class="mock-taskbar__apps"><span class="mock-taskbar__pill">Start</span><span class="mock-taskbar__pill">Editor</span><span class="mock-taskbar__pill">${isAdmin ? "Admin Terminal" : "Browser"}</span><span class="mock-taskbar__pill">Notes</span></div>
           <div>ENG · 14:22</div>
         </div>`
       : `<div class="mock-osbar">
@@ -1860,37 +1962,24 @@ html, body {
     return {
       width: 1442,
       height: 902,
-      measure: `Desktop 1440 × 900 · Pet 400 × 600 · ${state.reduced ? "Reduced motion (0 px shake)" : `Speed ${state.speed}×`}`,
+      measure: `Desktop 1440 × 900 · Pet 400 × 600 · ${state.reduced ? "Reduced motion (travel fades · 0 px nudge)" : `Speed ${state.speed}×`}`,
       html: `<div class="mock-desk">
         ${osChrome}
         ${windowsHTML}
         <svg class="mock-overlay-svg" viewBox="0 0 1440 900" aria-hidden="true">${pathSvg}</svg>
         <div class="mock-pet" id="petWin" style="left:${petX}px;top:${petY}px">
           <div class="mock-pet__inner" id="petInner">
-            <div class="mock-expr-card">
-              <div class="mock-expr-card__top">
-                <span class="mock-expr-card__name" id="exprName">${esc(exprName)}</span>
-                <span class="mock-expr-card__w" id="exprW">weight ${exprWeight}</span>
-              </div>
-              <div class="mock-expr-card__bar"><div class="mock-expr-card__fill" id="exprFill" style="width:${exprFill}%"></div></div>
-              <span class="mock-expr-card__sub" id="exprSub">${esc(exprSub)}</span>
-            </div>
             ${SILHOUETTE_SVG(`mock-pet__sil${seated ? " is-seated" : ""}`)}
             <span class="mock-pet__dim">400 × 600 pet window</span>
           </div>
         </div>
         ${cursorHTML}
-        <div class="mock-hud-card${isWin ? " mock-hud-card--win" : ""}">
-          <div class="mock-hud-card__head"><b>${esc(hudTitle)}</b><span class="mock-hud-card__mono">${esc(hudMono)}</span></div>
-          <dl class="mock-hud-grid">${hudRows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-        </div>
       </div>`,
     };
   }
 
   /* ── Dual-Monitor Frame (F4) ── */
   function renderDualMonitor() {
-    const shakeLabel = state.v.cb === "A" ? "Push-and-return (-10 px inward, 340 ms)" : "Quick shake (±4 px clamped, 280 ms)";
     return {
       width: 1442,
       height: 902,
@@ -1903,14 +1992,14 @@ html, body {
         <div class="mock-dual">
           <div class="mock-mon mock-mon--1" id="mon1">
             <span class="mock-mon__cap">Display 1 · 1440 × 900 @ 2× (Yui's monitor)</span>
-            <div class="mock-appwin is-active" id="dualTarget" style="left:294px;top:96px;width:348px;height:280px">
+            <div class="mock-appwin is-inactive" id="dualTarget" style="left:294px;top:96px;width:348px;height:290px">
               <div class="mock-appwin__bar"><span class="mock-dots"><i></i><i></i><i></i></span><span class="mock-appwin__title">Browser · 4 px from seam</span><span class="mock-appwin__badge is-accent" id="dualCoord">(1140, 94)</span></div>
               <div class="mock-appwin__body">
-                <div>Only 4 px from Display 1's right seam.</div>
-                <div>Outward +12 px would cross into Display 2, so YUI flips the nudge inward (-10 px) and restores exact logical (1140, 94).</div>
+                <div>Unfocused window sitting 4 px from Display 1's right seam.</div>
+                <div>Outward +12 px would cross onto Display 2, so the 340 ms push-and-return flips inward (-10 px) and restores exact logical (1140, 94).</div>
               </div>
             </div>
-            <div class="mock-pet" id="dualPet" style="left:96px;top:262px;width:190px;height:285px">
+            <div class="mock-pet" id="dualPet" style="left:96px;top:292px;width:190px;height:285px">
               <div class="mock-pet__inner">
                 ${SILHOUETTE_SVG("mock-pet__sil")}
                 <span class="mock-pet__dim">Yui (Display 1)</span>
@@ -1927,14 +2016,6 @@ html, body {
               </div>
             </div>
           </div>
-        </div>
-        <div class="mock-hud-card" style="max-width:640px">
-          <div class="mock-hud-card__head"><b>Multi-monitor containment</b><span class="mock-hud-card__mono">${state.reduced ? "Reduced motion: 0 px" : esc(shakeLabel)}</span></div>
-          <dl class="mock-hud-grid">
-            <dt>Monitor filter</dt><dd>Targets only windows whose edge sits on Yui's current monitor (Display 1)</dd>
-            <dt>Edge clamp</dt><dd>maxShift = min(amplitude, roomToMonitorEdge); &lt; 4 px room flips inward or falls back to act-out</dd>
-            <dt>DPI safety</dt><dd>Reads and restores in logical screen points (ScreenWindow / ScreenMonitor)</dd>
-          </dl>
         </div>
       </div>`,
     };
@@ -1976,37 +2057,26 @@ html, body {
       </div>
     </div>`;
 
-    const subText = isWin
-      ? t.nudgeSubWin
-      : (state.v.ca === "B" ? t.nudgeSubMacB : t.nudgeSubMacA);
+    const subText = isWin ? t.nudgeSubWin : t.nudgeSubMac;
 
-    let axDotCls = "is-off", axText = "", axTextCls = "", showOpenBtn = false;
+    /* Distinct icon + text status (never dot colour alone) */
+    let inlineAxHTML = "";
     if (!isWin && axState !== "off") {
-      if (axState === "allowed") { axDotCls = "is-ok"; axText = t.axAllowed; axTextCls = "is-ok"; }
-      else if (axState === "waiting") { axDotCls = "is-wait"; axText = t.axWaiting; showOpenBtn = true; }
-      else if (axState === "denied") { axDotCls = "is-off"; axText = t.axDenied; showOpenBtn = true; }
-      else if (axState === "revoked") { axDotCls = "is-off"; axText = t.axRevoked; showOpenBtn = true; }
+      if (axState === "allowed") {
+        inlineAxHTML = `<div class="yui-nudge-ax" role="status">
+          <div class="yui-nudge-ax__status">${AX_OK_ICON}<span class="yui-nudge-ax__copy is-ok">${esc(t.axAllowed)}</span></div>
+        </div>`;
+      } else {
+        const msg = axState === "waiting" ? t.axWaiting : axState === "revoked" ? t.axRevoked : t.axDenied;
+        inlineAxHTML = `<div class="yui-nudge-ax" role="status">
+          <div class="yui-nudge-ax__status">
+            ${AX_NEEDS_ICON}
+            <span class="yui-nudge-ax__copy"><strong class="yui-nudge-ax__badge">${esc(t.axNeedsBadge)}:</strong> ${esc(msg)}</span>
+          </div>
+          <button class="yui-link-btn yui-help-btn" type="button" id="btnOpenAx">${esc(t.openAxSettings)}</button>
+        </div>`;
+      }
     }
-
-    const inlineAxHTML = (!isWin && axState !== "off" && state.v.ca === "A")
-      ? `<div class="yui-nudge-ax" role="status">
-          <div class="yui-nudge-ax__line">
-            <span class="yui-nudge-ax__dot ${axDotCls}" aria-hidden="true"></span>
-            <span class="yui-nudge-ax__text ${axTextCls}">${esc(axText)}</span>
-          </div>
-          ${showOpenBtn ? `<button class="yui-link-btn yui-help-btn" type="button" id="btnOpenAx">${esc(t.openAxSettings)}</button>` : ""}
-        </div>`
-      : "";
-
-    const separateAxRowHTML = (!isWin && axState !== "off" && state.v.ca === "B")
-      ? `<div class="yui-row mock-row-focus" id="axStatusRow">
-          <div class="yui-row__main">
-            <span class="yui-row__label"><span class="yui-nudge-ax__dot ${axDotCls}" aria-hidden="true"></span>${esc(t.axRowLabel)}</span>
-            <span class="yui-row__sub ${axTextCls}">${esc(axText)}</span>
-          </div>
-          ${showOpenBtn ? `<button class="yui-link-btn yui-help-btn" type="button" id="btnOpenAx">${esc(t.openAxSettings)}</button>` : `<span class="mock-mute">${esc(t.axAllowed)}</span>`}
-        </div>`
-      : "";
 
     const presRowHTML = isWin
       ? `<div class="yui-row">
@@ -2026,8 +2096,7 @@ html, body {
           ${inlineAxHTML}
         </div>
         <button class="yui-switch" id="swNudge" type="button" role="switch" aria-checked="${switchChecked}" aria-label="${esc(t.nudgeLabel)}"></button>
-      </div>
-      ${separateAxRowHTML}`;
+      </div>`;
 
     const tccOverlayHTML = opts.tccPrompt
       ? `<div class="mock-tcc-backdrop">
@@ -2044,7 +2113,6 @@ html, body {
         </div>`
       : "";
 
-    /* Owner-approved Mood stage foot from #2347 */
     const moodFootLabel = t.mood.angry.medium;
     const moodFootReason = "Ignored her three times in a row";
 
@@ -2129,7 +2197,7 @@ html, body {
         <div class="mock-sysset__body">
           <div class="mock-mute">Allow the applications below to control your computer.</div>
           <div class="mock-sysset__row"><b>YUI</b><span class="mock-sysset__sw" aria-label="Allowed"></span></div>
-          <div class="mock-mute">Return to YUI Settings -> AXIsProcessTrusted() re-checks on window focus.</div>
+          <div class="mock-mute">Return to YUI Settings -> AXIsProcessTrusted() re-checks automatically on window focus and shows On.</div>
         </div>
       </div>`;
       return {
@@ -2152,26 +2220,41 @@ html, body {
     return {
       width: sw.width,
       height: sw.height + 128,
-      measure: `F1 Revoked · Silent act-out on desktop + calm revoked status in Settings (${state.winSize === "min" ? "880 × 640" : "1160 × 680"})`,
+      measure: `F1 Revoked · Silent act-out on desktop + Needs permission in Settings (${state.winSize === "min" ? "880 × 640" : "1160 × 680"})`,
       html: `<div class="mock-f1-split">
         <div class="mock-f1-card">
-          <span class="mock-f1-card__title">Step 1 on desktop when next angry nudge fires after user revokes macOS Accessibility</span>
-          <div style="display:flex;flex-wrap:wrap;gap:12px 24px;font-size:12px;color:var(--yui-text-dim)">
+          <span class="mock-f1-card__title">Step 1 on desktop when next angry nudge fires after user turns off macOS Accessibility</span>
+          <div style="display:flex;flex-wrap:wrap;gap:10px 22px;font-size:12px;color:var(--yui-text-dim)">
             <span><b>AXIsProcessTrusted()</b> -> <code>false</code></span>
-            <span><b>Foreign window</b> -> Delta x 0 px (untouched)</span>
+            <span><b>Foreign window</b> -> Delta x 0 px</span>
             <span><b>Pet window</b> -> In-window act-out plays cleanly</span>
             <span><b>Interruptions</b> -> Zero TCC popup, zero error toast</span>
           </div>
         </div>
         <div>
-          <div class="mock-mute" style="margin-bottom:6px">Step 2 when user next opens Settings &gt; Motion and desktop:</div>
+          <div class="mock-mute" style="margin-bottom:6px">Step 2 when Settings &gt; Motion and desktop next opens (switch still turns OFF; returning with permission granted flips to On):</div>
           ${sw.html}
         </div>
       </div>`,
     };
   }
 
-  /* ── WAAPI Motion Runner (compositor-only transform + opacity, respects Reduced motion & 3× slow-mo) ── */
+  /* ── Reduced-motion travel fade helper: fade out (140 ms) -> instant place -> fade in (200 ms) ── */
+  function runReducedTravel(pet, fromTransform, toTransform, s) {
+    if (!pet) return;
+    animateScoped(pet, "opacity", [
+      { opacity: 1, transform: fromTransform },
+      { opacity: 0, transform: fromTransform },
+    ], { duration: 140 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+    state.timers.push(setTimeout(() => {
+      animateScoped(pet, "opacity", [
+        { opacity: 0, transform: toTransform },
+        { opacity: 1, transform: toTransform },
+      ], { duration: 200 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+    }, 140 * s));
+  }
+
+  /* ── WAAPI Motion Runner (compositor-only, scoped will-change, reduced-motion travel fades, 0 px nudge) ── */
   function runMotion(kind) {
     clearMotion();
     const s = state.speed;
@@ -2181,125 +2264,104 @@ html, body {
     const target = $("targetWin");
     const coord = $("targetCoord");
 
-    const addAnim = (el, kf, opts) => {
-      if (!el) return null;
-      const a = el.animate(kf, opts);
-      state.anims.push(a);
-      return a;
-    };
-
     if (kind === "happy") {
-      if (rm || !pet) return;
-      addAnim(pet, [
+      if (rm) { runReducedTravel(pet, "translate3d(180px, 0, 0)", "translate3d(0, 0, 0)", s); return; }
+      animateScoped(pet, "transform", [
         { transform: "translate3d(180px, 0, 0)" },
         { transform: "translate3d(0, 0, 0)" },
-      ], { duration: 1800 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" });
+      ], { duration: 1600 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" });
     } else if (kind === "relaxed") {
-      if (rm || !pet) return;
-      addAnim(pet, [
+      if (rm) { runReducedTravel(pet, "translate3d(0, 0, 0)", "translate3d(140px, 0, 0)", s); return; }
+      animateScoped(pet, "transform", [
         { transform: "translate3d(0, 0, 0)", offset: 0 },
         { transform: "translate3d(0, -34px, 0)", offset: 0.22 },
-        { transform: "translate3d(160px, -34px, 0)", offset: 0.78 },
-        { transform: "translate3d(160px, 0, 0)", offset: 1 },
+        { transform: "translate3d(140px, -34px, 0)", offset: 0.78 },
+        { transform: "translate3d(140px, 0, 0)", offset: 1 },
       ], { duration: 2200 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" });
     } else if (kind === "sad") {
-      if (rm || !pet) return;
-      addAnim(pet, [
-        { transform: "translate3d(-170px, 0, 0)" },
+      if (rm) { runReducedTravel(pet, "translate3d(-150px, 0, 0)", "translate3d(0, 0, 0)", s); return; }
+      animateScoped(pet, "transform", [
+        { transform: "translate3d(-150px, 0, 0)" },
         { transform: "translate3d(0, 0, 0)" },
-      ], { duration: 1600 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" });
+      ], { duration: 1700 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" });
     } else if (kind === "angryApproach") {
-      if (rm || !pet) return;
-      addAnim(pet, [
-        { transform: "translate3d(-190px, 0, 0)" },
+      if (rm) { runReducedTravel(pet, "translate3d(-150px, 0, 0)", "translate3d(0, 0, 0)", s); return; }
+      animateScoped(pet, "transform", [
+        { transform: "translate3d(-150px, 0, 0)" },
         { transform: "translate3d(0, 0, 0)" },
       ], { duration: 1200 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" });
     } else if (kind === "embarrassed") {
-      if (!pet || !petInner) return;
-      if (rm) return;
-      addAnim(petInner, [
+      if (rm) { runReducedTravel(pet, "translate3d(0, 0, 0)", "translate3d(140px, 0, 0)", s); return; }
+      animateScoped(petInner, "transform", [
         { transform: "translate3d(0, 0, 0) rotate(0deg)", offset: 0 },
-        { transform: "translate3d(6px, 4px, 0) rotate(2.5deg)", offset: 0.3 },
-        { transform: "translate3d(6px, 4px, 0) rotate(2.5deg)", offset: 0.7 },
+        { transform: "translate3d(4px, 2px, 0) rotate(1.8deg)", offset: 0.35 },
+        { transform: "translate3d(4px, 2px, 0) rotate(1.8deg)", offset: 0.7 },
         { transform: "translate3d(0, 0, 0) rotate(0deg)", offset: 1 },
-      ], { duration: 1200 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      ], { duration: 850 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
       state.timers.push(setTimeout(() => {
-        addAnim(pet, [
+        animateScoped(pet, "transform", [
           { transform: "translate3d(0, 0, 0)" },
-          { transform: "translate3d(150px, 0, 0)" },
+          { transform: "translate3d(140px, 0, 0)" },
         ], { duration: 1000 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
-      }, 950 * s));
+      }, 700 * s));
     } else if (kind === "decay") {
       const fill = $("exprFill");
       const w = $("exprW");
       const name = $("exprName");
-      if (fill) fill.style.width = "35%";
+      if (fill) fill.style.transform = "scaleX(0.35)";
       if (w) w.textContent = "weight 0.35";
-      if (!rm && pet) {
-        addAnim(pet, [
-          { transform: "translate3d(180px, 0, 0)" },
-          { transform: "translate3d(-130px, 0, 0)" },
+      if (rm) {
+        runReducedTravel(pet, "translate3d(160px, 0, 0)", "translate3d(-120px, 0, 0)", s);
+      } else {
+        animateScoped(pet, "transform", [
+          { transform: "translate3d(160px, 0, 0)" },
+          { transform: "translate3d(-120px, 0, 0)" },
         ], { duration: 1800 * s, easing: "linear", fill: "forwards" });
       }
       state.timers.push(setTimeout(() => {
-        if (fill) fill.style.width = "0%";
+        if (fill) fill.style.transform = "scaleX(0)";
         if (w) w.textContent = "weight 0.00";
-        if (name) name.textContent = "Resting face: neutral";
-      }, 900 * s));
+        if (name) name.textContent = "Resting face: Neutral (none)";
+      }, (rm ? 220 : 900) * s));
     } else if (kind === "nudge") {
       if (rm) {
         if (coord) {
-          coord.textContent = "Reduced motion · 0 px (520, 140)";
+          coord.textContent = "Reduced motion · 0 px (840, 180)";
           coord.className = "mock-appwin__badge is-ok";
         }
         return;
       }
-      /* Beat 2 wind-up in pet canvas (120 ms) */
-      if (petInner) {
-        addAnim(petInner, [
-          { transform: "translate3d(0, 0, 0)", offset: 0 },
-          { transform: "translate3d(-8px, 0, 0)", offset: 0.45 },
-          { transform: "translate3d(12px, 0, 0)", offset: 0.78 },
-          { transform: "translate3d(0, 0, 0)", offset: 1 },
-        ], { duration: 240 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-      }
-      /* Beat 3 physical foreign-window shake */
+      animateScoped(petInner, "transform", [
+        { transform: "translate3d(0, 0, 0)", offset: 0 },
+        { transform: "translate3d(-8px, 0, 0)", offset: 0.45 },
+        { transform: "translate3d(12px, 0, 0)", offset: 0.78 },
+        { transform: "translate3d(0, 0, 0)", offset: 1 },
+      ], { duration: 240 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
       state.timers.push(setTimeout(() => {
         if (!target) return;
-        const isA = state.v.cb === "A";
-        const dur = (isA ? 340 : 280) * s;
-        const kf = isA
-          ? [
-              { transform: "translate3d(0, 0, 0)", offset: 0 },
-              { transform: "translate3d(12px, 0, 0)", offset: 0.18 },
-              { transform: "translate3d(-5px, 0, 0)", offset: 0.38 },
-              { transform: "translate3d(3px, 0, 0)", offset: 0.58 },
-              { transform: "translate3d(-1px, 0, 0)", offset: 0.77 },
-              { transform: "translate3d(0, 0, 0)", offset: 1 },
-            ]
-          : [
-              { transform: "translate3d(0, 0, 0)", offset: 0 },
-              { transform: "translate3d(7px, 0, 0)", offset: 0.16 },
-              { transform: "translate3d(-7px, 0, 0)", offset: 0.36 },
-              { transform: "translate3d(5px, 0, 0)", offset: 0.55 },
-              { transform: "translate3d(-3px, 0, 0)", offset: 0.75 },
-              { transform: "translate3d(0, 0, 0)", offset: 1 },
-            ];
+        const dur = 340 * s;
         if (coord) {
-          coord.textContent = isA ? "Nudge +12 px (532, 140)" : "Shake ±7 px (527, 140)";
+          coord.textContent = "Push +12 px (852, 180)";
           coord.className = "mock-appwin__badge is-accent";
         }
-        addAnim(target, kf, { duration: dur, easing: "linear" });
+        animateScoped(target, "transform", [
+          { transform: "translate3d(0, 0, 0)", offset: 0 },
+          { transform: "translate3d(12px, 0, 0)", offset: 0.18 },
+          { transform: "translate3d(-5px, 0, 0)", offset: 0.38 },
+          { transform: "translate3d(3px, 0, 0)", offset: 0.58 },
+          { transform: "translate3d(-1px, 0, 0)", offset: 0.77 },
+          { transform: "translate3d(0, 0, 0)", offset: 1 },
+        ], { duration: dur, easing: "linear" });
         state.timers.push(setTimeout(() => {
           if (coord) {
-            coord.textContent = "Restored exact (520, 140)";
+            coord.textContent = "Restored exact (840, 180)";
             coord.className = "mock-appwin__badge is-ok";
           }
         }, dur));
       }, 120 * s));
     } else if (kind === "actout") {
       if (rm || !petInner) return;
-      addAnim(petInner, [
+      animateScoped(petInner, "transform", [
         { transform: "translate3d(0, 0, 0)", offset: 0 },
         { transform: "translate3d(6px, -4px, 0)", offset: 0.25 },
         { transform: "translate3d(-6px, 0, 0)", offset: 0.55 },
@@ -2308,14 +2370,14 @@ html, body {
       ], { duration: 260 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     } else if (kind === "f2Close") {
       if (!target) return;
-      if (!rm) {
-        addAnim(target, [
+      if (rm) {
+        animateScoped(target, "opacity", [{ opacity: 1 }, { opacity: 0 }], { duration: 160 * s, fill: "forwards" });
+      } else {
+        animateScoped(target, "transform, opacity", [
           { transform: "translate3d(0, 0, 0)", opacity: 1, offset: 0 },
           { transform: "translate3d(12px, 0, 0)", opacity: 1, offset: 0.28 },
           { transform: "translate3d(12px, 0, 0) scale(0.96)", opacity: 0, offset: 1 },
         ], { duration: 260 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
-      } else {
-        addAnim(target, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 * s, fill: "forwards" });
       }
       if (coord) {
         coord.textContent = "Closed mid-shake -> aborted cleanly";
@@ -2325,13 +2387,13 @@ html, body {
       const cur = $("dragCursor");
       if (!target) return;
       if (!rm) {
-        addAnim(target, [
+        animateScoped(target, "transform", [
           { transform: "translate3d(0, 0, 0)", offset: 0 },
           { transform: "translate3d(12px, 0, 0)", offset: 0.18 },
           { transform: "translate3d(120px, 70px, 0)", offset: 1 },
         ], { duration: 480 * s, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
         if (cur) {
-          addAnim(cur, [
+          animateScoped(cur, "transform", [
             { transform: "translate3d(0, 0, 0)", offset: 0 },
             { transform: "translate3d(12px, 0, 0)", offset: 0.18 },
             { transform: "translate3d(120px, 70px, 0)", offset: 1 },
@@ -2340,7 +2402,7 @@ html, body {
       }
       state.timers.push(setTimeout(() => {
         if (coord) {
-          coord.textContent = "User moved -> (640, 210) · restore skipped";
+          coord.textContent = "User moved -> (960, 250) · restore skipped";
           coord.className = "mock-appwin__badge is-ok";
         }
       }, 240 * s));
@@ -2354,25 +2416,15 @@ html, body {
         }
         return;
       }
-      const isA = state.v.cb === "A";
-      const dur = (isA ? 340 : 280) * s;
-      const kf = isA
-        ? [
-            { transform: "translate3d(0, 0, 0)", offset: 0 },
-            { transform: "translate3d(-10px, 0, 0)", offset: 0.2 },
-            { transform: "translate3d(4px, 0, 0)", offset: 0.42 },
-            { transform: "translate3d(-2px, 0, 0)", offset: 0.65 },
-            { transform: "translate3d(0, 0, 0)", offset: 1 },
-          ]
-        : [
-            { transform: "translate3d(0, 0, 0)", offset: 0 },
-            { transform: "translate3d(-4px, 0, 0)", offset: 0.2 },
-            { transform: "translate3d(4px, 0, 0)", offset: 0.45 },
-            { transform: "translate3d(-2px, 0, 0)", offset: 0.72 },
-            { transform: "translate3d(0, 0, 0)", offset: 1 },
-          ];
-      if (dc) dc.textContent = isA ? "Clamped inward -10 px" : "Clamped ±4 px";
-      addAnim(dt, kf, { duration: dur, easing: "linear" });
+      const dur = 340 * s;
+      if (dc) dc.textContent = "Clamped inward -10 px";
+      animateScoped(dt, "transform", [
+        { transform: "translate3d(0, 0, 0)", offset: 0 },
+        { transform: "translate3d(-10px, 0, 0)", offset: 0.2 },
+        { transform: "translate3d(4px, 0, 0)", offset: 0.42 },
+        { transform: "translate3d(-2px, 0, 0)", offset: 0.65 },
+        { transform: "translate3d(0, 0, 0)", offset: 1 },
+      ], { duration: dur, easing: "linear" });
       state.timers.push(setTimeout(() => {
         if (dc) {
           dc.textContent = "Restored exact (1140, 94)";
@@ -2415,22 +2467,8 @@ html, body {
     $("btnPrev").disabled = state.frameIdx === 0;
     $("btnNext").disabled = state.frameIdx === FRAMES.length - 1;
 
-    /* Choice bar + J5 fallback condition selector */
+    /* Fallback condition selector on J5 only (no B variant toggles) */
     const choiceBar = $("choiceBar");
-    const rows = [];
-    if (f.choices) {
-      for (const cid of f.choices) {
-        const c = CHOICES[cid];
-        const btns = c.options.map((o) =>
-          `<button type="button" data-cid="${cid}" data-cv="${o.v}" aria-pressed="${state.v[cid] === o.v}">${esc(o.label)}</button>`
-        ).join("");
-        rows.push(`<div class="mock-choice__row">
-          <span class="mock-choice__tag">${esc(c.title)}</span>
-          <div class="mock-seg" role="group" aria-label="${esc(c.title)}">${btns}</div>
-          <span class="mock-choice__rec">${esc(c.rec)}</span>
-        </div>`);
-      }
-    }
     if (f.fallbackModes) {
       const fbOpts = [
         ["off", "Switch OFF (default)"],
@@ -2438,44 +2476,69 @@ html, body {
         ["fullscreen", "Fullscreen / Presentation (#2351)"],
         ["uipi", "Windows UIPI (Admin)"],
       ];
-      rows.push(`<div class="mock-choice__row">
+      choiceBar.hidden = false;
+      choiceBar.innerHTML = `<div class="mock-choice__row">
         <span class="mock-choice__tag">Fallback condition</span>
         <div class="mock-seg" role="group" aria-label="Fallback condition">
           ${fbOpts.map(([val, lbl]) => `<button type="button" data-fb="${val}" aria-pressed="${state.fallbackMode === val}">${esc(lbl)}</button>`).join("")}
         </div>
-        <span class="mock-choice__rec">All four conditions skip OS window movement and play the same in-window act-out with zero error.</span>
-      </div>`);
+        <span class="mock-choice__rec">All four skip OS movement (Delta x 0 px) and act out in her own window with zero desktop error UI.</span>
+      </div>`;
+    } else {
+      choiceBar.hidden = true;
+      choiceBar.innerHTML = "";
     }
-    choiceBar.hidden = rows.length === 0;
-    choiceBar.innerHTML = rows.join("");
+
+    const hasSide = f.kind === "desktop" || f.kind === "dual_monitor";
+    const stageGrid = $("stageGrid");
+    const sidePanel = $("sidePanel");
+    stageGrid.classList.toggle("has-side", hasSide);
+    sidePanel.hidden = !hasSide;
+    sidePanel.innerHTML = hasSide ? buildSidePanelHTML(f, t) : "";
 
     /* Render stage */
     const scaler = $("scaler");
     let stage;
     if (f.kind === "desktop") {
-      stage = renderDesktop(f, t);
+      stage = renderDesktop(f);
     } else if (f.kind === "dual_monitor") {
       stage = renderDualMonitor();
     } else if (f.kind === "f1_revoked") {
       stage = renderF1Revoked(t);
     } else {
       stage = buildSettingsWindowHTML(f, t);
-      stage.measure = `Settings ${state.winSize === "min" ? "880 × 640" : "1160 × 680"} · ${f.os === "win" ? "Windows" : `macOS Choice A Variant ${state.v.ca}`}`;
+      stage.measure = `Settings ${state.winSize === "min" ? "880 × 640" : "1160 × 680"} · ${f.os === "win" ? "Windows" : "macOS"}`;
     }
 
     scaler.innerHTML = stage.html;
 
-    /* Scroll Settings panel so the Interact with other windows row is in view and measure headroom */
-    const body = $("settingsBody");
-    const row = $("nudgeRow");
-    if (body && row) {
-      body.scrollTop = body.scrollHeight;
-      const scrolledPx = Math.round(body.scrollTop);
-      const rowH = Math.round(row.getBoundingClientRect().height);
-      stage.measure += ` · Row height ${rowH}px · scrolled ${scrolledPx}px`;
+    /* Scroll Settings panel so Interact with other windows is in view and measure link + clip */
+    const syncSettingsScroll = () => {
+      const b = $("settingsBody");
+      const r = $("nudgeRow");
+      if (!b || !r) return "";
+      b.scrollTop = b.scrollHeight;
+      const clipX = b.scrollWidth > b.clientWidth + 1;
+      const axBtn = $("btnOpenAx");
+      let linkNote = "";
+      if (axBtn) {
+        const br = b.getBoundingClientRect();
+        const lr = axBtn.getBoundingClientRect();
+        const linkOver = lr.right > br.right + 1 || lr.bottom > br.bottom + 1;
+        linkNote = ` · link ${Math.round(lr.width)}px${linkOver ? " CLIP" : " ok"}`;
+      }
+      return ` · scrollX ${clipX ? "CLIP" : "0px"}${linkNote}`;
+    };
+    const baseMeasure = stage.measure;
+    stage.measure = baseMeasure + syncSettingsScroll();
+    if ($("settingsBody") && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const note = syncSettingsScroll();
+        if (note) $("capMeasure").textContent = baseMeasure + note;
+      });
     }
 
-    /* Wire live Settings switch and TCC prompt buttons */
+    /* Live interactive Settings switch & TCC buttons */
     const swBtn = $("swNudge");
     if (swBtn) {
       swBtn.addEventListener("click", () => {
@@ -2507,16 +2570,10 @@ html, body {
     $("capNext").textContent = f.next;
 
     const beatsWrap = $("capBeats");
-    if (f.motion) {
-      const bKey = f.motion === "nudge" ? (state.v.cb === "A" ? "nudgeA" : "nudgeB") : f.motion;
-      const bRows = BEATS[bKey];
-      if (bRows) {
-        beatsWrap.hidden = false;
-        $("beatsTable").innerHTML = `<thead><tr><th>Beat</th><th>Real render</th><th>Duration</th><th>Hand-over</th><th>Input during beat</th></tr></thead>
-          <tbody>${bRows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
-      } else {
-        beatsWrap.hidden = true;
-      }
+    if (f.motion && BEATS[f.motion]) {
+      beatsWrap.hidden = false;
+      $("beatsTable").innerHTML = `<thead><tr><th>Beat</th><th>Real render</th><th>Duration</th><th>Hand-over</th><th>Input during beat</th></tr></thead>
+        <tbody>${BEATS[f.motion].map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
     } else {
       beatsWrap.hidden = true;
     }
@@ -2547,33 +2604,35 @@ html, body {
       `<button type="button" data-v="${j.id}" aria-pressed="false">${esc(j.label)}</button>`
     ).join("");
 
-    const mRows = Object.entries(MOOD_SPEC).map(([k, m]) => [
+    const mRows = Object.entries(MOOD_SPEC).map(([_, m]) => [
       m.name,
       `${m.intM.toFixed(2)}× (${fmtRange(30, 60, m.intM, "s")})`,
-      `${m.distM.toFixed(2)}× (${fmtRange(200, 600, m.distM, "px")})`,
-      `${m.rate.toFixed(2)}×`,
+      `${m.distM.toFixed(2)}× (${fmtRange(200, 600, m.distM, "px")}) · ${m.rate.toFixed(2)}×`,
       `Climb ${m.climbM.toFixed(2)}× · Dwell ${m.dwellM.toFixed(2)}× · Step-off ${m.stepOff}`,
+      m.climbOff,
       m.target,
     ]);
-    $("moodTable").innerHTML = `<thead><tr><th>Mood</th><th>Stroll interval</th><th>Stroll distance</th><th>Walk clip rate</th><th>Perch / climb</th><th>Placement &amp; cue</th></tr></thead>
+    $("moodTable").innerHTML = `<thead><tr><th>Mood</th><th>Stroll interval</th><th>Distance &amp; pace</th><th>Perch / climb (ON)</th><th>When climbing is OFF</th><th>Placement &amp; cue</th></tr></thead>
       <tbody>${mRows.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join("")}</tbody>`;
 
-    $("choicesTable").innerHTML = `<thead><tr><th>Decision</th><th>Variants</th><th>Recommendation</th></tr></thead>
-      <tbody>${Object.values(CHOICES).map((c) =>
-        `<tr><td><b>${esc(c.title)}</b></td><td>${c.options.map((o) => esc(o.label)).join("<br>")}</td><td>${esc(c.rec)}</td></tr>`
-      ).join("")}</tbody>`;
+    const settledRows = [
+      ["Switch helper copy & macOS status", "Kept single-row honest sub-line + inline Needs permission status (icon + text, hidden when OFF).", "Dropped separate hairline status row (Variant B): broke .yui-motion-switches rhythm and pushed rows below fold at 880 × 640 / 140%."],
+      ["Foreign-window shake feel", "Kept 340 ms directional push-and-return nudge (+12 -> -5 -> +3 -> -1 -> 0 px, exact restore).", "Dropped 280 ms symmetric ±7 px quick shake (Variant B): mimicked macOS's wrong-password shake instead of a character nudge."],
+    ];
+    $("settledTable").innerHTML = `<thead><tr><th>Decision</th><th>Kept</th><th>Why Variant B was dropped</th></tr></thead>
+      <tbody>${settledRows.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody>`;
 
     const sRows = [
       ["window_nudge.label", L.en.nudgeLabel, L.ko.nudgeLabel, L.ja.nudgeLabel],
-      ["window_nudge.sub_mac (Variant A)", L.en.nudgeSubMacA, L.ko.nudgeSubMacA, L.ja.nudgeSubMacA],
-      ["window_nudge.sub_mac_b (Variant B)", L.en.nudgeSubMacB, L.ko.nudgeSubMacB, L.ja.nudgeSubMacB],
+      ["window_nudge.sub_mac", L.en.nudgeSubMac, L.ko.nudgeSubMac, L.ja.nudgeSubMac],
       ["window_nudge.sub_win", L.en.nudgeSubWin, L.ko.nudgeSubWin, L.ja.nudgeSubWin],
-      ["window_nudge.ax_row_label (Variant B)", L.en.axRowLabel, L.ko.axRowLabel, L.ja.axRowLabel],
       ["window_nudge.ax_allowed", L.en.axAllowed, L.ko.axAllowed, L.ja.axAllowed],
+      ["window_nudge.ax_needs_badge", L.en.axNeedsBadge, L.ko.axNeedsBadge, L.ja.axNeedsBadge],
       ["window_nudge.ax_waiting", L.en.axWaiting, L.ko.axWaiting, L.ja.axWaiting],
       ["window_nudge.ax_denied", L.en.axDenied, L.ko.axDenied, L.ja.axDenied],
       ["window_nudge.ax_revoked", L.en.axRevoked, L.ko.axRevoked, L.ja.axRevoked],
       ["window_nudge.open_ax_settings", L.en.openAxSettings, L.ko.openAxSettings, L.ja.openAxSettings],
+      ["window_nudge.win_uipi_note", L.en.winUipiNote, L.ko.winUipiNote, L.ja.winUipiNote],
     ];
     $("stringsTable").innerHTML = `<thead><tr><th>Key</th><th>en</th><th>ko</th><th>ja</th></tr></thead>
       <tbody>${sRows.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody>`;
@@ -2618,8 +2677,6 @@ html, body {
     if (f.motion) runMotion(f.motion);
   });
   $("choiceBar").addEventListener("click", (e) => {
-    const cb = e.target.closest("button[data-cid]");
-    if (cb) { state.v[cb.dataset.cid] = cb.dataset.cv; render(); return; }
     const fb = e.target.closest("button[data-fb]");
     if (fb) { state.fallbackMode = fb.dataset.fb; render(); }
   });
