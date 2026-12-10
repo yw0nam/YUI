@@ -29,7 +29,7 @@ import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
 import { createTextInput, type TextInput } from "../input/text-input";
-import { type Backlog, type BacklogSource, createBacklog } from "../message/backlog";
+import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
 import { createQuoteSlot } from "../message/quote-slot";
@@ -169,7 +169,6 @@ export function createSurfaces({
   const bubbleEl = el.querySelector<HTMLDivElement>(".yui-bubble")!;
   const bubbleSr = el.querySelector<HTMLSpanElement>(".yui-bubble__sr")!;
 
-  let backlog: Backlog | undefined;
   const bubble = createSpeechBubble(
     { root: el, bubbleEl, bubbleSr },
     {
@@ -177,7 +176,6 @@ export function createSurfaces({
       keepUntilDismissed: keepBubbleUntilDismissed,
       onAllShown,
       compact,
-      hasBacklog: () => backlog?.syncToggle() ?? false,
     },
   );
   const unsubscribeShown = onShown ? bubble.onShown(onShown) : () => {};
@@ -193,7 +191,8 @@ export function createSurfaces({
     bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!,
     compact ? { spacing: 30, corner: 34 } : undefined,
   );
-  backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
+  const backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
+  if (backlog) bubble.setHasBacklog(backlog.syncToggle);
   // A reasoning cycle's first delta shows the bubble and holds off its fade until the cycle ends; the end hands
   // a bubble with no speech in flight to the dwell, or hides it when nothing is left to show.
   const think = reasoning
