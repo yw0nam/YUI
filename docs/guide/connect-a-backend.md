@@ -4,6 +4,8 @@ Connect an agent that keeps its own memory, or any OpenAI-compatible model.
 
 An agent that speaks the push contract, such as OpenClaw or Hermes Agent, connects over Push: persistent memory, background work, Ask cards, backend commands and turns it starts on its own. A plain OpenAI-compatible endpoint is the light path: chat, plus expressions and YUI's tools when the model calls tools, with the client sending the history.
 
+Deprecated: the OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). The OpenClaw and Hermes Agent presets stay, and so does a backend typed by hand on Chat Completions.
+
 ![Settings window, Connection page, Chat section with a provider and a model filled in](/shots/settings-connection.png)
 
 ## Setup
@@ -27,7 +29,7 @@ The line under a connection says whether that server answers. **Reconnect** chec
 | Your backend | Protocol |
 | --- | --- |
 | An agent that speaks first (OpenClaw, Hermes Agent) | Push |
-| A server that keeps the conversation | Responses |
+| A server that keeps the conversation | Responses (deprecated; removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) |
 | A server that only serves a model (Ollama, LM Studio, Groq, Google Gemini) | Chat Completions |
 
 ## Tips
@@ -35,7 +37,7 @@ The line under a connection says whether that server answers. **Reconnect** chec
 - The same OpenAI key goes into **Chat API key** and into the **TTS API key** on the Voice page, so one key gives chat and voice.
 - Chat Completions needs a model that calls tools, because YUI always declares its expression tool (for example qwen3 on Ollama).
 - A Responses server that keeps no responses answers 404 on every later turn, and the bubble shows a reset notice. Pick Chat Completions for it.
-- Google Gemini has a free tier with a daily limit, and the key comes from [Google AI Studio](https://aistudio.google.com/apikey). On the free tier, Google may use what you send to improve its products, and people may review it.
+- Deprecated: the free Gemini key is removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Google Gemini has a free tier with a daily limit, and the key comes from [Google AI Studio](https://aistudio.google.com/apikey). On the free tier, Google may use what you send to improve its products, and people may review it.
 - **Reasoning effort** sets how deeply the model thinks before it answers. A push backend decides this itself.
 
 ## What the connection remembers

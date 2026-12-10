@@ -23,6 +23,8 @@ _Named after [Yui from *Sword Art Online*](https://swordartonline.fandom.com/wik
 
 You need a Mac with Apple Silicon or a Windows x64 PC. No terminal or coding agent is required.
 
+Deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)): the free Gemini key, the OpenAI, Ollama, LM Studio, Groq and Google Gemini presets, and the `responses` protocol. OpenClaw and Hermes Agent over `push` stay.
+
 1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest). On a Mac, take the `.dmg`; it needs macOS 11 or later with Safari 16 or later, because the app's web view is the system WebKit. On Windows, take the `-setup.exe` or the `.msi`. The macOS build is signed ad hoc, so the first launch needs System Settings → Privacy & Security → Open Anyway.
 2. Open YUI. She appears on your screen and tells you she is not connected yet. Choose **Connect**.
 3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to your agent and it sets up its side. When the agent asks, restart its gateway, run the command the page shows, and paste the key that command prints.

@@ -23,6 +23,8 @@
 
 用意するもの: Apple Silicon搭載のMac、またはWindows x64のPC。ターミナルもコーディングエージェントも必要ありません。
 
+非推奨で、v0.9.0で削除されます([#2499](https://github.com/yw0nam/YUI/issues/2499))。対象は無料のGeminiキー、OpenAI・Ollama・LM Studio・Groq・Google Geminiのプリセット、`responses` プロトコルです。`push` で接続するOpenClawとHermes Agentは残ります。
+
 1. [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からインストーラーをダウンロードします。Macなら `.dmg` を選びます。macOS 11以降とSafari 16以降が必要です。アプリの表示にはシステムのWebKitを使うためです。Windowsなら `-setup.exe` か `.msi` を選びます。macOS版はアドホック署名なので、初回起動時は、システム設定 → プライバシーとセキュリティ → このまま開く を選んでください。
 2. YUIを開きます。画面にキャラクターが現れて、まだ接続していないと伝えてきます。**接続する** を選びます。
 3. **接続** ページで、すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して、そのコマンドが出力するキーを貼り付けます。
