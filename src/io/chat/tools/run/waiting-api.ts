@@ -35,7 +35,7 @@ const WAITING_DECLARATION = `  waiting: {
     list(): Promise<string[]>;
     /** One row from list() in full, by its id. */
     read(id: string): Promise<unknown>;
-    /** How her own turns ended in the last hours (default 24, at most 336): counts first, then the newest 40. A candidate that was dropped before it waited is included. */
+    /** How the turns she started ended in the last hours (default 24, at most 336), user turns left out: counts, then the newest 40. A drop before waiting counts too. */
     ended(hours?: number): Promise<object>;
   };`;
 
