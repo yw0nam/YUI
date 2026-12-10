@@ -955,6 +955,9 @@ impl LocalAccessStore {
         }
 
         if decision == Answer::AllowAll {
+            if Need::of_request(&state.pending[index].request.kind).is_some() {
+                return Err("error: Allow all commands applies to a command request".into());
+            }
             let preset_id = state.pending[index].request.preset_id.clone();
             let now = Instant::now();
             let until = now + self.once_limit;
