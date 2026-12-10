@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Allow All Commands Storyboard Mock (#2497)</title>
-<!-- Storyboard mock for #2497 (owner decision D-215, revised after design critique):
+<!-- Storyboard mock for #2497 (owner decisions D-215, D-219, D-221):
      per-character, session-scoped "Allow all commands" mode for yui_exec, behind an honest risk warning.
-     J1 confirms in place inside the 458 px Ask window (paused countdown, no Later, Danger button
-     carries duration "Allow until I quit YUI"); J2 confirms inline in the Character menu (focus on Cancel,
-     stacked buttons, fits inside 600 px at 100% and 140% in en/ko/ja); standing status label renders as
-     a non-colour-dependent warning state (warning triangle icon + "All commands on").
+     No Character menu entry point (D-221): turns on ONLY from the yui_exec Ask card (in-place warning inside
+     the 458 px Ask window with paused countdown, no Later, Danger button "Allow until I quit YUI"); turns off
+     with no confirmation in one click from the status label's standing warning cue ("[⚠] All commands on · Turn off")
+     or via Take back in Settings › Permissions.
      Links the real stylesheets from ../../src/...; mock-only staging and proposed #2497 rules live in <style>. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
@@ -23,7 +23,6 @@
 <link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/local-access-request/local-access-request-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
-<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
@@ -151,16 +150,22 @@ body {
   padding: 0 10px;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
 }
+/* Segmented filter controls answer in colour only; enclosed buttons carry 97% press feedback (DESIGN.md § 5). */
 .mock-btn {
   border: 1px solid var(--yui-edge-strong);
   background: var(--yui-panel-bg);
   color: var(--yui-text);
   border-radius: var(--yui-radius-control);
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-seg button {
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
 }
 .mock-seg button[aria-pressed="true"] {
   background: var(--yui-selected);
@@ -171,8 +176,7 @@ body {
   opacity: 0.45;
   cursor: default;
 }
-.mock-btn:active:not(:disabled),
-.mock-seg button:active:not(:disabled) {
+.mock-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -228,7 +232,7 @@ body {
   transform: translateX(14px);
 }
 
-/* Storyboard stepper */
+/* Storyboard stepper (keyboard-stepped frame pills snap cleanly with no transition) */
 .mock-stepper {
   display: flex;
   flex-wrap: wrap;
@@ -252,10 +256,6 @@ body {
   font: inherit;
   font-size: var(--yui-fs-sub);
   cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    border-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
 }
 .mock-frame-pill[aria-current="step"] {
   border-color: var(--yui-accent);
@@ -299,9 +299,6 @@ body {
   border-radius: var(--yui-radius-group);
   background: linear-gradient(135deg, var(--mock-desk-a) 0%, var(--mock-desk-a) 54%, var(--mock-desk-b) 100%);
   overflow: hidden;
-}
-.mock-desk--menu {
-  overflow: visible;
 }
 .mock-win-tag {
   position: absolute;
@@ -354,36 +351,6 @@ body {
 }
 .mock-pet .yui-bubble.is-above-input {
   bottom: var(--yui-bubble-bottom, 96px);
-}
-
-/* Character menu stage (real pet box inside widened menu window, per layout.ts) */
-.mock-menu-win {
-  position: absolute;
-  top: 28px;
-  height: 600px;
-  outline: 1px dashed var(--mock-win-edge);
-  outline-offset: -1px;
-  overflow: visible;
-}
-.mock-menu-petbox {
-  position: absolute;
-  top: 0;
-  width: 400px;
-  height: 600px;
-  outline: 1px dashed var(--mock-win-edge);
-  outline-offset: -1px;
-  overflow: hidden;
-  pointer-events: none;
-}
-.mock-menu-petbox .mock-pet__her {
-  height: 85%;
-}
-.mock-menu-root {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  font-size: 16px;
-  line-height: normal;
 }
 
 /* Real character face crop */
@@ -484,7 +451,7 @@ body {
   box-shadow: none;
 }
 
-/* Paired Settings + Pet window stage (for J5.F1 Take back while command runs) */
+/* Paired Settings + Pet window stage (for J4.F1 Take back while command runs) */
 .mock-paired {
   display: flex;
   flex-wrap: wrap;
@@ -509,7 +476,7 @@ body {
   overflow: hidden;
 }
 
-/* Restart summary strip (J6) */
+/* Restart summary strip (J5) */
 .mock-restart-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -534,7 +501,7 @@ body {
   color: var(--yui-text-dim);
 }
 
-/* ── Proposed #2497 component rules (over real Ask / Status / Character menu / Permissions CSS) ── */
+/* ── Proposed #2497 component rules (over real Ask / Status / Permissions CSS) ── */
 
 /* 1. Ask card Row 3: quiet link distinct from Row 2 ("Allow every command until I quit…") */
 .yui-local-card__allow-all-row {
@@ -573,7 +540,8 @@ body {
   box-shadow: 0 0 0 2px var(--yui-ask-ring);
 }
 
-/* 2. In-place warning confirmation card inside the Ask window (J1.2) */
+/* 2. In-place warning confirmation card inside the Ask window (J1.2):
+      opacity-only 140 ms fade, zero transform, instant under reduced motion. */
 .yui-allow-all-warn {
   display: flex;
   flex-direction: column;
@@ -634,92 +602,85 @@ body {
   text-align: center;
 }
 
-/* 3. Inline confirm card & inline turn-off failure card inside Character menu More › (J2.2 & J4.F).
-      Swaps the More › column cleanly with ‹ Back so it fits inside 600 px at 100% and 140% across en/ko/ja. */
-.yui-cmenu__warn-card {
-  width: 280px;
-  padding: 12px 14px;
-  border-radius: var(--yui-radius-group);
-  border: 1px solid var(--yui-danger-soft);
-  background: var(--yui-panel-bg);
-  color: var(--yui-text);
-  box-shadow: var(--yui-float);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: auto;
-  animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
-}
-.yui-cmenu__warn-title {
-  margin: 0;
-  font-size: var(--yui-fs-body);
-  font-weight: 600;
-  color: var(--yui-danger);
-  line-height: 1.35;
-}
-.yui-cmenu__warn-text {
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-dim);
-  line-height: 1.42;
-}
-/* Stacked full-width pills keep both labels unwrapped and clear at 140% across en/ko/ja. */
-.yui-cmenu__warn-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 2px;
-}
-.yui-cmenu__warn-actions .yui-cmenu__pill {
-  width: 100%;
-  height: auto;
-  min-height: 34px;
-  padding: 6px 12px;
-  justify-content: center;
-  text-align: center;
-  white-space: normal;
-  line-height: 1.25;
-  font-size: var(--yui-fs-sub);
-  box-shadow: none;
-}
-
-/* 4. Standing Status label warning state (PRODUCT.md Accessibility: non-colour warning triangle icon
-      + explicit "All commands on" wording; quiet Danger edge when standing alone; no pulse per One-Pulse Rule). */
+/* 3. Standing Status label warning state + one-click Turn off (D-221) + wrapped turn-off failure (J3.F).
+      Non-colour warning triangle icon (PRODUCT.md Accessibility), quiet Danger border, zero pulse (One-Pulse Rule). */
 .yui-status.is-allow-all-only {
   border-color: var(--yui-danger-soft);
 }
-.yui-status__allow-all {
-  position: relative;
+.yui-status__allow-all-seg {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   flex: none;
+  color: var(--yui-text);
+}
+.yui-status__allow-all-btn {
+  display: inline-flex;
+  align-items: center;
   padding: 0;
   border: 0;
   border-radius: var(--yui-radius-control);
   background: none;
-  color: var(--yui-text);
-  font: inherit;
+  color: var(--yui-danger);
   cursor: pointer;
   pointer-events: auto;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-status__allow-all-icon {
-  display: inline-flex;
-  color: var(--yui-danger);
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  .yui-status__allow-all:hover {
-    color: var(--yui-danger);
+  .yui-status__allow-all-btn:hover {
+    opacity: 0.78;
   }
 }
-.yui-status__allow-all:focus-visible {
+.yui-status__allow-all-btn:focus-visible {
   outline: 2px solid var(--yui-danger-soft);
   outline-offset: 2px;
 }
-/* When a running tool or failure notice shares the 376 px pill, compact to the warning triangle icon. */
-.yui-status.is-compact-allow-all .yui-status__allow-all-label {
-  display: none;
+.yui-status__allow-all-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--yui-danger);
+}
+.yui-status__allow-all-off {
+  text-decoration-color: var(--yui-danger-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-status__allow-all-off:hover {
+    color: var(--yui-danger);
+    text-decoration-color: var(--yui-danger);
+  }
+}
+.yui-status__allow-all-off:focus-visible {
+  color: var(--yui-danger);
+  text-decoration-color: var(--yui-danger);
+  outline: 2px solid var(--yui-danger-soft);
+  outline-offset: 2px;
+}
+.yui-status.is-allow-all-fail[data-wrap] {
+  border-radius: var(--yui-radius-group);
+  padding: 0.38rem 0.75rem;
+  row-gap: 0.28rem;
+  flex-direction: column;
+  align-items: stretch;
+}
+.yui-status__fail-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: var(--yui-text);
+  line-height: 1.35;
+}
+.yui-status__fail-msg .yui-status__allow-all-icon {
+  margin-top: 0.14rem;
+}
+.yui-status__fail-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.yui-status[data-wrap] .yui-status__fail-actions .yui-status__action {
+  margin-left: 0;
 }
 
 /* Mock highlight ring showing initial keyboard focus target */
@@ -732,17 +693,14 @@ body {
 .is-reduced .yui-input,
 .is-reduced .yui-status,
 .is-reduced .yui-ask-window,
-.is-reduced .yui-askchip,
-.is-reduced .yui-cmenu__col,
-.is-reduced .yui-cmenu__name {
+.is-reduced .yui-askchip {
   transition-property: opacity !important;
   transition-duration: var(--yui-dur-fast) !important;
 }
 .is-reduced .yui-ask-window,
 .is-reduced .yui-ask-window.is-entered,
 .is-reduced .yui-askchip,
-.is-reduced .yui-askchip.is-in,
-.is-reduced .yui-cmenu__col {
+.is-reduced .yui-askchip.is-in {
   transform: none !important;
 }
 .is-reduced .yui-bubble,
@@ -760,12 +718,10 @@ body {
 .is-reduced .yui-bubble__next,
 .is-reduced .yui-status__dot,
 .is-reduced .yui-cloud__puff,
-.is-reduced .yui-allow-all-warn,
-.is-reduced .yui-cmenu__warn-card {
+.is-reduced .yui-allow-all-warn {
   animation: none !important;
 }
 .is-reduced .mock-btn:active,
-.is-reduced .mock-seg button:active,
 .is-reduced .yui-settings-card__button:active,
 .is-reduced .yui-pill:active {
   transform: none !important;
@@ -775,12 +731,10 @@ body {
   transition-property: opacity !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .yui-allow-all-warn,
-  .yui-cmenu__warn-card {
+  .yui-allow-all-warn {
     animation: none;
   }
-  .mock-btn:active,
-  .mock-seg button:active {
+  .mock-btn:active {
     transform: none;
   }
 }
@@ -864,9 +818,9 @@ body {
 <body>
 <main class="mock-page" id="root">
   <header class="mock-head">
-    <span class="mock-eyebrow">mocks/character-window · #2497 · D-215 (post-critique revision)</span>
+    <span class="mock-eyebrow">mocks/character-window · #2497 · D-215 · D-219 · D-221</span>
     <h1>Allow All Commands Storyboard Mock (#2497)</h1>
-    <p class="mock-lede">Seventeen-frame storyboard across J1 to J6 at real window sizes (<code>400 × 600</code> character window, <code>458 px</code> Ask window with <code>12 px</code> gap, measured Character menu columns, and <code>1160 × 680</code> / <code>880 × 640</code> Settings window). J1 confirms in place inside the Ask window (paused countdown, no <code>Later</code>, Danger button <b>Allow until I quit YUI</b>); J2 confirms inline in the Character menu (focus on <b>Cancel</b>, stacked buttons fitting inside <code>600 px</code> at <code>100%</code> and <code>140%</code> across <code>en</code>/<code>ko</code>/<code>ja</code>); standing status label renders as a non-colour warning state (warning triangle + <b>All commands on</b>).</p>
+    <p class="mock-lede">Thirteen-frame storyboard across J1 to J5 at real window sizes (<code>400 × 600</code> character window, <code>458 px</code> Ask window with <code>12 px</code> gap, and <code>1160 × 680</code> / <code>880 × 640</code> Settings window). No Character menu entry (D-221): turns on only from the <code>yui_exec</code> Ask card (in-place warning with paused countdown, no <code>Later</code>, Danger button <b>Allow until I quit YUI</b>), and turns off with no confirmation in one click from the standing status label warning cue (warning triangle + <b>All commands on</b> + <b>Turn off</b>) or via <b>Take back</b> in Settings › Permissions.</p>
   </header>
 
   <section class="mock-toolbar" aria-label="Mock display controls">
@@ -933,13 +887,12 @@ body {
     </dl>
   </section>
 
-  <section class="mock-notes" aria-label="Settled design decisions and new strings">
-    <h2>Settled design decisions (post-critique)</h2>
+  <section class="mock-notes" aria-label="Settled design decisions, motion gate, and new strings">
+    <h2>Settled decisions (D-215 · D-219 · D-221) &amp; motion gate</h2>
     <ul>
-      <li><b>Different confirm surfaces per entry point:</b> J1 (Ask card) replaces the Command Ask card in place inside the <code>458 px</code> Ask window (no <code>Later</code>, countdown paused). J2 (Character menu) confirms inline in the Character menu's <code>More ›</code> column (swapping to <code>‹ Back</code> + compact inline confirm card with stacked full-width buttons, initial focus on <b>Cancel</b>), matching <code>DESIGN.md</code> § Do and fitting strictly inside the <code>600 px</code> pet height at <code>100%</code> and <code>140%</code> across <code>en</code>/<code>ko</code>/<code>ja</code>.</li>
-      <li><b>Honest copy with zero false reassurance:</b> Names the concrete consequences in one clause (<i>including deleting files or sending data over the network</i>) and states plainly that file tools still ask per folder while a shell command can do anything the user's account can.</li>
-      <li><b>Duration on the Danger button &amp; no Later in J1 warning:</b> The committing button reads <b>Allow until I quit YUI</b> so the session duration sits at the user's final gaze point right before clicking without adding an extra heading line in the compact Character menu card. Dropping <b>Later</b> during J1's warning keeps the decision cleanly binary (<b>Cancel</b> returns to the Ask card where <b>Later</b> lives).</li>
-      <li><b>Standing warning state on the status label:</b> Uses a warning triangle icon (non-colour shape signal per <code>PRODUCT.md</code> Accessibility) in <code>--yui-danger</code> + <b>All commands on</b> (no pulse, One-Pulse Rule), clickable → Settings › Permissions; compacts to the warning triangle icon when a running tool or failure notice shares the pill.</li>
+      <li><b>Ask-only turn-on, one-click status turn-off (D-221):</b> No Character menu item exists for this mode. It turns on only from the <code>yui_exec</code> Ask card (in-place warning inside the <code>458 px</code> Ask window with paused countdown, no <code>Later</code>, initial focus on <b>Cancel</b>, and Danger button <b>Allow until I quit YUI</b>). It turns off with zero confirmation in <b>one click</b> directly on the standing status label warning cue (<code>[⚠] All commands on · Turn off</code>, or the compacted clickable warning triangle while a tool runs), chosen over opening Settings › Permissions so turning it off obeys <code>PRODUCT.md</code> Principle 6 (<i>Answer in place</i>) with no window switch. Settings › Permissions remains the session list with <b>Take back</b> and the fallback from <code>J3.F</code>.</li>
+      <li><b>Honest copy &amp; D-219 edge rules:</b> Names concrete consequences in one clause (<i>including deleting files or sending data over the network</i>) and states honestly that file tools still ask per folder while a shell command can do anything your account can. Confirming while another <code>yui_exec</code> Ask for Yui is queued in her pager releases all waiting <code>yui_exec</code> Asks for Yui at once; <b>Turn off</b> or <b>Take back</b> during a running command stops asking from the next call and does not kill the running process.</li>
+      <li><b>Motion gate audit (<code>find-animation-opportunities</code>):</b> <i>Kept</i>: Ask window entrance (<code>scale(0.94) → 1</code>, <code>200 ms</code> <code>--yui-ease</code>, Spatial consistency), Ask chip rise (<code>4 px</code>, <code>200 ms</code>), status label enter/leave (<code>6 px</code>, <code>200 ms</code>, zero pulse on warning triangle), running-tool dot pulse (State indication), enclosed button <code>scale(0.97)</code> press (<code>140 ms</code>, Feedback), and pointer-gated hover color shifts. <i>Toned down</i>: Ask card ↔ warning swap kept to pure <code>140 ms</code> opacity fade (zero transform, instant under reduced motion). <i>Cut</i>: all Character menu animations, press scale on inline links and segmented controls, transitions on keyboard-stepped frame pills, and any list-removal motion on Settings <b>Take back</b>.</li>
     </ul>
     <h2>New UI strings (<code>en</code> / <code>ko</code> / <code>ja</code>)</h2>
     <div class="mock-tablewrap">
@@ -964,30 +917,10 @@ body {
   const STOP_SVG = '<svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
   const CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const SCREEN_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>';
+  const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
   // Non-colour warning triangle signal for the standing status label (PRODUCT.md Accessibility)
   const WARN_STATUS_SVG = icon15('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', "yui-status__icon");
-
-  const GAUGE = '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/>';
-  const G = {
-    talk: icon15('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="M9 10.5h6"/>'),
-    rest: icon15('<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/><path d="M15 4.5h3.5L15 8h3.5"/>'),
-    step_aside: icon15('<path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M14.5 8.5 19 12l-4.5 3.5"/><path d="M19 12H9.5"/>'),
-    click_through: icon15('<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>'),
-    listen: icon15('<path d="M12 3.8a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-5.2 0V6.4A2.6 2.6 0 0 1 12 3.8z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0"/><path d="M12 16.5v3.7"/>'),
-    settings: icon15('<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>'),
-    body: icon15('<path d="M12 7.6a1.9 1.9 0 1 1 1.9-1.9c0 1.1-1.9 1.5-1.9 2.9"/><path d="M12 8.6 3.8 15.4h16.4z"/>'),
-    voice: icon15('<path d="M4 9.8h3l4.5-3.6v11.6L7 14.2H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
-    pace: icon15(`${GAUGE}<path d="m12 16.5 3.6-4.6"/>`),
-    more: icon15('<path d="M5 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M16.6 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/>'),
-    back: icon15('<path d="M14.5 6.5 9 12l5.5 5.5"/>'),
-    threads: icon15('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
-    bubble: icon15('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="m9 10.8 2 2 4-4"/>'),
-    unified: icon15('<path d="M3.8 5h9.7v7H8l-3 2.5V12H3.8z"/><path d="M16.5 9h3.7v7H19v2.5L16 16h-5.5v-1.8"/>'),
-    terminal: icon15('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M12.5 15H17"/>'),
-    allow_all: icon15('<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9 10 2 2-2 2"/><path d="M12.8 14h2.5"/>'),
-    reset: icon15('<path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5 4.5v3.7h3.7"/>'),
-  };
-  const CHEVRON = '<svg class="yui-cmenu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
 
   const RAIL_ICONS = {
     conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
@@ -1004,7 +937,7 @@ body {
     general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   };
 
-  // ── Shipped strings from src/ui/i18n/{en,ko,ja}.ts + revised #2497 strings ──
+  // ── Shipped strings from src/ui/i18n/{en,ko,ja}.ts + D-221 #2497 strings (no Character menu keys) ──
   const I18N = {
     en: {
       later: "Later",
@@ -1033,9 +966,6 @@ body {
       statusStopped: "Command stopped",
       statusNotRun: "Command was not run",
       timeLeft: (s) => `${s}s left`,
-      talk: "Talk", rest: "Rest", stepAside: "Step aside", clickThrough: "Click-through", listen: "Listen", settings: "Settings",
-      body: "Body", voice: "Voice", pace: "Pace", more: "More", back: "Back", on: "On",
-      threads: "Threads", bubble: "Keep bubble", unified: "Unified chat", terminal: "Terminal", reset: "Reset chat",
       scopeEvery: "Applies to every character", permsTitle: "Permissions", search: "Search settings",
       screenshotLabel: "Attach screenshot", screenshotFootOff: "Off by default. Turn on to send your screen too.",
       requestLabel: "Allow screen requests", requestFootOn: "While on, she can look at your screen when she asks to.",
@@ -1045,23 +975,21 @@ body {
       scopeReadEdit: "Read & edit, subfolders included",
       commandSub: (preset, folder) => `${preset} · this exact command in ${folder}`,
       permsEmpty: "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
-      // Revised #2497 strings (items 1-9)
+      // Proposed #2497 strings (D-215 · D-219 · D-221)
       allowAllOpen: "Allow every command until I quit…",
       warnTitle: (name) => `Allow all commands for ${name}?`,
       warnPaused: (s) => `${s}s left · Paused`,
       warnRisk: (name) => `Every command ${name} runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.`,
-      warnScope: "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time in the Character menu or Settings › Permissions.",
-      warnInlineBody: (name) => `Runs any command for ${name} without asking with your account's permissions, including deleting files or sending data over the network. File tools still ask, but commands can do anything your account can.`,
+      warnScope: "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
       warnAlsoRuns: "Also runs now",
       warnConfirm: "Allow until I quit YUI",
       warnExpired: "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
-      menuAllowAll: "All commands",
-      menuAllowAllAria: "Allow all commands until you quit YUI",
-      menuOffErr: "Could not turn off. All commands is still on.",
-      tryAgain: "Try again",
-      openPermissions: "Open Permissions",
       statusAllowAll: "All commands on",
-      statusAllowAllAria: "Warning: all commands on for this session, click to open Permissions",
+      statusTurnOff: "Turn off",
+      statusAllowAllAria: "Warning: all commands on for this session. Click to turn off.",
+      statusOffErr: "Could not turn off. All commands is still on.",
+      tryAgain: "Try again",
+      permissionsLink: "Permissions",
       permsAllowAllLabel: "All commands",
       permsAllowAllSub: "Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file",
       errTakeBackAllowAll: (preset) => `Could not take back access. All commands is still on for ${preset}. Try again, or quit YUI to clear it.`,
@@ -1093,9 +1021,6 @@ body {
       statusStopped: "명령을 중지했어요",
       statusNotRun: "명령을 실행하지 않았어요",
       timeLeft: (s) => `${s}초 남음`,
-      talk: "말하기", rest: "쉬기", stepAside: "자리 비우기", clickThrough: "마우스 투과", listen: "듣기", settings: "설정",
-      body: "몸", voice: "목소리", pace: "빈도", more: "더보기", back: "뒤로", on: "켜짐",
-      threads: "스레드", bubble: "말풍선 유지", unified: "통합 채팅창", terminal: "터미널", reset: "대화 초기화",
       scopeEvery: "모든 캐릭터에 적용", permsTitle: "권한", search: "설정 검색",
       screenshotLabel: "화면 첨부", screenshotFootOff: "기본값은 꺼짐이에요. 켜면 대화마다 화면도 함께 보내요.",
       requestLabel: "화면 요청 허용", requestFootOn: "켜 두면 캐릭터가 요청할 때 화면을 볼 수 있어요.",
@@ -1109,18 +1034,16 @@ body {
       warnTitle: (name) => `${name}의 모든 명령을 허용할까요?`,
       warnPaused: (s) => `${s}초 남음 · 일시정지`,
       warnRisk: (name) => `${name}이(가) 요청하는 모든 명령을 어느 폴더에서나 묻지 않고 내 계정 권한으로 실행해요. 파일 삭제나 네트워크로 데이터 전송도 포함돼요.`,
-      warnScope: "파일 도구는 폴더마다 계속 묻지만, 셸 명령은 내 계정으로 할 수 있는 모든 작업을 할 수 있어요. 캐릭터 메뉴나 설정 › 권한에서 언제든 끌 수 있어요.",
-      warnInlineBody: (name) => `${name}의 모든 명령을 묻지 않고 내 계정 권한으로 실행해요(파일 삭제, 네트워크 데이터 전송 포함). 파일 도구는 계속 묻지만 명령은 계정 권한 내 모든 작업을 할 수 있어요.`,
+      warnScope: "파일 도구는 폴더마다 계속 묻지만, 셸 명령은 내 계정으로 할 수 있는 모든 작업을 할 수 있어요. 상태 표시나 설정 › 권한에서 언제든 끌 수 있어요.",
       warnAlsoRuns: "지금 함께 실행",
       warnConfirm: "YUI를 종료할 때까지 허용",
       warnExpired: "시간이 지났어요. 모든 명령 허용은 켜지지 않았고 명령도 실행되지 않았어요. 계속 실행하려면 다시 요청해 주세요.",
-      menuAllowAll: "모든 명령 허용",
-      menuAllowAllAria: "YUI를 종료할 때까지 모든 명령 허용",
-      menuOffErr: "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
-      tryAgain: "다시 시도",
-      openPermissions: "권한 열기",
       statusAllowAll: "모든 명령 켜짐",
-      statusAllowAllAria: "경고: 이번 세션 동안 모든 명령 켜짐, 클릭해서 권한 열기",
+      statusTurnOff: "끄기",
+      statusAllowAllAria: "경고: 이번 세션 동안 모든 명령 켜짐. 클릭해서 끄기.",
+      statusOffErr: "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
+      tryAgain: "다시 시도",
+      permissionsLink: "권한",
       permsAllowAllLabel: "모든 명령 허용",
       permsAllowAllSub: "어느 폴더에서나 내 계정 권한으로 모든 명령 실행 · 파일 도구는 계속 묻지만, 명령은 모든 파일에 접근할 수 있어요",
       errTakeBackAllowAll: (preset) => `접근을 거두지 못했어요. ${preset}의 모든 명령 허용이 아직 켜져 있어요. 다시 시도하거나 YUI를 종료해 해제하세요.`,
@@ -1152,9 +1075,6 @@ body {
       statusStopped: "コマンドを停止しました",
       statusNotRun: "コマンドは実行されませんでした",
       timeLeft: (s) => `残り ${s}秒`,
-      talk: "話す", rest: "休む", stepAside: "席を外す", clickThrough: "クリック透過", listen: "聞き取り", settings: "設定",
-      body: "体", voice: "声", pace: "ペース", more: "その他", back: "戻る", on: "オン",
-      threads: "スレッド", bubble: "吹き出し保持", unified: "統合チャット", terminal: "ターミナル", reset: "会話リセット",
       scopeEvery: "すべてのキャラクターに適用", permsTitle: "権限", search: "設定を検索",
       screenshotLabel: "スクリーンショットを添付", screenshotFootOff: "初期状態はオフです。オンにすると毎回画面も送ります。",
       requestLabel: "画面リクエストを許可", requestFootOn: "オンの間、求められたときに画面を見られます。",
@@ -1168,37 +1088,36 @@ body {
       warnTitle: (name) => `${name}のすべてのコマンドを許可しますか？`,
       warnPaused: (s) => `残り ${s}秒 · 一時停止`,
       warnRisk: (name) => `${name}が実行するすべてのコマンドを、どのフォルダでも確認なしであなたのアカウント権限で動かします。ファイルの削除やネットワークへのデータ送信も含まれます。`,
-      warnScope: "ファイルツールは引き続きフォルダごとに確認しますが、シェルコマンドはあなたのアカウントでできるすべての操作を行えます。キャラクターメニューや設定 › 権限からいつでもオフにできます。",
-      warnInlineBody: (name) => `${name}のすべてのコマンドを確認なしであなたの権限で実行します（ファイル削除やネットワークへのデータ送信を含む）。ファイルツールは確認しますがコマンドはあらゆる操作を行えます。`,
+      warnScope: "ファイルツールは引き続きフォルダごとに確認しますが、シェルコマンドはあなたのアカウントでできるすべての操作を行えます。ステータス表示や設定 › 権限からいつでもオフにできます。",
       warnAlsoRuns: "今すぐ実行",
       warnConfirm: "YUIを終了するまで許可",
       warnExpired: "時間切れになりました。全コマンド許可はオンにならず、コマンドも実行されませんでした。もう一度実行したい場合は、あらためて頼んでください。",
-      menuAllowAll: "全コマンド許可",
-      menuAllowAllAria: "YUIを終了するまですべてのコマンドを許可",
-      menuOffErr: "オフにできませんでした。全コマンド許可はオンのままです。",
-      tryAgain: "再試行",
-      openPermissions: "権限を開く",
       statusAllowAll: "全コマンドオン",
-      statusAllowAllAria: "警告: このセッション中すべてのコマンドがオン、クリックで権限を開く",
+      statusTurnOff: "オフにする",
+      statusAllowAllAria: "警告: このセッション中すべてのコマンドがオン。クリックでオフにする。",
+      statusOffErr: "オフにできませんでした。全コマンド許可はオンのままです。",
+      tryAgain: "再試行",
+      permissionsLink: "権限",
       permsAllowAllLabel: "すべてのコマンド",
       permsAllowAllSub: "どのフォルダでもあなたの権限ですべてのコマンドを実行 · ファイルツールは引き続き確認しますが、コマンドはあらゆるファイルにアクセスできます",
       errTakeBackAllowAll: (preset) => `アクセスを取り消せませんでした。${preset}の全コマンド許可はまだオンです。もう一度試すか、YUIを終了して解除してください。`,
     },
   };
 
-  // Populate i18n table
+  // Populate i18n table (zero Character menu keys)
   const NEW_STRINGS_TABLE = [
     ["local_access.ask.allow_all_open", (t) => t.allowAllOpen],
     ["local_access.allow_all.title", (t) => t.warnTitle("{name}")],
     ["local_access.allow_all.paused", (t) => t.warnPaused(49)],
     ["local_access.allow_all.risk", (t) => t.warnRisk("{name}")],
     ["local_access.allow_all.scope", (t) => t.warnScope],
-    ["local_access.allow_all.inline_body", (t) => t.warnInlineBody("{name}")],
     ["local_access.allow_all.confirm", (t) => t.warnConfirm],
     ["local_access.allow_all.expired", (t) => t.warnExpired],
-    ["character_menu.allow_all_commands", (t) => t.menuAllowAll],
-    ["character_menu.allow_all_off_err", (t) => t.menuOffErr],
     ["status.allow_all_on", (t) => t.statusAllowAll],
+    ["status.allow_all_off", (t) => t.statusTurnOff],
+    ["status.allow_all_off_err", (t) => t.statusOffErr],
+    ["status.allow_all_try_again", (t) => t.tryAgain],
+    ["status.allow_all_permissions", (t) => t.permissionsLink],
     ["local_access.perms.allow_all_sub", (t) => t.permsAllowAllSub],
     ["local_access.perms.err_take_back_allow_all", (t) => t.errTakeBackAllowAll("{preset}")],
   ];
@@ -1351,14 +1270,14 @@ body {
     draw();
   }
 
-  // ── 17 Storyboard Frames across J1 to J6 (post-critique) ──
+  // ── 13 Storyboard Frames across J1 to J5 (D-221: no Character menu entry) ──
   const FRAMES = [
     {
       id: "j1-ask",
       pill: "J1.1 Ask card",
-      journey: "J1 · Turn on from the Ask card (started by backend calling yui_exec)",
+      journey: "J1 · Turn on from the yui_exec Ask card (sole entry point, D-221)",
       title: "J1.1: yui_exec Command Ask adds distinct Row 3 link",
-      shows: "Yui calls <code>yui_exec</code> for <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code>. Row 1 holds <b>Add a note</b>, <b>Deny</b> (outline), and <b>Run once</b> (filled primary); Row 2 holds <b>Allow this command here for this session</b>; Row 3 adds a quiet link renamed to <b>Allow every command until I quit…</b> so it cannot be confused with Row 2. Initial focus stays on the head title.",
+      shows: "Yui calls <code>yui_exec</code> for <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code>. Row 1 holds <b>Add a note</b>, <b>Deny</b> (outline), and <b>Run once</b> (filled primary); Row 2 holds <b>Allow this command here for this session</b>; Row 3 adds a quiet underlined link <b>Allow every command until I quit…</b>. Initial focus stays on the head title.",
       action: "Click <b>Allow every command until I quit…</b> on the card to open the in-place warning step (J1.2).",
       beat: "Beat 1 (0 to 1,100 ms): filler pauses, stroll cancels, <code>guide</code> points right with <code>keep: true</code> while Ask webview prepares. Beat 2 (1,100 ms): Ask window enters (<code>scale(0.94) → 1</code>, <code>200 ms</code> <code>--yui-ease</code>; opacity-only under Reduced motion), Ask chip rises <code>4 px</code>, Yui speaks one <code>ask_allow</code> aside. Input works throughout.",
     },
@@ -1367,144 +1286,108 @@ body {
       pill: "J1.2 Ask warning",
       journey: "J1 · Turn on from the Ask card (in-place confirmation inside the 458 px Ask window)",
       title: "J1.2: Warning replaces the Ask card in place (paused timer, no Later, duration on button)",
-      shows: "The Command Ask card swaps in place inside the <code>458 px</code> Ask window. <b>Later</b> is dropped from the head so the choice stays binary; the countdown is paused (<code>49s left · Paused</code>) so the user is not rushed. Copy names plain consequences (<i>including deleting files or sending data over the network</i>) and states honestly that file tools still ask while a shell command can do anything the user's account can. Initial focus lands on <b>Cancel</b>; Danger button carries the duration: <b>Allow until I quit YUI</b>.",
+      shows: "The Command Ask card swaps in place inside the <code>458 px</code> Ask window. <b>Later</b> is dropped from the head so the choice stays cleanly binary; the countdown pauses (<code>49s left · Paused</code>). Copy names plain consequences (<i>including deleting files or sending data over the network</i>), states honestly that file tools still ask while a shell command can do anything the user's account can, and tells the user they can turn it off from the status label or Settings › Permissions. Initial focus lands on <b>Cancel</b>; Danger button reads <b>Allow until I quit YUI</b>.",
       action: "Click <b>Allow until I quit YUI</b> to confirm (J1.3), or click <b>Cancel</b> / press <code>Escape</code> to resume the waiting Ask card (J1.F).",
-      beat: "Yui holds <code>guide</code> on its last frame; no new character motion. Warning content fades in over <code>140 ms</code> (<code>--yui-dur-fast</code>). Input works in both windows.",
+      beat: "Yui holds <code>guide</code> on its last frame; no new character motion. Warning content fades in over <code>140 ms</code> (opacity-only, instant under Reduced motion). Input works in both windows.",
     },
     {
       id: "j1-on",
       pill: "J1.3 On & runs",
       journey: "J1 · Turn on from the Ask card (confirmed)",
       title: "J1.3: Confirmed: mode turns ON for Yui and the held command runs",
-      shows: "Ask window and Ask chip close. Rust enables <code>allow_all_commands</code> for Yui (in memory only) and runs the held command. While running, the status label compacts the standing warning cue to its non-colour Danger warning triangle (clickable → Permissions) beside the pulsing dot and <code>Running command…</code>. Once settled, it shows the warning triangle + <b>All commands on</b> with a quiet Danger border (no pulse).",
-      action: "Toggle <b>Running command…</b> vs <b>Done &amp; settled</b> above, or step to J1.F for Cancel/Escape and Expiry failure paths.",
+      shows: "Ask window and Ask chip close. Rust enables <code>allow_all_commands</code> for Yui (in memory only) and runs the held command. While running, the status label compacts the standing warning cue to its clickable Danger warning triangle beside pulsing <code>Running command…</code>. Once settled, it shows the standing warning cue (warning triangle + <b>All commands on</b> + 1-click <b>Turn off</b>) with a quiet Danger border and no pulse.",
+      action: "Toggle <b>Running command…</b> vs <b>Done &amp; settled</b> above, or click <b>Turn off</b> on the settled cue.",
       beat: "Beat 3: Ask window closes; <code>releaseKeptMotion()</code> crossfades out of <code>guide</code> (~250 ms mixer crossfade) back to thinking/idle; filler resumes. Status label enters over <code>200 ms</code> (opacity-only under Reduced motion). Composer Stop works throughout.",
+    },
+    {
+      id: "j1-queued",
+      pill: "J1.4 Queued Ask (D-219)",
+      journey: "J1 · Edge path (D-219): confirming while another yui_exec Ask waits in her pager",
+      title: "J1.4: Confirming on card 1/2 releases every waiting yui_exec Ask for Yui at once",
+      shows: "<b>Before confirm (1/2 queued):</b> Yui has two pending <code>yui_exec</code> cards waiting in her Ask window pager (<code>1/2</code>).<br><b>After confirm:</b> confirming <b>Allow until I quit YUI</b> on card 1 turns the mode ON and immediately releases card 2's waiting <code>yui_exec</code> request too: the Ask window closes and both commands proceed without asking again. Any non-exec Ask (folder edit, settings) or another character's Ask stays waiting untouched.",
+      action: "Toggle <b>Before confirm (1/2 waiting)</b> vs <b>After confirm (both released)</b> above.",
+      beat: "On release: Ask window closes; <code>guide</code> crossfades (~250 ms) back to thinking; status label shows compacted warning triangle + pulsing <code>Running command…</code>. Composer Stop works throughout.",
     },
     {
       id: "j1-fail",
       pill: "J1.F Cancel / Expire",
       journey: "J1 · Failure paths: warning dismissed or request expires while warning shows",
       title: "J1.F: Cancel resumes countdown (F1); expiry states nothing was enabled (F2)",
-      shows: "<b>F1 (Cancel / Escape):</b> returns to the waiting Command Ask card with <code>49s left</code> resumed (no time lost while reading), <b>Later</b> restored, and focus back on <b>Allow every command until I quit…</b>; mode stays OFF.<br><b>F2 (Expired during warning):</b> card swaps via <code>yui-check-fade</code> (<code>140 ms</code>) to <code>Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.</code>, status reads <code>Command was not run</code>, and the composer stays ready below.",
+      shows: "<b>F1 (Cancel / Escape):</b> returns to the waiting Command Ask card with <code>49s left</code> resumed, <b>Later</b> restored, and focus back on <b>Allow every command until I quit…</b>; mode stays OFF.<br><b>F2 (Expired during warning):</b> card swaps (<code>140 ms</code> opacity fade) to <code>Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.</code>, status reads <code>Command was not run</code>, and the composer stays ready below.",
       action: "F1: pick <b>Deny</b>, <b>Run once</b>, exact-match allow, or <b>Later</b>. F2: ask her in the ready composer to run the command again.",
       beat: "On F1 she keeps holding <code>guide</code>; on F2 she releases <code>guide</code> (~250 ms crossfade to idle) when the expired card closes. Input works throughout.",
     },
     {
-      id: "j2-menu",
-      pill: "J2.1 Menu More ›",
-      journey: "J2 · Turn on from the Character menu (user right-clicks Yui → More ›)",
-      title: "J2.1: Character menu More › lists All commands (OFF) below Terminal",
-      shows: "Real measured Character menu around Yui's <code>400 × 600</code> window (<code>88 px</code> gutter, 8 px pill grid). Opening <b>More ›</b> on the left column shows <b>All commands</b> (<code>role=\"menuitemcheckbox\"</code>, <code>aria-checked=\"false\"</code>) below <b>Terminal</b> and above <b>Reset chat</b>.",
-      action: "Click <b>All commands</b> in the left column to open the inline confirmation inside the Character menu (J2.2).",
-      beat: "No character motion. Menu opens from her chest (<code>scale(0.92) → 1</code>, <code>200 ms</code>; opacity-only under Reduced motion); <b>More ›</b> crossfades left column (<code>140 ms</code> out, <code>200 ms</code> in from right).",
-    },
-    {
-      id: "j2-warn",
-      pill: "J2.2 Menu confirm",
-      journey: "J2 · Turn on from the Character menu (inline confirm, per DESIGN.md § Do)",
-      title: "J2.2: Inline warning confirm inside Character menu (stacked buttons, fits 600 px at 140%)",
-      shows: "Follows <code>DESIGN.md</code> § Do (<i>confirm a destructive pick inline, with focus on Cancel</i>). The left column swaps in place to <code>‹ Back</code> + a compact <code>280 px</code> inline confirm card with concise honest copy (deleting files or sending data over the network; file tools still ask while commands can do anything your account can) and <b>stacked full-width buttons</b>: <b>Cancel</b> on top with initial keyboard focus, and Danger <b>Allow until I quit YUI</b> below. Fits strictly inside <code>600 px</code> at both <code>100%</code> and <code>140%</code> across <code>en</code>/<code>ko</code>/<code>ja</code>.",
-      action: "Click <b>Allow until I quit YUI</b> to confirm (J2.3), or click <b>Cancel</b> / <b>‹ Back</b> / press <code>Escape</code> to return to <b>More ›</b> (J2.F1).",
-      beat: "No pointing beat (user initiated from menu). Left column swaps in place (<code>140 ms</code> out, <code>200 ms</code> in; opacity-only under Reduced motion). Right column stays intact beside Yui.",
-    },
-    {
-      id: "j2-on",
-      pill: "J2.3 Menu ON",
-      journey: "J2 · Turn on from the Character menu (confirmed)",
-      title: "J2.3: Confirmed: standing warning cue appears and Character menu shows checked ON state",
-      shows: "Inline confirm closes; the standing warning cue (warning triangle + <b>All commands on</b>) fades into the top of Yui's window. In <b>More ›</b>, <b>All commands</b> renders checked in Amber (<code>is-on</code>, Ink text, <code>aria-checked=\"true\"</code>, trailing <code>On</code>).",
-      action: "Toggle <b>Character menu reopened (checked ON)</b> vs <b>Desktop at rest (standing warning cue)</b> above.",
-      beat: "Status label enters with <code>6 px</code> drift + fade over <code>200 ms</code> (opacity-only under Reduced motion). Warning triangle never pulses (One-Pulse Rule).",
-    },
-    {
-      id: "j2-cancel",
-      pill: "J2.F1 Menu cancel",
-      journey: "J2 · Failure path: inline warning dismissed from Character menu",
-      title: "J2.F1: Cancelling returns to More › with focus on All commands (OFF)",
-      shows: "Clicking <b>Cancel</b>, <b>‹ Back</b>, or pressing <code>Escape</code> swaps the left column back to <b>More ›</b> with focus on <b>All commands</b> (<code>aria-checked=\"false\"</code>). Nothing changes in Rust and no warning cue shows.",
-      action: "Pick another Character menu item, or press <code>Escape</code> / click outside to close the menu.",
-      beat: "Left column swaps back (<code>140 ms</code> out, <code>200 ms</code> in from left; opacity-only under Reduced motion).",
-    },
-    {
-      id: "j2-while-ask",
-      pill: "J2.F2 On while Ask",
-      journey: "J2 · Edge path: turning Allow all commands ON from Character menu while a command Ask is already showing",
-      title: "J2.F2: Confirming inline while a yui_exec Ask waits releases it at once",
-      shows: "<b>Before confirm:</b> Yui has a pending <code>yui_exec</code> Ask waiting (<code>44s left</code>) when the user opens <b>More › All commands</b> and confirms inline.<br><b>After confirm:</b> Rust enables <code>allow_all_commands</code> and releases Yui's pending <code>yui_exec</code> Ask immediately (Ask card closes, command runs with compacted warning triangle + <code>Running command…</code>). Non-exec Ask cards (folder edits, settings, other characters) stay waiting untouched.",
-      action: "Toggle <b>Before confirm (Ask waiting)</b> vs <b>After confirm (released &amp; running)</b> above.",
-      beat: "On release: Ask window closes; <code>guide</code> crossfades (~250 ms) back to thinking loop; status label updates to compacted warning triangle + pulsing <code>Running command…</code>. Composer Stop works throughout.",
-    },
-    {
-      id: "j3-run",
-      pill: "J3.1 Runs no Ask",
-      journey: "J3 · A command runs with Allow all commands ON",
-      title: "J3.1: yui_exec runs directly with no Ask card, no chip, and no pointing beat",
-      shows: "Yui runs <code>pnpm build</code> in <code>~/Desktop/other</code> without opening the Ask window or Ask chip. While running, the status label compacts the warning cue to its Danger warning triangle beside pulsing <code>Running command…</code> (Stop active); once done, it shows the Ok check (<code>1.5 s</code>), settles back to warning triangle + <b>All commands on</b>, and Yui reports the result.",
-      action: "Toggle <b>Running command…</b> vs <b>Finished &amp; settled</b> above, or step to J3.2 for scope boundaries.",
+      id: "j2-run",
+      pill: "J2.1 Runs no Ask",
+      journey: "J2 · A command runs with Allow all commands ON",
+      title: "J2.1: yui_exec runs directly with no Ask card, no chip, and no pointing beat",
+      shows: "Yui runs <code>pnpm build</code> in <code>~/Desktop/other</code> without opening the Ask window or Ask chip. While running, the status label compacts the warning cue to its clickable Danger warning triangle beside pulsing <code>Running command…</code> (Stop active); once done, it shows the Ok check (<code>1.5 s</code>), settles back to warning triangle + <b>All commands on</b> + <b>Turn off</b>, and Yui reports the result.",
+      action: "Toggle <b>Running command…</b> vs <b>Finished &amp; settled</b> above, or step to J2.2 for scope boundaries.",
       beat: "<b>No <code>guide</code> pointing beat and no <code>ask_allow</code> aside.</b> Yui stays in her normal thinking/idle render, then speaks normally. Composer Stop works throughout.",
     },
     {
-      id: "j3-scope",
-      pill: "J3.2 Scope limits",
-      journey: "J3 · Scope boundaries: per-character isolation and file tools (D-215)",
-      title: "J3.2: Another character still asks (Mina), and Yui's file tools still ask per folder",
-      shows: "<b>3.2a Other character (Mina):</b> Mina has no standing warning cue; Mina's <code>yui_exec</code> opens Mina's Command Ask card normally.<br><b>3.2b Yui file tool:</b> Yui's <code>yui_write_file</code> in an ungranted folder still raises her Folder Access Ask card (while her warning triangle remains visible because shell commands can still reach any file her account can).",
-      action: "Toggle <b>3.2a · Mina calls yui_exec</b> vs <b>3.2b · Yui calls yui_write_file</b> above.",
+      id: "j2-scope",
+      pill: "J2.2 Scope limits",
+      journey: "J2 · Scope boundaries: per-character isolation and file tools (D-215)",
+      title: "J2.2: Another character still asks (Mina), and Yui's file tools still ask per folder",
+      shows: "<b>2.2a Other character (Mina):</b> Mina has no standing warning cue; Mina's <code>yui_exec</code> opens Mina's Command Ask card normally.<br><b>2.2b Yui file tool:</b> Yui's <code>yui_write_file</code> in an ungranted folder still raises her Folder Access Ask card (while her clickable warning triangle remains visible because shell commands can still reach any file her account can).",
+      action: "Toggle <b>2.2a · Mina calls yui_exec</b> vs <b>2.2b · Yui calls yui_write_file</b> above.",
       beat: "Normal Ask window entrance (<code>1,100 ms</code> <code>guide</code> point + <code>200 ms</code> Ask window scale-in) for both ungranted requests. Input works throughout.",
     },
     {
-      id: "j3-fail",
-      pill: "J3.F Cmd fails",
-      journey: "J3 · Failure path: a command fails while Allow all commands is ON (all 3 modes with next steps)",
-      title: "J3.F: Command fails while on: bubble gives next step and mode stays ON",
-      shows: "Every command failure mode (<b>Non-zero exit</b>, <b>Timed out</b>, and <b>Stopped by user</b>) shows the compacted warning triangle beside a steady Danger dot (no pulse) and status text, paired with a speech bubble naming what happened and a concrete next step above the ready composer. A failed command never silently turns off <b>Allow all commands</b>.",
-      action: "Switch between <b>Non-zero exit (exit 1)</b>, <b>Timed out</b>, and <b>Stopped by user</b> above; reply in the composer, click the warning triangle → Permissions, or right-click Yui to turn it off.",
+      id: "j2-fail",
+      pill: "J2.F Cmd fails",
+      journey: "J2 · Failure path: a command fails while Allow all commands is ON (all 3 modes with next steps)",
+      title: "J2.F: Command fails while on: bubble gives next step and mode stays ON",
+      shows: "Every command failure mode (<b>Non-zero exit</b>, <b>Timed out</b>, and <b>Stopped by user</b>) shows the compacted clickable warning triangle beside a steady Danger dot (no pulse) and status text, paired with a speech bubble naming what happened and a concrete next step above the ready composer. A failed command never silently turns off <b>Allow all commands</b>.",
+      action: "Switch between <b>Non-zero exit (exit 1)</b>, <b>Timed out</b>, and <b>Stopped by user</b> above; reply in the composer, click the warning triangle to turn off in 1 click, or open Permissions.",
       beat: "Status dot moves from pulsing running to steady Danger (One-Pulse Rule); bubble lifts above composer over <code>200 ms</code>. Input works immediately.",
     },
     {
-      id: "j4-off",
-      pill: "J4.1 Menu OFF",
-      journey: "J4 · Turn off from the Character menu (no confirmation required, D-215)",
-      title: "J4.1: Clicking All commands while ON turns it OFF immediately with no confirmation",
-      shows: "In <b>More ›</b>, clicking the checked Amber <b>All commands · On</b> pill turns the mode OFF in Rust right away with zero confirmation dialog. The pill returns to neutral OFF, <b>More ›</b> stays open, and the standing warning cue (warning triangle + <b>All commands on</b>) fades out of the status label.",
-      action: "Click <b>All commands</b> directly in the Character menu below (or use the sub-toggle) to flip ON/OFF live, or step to J4.F for turn-off failure.",
-      beat: "No character motion. Status label fades out over <code>200 ms</code> (opacity-only under Reduced motion). Next <code>yui_exec</code> asks again.",
+      id: "j3-off",
+      pill: "J3.1 Status turn off",
+      journey: "J3 · Turn off from the status label (one click in place, no confirmation, D-221)",
+      title: "J3.1: Clicking Turn off on the status label turns it OFF in one click with no confirmation",
+      shows: "Standing warning cue on Yui's window shows the non-colour warning triangle + <b>All commands on</b> + inline <b>Turn off</b> action. Clicking <b>Turn off</b> disables <code>allow_all_commands</code> in Rust immediately in one click (no confirmation dialog, no Settings window switch), and the status label fades out to restore invisible-by-default. Existing folder grants and exact-match command rows stay intact.",
+      action: "Click <b>Turn off</b> directly on the status label below (live) or use the sub-toggle, then step to J3.F for turn-off failure.",
+      beat: "No character motion. Status label fades out over <code>200 ms</code> (<code>6 px</code> drift + opacity; opacity-only under Reduced motion). Next <code>yui_exec</code> asks again.",
     },
     {
-      id: "j4-fail",
-      pill: "J4.F Off failed",
-      journey: "J4 · Failure path: turning Allow all commands off from the Character menu fails",
-      title: "J4.F: Turn-off fails: says All commands is still on and offers Try again and Open Permissions",
-      shows: "If turning off from the Character menu fails (IPC error), <b>All commands · On</b> stays checked in Amber and the standing warning cue stays on Yui's status label. An inline Danger alert card in the left column states <code>Could not turn off. All commands is still on.</code> with two direct next steps: <b>Try again</b> and <b>Open Permissions</b>.",
-      action: "Click <b>Try again</b> (live: retries and turns off in J4.1) or <b>Open Permissions</b> (live: jumps to Settings › Permissions in J5.1).",
-      beat: "Inline alert fades in over <code>140 ms</code>; fits well inside the <code>600 px</code> pet window at <code>100%</code> and <code>140%</code> across <code>en</code>/<code>ko</code>/<code>ja</code>.",
+      id: "j3-fail",
+      pill: "J3.F Turn-off failed",
+      journey: "J3 · Failure path: turning off from the status label fails",
+      title: "J3.F: Turn-off fails: says All commands is still on and offers Try again and Permissions",
+      shows: "If 1-click turn-off fails (IPC error), <code>allow_all_commands</code> stays ON. The status label expands via real <code>.yui-status[data-wrap]</code> (<code>role=\"alert\"</code>, quiet Danger edge) keeping the warning triangle visible: <code>Could not turn off. All commands is still on.</code> with two direct inline actions: <b>Try again</b> and <b>Permissions</b>.",
+      action: "Click <b>Try again</b> (live: retries and turns off in J3.1) or <b>Permissions</b> (live: opens Settings › Permissions in J4.1).",
+      beat: "Wrapped notice holds still with no pulse (One-Pulse Rule); fits cleanly inside the <code>376 px</code> pill cap at <code>100%</code> and <code>140%</code> across <code>en</code>/<code>ko</code>/<code>ja</code>.",
     },
     {
-      id: "j5-perms",
-      pill: "J5.1 Permissions",
-      journey: "J5 · Take back in Settings › Permissions (1160 × 680 and 880 × 640)",
-      title: "J5.1: Settings › Permissions lists All commands · Yui with honest scope and Take back",
-      shows: "<code>Settings › Permissions › Local files and commands</code> lists <b>All commands · Yui</b> first with honest scope copy (<code>Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file</code>), alongside folder rows and exact-match command rows. Live quiet-Danger <b>Take back</b> removes the row and hands keyboard focus to the next row (or heading when empty).",
+      id: "j4-perms",
+      pill: "J4.1 Permissions",
+      journey: "J4 · Take back in Settings › Permissions (1160 × 680 and 880 × 640)",
+      title: "J4.1: Settings › Permissions lists All commands · Yui with honest scope and Take back",
+      shows: "<code>Settings › Permissions › Local files and commands</code> lists <b>All commands · Yui</b> first with honest scope copy (<code>Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file</code>), alongside folder rows and exact-match command rows. Live quiet-Danger <b>Take back</b> removes the row immediately (no removal animation) and hands keyboard focus to the next row (or heading when empty).",
       action: "Click <b>Take back</b> or <b>Take back all</b> live, and test <code>1160 × 680</code> vs <code>880 × 640</code> and <code>100%</code> vs <code>140%</code> in the toolbar.",
       beat: "Settings visit (<code>settings-stage.md</code>): <code>drag</code> crossfades in, holds <code>200 ms</code>, carries her over <code>600–900 ms</code> (ease-in-out) to stage spot, plays Plain entry clip, then <code>cover_eyes</code> page reaction (when screen watch is off), then idles. Under Reduced motion: fade out/in with no pickup. Input works at once.",
       settings: true,
     },
     {
-      id: "j5-edge",
-      pill: "J5.F While running / Err",
-      journey: "J5 · Edge & failure paths: Take back while a command runs (F1) and Take back failure (F2)",
-      title: "J5.F: Take back keeps in-flight command running (F1); IPC error states access is still on (F2)",
-      shows: "<b>F1 (Take back while running):</b> removes <b>All commands · Yui</b> and clears the standing warning cue immediately, while the command already in flight keeps running (<code>Running command…</code>, composer Stop active); the next <code>yui_exec</code> asks again.<br><b>F2 (Take back failed):</b> the row stays and the shared <code>.yui-check__err.yui-check__fade</code> alert states clearly: <code>Could not take back access. All commands is still on for Yui. Try again, or quit YUI to clear it.</code>",
+      id: "j4-edge",
+      pill: "J4.F While running / Err",
+      journey: "J4 · Edge & failure paths: Take back while a command runs (F1, D-219) and Take back failure (F2)",
+      title: "J4.F: Take back keeps in-flight command running (F1); IPC error states access is still on (F2)",
+      shows: "<b>F1 (Take back while running, D-219):</b> removes <b>All commands · Yui</b> and clears the standing warning cue immediately, while the command already in flight keeps running (<code>Running command…</code>, composer Stop active); the next <code>yui_exec</code> asks again.<br><b>F2 (Take back failed):</b> the row stays and the shared <code>.yui-check__err.yui-check__fade</code> alert states clearly: <code>Could not take back access. All commands is still on for Yui. Try again, or quit YUI to clear it.</code>",
       action: "F1: wait for command or press Stop in composer. F2: click <b>Take back</b> again, or quit YUI from the tray to clear every session allowance.",
       beat: "In F1, the warning cue exits over <code>200 ms</code> while the running-command dot keeps pulsing cleanly; composer Stop stays usable throughout.",
       settings: true,
     },
     {
-      id: "j6-restart",
-      pill: "J6 Restart",
-      journey: "J6 · Restart (quit YUI and relaunch)",
-      title: "J6: Restart clears Allow all commands (never stored); next command asks again",
-      shows: "Quitting and relaunching YUI clears every in-memory allowance: no standing warning cue on the pet window, <b>More › All commands</b> is unchecked, <b>Settings › Permissions</b> is empty, and Yui's next <code>yui_exec</code> call raises the 60 s Command Ask card again (with <b>Allow every command until I quit…</b> on Row 3).",
+      id: "j5-restart",
+      pill: "J5 Restart",
+      journey: "J5 · Restart (quit YUI and relaunch)",
+      title: "J5: Restart clears Allow all commands (never stored); next command asks again",
+      shows: "Quitting and relaunching YUI clears every in-memory allowance: no standing warning cue on the pet window, <b>Settings › Permissions</b> is empty, and Yui's next <code>yui_exec</code> call raises the 60 s Command Ask card again (with <b>Allow every command until I quit…</b> on Row 3).",
       action: "Toggle <b>At relaunch (clean desktop)</b> vs <b>Next yui_exec (asks again)</b> above.",
       beat: "Clean launch stays invisible-by-default; on the next <code>yui_exec</code> call, the normal <code>1,100 ms</code> <code>guide</code> point and <code>200 ms</code> Ask window entrance run as in J1.1.",
     },
@@ -1529,15 +1412,14 @@ body {
     size: params.get("size") === "min" ? "min" : "default",
     reduced: params.get("reduced") === "1",
     j1OnMode: params.get("sub") === "running" ? "running" : "settled",
+    j1QueuedMode: params.get("sub") === "before" ? "before" : "after",
     j1FailMode: params.get("sub") === "expired" ? "expired" : "cancel",
-    j2OnMode: params.get("sub") === "desktop" ? "desktop" : "menu",
-    j2WhileMode: params.get("sub") === "before" ? "before" : "after",
-    j3RunMode: params.get("sub") === "done" ? "done" : "running",
-    j3ScopeMode: params.get("sub") === "file" ? "file" : "mina",
-    j3FailMode: ["exit", "timeout", "stopped"].includes(params.get("sub")) ? params.get("sub") : "exit",
-    j4On: params.get("sub") === "on",
-    j5EdgeMode: params.get("sub") === "err" ? "err" : "running",
-    j6Mode: params.get("sub") === "clean" ? "clean" : "asks",
+    j2RunMode: params.get("sub") === "done" ? "done" : "running",
+    j2ScopeMode: params.get("sub") === "file" ? "file" : "mina",
+    j2FailMode: ["exit", "timeout", "stopped"].includes(params.get("sub")) ? params.get("sub") : "exit",
+    j3On: params.get("sub") !== "off",
+    j4EdgeMode: params.get("sub") === "err" ? "err" : "running",
+    j5Mode: params.get("sub") === "clean" ? "clean" : "asks",
     permsRows: null,
     permsDirty: false,
     permsFocusId: null,
@@ -1603,28 +1485,53 @@ body {
     </div>`;
   }
 
-  function statusLabelHTML({ allowAll = false, tool = null, toolText = "" } = {}) {
+  function statusLabelHTML({ allowAll = false, offError = false, tool = null, toolText = "" } = {}) {
     const t = T();
+    if (offError) {
+      return `<div class="yui-status is-visible is-allow-all-only is-allow-all-fail" data-message="" data-wrap="" role="alert">
+        <span class="yui-status__fail-msg">
+          <span class="yui-status__allow-all-icon">${WARN_STATUS_SVG}</span>
+          <span class="yui-status__label" data-kind="notice">${esc(t.statusOffErr)}</span>
+        </span>
+        <span class="yui-status__fail-actions">
+          <button type="button" class="yui-status__action mock-initial-focus" data-act="status-off-retry">${esc(t.tryAgain)}</button>
+          <button type="button" class="yui-status__action" data-act="status-open-perms">${esc(t.permissionsLink)}</button>
+        </span>
+      </div>`;
+    }
     if (!allowAll && !tool) return "";
-    const compact = allowAll && Boolean(tool);
     const standingOnly = allowAll && !tool;
-    const allowSeg = allowAll
-      ? `<button type="button" class="yui-status__allow-all" aria-label="${esc(t.statusAllowAllAria)}" title="${esc(t.statusAllowAllAria)}">
+    const allowSeg = standingOnly
+      ? `<span class="yui-status__allow-all-seg">
           <span class="yui-status__allow-all-icon">${WARN_STATUS_SVG}</span>
           <span class="yui-status__allow-all-label">${esc(t.statusAllowAll)}</span>
-        </button>`
-      : "";
+        </span>
+        <span class="yui-status__sep" aria-hidden="true"></span>
+        <button type="button" class="yui-status__action yui-status__allow-all-off" data-act="status-turn-off" aria-label="${esc(t.statusAllowAllAria)}">${esc(t.statusTurnOff)}</button>`
+      : allowAll
+        ? `<button type="button" class="yui-status__allow-all-btn" data-act="status-turn-off" aria-label="${esc(t.statusAllowAllAria)}" title="${esc(t.statusAllowAllAria)}">${WARN_STATUS_SVG}</button>`
+        : "";
     const sep = allowAll && tool ? '<span class="yui-status__sep" aria-hidden="true"></span>' : "";
     const toolSeg = tool
       ? `<span class="yui-status__dot" data-tool="${esc(tool)}" aria-hidden="true"></span><span class="yui-status__label" data-kind="tool">${esc(toolText)}</span>`
       : "";
-    return `<div class="yui-status is-visible ${compact ? "is-compact-allow-all" : ""} ${standingOnly ? "is-allow-all-only" : ""}" role="status">${allowSeg}${sep}${toolSeg}</div>`;
+    return `<div class="yui-status is-visible ${standingOnly ? "is-allow-all-only" : ""}" role="status">${allowSeg}${sep}${toolSeg}</div>`;
   }
 
-  function askWindowHTML({ id = "ask-win", title, timeText = "", timeLow = false, showLater = true, bodyHtml = "", expiredText = null, name = "Yui", mina = false, focusTitle = false }) {
+  function askWindowHTML({ id = "ask-win", title, timeText = "", timeLow = false, showLater = true, pager = null, bodyHtml = "", expiredText = null, name = "Yui", mina = false, focusTitle = false }) {
     const t = T();
-    const timeRow = !expiredText && timeText
-      ? `<div class="yui-ask-window__time-row"><span class="yui-ask-window__time ${timeLow ? "is-low" : ""}">${esc(timeText)}</span></div>`
+    const pagerHtml = pager
+      ? `<div class="yui-ask-window__pager">
+          <span class="yui-ask-window__count">${esc(pager)}</span>
+          <button type="button" class="yui-ask-window__arrow" disabled aria-label="Previous request">${PREV_SVG}</button>
+          <button type="button" class="yui-ask-window__arrow" aria-label="Next request">${NEXT_SVG}</button>
+        </div>`
+      : "";
+    const timeRow = !expiredText && (timeText || pager)
+      ? `<div class="yui-ask-window__time-row">
+          ${timeText ? `<span class="yui-ask-window__time ${timeLow ? "is-low" : ""}">${esc(timeText)}</span>` : ""}
+          ${pagerHtml}
+        </div>`
       : "";
     const laterBtn = !expiredText && showLater
       ? `<button type="button" class="yui-ask-window__later">${esc(t.later)}</button>`
@@ -1713,145 +1620,6 @@ body {
           <button type="button" class="yui-settings-card__button yui-settings-card__danger" data-act="warn-confirm">${esc(t.warnConfirm)}</button>
         </div>
       </section>`;
-  }
-
-  // ── Character menu builder (real layout.ts geometry: 88 px gutter, 8 px width grid) ──
-  const CM_GUTTER = 88, CM_MARGIN = 16, CM_BOX_W = 400, CM_BOX_H = 600, CM_HEAD = 172;
-  const gridWidth = (px) => Math.ceil(px / 8) * 8;
-
-  function buildMenuRowEl(item) {
-    const t = T();
-    if (item.inlineWarn) {
-      const card = document.createElement("div");
-      card.className = "yui-cmenu__warn-card";
-      card.setAttribute("role", "alertdialog");
-      card.setAttribute("aria-label", t.warnTitle("Yui"));
-      card.innerHTML = `
-        <p class="yui-cmenu__warn-title">${esc(t.warnTitle("Yui"))}</p>
-        <p class="yui-cmenu__warn-text">${esc(t.warnInlineBody("Yui"))}</p>
-        <div class="yui-cmenu__warn-actions">
-          <button type="button" class="yui-cmenu__pill mock-initial-focus" data-act="warn-cancel">${esc(t.cancel)}</button>
-          <button type="button" class="yui-cmenu__pill yui-cmenu__sure" data-act="warn-confirm">${esc(t.warnConfirm)}</button>
-        </div>`;
-      return card;
-    }
-    if (item.inlineOffErr) {
-      const card = document.createElement("div");
-      card.className = "yui-cmenu__warn-card";
-      card.setAttribute("role", "alert");
-      card.innerHTML = `
-        <p class="yui-cmenu__warn-title">${esc(t.menuOffErr)}</p>
-        <div class="yui-cmenu__warn-actions">
-          <button type="button" class="yui-cmenu__pill mock-initial-focus" data-act="off-retry">${esc(t.tryAgain)}</button>
-          <button type="button" class="yui-cmenu__pill" data-act="open-perms">${esc(t.openPermissions)}</button>
-        </div>`;
-      return card;
-    }
-    const el = document.createElement("button");
-    el.type = "button";
-    el.className = "yui-cmenu__pill";
-    el.dataset.id = item.id;
-    if (item.on) el.classList.add("is-on");
-    if (item.role === "back") el.classList.add("is-back");
-    if (item.role === "danger") el.classList.add("is-danger");
-    if (item.focusRing) el.classList.add("mock-initial-focus");
-    el.setAttribute("role", item.role === "toggle" ? "menuitemcheckbox" : "menuitem");
-    if (item.role === "toggle") el.setAttribute("aria-checked", String(Boolean(item.on)));
-    if (item.aria) el.setAttribute("aria-label", item.aria);
-    el.innerHTML = `${G[item.glyph] || ""}<span class="yui-cmenu__label">${esc(item.label)}</span>${item.role === "list" ? CHEVRON : ""}${item.on ? `<span class="yui-cmenu__on">${esc(t.on)}</span>` : ""}`;
-    return el;
-  }
-
-  function mountCharacterMenu(container, { allowAllOn = false, mode = "more", statusHtml = "", focusAllowAll = false }) {
-    const t = T();
-    const rightItems = [
-      { id: "talk", label: t.talk, glyph: "talk", role: "toggle" },
-      { id: "rest", label: t.rest, glyph: "rest", role: "list" },
-      { id: "step_aside", label: t.stepAside, glyph: "step_aside", role: "action" },
-      { id: "click_through", label: t.clickThrough, glyph: "click_through", role: "toggle" },
-      { id: "listen", label: t.listen, glyph: "listen", role: "toggle" },
-      { id: "settings", label: t.settings, glyph: "settings", role: "action" },
-    ];
-    let leftItems;
-    if (mode === "confirm") {
-      // Swaps the More › column in place to ‹ Back + compact inline confirm card so it fits inside 600 px at 100% and 140%.
-      leftItems = [
-        { id: "back", label: t.back, glyph: "back", role: "back" },
-        { id: "allow_all_warn", inlineWarn: true },
-      ];
-    } else if (mode === "off-error") {
-      leftItems = [
-        { id: "back", label: t.back, glyph: "back", role: "back" },
-        { id: "allow_all", label: t.menuAllowAll, aria: t.menuAllowAllAria, glyph: "allow_all", role: "toggle", on: true },
-        { id: "allow_all_off_err", inlineOffErr: true },
-      ];
-    } else {
-      leftItems = [
-        { id: "back", label: t.back, glyph: "back", role: "back" },
-        { id: "threads", label: t.threads, glyph: "threads", role: "action" },
-        { id: "bubble", label: t.bubble, glyph: "bubble", role: "toggle" },
-        { id: "unified", label: t.unified, glyph: "unified", role: "toggle" },
-        { id: "terminal", label: t.terminal, glyph: "terminal", role: "action" },
-        { id: "allow_all", label: t.menuAllowAll, aria: t.menuAllowAllAria, glyph: "allow_all", role: "toggle", on: allowAllOn, focusRing: focusAllowAll },
-        { id: "reset", label: t.reset, glyph: "reset", role: "danger" },
-      ];
-    }
-
-    const measureHost = document.createElement("div");
-    measureHost.className = "yui-cmenu__measure";
-    measureHost.lang = state.locale;
-    container.append(measureHost);
-    const measureCol = (items) => {
-      measureHost.replaceChildren(...items.filter((i) => !i.inlineWarn && !i.inlineOffErr).map((i) => buildMenuRowEl({ ...i, on: i.role === "toggle" ? true : i.on })));
-      return gridWidth(measureHost.getBoundingClientRect().width);
-    };
-    const rightW = measureCol(rightItems);
-    const leftBaseW = measureCol(leftItems);
-    const leftW = mode === "confirm" || mode === "off-error" ? Math.max(leftBaseW, 280) : leftBaseW;
-    measureHost.remove();
-
-    const reachL = Math.max(CM_BOX_W / 2, CM_GUTTER + leftW + CM_MARGIN);
-    const reachR = Math.max(CM_BOX_W / 2, CM_GUTTER + rightW + CM_MARGIN);
-    const totalW = reachL + reachR;
-    const deskW = Math.max(918, totalW + 48);
-    const winLeft = Math.round((deskW - totalW) / 2);
-    const petOffset = reachL - CM_BOX_W / 2;
-    const topY = mode === "confirm"
-      ? (state.scale > 1.2 ? 96 : 148)
-      : Math.min(CM_HEAD, CM_BOX_H - 8 - (leftItems.length * 44 - 8));
-
-    container.innerHTML = `
-      <div class="mock-desk mock-desk--menu" style="width:${deskW}px;height:648px">
-        <span class="mock-win-tag" style="left:${winLeft}px">Character menu window (${totalW} × 600 · pet 400 × 600)</span>
-        <div class="mock-menu-win" style="left:${winLeft}px;width:${totalW}px">
-          <div class="mock-menu-petbox" style="left:${petOffset}px">
-            <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
-            <div class="yui-ui">${statusHtml}</div>
-          </div>
-          <div class="mock-menu-root" lang="${esc(state.locale)}">
-            <div class="yui-cmenu" role="menu" aria-label="Character menu for Yui">
-              <div class="yui-cmenu__plate" style="top:92px;left:${reachL}px">
-                <p class="yui-cmenu__name">Yui</p>
-              </div>
-              <div class="yui-cmenu__col" id="cm-left" style="top:${topY}px;left:${reachL - CM_GUTTER - leftW}px;width:${leftW}px;transform-origin:${leftW + CM_GUTTER}px ${290 - topY}px"></div>
-              <div class="yui-cmenu__col" id="cm-right" style="top:${CM_HEAD}px;left:${reachL + CM_GUTTER}px;width:${rightW}px;transform-origin:${-CM_GUTTER}px ${290 - CM_HEAD}px"></div>
-            </div>
-          </div>
-        </div>
-      </div>`;
-
-    const leftCol = $("#cm-left", container);
-    const rightCol = $("#cm-right", container);
-    leftItems.forEach((it) => leftCol.append(buildMenuRowEl(it)));
-    rightItems.forEach((it) => rightCol.append(buildMenuRowEl(it)));
-
-    // Keep left column bottom strictly within 600 px (EDGE_PX = 8) at any scale/locale
-    const colH = Math.ceil(leftCol.offsetHeight);
-    if (topY + colH > CM_BOX_H - 8) {
-      const clampedTop = Math.max(8, CM_BOX_H - 8 - colH);
-      leftCol.style.top = `${clampedTop}px`;
-    }
-    return { totalW, leftW, rightW, leftCol };
   }
 
   // ── Settings › Permissions window builder (real 1160 x 680 or 880 x 640) ──
@@ -1973,22 +1741,20 @@ body {
     };
 
     if (frame.id === "j1-on") {
-      seg("Execution beat:", state.j1OnMode, [["running", "Running command… (compact warning icon)"], ["settled", "Done & settled (All commands on)"]], (v) => { state.j1OnMode = v; });
+      seg("Execution beat:", state.j1OnMode, [["running", "Running command… (compact warning icon)"], ["settled", "Done & settled (All commands on · Turn off)"]], (v) => { state.j1OnMode = v; });
+    } else if (frame.id === "j1-queued") {
+      seg("Queued Ask (D-219):", state.j1QueuedMode, [["before", "Before confirm (1/2 queued yui_exec Asks)"], ["after", "After confirm (both released & running)"]], (v) => { state.j1QueuedMode = v; });
     } else if (frame.id === "j1-fail") {
       seg("Failure path:", state.j1FailMode, [["cancel", "F1 · Cancel / Escape (countdown resumed)"], ["expired", "F2 · Expired during warning"]], (v) => { state.j1FailMode = v; });
-    } else if (frame.id === "j2-on") {
-      seg("Visibility check:", state.j2OnMode, [["menu", "Character menu reopened (checked ON)"], ["desktop", "Desktop at rest (standing warning cue)"]], (v) => { state.j2OnMode = v; });
-    } else if (frame.id === "j2-while-ask") {
-      seg("Stage:", state.j2WhileMode, [["before", "Before confirm (command Ask waiting)"], ["after", "After confirm (Ask released & running)"]], (v) => { state.j2WhileMode = v; });
-    } else if (frame.id === "j3-run") {
-      seg("Execution beat:", state.j3RunMode, [["running", "Running command… (no Ask, Stop active)"], ["done", "Finished (settled All commands on)"]], (v) => { state.j3RunMode = v; });
-    } else if (frame.id === "j3-scope") {
-      seg("Scope boundary:", state.j3ScopeMode, [["mina", "3.2a · Mina calls yui_exec → asks"], ["file", "3.2b · Yui calls yui_write_file → asks"]], (v) => { state.j3ScopeMode = v; });
-    } else if (frame.id === "j3-fail") {
-      seg("Command failure (mode stays ON):", state.j3FailMode, [["exit", "Non-zero exit (exit 1)"], ["timeout", "Timed out"], ["stopped", "Stopped by user"]], (v) => { state.j3FailMode = v; });
-    } else if (frame.id === "j4-off") {
-      seg("Character menu toggle (click pill below too):", state.j4On ? "on" : "off", [["on", "Before click (ON in Amber)"], ["off", "After click (OFF immediately, no confirm)"]], (v) => { state.j4On = v === "on"; });
-    } else if (frame.id === "j5-perms" && state.permsDirty) {
+    } else if (frame.id === "j2-run") {
+      seg("Execution beat:", state.j2RunMode, [["running", "Running command… (no Ask, Stop active)"], ["done", "Finished (settled All commands on · Turn off)"]], (v) => { state.j2RunMode = v; });
+    } else if (frame.id === "j2-scope") {
+      seg("Scope boundary:", state.j2ScopeMode, [["mina", "2.2a · Mina calls yui_exec → asks"], ["file", "2.2b · Yui calls yui_write_file → asks"]], (v) => { state.j2ScopeMode = v; });
+    } else if (frame.id === "j2-fail") {
+      seg("Command failure (mode stays ON):", state.j2FailMode, [["exit", "Non-zero exit (exit 1)"], ["timeout", "Timed out"], ["stopped", "Stopped by user"]], (v) => { state.j2FailMode = v; });
+    } else if (frame.id === "j3-off") {
+      seg("Status label turn-off (click Turn off below too):", state.j3On ? "on" : "off", [["on", "Before click (All commands on · Turn off)"], ["off", "After 1 click (OFF immediately, no confirm)"]], (v) => { state.j3On = v === "on"; });
+    } else if (frame.id === "j4-perms" && state.permsDirty) {
       bar.hidden = false;
       bar.innerHTML = `<span>You took back rows live.</span><button type="button" class="mock-btn" id="restore-perms">Restore Permissions rows</button>`;
       $("#restore-perms", bar).addEventListener("click", () => {
@@ -1997,10 +1763,10 @@ body {
         state.permsFocusId = null;
         render();
       });
-    } else if (frame.id === "j5-edge") {
-      seg("Take back edge / error:", state.j5EdgeMode, [["running", "F1 · Take back while command runs"], ["err", "F2 · Take back failed (still on)"]], (v) => { state.j5EdgeMode = v; });
-    } else if (frame.id === "j6-restart") {
-      seg("After restart:", state.j6Mode, [["clean", "At relaunch (clean, no warning cue)"], ["asks", "Next yui_exec call (asks again)"]], (v) => { state.j6Mode = v; });
+    } else if (frame.id === "j4-edge") {
+      seg("Take back edge / error:", state.j4EdgeMode, [["running", "F1 · Take back while command runs (D-219)"], ["err", "F2 · Take back failed (still on)"]], (v) => { state.j4EdgeMode = v; });
+    } else if (frame.id === "j5-restart") {
+      seg("After restart:", state.j5Mode, [["clean", "At relaunch (clean, no warning cue)"], ["asks", "Next yui_exec call (asks again)"]], (v) => { state.j5Mode = v; });
     } else {
       bar.hidden = true;
       bar.innerHTML = "";
@@ -2106,6 +1872,24 @@ body {
           ? `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${composerHTML({ running: true })}`
           : `${statusLabelHTML({ allowAll: true })}${bubbleHTML({ quote: "Can you run the unit tests in app?", text: "All 412 tests passed." })}`,
       });
+    } else if (frame.id === "j1-queued") {
+      if (state.j1QueuedMode === "before") {
+        renderPetAskStage(wrap, {
+          petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+          askHtml: askWindowHTML({
+            title: t.warnTitle("Yui"),
+            timeText: t.warnPaused(44),
+            showLater: false,
+            pager: "1/2",
+            bodyHtml: warnCardBodyHTML({ name: "Yui", pendingCmd: baseCmd, pendingCwd: baseCwd }),
+          }),
+          askLabel: "Ask window (1/2 queued yui_exec cards)",
+        });
+      } else {
+        renderPetAskStage(wrap, {
+          petHtml: `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${bubbleHTML({ text: "Running both queued commands now…", typing: true, aboveInput: true })}${composerHTML({ running: true })}`,
+        });
+      }
     } else if (frame.id === "j1-fail") {
       if (state.j1FailMode === "cancel") {
         renderPetAskStage(wrap, {
@@ -2122,43 +1906,15 @@ body {
           askHtml: askWindowHTML({ title: t.titleExec("Yui"), expiredText: t.warnExpired }),
         });
       }
-    } else if (frame.id === "j2-menu") {
-      mountCharacterMenu(wrap, { allowAllOn: false, mode: "more", focusAllowAll: true });
-    } else if (frame.id === "j2-warn") {
-      mountCharacterMenu(wrap, { allowAllOn: false, mode: "confirm" });
-    } else if (frame.id === "j2-on") {
-      if (state.j2OnMode === "menu") {
-        mountCharacterMenu(wrap, { allowAllOn: true, mode: "more", statusHtml: statusLabelHTML({ allowAll: true }) });
-      } else {
-        renderPetAskStage(wrap, { petHtml: statusLabelHTML({ allowAll: true }) });
-      }
-    } else if (frame.id === "j2-cancel") {
-      mountCharacterMenu(wrap, { allowAllOn: false, mode: "more", focusAllowAll: true });
-    } else if (frame.id === "j2-while-ask") {
-      if (state.j2WhileMode === "before") {
-        renderPetAskStage(wrap, {
-          petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
-          askHtml: askWindowHTML({
-            title: t.titleExec("Yui"),
-            timeText: t.timeLeft(44),
-            bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: baseWhy }),
-          }),
-          askLabel: "Pending yui_exec Ask (released on confirm)",
-        });
-      } else {
-        renderPetAskStage(wrap, {
-          petHtml: `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${bubbleHTML({ text: "Running the unit tests in ~/Desktop/app now…", typing: true, aboveInput: true })}${composerHTML({ running: true })}`,
-        });
-      }
-    } else if (frame.id === "j3-run") {
-      const running = state.j3RunMode === "running";
+    } else if (frame.id === "j2-run") {
+      const running = state.j2RunMode === "running";
       renderPetAskStage(wrap, {
         petHtml: running
           ? `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${composerHTML({ running: true })}`
           : `${statusLabelHTML({ allowAll: true })}${bubbleHTML({ quote: "Build the other repo too.", text: "Built cleanly in 1.8 s." })}`,
       });
-    } else if (frame.id === "j3-scope") {
-      if (state.j3ScopeMode === "mina") {
+    } else if (frame.id === "j2-scope") {
+      if (state.j2ScopeMode === "mina") {
         renderPetAskStage(wrap, {
           mina: true,
           petLabel: "Mina's character window (400 × 600 · mode OFF)",
@@ -2185,32 +1941,27 @@ body {
           }),
         });
       }
-    } else if (frame.id === "j3-fail") {
+    } else if (frame.id === "j2-fail") {
       const map = {
         exit: { label: t.statusFailedExit, reply: "The push failed (exit 1): remote rejected non-fast-forward. Want me to pull first, or stop here?" },
-        timeout: { label: t.statusTimedOut, reply: "The build hit the 60 s time limit and was stopped. Reply below to run a smaller target, or turn All commands off." },
-        stopped: { label: t.statusStopped, reply: "Stopped the running command. Tell me what to run next, or turn All commands off in the menu or Permissions." },
-      }[state.j3FailMode];
+        timeout: { label: t.statusTimedOut, reply: "The build hit the 60 s time limit and was stopped. Reply below to run a smaller target, or click the warning above to turn All commands off." },
+        stopped: { label: t.statusStopped, reply: "Stopped the running command. Tell me what to run next, or click the warning above to turn All commands off." },
+      }[state.j2FailMode];
       renderPetAskStage(wrap, {
         petHtml: `${statusLabelHTML({ allowAll: true, tool: "failed", toolText: map.label })}${bubbleHTML({ text: map.reply, aboveInput: true })}${composerHTML()}`,
       });
-    } else if (frame.id === "j4-off") {
-      mountCharacterMenu(wrap, {
-        allowAllOn: state.j4On,
-        mode: "more",
-        statusHtml: statusLabelHTML({ allowAll: state.j4On }),
-        focusAllowAll: true,
+    } else if (frame.id === "j3-off") {
+      renderPetAskStage(wrap, {
+        petHtml: state.j3On ? statusLabelHTML({ allowAll: true }) : "",
       });
-    } else if (frame.id === "j4-fail") {
-      mountCharacterMenu(wrap, {
-        allowAllOn: true,
-        mode: "off-error",
-        statusHtml: statusLabelHTML({ allowAll: true }),
+    } else if (frame.id === "j3-fail") {
+      renderPetAskStage(wrap, {
+        petHtml: statusLabelHTML({ offError: true }),
       });
-    } else if (frame.id === "j5-perms") {
+    } else if (frame.id === "j4-perms") {
       wrap.innerHTML = settingsWindowHTML({ rows: state.permsRows, focusId: state.permsFocusId });
-    } else if (frame.id === "j5-edge") {
-      if (state.j5EdgeMode === "running") {
+    } else if (frame.id === "j4-edge") {
+      if (state.j4EdgeMode === "running") {
         const afterRows = basePermsRows(t).filter((r) => r.id !== "allow-all-yui");
         wrap.innerHTML = `
           <div class="mock-paired">
@@ -2232,8 +1983,8 @@ body {
       } else {
         wrap.innerHTML = settingsWindowHTML({ rows: basePermsRows(t), errorText: t.errTakeBackAllowAll("Yui"), focusId: "allow-all-yui" });
       }
-    } else if (frame.id === "j6-restart") {
-      const asks = state.j6Mode === "asks";
+    } else if (frame.id === "j5-restart") {
+      const asks = state.j5Mode === "asks";
       renderPetAskStage(wrap, {
         petHtml: asks
           ? `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`
@@ -2251,7 +2002,6 @@ body {
       strip.className = "mock-restart-strip";
       strip.innerHTML = `
         <div class="mock-restart-pill"><b>Status label</b><span>Absent (invisible-by-default; mode was not stored)</span></div>
-        <div class="mock-restart-pill"><b>Character menu › More</b><span>${esc(t.menuAllowAll)}: Off (<code>aria-checked="false"</code>)</span></div>
         <div class="mock-restart-pill"><b>Settings › Permissions</b><span>${esc(t.permsEmpty)}</span></div>`;
       wrap.append(strip);
     }
@@ -2265,32 +2015,21 @@ body {
     $$('[data-act="open-warn"]', wrap).forEach((b) => b.addEventListener("click", () => goFrame(1)));
     $$('[data-act="warn-confirm"]', wrap).forEach((b) => b.addEventListener("click", () => {
       if (frame.id === "j1-warn") goFrame(2);
-      else if (frame.id === "j2-warn") goFrame(6);
+      else if (frame.id === "j1-queued") { state.j1QueuedMode = "after"; render(); }
     }));
     $$('[data-act="warn-cancel"]', wrap).forEach((b) => b.addEventListener("click", () => {
-      if (frame.id === "j1-warn") { state.j1FailMode = "cancel"; goFrame(3); }
-      else if (frame.id === "j2-warn") goFrame(7);
+      if (frame.id === "j1-warn" || frame.id === "j1-queued") { state.j1FailMode = "cancel"; goFrame(4); }
     }));
-    const backPill = $('[data-id="back"]', wrap);
-    if (backPill && frame.id === "j2-warn") {
-      backPill.addEventListener("click", () => goFrame(7));
-    }
-    const retryOff = $('[data-act="off-retry"]', wrap);
-    if (retryOff) retryOff.addEventListener("click", () => { state.j4On = false; goFrame(12); });
-    const openPerms = $('[data-act="open-perms"]', wrap);
-    if (openPerms) openPerms.addEventListener("click", () => goFrame(14));
+    $$('[data-act="status-turn-off"]', wrap).forEach((b) => b.addEventListener("click", () => {
+      state.j3On = false;
+      goFrame(8);
+    }));
+    const retryOff = $('[data-act="status-off-retry"]', wrap);
+    if (retryOff) retryOff.addEventListener("click", () => { state.j3On = false; goFrame(8); });
+    const openPerms = $('[data-act="status-open-perms"]', wrap);
+    if (openPerms) openPerms.addEventListener("click", () => goFrame(10));
 
-    const menuPill = $('[data-id="allow_all"]', wrap);
-    if (menuPill) {
-      menuPill.addEventListener("click", () => {
-        if (frame.id === "j2-menu") goFrame(5);
-        else if (frame.id === "j4-off") {
-          state.j4On = !state.j4On;
-          render();
-        }
-      });
-    }
-    if (frame.id === "j5-perms") {
+    if (frame.id === "j4-perms") {
       $$("[data-revoke]", wrap).forEach((b) => {
         b.addEventListener("click", () => {
           const id = b.dataset.revoke;
@@ -2331,11 +2070,6 @@ body {
       const hOver = Math.max(0, qBody.scrollWidth - qBody.clientWidth);
       const g = state.size === "min" ? "880 × 640" : "1160 × 680";
       badge += ` · ${g} · Overflow: ${hOver} px H`;
-    }
-    const cmLeft = $("#cm-left", wrap);
-    if (cmLeft) {
-      const colBottom = Math.ceil(cmLeft.offsetTop + cmLeft.offsetHeight);
-      badge += ` · Menu col bottom: ${colBottom} / 600 px`;
     }
     const singleAsk = $("#ask-win", wrap);
     if (singleAsk) {
@@ -2390,11 +2124,6 @@ body {
       void s.offsetWidth;
       requestAnimationFrame(() => s.classList.add("is-visible"));
     });
-    $$(".yui-cmenu__col").forEach((c) => {
-      c.classList.add("is-out");
-      void c.offsetWidth;
-      requestAnimationFrame(() => c.classList.remove("is-out"));
-    });
   });
 
   $("#step-prev").addEventListener("click", () => goFrame(state.frameIdx - 1));
@@ -2403,8 +2132,7 @@ body {
   document.addEventListener("keydown", (e) => {
     const frame = FRAMES[state.frameIdx];
     if (e.key === "Escape" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      if (frame.id === "j1-warn") { e.preventDefault(); state.j1FailMode = "cancel"; goFrame(3); return; }
-      if (frame.id === "j2-warn") { e.preventDefault(); goFrame(7); return; }
+      if (frame.id === "j1-warn" || frame.id === "j1-queued") { e.preventDefault(); state.j1FailMode = "cancel"; goFrame(4); return; }
     }
     const tag = document.activeElement?.tagName;
     if (tag === "TEXTAREA" || tag === "INPUT") return;
