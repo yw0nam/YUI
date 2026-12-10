@@ -29,7 +29,7 @@ const declarations = [
   createPluginsApi({ host: {} as McpHost, request: {} as RequestPlugin }).declaration,
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
-  createWaitingApi({ waiting: () => [] }).declaration,
+  createWaitingApi({ waiting: () => [], ended: async () => [] }).declaration,
 ];
 /** The main window's help() text, whose size the budget pins. */
 const main = helpText(label, rows, declarations);
@@ -361,7 +361,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules in 11,208 bytes, under 11,264", () => {
+  it("declares the yui API and nine rules in 11,453 bytes, under 11,456", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -382,6 +382,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(11264);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(11456);
   });
 });
