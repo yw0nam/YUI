@@ -127,6 +127,8 @@ To add a TTS provider, read [Add a TTS provider](docs/guide/add-a-tts-provider.m
 
 ## Finding your way
 
+To add a motion, read [Add a motion](docs/guide/add-a-motion.md).
+
 Why is the code the way it is? Start with `git blame <file>`; when blame lands
 on a move or refactor commit, find where the token first appeared with
 `git log -S'<token>' --reverse`.

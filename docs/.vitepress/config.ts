@@ -52,6 +52,7 @@ const EXTEND: DocGroup = {
     { text: 'Add a TTS provider', link: '/guide/add-a-tts-provider' },
     { text: 'Send signals from a producer', link: '/guide/signals-producer' },
     { text: 'Motions', link: '/guide/motions' },
+    { text: 'Add a motion', link: '/guide/add-a-motion' },
     {
       text: 'Voice direction',
       link: '/guide/tts-emotion/',

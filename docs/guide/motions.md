@@ -1,6 +1,6 @@
 # Motion catalog
 
-This page lists every motion id in [`configs/motions.json`](https://github.com/yw0nam/YUI/blob/main/configs/motions.json): its playback policy, and the source clip it comes from. Keep it in sync with the registry.
+This page lists every motion id in [`configs/motions.json`](https://github.com/yw0nam/YUI/blob/main/configs/motions.json): its playback policy, and the source clip it comes from. Keep it in sync with the registry; to add one, follow [Add a motion](add-a-motion.md).
 
 The backend agent picks from the motions in the [agent vocabulary](#agent-vocabulary) through `generate_express`'s `motion_id`. The client plays the rest on its own:
 
