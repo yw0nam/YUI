@@ -3658,4 +3658,76 @@ mod tests {
             }
         );
     }
+
+    #[test]
+    fn allow_all_commands_releases_this_presets_waiting_commands_as_run_once() {
+        let dir = tempdir().unwrap();
+        let other = tempdir().unwrap();
+        let cwd = std::fs::canonicalize(dir.path()).unwrap();
+        let other_cwd = std::fs::canonicalize(other.path()).unwrap();
+        let file = dir.path().join("note.txt");
+        std::fs::write(&file, "hi").unwrap();
+        let store = store(Duration::from_millis(150));
+
+        let expired =
+            command_request(store.request("main", "c0", "p1", "echo old", &cwd, None, None, None));
+        thread::sleep(Duration::from_millis(200));
+        let answered =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
+        let waiting =
+            command_request(store.request("main", "c2", "p1", "echo there", &cwd, None, None, None));
+        let folder = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        let outsider = command_request(store.request(
+            "main",
+            "c3",
+            "p2",
+            "echo hi",
+            &other_cwd,
+            None,
+            None,
+            None,
+        ));
+
+        store
+            .answer(&answered.id, "ask", Answer::AllowAll, None)
+            .unwrap();
+
+        assert_eq!(store.wait(&answered.id), LocalAccessOutcome::AllowedOnce);
+        assert_eq!(store.wait(&waiting.id), LocalAccessOutcome::AllowedOnce);
+        assert_eq!(
+            store
+                .request(
+                    "main",
+                    "c0",
+                    "p1",
+                    "echo old",
+                    &cwd,
+                    None,
+                    Some(&expired.id),
+                    None
+                )
+                .unwrap_err(),
+            LocalOpResponse::Error {
+                message: ONCE_USED.into()
+            }
+        );
+
+        // The folder Ask and the other character's command stay waiting for an answer.
+        store.cancel(&folder.id);
+        assert_eq!(store.wait(&folder.id), LocalAccessOutcome::Stopped);
+        store.cancel(&outsider.id);
+        assert_eq!(store.wait(&outsider.id), LocalAccessOutcome::Stopped);
+
+        let snapshot = store.snapshot();
+        assert_eq!(snapshot.all_commands.len(), 1);
+        assert_eq!(snapshot.all_commands[0].preset_id, "p1");
+        assert!(snapshot.commands.is_empty());
+    }
 }
