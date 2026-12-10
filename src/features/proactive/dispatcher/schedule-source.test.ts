@@ -63,8 +63,6 @@ function fakeFiredStorage(
   };
 }
 
-const PRESENT_MAX = 10_000;
-
 function cue(over: Partial<ScheduledCue> = {}): ScheduledCue {
   return {
     id: "morning",
@@ -89,7 +87,6 @@ describe("schedule_source — fires due cue once when present", () => {
     const cues = [cue()];
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => cues,
       isEnabled: () => true,
@@ -110,7 +107,6 @@ describe("schedule_source — gating", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -118,7 +114,7 @@ describe("schedule_source — gating", () => {
       now: () => t,
     });
     await src.start();
-    emit(idleTick(PRESENT_MAX + 1));
+    emit(idleTick(600_000));
     expect(pushed).toHaveLength(1);
     expect(pushed[0]!.event_name).toBe("schedule.morning");
     expect(pushed[0]!.payload?.due_at).toBe(at(2026, 5, 15, 9, 0));
@@ -130,7 +126,6 @@ describe("schedule_source — gating", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -148,7 +143,6 @@ describe("schedule_source — gating", () => {
     const t = at(2026, 5, 15, 8, 59);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time: "09:00" })],
       isEnabled: () => true,
@@ -166,7 +160,6 @@ describe("schedule_source — gating", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => false,
@@ -184,7 +177,6 @@ describe("schedule_source — gating", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ enabled: false })],
       isEnabled: () => true,
@@ -202,7 +194,6 @@ describe("schedule_source — gating", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time: "banana" })],
       isEnabled: () => true,
@@ -222,7 +213,6 @@ describe("schedule_source — once-per-day mark", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue(), cue({ id: "standup", time: "09:15" })],
       isEnabled: () => true,
@@ -243,7 +233,6 @@ describe("schedule_source — once-per-day mark", () => {
     let t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -266,7 +255,6 @@ describe("schedule_source — once-per-day mark", () => {
     let t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -292,7 +280,6 @@ describe("schedule_source — once-per-day mark", () => {
     const t = at(2026, 5, 15, 9, 30);
     const deps = {
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       getCues: () => [cue({ time: "09:00" })],
       isEnabled: () => true,
       now: () => t,
@@ -320,7 +307,6 @@ describe("schedule_source — once-per-day mark", () => {
     } as unknown as PersistedStorage<Record<string, string>>;
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage,
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -339,7 +325,6 @@ describe("schedule_source — once-per-day mark", () => {
     const firedStorage = fakeFiredStorage({ stale: "2026-4-1" });
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage,
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -358,7 +343,6 @@ describe("schedule_source — once-per-day mark", () => {
     const firedStorage = fakeFiredStorage();
     const deps = {
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       getCues: () => [cue()],
       isEnabled: () => true,
       now: () => at(2026, 5, 15, 9, 30),
@@ -399,7 +383,6 @@ describe("schedule_source — once-per-day mark", () => {
     const firedStorage = fakeFiredStorage({ morning: "2026-5-14" });
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage,
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -420,7 +403,6 @@ describe("schedule_source — startup catch-up", () => {
     const t = at(2026, 5, 15, 14, 0);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time: "09:00" })],
       isEnabled: () => true,
@@ -438,7 +420,6 @@ describe("schedule_source — startup catch-up", () => {
     const t = at(2026, 5, 15, 10, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time: "09:00" })],
       isEnabled: () => true,
@@ -457,7 +438,6 @@ describe("schedule_source — startup catch-up", () => {
     const t = at(2026, 5, 15, Math.floor(boundaryMinutes / 60), boundaryMinutes % 60);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time: "09:00" })],
       isEnabled: () => true,
@@ -476,7 +456,6 @@ describe("schedule_source — startup catch-up", () => {
     const t = at(2026, 5, 15, Math.floor(pastBoundaryMinutes / 60), pastBoundaryMinutes % 60);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time: "09:00" })],
       isEnabled: () => true,
@@ -496,7 +475,6 @@ describe("schedule_source — payload shape", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ id: "lunch", label: "점심", context: "밥", time: "09:00" })],
       isEnabled: () => true,
@@ -522,7 +500,6 @@ describe("schedule_source — payload shape", () => {
     const t = at(2026, 5, 15, 9, 30);
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ id: "lunch", label: "점심", context: "밥", time: "09:00" })],
       isEnabled: () => true,
@@ -543,7 +520,6 @@ describe("schedule_source — payload shape", () => {
     const { listen, emit } = fakeListen();
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue({ time })],
       isEnabled: () => true,
@@ -565,7 +541,6 @@ describe("schedule_source — live getCues edits", () => {
     const cues: ScheduledCue[] = [];
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => cues,
       isEnabled: () => true,
@@ -590,7 +565,6 @@ describe("schedule_source — start idempotency", () => {
     const { listen } = fakeListen();
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => true,
@@ -607,7 +581,6 @@ describe("schedule_source — off-Tauri degrade", () => {
     const { bus, pushed } = fakeBus();
     const src = createScheduleSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
       firedStorage: fakeFiredStorage(),
       getCues: () => [cue()],
       isEnabled: () => true,

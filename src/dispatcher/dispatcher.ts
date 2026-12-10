@@ -358,11 +358,12 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     restoreGroups(groups);
     const { entry, evicted } = list.add(waiting);
     log.info("waiting_add", { id: entry.id, event_name: env.event_name, cls: entry.cls });
+    // Record the arrival holds first: the new entry may be the one this add evicts.
+    deps.candidates?.held(entry.id, admission.holdsOf(env));
     for (const e of evicted) {
       deps.candidates?.end(e.env, "dropped", "waiting_evicted", e.id);
       recordDrop(e.env, "waiting_evicted");
     }
-    deps.candidates?.held(entry.id, admission.holdsOf(env));
   }
 
   function expireOnActivity(): void {

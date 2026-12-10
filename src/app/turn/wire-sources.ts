@@ -115,7 +115,6 @@ export function wireDispatcherSources(deps: {
   void proactiveSource.start();
   const scheduleSource = createScheduleSource({
     bus,
-    present_max_idle_ms: presenceSettings.get().value,
     getCues: () => scheduleSettings.get().entries,
     isEnabled: () => scheduleSettings.get().enabled,
   });

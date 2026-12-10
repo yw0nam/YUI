@@ -2,11 +2,10 @@
  * schedule_source — clock-time schedule firing source.
  *
  * Subscribes to the shared `os_event` channel, reads bare `os_idle_tick`, and
- * fires `schedule.<cue_id>` (tier2) when the user is "present" (OS idle within
- * `present_max_idle_ms`), within two hours after `cue.time`, at most one cue per tick. A cue pushes
- * once per local day per run; it is persisted as fired only once its turn ends ok (`markSpoken`), so a
- * restart inside its grace window brings back a cue that was never spoken. `isEnabled()` and per-cue
- * `enabled` gate firing only — toggling does not stop the subscription.
+ * fires `schedule.<cue_id>` (tier2) within two hours after `cue.time`, at most one cue per tick.
+ * A cue pushes once per local day per run; it is persisted as fired only once its turn ends ok
+ * (`markSpoken`), so a restart inside its grace window brings back a cue that was never spoken.
+ * `isEnabled()` and per-cue `enabled` gate firing only — toggling does not stop the subscription.
  *
  * firing ≠ judgment: this only produces a candidate event; the backend decides
  * whether/what to speak.
@@ -27,6 +26,13 @@ const log = createLogger("schedule-source");
 
 export const GRACE_MINUTES = 120;
 
+/** Epoch ms the cue came due: its time on the tick's local day. */
+function dueAtOf(ts: number, hour: number, minute: number): number {
+  const due = new Date(ts);
+  due.setHours(hour, minute, 0, 0);
+  return due.getTime();
+}
+
 /** Epoch ms the cue's wait ends: its time plus the grace window, clamped to the end of `ts`'s local day. */
 function expiresAtOf(ts: number, hour: number, minute: number): number {
   const due = new Date(ts);
@@ -43,7 +49,6 @@ function dayKeyOf(ts: number): string {
 
 interface ScheduleSourceDeps {
   bus: Pick<EventBus, "push">;
-  present_max_idle_ms: number;
   getCues: () => ScheduledCue[];
   /** Read inside the tick handler — gates firing without stopping the source. */
   isEnabled: () => boolean;
@@ -63,7 +68,7 @@ export interface ScheduleSource {
 }
 
 export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
-  const { bus, present_max_idle_ms, getCues, isEnabled } = deps;
+  const { bus, getCues, isEnabled } = deps;
   const now = deps.now ?? Date.now;
   const firedStorage =
     deps.firedStorage ?? localStorageStore<Record<string, string>>("yui.schedule-fired");
@@ -100,9 +105,6 @@ export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
     // Null idle (e.g. Windows) carries no presence signal — ignore entirely.
     if (idle == null) return;
 
-    const present = idle <= present_max_idle_ms;
-    if (!present) return;
-
     const ts = now();
     const d = new Date(ts);
     const dayKey = dayKeyOf(ts);
@@ -130,6 +132,7 @@ export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
           label: cue.label,
           context: cue.context,
           time: cue.time,
+          due_at: dueAtOf(ts, cueHour, cueMinute),
           expires_at: expiresAtOf(ts, cueHour, cueMinute),
         },
       };
