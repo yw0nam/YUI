@@ -169,8 +169,9 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 
 ## コミュニティ
 
-- 質問・アイデア・作品の共有: [GitHub Discussions](https://github.com/yw0nam/YUI/discussions)
-- バグ報告・機能要望: [Issueを作成](https://github.com/yw0nam/YUI/issues/new/choose)
+- 機能のアイデア・要望: [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas)
+- 質問・作品の共有: [GitHub Discussions](https://github.com/yw0nam/YUI/discussions)
+- バグ報告: [Issueを作成](https://github.com/yw0nam/YUI/issues/new?template=bug.md)
 - 気に入ったら、⭐で応援してもらえるとうれしいです。ほかの人がYUIを見つけるきっかけになります。
 
 ## クレジット
