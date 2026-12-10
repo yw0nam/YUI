@@ -1,7 +1,11 @@
 // Starts the OpenClaw channel plugin's socket against a hand-written fake of the OpenClaw runtime and drives it with a real WebSocket client.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { createChannelApprovalHandlerFromCapability, type ChannelApprovalHandler } from "openclaw/plugin-sdk/approval-handler-runtime";
+import {
+  CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY,
+  createChannelApprovalHandlerFromCapability,
+  type ChannelApprovalHandler,
+} from "openclaw/plugin-sdk/approval-handler-runtime";
 import type { ChannelRuntimeContextKey } from "openclaw/plugin-sdk/channel-runtime-context";
 import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
 import { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
@@ -158,12 +162,34 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
   const warns: string[] = [];
   // The runtime context the account registers, which the approval handler is built from, as core builds it.
   let context: unknown;
+  let handler: ChannelApprovalHandler | null = null;
+  const contextKey = (): ChannelRuntimeContextKey => ({
+    channelId: "yui",
+    accountId,
+    capability: CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY,
+  });
   const runtimeContexts = {
     register: (params: ChannelRuntimeContextKey & { context: unknown }) => {
-      if (params.channelId === "yui" && params.accountId === accountId) context = params.context;
-      return { dispose: () => {} };
+      if (
+        params.channelId !== "yui" ||
+        params.accountId !== accountId ||
+        params.capability !== CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY
+      ) {
+        return { dispose: () => {} };
+      }
+      context = params.context;
+      return {
+        dispose: () => {
+          if (context !== params.context) return;
+          context = undefined;
+          handler = null;
+        },
+      };
     },
-    get: () => context,
+    get: (params: ChannelRuntimeContextKey) =>
+      params.channelId === "yui" && params.accountId === accountId && params.capability === contextKey().capability
+        ? context
+        : undefined,
     watch: () => () => {},
   };
   const channelRuntime = {
@@ -194,25 +220,33 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     log: { warn: (message: string) => warns.push(message) },
   });
   await Promise.race([up.promise, running]);
-  const handler: ChannelApprovalHandler | null = await createChannelApprovalHandlerFromCapability({
-    capability: plugin.approvalCapability,
-    label: "yui/test",
-    clientDisplayName: "YUI Test",
-    channel: "yui",
-    channelLabel: "YUI",
-    cfg,
-    accountId,
-    context,
-  });
+  const registered = runtimeContexts.get(contextKey());
+  handler =
+    registered === undefined
+      ? null
+      : await createChannelApprovalHandlerFromCapability({
+          capability: plugin.approvalCapability,
+          label: "yui/test",
+          clientDisplayName: "YUI Test",
+          channel: "yui",
+          channelLabel: "YUI",
+          cfg,
+          accountId,
+          context: registered,
+        });
+  const handlerOrThrow = (): ChannelApprovalHandler => {
+    if (!handler) throw new Error("yui: no approval handler registered");
+    return handler;
+  };
   return {
     cfg,
     dispatched,
     warns,
     /** The approval handler core builds from the capability and the account's registered context. */
     approvals: {
-      request: (request: Record<string, any>) => handler?.handleRequested(request as never),
-      resolve: (resolved: Record<string, any>) => handler?.handleResolved(resolved as never),
-      expire: (approvalId: string) => handler?.handleExpired(approvalId),
+      request: async (request: Record<string, any>) => handlerOrThrow().handleRequested(request as never),
+      resolve: async (resolved: Record<string, any>) => handlerOrThrow().handleResolved(resolved as never),
+      expire: async (approvalId: string) => handlerOrThrow().handleExpired(approvalId),
       capability: plugin.approvalCapability,
     },
     connect: (hello: Frame | null = HELLO) => connect(port, hello),

@@ -2,13 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHAT, MINTED, READY, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
 
-const gateway = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], applied: true }));
+const gateway = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], applied: true, fail: false }));
 vi.mock("openclaw/plugin-sdk/approval-gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/approval-gateway-runtime")>();
   return {
     ...actual,
     resolveApprovalOverGateway: async (params: Record<string, unknown>) => {
       gateway.calls.push(params);
+      if (gateway.fail) throw new Error("gateway went away");
       return { applied: gateway.applied, approval: {} };
     },
   };
@@ -22,6 +23,7 @@ afterEach(async () => {
 beforeEach(() => {
   gateway.calls.length = 0;
   gateway.applied = true;
+  gateway.fail = false;
 });
 
 const EXPIRES = Date.now() + 120_000;
@@ -140,7 +142,40 @@ describe("an answer to an open approval Ask", () => {
     expect(gateway.calls).toEqual([]);
     await client.send({ type: "answer", ask_id: "exec-1", answers: { q1: { choice: "allow-once" } } });
     await until(() => gateway.calls.length === 1);
-    expect(gateway.calls).toHaveLength(1);
+  });
+
+  it("keeps the Ask open, makes no Gateway call and resends the frame when the answer names no offered decision", async () => {
+    await client.send({ type: "answer", ask_id: "exec-1", answers: { q1: { choice: "maybe" } } });
+    expect(await client.take(1)).toEqual([execAsk]);
+    expect(gateway.calls).toEqual([]);
+    await client.send({ type: "answer", ask_id: "exec-1", answers: { q1: { choice: "deny" } } });
+    await until(() => gateway.calls.length === 1);
+    expect(gateway.calls.map((call) => call.decision)).toEqual(["deny"]);
+  });
+
+  it("keeps the Ask open and resends the frame when the Gateway resolve fails", async () => {
+    gateway.fail = true;
+    await client.send({ type: "answer", ask_id: "exec-1", answers: { q1: { choice: "deny" } } });
+    expect(await client.take(1)).toEqual([execAsk]);
+    gateway.fail = false;
+    await client.send({ type: "answer", ask_id: "exec-1", answers: { q1: { choice: "deny" } } });
+    await until(() => gateway.calls.length === 2);
+    expect(gateway.calls.map((call) => call.decision)).toEqual(["deny", "deny"]);
+  });
+
+  it("drops the open approval Ask on reset", async () => {
+    await client.send({ type: "reset" });
+    expect(await client.take(1)).toEqual([{ type: "ask_end", ask_id: "exec-1" }]);
+  });
+});
+
+describe("the account's approval context", () => {
+  it("is disposed on teardown, so a later approval finds no handler", async () => {
+    yui = await startYui();
+    const closed = yui;
+    await closed.close();
+    yui = undefined;
+    await expect(closed.approvals.request(execRequest())).rejects.toThrow("no approval handler");
   });
 });
 
