@@ -1122,6 +1122,14 @@ impl LocalAccessStore {
             return Ok(state.running_ticket(key, args.preset_id, Some(allowance)));
         }
 
+        if state
+            .all_commands
+            .iter()
+            .any(|row| row.preset_id == args.preset_id)
+        {
+            return Ok(state.running_ticket(key, args.preset_id, None));
+        }
+
         state.asked += 1;
         let request = LocalAccessRequest {
             id: format!("r{}", state.asked),
