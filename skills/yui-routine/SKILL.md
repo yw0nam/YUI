@@ -146,7 +146,8 @@ Quiet hold is active, it waits in the buffer for the next present or idle edge a
 hold clears. `batched` waits for the five-minute batch interval.
 
 `yui.waiting.list()` shows what a window still holds, buffered groups included, and
-`yui.waiting.read(id)` opens one.
+`yui.waiting.read(id)` opens one. `yui.waiting.ended(hours?)` counts how her self-started
+candidates ended in that window and lists the newest 40 with the holds that kept each waiting.
 
 ### Both routes keep
 
