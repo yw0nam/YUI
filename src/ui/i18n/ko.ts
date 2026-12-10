@@ -54,6 +54,8 @@ const ko: Record<string, string> = {
   "voice.synth_failed_action": "이 답변을 말하지 못했어요 · 음성 설정 열기",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "음성 서버에 연결되지 않았어요 · 다시 연결",
+  "voice.unreachable_message": "음성 서버에 연결되지 않았어요",
+  "voice.unreachable_reconnect": "다시 연결",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "목소리 조정",

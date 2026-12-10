@@ -54,6 +54,8 @@ const ja: Record<string, string> = {
   "voice.synth_failed_action": "この返事を話せませんでした · 音声設定を開く",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "音声サーバーにつながっていません · 再接続",
+  "voice.unreachable_message": "音声サーバーにつながっていません",
+  "voice.unreachable_reconnect": "再接続",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "声の調整",

@@ -55,6 +55,8 @@ const en: Record<string, string> = {
   "voice.synth_failed_action": "Couldn't speak this reply · Open voice settings",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "Voice server not connected · Reconnect",
+  "voice.unreachable_message": "Voice server not connected",
+  "voice.unreachable_reconnect": "Reconnect",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "Voice tuning",
