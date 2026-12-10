@@ -66,7 +66,7 @@ Write them into one folder named `<id>`:
 
 ### `SOUL.md`
 
-The file opens with one title line `# <name>`, the name as the card's own text writes it. Then the eight sections follow, each a `##` heading with no number, in this order, all eight always present:
+The file opens with one title line `# <name>`, the card's `name` field. Then the eight sections follow, each a `##` heading with no number, in this order, all eight always present:
 
 | English | Japanese | Korean |
 |---|---|---|
@@ -103,7 +103,13 @@ description: "Tastes: <the kinds in a few words>. Load when one of them comes up
 ---
 ```
 
-The body has no `#` title; it starts at the first `##` heading. Write one `##` heading per kind of thing the card says she likes or dislikes. The heading is the plain English noun for that kind, one or two words, with no "and" joining two kinds; headings follow the order the card first mentions each kind. A card's "cats and dogs" becomes `Animals`; "novels and papers" becomes `Books` and `Papers`; "clothes and coordination" becomes `Clothes`.
+The body has no `#` title; it starts at the first `##` heading. A taste is a kind of thing she seeks out or avoids for its own sake. Her rhythm through the day, what she thinks of people and how she treats the user are not tastes: they stay in `SOUL.md`.
+
+Use these headings, in this order, one for each kind the card covers:
+
+`Clothes`, `Colours`, `Food`, `Places`, `Weather`, `Times of day`, `Animals`, `Music`, `Games`, `Anime`, `Films`, `Books`, `Papers`, `Stocks`, `Websites`
+
+Put each detail under the listed heading it is closest to: rain goes under `Weather`, night and dawn under `Times of day`, shops and advertisements on the web under `Websites`. Only a kind that fits none of them gets a heading of its own, after the listed ones: its plain English plural noun, one word, in the order the card first mentions it.
 
 Each heading holds what she likes, what she dislikes and why, as the card states it, in the second person ("you like ..."). Keep the names of works, songs and artists only where the card names them. The description names every heading in a few words.
 
