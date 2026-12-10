@@ -1380,9 +1380,14 @@ const ja: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.scope_read_write": "読み取り・編集（サブフォルダを含む）",
   "local_access.perms.command_sub": "{preset} · {folder}でまったく同じコマンドのみ",
+  "local_access.perms.allow_all_label": "すべてのコマンド",
+  "local_access.perms.allow_all_sub":
+    "どのフォルダでもあなたの権限ですべてのコマンドを実行 · ファイルツールは引き続き確認しますが、コマンドはあらゆるファイルにアクセスできます",
   "local_access.perms.empty":
     "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
+  "local_access.perms.err_take_back_allow_all":
+    "アクセスを取り消せませんでした。{preset}の全コマンド許可はまだオンです。もう一度試すか、YUIを終了して解除してください。",
 
   // system tray
   "tray.step_aside": "席を外す",

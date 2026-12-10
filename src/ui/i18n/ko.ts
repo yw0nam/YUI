@@ -1358,9 +1358,14 @@ const ko: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
   "local_access.perms.scope_read_write": "읽기 및 편집, 하위 폴더 포함",
   "local_access.perms.command_sub": "{preset} · {folder}에서 똑같은 명령만",
+  "local_access.perms.allow_all_label": "모든 명령 허용",
+  "local_access.perms.allow_all_sub":
+    "어느 폴더에서나 내 계정 권한으로 모든 명령 실행 · 파일 도구는 계속 묻지만, 명령은 모든 파일에 접근할 수 있어요",
   "local_access.perms.empty":
     "아직 허용된 폴더나 명령이 없어요. 요청할 때 허용하거나 캐릭터 창에 파일을 놓아 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
+  "local_access.perms.err_take_back_allow_all":
+    "접근을 거두지 못했어요. {preset}의 모든 명령 허용이 아직 켜져 있어요. 다시 시도하거나 YUI를 종료해 해제하세요.",
 
   // system tray
   "tray.step_aside": "자리 비우기",

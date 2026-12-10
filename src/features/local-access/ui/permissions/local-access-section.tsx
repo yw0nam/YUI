@@ -8,7 +8,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { CommandAccessRow, FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
+import type {
+  AllCommandsRow,
+  CommandAccessRow,
+  FolderAccessRow,
+  LocalAccessSnapshot,
+} from "../../../../contract";
 import type { SnapshotFeed } from "../../../../io/snapshot-feed/snapshot-feed";
 import { t } from "../../../../ui/i18n";
 import "../../../../ui/controls/check-line/check-line.css";
@@ -34,6 +39,7 @@ interface ResolvedRemoval {
 }
 
 type DisplayRow =
+  | { kind: "all_commands"; id: string; row: AllCommandsRow }
   | { kind: "folder"; id: string; row: FolderAccessRow }
   | { kind: "command"; id: string; row: CommandAccessRow };
 
@@ -67,6 +73,11 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
 
   // Resolved removals bridge the gap until the snapshot feed emits a newer revision.
   const baseRows: DisplayRow[] = [
+    ...(snapshot?.all_commands ?? []).map((row) => ({
+      kind: "all_commands" as const,
+      id: row.id,
+      row,
+    })),
     ...(snapshot?.folders ?? []).map((row) => ({ kind: "folder" as const, id: row.id, row })),
     ...(snapshot?.commands ?? []).map((row) => ({ kind: "command" as const, id: row.id, row })),
   ];
@@ -93,6 +104,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
     if (busyAll || busyIds.has(id)) return;
     const idx = rows.findIndex((row) => row.id === id);
     if (idx === -1) return;
+    const targetRow = rows[idx]!;
     const remaining = rows.filter((row) => row.id !== id);
     const nextRow = remaining[idx] ?? remaining[idx - 1];
     const startRev = revision;
@@ -111,7 +123,13 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
       setFocusTick((n) => n + 1);
     } catch {
       if (!mounted.current) return;
-      setError(t("local_access.perms.err_take_back"));
+      setError(
+        targetRow.kind === "all_commands"
+          ? t("local_access.perms.err_take_back_allow_all", {
+              preset: presetName(targetRow.row.preset_id),
+            })
+          : t("local_access.perms.err_take_back"),
+      );
     } finally {
       if (mounted.current) {
         setBusyIds((prev) => {
@@ -170,14 +188,21 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
         ) : (
           rows.map((item) => {
             const preset = presetName(item.row.preset_id);
-            const isCommand = item.kind === "command";
-            const ariaName = isCommand ? item.row.command : item.row.name;
+            const allowAllLabel = t("local_access.perms.allow_all_label");
+            const ariaName =
+              item.kind === "all_commands"
+                ? allowAllLabel
+                : item.kind === "command"
+                  ? item.row.command
+                  : item.row.name;
             return (
               <div key={item.id} className="yui-row" data-access-id={item.id}>
                 <div className="yui-row__main">
                   <span className="yui-row__label">
                     <span className="yui-local-access__label">
-                      {isCommand ? (
+                      {item.kind === "all_commands" ? (
+                        `${allowAllLabel} · ${preset}`
+                      ) : item.kind === "command" ? (
                         <code className="yui-local-access__command" title={item.row.command}>
                           {item.row.command}
                         </code>
@@ -187,7 +212,9 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
                     </span>
                   </span>
                   <span className="yui-row__sub yui-local-access__sub">
-                    {isCommand ? (
+                    {item.kind === "all_commands" ? (
+                      t("local_access.perms.allow_all_sub")
+                    ) : item.kind === "command" ? (
                       t("local_access.perms.command_sub", {
                         preset,
                         folder: item.row.display_cwd,
