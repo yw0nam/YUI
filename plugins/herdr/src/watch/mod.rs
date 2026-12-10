@@ -65,7 +65,7 @@ pub fn spawn(locate: fn() -> Option<PathBuf>, notify: Notify) {
             let notify = Arc::clone(&notify);
             let dir = dir.clone();
             let ssh = ssh.clone();
-            tokio::spawn(subscribe::run(w, ssh, dir, notify));
+            tokio::spawn(subscribe::run(w, ssh, dir, notify, subscribe::SETTLE));
         }
     });
 }

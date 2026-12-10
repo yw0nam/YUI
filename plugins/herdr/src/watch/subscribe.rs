@@ -10,49 +10,95 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// What one server's watch carries: its identity, its notifier, and its pane cache.
+/// One server's watch: its identity, its notifier, its pane cache, and the panes settling.
 struct Watch {
     machine: String,
     label: String,
     notify: Notify,
     cache: HashMap<String, AgentRow>,
+    settle: Duration,
+    settling: HashMap<String, Settling>,
+}
+
+/// A pane that moved into done or blocked: when it may signal, and when it moved.
+#[derive(Clone, Copy)]
+struct Settling {
+    due: tokio::time::Instant,
+    occurred_at: u64,
 }
 
 impl Watch {
-    fn new(machine: &str, label: &str, notify: &Notify) -> Self {
+    fn new(machine: &str, label: &str, notify: &Notify, settle: Duration) -> Self {
         Self {
             machine: machine.to_string(),
             label: label.to_string(),
             notify: std::sync::Arc::clone(notify),
             cache: HashMap::new(),
+            settle,
+            settling: HashMap::new(),
         }
     }
 
-    fn signal(&self, row: &AgentRow, event: &str) {
-        (self.notify)(signal::params(
-            &self.machine,
-            &self.label,
-            row,
-            event,
-            now_ms(),
-        ));
+    /// A move into done or blocked starts the settle; a move anywhere else cancels it.
+    fn moved(&mut self, pane: &str, status: &str) {
+        if signal::event_type(status).is_some() {
+            let settling = Settling {
+                due: tokio::time::Instant::now() + self.settle,
+                occurred_at: now_ms(),
+            };
+            self.settling.insert(pane.to_string(), settling);
+        } else {
+            self.settling.remove(pane);
+        }
     }
 
-    /// Every listing is ground truth: it overwrites the cache, inserts a new pane silently,
-    /// and notifies only a cached state that moves into done or blocked. The first seeds it.
+    fn next_due(&self) -> Option<tokio::time::Instant> {
+        self.settling.values().map(|s| s.due).min()
+    }
+
+    /// Signals every pane whose settle ended and that is still done or blocked.
+    fn settle_due(&mut self) {
+        let now = tokio::time::Instant::now();
+        let due: Vec<(String, Settling)> = self
+            .settling
+            .iter()
+            .filter(|(_, s)| s.due <= now)
+            .map(|(pane, s)| (pane.clone(), *s))
+            .collect();
+        for (pane, settled) in due {
+            self.settling.remove(&pane);
+            let Some(row) = self.cache.get(&pane) else {
+                continue;
+            };
+            if let Some(event) = signal::event_type(&row.status) {
+                (self.notify)(signal::params(
+                    &self.machine,
+                    &self.label,
+                    row,
+                    event,
+                    settled.occurred_at,
+                ));
+            }
+        }
+    }
+
+    /// Every listing is ground truth: new panes enter silently, a cached pane's move goes to `moved`.
     fn reconcile(&mut self, listed: &[AgentRow]) {
         for row in listed {
             let changed = self
                 .cache
                 .get(&row.id)
                 .is_some_and(|cached| cached.status != row.status);
-            if let Some(event) = changed.then(|| signal::event_type(&row.status)).flatten() {
-                self.signal(row, event);
+            if changed {
+                self.moved(&row.id, &row.status);
             }
             self.cache.insert(row.id.clone(), row.clone());
         }
         self.cache
             .retain(|id, _| listed.iter().any(|r| &r.id == id));
+        self.settling.retain(|id, _| self.cache.contains_key(id));
+        // A listing confirms the state, so a due pane signals even while a rebuild keeps retrying.
+        self.settle_due();
     }
 
     fn status_event(&mut self, data: &Value) {
@@ -74,17 +120,23 @@ impl Watch {
             entry.title = title.to_string();
         }
         if changed {
-            if let Some(event) = signal::event_type(status) {
-                let row = entry.clone();
-                self.signal(&row, event);
-            }
+            self.moved(pane_id, status);
         }
     }
 }
 
-pub async fn run(watched: Watched, ssh: Option<PathBuf>, dir: PathBuf, notify: Notify) {
+/// How long a pane stays in done or blocked before it signals.
+pub const SETTLE: Duration = Duration::from_secs(30);
+
+pub async fn run(
+    watched: Watched,
+    ssh: Option<PathBuf>,
+    dir: PathBuf,
+    notify: Notify,
+    settle: Duration,
+) {
     // The cache outlives restarts, so a reconnect reports only what changed meanwhile.
-    let mut watch = Watch::new(&watched.machine, &watched.label, &notify);
+    let mut watch = Watch::new(&watched.machine, &watched.label, &notify, settle);
     let mut backoff = Backoff {
         next: BACKOFF_MIN,
         session: None,
@@ -228,6 +280,7 @@ async fn events(
 ) -> Result<Flow, String> {
     loop {
         tokio::select! {
+            _ = sleep_until(watch.next_due()) => watch.settle_due(),
             line = topology.next_line() => {
                 let line = line.map_err(|e| e.to_string())?;
                 let Some(line) = line else {
@@ -258,6 +311,13 @@ async fn events(
                 }
             }
         }
+    }
+}
+
+async fn sleep_until(due: Option<tokio::time::Instant>) {
+    match due {
+        Some(due) => tokio::time::sleep_until(due).await,
+        None => std::future::pending().await,
     }
 }
 
@@ -538,12 +598,26 @@ mod tests {
     }
 
     fn watch(fake: &FakeServer, notify: Notify) -> tokio::task::JoinHandle<()> {
+        watch_settling(fake, notify, Duration::from_millis(50))
+    }
+
+    fn watch_settling(
+        fake: &FakeServer,
+        notify: Notify,
+        settle: Duration,
+    ) -> tokio::task::JoinHandle<()> {
         let watched = Watched {
             machine: "local".into(),
             label: "local".into(),
             endpoint: Endpoint::Local(fake.sock.clone()),
         };
-        tokio::spawn(run(watched, None, fake.dir.path().to_path_buf(), notify))
+        tokio::spawn(run(
+            watched,
+            None,
+            fake.dir.path().to_path_buf(),
+            notify,
+            settle,
+        ))
     }
 
     /// Polls with a deadline instead of sleeping bare.
@@ -879,6 +953,87 @@ mod tests {
         )
         .await;
         assert_eq!(params["signals"][0]["pane"], json!("p3"));
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_state_left_within_the_settle_sends_nothing_and_a_held_one_signals_after_it() {
+        let settle = Duration::from_millis(200);
+        let fake = FakeServer::start().await;
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+        let (notify, mut rx) = notifier();
+        let task = watch_settling(&fake, notify, settle);
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_subscribes() >= 1).await,
+            "no status subscription"
+        );
+        // A done that arrives proves the status connection is live before the quick changes.
+        emit_until_signal(
+            &fake,
+            &mut rx,
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "done", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        for status in ["working", "blocked", "working", "done", "idle"] {
+            fake.emit(
+                "pane.agent_status_changed",
+                json!({"agent": "claude", "agent_status": status, "pane_id": "p1", "workspace_id": "w1"}),
+            )
+            .await;
+        }
+        nothing_arrives(&mut rx, "a state left within the settle signalled").await;
+        let start = tokio::time::Instant::now();
+        let moved_ms = super::now_ms();
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "blocked", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        let got = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+        let received_ms = super::now_ms();
+        assert!(
+            matches!(got, Ok(Some(_))),
+            "no blocked notification after the settle"
+        );
+        assert!(
+            start.elapsed() >= settle,
+            "blocked signalled before the settle"
+        );
+        let params = got.unwrap().unwrap();
+        assert_eq!(params["envelope"]["event_type"], json!("agent_blocked"));
+        let occurred = params["envelope"]["occurred_at"].as_u64().unwrap();
+        assert!(
+            occurred >= moved_ms && received_ms - occurred >= 200,
+            "occurred_at is not the moment the pane moved"
+        );
+        nothing_arrives(&mut rx, "a held blocked signalled twice").await;
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_listing_during_a_rejected_rebuild_signals_a_settled_pane() {
+        let fake = FakeServer::start().await;
+        {
+            let mut s = fake.state.lock().await;
+            s.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+            s.reject_all = true;
+        }
+        let (notify, mut rx) = notifier();
+        let task = watch_settling(&fake, notify, Duration::ZERO);
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_attempts() >= 1).await,
+            "no subscribe attempt"
+        );
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "done", "T1", "/tmp")];
+        // The next listing comes after the 5 s backoff, and every subscription stays rejected.
+        let got = tokio::time::timeout(Duration::from_secs(10), rx.recv()).await;
+        assert!(
+            matches!(got, Ok(Some(_))),
+            "no done notification while the rebuild retries"
+        );
+        let params = got.unwrap().unwrap();
+        assert_eq!(params["envelope"]["event_type"], json!("agent_done"));
         task.abort();
     }
 }
