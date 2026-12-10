@@ -1,17 +1,14 @@
 // Cases: an OpenClaw exec or plugin approval delivered to a YUI chat as one Ask, and its answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { approvalGateway as gateway } from "./test-support/gateway.js";
 import { CHAT, MINTED, READY, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
 
-const gateway = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], applied: true, fail: false }));
 vi.mock("openclaw/plugin-sdk/approval-gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/approval-gateway-runtime")>();
+  const { approvalGateway } = await import("./test-support/gateway.js");
   return {
     ...actual,
-    resolveApprovalOverGateway: async (params: Record<string, unknown>) => {
-      gateway.calls.push(params);
-      if (gateway.fail) throw new Error("gateway went away");
-      return { applied: gateway.applied, approval: {} };
-    },
+    resolveApprovalOverGateway: (params: Record<string, unknown>) => approvalGateway.resolve(params as never),
   };
 });
 
@@ -20,11 +17,7 @@ afterEach(async () => {
   await yui?.close();
   yui = undefined;
 });
-beforeEach(() => {
-  gateway.calls.length = 0;
-  gateway.applied = true;
-  gateway.fail = false;
-});
+beforeEach(() => gateway.reset());
 
 const EXPIRES = Date.now() + 120_000;
 const HELLO_ASK = { type: "hello", chat_id: CHAT, accepts: ["error", "ask", "ask_end"] };

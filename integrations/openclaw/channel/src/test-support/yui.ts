@@ -11,6 +11,7 @@ import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
 import { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
 import { expect } from "vitest";
 import entry from "../index.js";
+import { approvalGateway } from "./gateway.js";
 
 export type Frame = Record<string, any> & { type: string };
 export type DispatchParams = Record<string, any>;
@@ -238,13 +239,18 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     if (!handler) throw new Error("yui: no approval handler registered");
     return handler;
   };
+  approvalGateway.authorize = (params) =>
+    plugin.approvalCapability.authorizeActorActionAsync(params as never) as Promise<{ authorized: boolean }>;
   return {
     cfg,
     dispatched,
     warns,
     /** The approval handler core builds from the capability and the account's registered context. */
     approvals: {
-      request: async (request: Record<string, any>) => handlerOrThrow().handleRequested(request as never),
+      request: async (request: Record<string, any>) => {
+        approvalGateway.pending.set(String(request.id), request);
+        return handlerOrThrow().handleRequested(request as never);
+      },
       resolve: async (resolved: Record<string, any>) => handlerOrThrow().handleResolved(resolved as never),
       expire: async (approvalId: string) => handlerOrThrow().handleExpired(approvalId),
       capability: plugin.approvalCapability,
