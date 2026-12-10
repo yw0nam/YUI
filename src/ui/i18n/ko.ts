@@ -151,11 +151,9 @@ const ko: Record<string, string> = {
   "status.focus_left": "집중 · {n}분 남음",
   "status.quiet_until": "조용히 · {time}까지",
   "status.quiet": "조용히",
-  "status.click_through": "마우스 투과",
-  "status.click_through_long_hint": "마우스 투과 · 트레이에서 끄기",
+  "status.click_through": "마우스 투과 · 트레이에서 끄기",
   "status.allow_all_on": "모든 명령 켜짐",
   "status.allow_all_off": "끄기",
-  "status.allow_all_off_aria": "경고: 이번 세션 동안 모든 명령 켜짐. 클릭해서 끄기.",
   "status.allow_all_off_err": "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
   "status.allow_all_try_again": "다시 시도",
 
