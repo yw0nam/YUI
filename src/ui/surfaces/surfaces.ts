@@ -23,6 +23,7 @@ import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
+import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import type { ToolStatus } from "../chips/status-label";
 import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
@@ -103,8 +104,12 @@ interface SurfacesOptions {
   tool: ToolStatus;
   /** dwell (config value) override. Default = --yui-dwell token. */
   dwellMs?: number;
-  /** When it returns true, speech holds until the bubble's close button (or new speech) dismisses it. */
-  keepBubbleUntilDismissed?: () => boolean;
+  /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
+  bubbleDisplay?: () => BubbleDisplay;
+  /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
+  subscribeBubbleDisplay?: (cb: () => void) => () => void;
+  /** Whether a working voice is available for Voice only; false reveals the bubble. */
+  voiceAvailable?: () => boolean;
   /** Called when a pop-out button — on the bubble or on the input row — is pressed; without it both are hidden. */
   onPop?: () => void;
   /** Called whenever the input's open state settles. */
@@ -139,7 +144,9 @@ export function createSurfaces({
   mount,
   tool,
   dwellMs,
-  keepBubbleUntilDismissed,
+  bubbleDisplay,
+  subscribeBubbleDisplay,
+  voiceAvailable,
   onPop,
   onInputOpenChange,
   reasoning,
@@ -173,7 +180,9 @@ export function createSurfaces({
     { root: el, bubbleEl, bubbleSr },
     {
       dwellMs,
-      keepUntilDismissed: keepBubbleUntilDismissed,
+      display: bubbleDisplay,
+      subscribeDisplay: subscribeBubbleDisplay,
+      voiceAvailable,
       onAllShown,
       compact,
     },

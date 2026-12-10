@@ -35,7 +35,9 @@ export function wireMessageSurfaces(deps: {
   characterName: { get(): string; subscribe(cb: () => void): () => void };
   mount: HTMLElement;
   tool: ToolStatus;
-  bubblePersistSettings: Pick<SettingsStores["bubblePersistSettings"], "get">;
+  bubbleDisplaySettings: Pick<SettingsStores["bubbleDisplaySettings"], "get" | "subscribe">;
+  /** Whether TTS voice is currently available for Voice only. */
+  voiceAvailable?: () => boolean;
   messageWindowSettings: Pick<
     SettingsStores["messageWindowSettings"],
     "get" | "setMode" | "subscribe"
@@ -54,7 +56,9 @@ export function wireMessageSurfaces(deps: {
   const local = createSurfaces({
     mount: deps.mount,
     tool: deps.tool,
-    keepBubbleUntilDismissed: () => deps.bubblePersistSettings.get().enabled,
+    bubbleDisplay: () => deps.bubbleDisplaySettings.get().mode,
+    subscribeBubbleDisplay: deps.bubbleDisplaySettings.subscribe,
+    voiceAvailable: deps.voiceAvailable,
     onPop: isTauri() ? () => deps.messageWindowSettings.setMode("popped") : undefined,
     namePlate: true,
     compact: true,

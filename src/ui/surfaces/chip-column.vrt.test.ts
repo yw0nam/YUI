@@ -39,7 +39,7 @@ function build({ urgent = true } = {}) {
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown: allShown,
   });
   const mount = surfaces.chipColumn;

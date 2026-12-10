@@ -201,6 +201,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     boundId,
     agentSettings: settingsStores.agentSettings,
   });
+  let readVoiceAvailable: () => boolean = () => false;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,
     settingsBridge: windowBridge,
@@ -208,7 +209,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
     characterName,
     mount: root,
     tool: statusLabel,
-    bubblePersistSettings: settingsStores.bubblePersistSettings,
+    bubbleDisplaySettings: settingsStores.bubbleDisplaySettings,
+    voiceAvailable: () => readVoiceAvailable(),
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
     register,
@@ -375,6 +377,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       isDisposed,
     });
     restoreSignals = configured.restoreSignals;
+    readVoiceAvailable = configured.voice.voiceAvailable;
     register(configured.dispose);
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);

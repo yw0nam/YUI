@@ -19,7 +19,7 @@ it.each(["dawn", "hearth"] as const)("paints the speech bubble in %s", async (th
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
     compact: true,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown: allShown,
   });
   surfaces.beginSpeech();
@@ -46,7 +46,7 @@ it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
     compact: true,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown: () => allShown(),
   });
 
@@ -99,7 +99,7 @@ it("keeps Cloud plate fill, 132px floor and 30/28/32 padding in the message wind
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown: allShown,
   });
   surfaces.el.classList.add("yui-ui--message");
