@@ -738,12 +738,15 @@ export function createSpeechBubble(
         return;
       }
       hold();
-      if (!voiceHidden && !bubbleEl.hidden && !recede?.isReceded()) settleIntoDwell();
+      if (!voiceHidden && !bubbleEl.hidden && !recede?.isReceded() && !recede?.isReceding() && !dwellArmed) {
+        settleIntoDwell();
+      }
       return;
     }
-    // Switching into Voice only mid-line hides an active reply; lines with actions or links stay shown.
+    // Switching into Voice only mid-line hides an in-progress reply unless already revealed by a Voice only rule.
     if (
-      (speechActive || turnHeld || revealHeld) &&
+      (streaming || deferred || turnHeld || revealHeld) &&
+      !voiceRevealed &&
       !speechAlwaysShow &&
       isVoiceAvailable() &&
       !actionsShown &&
@@ -754,7 +757,9 @@ export function createSpeechBubble(
       return;
     }
     hold();
-    if (!voiceHidden && !bubbleEl.hidden && !recede?.isReceded()) settleIntoDwell();
+    if (!voiceHidden && !bubbleEl.hidden && !recede?.isReceded() && !recede?.isReceding() && !dwellArmed) {
+      settleIntoDwell();
+    }
   }
 
   function onImageError(event: Event): void {
