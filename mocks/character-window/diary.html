@@ -1,0 +1,2971 @@
+<!doctype html>
+<html lang="en" data-backdrop="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diary Storyboard &amp; Visual Mock (#2191)</title>
+<!-- Standalone interactive storyboard + side-by-side variant mock for #2191 (D-92, D-93).
+     Links real stylesheets from ../../src/...; only mock-only staging and proposed Diary
+     component CSS live in <style>. Open directly from disk, no build or server required. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/chips/delegation-chip.css">
+<link rel="stylesheet" href="../../src/features/signals/ui/signal-chips.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/chip/threads-chip.css">
+<link rel="stylesheet" href="../../src/ui/relation-icon/hearts.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only staging tokens (OKLCH warm neutrals, never pure black or white) ── */
+:root {
+  --mock-desk-bg: linear-gradient(155deg, oklch(0.91 0.008 82) 0%, oklch(0.84 0.012 76) 100%);
+  --mock-app-bg: oklch(0.975 0.005 84);
+  --mock-app-edge: oklch(0.32 0.02 60 / 0.16);
+  --mock-win-edge: oklch(0.3 0.02 60 / 0.36);
+  --mock-sil: oklch(0.42 0.02 60 / 0.34);
+  --mock-mac-bg: oklch(0.97 0.004 250 / 0.96);
+  --mock-mac-fg: oklch(0.2 0.008 250);
+  --mock-mac-sep: oklch(0.2 0.008 250 / 0.14);
+  --mock-mac-hi: oklch(0.55 0.17 255);
+  --mock-mac-hi-fg: oklch(0.985 0.004 250);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-bg: linear-gradient(155deg, oklch(0.24 0.012 72) 0%, oklch(0.17 0.01 70) 100%);
+  --mock-app-bg: oklch(0.21 0.01 70);
+  --mock-app-edge: oklch(0.94 0.01 80 / 0.14);
+  --mock-win-edge: oklch(0.94 0.01 80 / 0.3);
+  --mock-sil: oklch(0.75 0.02 74 / 0.42);
+  --mock-mac-bg: oklch(0.24 0.006 250 / 0.96);
+  --mock-mac-fg: oklch(0.95 0.006 250);
+  --mock-mac-sep: oklch(0.95 0.006 250 / 0.14);
+}
+:root[data-backdrop="dark"] {
+  --mock-desk-bg: linear-gradient(155deg, oklch(0.23 0.016 245) 0%, oklch(0.15 0.014 255) 100%);
+}
+:root[data-backdrop="split"] {
+  --mock-desk-bg: linear-gradient(90deg, oklch(0.92 0.008 82) 0 50%, oklch(0.22 0.016 250) 50% 100%);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+body {
+  font-size: var(--yui-fs-body);
+}
+.mock-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 72px;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ── Header & controls ── */
+.mock-head { display: grid; gap: 6px; }
+.mock-head h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mock-head h2, .mock-section h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.mock-lede {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 78ch;
+}
+.mock-mute {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+}
+.mock-settled {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  max-width: 96ch;
+}
+.mock-settled b { color: var(--yui-text); font-weight: 600; }
+
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-bar__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mock-bar__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-weight: 500;
+}
+.mock-btn--accent {
+  border-color: var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled { opacity: 0.42; cursor: default; }
+.mock-seg button:active,
+.mock-btn:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-pill-step:focus-visible,
+.mock-vcard:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+/* ── Stepper & journey pills ── */
+.mock-stepper-wrap { display: grid; gap: 8px; }
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.mock-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mock-pill-step {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-pill-step[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+
+/* ── Desktop stage (real 920 x 640 logical px, scaled down only if viewport is narrower) ── */
+.mock-stagewrap { width: 100%; overflow: hidden; }
+.mock-scaler { transform-origin: 0 0; width: 920px; }
+.mock-desk {
+  position: relative;
+  width: 920px;
+  height: 640px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--mock-desk-bg);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Mock background app window (for context / J7.2 perch target) */
+.mock-bgapp {
+  position: absolute;
+  left: 28px;
+  top: 56px;
+  width: 340px;
+  height: 440px;
+  border-radius: 10px;
+  background: var(--mock-app-bg);
+  border: 1px solid var(--mock-app-edge);
+  box-shadow: 0 6px 24px oklch(0.2 0.02 60 / 0.12);
+  pointer-events: none;
+}
+.mock-bgapp__bar {
+  height: 28px;
+  border-bottom: 1px solid var(--mock-app-edge);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+.mock-bgapp__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mock-app-edge);
+}
+.mock-bgapp__lines {
+  padding: 18px 20px;
+  display: grid;
+  gap: 10px;
+}
+.mock-bgapp__lines span {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mock-app-edge);
+}
+.mock-bgapp--perch {
+  left: 24px;
+  top: 340px;
+  width: 440px;
+  height: 276px;
+}
+.mock-bgapp[hidden] { display: none; }
+
+/* Native macOS menu bar & tray sketch (for J7.3 stepped aside) */
+.mock-menubar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 26px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  background: var(--mock-mac-bg);
+  border-bottom: 1px solid var(--mock-mac-sep);
+  font: 500 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: var(--mock-mac-fg);
+  z-index: 25;
+}
+.mock-menubar[hidden] { display: none; }
+.mock-tray-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 4px;
+  border: 0;
+  background: oklch(0.5 0.01 250 / 0.22);
+  color: inherit;
+  cursor: pointer;
+}
+.mock-tray-btn svg { width: 14px; height: 14px; }
+.mock-traymenu {
+  position: absolute;
+  top: 30px;
+  right: 48px;
+  width: 230px;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--mock-mac-bg);
+  border: 1px solid var(--mock-mac-sep);
+  box-shadow: 0 12px 32px oklch(0.15 0.01 250 / 0.28);
+  font: 400 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: var(--mock-mac-fg);
+  z-index: 26;
+}
+.mock-traymenu[hidden] { display: none; }
+.mock-traymenu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mock-traymenu__item.is-hi {
+  background: var(--mock-mac-hi);
+  color: var(--mock-mac-hi-fg);
+}
+.mock-traymenu__sep {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--mock-mac-sep);
+}
+.mock-empty-desk-note {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  border-radius: var(--yui-radius-row);
+  border: 1px dashed var(--mock-win-edge);
+  background: var(--yui-scrim);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  text-align: center;
+  max-width: 44ch;
+}
+.mock-empty-desk-note[hidden] { display: none; }
+
+/* ── Pet window (real 400 x 600 px) ── */
+.mock-pet {
+  position: absolute;
+  width: 400px;
+  height: 600px;
+  top: 20px;
+  left: 492px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  z-index: 5;
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+.mock-pet.is-left { left: 28px; }
+.mock-pet.is-perched { left: 48px; top: 10px; }
+.mock-pet.is-dragged { left: 260px; top: 16px; cursor: grabbing; }
+.mock-pet.is-hidden-aside {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+.mock-pet[hidden] { display: none; }
+.mock-pet__root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  line-height: normal;
+  overflow: hidden;
+}
+.mock-pet__root .yui-ui {
+  --yui-bubble-max-h: max(204px, var(--yui-bubble-three-lines));
+}
+.mock-win-tag {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 1px 7px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim);
+  border: 1px solid var(--yui-edge);
+  color: var(--yui-text-mute);
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: none;
+  z-index: 2;
+}
+.mock-sil {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 230px;
+  height: 510px;
+  color: var(--mock-sil);
+  pointer-events: none;
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+.mock-pet.is-dragged .mock-sil {
+  transform: translateX(-50%) translateY(-22px) rotate(-3deg);
+}
+.mock-pet.is-perched .mock-sil {
+  bottom: 132px;
+  height: 410px;
+}
+.mock-posture-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px dashed var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 3;
+}
+.mock-posture-pill[hidden] { display: none; }
+
+/* Right-click hint ring on character */
+.mock-hit {
+  position: absolute;
+  left: 200px;
+  top: 265px;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 2px dashed var(--yui-accent);
+  pointer-events: none;
+  z-index: 4;
+}
+.mock-hit::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 42px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: var(--yui-radius-compact);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  color: var(--yui-accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mock-hit[hidden] { display: none; }
+
+/* Target highlight cue for storyboard next action */
+.mock-target {
+  outline: 2px dashed var(--yui-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Character menu host over the pet window (real widened window proportions) */
+.mock-cmenu-host {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+.mock-cmenu-host[hidden] { display: none; }
+.mock-cmenu-host .yui-cmenu-box {
+  width: 400px;
+  height: 600px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PROPOSED COMPONENT 1: Diary Chip (in .yui-chip-column below urgent rows)
+   Follows signal-chips.css pill family, Two-Stroke Rule, One-Pulse Rule,
+   no badge (D-93), no press scale (#2483 floating desktop chip policy).
+   ═══════════════════════════════════════════════════════════════════════ */
+.yui-diarychip {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  box-sizing: border-box;
+  min-height: var(--yui-sigchip-h);
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  padding: 0.28rem 0.64rem;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  opacity: 1;
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-diarychip[hidden] { display: none; }
+.yui-diarychip.is-entering { opacity: 0; }
+.yui-diarychip.is-leaving {
+  opacity: 0;
+  transition-duration: var(--yui-dur-fast);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-diarychip:hover {
+    border-color: var(--yui-edge-strong);
+  }
+}
+.yui-diarychip:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+/* Variant A: warm line glyph (12px, stroke 2 per Two-Stroke Rule) + newest title + quiet +N */
+.yui-diarychip__icon {
+  flex: none;
+  width: 0.78rem;
+  height: 0.78rem;
+  color: var(--yui-accent-ink);
+}
+.yui-diarychip__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yui-diarychip__more {
+  flex: none;
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+/* Variant B: steady Amber dot + "Diary" label + muted title (signal-chip twin) */
+.yui-diarychip__dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  box-shadow: 0 0 0 3px var(--yui-accent-faint);
+}
+.yui-diarychip__prefix {
+  flex: none;
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.yui-diarychip--b .yui-diarychip__title {
+  color: var(--yui-text-mute);
+}
+/* Failure F2 retry state on chip */
+.yui-diarychip.is-retry {
+  border-color: var(--yui-danger-soft);
+  color: var(--yui-danger);
+}
+.yui-diarychip.is-retry .yui-diarychip__icon { color: var(--yui-danger); }
+.yui-diarychip.is-retry .yui-diarychip__dot {
+  background: var(--yui-danger);
+  box-shadow: 0 0 0 3px var(--yui-danger-faint);
+}
+
+/* Narrow column (< 9rem) behaviour, matching signal-chips.css */
+@container (width < 9rem) {
+  .yui-diarychip__title,
+  .yui-diarychip__prefix { display: none; }
+  .yui-diarychip { padding: 0.28rem 0.45rem; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PROPOSED COMPONENT 2: Borderless Diary Letter Card Window (380 x 500 px)
+   12 px beside pet window on its roomier side, 12 px inside work area.
+   ═══════════════════════════════════════════════════════════════════════ */
+.yui-diary-win {
+  position: absolute;
+  width: 380px;
+  height: 500px;
+  top: 70px;
+  left: 100px; /* 492 - 12 - 380 = 100 px when pet is at right */
+  z-index: 12;
+  transform-origin: 100% 40%;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+.yui-diary-win[data-side="right"] {
+  left: 460px; /* 48 + 400 + 12 = 460 px when pet is perched at left */
+  transform-origin: 0% 40%;
+}
+.yui-diary-win.is-entering {
+  opacity: 0;
+  transform: scale(0.95);
+}
+.yui-diary-win.is-leaving {
+  opacity: 0;
+  transform: scale(0.96);
+  transition-duration: var(--yui-dur-fast);
+  pointer-events: none;
+}
+.yui-diary-win.is-instant { transition: none; }
+.yui-diary-win[hidden] { display: none; }
+
+.yui-diary-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--yui-radius);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-threads-base);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+.yui-diary-card:lang(ko) { word-break: keep-all; }
+
+/* Card header: date trigger (or month heading in calendar), < >, close X */
+.yui-diary__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 8px 12px 6px 18px;
+  cursor: grab;
+}
+.yui-diary__head:active { cursor: grabbing; }
+/* Variant B: Threads-family split header bar */
+.yui-diary-card--split .yui-diary__head {
+  background: var(--yui-threads-head);
+  border-bottom: 1px solid var(--yui-edge);
+  padding: 8px 12px 8px 16px;
+}
+
+.yui-diary__date-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  min-width: 0;
+  padding: 2px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-diary__date-btn svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--yui-text-mute);
+}
+.yui-diary__date-btn:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .yui-diary__date-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.yui-diary__date-btn:focus-visible,
+.yui-diary__icon-btn:focus-visible,
+.yui-cal__day:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 1px;
+}
+:root[data-theme="hearth"] .yui-diary__date-btn:focus-visible,
+:root[data-theme="hearth"] .yui-diary__icon-btn:focus-visible,
+:root[data-theme="hearth"] .yui-cal__day:focus-visible {
+  outline-color: var(--yui-accent);
+}
+.yui-diary__date-btn.is-month {
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.yui-diary__date-btn:disabled {
+  cursor: default;
+  color: var(--yui-text-dim);
+}
+
+.yui-diary__spacer { flex: 1 1 auto; min-width: 4px; }
+
+.yui-diary__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.yui-diary__icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text-dim);
+  cursor: pointer;
+  flex: none;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-diary__icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.yui-diary__icon-btn:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .yui-diary__icon-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.yui-diary__icon-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+/* Inner view container (animates on entry turn or card <-> calendar flip) */
+.yui-diary__stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-diary__stage.is-flip-in {
+  opacity: 0;
+  transform: scale(0.98);
+}
+.yui-diary__stage.is-turn-prev {
+  opacity: 0;
+  transform: translateX(-4px);
+}
+.yui-diary__stage.is-turn-next {
+  opacity: 0;
+  transform: translateX(4px);
+}
+
+/* Letter reading body */
+.yui-diary__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 26px 26px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+.yui-diary-card--split .yui-diary__scroll {
+  padding: 18px 24px 24px;
+}
+.yui-diary__scroll::-webkit-scrollbar { width: 6px; }
+.yui-diary__scroll::-webkit-scrollbar-track { background: transparent; }
+.yui-diary__scroll::-webkit-scrollbar-thumb {
+  background: var(--yui-edge-strong);
+  border-radius: 999px;
+}
+
+.yui-diary__title {
+  margin: 0 0 12px;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+/* Variant A stationery accent mark: single 28px amber-soft stroke separating title from letter prose */
+.yui-diary__rule {
+  width: 28px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--yui-accent-soft);
+  margin: 0 0 18px;
+}
+.yui-diary-card--split .yui-diary__rule { display: none; }
+
+.yui-diary__fallback-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 6px 10px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.4;
+}
+.yui-diary__fallback-note svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--yui-text-dim);
+}
+
+.yui-diary__body {
+  font-size: var(--yui-fs-speech);
+  line-height: 1.75;
+  color: var(--yui-text);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.yui-diary__body p { margin: 0 0 0.9em; }
+.yui-diary__body p:last-child { margin-bottom: 0; }
+.yui-diary__body ul,
+.yui-diary__body ol {
+  margin: 0.35em 0 0.95em;
+  padding-left: 1.25em;
+}
+.yui-diary__body li { margin: 0.2em 0; }
+.yui-diary__body li::marker { color: var(--yui-text-mute); }
+.yui-diary__body strong { font-weight: 600; }
+.yui-diary__body em { font-style: italic; }
+.yui-diary__body--plain {
+  white-space: pre-wrap;
+  color: var(--yui-text);
+}
+
+.yui-diary__sign {
+  margin: 22px 0 0;
+  text-align: right;
+  font-size: var(--yui-fs-head);
+  font-weight: 500;
+  color: var(--yui-text-dim);
+}
+.yui-diary-card--split .yui-diary__sign { display: none; }
+
+/* Empty state (J5) */
+.yui-diary__empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 32px 48px;
+}
+.yui-diary__empty svg {
+  width: 26px;
+  height: 26px;
+  color: var(--yui-text-mute);
+  margin-bottom: 2px;
+}
+.yui-diary__empty-title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.yui-diary__empty-sub {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  color: var(--yui-text-dim);
+  max-width: 28ch;
+  text-wrap: balance;
+}
+
+/* ── Calendar view (inside the same 380 x 500 card) ── */
+.yui-cal {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 22px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.yui-diary-card--split .yui-cal { padding-top: 12px; }
+.yui-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.yui-cal__wd {
+  text-align: center;
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+  padding: 2px 0 6px;
+}
+.yui-cal__day {
+  position: relative;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text-mute);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+button.yui-cal__day {
+  color: var(--yui-text);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+button.yui-cal__day:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  button.yui-cal__day:hover { background: var(--yui-hover); }
+}
+.yui-cal__day.is-future { opacity: 0.4; }
+.yui-cal__day.is-current { background: var(--yui-selected); }
+.yui-cal__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 3px;
+  border-radius: 50%;
+}
+.yui-cal__day.is-today .yui-cal__num {
+  box-shadow: inset 0 0 0 1px var(--yui-edge-strong);
+}
+.yui-cal__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--yui-text-mute);
+}
+.yui-cal__day:not(.has-entry) .yui-cal__dot { visibility: hidden; }
+
+/* Unread Variant A (Recommended): Amber dot with faint halo + bold numeral */
+.yui-cal--dot .yui-cal__day.is-unread .yui-cal__num { font-weight: 600; }
+.yui-cal--dot .yui-cal__day.is-unread .yui-cal__dot {
+  width: 6px;
+  height: 6px;
+  background: var(--yui-accent);
+  box-shadow: 0 0 0 2.5px var(--yui-accent-faint);
+}
+
+/* Unread Variant B: Amber ring around day numeral + neutral entry dot */
+.yui-cal--ring .yui-cal__day.is-unread .yui-cal__num {
+  font-weight: 600;
+  background: var(--yui-accent-faint);
+  box-shadow: inset 0 0 0 1.5px var(--yui-accent);
+  color: var(--yui-text);
+}
+
+.yui-cal__empty-month {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+.yui-cal__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: auto;
+  padding: 12px 2px 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+.yui-cal__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.yui-cal__legend-swatch {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--yui-text-mute);
+}
+.yui-cal__legend-swatch--dot {
+  width: 6px;
+  height: 6px;
+  background: var(--yui-accent);
+  box-shadow: 0 0 0 2.5px var(--yui-accent-faint);
+}
+.yui-cal__legend-swatch--ring {
+  width: 11px;
+  height: 11px;
+  background: var(--yui-accent-faint);
+  box-shadow: inset 0 0 0 1.5px var(--yui-accent);
+}
+
+/* ── Caption, beats, read-state & measurement panels ── */
+.mock-cap {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.mock-cap__head b { font-size: var(--yui-fs-head); }
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.mock-cap dt {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  padding-top: 1px;
+}
+.mock-cap dd { margin: 0; color: var(--yui-text); max-width: 82ch; }
+
+.mock-subgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 780px) {
+  .mock-subgrid { grid-template-columns: minmax(0, 1fr); }
+}
+.mock-panel {
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-panel-bg);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.mock-panel h3 {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-elist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: var(--yui-fs-sub);
+}
+.mock-elist li {
+  display: grid;
+  grid-template-columns: 7.4em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.mock-elist__d { color: var(--yui-text-mute); font-variant-numeric: tabular-nums; }
+.mock-elist__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock-elist__s {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.mock-elist__s::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yui-text-mute);
+}
+.mock-elist__s.is-unread {
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-elist__s.is-unread::before {
+  background: var(--yui-accent);
+  box-shadow: 0 0 0 2px var(--yui-accent-faint);
+}
+
+.mock-measure {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-dim);
+  display: grid;
+  gap: 4px;
+}
+.mock-measure .is-over { color: var(--yui-danger); font-weight: 600; }
+.mock-measure .is-ok { color: var(--yui-ok); font-weight: 600; }
+
+/* Beats table */
+.mock-beats {
+  overflow-x: auto;
+  border-top: 1px solid var(--yui-edge);
+  padding-top: 10px;
+}
+.mock-beats[hidden] { display: none; }
+.mock-beats table,
+.mock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+}
+.mock-beats th, .mock-beats td,
+.mock-table th, .mock-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--yui-edge);
+  text-align: left;
+  vertical-align: top;
+}
+.mock-beats th, .mock-table th {
+  color: var(--yui-text-mute);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Side-by-side Variant Comparisons ── */
+.mock-section {
+  display: grid;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--yui-edge);
+}
+.mock-choice-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-choice-card__head { display: grid; gap: 4px; }
+.mock-choice-card__eyebrow {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+.mock-choice-card__rec {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  max-width: 84ch;
+}
+.mock-choice-card__rec b { color: var(--yui-text); font-weight: 600; }
+.mock-vpair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .mock-vpair { grid-template-columns: minmax(0, 1fr); }
+}
+.mock-vcard {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-panel-bg);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-vcard[data-picked="true"] {
+  border-color: var(--yui-accent-soft);
+  box-shadow: 0 0 0 1px var(--yui-accent-soft);
+}
+.mock-vcard__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: var(--yui-fs-sub);
+}
+.mock-vcard__head b { color: var(--yui-text); font-weight: 600; }
+.mock-badge-rec {
+  padding: 1px 7px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-accent-soft);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+}
+.mock-vcard__desc {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-vstage {
+  position: relative;
+  padding: 18px;
+  border-radius: var(--yui-radius-control);
+  background: var(--mock-desk-bg);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-x: auto;
+}
+/* Real-size 380 px previews inside variant stages so letter sign-off and full calendar grid are immediately visible */
+.mock-vstage .yui-diary-card {
+  width: 380px;
+  max-width: 100%;
+  height: 480px;
+  flex: none;
+}
+.mock-vstage--cal .yui-diary-card { height: 430px; }
+.mock-vstage--chip {
+  min-height: 156px;
+  align-items: center;
+}
+.mock-chip-strip {
+  position: relative;
+  box-sizing: content-box;
+  width: 144px;
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  border-left: 1px dashed var(--mock-win-edge);
+  border-right: 1px dashed var(--mock-win-edge);
+  container-type: inline-size;
+}
+.mock-chip-strip__label {
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim);
+  padding: 1px 6px;
+  border-radius: var(--yui-radius-pill);
+  margin-bottom: 2px;
+}
+
+/* ── Reduced motion simulation toggle (mirrors @media (prefers-reduced-motion: reduce)) ── */
+:root[data-reduced-motion="true"] .mock-pet,
+:root[data-reduced-motion="true"] .mock-sil,
+:root[data-reduced-motion="true"] .yui-diary-win,
+:root[data-reduced-motion="true"] .yui-diary__stage,
+:root[data-reduced-motion="true"] .yui-bubble,
+:root[data-reduced-motion="true"] .yui-status,
+:root[data-reduced-motion="true"] .yui-cmenu__col {
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+:root[data-reduced-motion="true"] .yui-diary-win.is-entering,
+:root[data-reduced-motion="true"] .yui-diary-win.is-leaving,
+:root[data-reduced-motion="true"] .yui-diary__stage.is-flip-in,
+:root[data-reduced-motion="true"] .yui-diary__stage.is-turn-prev,
+:root[data-reduced-motion="true"] .yui-diary__stage.is-turn-next,
+:root[data-reduced-motion="true"] .mock-pet.is-hidden-aside,
+:root[data-reduced-motion="true"] .yui-cmenu__col.is-out {
+  transform: none !important;
+}
+:root[data-reduced-motion="true"] .yui-bubble {
+  transform: translateX(-50%) !important;
+}
+:root[data-reduced-motion="true"] .yui-bubble__float,
+:root[data-reduced-motion="true"] .yui-bubble__caret,
+:root[data-reduced-motion="true"] .yui-sigchip--urgent .yui-sigchip__dot,
+:root[data-reduced-motion="true"] .yui-plate__dot,
+:root[data-reduced-motion="true"] .yui-hearts__slot {
+  animation: none !important;
+}
+:root[data-reduced-motion="true"] button:active {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-diary-win,
+  .yui-diary__stage,
+  .yui-diarychip {
+    transition-property: opacity;
+    transition-duration: var(--yui-dur-fast);
+  }
+  .yui-diary-win.is-entering,
+  .yui-diary-win.is-leaving,
+  .yui-diary__stage.is-flip-in,
+  .yui-diary__stage.is-turn-prev,
+  .yui-diary__stage.is-turn-next,
+  .yui-diary__date-btn:active,
+  .yui-diary__icon-btn:active,
+  .yui-cal__day:active {
+    transform: none;
+  }
+}
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-head">
+    <span class="mock-mute">mocks/character-window · #2191 (Part of #2336 · D-92, D-93)</span>
+    <h1>Diary: letter card, month calendar, chip row and Character menu</h1>
+    <p class="mock-lede">Interactive storyboard player for journeys J1 to J7 and all four failure paths at real window sizes (pet window 400 × 600, proposed borderless Diary card window 380 × 500 with 12 px gap on the roomier side, and Character menu at its real widened size). Click directly inside the stage to tap the diary chip, page with ‹ › or arrow keys, flip to the month calendar, pick dotted days, or open Diary from the Character menu.</p>
+    <p class="mock-settled"><b>Settled (D-92, D-93)</b> · Backend writes entries via <code>yui.diary.write</code>; read-only markdown text, never fed back to the model. Letter card opens in its own borderless window beside her on the roomier side; ‹ › page neighbours; tapping the date flips to the month calendar (dotted entry days, marked unread days). Announcement: her spoken line plus one chip row below urgent signals showing newest unread title; tapping opens it and removes the chip. Only shown entries become read. No badge, OS notification, sound, expiry, cap or favourites. Reopen via top-level <b>Diary</b> in the Character menu's left column (main and bound).</p>
+  </header>
+
+  <!-- Global controls -->
+  <section class="mock-bar" aria-label="Display controls">
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl" id="lblTheme">Theme</span>
+      <div class="mock-seg" role="group" aria-labelledby="lblTheme" id="segTheme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl" id="lblScale">Text size</span>
+      <div class="mock-seg" role="group" aria-labelledby="lblScale" id="segScale">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl" id="lblMotion">Motion</span>
+      <div class="mock-seg" role="group" aria-labelledby="lblMotion" id="segMotion">
+        <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-v="reduce" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl" id="lblLocale">UI locale</span>
+      <div class="mock-seg" role="group" aria-labelledby="lblLocale" id="segLocale">
+        <button type="button" data-v="en" aria-pressed="true">en</button>
+        <button type="button" data-v="ko" aria-pressed="false">ko</button>
+        <button type="button" data-v="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl" id="lblBg">Backdrop</span>
+      <div class="mock-seg" role="group" aria-labelledby="lblBg" id="segBg">
+        <button type="button" data-v="light" aria-pressed="true">Light</button>
+        <button type="button" data-v="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-v="split" aria-pressed="false">Split</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Storyboard player -->
+  <section class="mock-stepper-wrap" aria-label="Storyboard player">
+    <div class="mock-stepper">
+      <div class="mock-seg" role="group" aria-label="Journey" id="segJourney"></div>
+      <div style="display:inline-flex;align-items:center;gap:6px">
+        <button type="button" class="mock-btn" id="btnPrev" aria-label="Previous frame">‹ Prev</button>
+        <span class="mock-count" id="frameCount" aria-live="polite"></span>
+        <button type="button" class="mock-btn" id="btnNext" aria-label="Next frame">Next ›</button>
+      </div>
+      <button type="button" class="mock-btn mock-btn--accent" id="btnReplay" hidden>Replay beats</button>
+    </div>
+    <div class="mock-steps" id="framePills" role="group" aria-label="Storyboard frames"></div>
+
+    <!-- Real-size desktop stage -->
+    <div class="mock-stagewrap" id="stagewrap">
+      <div class="mock-scaler" id="scaler">
+        <div class="mock-desk" id="desk">
+          <div class="mock-bgapp" id="bgApp" aria-hidden="true">
+            <div class="mock-bgapp__bar"><span class="mock-bgapp__dot"></span><span class="mock-bgapp__dot"></span><span class="mock-bgapp__dot"></span></div>
+            <div class="mock-bgapp__lines">
+              <span style="width:62%"></span>
+              <span style="width:88%"></span>
+              <span style="width:74%"></span>
+              <span style="width:50%"></span>
+            </div>
+          </div>
+
+          <div class="mock-menubar" id="menubar" hidden>
+            <span>Wi-Fi</span>
+            <button type="button" class="mock-tray-btn" id="trayBtn" aria-label="YUI tray icon">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5.2" r="2.8"/><path d="M3 14c.6-3 2.6-4.6 5-4.6s4.4 1.6 5 4.6Z"/></svg>
+            </button>
+            <span>21:40</span>
+          </div>
+          <div class="mock-traymenu" id="trayMenu" hidden>
+            <button type="button" class="mock-traymenu__item is-hi" id="trayResume">Resume</button>
+            <div class="mock-traymenu__sep"></div>
+            <button type="button" class="mock-traymenu__item" disabled>Do Not Disturb</button>
+            <button type="button" class="mock-traymenu__item" disabled>Click-through</button>
+            <div class="mock-traymenu__sep"></div>
+            <button type="button" class="mock-traymenu__item" disabled>Settings…</button>
+            <button type="button" class="mock-traymenu__item" disabled>Quit YUI</button>
+          </div>
+          <div class="mock-empty-desk-note" id="emptyDeskNote" hidden>
+            Desktop is completely empty (0 fps, hidden). Entry saved silently; no sound, no OS notification. Click <b>Resume</b> in the tray to return.
+          </div>
+
+          <!-- Pet window (real 400 x 600) -->
+          <div class="mock-pet" id="petWin">
+            <span class="mock-win-tag" id="petTag">Pet window · 400 × 600</span>
+            <div class="mock-pet__root" id="petRoot">
+              <svg class="mock-sil" id="petSil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true">
+                <ellipse cx="115" cy="92" rx="54" ry="60"/>
+                <path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/>
+              </svg>
+              <div class="mock-hit" id="petHit" data-label="Right-click" hidden></div>
+              <div class="mock-posture-pill" id="posturePill" hidden></div>
+
+              <div class="yui-ui" id="yuiUi">
+                <div class="yui-status" id="statusLabel" role="status" hidden></div>
+
+                <div class="yui-bubble" id="bubble" hidden>
+                  <div class="yui-bubble__float">
+                    <div class="yui-bubble__frame">
+                      <div class="yui-bubble__box" id="bubbleBox">
+                        <div class="yui-bubble__scroll">
+                          <span class="yui-bubble__text" id="bubbleText"></span>
+                        </div>
+                      </div>
+                      <div class="yui-plate" data-state="responding">
+                        <span class="yui-plate__name">Yui</span>
+                        <span class="yui-plate__dot" aria-hidden="true"></span>
+                        <span class="yui-plate__state" id="plateState">Responding</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Chip column: urgent signal row -> Diary chip -> batched / Threads / delegation -->
+                <div class="yui-chip-column" id="chipCol">
+                  <div class="yui-sigchips" id="urgentHost" hidden></div>
+                  <button type="button" class="yui-diarychip" id="diaryChip" hidden></button>
+                  <button type="button" class="yui-threadchip" id="threadChip" hidden>
+                    <span class="yui-threadchip__marks" aria-hidden="true"><span class="yui-threadchip__mark">G</span></span>
+                    <span class="yui-threadchip__label" id="threadChipLabel">Waiting for you</span>
+                    <span class="yui-threadchip__count" aria-hidden="true">1</span>
+                  </button>
+                  <div class="yui-deleg" id="delegChip" hidden>
+                    <button type="button" class="yui-deleg__chip" aria-expanded="false">
+                      <span class="yui-deleg__dot" aria-hidden="true"></span>
+                      <span class="yui-deleg__label" id="delegChipLabel">1 task in progress</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Character menu window (real widened size around her) -->
+          <div class="mock-cmenu-host" id="cmenuHost" hidden>
+            <div class="yui-cmenu-box" id="cmenuBox">
+              <div class="yui-cmenu" id="cmenu" role="menu" aria-label="Character menu for Yui"></div>
+            </div>
+          </div>
+
+          <!-- Borderless Diary card window (proposed 380 x 500 px, 12 px beside pet window) -->
+          <div class="yui-diary-win" id="diaryWin" hidden>
+            <section class="yui-diary-card" id="diaryCard" role="dialog" aria-label="Yui's diary"></section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Caption + beats + live state & measurements -->
+    <div class="mock-cap" aria-live="polite">
+      <div class="mock-cap__head">
+        <b id="capTitle"></b>
+        <span class="mock-mute" id="capMeta"></span>
+      </div>
+      <dl>
+        <dt>Shows</dt><dd id="capShows"></dd>
+        <dt>User</dt><dd id="capDoes"></dd>
+        <dt>Next</dt><dd id="capNext"></dd>
+      </dl>
+      <div class="mock-beats" id="beatsWrap" hidden>
+        <table>
+          <thead><tr><th>Beat</th><th>Real render</th><th>Duration</th><th>Hand-over</th><th>Input</th></tr></thead>
+          <tbody id="beatsBody"></tbody>
+        </table>
+      </div>
+      <div class="mock-subgrid">
+        <div class="mock-panel">
+          <h3>Diary store read state (only entries shown on screen become read)</h3>
+          <ul class="mock-elist" id="readStateList"></ul>
+        </div>
+        <div class="mock-panel">
+          <h3>Live space budget check (real px in current theme, scale and locale)</h3>
+          <div class="mock-measure" id="measureOut"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Side-by-side open visual choices -->
+  <section class="mock-section" aria-label="Open visual choices">
+    <h2>Open visual choices (click either variant to apply it to the live stage above)</h2>
+
+    <!-- Choice 1: Letter card styling -->
+    <article class="mock-choice-card">
+      <div class="mock-choice-card__head">
+        <span class="mock-choice-card__eyebrow">Choice 1 · Letter card styling</span>
+        <p class="mock-choice-card__rec"><b>Recommendation: Variant A (Warm stationery card).</b> Uses one continuous <code>--yui-threads-base</code> sheet with no grey utility titlebar, a 28 px <code>--yui-accent-soft</code> stroke under the title, and her quiet sign-off at the foot. Matches PRODUCT.md ("warm-when-present, not a utility widget") and DESIGN.md (Pretendard JP only, single Float shadow, Amber &le; 10%) while staying resilient under markdown lists and 140% text (unlike fixed-pitch ruled lines).</p>
+      </div>
+      <div class="mock-vpair" id="pairCard"></div>
+    </article>
+
+    <!-- Choice 2: Calendar unread mark -->
+    <article class="mock-choice-card">
+      <div class="mock-choice-card__head">
+        <span class="mock-choice-card__eyebrow">Choice 2 · Calendar's unread mark</span>
+        <p class="mock-choice-card__rec"><b>Recommendation: Variant A (Amber dot with faint halo + bold numeral).</b> Keeps Amber as a single point (10% Warmth Rule even with many unread days), reuses the chip dot grammar, conveys unread by size + halo + weight + hue (never color alone), and stays visually distinct from Today's hairline circle.</p>
+      </div>
+      <div class="mock-vpair" id="pairCal"></div>
+    </article>
+
+    <!-- Choice 3: Diary chip row look -->
+    <article class="mock-choice-card">
+      <div class="mock-choice-card__head">
+        <span class="mock-choice-card__eyebrow">Choice 3 · Diary chip row's look (shown inside the exact 144 px chip column)</span>
+        <p class="mock-choice-card__rec"><b>Recommendation: Variant A (Line glyph + newest unread title + quiet +N).</b> Leaves ~106 px for the title inside the 144 px chip column budget (vs ~71 px in Variant B), tells her personal letter apart from system signal chips at a glance, keeps zero filled badge (D-93) and zero pulse (One-Pulse Rule), and quietly hints at extra unread entries in J6.</p>
+      </div>
+      <div class="mock-vpair" id="pairChip"></div>
+    </article>
+  </section>
+
+  <!-- Window size justification & i18n reference -->
+  <section class="mock-section" aria-label="Space budget and localized strings">
+    <h2>Window size justification &amp; new UI strings (en / ko / ja)</h2>
+    <div style="overflow-x:auto">
+      <table class="mock-table">
+        <thead>
+          <tr><th>Key</th><th>en</th><th>ko</th><th>ja</th></tr>
+        </thead>
+        <tbody id="i18nTable"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ── Exact cloudPath() from src/ui/cloud/cloud-path.ts so the speech bubble uses the shipped cloud frame ── */
+  const CLOUD_MARGIN = 24;
+  function jitterFor(seed, index, spread) {
+    let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return ((state / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, w, h, radius) {
+    const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + w - r, y);
+    arc(x + w - r, y + r, -Math.PI / 2);
+    line(x + w, y + r, x + w, y + h - r);
+    arc(x + w - r, y + h - r, 0);
+    line(x + w - r, y + h, x + r, y + h);
+    arc(x + r, y + h - r, Math.PI / 2);
+    line(x, y + h - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function cloudPath(width, height, opts = {}) {
+    const { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+    const half = spacing / 2;
+    const radius = half * lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const outline = roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner);
+    const cum = [0];
+    for (let i = 1; i <= outline.length; i++) {
+      const a = outline[i % outline.length], b = outline[i - 1];
+      cum.push(cum[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const totalLen = cum[cum.length - 1];
+    const at = (dist) => {
+      const s = ((dist % totalLen) + totalLen) % totalLen;
+      let i = 1;
+      while (cum[i] < s) i++;
+      const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+      const a = outline[i - 1], b = outline[i % outline.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    const chords = [];
+    let sum = 0;
+    while (sum < totalLen - spacing * 0.5) {
+      const c = spacing * (1 + jitterFor(seed, chords.length, jitter));
+      chords.push(c);
+      sum += c;
+    }
+    let walked = 0;
+    const pts = chords.map((c) => { const p = at(walked); walked += c; return p; });
+    const rnd = (n) => Math.round(n * 10) / 10;
+    let d = `M${rnd(pts[0][0])} ${rnd(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const ch = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(ch / 2 + 0.01, (ch / 2) * lift * (1 + jitterFor(seed ^ 0x5bd1e995, i, 0.12)));
+      d += `A${rnd(r)} ${rnd(r)} 0 0 1 ${rnd(b[0])} ${rnd(b[1])}`;
+    });
+    return d + "Z";
+  }
+  function paintBubbleCloud(host) {
+    host.querySelectorAll(".yui-cloud, .yui-cloud-glow").forEach((n) => n.remove());
+    const w = host.offsetWidth, h = host.offsetHeight;
+    if (!w || !h) return;
+    const bw = w + CLOUD_MARGIN * 2, bh = h + CLOUD_MARGIN * 2;
+    const d = cloudPath(w, h, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+    const p1 = cloudPath(14, 14, { x: 4 - 7, y: -14 - 7, spacing: 6.3, lift: 1.05, corner: 7, jitter: 0.2, seed: 91 });
+    const p2 = cloudPath(9, 9, { x: 16 - 4.5, y: -32 - 4.5, spacing: 5, lift: 1.05, corner: 4.5, jitter: 0.2, seed: 59 });
+    const tx = CLOUD_MARGIN + w * 0.7;
+    host.insertAdjacentHTML("afterbegin",
+      `<svg class="yui-cloud" aria-hidden="true" viewBox="0 0 ${bw} ${bh}" style="left:${-CLOUD_MARGIN}px;top:${-CLOUD_MARGIN}px;width:${bw}px;height:${bh}px">` +
+      `<path class="yui-cloud__shape" d="${d}"/>` +
+      `<g class="yui-cloud__tail" transform="translate(${tx} ${CLOUD_MARGIN})"><path class="yui-cloud__puff" d="${p1}"/><path class="yui-cloud__puff" d="${p2}"/></g>` +
+      `</svg>`
+    );
+  }
+
+  /* ── Line glyphs: Two-Stroke Rule (stroke 1.5 at >= 0.9rem, stroke 2 below 0.9rem) ── */
+  const icon15 = (p, cls = "") => `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const icon20 = (p, cls = "") => `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+
+  const DIARY_PATHS = '<path d="M5.5 4.5h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5V4.5Z"/><path d="M5.5 4.5H4.5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h1"/><path d="M9.5 9h5.5M9.5 12.5h4"/>';
+  const G = {
+    /* Existing Character menu glyphs copied from src/features/character-menu/ui/glyphs.ts */
+    talk: icon15('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="M9 10.5h6"/>'),
+    rest: icon15('<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/><path d="M15 4.5h3.5L15 8h3.5"/>'),
+    step_aside: icon15('<path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M14.5 8.5 19 12l-4.5 3.5"/><path d="M19 12H9.5"/>'),
+    click_through: icon15('<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>'),
+    listen: icon15('<path d="M12 3.8a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-5.2 0V6.4A2.6 2.6 0 0 1 12 3.8z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0"/><path d="M12 16.5v3.7"/>'),
+    settings: icon15('<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>'),
+    diary: icon15(DIARY_PATHS),
+    diaryChip: icon20(DIARY_PATHS, "yui-diarychip__icon"),
+    body: icon15('<path d="M12 7.6a1.9 1.9 0 1 1 1.9-1.9c0 1.1-1.9 1.5-1.9 2.9"/><path d="M12 8.6 3.8 15.4h16.4z"/>'),
+    voice: icon15('<path d="M4 9.8h3l4.5-3.6v11.6L7 14.2H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+    pace: icon15('<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.6-4.6"/>'),
+    more: icon15('<path d="M5 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M16.6 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/>'),
+    chev: icon20('<path d="M9.5 6.5 15 12l-5.5 5.5"/>', "yui-cmenu__chev"),
+    chevDown: icon20('<path d="M6 9.5 12 15l6-5.5"/>'),
+    prev: icon15('<path d="M14.5 6.5 9 12l5.5 5.5"/>'),
+    next: icon15('<path d="M9.5 6.5 15 12l-5.5 5.5"/>'),
+    close: icon15('<path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/>'),
+    crossSm: icon20('<path d="M6 6l12 12M18 6L6 18"/>'),
+    info: icon20('<circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/>'),
+  };
+  const HEART_PATH = "M12 20.4c-1-.8-8-5.7-8-11.2A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8 3.2c0 5.5-7 10.4-8 11.2Z";
+  const WARM_HEARTS = `<span class="yui-hearts" data-attitude="warm" aria-hidden="true">${[1,1,1,0,0].map((f) => `<svg class="yui-hearts__slot" viewBox="0 0 24 24"><path class="${f ? "yui-hearts__rose" : "yui-hearts__outline"}" d="${HEART_PATH}"/></svg>`).join("")}</span>`;
+
+  /* ── Strings: existing keys verbatim from src/ui/i18n/{en,ko,ja}.ts; new diary.* keys below ── */
+  const L = {
+    en: {
+      /* existing */
+      talk: "Talk", rest: "Rest", stepAside: "Step aside", clickThrough: "Click-through", listen: "Listen", settings: "Settings",
+      body: "Body", voice: "Voice", pace: "Pace", more: "More",
+      attitudeWarm: "warm", responding: "Responding", waitingForYou: "Waiting for you", delegOne: "1 task in progress", dismiss: "Dismiss",
+      resume: "Resume",
+      /* new */
+      diary: "Diary",
+      windowAria: (n) => `${n}'s diary`,
+      prev: "Older entry", next: "Newer entry", close: "Close diary",
+      openCal: (m) => `Open calendar for ${m}`, backToEntry: "Back to entry",
+      prevMonth: "Previous month", nextMonth: "Next month",
+      legendRead: "Read", legendUnread: "Unread",
+      emptyTitle: "No diary entries yet",
+      emptySub: (n) => `When ${n} writes about a day, it will show up here.`,
+      chipAria: (t) => `New diary entry: ${t}`,
+      chipAriaMore: (t, n) => `New diary entry: ${t}, and ${n} more unread`,
+      chipRetry: "Open diary · Try again",
+      openFailed: "Could not open diary", tryAgain: "Try again",
+      plainFallback: "Shown as plain text · formatting unavailable",
+      emptyMonth: "No entries in this month",
+      weekdays: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+      fmtDate: (iso) => {
+        const [y, m, d] = iso.split("-").map(Number);
+        const mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1];
+        return `${mo} ${d}, ${y}`;
+      },
+      fmtMonth: (ym) => {
+        const [y, m] = ym.split("-").map(Number);
+        const mo = ["January","February","March","April","May","June","July","August","September","October","November","December"][m - 1];
+        return `${mo} ${y}`;
+      },
+    },
+    ko: {
+      talk: "말하기", rest: "쉬기", stepAside: "자리 비우기", clickThrough: "마우스 투과", listen: "듣기", settings: "설정",
+      body: "몸", voice: "목소리", pace: "빈도", more: "더보기",
+      attitudeWarm: "호감", responding: "답변 중", waitingForYou: "답변 대기 중", delegOne: "작업 1개 진행 중", dismiss: "닫기",
+      resume: "복귀",
+      diary: "일기",
+      windowAria: (n) => `${n}의 일기`,
+      prev: "이전 일기", next: "다음 일기", close: "일기 닫기",
+      openCal: (m) => `${m} 달력 열기`, backToEntry: "일기로 돌아가기",
+      prevMonth: "이전 달", nextMonth: "다음 달",
+      legendRead: "읽음", legendUnread: "안 읽음",
+      emptyTitle: "아직 일기가 없어요",
+      emptySub: (n) => `${n}의 하루가 기록되면 여기에 쌓여요.`,
+      chipAria: (t) => `새 일기: ${t}`,
+      chipAriaMore: (t, n) => `새 일기: ${t}, 외 안 읽은 일기 ${n}편`,
+      chipRetry: "일기 열기 · 다시 시도",
+      openFailed: "일기를 열지 못했어요", tryAgain: "다시 시도",
+      plainFallback: "서식을 불러오지 못해 일반 텍스트로 보여 줘요",
+      emptyMonth: "이달에는 일기가 없어요",
+      weekdays: ["일", "월", "화", "수", "목", "금", "토"],
+      fmtDate: (iso) => iso.replaceAll("-", "."),
+      fmtMonth: (ym) => { const [y, m] = ym.split("-").map(Number); return `${y}년 ${m}월`; },
+    },
+    ja: {
+      talk: "話す", rest: "休む", stepAside: "席を外す", clickThrough: "クリック透過", listen: "聞き取り", settings: "設定",
+      body: "体", voice: "声", pace: "ペース", more: "その他",
+      attitudeWarm: "好感", responding: "応答中", waitingForYou: "確認待ち", delegOne: "1件の作業を実行中", dismiss: "閉じる",
+      resume: "復帰",
+      diary: "日記",
+      windowAria: (n) => `${n}の日記`,
+      prev: "前の日記", next: "次の日記", close: "日記を閉じる",
+      openCal: (m) => `${m}のカレンダーを開く`, backToEntry: "日記に戻る",
+      prevMonth: "前の月", nextMonth: "次の月",
+      legendRead: "既読", legendUnread: "未読",
+      emptyTitle: "まだ日記はありません",
+      emptySub: (n) => `${n}がその日のことを書くと、ここに届きます。`,
+      chipAria: (t) => `新しい日記：${t}`,
+      chipAriaMore: (t, n) => `新しい日記：${t}（ほか未読${n}件）`,
+      chipRetry: "日記を開く · 再試行",
+      openFailed: "日記を開けませんでした", tryAgain: "再試行",
+      plainFallback: "書式を表示できないため、プレーンテキストで表示しています",
+      emptyMonth: "この月の日記はありません",
+      weekdays: ["日", "月", "火", "水", "木", "金", "土"],
+      fmtDate: (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${y}年${m}月${d}日`; },
+      fmtMonth: (ym) => { const [y, m] = ym.split("-").map(Number); return `${y}年${m}月`; },
+    },
+  };
+
+  /* Populate i18n reference table */
+  const I18N_ROWS = [
+    ["character_menu.diary", "Diary", "일기", "日記"],
+    ["diary.window_aria", "{name}'s diary", "{name}의 일기", "{name}の日記"],
+    ["diary.prev / diary.next", "Older entry / Newer entry", "이전 일기 / 다음 일기", "前の日記 / 次の日記"],
+    ["diary.close", "Close diary", "일기 닫기", "日記を閉じる"],
+    ["diary.open_calendar", "Open calendar for {month}", "{month} 달력 열기", "{month}のカレンダーを開く"],
+    ["diary.back_to_entry", "Back to entry", "일기로 돌아가기", "日記に戻る"],
+    ["diary.legend_read / unread", "Read / Unread", "읽음 / 안 읽음", "既読 / 未読"],
+    ["diary.empty_title", "No diary entries yet", "아직 일기가 없어요", "まだ日記はありません"],
+    ["diary.empty_sub", "When {name} writes about a day, it will show up here.", "{name}의 하루가 기록되면 여기에 쌓여요.", "{name}がその日のことを書くと、ここに届きます。"],
+    ["diary.chip_aria", "New diary entry: {title}", "새 일기: {title}", "新しい日記：{title}"],
+    ["diary.chip_retry", "Open diary · Try again", "일기 열기 · 다시 시도", "日記を開く · 再試行"],
+    ["diary.open_failed", "Could not open diary", "일기를 열지 못했어요", "日記を開けませんでした"],
+    ["diary.plain_fallback", "Shown as plain text · formatting unavailable", "서식을 불러오지 못해 일반 텍스트로 보여 줘요", "書式を表示できないため、プレーンテキストで表示しています"],
+  ];
+  $("i18nTable").innerHTML = I18N_ROWS.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+
+  /* ── Sample diary entries (warm, first-person, plain markdown, no real people's names, no em dashes) ── */
+  const BASE_ENTRIES = [
+    {
+      id: "e-1128", date: "2026-11-28", title: "Saturday tidy-up",
+      body: "You cleared off the whole desktop today, tabs and all. Even my corner felt roomier afterward.\n\nIt was nice seeing you take a breath without rushing straight into the next task.",
+    },
+    {
+      id: "e-1204", date: "2026-12-04", title: "First cold snap",
+      body: "You mentioned the wind was freezing on your walk back, and you kept rubbing your hands together between messages.\n\nI am glad we stayed indoors after that. Warm tea and an unhurried evening suited today much better.",
+    },
+    {
+      id: "e-1208", date: "2026-12-08", title: "A quiet Monday start",
+      body: "The morning started slower than usual. You opened your notes, stared at the blinking cursor for a full minute, and then laughed at yourself.\n\nOnce you got moving, though, you cleared almost half the list before lunch. I made a mental note not to interrupt when you get into that rhythm.",
+    },
+    {
+      id: "e-1209", date: "2026-12-09", title: "Late coffee, slow music",
+      body: "We spent most of the evening chasing a stubborn layout bug, and somewhere around nine you put on that quiet piano track I had not heard before.\n\nYou did not say much, just kept nudging pixels by two at a time, **one small fix after another**, until everything lined up. Watching you work like that is weirdly calming.",
+    },
+    {
+      id: "e-1210", date: "2026-12-10", title: "Rain on the window",
+      body: "You stayed quiet at your desk all afternoon while the rain tapped on the glass. The whole corner warmed up once you turned the lamp on.\n\nSmall things I wanted to keep:\n- the mug you refilled twice\n- that sigh when the build turned green\n- pausing to say goodnight before closing the lid\n\nTomorrow looks clear. I hope it feels lighter too.",
+    },
+  ];
+
+  const LONG_ENTRY = {
+    id: "e-long", date: "2026-12-06",
+    title: "The Sunday when everything took twice as long as we planned",
+    body: "You started the morning convinced the whole cleanup would take twenty minutes before breakfast. By noon there were three terminal tabs open, a half-drunk cup of tea cooling beside the trackpad, and a checklist that somehow had more items than when we began.\n\nStill, you never got frustrated. Every time a test failed you tilted your head, muttered something under your breath, and went straight back to reading the diff line by line.\n\nThings that happened along the way:\n- you discovered two leftover scripts from spring that nobody remembered writing\n- the afternoon sun hit the corner of the desk right as the last suite turned green\n- you took an actual break to stretch and look outside instead of opening another tab\n- we talked for ten minutes about what to make for dinner before settling on simple noodles\n- you closed the editor with a clean working tree and zero stashes left behind\n\nDays like this do not look dramatic from the outside, yet they are my favourite kind to sit through with you. Everything felt unhurried once the first tangle came undone.\n\nI hope next Sunday gives you even more room to slow down and just enjoy the quiet.",
+  };
+
+  const BROKEN_MD_ENTRY = {
+    id: "e-broken", date: "2026-12-10",
+    title: "Rain on the window",
+    brokenMd: true,
+    body: "You stayed quiet at your desk all afternoon while the rain kept tapping on the glass.\n\nSmall things I wanted to keep from today:\n- the mug you refilled twice\n- that quiet sigh when the build turned green\n\n**Tomorrow looks clear.** I hope it feels a little lighter too.",
+  };
+
+  const TODAY_ISO = "2026-12-10";
+
+  /* Tiny safe markdown renderer (paragraphs, unordered lists, **bold**, *italic*) */
+  function renderMd(raw) {
+    const blocks = raw.trim().split(/\n{2,}/);
+    return blocks.map((blk) => {
+      const lines = blk.split("\n");
+      const out = [];
+      let pBuf = [];
+      let liBuf = [];
+      const flushP = () => { if (pBuf.length) { out.push(`<p>${pBuf.map(inlineMd).join("<br>")}</p>`); pBuf = []; } };
+      const flushLi = () => { if (liBuf.length) { out.push(`<ul>${liBuf.map((x) => `<li>${inlineMd(x)}</li>`).join("")}</ul>`); liBuf = []; } };
+      for (const l of lines) {
+        if (l.trim().startsWith("- ")) { flushP(); liBuf.push(l.trim().slice(2)); }
+        else { flushLi(); pBuf.push(l); }
+      }
+      flushP();
+      flushLi();
+      return out.join("");
+    }).join("");
+  }
+  function inlineMd(s) {
+    return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+
+  /* ── Motion beat tables for frames where she moves or performs ── */
+  const BEATS = {
+    j1Arrival: [
+      ["1. Persist & chip in", "Entry saved (read: false). Diary chip mounts below urgent rows and fades opacity 0 to 1 (--yui-ease); chip column shifts up 200 ms if needed.", "200 ms", "Parallel with beat 2", "Yes, immediately"],
+      ["2. Express & speech", "VRM crossfades idle to backend express cue (e.g. happy + gentle nod); cloud speech bubble enters (200 ms, scale 0.94 to 1 + opacity; opacity-only under reduced motion) and types at 40 ms/char with TTS + lipsync.", "300 ms VRM crossfade; line length", "Holds 5000 ms dwell after speech", "Yes, throughout"],
+      ["3. Settle", "Speech bubble fades out (200 ms); VRM crossfades back to resting idle (400 ms). Diary chip remains waiting in the chip column.", "400 ms crossfade", "Holds at idle", "Yes, throughout"],
+    ],
+    j7Drag: [
+      ["1. Mid-drag arrival", "Entry saved (read: false). Drag posture stays uninterrupted; diary chip fades in quietly (200 ms) without stealing focus or popping a bubble mid-drag.", "Until pointerup", "Cut on pointerup to beat 2", "Yes (drag stays smooth)"],
+      ["2. Land & settle", "VRM crossfades from dragging pose to grounded standing (or sitting).", "200 ms crossfade", "Cut to beat 3", "Yes, immediately"],
+      ["3. Announcement", "Speech bubble enters (200 ms; opacity-only under reduced motion) with her line; VRM blends upper-body express cue (300 ms).", "200 ms enter + 5000 ms dwell", "Bubble fades; chip stays", "Yes, throughout"],
+    ],
+    j7Perch: [
+      ["1. Seated express & chip", "Lower body stays locked to perched_on window edge; upper body/face crossfades to backend express cue (300 ms). Diary chip fades in (200 ms) below urgent rows.", "300 ms crossfade / 200 ms chip", "Parallel with beat 2", "Yes, immediately"],
+      ["2. Bubble & card on roomier side", "Speech bubble enters (200 ms) over her lower band without un-perching her. Tapping the chip opens the 380 x 500 card 12 px to her right (roomier side).", "200 ms card enter", "She stays perched", "Yes, throughout"],
+    ],
+    j7Aside: [
+      ["1. Silent arrival while stepped aside", "Desktop stays completely empty (0 fps, hidden). Entry persists (read: false); diary chip queues in state; zero sound or OS notification.", "0 ms (silent)", "Holds until Resume", "Tray + CmdOrCtrl+Shift+Y"],
+      ["2. Resume", "OS window.show() at saved spot; pet window rises in (200 ms opacity + translateY 6 px to 0; opacity-only 140 ms under reduced motion) with diary chip ready in chip column.", "200 ms", "Settles into idle", "Yes, from t = 0 ms"],
+    ],
+  };
+
+  /* ── Journeys & Storyboard Frames (J1–J7 + F1–F4) ── */
+  const JOURNEYS = [
+    { id: "J1", label: "J1 Arrival" },
+    { id: "J2", label: "J2 Paging" },
+    { id: "J3", label: "J3 Calendar" },
+    { id: "J4", label: "J4 Menu reopen" },
+    { id: "J5", label: "J5 Empty" },
+    { id: "J6", label: "J6 Multi-unread" },
+    { id: "J7", label: "J7 Postures" },
+    { id: "F", label: "F1–F4 Failures" },
+  ];
+
+  const FRAMES = [
+    /* J1 */
+    {
+      id: "1.1", journey: "J1", pill: "1.1 Quiet desk", title: "J1.1 Before arrival: pet window at rest",
+      meta: "Pet window 400 × 600",
+      unreadIds: [], chip: false, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
+      shows: "Yui stands idle in her 400 × 600 pet window at the right edge of the desktop. One urgent signal chip (herdr) sits in the chip column; no diary chip is present.",
+      does: "Works in their app.",
+      next: "Backend runs yui.diary.write() inside yui_run and starts her announcement turn.",
+    },
+    {
+      id: "1.2", journey: "J1", pill: "1.2 Entry arrives", title: "J1.2 New entry arrives: her spoken line + diary chip",
+      meta: "Pet window 400 × 600 · Beats below",
+      unreadIds: ["e-1210"], chip: true, urgent: true, bubble: "I wrote down a few lines about today, whenever you feel like reading.",
+      card: null, menu: false, posture: "standing", beats: "j1Arrival", replay: "arrival",
+      shows: "Her cloud speech bubble opens with her backend-authored line. Directly below the urgent signal row, one Diary chip fades in (200 ms) showing the newest unread title (Rain on the window). No badge, OS notification or sound.",
+      does: "Hears her line and finishes a thought while the bubble dwells (5000 ms) and fades.",
+      next: "Her speech bubble fades out; the diary chip stays quietly waiting below urgent signals.",
+    },
+    {
+      id: "1.3", journey: "J1", pill: "1.3 Tap chip", title: "J1.3 Waiting chip: user taps to open",
+      meta: "Pet window 400 × 600 · Interactive: click the Diary chip",
+      unreadIds: ["e-1210"], chip: true, urgent: true, threads: true, bubble: null, card: null, menu: false, posture: "standing",
+      target: "#diaryChip",
+      shows: "Pet window back at calm rest. The Diary chip sits below the urgent herdr row and above the Threads chip. Click it directly in the stage to test opening.",
+      does: "Clicks the Diary chip (dashed outline).",
+      next: "Diary chip fades out (140 ms); borderless 380 × 500 letter card opens 12 px to her roomier side (left).",
+    },
+    {
+      id: "1.4", journey: "J1", pill: "1.4 Card opens", title: "J1.4 Letter card open beside her; entry marked read",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 (12 px gap, roomier side)",
+      unreadIds: [], chip: false, urgent: true, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
+      replay: "cardOpen",
+      shows: "Borderless 380 × 500 letter card enters over 200 ms (scale 0.95 to 1 + opacity anchored toward her; opacity-only under reduced motion). Showing Dec 10 marks it read: true immediately; diary chip is gone.",
+      does: "Reads the entry, drags by header, pages with ‹ ›, or closes with × / Escape.",
+      next: "End of J1.",
+    },
+    /* J2 */
+    {
+      id: "2.1", journey: "J2", pill: "2.1 Newest (› off)", title: "J2.1 Paging: at newest entry, › is disabled",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click ‹ or press ←",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
+      target: "[data-act='prev']",
+      shows: "Card displays the newest entry (Dec 10, 2026). ‹ (older) is active; › (newer) is disabled at 36% opacity with no hover fill.",
+      does: "Clicks ‹ (or presses ← on keyboard for 0 ms instant swap).",
+      next: "Steps back to Dec 9, 2026 (Late coffee, slow music); both ‹ and › become enabled.",
+    },
+    {
+      id: "2.2", journey: "J2", pill: "2.2 Middle", title: "J2.2 Paging: middle entry (both ‹ and › active)",
+      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1209" }, menu: false, posture: "standing",
+      target: "[data-act='prev']",
+      shows: "Card displays Dec 9, 2026 (Late coffee, slow music) with both ‹ and › enabled. Pointer paging uses a subtle 140 ms opacity + 4 px crossfade; keyboard arrows swap instantly at 0 ms.",
+      does: "Keeps stepping back with ‹ to the oldest stored entry.",
+      next: "Reaches Nov 28, 2026 (Saturday tidy-up).",
+    },
+    {
+      id: "2.3", journey: "J2", pill: "2.3 Oldest (‹ off)", title: "J2.3 Paging: reached first (oldest) entry, ‹ disabled",
+      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1128" }, menu: false, posture: "standing",
+      target: "[data-act='next']",
+      shows: "Card displays the earliest stored entry (Nov 28, 2026). ‹ is disabled with no wrap-around, no shake and no sound; › steps forward toward newer entries.",
+      does: "Clicks › to step forward or closes with × / Escape.",
+      next: "End of J2.",
+    },
+    /* J3 */
+    {
+      id: "3.1", journey: "J3", pill: "3.1 Tap date", title: "J3.1 Calendar entry: tap the date in the card header",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click the date",
+      unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
+      target: "[data-act='toggle-cal']",
+      shows: "Letter view for Dec 10, 2026. The date button sits cleanly at the top-left with a quiet chevron cue.",
+      does: "Clicks Dec 10, 2026 (dashed outline).",
+      next: "The same 380 × 500 card swaps smoothly (140 ms fade + scale 0.98 to 1) into December 2026's calendar.",
+    },
+    {
+      id: "3.2", journey: "J3", pill: "3.2 Month grid", title: "J3.2 Month calendar: dotted entry days and unread marks",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click any dotted day or ‹ › month",
+      unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "calendar", id: "e-1210", ym: "2026-12" }, menu: false, posture: "standing",
+      target: "[data-day='2026-12-04']",
+      shows: "December 2026 month grid inside the same borderless card. Days with read entries (4, 10) carry a neutral 5 px dot; unread days (8, 9) wear the unread mark; 10 has Today's hairline circle and the current entry's selected fill. Click ‹ to inspect November (day 28 dotted) or click any dotted day.",
+      does: "Clicks dotted day 4 (Dec 4, 2026).",
+      next: "Card flips back (140 ms) to the letter for Dec 4, 2026.",
+    },
+    {
+      id: "3.3", journey: "J3", pill: "3.3 Back to card", title: "J3.3 Returned to letter card for the picked day",
+      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      unreadIds: ["e-1208", "e-1209"], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1204" }, menu: false, posture: "standing",
+      shows: "Letter view for Dec 4, 2026 (First cold snap). Notice that Dec 8 and Dec 9 remain unread in the read-state panel because they were not shown on screen.",
+      does: "Continues reading, taps date again, or closes the card.",
+      next: "End of J3.",
+    },
+    /* J4 */
+    {
+      id: "4.1", journey: "J4", pill: "4.1 Right-click", title: "J4.1 Reopen with no unread entry: right-click character",
+      meta: "Pet window 400 × 600",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: false, posture: "standing", hit: "Right-click",
+      shows: "All entries are read, so no diary chip appears in the chip column. The user wants to reread a past entry.",
+      does: "Right-clicks Yui.",
+      next: "Character menu window opens around her chest (200 ms, scale 0.92 to 1 + fade).",
+    },
+    {
+      id: "4.2", journey: "J4", pill: "4.2 Menu Diary", title: "J4.2 Character menu: Diary at top of left column",
+      meta: "Character menu window (real widened size around 400 × 600) · Interactive: click Diary",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: true, posture: "standing",
+      target: "[data-id='diary']",
+      shows: "Real Character menu flanking Yui (88 px gutter, 36 px pills on 8 px grid, name + warm hearts above head). Diary sits at the top of the left column above Body ›, Voice ›, Pace ›, More › (5 rows total; shown for both main and bound characters).",
+      does: "Clicks Diary (dashed outline).",
+      next: "Character menu closes at once (0 ms) and the Diary card opens to her latest entry.",
+    },
+    {
+      id: "4.3", journey: "J4", pill: "4.3 Reopened", title: "J4.3 Diary card reopened to latest entry",
+      meta: "Pet 400 × 600 + Diary card 380 × 500",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
+      shows: "Diary card opens beside her showing Dec 10, 2026, ready to page back with ‹ or jump via the calendar.",
+      does: "Reads or browses past entries.",
+      next: "End of J4.",
+    },
+    /* J5 */
+    {
+      id: "5.1", journey: "J5", pill: "5.1 Empty menu", title: "J5.1 Empty diary: Diary item before any entry exists",
+      meta: "Character menu window (0 entries stored) · Interactive: click Diary",
+      emptyDiary: true, unreadIds: [], chip: false, urgent: false, bubble: null, card: null, menu: true, posture: "standing",
+      target: "[data-id='diary']",
+      shows: "Before the backend has ever written a diary entry, the Diary pill is still present at the top of the left column (consistent across characters, never disabled or hidden).",
+      does: "Clicks Diary (dashed outline).",
+      next: "Character menu closes at once and the Diary card opens to the calm empty state.",
+    },
+    {
+      id: "5.2", journey: "J5", pill: "5.2 Empty card", title: "J5.2 Empty diary card: quiet client copy",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 (empty state)",
+      emptyDiary: true, unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "empty" }, menu: false, posture: "standing",
+      shows: "Card header shows Diary and × (no pager). Body shows a quiet line glyph, 'No diary entries yet', and one plain app line ('When Yui writes about a day, it will show up here.') without fabricating character speech.",
+      does: "Clicks × or presses Escape.",
+      next: "Card closes cleanly. End of J5.",
+    },
+    /* J6 */
+    {
+      id: "6.1", journey: "J6", pill: "6.1 3 unread chip", title: "J6.1 Several unread entries: one chip row, newest title",
+      meta: "Pet window 400 × 600 (3 unread: Dec 8, Dec 9, Dec 10) · Interactive: click chip",
+      unreadIds: ["e-1208", "e-1209", "e-1210"], chip: true, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
+      target: "#diaryChip",
+      shows: "Even with three unread entries waiting (Dec 8, 9, 10), the chip column holds exactly ONE diary row below urgent signals, showing the newest unread title (Rain on the window; Variant A adds quiet muted '+2' with no filled badge).",
+      does: "Clicks the Diary chip (dashed outline).",
+      next: "Chip leaves (140 ms). Card opens to Dec 10, marking ONLY Dec 10 read while Dec 8 and Dec 9 remain unread.",
+    },
+    {
+      id: "6.2", journey: "J6", pill: "6.2 Only Dec 10 read", title: "J6.2 Only shown entry becomes read; chip stays gone",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 · Interactive: click date or ‹",
+      unreadIds: ["e-1208", "e-1209"], chip: false, urgent: true, bubble: null, card: { view: "entry", id: "e-1210" }, menu: false, posture: "standing",
+      target: "[data-act='toggle-cal']",
+      shows: "Dec 10 is now shown and marked read: true (see store panel below). Dec 8 and Dec 9 stay unread, and the chip does NOT reappear to nag. Tapping the date shows 8 and 9 marked unread in the calendar; paging ‹ to Dec 9 marks Dec 9 read.",
+      does: "Taps the date to inspect unread marks in the calendar (or pages ‹ to Dec 9).",
+      next: "Each remaining unread entry flips to read: true only when shown on screen. End of J6.",
+    },
+    /* J7 */
+    {
+      id: "7.1", journey: "J7", pill: "7.1 Dragged", title: "J7.1 Entry arrives while she is dragged",
+      meta: "Pet window 400 × 600 (Posture: dragging) · Beats below",
+      unreadIds: ["e-1210"], chip: true, urgent: false, bubble: null, card: null, menu: false, posture: "dragging",
+      beats: "j7Drag", replay: "dragRelease",
+      shows: "User holds Yui mid-drag. Entry persists (read: false) and the Diary chip mounts quietly (200 ms) without dropping the drag or popping a bubble while held. Click Replay beats to see release -> settle -> announcement.",
+      does: "Releases the pointer to set her down.",
+      next: "She settles (200 ms crossfade), speaks her announcement line, and the diary chip waits to be tapped.",
+    },
+    {
+      id: "7.2", journey: "J7", pill: "7.2 Perched", title: "J7.2 Entry arrives while she is perched on a window",
+      meta: "Pet 400 × 600 (perched left) + Diary card 380 × 500 (opens right) · Beats below",
+      unreadIds: ["e-1210"], chip: true, urgent: false, bubble: "I jotted a note about our afternoon, whenever you want to peek.",
+      card: { view: "entry", id: "e-1210", side: "right" }, menu: false, posture: "perched",
+      beats: "j7Perch", replay: "perchArrival",
+      shows: "Yui stays perched on the left app window (never jumps off). Upper-body express cue + speech bubble play in place while the Diary chip fades in. Because more screen room lies to her right, tapping the chip opens the 380 × 500 card 12 px to her right.",
+      does: "Taps the chip while she stays perched.",
+      next: "Card opens on her roomier right side, fully inside the work area.",
+    },
+    {
+      id: "7.3", journey: "J7", pill: "7.3 Stepped aside", title: "J7.3 Entry arrives while stepped aside -> Resume",
+      meta: "Empty desktop + OS tray · Beats below · Interactive: click Resume in tray",
+      unreadIds: ["e-1210"], chip: true, urgent: false, bubble: null, card: null, menu: false, posture: "aside",
+      beats: "j7Aside", replay: "asideResume", target: "#trayResume",
+      shows: "She is stepped aside (0 fps, hidden). Entry saves silently with zero window pop-up, sound, or OS notification. Click Resume in the tray (or Replay beats) to watch her return with the Diary chip already waiting.",
+      does: "Clicks Resume in the system tray (or presses CmdOrCtrl+Shift+Y).",
+      next: "Pet window returns at its saved spot (200 ms rise fade) with the Diary chip mounted in her chip column. End of J7.",
+    },
+    /* Failures F1–F4 */
+    {
+      id: "F1", journey: "F", pill: "F1 Broken markdown", title: "F1 Failure: entry markdown fails to render",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 (plain-text fallback)",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-broken", extra: "broken" }, menu: false, posture: "standing",
+      shows: "Markdown parsing failed for this entry. The card still opens normally with date, ‹ ›, ×, and title; one quiet notice ('Shown as plain text · formatting unavailable') sits above her raw text in white-space: pre-wrap so zero words are lost. Entry marks read: true.",
+      does: "Reads her words normally or pages ‹ › to other entries.",
+      next: "No crash, no blank screen, no reload required.",
+    },
+    {
+      id: "F2", journey: "F", pill: "F2 Cannot open", title: "F2 Failure: card window cannot open (retry in place)",
+      meta: "Pet window 400 × 600 · Interactive: click retry chip or status link",
+      unreadIds: ["e-1210"], chip: true, chipRetry: true, statusRetry: true, urgent: true, bubble: null, card: null, menu: false, posture: "standing",
+      target: "#diaryChip",
+      shows: "OS webview creation failed. Because the entry was NEVER shown on screen, read stays false! The Diary chip stays in place as 'Open diary · Try again' (matching Ask chip retry). When opened from Character menu without a chip, the top status label shows 'Could not open diary · Try again'. Click either to retry.",
+      does: "Clicks the retry chip (or status label Try again link).",
+      next: "Retries opening the card window; on success the card opens, Dec 10 becomes read, and the retry cue clears.",
+    },
+    {
+      id: "F3", journey: "F", pill: "F3 Very long entry", title: "F3 Stress: very long entry scrolls inside 380 × 500",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 (fixed cap, pinned header)",
+      unreadIds: [], chip: false, urgent: false, bubble: null, card: { view: "entry", id: "e-long", extra: "long" }, menu: false, posture: "standing",
+      shows: "A 5-paragraph + 5-bullet entry with a long wrapping title. The borderless card holds its exact 380 × 500 footprint: header stays pinned, body scrolls smoothly inside with a thin scrollbar, and her sign-off waits at the bottom.",
+      does: "Scrolls inside the letter body.",
+      next: "Nothing clips or stretches off screen.",
+    },
+    {
+      id: "F4", journey: "F", pill: "F4 140% text", title: "F4 Stress: 140% text scale across card, calendar and chip",
+      meta: "Pet 400 × 600 + Diary card 380 × 500 at --yui-text-scale: 1.4",
+      forceScale: 1.4, unreadIds: ["e-1208", "e-1209"], chip: true, urgent: true, bubble: null,
+      card: { view: "calendar", id: "e-1210", ym: "2026-12" }, menu: false, posture: "standing",
+      shows: "At 140% text scale: the 7-column calendar stays inside 380 px with zero horizontal overflow, header buttons stay on one row, and the Diary chip ellipsizes cleanly inside the 144 px chip column. Tap any dotted day to verify 140% prose too.",
+      does: "Inspects live pixel budget readout below, taps a day, or switches en/ko/ja.",
+      next: "All surfaces stay within budget at 140% text.",
+    },
+  ];
+
+  /* ── Interactive state ── */
+  const state = {
+    frameIdx: 0,
+    theme: "dawn",
+    scale: 1,
+    prevScaleBeforeF4: null,
+    reduced: false,
+    locale: "en",
+    backdrop: "light",
+    /* Open choice variants (A = recommended default for all 3) */
+    cardStyle: "A",   /* A: stationery, B: split */
+    unreadMark: "A",  /* A: dot+bold, B: ring */
+    chipLook: "A",    /* A: glyph+title+N, B: dot+Diary+title */
+    /* Live mutable state for current frame interactions */
+    entries: [],
+    unreadSet: new Set(),
+    chipVisible: false,
+    chipRetry: false,
+    statusRetry: false,
+    menuOpen: false,
+    asideHidden: false,
+    cardOpen: false,
+    cardView: "entry", /* entry | calendar | empty */
+    cardSide: "left",
+    currentId: "e-1210",
+    calYm: "2026-12",
+  };
+
+  /* Build journey selector & frame pills */
+  const segJourney = $("segJourney");
+  JOURNEYS.forEach((j) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.j = j.id;
+    b.textContent = j.label;
+    b.addEventListener("click", () => {
+      const idx = FRAMES.findIndex((f) => f.journey === j.id);
+      if (idx >= 0) loadFrame(idx);
+    });
+    segJourney.appendChild(b);
+  });
+
+  const framePills = $("framePills");
+  FRAMES.forEach((f, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-pill-step";
+    b.textContent = f.pill;
+    b.addEventListener("click", () => loadFrame(i));
+    framePills.appendChild(b);
+  });
+
+  function setScale(val, fromUser = false) {
+    state.scale = val;
+    if (fromUser) state.prevScaleBeforeF4 = null;
+    document.documentElement.style.setProperty("--yui-text-scale", String(val));
+    $("segScale").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === val)));
+    renderAll();
+  }
+
+  function loadFrame(idx) {
+    state.frameIdx = Math.max(0, Math.min(FRAMES.length - 1, idx));
+    const f = FRAMES[state.frameIdx];
+
+    if (f.forceScale) {
+      if (state.prevScaleBeforeF4 === null) state.prevScaleBeforeF4 = state.scale;
+      state.scale = f.forceScale;
+      document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+      $("segScale").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === state.scale)));
+    } else if (state.prevScaleBeforeF4 !== null) {
+      state.scale = state.prevScaleBeforeF4;
+      state.prevScaleBeforeF4 = null;
+      document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+      $("segScale").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === state.scale)));
+    }
+
+    /* Seed entries & read state for this frame */
+    if (f.emptyDiary) {
+      state.entries = [];
+    } else if (f.card?.extra === "long") {
+      state.entries = [...BASE_ENTRIES.slice(0, 2), LONG_ENTRY, ...BASE_ENTRIES.slice(2)];
+    } else if (f.card?.extra === "broken") {
+      state.entries = [...BASE_ENTRIES.slice(0, 4), BROKEN_MD_ENTRY];
+    } else {
+      state.entries = BASE_ENTRIES.map((e) => ({ ...e }));
+    }
+    state.unreadSet = new Set(f.unreadIds || []);
+    state.chipVisible = Boolean(f.chip);
+    state.chipRetry = Boolean(f.chipRetry);
+    state.statusRetry = Boolean(f.statusRetry);
+    state.menuOpen = Boolean(f.menu);
+    state.asideHidden = f.posture === "aside";
+    state.cardOpen = Boolean(f.card);
+    state.cardView = f.card?.view || "entry";
+    state.cardSide = f.card?.side || "left";
+    state.currentId = f.card?.id || (state.entries.at(-1)?.id ?? "");
+    state.calYm = f.card?.ym || (state.entries.find((e) => e.id === state.currentId)?.date.slice(0, 7) || "2026-12");
+
+    /* Show frame */
+    renderAll();
+  }
+
+  /* ── Render helpers ── */
+  function renderUrgentChip() {
+    const f = FRAMES[state.frameIdx];
+    const host = $("urgentHost");
+    const t = L[state.locale];
+    if (!f.urgent) {
+      host.hidden = true;
+      host.classList.remove("is-visible");
+      return;
+    }
+    host.hidden = false;
+    host.classList.add("is-visible");
+    host.innerHTML =
+      `<div class="yui-sigchip yui-sigchip--urgent" data-chip-count="1" data-chip-urgent>` +
+      `<button type="button" class="yui-sigchip__open" tabindex="-1">` +
+      `<span class="yui-sigchip__dot" aria-hidden="true"></span>` +
+      `<b class="yui-sigchip__src">herdr</b>` +
+      `<span class="yui-sigchip__text">fix login · claude</span></button>` +
+      `<button type="button" class="yui-sigchip__x" aria-label="${esc(t.dismiss)}" tabindex="-1">${G.crossSm}</button></div>`;
+  }
+
+  function renderDiaryChipMarkup(t, look, unreadList, retry) {
+    const newest = unreadList.at(-1) || BASE_ENTRIES.at(-1);
+    const more = Math.max(0, unreadList.length - 1);
+    if (retry) {
+      const lead = look === "A" ? G.diaryChip : `<span class="yui-diarychip__dot" aria-hidden="true"></span>`;
+      return {
+        cls: `yui-diarychip ${look === "B" ? "yui-diarychip--b" : ""} is-retry`,
+        aria: t.chipRetry,
+        html: `${lead}<span class="yui-diarychip__title">${esc(t.chipRetry)}</span>`,
+      };
+    }
+    if (look === "A") {
+      return {
+        cls: "yui-diarychip",
+        aria: more > 0 ? t.chipAriaMore(newest.title, more) : t.chipAria(newest.title),
+        html: `${G.diaryChip}<span class="yui-diarychip__title">${esc(newest.title)}</span>${more > 0 ? `<span class="yui-diarychip__more">+${more}</span>` : ""}`,
+      };
+    }
+    return {
+      cls: "yui-diarychip yui-diarychip--b",
+      aria: t.chipAria(newest.title),
+      html: `<span class="yui-diarychip__dot" aria-hidden="true"></span><span class="yui-diarychip__prefix">${esc(t.diary)}</span><span class="yui-diarychip__title">${esc(newest.title)}</span>`,
+    };
+  }
+
+  function renderDiaryChip() {
+    const t = L[state.locale];
+    const chip = $("diaryChip");
+    if (!state.chipVisible) {
+      chip.hidden = true;
+      return;
+    }
+    const unreadList = state.entries.filter((e) => state.unreadSet.has(e.id));
+    const m = renderDiaryChipMarkup(t, state.chipLook, unreadList, state.chipRetry);
+    chip.className = m.cls;
+    chip.setAttribute("aria-label", m.aria);
+    chip.innerHTML = m.html;
+    chip.hidden = false;
+  }
+
+  function renderCharacterMenu() {
+    const host = $("cmenuHost");
+    const box = $("cmenuBox");
+    const menu = $("cmenu");
+    const t = L[state.locale];
+    if (!state.menuOpen) {
+      host.hidden = true;
+      $("yuiUi").removeAttribute("data-menu-open");
+      return;
+    }
+    host.hidden = false;
+    $("yuiUi").setAttribute("data-menu-open", "");
+    /* Align Character menu box over the pet window's exact position */
+    const pet = $("petWin");
+    box.style.left = `${pet.offsetLeft}px`;
+    box.style.top = `${pet.offsetTop}px`;
+
+    const leftItems = [
+      { id: "diary", label: t.diary, glyph: "diary", role: "action" },
+      { id: "body", label: t.body, glyph: "body", role: "list" },
+      { id: "voice", label: t.voice, glyph: "voice", role: "list" },
+      { id: "pace", label: t.pace, glyph: "pace", role: "list" },
+      { id: "more", label: t.more, glyph: "more", role: "list" },
+    ];
+    const rightItems = [
+      { id: "talk", label: t.talk, glyph: "talk", role: "toggle" },
+      { id: "rest", label: t.rest, glyph: "rest", role: "list" },
+      { id: "step_aside", label: t.stepAside, glyph: "step_aside", role: "action" },
+      { id: "click_through", label: t.clickThrough, glyph: "click_through", role: "toggle" },
+      { id: "listen", label: t.listen, glyph: "listen", role: "toggle" },
+      { id: "settings", label: t.settings, glyph: "settings", role: "action" },
+    ];
+
+    const renderPill = (it) =>
+      `<button type="button" class="yui-cmenu__pill" data-id="${it.id}" role="menuitem">` +
+      `${G[it.glyph]}<span class="yui-cmenu__label">${esc(it.label)}</span>${it.role === "list" ? G.chev : ""}</button>`;
+
+    /* Measure on 8 px grid, matching src/features/character-menu/ui/layout.ts (GUTTER = 88) */
+    const grid8 = (px) => Math.ceil(px / 8) * 8;
+    menu.innerHTML =
+      `<div class="yui-cmenu__measure" id="mL">${leftItems.map(renderPill).join("")}</div>` +
+      `<div class="yui-cmenu__measure" id="mR">${rightItems.map(renderPill).join("")}</div>`;
+    const wL = grid8(Math.max(108, $("mL").getBoundingClientRect().width / currentStageScale()));
+    const wR = grid8(Math.max(128, $("mR").getBoundingClientRect().width / currentStageScale()));
+
+    const topY = 176;
+    menu.innerHTML =
+      `<div class="yui-cmenu__plate" style="top:84px">` +
+        `<p class="yui-cmenu__name">Yui</p>` +
+        `<div class="yui-cmenu__attitude">${WARM_HEARTS}<span>${esc(t.attitudeWarm)}</span></div>` +
+      `</div>` +
+      `<div class="yui-cmenu__col" style="left:${200 - 88 - wL}px;top:${topY}px;width:${wL}px">${leftItems.map(renderPill).join("")}</div>` +
+      `<div class="yui-cmenu__col" style="left:${200 + 88}px;top:${topY}px;width:${wR}px">${rightItems.map(renderPill).join("")}</div>`;
+
+    const diaryBtn = menu.querySelector("[data-id='diary']");
+    if (diaryBtn) {
+      diaryBtn.addEventListener("click", () => {
+        state.menuOpen = false;
+        state.cardOpen = true;
+        if (state.entries.length === 0) {
+          state.cardView = "empty";
+        } else {
+          state.cardView = "entry";
+          const latest = state.entries.at(-1);
+          state.currentId = latest.id;
+          state.unreadSet.delete(latest.id);
+        }
+        renderAll();
+        animateCardEnter();
+      });
+    }
+  }
+
+  function buildCardHtml({ view, entry, entries, unreadSet, calYm, cardStyle, unreadMark, locale, interactive = true }) {
+    const t = L[locale];
+    const cls = `yui-diary-card${cardStyle === "B" ? " yui-diary-card--split" : ""}`;
+    if (view === "empty") {
+      return {
+        cls,
+        html:
+          `<div class="yui-diary__head">` +
+            `<button type="button" class="yui-diary__date-btn is-month" disabled>${esc(t.diary)}</button>` +
+            `<span class="yui-diary__spacer"></span>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}"${interactive ? "" : " tabindex='-1'"}>${G.close}</button>` +
+          `</div>` +
+          `<div class="yui-diary__stage">` +
+            `<div class="yui-diary__empty">${G.diary}<p class="yui-diary__empty-title">${esc(t.emptyTitle)}</p><p class="yui-diary__empty-sub">${esc(t.emptySub("Yui"))}</p></div>` +
+          `</div>`,
+      };
+    }
+
+    if (view === "calendar") {
+      const [y, m] = calYm.split("-").map(Number);
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const byDate = new Map(entries.map((e) => [e.date, e]));
+      const currentEntry = entries.find((e) => e.id === entry?.id);
+      const monthEntries = entries.filter((e) => e.date.startsWith(calYm));
+
+      let cells = t.weekdays.map((wd) => `<div class="yui-cal__wd">${esc(wd)}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) cells += `<div class="yui-cal__day" aria-hidden="true"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const hit = byDate.get(iso);
+        const isToday = iso === TODAY_ISO;
+        const isFuture = iso > TODAY_ISO;
+        const isCur = currentEntry?.date === iso;
+        const isUnread = hit ? unreadSet.has(hit.id) : false;
+        const dayCls = [
+          "yui-cal__day",
+          hit ? "has-entry" : "",
+          isUnread ? "is-unread" : "",
+          isToday ? "is-today" : "",
+          isCur ? "is-current" : "",
+          isFuture ? "is-future" : "",
+        ].filter(Boolean).join(" ");
+        const inner = `<span class="yui-cal__num">${d}</span><span class="yui-cal__dot" aria-hidden="true"></span>`;
+        if (hit) {
+          cells += `<button type="button" class="${dayCls}" data-day="${iso}" data-entry="${hit.id}" aria-label="${esc(t.fmtDate(iso) + ": " + hit.title + (isUnread ? " (" + t.legendUnread + ")" : ""))}"${interactive ? "" : " tabindex='-1'"}>${inner}</button>`;
+        } else {
+          cells += `<div class="${dayCls}">${inner}</div>`;
+        }
+      }
+      const calCls = `yui-cal ${unreadMark === "B" ? "yui-cal--ring" : "yui-cal--dot"}`;
+      const unreadSwatch = unreadMark === "B" ? "yui-cal__legend-swatch--ring" : "yui-cal__legend-swatch--dot";
+      return {
+        cls,
+        html:
+          `<div class="yui-diary__head">` +
+            `<button type="button" class="yui-diary__date-btn is-month" data-act="toggle-cal" aria-label="${esc(t.backToEntry)}"${interactive ? "" : " tabindex='-1'"}>` +
+              `<span>${esc(t.fmtMonth(calYm))}</span>${G.chevDown}` +
+            `</button>` +
+            `<span class="yui-diary__spacer"></span>` +
+            `<div class="yui-diary__nav">` +
+              `<button type="button" class="yui-diary__icon-btn" data-act="prev-month" aria-label="${esc(t.prevMonth)}"${interactive ? "" : " tabindex='-1'"}>${G.prev}</button>` +
+              `<button type="button" class="yui-diary__icon-btn" data-act="next-month" aria-label="${esc(t.nextMonth)}"${calYm >= "2026-12" ? " disabled" : ""}${interactive ? "" : " tabindex='-1'"}>${G.next}</button>` +
+              `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}"${interactive ? "" : " tabindex='-1'"}>${G.close}</button>` +
+            `</div>` +
+          `</div>` +
+          `<div class="yui-diary__stage" id="${interactive ? "cardStage" : ""}">` +
+            `<div class="${calCls}">` +
+              `<div class="yui-cal__grid">${cells}</div>` +
+              (monthEntries.length === 0 ? `<p class="yui-cal__empty-month">${esc(t.emptyMonth)}</p>` : "") +
+              `<div class="yui-cal__legend">` +
+                `<span class="yui-cal__legend-item"><span class="yui-cal__legend-swatch"></span>${esc(t.legendRead)}</span>` +
+                `<span class="yui-cal__legend-item"><span class="yui-cal__legend-swatch ${unreadSwatch}"></span>${esc(t.legendUnread)}</span>` +
+              `</div>` +
+            `</div>` +
+          `</div>`,
+      };
+    }
+
+    /* Entry view */
+    const idx = entries.findIndex((e) => e.id === entry.id);
+    const hasPrev = idx > 0;
+    const hasNext = idx >= 0 && idx < entries.length - 1;
+    const bodyHtml = entry.brokenMd
+      ? `<div class="yui-diary__fallback-note">${G.info}<span>${esc(t.plainFallback)}</span></div><div class="yui-diary__body yui-diary__body--plain">${esc(entry.body)}</div>`
+      : `<div class="yui-diary__body">${renderMd(entry.body)}</div>`;
+
+    return {
+      cls,
+      html:
+        `<div class="yui-diary__head">` +
+          `<button type="button" class="yui-diary__date-btn" data-act="toggle-cal" aria-label="${esc(t.openCal(t.fmtMonth(entry.date.slice(0, 7))))}"${interactive ? "" : " tabindex='-1'"}>` +
+            `<span>${esc(t.fmtDate(entry.date))}</span>${G.chevDown}` +
+          `</button>` +
+          `<span class="yui-diary__spacer"></span>` +
+          `<div class="yui-diary__nav">` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="prev" aria-label="${esc(t.prev)}"${hasPrev ? "" : " disabled"}${interactive ? "" : " tabindex='-1'"}>${G.prev}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="next" aria-label="${esc(t.next)}"${hasNext ? "" : " disabled"}${interactive ? "" : " tabindex='-1'"}>${G.next}</button>` +
+            `<button type="button" class="yui-diary__icon-btn" data-act="close" aria-label="${esc(t.close)}"${interactive ? "" : " tabindex='-1'"}>${G.close}</button>` +
+          `</div>` +
+        `</div>` +
+        `<div class="yui-diary__stage" id="${interactive ? "cardStage" : ""}">` +
+          `<div class="yui-diary__scroll">` +
+            `<h2 class="yui-diary__title">${esc(entry.title)}</h2>` +
+            `<div class="yui-diary__rule" aria-hidden="true"></div>` +
+            bodyHtml +
+            `<p class="yui-diary__sign">Yui</p>` +
+          `</div>` +
+        `</div>`,
+    };
+  }
+
+  function renderDiaryCard(animClass = "") {
+    const win = $("diaryWin");
+    const card = $("diaryCard");
+    const t = L[state.locale];
+    if (!state.cardOpen) {
+      win.hidden = true;
+      return;
+    }
+    win.hidden = false;
+    win.dataset.side = state.cardSide;
+    card.setAttribute("aria-label", t.windowAria("Yui"));
+    const entry = state.entries.find((e) => e.id === state.currentId) || state.entries.at(-1);
+    const view = state.entries.length === 0 ? "empty" : state.cardView;
+    const built = buildCardHtml({
+      view,
+      entry,
+      entries: state.entries,
+      unreadSet: state.unreadSet,
+      calYm: state.calYm,
+      cardStyle: state.cardStyle,
+      unreadMark: state.unreadMark,
+      locale: state.locale,
+      interactive: true,
+    });
+    card.className = built.cls;
+    card.innerHTML = built.html;
+
+    /* Wire card interactions */
+    card.querySelector("[data-act='close']")?.addEventListener("click", () => closeCard(false));
+    card.querySelector("[data-act='toggle-cal']")?.addEventListener("click", () => {
+      if (state.cardView === "calendar") {
+        state.cardView = "entry";
+      } else {
+        state.cardView = "calendar";
+        if (entry) state.calYm = entry.date.slice(0, 7);
+      }
+      renderAll("is-flip-in");
+    });
+    card.querySelector("[data-act='prev']")?.addEventListener("click", () => stepEntry(-1, false));
+    card.querySelector("[data-act='next']")?.addEventListener("click", () => stepEntry(1, false));
+    card.querySelector("[data-act='prev-month']")?.addEventListener("click", () => shiftMonth(-1));
+    card.querySelector("[data-act='next-month']")?.addEventListener("click", () => shiftMonth(1));
+    card.querySelectorAll("button[data-entry]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.currentId = btn.dataset.entry;
+        state.unreadSet.delete(state.currentId);
+        state.cardView = "entry";
+        renderAll("is-flip-in");
+      });
+    });
+
+    if (animClass && !state.reduced) {
+      const stage = $("cardStage");
+      if (stage) {
+        stage.classList.add(animClass);
+        requestAnimationFrame(() => stage.classList.remove(animClass));
+      }
+    }
+  }
+
+  function stepEntry(delta, fromKeyboard) {
+    const idx = state.entries.findIndex((e) => e.id === state.currentId);
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= state.entries.length) return;
+    state.currentId = state.entries[nextIdx].id;
+    state.unreadSet.delete(state.currentId);
+    renderAll(fromKeyboard ? "" : delta < 0 ? "is-turn-prev" : "is-turn-next");
+  }
+
+  function shiftMonth(delta) {
+    const [y, m] = state.calYm.split("-").map(Number);
+    const dt = new Date(y, m - 1 + delta, 1);
+    state.calYm = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+    renderAll("is-flip-in");
+  }
+
+  function closeCard(instant) {
+    const win = $("diaryWin");
+    if (instant || state.reduced) {
+      state.cardOpen = false;
+      renderAll();
+      return;
+    }
+    win.classList.add("is-leaving");
+    setTimeout(() => {
+      win.classList.remove("is-leaving");
+      state.cardOpen = false;
+      renderAll();
+    }, 150);
+  }
+
+  function animateCardEnter() {
+    const win = $("diaryWin");
+    if (win.hidden) return;
+    win.classList.add("is-entering");
+    requestAnimationFrame(() => requestAnimationFrame(() => win.classList.remove("is-entering")));
+  }
+
+  /* Wire Diary chip click */
+  $("diaryChip").addEventListener("click", () => {
+    if (state.chipRetry) {
+      state.chipRetry = false;
+      state.statusRetry = false;
+    }
+    const newestUnread = state.entries.filter((e) => state.unreadSet.has(e.id)).at(-1) || state.entries.at(-1);
+    const openNow = () => {
+      state.chipVisible = false;
+      state.cardOpen = true;
+      state.cardView = "entry";
+      if (newestUnread) {
+        state.currentId = newestUnread.id;
+        state.unreadSet.delete(newestUnread.id);
+      }
+      renderAll();
+      animateCardEnter();
+    };
+    if (state.reduced) { openNow(); return; }
+    $("diaryChip").classList.add("is-leaving");
+    setTimeout(() => { $("diaryChip").classList.remove("is-leaving"); openNow(); }, 140);
+  });
+
+  /* Wire Tray Resume click (J7.3) */
+  $("trayResume").addEventListener("click", () => {
+    state.asideHidden = false;
+    renderAll();
+  });
+
+  /* Keyboard support when card is open: Left/Right page at 0ms, Escape back/close at 0ms */
+  document.addEventListener("keydown", (e) => {
+    if (!state.cardOpen) return;
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (state.cardView === "calendar") {
+        state.cardView = "entry";
+        renderAll();
+      } else {
+        closeCard(true);
+      }
+    } else if (state.cardView === "entry" && e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepEntry(-1, true);
+    } else if (state.cardView === "entry" && e.key === "ArrowRight") {
+      e.preventDefault();
+      stepEntry(1, true);
+    }
+  });
+
+  function renderSideBySideVariants() {
+    const t = L[state.locale];
+    const sampleEntry = BASE_ENTRIES.at(-1);
+    const sampleUnread = new Set(["e-1208", "e-1209"]);
+
+    /* Choice 1: Card styling */
+    const cardA = buildCardHtml({ view: "entry", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: new Set(), calYm: "2026-12", cardStyle: "A", unreadMark: state.unreadMark, locale: state.locale, interactive: false });
+    const cardB = buildCardHtml({ view: "entry", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: new Set(), calYm: "2026-12", cardStyle: "B", unreadMark: state.unreadMark, locale: state.locale, interactive: false });
+    $("pairCard").innerHTML = [
+      { v: "A", title: "Variant A · Warm stationery card", rec: true, desc: "Single continuous paper sheet, quiet top controls, 28 px amber-soft rule, quiet name sign-off.", built: cardA },
+      { v: "B", title: "Variant B · Split-head panel card", rec: false, desc: "Threads-family tinted 48 px header band with bottom hairline, no accent rule or sign-off.", built: cardB },
+    ].map((o) =>
+      `<div class="mock-vcard" role="button" tabindex="0" data-choice="cardStyle" data-v="${o.v}" data-picked="${state.cardStyle === o.v}">` +
+        `<div class="mock-vcard__head"><b>${o.title}</b>${o.rec ? `<span class="mock-badge-rec">Recommended</span>` : ""}</div>` +
+        `<p class="mock-vcard__desc">${o.desc}</p>` +
+        `<div class="mock-vstage"><div class="${o.built.cls}">${o.built.html}</div></div>` +
+      `</div>`
+    ).join("");
+
+    /* Choice 2: Calendar unread mark */
+    const calA = buildCardHtml({ view: "calendar", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: sampleUnread, calYm: "2026-12", cardStyle: state.cardStyle, unreadMark: "A", locale: state.locale, interactive: false });
+    const calB = buildCardHtml({ view: "calendar", entry: sampleEntry, entries: BASE_ENTRIES, unreadSet: sampleUnread, calYm: "2026-12", cardStyle: state.cardStyle, unreadMark: "B", locale: state.locale, interactive: false });
+    $("pairCal").innerHTML = [
+      { v: "A", title: "Variant A · Amber dot with faint halo + bold numeral", rec: true, desc: "Amber stays a single point (days 8 & 9), dual-coded by dot size, halo, bold weight and hue; Today's hairline ring stays clear.", built: calA },
+      { v: "B", title: "Variant B · Amber ring around day numeral", rec: false, desc: "Neutral entry dot below every entry day; unread days (8 & 9) gain a 1.5 px Amber ring + faint fill around the number.", built: calB },
+    ].map((o) =>
+      `<div class="mock-vcard" role="button" tabindex="0" data-choice="unreadMark" data-v="${o.v}" data-picked="${state.unreadMark === o.v}">` +
+        `<div class="mock-vcard__head"><b>${o.title}</b>${o.rec ? `<span class="mock-badge-rec">Recommended</span>` : ""}</div>` +
+        `<p class="mock-vcard__desc">${o.desc}</p>` +
+        `<div class="mock-vstage mock-vstage--cal"><div class="${o.built.cls}">${o.built.html}</div></div>` +
+      `</div>`
+    ).join("");
+
+    /* Choice 3: Chip row look (inside real 144 px chip column strip) */
+    const threeUnread = BASE_ENTRIES.slice(2);
+    const chipA = renderDiaryChipMarkup(t, "A", threeUnread, false);
+    const chipB = renderDiaryChipMarkup(t, "B", threeUnread, false);
+    const urgentMini = `<div class="yui-sigchip yui-sigchip--urgent" style="pointer-events:none"><span class="yui-sigchip__open"><span class="yui-sigchip__dot"></span><b class="yui-sigchip__src">herdr</b><span class="yui-sigchip__text">fix login</span></span></div>`;
+    $("pairChip").innerHTML = [
+      { v: "A", title: "Variant A · Line glyph + newest title + quiet +2", rec: true, desc: "~106 px left for title in the 144 px column; warm diary glyph separates it from system signals with no filled badge.", m: chipA },
+      { v: "B", title: "Variant B · Steady Amber dot + Diary + title", rec: false, desc: "Signal-chip twin; prefix consumes ~38 px leaving ~71 px for title, and reads closer to a system notification.", m: chipB },
+    ].map((o) =>
+      `<div class="mock-vcard" role="button" tabindex="0" data-choice="chipLook" data-v="${o.v}" data-picked="${state.chipLook === o.v}">` +
+        `<div class="mock-vcard__head"><b>${o.title}</b>${o.rec ? `<span class="mock-badge-rec">Recommended</span>` : ""}</div>` +
+        `<p class="mock-vcard__desc">${o.desc}</p>` +
+        `<div class="mock-vstage mock-vstage--chip">` +
+          `<div class="mock-chip-strip">` +
+            `<span class="mock-chip-strip__label">144 px chip column</span>` +
+            urgentMini +
+            `<span class="${o.m.cls}" style="pointer-events:none">${o.m.html}</span>` +
+          `</div>` +
+        `</div>` +
+      `</div>`
+    ).join("");
+
+    document.querySelectorAll(".mock-vcard").forEach((el) => {
+      const pick = () => {
+        state[el.dataset.choice] = el.dataset.v;
+        renderAll();
+      };
+      el.addEventListener("click", pick);
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
+      });
+    });
+  }
+
+  function renderMeasurements() {
+    const out = $("measureOut");
+    const lines = [];
+    const s = currentStageScale();
+
+    if (state.cardOpen) {
+      const card = $("diaryCard");
+      const rect = card.getBoundingClientRect();
+      const cw = Math.round(rect.width / s), ch = Math.round(rect.height / s);
+      const head = card.querySelector(".yui-diary__head");
+      const headH = head ? Math.round(head.getBoundingClientRect().height / s) : 0;
+      const headWrap = head ? head.scrollWidth > head.clientWidth + 1 : false;
+      lines.push(`Card window: <b>${cw} × ${ch} px</b> (budget 380 × 500) · header ${headH} px <span class="${headWrap ? "is-over" : "is-ok"}">${headWrap ? "OVERFLOW" : "OK"}</span>`);
+      const calGrid = card.querySelector(".yui-cal__grid");
+      if (calGrid) {
+        const overflow = calGrid.scrollWidth > calGrid.clientWidth + 1;
+        lines.push(`Calendar 7-col grid: ${Math.round(calGrid.clientWidth / s)} px wide <span class="${overflow ? "is-over" : "is-ok"}">${overflow ? "HORIZONTAL OVERFLOW" : "fits cleanly"}</span>`);
+      }
+      const scroll = card.querySelector(".yui-diary__scroll");
+      if (scroll) {
+        const scrollable = scroll.scrollHeight > scroll.clientHeight + 2;
+        lines.push(`Letter prose scroll: ${Math.round(scroll.scrollHeight)} px content in ${Math.round(scroll.clientHeight)} px box (${scrollable ? "scrolls cleanly inside" : "fits without scroll"})`);
+      }
+    } else {
+      lines.push(`Card window: closed in this frame (opens at 380 × 500 px, 12 px on roomier side).`);
+    }
+
+    if (state.chipVisible && !$("diaryChip").hidden) {
+      const col = $("chipCol");
+      const chip = $("diaryChip");
+      const chipW = Math.round(chip.getBoundingClientRect().width / s);
+      const over = chipW > 144 + 1;
+      lines.push(`Diary chip in 144 px column: <b>${chipW} px</b> wide <span class="${over ? "is-over" : "is-ok"}">${over ? "EXCEEDS 144 px" : "within 144 px budget"}</span>`);
+    }
+    if (state.menuOpen) {
+      const leftCol = $("cmenu").querySelectorAll(".yui-cmenu__col")[0];
+      const wL = leftCol ? Math.round(leftCol.getBoundingClientRect().width / s) : 0;
+      lines.push(`Character menu left column (5 rows, Diary on top): <b>${wL} px</b> on 8 px grid (under 7-row cap).`);
+    }
+    out.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+  }
+
+  function renderReadStateList() {
+    const list = $("readStateList");
+    const t = L[state.locale];
+    if (state.entries.length === 0) {
+      list.innerHTML = `<li style="grid-template-columns:1fr"><span class="mock-mute">0 entries stored (empty diary).</span></li>`;
+      return;
+    }
+    list.innerHTML = [...state.entries].reverse().map((e) => {
+      const unread = state.unreadSet.has(e.id);
+      return `<li><span class="mock-elist__d">${esc(e.date)}</span><span class="mock-elist__t">${esc(e.title)}</span><span class="mock-elist__s${unread ? " is-unread" : ""}">${esc(unread ? t.legendUnread : t.legendRead)}</span></li>`;
+    }).join("");
+  }
+
+  function renderAll(cardAnim = "") {
+    const f = FRAMES[state.frameIdx];
+    const t = L[state.locale];
+
+    document.documentElement.lang = state.locale;
+    if (state.theme === "hearth") document.documentElement.dataset.theme = "hearth";
+    else delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.backdrop = state.backdrop;
+    if (state.reduced) document.documentElement.dataset.reducedMotion = "true";
+    else delete document.documentElement.dataset.reducedMotion;
+
+    /* Journey + frame pills */
+    segJourney.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.j === f.journey)));
+    framePills.querySelectorAll("button").forEach((b, i) => {
+      if (i === state.frameIdx) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+    $("frameCount").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    $("btnPrev").disabled = state.frameIdx === 0;
+    $("btnNext").disabled = state.frameIdx === FRAMES.length - 1;
+    $("btnReplay").hidden = !f.replay;
+
+    /* Desktop props & postures */
+    const bgApp = $("bgApp");
+    bgApp.hidden = state.asideHidden;
+    bgApp.classList.toggle("mock-bgapp--perch", f.posture === "perched");
+
+    const isAside = f.posture === "aside";
+    $("menubar").hidden = !isAside;
+    $("trayMenu").hidden = !(isAside && state.asideHidden);
+    $("emptyDeskNote").hidden = !(isAside && state.asideHidden);
+    $("trayResume").textContent = t.resume;
+
+    const pet = $("petWin");
+    pet.className = "mock-pet" +
+      (f.posture === "perched" ? " is-perched" : "") +
+      (f.posture === "dragging" ? " is-dragged" : "") +
+      (state.asideHidden ? " is-hidden-aside" : "");
+    $("petTag").textContent = f.posture === "perched" ? "Pet window · 400 × 600 (perched)" : "Pet window · 400 × 600";
+
+    const posturePill = $("posturePill");
+    if (f.posture === "dragging") {
+      posturePill.textContent = "Posture: dragging (pointer held)";
+      posturePill.hidden = false;
+    } else if (f.posture === "perched") {
+      posturePill.textContent = "Posture: sitting (perched_on app window)";
+      posturePill.hidden = false;
+    } else {
+      posturePill.hidden = true;
+    }
+
+    const hit = $("petHit");
+    hit.hidden = !f.hit;
+    if (f.hit) hit.dataset.label = f.hit;
+
+    /* Status label (F2 retry notice when opened from Character menu without chip) */
+    const status = $("statusLabel");
+    if (state.statusRetry) {
+      status.hidden = false;
+      status.classList.add("is-visible");
+      status.innerHTML =
+        `<span class="yui-status__dot" data-tool="failed" aria-hidden="true"></span>` +
+        `<span class="yui-status__label yui-status__turn">${esc(t.openFailed)}</span>` +
+        `<span class="yui-status__sep" aria-hidden="true"></span>` +
+        `<button type="button" class="yui-status__action" id="statusRetryBtn">${esc(t.tryAgain)}</button>`;
+      $("statusRetryBtn").addEventListener("click", () => {
+        state.statusRetry = false;
+        state.chipRetry = false;
+        state.chipVisible = false;
+        state.cardOpen = true;
+        state.cardView = "entry";
+        const latest = state.entries.at(-1);
+        if (latest) { state.currentId = latest.id; state.unreadSet.delete(latest.id); }
+        renderAll();
+        animateCardEnter();
+      });
+    } else {
+      status.hidden = true;
+      status.classList.remove("is-visible");
+    }
+
+    /* Speech bubble with real cloud frame */
+    const bubble = $("bubble");
+    if (f.bubble && !state.asideHidden) {
+      bubble.hidden = false;
+      bubble.classList.add("is-visible");
+      $("bubbleText").textContent = f.bubble;
+      $("plateState").textContent = t.responding;
+      requestAnimationFrame(() => paintBubbleCloud($("bubbleBox")));
+    } else {
+      bubble.hidden = true;
+      bubble.classList.remove("is-visible");
+    }
+
+    /* Chip column */
+    renderUrgentChip();
+    renderDiaryChip();
+    $("threadChip").hidden = !f.threads;
+    $("threadChipLabel").textContent = t.waitingForYou;
+    $("delegChip").hidden = true;
+
+    /* Character menu & Diary card */
+    renderCharacterMenu();
+    renderDiaryCard(cardAnim);
+
+    /* Apply target dashed highlight */
+    $("desk").querySelectorAll(".mock-target").forEach((n) => n.classList.remove("mock-target"));
+    if (f.target) {
+      const targetEl = $("desk").querySelector(f.target);
+      if (targetEl && !targetEl.hidden) targetEl.classList.add("mock-target");
+    }
+
+    /* Caption & beats */
+    $("capTitle").textContent = f.title;
+    $("capMeta").textContent = f.meta;
+    $("capShows").textContent = f.shows;
+    $("capDoes").textContent = f.does;
+    $("capNext").textContent = f.next;
+
+    const beatsWrap = $("beatsWrap");
+    if (f.beats && BEATS[f.beats]) {
+      beatsWrap.hidden = false;
+      $("beatsBody").innerHTML = BEATS[f.beats].map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+    } else {
+      beatsWrap.hidden = true;
+    }
+
+    renderReadStateList();
+    renderSideBySideVariants();
+    fitStage();
+    requestAnimationFrame(renderMeasurements);
+  }
+
+  /* ── Replay beats preview ── */
+  $("btnReplay").addEventListener("click", () => {
+    const f = FRAMES[state.frameIdx];
+    if (f.replay === "arrival" || f.replay === "perchArrival") {
+      const chip = $("diaryChip"), bubble = $("bubble");
+      chip.classList.add("is-entering");
+      bubble.classList.remove("is-visible");
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        chip.classList.remove("is-entering");
+        bubble.classList.add("is-visible");
+      }));
+    } else if (f.replay === "cardOpen") {
+      animateCardEnter();
+    } else if (f.replay === "dragRelease") {
+      const pet = $("petWin"), bubble = $("bubble");
+      pet.classList.remove("is-dragged");
+      $("posturePill").textContent = "Settled (standing) -> speaking announcement";
+      bubble.hidden = false;
+      $("bubbleText").textContent = "Oh, I left a quick diary note for you just now.";
+      requestAnimationFrame(() => {
+        paintBubbleCloud($("bubbleBox"));
+        bubble.classList.add("is-visible");
+      });
+    } else if (f.replay === "asideResume") {
+      state.asideHidden = true;
+      renderAll();
+      setTimeout(() => {
+        state.asideHidden = false;
+        renderAll();
+      }, 380);
+    }
+  });
+
+  /* ── Toolbar bindings ── */
+  function bindSeg(id, key, transform = (v) => v) {
+    $(id).querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state[key] = transform(b.dataset.v);
+        $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        renderAll();
+      });
+    });
+  }
+  bindSeg("segTheme", "theme");
+  $("segScale").querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => setScale(Number(b.dataset.v), true));
+  });
+  bindSeg("segMotion", "reduced", (v) => v === "reduce");
+  bindSeg("segLocale", "locale");
+  bindSeg("segBg", "backdrop");
+
+  $("btnPrev").addEventListener("click", () => loadFrame(state.frameIdx - 1));
+  $("btnNext").addEventListener("click", () => loadFrame(state.frameIdx + 1));
+
+  /* Responsive stage scaler (never overflows narrow viewports while keeping real px inside) */
+  let stageScale = 1;
+  function currentStageScale() { return stageScale; }
+  function fitStage() {
+    const wrap = $("stagewrap"), scaler = $("scaler");
+    const avail = wrap.clientWidth || 920;
+    stageScale = Math.min(1, avail / 920);
+    scaler.style.transform = `scale(${stageScale})`;
+    wrap.style.height = `${Math.round(640 * stageScale)}px`;
+  }
+  window.addEventListener("resize", () => { fitStage(); renderMeasurements(); });
+
+  loadFrame(0);
+})();
+</script>
+</body>
+</html>
