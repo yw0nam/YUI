@@ -82,6 +82,10 @@ _Avoid_: focus mode, pomodoro, session
 The dispatcher's one ranked list of self-started candidates that cannot speak now, because do-not-disturb, Step aside, the screen lock, the proactive gap, absence, a running turn or the rate limit holds them. Entries rank by class (now, scheduled, room), then by age, and at most 10 wait. Each expires by its own rule: a first meeting or addressed line at the end of its day, a schedule cue after its grace window, an idle or screen reaction on the user's next activity. At a free slot the admissible entries go out together. Signal groups wait in their own buffers, not in this list.
 _Avoid_: queue, backlog, pending list
 
+**Candidate record**:
+The one line a pet window writes to the turn-record file for each self-started candidate when it ends: when it ended, its kind and label, its due time, the holds that kept it waiting (`dnd`, `gap`, `away`, `cap`), and its outcome (`spoken`, `silent`, `expired`, `dropped`), with a reason when it expired or was dropped. A detector the user turned off writes no line, and a candidate still waiting when the app quits writes none. `yui.waiting.ended` reads them.
+_Avoid_: skip record
+
 **Waited turn**:
 The turn a free slot sends for several waiting entries (the bundle): its trigger is the top-ranked entry, and the others ride with it as waited items, with the buffered signal groups. When the user speaks first, the entries that do not expire on activity ride on the user's turn. A waited turn counts once against the rate limit.
 _Avoid_: batch, catch-up turn

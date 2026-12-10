@@ -88,6 +88,7 @@ function wireWithDnd(
         return true;
       },
     } as never,
+    candidates: { held: vi.fn(), end: vi.fn() },
     presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
     proactiveSettings: { get: () => ({ enabled: false, entries: [] }) },
     scheduleSettings: { get: () => scheduleSettings },
@@ -259,6 +260,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
     const stopFocus = wireFocusEnded({ bound: !mainWindow, activeHours, bus });
     const sources = wireDispatcherSources({
       bus,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
       proactiveSettings: { get: () => ({ enabled: false, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },

@@ -1,5 +1,6 @@
 /** Admission — which holds keep a candidate from going out now: do-not-disturb, the proactive gap, absence, the hourly cap. */
 
+import type { Hold } from "../../io/chat/record/turn-record-log";
 import { isDndHeld, PACED_SOURCES, waitsForPresence } from "./classify";
 import type { BusEnvelope } from "./event-bus";
 import type { Guardrails } from "./guardrails";
@@ -11,6 +12,8 @@ export interface Admission {
   heldByDnd(env: BusEnvelope): boolean;
   /** Do-not-disturb holds the trigger or, unless the user started it, one of its members. */
   heldByDndAny(env: BusEnvelope, members: readonly WaitingEntry[]): boolean;
+  /** Every hold the candidate feels now, in the order `dnd`, `gap`, `away`, `cap`. */
+  holdsOf(env: BusEnvelope): Hold[];
   /** Whether a candidate may go out once the slot is free. */
   admissible(env: BusEnvelope): boolean;
 }
@@ -25,15 +28,20 @@ export function createAdmission(deps: {
   const heldByPacer = (env: BusEnvelope): boolean =>
     PACED_SOURCES[env.source] && deps.pacer?.isHolding() === true;
   const heldByDnd = (env: BusEnvelope): boolean => deps.isDndOn?.() === true && isDndHeld(env);
+  const holdsOf = (env: BusEnvelope): Hold[] => {
+    const holds: Hold[] = [];
+    if (heldByDnd(env)) holds.push("dnd");
+    if (heldByPacer(env)) holds.push("gap");
+    if (waitsForPresence(env) && deps.isPresent?.() === false) holds.push("away");
+    if (!deps.guardrails.canSpend(env)) holds.push("cap");
+    return holds;
+  };
   return {
     heldByPacer,
     heldByDnd,
     heldByDndAny: (env, members) =>
       heldByDnd(env) || (env.dnd_override !== true && members.some((m) => heldByDnd(m.env))),
-    admissible: (env) =>
-      !heldByDnd(env) &&
-      !heldByPacer(env) &&
-      !(waitsForPresence(env) && deps.isPresent?.() === false) &&
-      deps.guardrails.canSpend(env),
+    holdsOf,
+    admissible: (env) => holdsOf(env).length === 0,
   };
 }

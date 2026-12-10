@@ -6,10 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { ClientContext } from "../../../contract";
 import {
   appendRecord,
-  buildPacerSkipRecord,
-  buildSkipRecord,
+  buildCandidateRecord,
   buildTurnRecord,
-  type SkipReason,
   type TurnRecordLogDeps,
 } from "./turn-record-log";
 
@@ -50,35 +48,30 @@ describe("turn-record-log — buildTurnRecord", () => {
   });
 });
 
-describe("turn-record-log — buildSkipRecord", () => {
-  const REASONS: SkipReason[] = ["disabled", "not_present"];
-
-  it.each(REASONS)("shapes a screen skip record for reason=%s", (reason) => {
-    const record = buildSkipRecord({ ts: 3_000, reason, transition: "app_switched" });
-    expect(record).toEqual({
-      type: "skip",
-      source: "screen",
-      ts: 3_000,
-      reason,
-      transition: "app_switched",
-    });
-  });
-});
-
-describe("turn-record-log — buildPacerSkipRecord", () => {
-  it("shapes a dispatcher skip record naming the event the pacer held back", () => {
-    const record = buildPacerSkipRecord({ ts: 4_000, event_name: "signals.catchup" });
-    expect(record).toEqual({
-      type: "skip",
-      source: "dispatcher",
-      ts: 4_000,
-      reason: "global_gap",
-      event_name: "signals.catchup",
-    });
-  });
-});
-
 describe("turn-record-log — appendRecord", () => {
+  it("writes a candidate line whose first key is type", () => {
+    const invoke = vi.fn().mockResolvedValue(undefined);
+    const deps: TurnRecordLogDeps = { invoke };
+    const record = buildCandidateRecord({
+      ts: 5_000,
+      preset_id: "yui",
+      event_name: "schedule.lunch",
+      kind: "schedule",
+      label: "Lunch",
+      due_at: 4_000,
+      holds: ["away", "gap"],
+      outcome: "expired",
+      reason: "time",
+    });
+
+    appendRecord(record, deps);
+
+    expect(invoke).toHaveBeenCalledOnce();
+    const [cmd, args] = invoke.mock.calls[0];
+    expect(cmd).toBe("append_turn_record");
+    expect(Object.keys(JSON.parse((args as { line: string }).line))[0]).toBe("type");
+  });
+
   it("invokes append_turn_record with the JSON-stringified line", () => {
     const invoke = vi.fn().mockResolvedValue(undefined);
     const deps: TurnRecordLogDeps = { invoke };
@@ -101,7 +94,16 @@ describe("turn-record-log — appendRecord", () => {
   it("never throws when invoke rejects — failure is swallowed", async () => {
     const invoke = vi.fn().mockRejectedValue(new Error("ipc down"));
     const deps: TurnRecordLogDeps = { invoke };
-    const record = buildSkipRecord({ ts: 3_000, reason: "disabled", transition: "long_session" });
+    const record = buildCandidateRecord({
+      ts: 3_000,
+      preset_id: "yui",
+      event_name: "proactive.idle_long",
+      kind: "proactive",
+      due_at: 2_000,
+      holds: ["dnd"],
+      outcome: "dropped",
+      reason: "stopped",
+    });
 
     expect(() => appendRecord(record, deps)).not.toThrow();
     // let the internal rejection settle without surfacing as unhandled.
