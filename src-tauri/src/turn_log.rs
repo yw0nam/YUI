@@ -3,10 +3,11 @@
 //! sharing the app's dated-log directory and rotation/retention; another reads a
 //! preset's candidate lines back.
 //!
-//! One line per completed backend turn or per skipped screen-source fire; the
-//! long-horizon analysis source for speak-rate/suppression measurement. TS
-//! calls this fire-and-forget — a failed append surfaces only as an `Err`
-//! string, which the caller swallows and logs at debug.
+//! One line per completed backend turn, per push render the client played, or
+//! per candidate record; the long-horizon analysis source for
+//! speak-rate/suppression measurement. TS calls this fire-and-forget — a failed
+//! append surfaces only as an `Err` string, which the caller swallows and logs at
+//! debug.
 
 use crate::log_rotation::{dated_files_since, DateRotatingFile};
 use serde::Deserialize;
@@ -17,7 +18,7 @@ use std::sync::Mutex;
 use tauri::State;
 use time::{Date, OffsetDateTime, UtcOffset};
 
-/// Shared append target: `turns_YYYY-MM-DD.jsonl` in the resolved log directory.
+/// The `turns_YYYY-MM-DD.jsonl` directory, its date offset, and the live append target.
 pub struct TurnRecordLog {
     dir: PathBuf,
     offset: UtcOffset,
@@ -39,11 +40,13 @@ impl TurnRecordLog {
     }
 
     /// The directory the dated turn files live in.
+    #[cfg_attr(not(desktop), allow(dead_code))]
     pub fn dir(&self) -> &Path {
         &self.dir
     }
 
     /// The offset the file-name dates are taken in.
+    #[cfg_attr(not(desktop), allow(dead_code))]
     pub fn offset(&self) -> UtcOffset {
         self.offset
     }
@@ -61,6 +64,7 @@ pub fn append_turn_record(state: State<TurnRecordLog>, line: String) -> Result<(
     state.append_line(&line).map_err(|e| e.to_string())
 }
 
+/// Reads back the calling character's candidate lines since `since_ms`.
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn read_candidate_records(
@@ -80,6 +84,7 @@ pub async fn read_candidate_records(
 }
 
 /// The fields of a line's head that decide whether it is this preset's recent candidate.
+#[cfg_attr(not(desktop), allow(dead_code))]
 #[derive(Deserialize)]
 struct Head {
     r#type: String,
@@ -87,10 +92,12 @@ struct Head {
     preset_id: Option<String>,
 }
 
+#[cfg_attr(not(desktop), allow(dead_code))]
 const MAX_CANDIDATE_LINES: usize = 5_000;
 
 /// The newest candidates of `preset_id` since `since_ms`, oldest first, read from the day files.
-pub fn read_candidates(
+#[cfg_attr(not(desktop), allow(dead_code))]
+pub(crate) fn read_candidates(
     dir: &Path,
     offset: UtcOffset,
     preset_id: &str,
@@ -98,7 +105,9 @@ pub fn read_candidates(
 ) -> Vec<String> {
     // The cutoff picks the first day file; lines inside it are filtered again by `ts`.
     let since_date = OffsetDateTime::from_unix_timestamp_nanos(i128::from(since_ms) * 1_000_000)
-        .map(|t| t.to_offset(offset).date())
+        .ok()
+        .and_then(|t| t.checked_to_offset(offset))
+        .map(|t| t.date())
         .unwrap_or(Date::MIN);
     let mut kept = Vec::new();
     for path in dated_files_since(dir, "turns", "jsonl", since_date) {
@@ -106,7 +115,11 @@ pub fn read_candidates(
             continue;
         };
         for line in BufReader::new(file).lines() {
-            let Ok(line) = line else { continue };
+            let line = match line {
+                Ok(line) => line,
+                Err(e) if e.kind() == std::io::ErrorKind::InvalidData => continue,
+                Err(_) => break,
+            };
             let Ok(head) = serde_json::from_str::<Head>(&line) else {
                 continue;
             };

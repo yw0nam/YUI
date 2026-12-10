@@ -94,7 +94,13 @@ pub(crate) fn parse_dated_name(name: &str, base: &str, ext: &str) -> Option<Date
 }
 
 /// The `{base}_YYYY-MM-DD.{ext}` files in `dir` dated on or after `since_date`, oldest first.
-pub fn dated_files_since(dir: &Path, base: &str, ext: &str, since_date: Date) -> Vec<PathBuf> {
+#[cfg_attr(not(desktop), allow(dead_code))]
+pub(crate) fn dated_files_since(
+    dir: &Path,
+    base: &str,
+    ext: &str,
+    since_date: Date,
+) -> Vec<PathBuf> {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return Vec::new(),
