@@ -33,7 +33,7 @@ After the gateway restarts, run `openclaw config get channels.yui.key` in your o
 
 An OpenClaw exec or plugin approval aimed at a YUI chat opens as one Ask in that chat instead of core's `Reply with: /approve <id> …` text: one question, one choice per decision the SDK view offers (`Allow Once`, `Always Allow`, `Deny`), and `ask_end` when it is resolved on another surface or expires. A chat whose `hello` does not accept `ask` keeps the text fallback.
 
-The answer authority is the chat the Ask went to. Any client holding the account key, or any local client on a keyless loopback account, can answer for that chat. An `answer` from another chat names no open Ask and is ignored. The decision resolves through the Gateway's approval service with `channel: "yui"`, the account and the chat as the reviewer.
+The answer authority is the chat the Ask went to. Any client holding the account key, or any local client on a keyless loopback account, can answer for that chat. An `answer` from another chat names no open Ask and is ignored. The decision resolves through the Gateway's approval service with `channel: "yui"`, the account and the chat as the reviewer. OpenClaw gives the channel the request of a plugin approval but not of an exec approval, so an exec reviewer check passes for any chat that holds an open exec Ask on the account. A Gateway client with the `operator.approvals` scope can therefore record that chat as the reviewer of another exec approval for the account; it gains no power it lacks, since that scope resolves any approval directly.
 
 `/approve` text is display-only on YUI. The client sends frames, not commands, so an approval line typed into the app is an ordinary turn and decides nothing.
 
