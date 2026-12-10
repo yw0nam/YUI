@@ -1,0 +1,24 @@
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: Tell us what you would like her to do. Any language is fine.
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like?
+      description: The feature or change, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: when
+    attributes:
+      label: When would you use it?
+      description: The moment or situation where you miss it, and how often it comes up.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup (optional)
+      description: Backend agent, OS, and anything else that matters.

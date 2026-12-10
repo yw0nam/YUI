@@ -6,6 +6,7 @@ use super::store::{
     ActivateOutcome, Answer, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot,
     LocalAccessStore,
 };
+use crate::caller_preset::CallerPresets;
 use crate::process::shell_path::LoginPath;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, Window};
@@ -15,13 +16,17 @@ type StoreState<'a> = State<'a, Arc<LocalAccessStore>>;
 #[tauri::command(async)]
 pub fn local_read_file(
     window: Window,
+    presets: State<'_, CallerPresets>,
     store: StoreState<'_>,
-    preset_id: String,
     path: String,
     offset: Option<usize>,
     limit: Option<usize>,
     why: Option<String>,
 ) -> LocalOpResponse {
+    let preset_id = match presets.resolve(window.label()) {
+        Ok(id) => id,
+        Err(message) => return LocalOpResponse::Error { message },
+    };
     store.read_file(
         &preset_id,
         window.label(),
@@ -35,13 +40,17 @@ pub fn local_read_file(
 #[tauri::command(async)]
 pub fn local_search_files(
     window: Window,
+    presets: State<'_, CallerPresets>,
     store: StoreState<'_>,
-    preset_id: String,
     path: String,
     query: String,
     regex: Option<bool>,
     why: Option<String>,
 ) -> LocalOpResponse {
+    let preset_id = match presets.resolve(window.label()) {
+        Ok(id) => id,
+        Err(message) => return LocalOpResponse::Error { message },
+    };
     store.search_files(
         &preset_id,
         window.label(),
@@ -55,25 +64,33 @@ pub fn local_search_files(
 #[tauri::command(async)]
 pub fn local_write_file(
     window: Window,
+    presets: State<'_, CallerPresets>,
     store: StoreState<'_>,
-    preset_id: String,
     path: String,
     content: String,
     why: Option<String>,
 ) -> LocalOpResponse {
+    let preset_id = match presets.resolve(window.label()) {
+        Ok(id) => id,
+        Err(message) => return LocalOpResponse::Error { message },
+    };
     store.write_file(&preset_id, window.label(), &path, &content, why.as_deref())
 }
 
 #[tauri::command(async)]
 pub fn local_edit_file(
     window: Window,
+    presets: State<'_, CallerPresets>,
     store: StoreState<'_>,
-    preset_id: String,
     path: String,
     old_string: String,
     new_string: String,
     why: Option<String>,
 ) -> LocalOpResponse {
+    let preset_id = match presets.resolve(window.label()) {
+        Ok(id) => id,
+        Err(message) => return LocalOpResponse::Error { message },
+    };
     store.edit_file(
         &preset_id,
         window.label(),
@@ -89,7 +106,6 @@ pub fn local_edit_file(
 pub async fn local_exec(
     window: Window,
     app: AppHandle,
-    preset_id: String,
     call_id: String,
     command: String,
     cwd: String,
@@ -97,6 +113,10 @@ pub async fn local_exec(
     once: Option<String>,
     why: Option<String>,
 ) -> LocalOpResponse {
+    let preset_id = match crate::caller_preset::resolve(&app, window.label()) {
+        Ok(id) => id,
+        Err(message) => return LocalOpResponse::Error { message },
+    };
     let store = app.state::<Arc<LocalAccessStore>>().inner().clone();
     let path = app.state::<Arc<LoginPath>>().inner().ready();
     let guard = crate::process::guard::exe();
@@ -141,6 +161,18 @@ pub fn local_access_clear_preset(store: StoreState<'_>, preset_id: String) {
     store.clear_preset(&preset_id);
 }
 
+/// Clears the caller's own preset, for a character window's Start fresh.
+#[tauri::command]
+pub fn local_access_clear_caller(
+    window: Window,
+    presets: State<'_, CallerPresets>,
+    store: StoreState<'_>,
+) -> Result<(), String> {
+    let preset_id = presets.resolve(window.label())?;
+    store.clear_preset(&preset_id);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn local_access_answer(
     window: Window,
@@ -170,20 +202,22 @@ pub fn local_access_take_back_all(store: StoreState<'_>) {
 #[tauri::command(async)]
 pub fn local_access_take_dropped(
     window: Window,
+    presets: State<'_, CallerPresets>,
     store: StoreState<'_>,
-    preset_id: String,
-) -> Vec<DroppedItemDto> {
-    store.take_window_dropped(window.label(), &preset_id)
+) -> Result<Vec<DroppedItemDto>, String> {
+    let preset_id = presets.resolve(window.label())?;
+    Ok(store.take_window_dropped(window.label(), &preset_id))
 }
 
 #[tauri::command(async)]
 pub fn local_access_activate_dropped(
     window: Window,
+    presets: State<'_, CallerPresets>,
     store: StoreState<'_>,
-    preset_id: String,
     tokens: Vec<String>,
-) -> ActivateOutcome {
-    store.activate_dropped(window.label(), &preset_id, &tokens)
+) -> Result<ActivateOutcome, String> {
+    let preset_id = presets.resolve(window.label())?;
+    Ok(store.activate_dropped(window.label(), &preset_id, &tokens))
 }
 
 #[tauri::command]

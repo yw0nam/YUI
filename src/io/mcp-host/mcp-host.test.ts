@@ -134,13 +134,12 @@ describe("createMcpHost", () => {
     mockHost(1);
     const host = createMcpHost();
 
-    await host.call("c1", "echo_args", { n: 1 }, "p1");
+    await host.call("c1", "echo_args", { n: 1 });
 
     expect(mocks.invoke).toHaveBeenCalledWith("plugin_host_call", {
       callId: "c1",
       name: "echo_args",
       arguments: { n: 1 },
-      presetId: "p1",
     });
   });
 
@@ -150,13 +149,12 @@ describe("createMcpHost", () => {
     const spec = { name: "notes", description: "Notes.", mcpServers: {} };
     const approval = { id: "notes", generation: 3 };
 
-    await host.agentPut(spec, { KEY: "v" }, "p1", approval, 44_000);
+    await host.agentPut(spec, { KEY: "v" }, approval, 44_000);
     await host.agentRemove(approval, 43_000);
 
     expect(mocks.invoke).toHaveBeenCalledWith("plugin_host_agent_put", {
       spec,
       secrets: { KEY: "v" },
-      presetId: "p1",
       approval,
       deadlineMs: 44_000,
     });

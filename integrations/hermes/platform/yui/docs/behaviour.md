@@ -162,7 +162,8 @@
   when the socket closes, or when a second hello replaces it, and `error: turn stopped` when the
   client stops the turn the call belongs to; a wait that passes answers
   `error: no reply from the client within <n> s`. The `post_tool_call` hook sends `tool_status`
-  `failed` instead of `done` when the call errored or a `body_action` result is not `ok`.
+  `failed` instead of `done` when the call errored, Hermes refused it (status `blocked`), or a
+  `body_action` result is not `ok`.
 
 - Returns a client tool result with images as Hermes's `_multimodal` envelope: a text part followed
   by `image_url` parts carrying the data URLs inline, without file caching. A result without images

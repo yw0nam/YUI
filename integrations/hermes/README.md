@@ -31,6 +31,8 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 
 ## Responses mode (api-server)
 
+Deprecated: the Responses route is removed from YUI in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Push is the route for Hermes Agent.
+
 Responses mode is the call-per-turn route: set `"chat_api": "responses"` and `chat_base_url` to the Hermes api-server, `http://localhost:8643` by default. The api-server key is its `API_SERVER_KEY` environment variable, sent as `Authorization: Bearer` from the chat key (a settings override, else `VITE_YUI_CHAT_KEY` in `.env.local`). A local Hermes runs unauthenticated by default, so an empty key is normal and sends no header.
 
 The api-server forwards no client tools and no `generate_express` cues: its `/v1/chat/completions` emits a `hermes.tool.progress` telemetry event instead of `tool_calls`, and Responses carries no cues either, because the api-server does not pass a request's tools to its model. Push mode is the route that carries them.

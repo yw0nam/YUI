@@ -217,7 +217,7 @@ For `tools`:
 - Absent when the client declares none. A `tools` frame replaces the list while connected.
 - The `yui_run` description lists the enabled plugin tools and skills ([client-tools.md](client-tools.md#the-lists-in-the-descriptions)), so it changes with the enabled plugins.
 - Every pet window declares `rate_relation`, `set_mood` and `address_character`.
-- A pet window under Tauri also declares `yui_run`.
+- A pet window under Tauri also declares `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`.
 - `main` also declares `body_action` and `yui_look_screen`.
 
 #### What `accepts` covers

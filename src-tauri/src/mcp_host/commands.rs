@@ -4,6 +4,7 @@ use super::agent::{AgentOutcome, AgentPreview, AgentSpec, Approval};
 use super::catalog::CatalogEntry;
 use super::host::Host;
 use super::snapshot::Snapshot;
+use crate::caller_preset::CallerPresets;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -100,12 +101,13 @@ pub async fn plugin_host_remove(
 #[tauri::command]
 pub async fn plugin_host_call(
     window: WebviewWindow,
+    presets: State<'_, CallerPresets>,
     host: State<'_, Arc<Host>>,
     call_id: String,
     name: String,
     arguments: Value,
-    preset_id: String,
 ) -> Result<Value, String> {
+    let preset_id = presets.resolve(window.label())?;
     host.call(window.label(), &call_id, &name, arguments, &preset_id)
         .await
 }
@@ -142,13 +144,15 @@ pub fn plugin_host_agent_token(host: State<'_, Arc<Host>>, plugin_id: String) ->
 /// `deadline_ms` is what is left of the post-Allow deadline when the webview calls.
 #[tauri::command]
 pub async fn plugin_host_agent_put(
+    window: WebviewWindow,
+    presets: State<'_, CallerPresets>,
     host: State<'_, Arc<Host>>,
     spec: AgentSpec,
     secrets: BTreeMap<String, String>,
-    preset_id: String,
     approval: Approval,
     deadline_ms: u64,
 ) -> Result<AgentOutcome, String> {
+    let preset_id = presets.resolve(window.label())?;
     let deadline = tokio::time::Instant::now() + Duration::from_millis(deadline_ms);
     host.agent_put(spec, secrets, preset_id, &approval, deadline)
         .await

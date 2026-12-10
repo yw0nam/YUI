@@ -23,13 +23,15 @@ _Named after [Yui from *Sword Art Online*](https://swordartonline.fandom.com/wik
 
 You need a Mac with Apple Silicon or a Windows x64 PC. No terminal or coding agent is required.
 
+Deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)): the free Gemini key, the OpenAI, Ollama, LM Studio, Groq and Google Gemini presets, and the `responses` transport. The `push` and `chat_completions` transports stay: OpenClaw and Hermes Agent over `push`, and a backend typed by hand on Chat Completions.
+
 1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest). On a Mac, take the `.dmg`; it needs macOS 11 or later with Safari 16 or later, because the app's web view is the system WebKit. On Windows, take the `-setup.exe` or the `.msi`. The macOS build is signed ad hoc, so the first launch needs System Settings → Privacy & Security → Open Anyway.
 2. Open YUI. She appears on your screen and tells you she is not connected yet. Choose **Connect**.
 3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to your agent and it sets up its side. When the agent asks, restart its gateway, run the command the page shows, and paste the key that command prints.
-   - No agent yet? Choose **No agent yet**, then **If you don't want an agent, start with a free Gemini key**. Make a free key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
+   - No agent yet? Choose **No agent yet**, then **If you don't want an agent, start with a free Gemini key**. Make a free key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products. This free key path is deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)).
 4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. On a free key she greets you first in a new conversation. With OpenClaw or Hermes Agent her persona lives in the agent, so she waits for you to speak first.
 
-An agent connected this way gives her the most: memory that lasts, background work, Ask cards, backend commands, and turns the agent starts on its own. A free Gemini key or a plain OpenAI-compatible server is the lighter start. You get chat, plus expressions and YUI's tools when the model calls tools.
+An agent connected this way gives her the most: memory that lasts, background work, Ask cards, backend commands, and turns the agent starts on its own. A free Gemini key (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) or a plain OpenAI-compatible server is the lighter start. You get chat, plus expressions and YUI's tools when the model calls tools.
 
 To have a coding agent install YUI, or to build it from source, see [Install](docs/guide/installation.md).
 
@@ -101,7 +103,7 @@ Pick each provider in **Settings → Connection**.
 
 | | Providers |
 | --- | --- |
-| Chat | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint (OpenAI · Ollama · LM Studio · Groq · Google Gemini) |
+| Chat | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint (OpenAI · Ollama · LM Studio · Groq · Google Gemini; these presets are deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) |
 | Voice (TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) (Japanese) · OpenAI · [Fish Audio](https://fish.audio/) |
 | Speech recognition | Any OpenAI-compatible transcription endpoint · Groq |
 
@@ -113,13 +115,13 @@ Pick each provider in **Settings → Connection**.
 | Provider | Protocol (`chat_api`) | Hosting | Example model |
 | --- | --- | --- | --- |
 | [OpenClaw](integrations/openclaw/README.md) | `push` | Self-hosted | The model the agent runs |
-| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | Self-hosted | The model the agent runs |
-| OpenAI | `chat_completions` | Hosted, API key | `gpt-5-mini` |
-| Ollama | `chat_completions` | Local | `qwen3` |
-| LM Studio | `chat_completions` | Local | Any tool-calling model |
-| Groq | `chat_completions` | Hosted, API key | `llama-3.3-70b-versatile` |
-| Google Gemini | `chat_completions` | Hosted, API key, free tier | `models/gemini-3.5-flash-lite` |
-| Custom endpoint | `chat_completions`, `responses`, `push` | Any server that speaks the protocol | Tool-calling model on `chat_completions` |
+| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) | Self-hosted | The model the agent runs |
+| OpenAI (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | Hosted, API key | `gpt-5-mini` |
+| Ollama (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | Local | `qwen3` |
+| LM Studio (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | Local | Any tool-calling model |
+| Groq (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | Hosted, API key | `llama-3.3-70b-versatile` |
+| Google Gemini (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | Hosted, API key, free tier | `models/gemini-3.5-flash-lite` |
+| Custom endpoint | `chat_completions`, `responses` (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)), `push` | Any server that speaks the protocol | Tool-calling model on `chat_completions` |
 
 #### TTS
 
@@ -167,8 +169,9 @@ The app contacts GitHub only for plugins: to read the plugin catalog when you op
 
 ## Community
 
-- Questions, ideas, and show-and-tell: [GitHub Discussions](https://github.com/yw0nam/YUI/discussions)
-- Bugs and feature requests: [open an issue](https://github.com/yw0nam/YUI/issues/new/choose)
+- Feature ideas and requests: [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas)
+- Questions and show-and-tell: [GitHub Discussions](https://github.com/yw0nam/YUI/discussions)
+- Bugs: [open an issue](https://github.com/yw0nam/YUI/issues/new?template=bug.md)
 - If YUI made your desktop a little warmer, a ⭐ helps others find her.
 
 ## Credits

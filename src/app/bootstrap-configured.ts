@@ -43,6 +43,7 @@ import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
 import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
+import { bindMainPreset } from "../io/bridge/inbox/preset-ids";
 import type {
   CharacterAddressed,
   SettingsBridge,
@@ -306,6 +307,11 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(asks.dispose);
     const localAccess = createPetLocalAccessClient();
+    // Main's tool commands act for the preset it binds here; a refused bind leaves them answering the refusal.
+    if (isTauri() && phase1.bound !== true) {
+      const bindError = await bindMainPreset(presetIdForWindow());
+      if (bindError !== null) log.warn("caller_preset.bind_failed", { error: bindError });
+    }
     const activeMood = createActiveMood({
       store: phase1.conversation.moodStore,
       enabled: () => settings.moodSwitch.get().enabled,
@@ -343,7 +349,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       }),
       localAccess: {
         client: localAccess,
-        presetId: presetIdForWindow,
         asks,
         characterName: phase1.menuHost.name,
         onOsPermissionDenied: () => {
@@ -710,7 +715,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           pushSocket: phase1.pushSocket,
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
-          clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
+          clearLocalAccess: () => localAccess.clearCaller(),
         }),
       }),
     );

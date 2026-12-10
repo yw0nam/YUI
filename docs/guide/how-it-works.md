@@ -19,7 +19,7 @@ flowchart TB
   brain -.->|"yui_run"| yui
 ```
 
-YUI sends the brain what happened — over the Push WebSocket, or as a Responses or Chat Completions request — and turns the answer into a face, a voice and gestures.
+YUI sends the brain what happened — over the Push WebSocket, or as a Responses (deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) or Chat Completions request — and turns the answer into a face, a voice and gestures.
 
 ## One turn
 

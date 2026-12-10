@@ -13,6 +13,8 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     app.manage(crate::agent_ingress::PresetIds::default());
+    #[cfg(desktop)]
+    app.manage(crate::caller_preset::CallerPresets::default());
     app.manage(crate::dropped_files::DroppedFiles::default());
     // The Step aside holds live in memory only, so a restart shows her.
     #[cfg(desktop)]

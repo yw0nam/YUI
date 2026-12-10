@@ -76,7 +76,6 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
-      presetId: () => "default",
       asks: { put: vi.fn(), remove: vi.fn() },
       characterName: () => "Yui",
       onOsPermissionDenied: vi.fn(),
@@ -202,7 +201,6 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
           wait: vi.fn(async () => ({ outcome: "allowed" as const })),
           cancel: vi.fn(async () => {}),
         },
-        presetId: () => "mio",
         asks: { put: vi.fn(), remove: vi.fn() },
         characterName: () => "Mio",
         onOsPermissionDenied: vi.fn(),
@@ -227,5 +225,5 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
   expect(await writeTool.execute({ path: "/tmp/a.txt", content: "hi" })).toBe(
     "wrote 2 bytes to /tmp/a.txt",
   );
-  expect(writeFile).toHaveBeenCalledExactlyOnceWith("mio", "/tmp/a.txt", "hi", undefined);
+  expect(writeFile).toHaveBeenCalledExactlyOnceWith("/tmp/a.txt", "hi", undefined);
 });

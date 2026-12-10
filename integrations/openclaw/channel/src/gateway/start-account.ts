@@ -1,4 +1,6 @@
 // Runs one YUI account until OpenClaw stops it: its socket, its turns and tool calls, and their place for outbound sends and client tools.
+import { CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY } from "openclaw/plugin-sdk/approval-handler-runtime";
+import { registerChannelRuntimeContext } from "openclaw/plugin-sdk/channel-runtime-context";
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
 import { Asks } from "../asks/asks.js";
 import { Delegations } from "../activity/delegations.js";
@@ -30,7 +32,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
   const questions = new QuestionClient(ctx.cfg);
   const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId), (chatId) => asks.replay(chatId));
-  const asks = new Asks(questions, chats, ctx.log);
+  const asks = new Asks(chats, ctx.log);
   const calls = new ToolCalls(chats);
   const cues = new Cues();
   const send = (chatId: string, frame: Frame) => chats.send(chatId, frame);
@@ -62,9 +64,19 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   }).catch((error: Error) => {
     throw refuse(`yui: could not listen on ${host}:${port}: ${error.message}`);
   });
+  const approvals = registerChannelRuntimeContext({
+    channelRuntime: ctx.channelRuntime,
+    channelId: "yui",
+    accountId,
+    capability: CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY,
+    context: { asks, log: ctx.log },
+    abortSignal: ctx.abortSignal,
+  });
   const untrack = track(accountId, {
     turns,
     asks,
+    questions,
+    log: ctx.log,
     tools: {
       declared: (chatId) => chats.declared(chatId),
       runningTurn: (chatId) => turns.runningTurn(chatId),
@@ -82,6 +94,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   });
   untrack();
   detach();
+  approvals?.dispose();
   try {
     await sockets.close();
   } finally {

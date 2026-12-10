@@ -31,7 +31,6 @@ function requestFixture(over: Partial<LocalAccessRequest> = {}): LocalAccessRequ
 const EXEC_OK = '{"exit_code":0,"timed_out":false,"stdout":"","stderr":"","truncated":false}';
 
 function harness({
-  preset = "default",
   name = "Yui",
   readFile,
   searchFiles,
@@ -42,7 +41,6 @@ function harness({
   wait,
   cancel,
 }: {
-  preset?: string | (() => string);
   name?: string;
   readFile?: PetLocalAccessClient["readFile"];
   searchFiles?: PetLocalAccessClient["searchFiles"];
@@ -105,7 +103,6 @@ function harness({
       wait: waitSpy,
       cancel: cancelSpy,
     },
-    presetId: typeof preset === "function" ? preset : () => preset,
     asks,
     characterName: () => name,
     onOsPermissionDenied,
@@ -270,9 +267,8 @@ describe("createLocalAccessTools", () => {
     });
   });
 
-  it("forwards arguments for every local tool and reads the active preset on every call", async () => {
-    let active = "default";
-    const h = harness({ preset: () => active });
+  it("forwards arguments for every local tool", async () => {
+    const h = harness();
 
     const readOut = await h.tool("yui_read_file").execute({
       path: "/tmp/notes.md",
@@ -280,7 +276,6 @@ describe("createLocalAccessTools", () => {
       limit: 50,
       why: "Check section 2",
     });
-    active = "mio";
     const searchOut = await h.tool("yui_search_files").execute({
       path: "/tmp/docs",
       query: "TODO",
@@ -303,28 +298,15 @@ describe("createLocalAccessTools", () => {
     expect(searchOut).toBe('F\t"notes.md"');
     expect(writeOut).toBe("wrote 12 bytes to /tmp/notes.md");
     expect(editOut).toBe("edited /tmp/notes.md");
-    expect(h.readSpy).toHaveBeenCalledExactlyOnceWith(
-      "default",
-      "/tmp/notes.md",
-      10,
-      50,
-      "Check section 2",
-    );
+    expect(h.readSpy).toHaveBeenCalledExactlyOnceWith("/tmp/notes.md", 10, 50, "Check section 2");
     expect(h.searchSpy).toHaveBeenCalledExactlyOnceWith(
-      "mio",
       "/tmp/docs",
       "TODO",
       true,
       "Find open items",
     );
-    expect(h.writeSpy).toHaveBeenCalledExactlyOnceWith(
-      "mio",
-      "/tmp/today.md",
-      "hello\n",
-      "Save the note",
-    );
+    expect(h.writeSpy).toHaveBeenCalledExactlyOnceWith("/tmp/today.md", "hello\n", "Save the note");
     expect(h.editSpy).toHaveBeenCalledExactlyOnceWith(
-      "mio",
       "/tmp/today.md",
       "hello",
       "hi",
@@ -343,8 +325,7 @@ describe("createLocalAccessTools", () => {
     });
 
     expect(out).toBe(EXEC_OK);
-    const [preset, callId, command, cwd, timeout, why] = h.execSpy.mock.calls[0]!;
-    expect(preset).toBe("default");
+    const [callId, command, cwd, timeout, why] = h.execSpy.mock.calls[0]!;
     expect(callId).toEqual(expect.any(String));
     expect([command, cwd, timeout, why]).toEqual([
       "ls -la",
@@ -394,10 +375,10 @@ describe("createLocalAccessTools", () => {
     expect(out).toBe(EXEC_OK);
     expect(h.execSpy).toHaveBeenCalledTimes(2);
     expect(h.putCalls[0]?.frame).toMatchObject({ kind: "exec", command: "ls -la" });
-    const firstId = h.execSpy.mock.calls[0]![1];
+    const firstId = h.execSpy.mock.calls[0]![0];
     const second = h.execSpy.mock.calls[1]!;
-    expect(second[1]).toBe(firstId);
-    expect(second[6]).toBe("r1");
+    expect(second[0]).toBe(firstId);
+    expect(second[5]).toBe("r1");
   });
 
   it("retries once with no once marker after the Ask's Allow", async () => {
@@ -486,7 +467,7 @@ describe("createLocalAccessTools", () => {
       .tool("yui_exec")
       .execute({ command: "sleep 5", cwd: "/tmp" }, controller.signal);
     await vi.waitFor(() => expect(h.execSpy).toHaveBeenCalledTimes(1));
-    const callId = h.execSpy.mock.calls[0]![1];
+    const callId = h.execSpy.mock.calls[0]![0];
     controller.abort();
 
     expect(await pending).toBe("error: turn stopped");

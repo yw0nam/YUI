@@ -50,6 +50,8 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::os_event_watcher::screen_lock_state,
         crate::agent_ingress::start_agent_ingress,
         crate::agent_ingress::sync_preset_ids,
+        #[cfg(desktop)]
+        crate::caller_preset::bind_main_preset,
         crate::agent_ingress::avatar_rpc::avatar_rpc_response,
         crate::threads::commands::threads_snapshot,
         crate::threads::commands::thread_read,
@@ -142,6 +144,8 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::local_access::commands::local_access_cancel,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_clear_preset,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_clear_caller,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_answer,
         #[cfg(desktop)]
