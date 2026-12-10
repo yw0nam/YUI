@@ -389,7 +389,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
       README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
-      persona/                       # The placement page that puts a built agent profile on a Hermes profile
+      persona/                       # The placement page that puts a built agent profile on a Hermes profile, and examples/yui, the agent profile built from the default Japanese card
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill

@@ -103,7 +103,7 @@ description: "Tastes: <the kinds in a few words>. Load when one of them comes up
 ---
 ```
 
-The body has no `#` title; it starts at the first `##` heading. A taste is a kind of thing she seeks out or avoids for its own sake. Her rhythm through the day, what she thinks of people and how she treats the user are not tastes: they stay in `SOUL.md`.
+The body has no `#` title; it starts at the first `##` heading. A taste is a kind of thing she seeks out or avoids for its own sake. Her rhythm through the day, what she thinks of people and how she treats the user go in `SOUL.md`.
 
 Use these headings, in this order, one for each kind the card covers:
 
