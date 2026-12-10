@@ -1,5 +1,6 @@
 /** yui.waiting: what the character has not spoken to yet, as short rows. */
 
+import type { CandidateRecord } from "../../record/turn-record-log";
 import type { YuiMethod, YuiNamespace } from "./namespace";
 
 /** One waiting row the window's wiring builds from the dispatcher's list and the signal buffers. */
@@ -40,7 +41,10 @@ function rowOf(item: WaitingItem, now: number): string {
   return `${item.id} ${item.kind}${label} ${clockOf(item.at)} local, ${minutesSince(item.at, now)}min`;
 }
 
-export function createWaitingApi(port: { waiting(): WaitingItem[] }): YuiNamespace {
+export function createWaitingApi(port: {
+  waiting(): WaitingItem[];
+  ended(sinceMs: number): Promise<CandidateRecord[]>;
+}): YuiNamespace {
   const list: YuiMethod = async () => {
     const now = Date.now();
     return port.waiting().map((item) => rowOf(item, now));
@@ -53,5 +57,7 @@ export function createWaitingApi(port: { waiting(): WaitingItem[] }): YuiNamespa
     return item ? item.detail : `error: unknown waiting item: ${id}`;
   };
 
-  return { methods: { list, read }, declaration: WAITING_DECLARATION };
+  const ended: YuiMethod = async () => ({});
+
+  return { methods: { list, read, ended }, declaration: WAITING_DECLARATION };
 }

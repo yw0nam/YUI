@@ -29,7 +29,7 @@ const declarations = [
   createPluginsApi({ host: {} as McpHost, request: {} as RequestPlugin }).declaration,
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
-  createWaitingApi({ waiting: () => [] }).declaration,
+  createWaitingApi({ waiting: () => [], ended: async () => [] }).declaration,
 ];
 /** The main window's help() text, whose size the budget pins. */
 const main = helpText(label, rows, declarations);

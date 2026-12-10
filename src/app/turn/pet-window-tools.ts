@@ -103,7 +103,7 @@ export function createPetWindowTools(deps: {
     }),
     ...(deps.bound ? {} : { look: createLookApi(getExecutor) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
-    waiting: createWaitingApi({ waiting: () => waitingRows?.() ?? [] }),
+    waiting: createWaitingApi({ waiting: () => waitingRows?.() ?? [], ended: async () => [] }),
   };
   const tools = [
     rate,
