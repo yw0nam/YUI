@@ -180,10 +180,7 @@ pub fn local_access_all_commands(
 ) -> Result<AllCommandsState, String> {
     let preset_id = crate::caller_preset::resolve(&app, window.label())?;
     let store = app.state::<Arc<LocalAccessStore>>();
-    Ok(AllCommandsState {
-        revision: store.snapshot().revision,
-        on: store.all_commands_on(&preset_id),
-    })
+    Ok(store.all_commands_state(&preset_id))
 }
 
 #[tauri::command]

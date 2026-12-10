@@ -1325,6 +1325,7 @@ impl LocalAccessStore {
             self.publish(state);
             return Ok(());
         }
+        // One allocator numbers every row, so an id matches at most one list.
         if let Some(idx) = state.all_commands.iter().position(|r| r.id == id) {
             state.all_commands.remove(idx);
             self.publish(state);
@@ -1399,11 +1400,13 @@ impl LocalAccessStore {
         }
     }
 
-    pub fn all_commands_on(&self, preset_id: &str) -> bool {
-        lock(&self.state)
-            .all_commands
-            .iter()
-            .any(|r| r.preset_id == preset_id)
+    /// Reads whether one character's all-commands mode is on, with the revision it was read at.
+    pub fn all_commands_state(&self, preset_id: &str) -> AllCommandsState {
+        let state = lock(&self.state);
+        AllCommandsState {
+            revision: state.revision,
+            on: state.all_commands.iter().any(|r| r.preset_id == preset_id),
+        }
     }
 }
 
@@ -3981,13 +3984,13 @@ mod tests {
         store
             .answer(&elsewhere.id, "ask", Answer::AllowAll, None)
             .unwrap();
-        assert!(store.all_commands_on("p1"));
-        assert!(store.all_commands_on("p2"));
-        assert!(!store.all_commands_on("p3"));
+        assert!(store.all_commands_state("p1").on);
+        assert!(store.all_commands_state("p2").on);
+        assert!(!store.all_commands_state("p3").on);
 
         store.end_all_commands("p1");
-        assert!(!store.all_commands_on("p1"));
-        assert!(store.all_commands_on("p2"));
+        assert!(!store.all_commands_state("p1").on);
+        assert!(store.all_commands_state("p2").on);
         let snapshot = store.snapshot();
         assert_eq!(snapshot.all_commands.len(), 1);
         assert_eq!(snapshot.all_commands[0].preset_id, "p2");
