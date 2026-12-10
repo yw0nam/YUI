@@ -64,7 +64,6 @@ export function createCharacterMenuPorts(deps: {
     SettingsStores,
     | "restSettings"
     | "basePaceSettings"
-    | "bubblePersistSettings"
     | "unifiedChatSwitch"
     | "endpointsSettings"
   >;
@@ -108,7 +107,6 @@ export function createCharacterMenuPorts(deps: {
       rest: deps.rest(),
       clickThrough: deps.clickThrough.get().enabled,
       listen: deps.voiceInputStatus.get().state !== "idle",
-      bubble: stores.bubblePersistSettings.get().enabled,
       unified: stores.unifiedChatSwitch.get().enabled,
       bodies: options(vrm.vrmSelection),
       body: vrm.vrmSelection.getActiveId(),
@@ -137,7 +135,6 @@ export function createCharacterMenuPorts(deps: {
         if (host.threadsWindow) host.threadsWindow.open(undefined, tab);
         else host.emitThreadsOpenRequest(tab);
       },
-      bubble: (on) => flip(stores.bubblePersistSettings, "bubble_persist_toggle", on),
       unified: (on) => flip(stores.unifiedChatSwitch, "unified_chat_toggle", on),
       reset: () =>
         resetConversation({

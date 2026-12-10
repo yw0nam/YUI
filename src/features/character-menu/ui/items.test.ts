@@ -11,7 +11,6 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
   rest: null,
   clickThrough: false,
   listen: false,
-  bubble: false,
   unified: false,
   bodies: [
     { id: "yui", label: "Yui" },

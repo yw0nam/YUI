@@ -212,7 +212,6 @@ const en: Record<string, string> = {
   "character_menu.more_items": "More…",
   "character_menu.voice_none": "None",
   "character_menu.threads_waiting": "Threads, {n} waiting",
-  "character_menu.bubble": "Keep bubble",
   "character_menu.unified": "Unified chat",
   "character_menu.reset": "Reset chat",
   "character_menu.turn_off": "Turn off",

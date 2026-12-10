@@ -212,7 +212,6 @@ const ja: Record<string, string> = {
   "character_menu.more_items": "もっと…",
   "character_menu.voice_none": "なし",
   "character_menu.threads_waiting": "スレッド、{n}件待ち",
-  "character_menu.bubble": "吹き出し保持",
   "character_menu.unified": "統合チャット",
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",

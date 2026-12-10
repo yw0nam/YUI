@@ -211,7 +211,6 @@ const ko: Record<string, string> = {
   "character_menu.more_items": "더 보기…",
   "character_menu.voice_none": "없음",
   "character_menu.threads_waiting": "스레드, {n}개 대기 중",
-  "character_menu.bubble": "말풍선 유지",
   "character_menu.unified": "통합 채팅창",
   "character_menu.reset": "대화 초기화",
   "character_menu.turn_off": "끄기",
