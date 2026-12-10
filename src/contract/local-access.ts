@@ -48,8 +48,8 @@ export interface LocalAccessSnapshot {
 /** What an unapproved operation asks the user for: reading a folder, editing in it, or running a command. */
 export type LocalAccessRequestKind = "folder_read" | "folder_write" | "exec";
 
-/** The user's answer to an access request; `once` applies to a command request only. */
-export type LocalAccessDecision = "deny" | "once" | "allow";
+/** The user's answer to an access request; `once` and `allow_all` apply to a command request only. */
+export type LocalAccessDecision = "deny" | "once" | "allow" | "allow_all";
 
 /** A pending folder access request recorded by Rust until answered, cancelled, or expired. */
 export interface LocalAccessRequest {

@@ -1339,6 +1339,17 @@ const en: Record<string, string> = {
   "local_access.ask.allow_session": "Allow this command here for this session",
   "local_access.ask.allow_session_note":
     "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+  "local_access.ask.allow_all_open": "Allow every command until I quit…",
+  "local_access.allow_all.title": "Allow all commands for {name}?",
+  "local_access.allow_all.risk":
+    "Every command {name} runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
+  "local_access.allow_all.scope":
+    "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
+  "local_access.allow_all.also_runs": "Also runs now",
+  "local_access.allow_all.cancel": "Cancel",
+  "local_access.allow_all.confirm": "Allow until I quit YUI",
+  "local_access.allow_all.expired":
+    "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
   "local_access.ask.cwd": "in {folder}",
   "local_access.ask.note_hint_exec":
     "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",

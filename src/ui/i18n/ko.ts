@@ -1328,6 +1328,17 @@ const ko: Record<string, string> = {
   "local_access.ask.allow_session": "이번 세션 동안 이 폴더에서 이 명령 허용",
   "local_access.ask.allow_session_note":
     "YUI를 종료할 때까지 이 폴더에서 똑같은 명령을 다시 묻지 않고 실행해요.",
+  "local_access.ask.allow_all_open": "종료할 때까지 모든 명령 허용…",
+  "local_access.allow_all.title": "{name}의 모든 명령을 허용할까요?",
+  "local_access.allow_all.risk":
+    "{name}이(가) 요청하는 모든 명령을 어느 폴더에서나 묻지 않고 내 계정 권한으로 실행해요. 파일 삭제나 네트워크로 데이터 전송도 포함돼요.",
+  "local_access.allow_all.scope":
+    "파일 도구는 폴더마다 계속 묻지만, 셸 명령은 내 계정으로 할 수 있는 모든 작업을 할 수 있어요. 상태 표시나 설정 › 권한에서 언제든 끌 수 있어요.",
+  "local_access.allow_all.also_runs": "지금 함께 실행",
+  "local_access.allow_all.cancel": "취소",
+  "local_access.allow_all.confirm": "YUI를 종료할 때까지 허용",
+  "local_access.allow_all.expired":
+    "시간이 지났어요. 모든 명령 허용은 켜지지 않았고 명령도 실행되지 않았어요. 계속 실행하려면 다시 요청해 주세요.",
   "local_access.ask.cwd": "{folder}에서",
   "local_access.ask.note_hint_exec": "거부할 때만 전달돼요. Enter로 거부, Shift+Enter로 줄 바꿈",
   "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",

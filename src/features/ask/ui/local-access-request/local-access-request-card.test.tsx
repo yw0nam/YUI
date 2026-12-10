@@ -255,7 +255,13 @@ it("renders command, cwd, risk, why, session scope note and no footer for an exe
     scopeNote:
       "Runs again without asking, only this exact command in this folder, until you quit YUI.",
     hasFooter: false,
-    buttons: ["Add a note", "Deny", "Run once", "Allow this command here for this session"],
+    buttons: [
+      "Add a note",
+      "Deny",
+      "Run once",
+      "Allow this command here for this session",
+      "Allow every command until I quit…",
+    ],
   });
 });
 

@@ -1349,6 +1349,17 @@ const ja: Record<string, string> = {
   "local_access.ask.allow_session": "このセッション中、このフォルダでこのコマンドを許可",
   "local_access.ask.allow_session_note":
     "YUIを終了するまで、このフォルダでまったく同じコマンドを確認なしで再実行します。",
+  "local_access.ask.allow_all_open": "終了まですべてのコマンドを許可…",
+  "local_access.allow_all.title": "{name}のすべてのコマンドを許可しますか？",
+  "local_access.allow_all.risk":
+    "{name}が実行するすべてのコマンドを、どのフォルダでも確認なしであなたのアカウント権限で動かします。ファイルの削除やネットワークへのデータ送信も含まれます。",
+  "local_access.allow_all.scope":
+    "ファイルツールは引き続きフォルダごとに確認しますが、シェルコマンドはあなたのアカウントでできるすべての操作を行えます。ステータス表示や設定 › 権限からいつでもオフにできます。",
+  "local_access.allow_all.also_runs": "今すぐ実行",
+  "local_access.allow_all.cancel": "キャンセル",
+  "local_access.allow_all.confirm": "YUIを終了するまで許可",
+  "local_access.allow_all.expired":
+    "時間切れになりました。全コマンド許可はオンにならず、コマンドも実行されませんでした。もう一度実行したい場合は、あらためて頼んでください。",
   "local_access.ask.cwd": "{folder}で",
   "local_access.ask.note_hint_exec": "拒否時のみ送信されます。Enterで拒否、Shift+Enterで改行",
   "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
