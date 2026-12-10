@@ -3818,4 +3818,37 @@ mod tests {
         store.exec_cancel("main", "c2");
         assert!(ticket.cancel.try_recv().is_ok());
     }
+
+    #[test]
+    fn allow_all_commands_is_refused_on_a_folder_request_and_from_a_non_ask_window() {
+        let dir = tempdir().unwrap();
+        let cwd = std::fs::canonicalize(dir.path()).unwrap();
+        let file = dir.path().join("note.txt");
+        std::fs::write(&file, "hi").unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let folder = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(
+            store.answer(&folder.id, "ask", Answer::AllowAll, None),
+            Err("error: Allow all commands applies to a command request".into())
+        );
+        assert!(store.snapshot().all_commands.is_empty());
+        store.cancel(&folder.id);
+        assert_eq!(store.wait(&folder.id), LocalAccessOutcome::Stopped);
+
+        let command =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
+        assert_eq!(
+            store.answer(&command.id, "main", Answer::AllowAll, None),
+            Err("error: only the Ask window can answer".into())
+        );
+        assert!(store.snapshot().all_commands.is_empty());
+    }
 }
