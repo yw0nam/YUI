@@ -3,8 +3,8 @@
 use super::exec::{self, ExecArgs};
 use super::fs_ops::LocalOpResponse;
 use super::store::{
-    ActivateOutcome, Answer, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot,
-    LocalAccessStore,
+    ActivateOutcome, AllCommandsState, Answer, DroppedItemDto, LocalAccessOutcome,
+    LocalAccessSnapshot, LocalAccessStore,
 };
 use crate::caller_preset::CallerPresets;
 use crate::process::shell_path::LoginPath;
@@ -170,6 +170,24 @@ pub fn local_access_clear_caller(
 ) -> Result<(), String> {
     let preset_id = presets.resolve(window.label())?;
     store.clear_preset(&preset_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn local_access_all_commands(
+    window: Window,
+    app: AppHandle,
+) -> Result<AllCommandsState, String> {
+    let preset_id = crate::caller_preset::resolve(&app, window.label())?;
+    let store = app.state::<Arc<LocalAccessStore>>();
+    Ok(store.all_commands_state(&preset_id))
+}
+
+#[tauri::command]
+pub fn local_access_all_commands_off(window: Window, app: AppHandle) -> Result<(), String> {
+    let preset_id = crate::caller_preset::resolve(&app, window.label())?;
+    app.state::<Arc<LocalAccessStore>>()
+        .end_all_commands(&preset_id);
     Ok(())
 }
 

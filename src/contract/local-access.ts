@@ -38,18 +38,31 @@ export interface CommandAccessRow {
   display_cwd: string;
 }
 
-/** The active session folder access rows and Command allowances as the shell emits them, highest revision last. */
+/** One Allow all commands row: this preset runs any yui_exec command without the Ask until YUI quits. */
+export interface AllCommandsRow {
+  id: string;
+  preset_id: string;
+}
+
+/** Whether Allow all commands is on for the caller's preset at this snapshot revision. */
+export interface AllCommandsState {
+  revision: number;
+  on: boolean;
+}
+
+/** The active session folder access rows, Command allowances and All commands rows as the shell emits them, highest revision last. */
 export interface LocalAccessSnapshot {
   revision: number;
   folders: FolderAccessRow[];
   commands: CommandAccessRow[];
+  all_commands: AllCommandsRow[];
 }
 
 /** What an unapproved operation asks the user for: reading a folder, editing in it, or running a command. */
 export type LocalAccessRequestKind = "folder_read" | "folder_write" | "exec";
 
-/** The user's answer to an access request; `once` applies to a command request only. */
-export type LocalAccessDecision = "deny" | "once" | "allow";
+/** The user's answer to an access request; `once` and `allow_all` apply to a command request only. */
+export type LocalAccessDecision = "deny" | "once" | "allow" | "allow_all";
 
 /** A pending folder access request recorded by Rust until answered, cancelled, or expired. */
 export interface LocalAccessRequest {

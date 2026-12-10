@@ -255,7 +255,13 @@ it("renders command, cwd, risk, why, session scope note and no footer for an exe
     scopeNote:
       "Runs again without asking, only this exact command in this folder, until you quit YUI.",
     hasFooter: false,
-    buttons: ["Add a note", "Deny", "Run once", "Allow this command here for this session"],
+    buttons: [
+      "Add a note",
+      "Deny",
+      "Run once",
+      "Allow this command here for this session",
+      "Allow every command until I quit…",
+    ],
   });
 });
 
@@ -314,4 +320,87 @@ it("shows Time ran out, so it was not run and no buttons for an expired exec req
   );
   expect(view.queryByRole("status")?.textContent).toBe("Time ran out, so it was not run");
   expect(view.queryAllByRole("button")).toHaveLength(0);
+});
+
+it("shows the Row 3 allow-all link on an exec card and omits it on a folder card", () => {
+  const execView = renderCard(execFrame()).view;
+  const folderView = renderCard(frame({ kind: "folder_write" })).view;
+
+  expect(
+    execView.queryByRole("button", { name: "Allow every command until I quit…" }),
+  ).not.toBeNull();
+  expect(
+    folderView.queryByRole("button", { name: "Allow every command until I quit…" }),
+  ).toBeNull();
+});
+
+it("swaps to the allow-all warning, focuses Cancel, returns on Cancel, and confirms allow_all once", async () => {
+  let rejectAnswer!: (err: Error) => void;
+  const answer = vi
+    .fn<LocalAccessAnswerPort>()
+    .mockImplementationOnce(
+      () =>
+        new Promise<void>((_, reject) => {
+          rejectAnswer = reject;
+        }),
+    )
+    .mockResolvedValueOnce(undefined);
+  const { host, view } = renderCard(execFrame({ request_id: "e5" }), answer);
+
+  const openLink = view.queryByRole("button", { name: "Allow every command until I quit…" });
+  expect(openLink).not.toBeNull();
+  act(() => void fireEvent.click(openLink!));
+
+  const dialog = view.queryByRole("alertdialog");
+  expect(dialog).not.toBeNull();
+  expect(host.textContent).toContain("Allow all commands for Yui?");
+  expect(host.textContent).toContain(
+    "Every command Yui runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
+  );
+  expect(host.textContent).toContain(
+    "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
+  );
+  expect(host.textContent).not.toContain("Also runs now");
+
+  const cancelBtn = view.queryByRole<HTMLButtonElement>("button", { name: "Cancel" });
+  const confirmBtn = view.queryByRole<HTMLButtonElement>("button", {
+    name: "Allow until I quit YUI",
+  });
+  expect(cancelBtn).not.toBeNull();
+  expect(confirmBtn).not.toBeNull();
+  expect(document.activeElement).toBe(cancelBtn);
+
+  act(() => void fireEvent.click(cancelBtn!));
+  expect(answer).not.toHaveBeenCalled();
+  expect(view.queryByRole("alertdialog")).toBeNull();
+  expect(document.activeElement).toBe(
+    view.queryByRole("button", { name: "Allow every command until I quit…" }),
+  );
+
+  act(
+    () =>
+      void fireEvent.click(view.getByRole("button", { name: "Allow every command until I quit…" })),
+  );
+  const confirmAgain = view.getByRole<HTMLButtonElement>("button", {
+    name: "Allow until I quit YUI",
+  });
+  const cancelAgain = view.getByRole<HTMLButtonElement>("button", { name: "Cancel" });
+
+  act(() => {
+    fireEvent.click(confirmAgain);
+    fireEvent.click(confirmAgain);
+  });
+  expect(answer).toHaveBeenCalledExactlyOnceWith("e5", "allow_all");
+  expect(confirmAgain.disabled).toBe(true);
+  expect(cancelAgain.disabled).toBe(true);
+
+  await act(async () => {
+    rejectAnswer(new Error("ipc failed"));
+  });
+  expect(confirmAgain.disabled).toBe(false);
+  expect(cancelAgain.disabled).toBe(false);
+
+  act(() => void fireEvent.click(confirmAgain));
+  expect(answer).toHaveBeenCalledTimes(2);
+  expect(answer).toHaveBeenLastCalledWith("e5", "allow_all");
 });

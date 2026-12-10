@@ -114,3 +114,55 @@ it.each([
     expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
   }
 });
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("rests as the icon alone and reveals All commands on with Turn off inside 400px (%s)", async (locale) => {
+  setLocale(locale);
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount,
+    voice,
+    allCommands: {
+      on: () => true,
+      subscribe: () => () => {},
+      turnOff: async () => {},
+    },
+  });
+  disposers.push(() => statusLabel.dispose());
+
+  await settle();
+
+  const root = statusLabel.el;
+  expect(root.hidden).toBe(false);
+  const iconBtn = root.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+  expect(iconBtn).not.toBeNull();
+  expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+  expect(root.querySelector(".yui-status__allow-all-detail")).toBeNull();
+  const restRect = root.getBoundingClientRect();
+  expect(restRect.left).toBeGreaterThanOrEqual(0);
+  expect(restRect.right).toBeLessThanOrEqual(400);
+  expect(restRect.width).toBeLessThanOrEqual(60);
+
+  iconBtn!.click();
+  await settle();
+
+  expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+  const detail = root.querySelector<HTMLElement>(".yui-status__allow-all-detail");
+  const offBtn = root.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+  expect(detail).not.toBeNull();
+  expect(offBtn).not.toBeNull();
+
+  const revealedRect = root.getBoundingClientRect();
+  const offRect = offBtn!.getBoundingClientRect();
+  expect(revealedRect.left).toBeGreaterThanOrEqual(0);
+  expect(revealedRect.right).toBeLessThanOrEqual(400);
+  expect(revealedRect.width).toBeLessThanOrEqual(377);
+  expect(revealedRect.width).toBeGreaterThan(restRect.width);
+  expect(detail!.scrollWidth).toBeLessThanOrEqual(detail!.clientWidth + 1);
+  expect(offRect.right).toBeLessThanOrEqual(revealedRect.right);
+  expect(offRect.width).toBeGreaterThan(0);
+});

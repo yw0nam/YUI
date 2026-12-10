@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   ActivateDroppedResult,
+  AllCommandsState,
   DroppedItem,
   LocalAccessDecision,
   LocalAccessOutcome,
@@ -45,6 +46,10 @@ export interface PetLocalAccessClient {
   activateDropped(tokens: string[]): Promise<ActivateDroppedResult>;
   /** Invalidates unsent tokens: ×, an over-cap refusal, Stop, Start fresh and a hidden unified window. */
   discardDropped(tokens: string[]): Promise<void>;
+  /** Live feed of whether Allow all commands is on for `presetId` (initial read + snapshot events). */
+  allCommandsFeed(presetId: string): SnapshotFeed<AllCommandsState>;
+  /** Turns off Allow all commands for this window's preset. */
+  turnOffAllCommands(): Promise<void>;
 }
 
 export interface SettingsLocalAccessClient extends SnapshotFeed<LocalAccessSnapshot> {
@@ -125,6 +130,16 @@ export function createPetLocalAccessClient(): PetLocalAccessClient {
         tokens,
       },
     discardDropped: async (tokens) => void (await call("local_access_discard_dropped", { tokens })),
+    allCommandsFeed: (presetId) =>
+      createSnapshotFeed<AllCommandsState, LocalAccessSnapshot>(
+        "local-access-snapshot",
+        "local_access_all_commands",
+        (snapshot) => ({
+          revision: snapshot.revision,
+          on: snapshot.all_commands.some((row) => row.preset_id === presetId),
+        }),
+      ),
+    turnOffAllCommands: async () => void (await call("local_access_all_commands_off")),
   };
 }
 

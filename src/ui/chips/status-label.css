@@ -326,3 +326,92 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Allow all commands standing cue: non-colour warning triangle in Danger, no pulse (One-Pulse Rule). */
+.yui-status.is-allow-all-only {
+  border-color: var(--yui-danger-soft);
+}
+
+.yui-status__allow-all {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.yui-status__allow-all-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-left: 0.45rem;
+  flex: none;
+  pointer-events: auto;
+  color: var(--yui-text);
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+@starting-style {
+  .yui-status__allow-all-detail {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-status__allow-all-detail {
+    transition-property: opacity;
+    transform: none;
+  }
+
+  @starting-style {
+    .yui-status__allow-all-detail {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
+
+.yui-status__allow-all-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: none;
+  color: var(--yui-danger);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-status__allow-all-btn:hover {
+    opacity: 0.78;
+  }
+}
+
+.yui-status__allow-all-btn:focus-visible {
+  outline: 2px solid var(--yui-danger-soft);
+  outline-offset: 2px;
+}
+
+.yui-status__allow-all-off {
+  text-decoration-color: var(--yui-danger-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-status__allow-all-off:hover {
+    color: var(--yui-danger);
+    text-decoration-color: var(--yui-danger);
+  }
+}
+
+.yui-status__allow-all-off:focus-visible {
+  color: var(--yui-danger);
+  text-decoration-color: var(--yui-danger);
+  outline: 2px solid var(--yui-danger-soft);
+  outline-offset: 2px;
+}

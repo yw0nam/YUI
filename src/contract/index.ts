@@ -4,6 +4,8 @@
  */
 export type {
   ActivateDroppedResult,
+  AllCommandsRow,
+  AllCommandsState,
   AttachedFile,
   CommandAccessRow,
   DroppedItem,

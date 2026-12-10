@@ -18,6 +18,7 @@ import { afterFadeOut } from "../fade-out/fade-out";
 import { subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
+import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import { getToolLabel } from "./tool-labels";
 import type { TurnNoticeStore } from "./turn-notice";
@@ -62,23 +63,26 @@ interface StatusLabelOptions {
   onToggleVoice?: () => void;
   /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
   rest?: { rest(): RestState | null; subscribeRest(cb: () => void): () => void };
+  /** Session-wide yui_exec Allow all commands mode; without it the standing cue is absent. */
+  allCommands?: AllCommandsCue;
   /** The window's Click-through flag behind the still passthrough segment; without it the segment is absent. */
   clickThrough?: Pick<FlagSettingsStore, "get" | "subscribe">;
 }
 
 const TOOL_DONE_HOLD_MS = 1500;
 const DEFAULT_DWELL_MS = 5000;
+const DEFAULT_HIDE_DELAY_MS = 200;
 
-/** Reads the --yui-dwell token (ms), falling back to 5000 ms when stylesheets are absent. */
-function readDwellMs(el: HTMLElement): number {
-  const raw = getComputedStyle(el).getPropertyValue("--yui-dwell").trim();
-  if (raw === "") return DEFAULT_DWELL_MS;
+/** Reads a CSS duration token in ms, falling back when stylesheets are absent. */
+function readDurationMs(el: HTMLElement, token: string, fallback: number): number {
+  const raw = getComputedStyle(el).getPropertyValue(token).trim();
+  if (raw === "") return fallback;
   const ms = raw.endsWith("ms")
     ? parseFloat(raw)
     : raw.endsWith("s")
       ? parseFloat(raw) * 1000
       : parseFloat(raw);
-  return Number.isFinite(ms) && ms > 0 ? ms : DEFAULT_DWELL_MS;
+  return Number.isFinite(ms) && ms > 0 ? ms : fallback;
 }
 
 /** The moon segment's text: the Rest, Focus or quiet span and its end. */
@@ -108,6 +112,7 @@ export function createStatusLabel({
   notice,
   onToggleVoice,
   rest,
+  allCommands,
   clickThrough,
 }: StatusLabelOptions): StatusLabel {
   const el = document.createElement("div");
@@ -127,7 +132,26 @@ export function createStatusLabel({
   let disposed = false;
   let action: (() => void) | null = null;
 
+  const allCommandsCue = createAllCommandsCue(
+    allCommands,
+    () => render(),
+    el,
+    () => readDurationMs(el, "--yui-dur", DEFAULT_HIDE_DELAY_MS),
+  );
+
   const draw = createDrawStore<StatusLabelDraw>({
+    allCommands: allCommands
+      ? {
+          shown: false,
+          compact: false,
+          expanded: false,
+          label: "",
+          offLabel: "",
+          ariaLabel: "",
+          tabIndex: -1,
+        }
+      : null,
+    allCommandsSeparator: false,
     screen: screenSettings ? { shown: false } : null,
     capture: settings ? { shown: false } : null,
     voice: { shown: false, tabIndex: -1, toggle: false },
@@ -148,6 +172,7 @@ export function createStatusLabel({
       onOpenSettings,
       onAction: () => action?.(),
       onToggleVoice,
+      allCommandsActions: allCommandsCue.handlers,
     }),
     { name: "status-label" },
   );
@@ -229,34 +254,43 @@ export function createStatusLabel({
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const dndOn = restState !== null;
+    const allCommandsOn = allCommandsCue.on();
     const nextPassthrough = clickThrough ? clickThrough.get().enabled : false;
     if (nextPassthrough && !passthroughOn) {
       passthroughOn = true;
       passthroughHint = true;
       clearPassthroughHint();
-      passthroughHintTimer = setTimeout(() => {
-        passthroughHintTimer = null;
-        passthroughHint = false;
-        render();
-      }, readDwellMs(el));
+      passthroughHintTimer = setTimeout(
+        () => {
+          passthroughHintTimer = null;
+          passthroughHint = false;
+          render();
+        },
+        readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS),
+      );
     } else if (!nextPassthrough && passthroughOn) {
       passthroughOn = false;
       passthroughHint = false;
       clearPassthroughHint();
     }
     const turnNotice = notice?.get() ?? null;
+    const offErrNotice = allCommandsCue.errorNotice();
+    const activeNotice = offErrNotice ?? turnNotice;
     const shown =
+      allCommandsOn ||
       screenOn ||
       captureOn ||
       snapshot.visible ||
       tool !== null ||
       dndOn ||
       passthroughOn ||
-      turnNotice !== null;
+      activeNotice !== null;
     // A leaving status label keeps its last content through the fade, but no longer offers its action.
     if (!shown) {
       action = null;
+      const prevAll = draw.get().allCommands;
       draw.set({
+        ...(prevAll ? { allCommands: { ...prevAll, tabIndex: -1 } } : {}),
         action: { ...draw.get().action, tabIndex: -1 },
         voice: { ...draw.get().voice, tabIndex: -1 },
       });
@@ -267,32 +301,32 @@ export function createStatusLabel({
 
     const mark: Pick<StatusLabelDraw["dot"], "tool" | "voice"> = tool
       ? { tool: tool.state }
-      : turnNotice
+      : activeNotice
         ? { voice: "error" }
         : snapshot.visible
           ? { voice: snapshot.state }
           : {};
     const label = tool
       ? tool.label
-      : turnNotice
-        ? turnNotice.message
+      : activeNotice
+        ? activeNotice.message
         : snapshot.visible
           ? voiceLabel
           : "";
     const labelKind: StatusLabelDraw["label"]["kind"] = tool
       ? "tool"
-      : turnNotice
+      : activeNotice
         ? "notice"
         : snapshot.visible
           ? "voice"
           : undefined;
     const segment = label !== "";
-    // A typed turn has no mic to lead its notice, so the notice brings its own mark.
-    const turnMark = turnNotice !== null && !tool && !snapshot.visible;
+    // A typed turn has no mic to lead its notice, so the notice brings its own mark; the off-error already leads with its warning triangle.
+    const turnMark = turnNotice !== null && !offErrNotice && !tool && !snapshot.visible;
 
     // The notice's action, or beside a blocked mic the privacy pane, whichever owns the label.
     const openMic =
-      !tool && !turnNotice && snapshot.state === "error" && snapshot.detail === "mic_denied"
+      !tool && !activeNotice && snapshot.state === "error" && snapshot.detail === "mic_denied"
         ? onOpenMicSettings
         : undefined;
     const micBlocked = openMic !== undefined;
@@ -300,18 +334,22 @@ export function createStatusLabel({
       ? undefined
       : openMic
         ? { label: t("voice.action_mic_settings"), onClick: openMic }
-        : turnNotice?.action;
+        : activeNotice?.action;
     // The notice's action is its last step: once taken, the notice has nothing left to say.
     action =
-      offered && offered === turnNotice?.action
+      offered && offered === activeNotice?.action
         ? () => {
-            notice?.clear();
+            if (offErrNotice) allCommandsCue.clearError();
+            else notice?.clear();
             offered.onClick();
           }
         : (offered?.onClick ?? null);
     const toggleOffered = onToggleVoice !== undefined && snapshot.visible;
 
     draw.set({
+      allCommands: allCommandsCue.draw(tool !== null || activeNotice !== null),
+      allCommandsSeparator:
+        allCommandsOn && (screenOn || captureOn || snapshot.visible || turnMark || segment),
       screen: screenSettings ? { shown: screenOn, label: t("screen.watching") } : null,
       capture: settings ? { shown: captureOn, label: t("capture.watching") } : null,
       voice: {
@@ -337,7 +375,8 @@ export function createStatusLabel({
         text: restState ? restTextOf(restState) : draw.get().dnd.text,
         collapsed: false,
       },
-      dndSeparator: dndOn && (screenOn || captureOn || snapshot.visible || segment),
+      dndSeparator:
+        dndOn && (allCommandsOn || screenOn || captureOn || snapshot.visible || segment),
       // Still Click-through segment: 5 s onset exit hint, then short label; no dot, no pulse.
       passthrough: {
         shown: passthroughOn,
@@ -346,15 +385,20 @@ export function createStatusLabel({
           : draw.get().passthrough.text,
       },
       passthroughSeparator:
-        passthroughOn && (screenOn || captureOn || snapshot.visible || segment || dndOn),
+        passthroughOn &&
+        (allCommandsOn || screenOn || captureOn || snapshot.visible || segment || dndOn),
     });
 
+    el.classList.toggle(
+      "is-allow-all-only",
+      allCommandsOn && !tool && (activeNotice === null || offErrNotice !== null),
+    );
     // A server message or a notice widens the label to the window's width less its gutters.
     const messaged =
-      !tool && (turnNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
+      !tool && (activeNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
     if (messaged) el.dataset.message = "true";
     else delete el.dataset.message;
-    if (!tool && turnNotice?.wrap) el.dataset.wrap = "true";
+    if (!tool && activeNotice?.wrap) el.dataset.wrap = "true";
     else delete el.dataset.wrap;
 
     setShown(true);
@@ -390,7 +434,7 @@ export function createStatusLabel({
     cancelFade = afterFadeOut(el, () => {
       cancelFade = null;
       el.hidden = true;
-      el.classList.remove("is-compact-siblings", "is-truncate-passthrough");
+      el.classList.remove("is-compact-siblings", "is-truncate-passthrough", "is-allow-all-only");
     });
   }
 
@@ -455,6 +499,7 @@ export function createStatusLabel({
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();
+    allCommandsCue.dispose();
     unsubscribeClickThrough();
     unsubscribeNotice();
     unsubscribeLocale();

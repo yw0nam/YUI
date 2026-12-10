@@ -68,6 +68,24 @@ function fakeRest(initial: RestState | null) {
   };
 }
 
+function fakeAllCommands(initial: boolean, turnOffImpl?: () => Promise<void>) {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  const turnOff = vi.fn(turnOffImpl ?? (async () => {}));
+  return {
+    on: () => current,
+    subscribe: (cb: () => void) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    turnOff,
+    set(next: boolean) {
+      current = next;
+      for (const cb of listeners) cb();
+    },
+  };
+}
+
 function setup(
   opts: {
     capture?: boolean;
@@ -77,10 +95,12 @@ function setup(
     withMicSettings?: boolean;
     rest?: ReturnType<typeof fakeRest>;
     clickThrough?: ReturnType<typeof createFlagSettings>;
+    allCommands?: ReturnType<typeof fakeAllCommands>;
   } = {},
 ) {
   const rest = opts.rest;
   const clickThrough = opts.clickThrough;
+  const allCommands = opts.allCommands;
   const notice = fakeNotice();
   // The pet window mounts the label in its root.
   const mount = document.createElement("div");
@@ -104,6 +124,7 @@ function setup(
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
     ...(rest ? { rest } : {}),
     ...(clickThrough ? { clickThrough } : {}),
+    ...(allCommands ? { allCommands } : {}),
   });
   created.push(statusLabel);
   flushFrames();
@@ -1037,5 +1058,281 @@ describe("status label — Click-through", () => {
     vi.advanceTimersByTime(5000);
     expect(vi.getTimerCount()).toBe(0);
     expect(root.isConnected).toBe(false);
+  });
+});
+
+describe("status label — Allow all commands", () => {
+  it("rests as the warning-triangle icon alone and reveals All commands on and Turn off on click, hiding on Escape when focus is inside", async () => {
+    let resolveOff!: () => void;
+    const allCommands = fakeAllCommands(
+      true,
+      () =>
+        new Promise<void>((resolve) => {
+          resolveOff = resolve;
+        }),
+    );
+    const p = setup({ allCommands });
+
+    expect(p.root().hidden).toBe(false);
+    expect(p.root().classList.contains("is-allow-all-only")).toBe(true);
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    expect(iconBtn!.getAttribute("aria-label")).toBe("All commands on");
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-label")).toBeNull();
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+    expect(p.matchAny()).toBe(iconBtn);
+
+    // Click reveals the detail beside the icon; a second click keeps it shown.
+    iconBtn!.click();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__allow-all-label")?.textContent).toBe(
+      "All commands on",
+    );
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    expect(offBtn!.textContent).toBe("Turn off");
+    expect(
+      INTERACTIVE_OVERLAY_SELECTORS.some((sel) =>
+        p.mount.querySelector<HTMLElement>(".yui-status__allow-all-detail")?.matches(sel),
+      ),
+    ).toBe(true);
+
+    iconBtn!.click();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).not.toBeNull();
+
+    // Escape while focus is on Turn off hides the detail and returns focus to the icon button.
+    offBtn!.focus();
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+    expect(document.activeElement).toBe(iconBtn);
+
+    // Revealed Turn off calls turnOff once and leaves when on() turns false.
+    iconBtn!.click();
+    const revealedOff = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(revealedOff).not.toBeNull();
+    revealedOff!.click();
+    revealedOff!.click();
+    expect(allCommands.turnOff).toHaveBeenCalledTimes(1);
+
+    resolveOff();
+    await Promise.resolve();
+    allCommands.set(false);
+    opacityTransitionEnd(p.root());
+    expect(p.root().hidden).toBe(true);
+  });
+
+  it("reveals the detail on pointer enter or keyboard focus and hides after --yui-dur on leave or focus out", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(wrap).not.toBeNull();
+    expect(iconBtn).not.toBeNull();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+
+    // Hover opens immediately and hides after 200 ms (--yui-dur fallback) on pointer leave.
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__allow-all-label")?.textContent).toBe(
+      "All commands on",
+    );
+
+    wrap!.dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(199);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+
+    // Keyboard focus opens, stays open when moving to Turn off, and hides after 200 ms on blur out.
+    iconBtn!.focus();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    offBtn!.focus();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+
+    offBtn!.blur();
+    vi.advanceTimersByTime(199);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps the detail shown when clicked after a hover reveal, and ignores Escape when focus is outside the cue", () => {
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    outside.focus();
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(wrap).not.toBeNull();
+    expect(iconBtn).not.toBeNull();
+
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+
+    // Clicking the icon after hovering keeps the detail shown, even on a repeated click.
+    iconBtn!.click();
+    iconBtn!.click();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).not.toBeNull();
+
+    // Escape while focus is outside the cue leaves both the detail and the event alone.
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(false);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    outside.remove();
+  });
+
+  it("hides the revealed detail on window blur and document visibilitychange to hidden", () => {
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(wrap).not.toBeNull();
+    expect(iconBtn).not.toBeNull();
+
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    window.dispatchEvent(new Event("blur"));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    const origVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      if (origVisibility) Object.defineProperty(document, "visibilityState", origVisibility);
+      else Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  it("reads the hide delay from --yui-dur instead of a fixed constant", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+    p.root().style.setProperty("--yui-dur", "350ms");
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(wrap).not.toBeNull();
+    expect(iconBtn).not.toBeNull();
+
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    wrap!.dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(349);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("clears the pending hide timer with no callback when allow-all turns off while expanded", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    expect(wrap).not.toBeNull();
+    wrap!.dispatchEvent(new Event("pointerenter"));
+    wrap!.dispatchEvent(new Event("pointerleave"));
+    expect(vi.getTimerCount()).toBe(1);
+
+    allCommands.set(false);
+    opacityTransitionEnd(p.root());
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(p.root().hidden).toBe(true);
+    expect(p.matchAny()).toBeNull();
+    expect(() => vi.advanceTimersByTime(500)).not.toThrow();
+    expect(p.root().hidden).toBe(true);
+  });
+
+  it("compacts the cue to a clickable warning triangle button while a tool runs and turns off on click", () => {
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+
+    const compactBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(compactBtn).not.toBeNull();
+    expect(compactBtn!.hidden).toBe(false);
+    expect(compactBtn!.getAttribute("aria-label")).toBe(
+      "Warning: all commands on for this session. Click to turn off.",
+    );
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+    expect(p.label().textContent).toBe("Searching…");
+    expect(p.matchAny()).toBe(compactBtn);
+
+    compactBtn!.click();
+    expect(allCommands.turnOff).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the turn-off failure notice with Try again when turnOff rejects, and retries on click", async () => {
+    const turnOff = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ipc failed"))
+      .mockResolvedValueOnce(undefined);
+    const allCommands = fakeAllCommands(true, turnOff);
+    const p = setup({ allCommands });
+
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    iconBtn!.click();
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    offBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    flushFrames();
+
+    expect(p.label().textContent).toBe("Could not turn off. All commands is still on.");
+    expect(p.action()?.textContent).toBe("Try again");
+    expect(p.root().dataset.wrap).toBe("true");
+    expect(p.action()?.hidden).toBe(false);
+
+    p.action()!.click();
+    expect(turnOff).toHaveBeenCalledTimes(2);
+  });
+
+  it("calls turnOff again when the cue's control is clicked a second time after a failed Turn off", async () => {
+    const turnOff = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ipc failed"))
+      .mockResolvedValueOnce(undefined);
+    const allCommands = fakeAllCommands(true, turnOff);
+    const p = setup({ allCommands });
+
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    iconBtn!.click();
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    offBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    flushFrames();
+
+    const compactBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(compactBtn).not.toBeNull();
+    compactBtn!.click();
+
+    expect(turnOff).toHaveBeenCalledTimes(2);
+    expect(p.label().hidden).toBe(true);
   });
 });

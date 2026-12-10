@@ -84,6 +84,8 @@ const COMMANDS: &[&str] = &[
     "local_access_cancel",
     "local_access_clear_preset",
     "local_access_clear_caller",
+    "local_access_all_commands",
+    "local_access_all_commands_off",
     "local_access_answer",
     "local_access_snapshot",
     "local_access_take_back",
