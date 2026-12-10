@@ -12,6 +12,12 @@
 // own fallbackMs instead of raising this default for everyone.
 const FADE_FALLBACK_MS = 400;
 
+export interface FadeOutOptions {
+  fallbackMs?: number;
+  /** Ignore transitionend events bubbling from descendants. */
+  selfOnly?: boolean;
+}
+
 /**
  * Runs `settle` once — on the element's opacity transitionend, or on the fallback timer.
  * Returns a cancel handle that calls off both without running `settle` (for a dispose landing mid-fade).
@@ -19,8 +25,10 @@ const FADE_FALLBACK_MS = 400;
 export function afterFadeOut(
   el: HTMLElement,
   settle: () => void,
-  fallbackMs = FADE_FALLBACK_MS,
+  opts: number | FadeOutOptions = FADE_FALLBACK_MS,
 ): () => void {
+  const fallbackMs = typeof opts === "number" ? opts : (opts.fallbackMs ?? FADE_FALLBACK_MS);
+  const selfOnly = typeof opts === "object" && opts.selfOnly === true;
   const fallback = setTimeout(run, fallbackMs);
 
   function run(): void {
@@ -30,6 +38,7 @@ export function afterFadeOut(
   }
 
   function onEnd(e: TransitionEvent): void {
+    if (selfOnly && e.target !== el) return;
     if (e.propertyName === "opacity") run();
   }
 

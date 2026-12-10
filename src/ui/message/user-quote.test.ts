@@ -151,7 +151,7 @@ describe("user quote — the user's message on the bubble's first line", () => {
     s.settleQuote();
     vi.advanceTimersByTime(DWELL - 100);
     expect(shown()).toBe(true);
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(1100);
 
     expect(bubble().hidden).toBe(true);
     expect(quote().hidden).toBe(true);
@@ -164,7 +164,7 @@ describe("user quote — the user's message on the bubble's first line", () => {
     s.settleQuote();
     vi.advanceTimersByTime(DWELL - 100);
     expect(shown()).toBe(true);
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(1100);
 
     expect(bubble().hidden).toBe(true);
     expect(quote().hidden).toBe(true);

@@ -536,10 +536,12 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
     vi.advanceTimersByTime(DWELL * 2);
     expect(bubble().classList.contains("is-visible")).toBe(true);
 
-    s.finishSpeech(); // playback ended → now dwell, then fade
+    s.finishSpeech(); // playback ended → now dwell, then recede
     expect(bubble().classList.contains("is-visible")).toBe(true); // dwell not elapsed
     vi.advanceTimersByTime(DWELL);
-    expect(bubble().classList.contains("is-visible")).toBe(false); // faded
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect(bubble().classList.contains("is-visible")).toBe(false); // receded
   });
 
   it("non-deferred endSpeech() still fixed-dwell fades (fallback path unchanged)", () => {
@@ -548,6 +550,8 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
     s.endSpeech();
     expect(bubble().classList.contains("is-visible")).toBe(true);
     vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 
@@ -706,6 +710,8 @@ describe("speech action — the bubble holds while an action is shown", () => {
     s.showSpeechActions([]);
     expect(mount.querySelectorAll(".yui-bubble__speech-action button")).toHaveLength(0);
     vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 });
@@ -1009,7 +1015,9 @@ describe("keep bubble until dismissed", () => {
     s.pushSpeech("Transient.");
     s.endSpeech();
 
-    vi.advanceTimersByTime(DWELL + 100);
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 });
@@ -1214,6 +1222,8 @@ describe("backlog — holds the bubble while open", () => {
 
     toggle().click();
     vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+    vi.advanceTimersByTime(900);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
 

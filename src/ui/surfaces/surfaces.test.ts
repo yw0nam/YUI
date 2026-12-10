@@ -317,7 +317,7 @@ describe("reasoning disclosure — only when a reasoning source is given", () =>
     vi.advanceTimersByTime(DWELL - 100);
     expect(shown()).toBe(true);
 
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(1000);
     expect(bubble().hidden).toBe(true);
     s.dispose();
   });
@@ -350,7 +350,7 @@ describe("reasoning disclosure — only when a reasoning source is given", () =>
     expect(shown()).toBe(true);
 
     reasoning.finish("turn two");
-    vi.advanceTimersByTime(DWELL + 500);
+    vi.advanceTimersByTime(DWELL + 900);
     expect(bubble().hidden).toBe(true);
     s.dispose();
   });
