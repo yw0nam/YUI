@@ -13,7 +13,6 @@
   left: 0;
   width: 100%;
   --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
-  --yui-bubble-max-h: max(calc(100vh * 0.34), var(--yui-bubble-three-lines));
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
   isolation: isolate;
@@ -147,9 +146,28 @@
   }
   /* The aside keeps its visibility delay under the fade; the bubble drops only vertical motion. */
   .yui-bubble {
+    transition-duration: var(--yui-dur), 0s !important;
+    transition-property: opacity, visibility !important;
+  }
+  .yui-bubble.is-visible.is-receding {
+    transition-property: opacity !important;
+    transition-duration: var(--yui-dur-recede) !important;
+    transition-timing-function: ease !important;
+  }
+  .yui-bubble.is-dismissing,
+  .yui-bubble.is-restored {
+    transition-property: opacity, visibility !important;
+    transition-duration: var(--yui-dur-fast), 0s !important;
+    transition-timing-function: var(--yui-ease), linear !important;
+  }
+  .yui-bubble[data-cmd-aside],
+  .yui-bubble.is-visible[data-cmd-aside],
+  .yui-bubble.is-receded[data-cmd-aside] {
     transition-duration: var(--yui-dur-fast), 0s !important;
     transition-property: opacity, visibility !important;
-    /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
+  }
+  /* Drop only vertical slide/scale — keep horizontal centering (-50%) in the character window. */
+  .yui-ui:not(.yui-ui--message) > .yui-bubble {
     transform: translateX(-50%) !important;
   }
   /* The pet window's composer slides up; hold it centered without the slide. Never bare
@@ -181,10 +199,10 @@
   /* Anchor to the bottom of the character's lower half — does not cover face/head.
      Pixel adjustment available after build via --yui-bubble-bottom. */
   --yui-backlog-overhang: 15px;
-  --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 16%);
+  --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 8%);
   bottom: var(--yui-bubble-rest-bottom);
   left: 50%;
-  transform: translateX(-50%) scale(0.94);
+  transform: translateX(-50%) translateY(4px) scale(0.94);
   transform-origin: 50% 100%;
   /* One width while it shows, so what rides the box's edges never moves with its text. */
   width: min(34ch, 78%);
@@ -203,7 +221,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  min-height: min(132px, var(--yui-bubble-max-h, 34vh));
+  min-height: min(132px, var(--yui-bubble-max-h, 24vh));
   --yui-bubble-pad-top: 30px;
   --yui-bubble-pad-bottom: 32px;
   padding: var(--yui-bubble-pad-top) 28px var(--yui-bubble-pad-bottom);
@@ -212,6 +230,14 @@
   font-size: var(--yui-fs-speech);
   line-height: 1.75;
   text-wrap: pretty;
+}
+
+/* Character-window footprint: no 132px floor and tighter padding so the character stays clear. */
+.yui-ui:not(.yui-ui--message) .yui-bubble__box {
+  min-height: 0;
+  --yui-bubble-pad-top: 22px;
+  --yui-bubble-pad-bottom: 18px;
+  padding: var(--yui-bubble-pad-top) 20px var(--yui-bubble-pad-bottom);
 }
 
 /* Above the cloud frame that fills the box. */
@@ -227,7 +253,7 @@
   flex: 1 1 auto;
   min-height: 0;
   max-height: calc(
-    var(--yui-bubble-max-h, 34vh) -
+    var(--yui-bubble-max-h, 24vh) -
     var(--yui-bubble-pad-top) -
     var(--yui-bubble-pad-bottom)
   );
@@ -258,7 +284,45 @@
 
 .yui-bubble.is-visible {
   opacity: 1;
-  transform: translateX(-50%) scale(1);
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* System-timed exit: dissolves over --yui-dur-recede so hovering mid-fade reverses from the current value. */
+.yui-bubble.is-visible.is-receding {
+  opacity: 0;
+  transition:
+    opacity var(--yui-dur-recede) ease,
+    transform var(--yui-dur-recede) ease;
+}
+
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
+  transform: translateX(-50%) translateY(4px) scale(0.98);
+}
+
+/* Fast return to full opacity when caught mid-recede or restored from the Backlog pill. */
+.yui-bubble.is-restored {
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+
+/* Immediate hide (dismiss, new turn, unified): fast opacity fade with a 4px sink in the character window. */
+.yui-bubble.is-dismissing {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-ui .yui-bubble.is-dismissing * {
+  pointer-events: none;
+}
+
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing {
+  transform: translateX(-50%) translateY(4px);
 }
 
 /* The whole bubble floats while it shows; the wrapper's own transform places and fades it. */
@@ -329,12 +393,9 @@
 .yui-bubble:has(.yui-bubble__backlog-toggle:not([hidden])) {
   --yui-ask-backlog-overhang: var(--yui-backlog-overhang);
 }
-.yui-bubble.is-above-input .yui-bubble__box {
-  min-height: min(132px, var(--yui-bubble-max-h, 34vh), 28vh);
-}
-.yui-bubble.is-above-input .yui-bubble__scroll {
+.yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input .yui-bubble__scroll {
   max-height: calc(
-    max(min(var(--yui-bubble-max-h, 34vh), 28vh), var(--yui-bubble-three-lines)) -
+    max(min(var(--yui-bubble-max-h, 24vh), 20vh), var(--yui-bubble-three-lines)) -
     var(--yui-bubble-pad-top) -
     var(--yui-bubble-pad-bottom)
   );

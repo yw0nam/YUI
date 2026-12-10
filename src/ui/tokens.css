@@ -120,14 +120,15 @@
   --yui-radius-pill: 999px;
   --yui-ask-chip-height: 28px;
   --yui-sigchip-h: 1.75rem; /* 28px: a signal pill, and the chip column's "+N" row in its look */
-  --yui-bubble-bottom: 16%; /* Character's lower-half band — bottom anchor so face isn't hidden */
-  /* Three speech lines at line-height 1.75 + 62px padding */
-  --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 62px);
+  --yui-bubble-bottom: 8%; /* Character's lower band — bottom anchor so face and body stay clear */
+  /* Three speech lines at line-height 1.75 + 40px padding (22px top, 18px bottom) */
+  --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 40px);
   /* Long utterance height cap — internal scroll if exceeded */
-  --yui-bubble-max-h: max(34vh, var(--yui-bubble-three-lines));
+  --yui-bubble-max-h: max(24vh, var(--yui-bubble-three-lines));
   --yui-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --yui-dur: 200ms;
   --yui-dur-fast: 140ms;
+  --yui-dur-recede: 700ms;
   --yui-dur-spin: 800ms;
   --yui-dwell: 5000ms; /* Time to hold after speech settles */
   /* Terminal ANSI colours: dark inks, white and bright white as greys, on the light Panel; each reads at 4.5:1 or more on the Panel (terminal-theme.test.ts) */
