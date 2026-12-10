@@ -1,5 +1,5 @@
-/* The cloud frame: an SVG outline the surface's material is drawn in. Its fill, line and
-   shadow are the --yui-cloud-* tokens; the bubble is its only wearer. */
+/* The cloud frame: an SVG outline behind a surface's content, filled with Cloud plate
+   and lined in Cloud line. */
 
 .yui-cloud {
   position: absolute;

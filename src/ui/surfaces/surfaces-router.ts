@@ -166,7 +166,7 @@ export function createSurfacesRouter({
     },
     pushSpeech: (...args) => line().pushSpeech(...args),
     endSpeech: (...args) => line().endSpeech(...args),
-    finishSpeech: () => line().finishSpeech(),
+    finishSpeech: (...args) => line().finishSpeech(...args),
     hideSpeech: () => line().hideSpeech(),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,

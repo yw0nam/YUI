@@ -13,7 +13,7 @@
  */
 
 import "./surfaces.css";
-import type { UtteranceIdentity } from "../../contract";
+import type { PlaybackOutcome, UtteranceIdentity } from "../../contract";
 import type {
   CommandReplyState,
   SourceLine,
@@ -70,8 +70,8 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
    * When defer=true, the fade is held — the bubble stays until TTS playback ends and finishSpeech() is called.
    */
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
-  /** Release a deferred bubble (endSpeech defer) into dwell→fade. No-op if not deferred/hidden. */
-  finishSpeech(): void;
+  /** Release a deferred bubble (endSpeech defer) into dwell→recede. No-op if not deferred/hidden. */
+  finishSpeech(outcome?: PlaybackOutcome): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */
@@ -123,6 +123,8 @@ interface SurfacesOptions {
   onShown?: (shown: boolean) => void;
   /** The label that leads a quoted user line; "You" without it. */
   quoteLead?: (quote: UserQuote) => string;
+  /** Character-window bubble variant: compact cloud arcs, receding dwell, and pill-only receded state. */
+  compact?: boolean;
 }
 
 /** The surfaces' input half plus the draft they can hand over. */
@@ -147,6 +149,7 @@ export function createSurfaces({
   onAllShown,
   onShown,
   quoteLead,
+  compact = false,
 }: SurfacesOptions): Surfaces {
   const el = document.createElement("div");
   el.className = "yui-ui";
@@ -168,7 +171,12 @@ export function createSurfaces({
 
   const bubble = createSpeechBubble(
     { root: el, bubbleEl, bubbleSr },
-    { dwellMs, keepUntilDismissed: keepBubbleUntilDismissed, onAllShown },
+    {
+      dwellMs,
+      keepUntilDismissed: keepBubbleUntilDismissed,
+      onAllShown,
+      compact,
+    },
   );
   const unsubscribeShown = onShown ? bubble.onShown(onShown) : () => {};
   const clearance = attachAskChipClearance(
@@ -178,8 +186,13 @@ export function createSurfaces({
     el,
     bubble,
   );
-  const cloud = mountCloudFrame(bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!);
+  // Compact puff spacing and corner radius keep 22/20/18 text clear of the cloud's corner arcs in the character window.
+  const cloud = mountCloudFrame(
+    bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!,
+    compact ? { spacing: 30, corner: 34 } : undefined,
+  );
   const backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
+  if (backlog) bubble.setHasBacklog(backlog.syncToggle);
   // A reasoning cycle's first delta shows the bubble and holds off its fade until the cycle ends; the end hands
   // a bubble with no speech in flight to the dwell, or hides it when nothing is left to show.
   const think = reasoning

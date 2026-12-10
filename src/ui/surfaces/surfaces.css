@@ -13,11 +13,16 @@
   left: 0;
   width: 100%;
   --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
-  --yui-bubble-max-h: max(calc(100vh * 0.34), var(--yui-bubble-three-lines));
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
   isolation: isolate;
   font-family: var(--yui-font);
+}
+
+/* Character-window bubble cap: 24vh, never under three speech lines + 40px compact padding. */
+.yui-ui:not(.yui-ui--message) {
+  --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 40px);
+  --yui-bubble-max-h: max(24vh, var(--yui-bubble-three-lines));
 }
 
 /* ── chip column ──
@@ -152,6 +157,23 @@
     /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
     transform: translateX(-50%) !important;
   }
+  /* Character-window bubble keeps its entrance/recede/restore/dismiss durations as opacity-only fades. */
+  .yui-ui:not(.yui-ui--message) > .yui-bubble {
+    transition-duration: var(--yui-dur), 0s !important;
+    transition-property: opacity, visibility !important;
+    transform: translateX(-50%) !important;
+  }
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
+    transition-property: opacity !important;
+    transition-duration: var(--yui-dur-recede) !important;
+    transition-timing-function: ease !important;
+  }
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing,
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-restored {
+    transition-property: opacity, visibility !important;
+    transition-duration: var(--yui-dur-fast), 0s !important;
+    transition-timing-function: var(--yui-ease), linear !important;
+  }
   /* The pet window's composer slides up; hold it centered without the slide. Never bare
      `.yui-input`: Unified Chat's dock sets `transform: none` and must keep it. */
   .yui-ui:not(.yui-ui--message) > .yui-input {
@@ -181,7 +203,7 @@
   /* Anchor to the bottom of the character's lower half — does not cover face/head.
      Pixel adjustment available after build via --yui-bubble-bottom. */
   --yui-backlog-overhang: 15px;
-  --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 16%);
+  --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 8%);
   bottom: var(--yui-bubble-rest-bottom);
   left: 50%;
   transform: translateX(-50%) scale(0.94);
@@ -212,6 +234,17 @@
   font-size: var(--yui-fs-speech);
   line-height: 1.75;
   text-wrap: pretty;
+}
+
+/* Character-window footprint: Scrim fill, no 132px floor, and tighter padding so the character stays clear. */
+.yui-ui:not(.yui-ui--message) .yui-bubble .yui-cloud__shape {
+  fill: var(--yui-scrim);
+}
+.yui-ui:not(.yui-ui--message) .yui-bubble__box {
+  min-height: 0;
+  --yui-bubble-pad-top: 22px;
+  --yui-bubble-pad-bottom: 18px;
+  padding: var(--yui-bubble-pad-top) 20px var(--yui-bubble-pad-bottom);
 }
 
 /* Above the cloud frame that fills the box. */
@@ -261,6 +294,39 @@
   transform: translateX(-50%) scale(1);
 }
 
+/* Character-window entrance, recede, restore and fast dismiss transitions. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble {
+  transform: translateX(-50%) translateY(4px) scale(0.94);
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible {
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px) scale(0.98);
+  transition:
+    opacity var(--yui-dur-recede) ease,
+    transform var(--yui-dur-recede) ease;
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-restored {
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s;
+}
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-dismissing * {
+  pointer-events: none;
+}
+
 /* The whole bubble floats while it shows; the wrapper's own transform places and fades it. */
 .yui-bubble.is-visible .yui-bubble__float {
   animation: yui-bob 6s ease-in-out infinite;
@@ -284,7 +350,8 @@
 /* The bubble steps aside while the command list or a Command reply shows; its line keeps playing
    and typing underneath. surfaces.ts derives data-cmd-aside; returning restores visibility at once. */
 .yui-bubble[data-cmd-aside],
-.yui-bubble.is-visible[data-cmd-aside] {
+.yui-bubble.is-visible[data-cmd-aside],
+.yui-bubble.is-receded[data-cmd-aside] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -294,8 +361,17 @@
 }
 /* The box and its scroller normally take their own pointers; aside, nothing inside does. */
 .yui-bubble[data-cmd-aside] *,
-.yui-bubble.is-visible[data-cmd-aside] * {
+.yui-bubble.is-visible[data-cmd-aside] *,
+.yui-bubble.is-receded[data-cmd-aside] * {
   pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble[data-cmd-aside],
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible[data-cmd-aside],
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded[data-cmd-aside] {
+    transition-duration: var(--yui-dur-fast), 0s !important;
+    transition-property: opacity, visibility !important;
+  }
 }
 
 /* Screen-reader-only narration area — not visible on screen. */
@@ -329,12 +405,9 @@
 .yui-bubble:has(.yui-bubble__backlog-toggle:not([hidden])) {
   --yui-ask-backlog-overhang: var(--yui-backlog-overhang);
 }
-.yui-bubble.is-above-input .yui-bubble__box {
-  min-height: min(132px, var(--yui-bubble-max-h, 34vh), 28vh);
-}
-.yui-bubble.is-above-input .yui-bubble__scroll {
+.yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input .yui-bubble__scroll {
   max-height: calc(
-    max(min(var(--yui-bubble-max-h, 34vh), 28vh), var(--yui-bubble-three-lines)) -
+    max(min(var(--yui-bubble-max-h, 24vh), 20vh), var(--yui-bubble-three-lines)) -
     var(--yui-bubble-pad-top) -
     var(--yui-bubble-pad-bottom)
   );
@@ -826,6 +899,51 @@
   width: 0.75rem;
   height: 0.75rem;
   stroke-width: 2;
+}
+
+/* Pill-only state after receding in the character window: wrapper passes pointers through while the Backlog pill stays. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded {
+  opacity: 1;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__box,
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__tools,
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__frame > .yui-plate {
+  display: none;
+}
+
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__backlog-toggle {
+  box-shadow: var(--yui-float);
+}
+
+/* Restoring from the receded pill fades the box back in smoothly over --yui-dur-fast. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+@starting-style {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
+    transition-property: opacity;
+    transform: none;
+  }
+  @starting-style {
+    .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-restored .yui-bubble__box {
+      opacity: 0;
+      transform: none;
+    }
+  }
 }
 
 /* ── Inline markdown links (inside bubble) ──

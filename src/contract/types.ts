@@ -486,6 +486,12 @@ export interface UtteranceIdentity {
   event_name: string;
 }
 
+/** Whether a finished line played audio on the sink and whether any clip failed to synth or play. */
+export interface PlaybackOutcome {
+  played: boolean;
+  failed: boolean;
+}
+
 /** The last turn that tried to speak, as the client remembers it. */
 export interface PreviousTurn {
   turn_id?: string;

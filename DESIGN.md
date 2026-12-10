@@ -122,10 +122,10 @@ rounded:
 # No spacing group: no spacing custom property exists in the src/ CSS, and component padding is written as literal values.
 components:
   speech-bubble:
-    backgroundColor: "{colors.cloud-plate}"
+    backgroundColor: "{colors.scrim}"
     textColor: "{colors.text}"
     typography: "{typography.body}"
-    padding: "30px 28px 32px"
+    padding: "22px 20px 18px"
   text-input:
     backgroundColor: "{colors.cloud-plate}"
     textColor: "{colors.text}"
@@ -208,7 +208,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
-- **Cloud plate**: the fill under the speech bubble and the text input, Plate at 0.93 in both themes.
+- **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, Plate at 0.93 in both themes.
 - **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
 - **Cloud line**: the 1.5px outline around the bubble and the text input at rest, and the 1.3px tail puffs on the bubble.
 
@@ -236,7 +236,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 ### Named Rules
 **The 10% Warmth Rule.** Amber occupies ≤10% of any surface. Scarcity is the warmth; once common it reads as branding and breaks invisible-by-default.
 
-**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the speech bubble and the text input on Cloud plate at 0.93 in both themes, and the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
+**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the character window's speech bubble on Surface (Scrim), the message and unified windows' speech bubble and the text input on Cloud plate at 0.93 in both themes, and the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
 
 ## 3. Typography
 
@@ -285,7 +285,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. The box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame, at least 132px tall (never past the height cap) with 30px of room above the text and 32px below it.
+The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below.
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`

@@ -57,6 +57,7 @@ export function wireMessageSurfaces(deps: {
     keepBubbleUntilDismissed: () => deps.bubblePersistSettings.get().enabled,
     onPop: isTauri() ? () => deps.messageWindowSettings.setMode("popped") : undefined,
     namePlate: true,
+    compact: true,
     backlog: transcriptBacklog(deps.transcript.entriesAfterLastBoundary, deps.characterName.get),
   });
   const messageBridge = createMessageBridge(undefined, { windowKind: "pet" });

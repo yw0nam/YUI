@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
-import { createTtsPipeline } from "./tts-pipeline";
+import { createTtsPipeline, TTS_SKIP } from "./tts-pipeline";
 import { createTtsProvider } from "./tts-synth";
 import type { VoiceGate } from "./voice-gate";
 
@@ -561,6 +561,75 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     await tick();
     expect(onPlaybackEnd).toHaveBeenCalledTimes(2);
   });
+
+  it.each<
+    [
+      string,
+      {
+        text: string;
+        results: Array<"ok" | "skip" | "synth-error">;
+        sinkMode: "play" | "noop" | "throw";
+      },
+      { played: boolean; failed: boolean },
+    ]
+  >([
+    [
+      "clip played on sink",
+      { text: "Hello.", results: ["ok"], sinkMode: "play" },
+      { played: true, failed: false },
+    ],
+    [
+      "all sentences skipped silently",
+      { text: "Hello.", results: ["skip"], sinkMode: "play" },
+      { played: false, failed: false },
+    ],
+    [
+      "all sentences failed synth",
+      { text: "Hello.", results: ["synth-error"], sinkMode: "play" },
+      { played: false, failed: true },
+    ],
+    [
+      "one sentence failed synth and another played",
+      { text: "First. Second.", results: ["synth-error", "ok"], sinkMode: "play" },
+      { played: true, failed: true },
+    ],
+    [
+      "sink threw during playback",
+      { text: "Hello.", results: ["ok"], sinkMode: "throw" },
+      { played: false, failed: true },
+    ],
+    [
+      "no-op sink never started audio",
+      { text: "Hello.", results: ["ok"], sinkMode: "noop" },
+      { played: false, failed: false },
+    ],
+  ])("reports playback outcome on onPlaybackEnd when %s", async (_label, scenario, expected) => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { synth, resolvers } = deferredSynth();
+    const sink: AudioSink = {
+      async play(_wav, _onAmp, onStart) {
+        if (scenario.sinkMode === "throw") throw new Error("decode failed");
+        if (scenario.sinkMode === "play") onStart?.();
+      },
+      stop: vi.fn(),
+    };
+    const onPlaybackEnd = vi.fn();
+    const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd, maxInflight: 3 });
+
+    pipe.pushTextDelta(scenario.text, true);
+    pipe.end();
+    await tick();
+    scenario.results.forEach((outcome, i) => {
+      if (outcome === "ok") resolvers[i]!.resolve(bufFor(i));
+      else if (outcome === "skip") resolvers[i]!.reject(TTS_SKIP);
+      else resolvers[i]!.reject(new Error("synth error"));
+    });
+    await tick();
+    await tick();
+
+    expect(onPlaybackEnd).toHaveBeenCalledExactlyOnceWith(expected);
+    errSpy.mockRestore();
+  });
 });
 
 describe("createTtsPipeline — setCue / onCuePlay", () => {
@@ -1022,8 +1091,6 @@ describe("createTtsPipeline — observability logging seam", () => {
 });
 
 // ── #tts-skip: when synth rejects with the TTS_SKIP sentinel, it's a clean skip with no error log ──
-
-import { TTS_SKIP } from "./tts-pipeline";
 
 describe("createTtsPipeline — TTS_SKIP sentinel (silent skip)", () => {
   it("a synth that rejects with TTS_SKIP fires onCuePlay, fires onPlaybackEnd, does NOT call logger.error", async () => {
