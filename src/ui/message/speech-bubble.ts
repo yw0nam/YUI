@@ -18,6 +18,7 @@ import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
 import { stableMarkdown } from "./stable-markdown";
 import { createStreamingMarkdown } from "./streaming-markdown";
 import { createTypewriter, TYPE_MS_PER_CHAR } from "./typewriter";
+import { createVoiceOnlyVisibility } from "./voice-only";
 
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
@@ -125,19 +126,12 @@ export function createSpeechBubble(
   };
   const holdOpen = (): boolean => readDisplay() === "keep";
   const isVoiceAvailable = (): boolean => voiceAvailable?.() ?? false;
-  const shouldSuppressVoiceOnly = (): boolean =>
-    readDisplay() === "voice_only" && isVoiceAvailable();
+  const voiceOnly = createVoiceOnlyVisibility();
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
   // Separate line lifecycle from visibility so Voice only keeps quote/text/sr state while hidden.
   let speechActive = false;
   let streaming = false;
   let typing = false;
-  // Asides, greetings and app notices always show, even in Voice only.
-  let speechAlwaysShow = false;
-  // True while the current turn/reply is visually hidden by Voice only.
-  let voiceHidden = false;
-  // True once a Voice only reply was forced visible (actions, link, unvoiced/failed finish, or mode switch).
-  let voiceRevealed = false;
   // Whether the fade is being held by endSpeech({ defer:true }) — finishSpeech() releases it.
   let deferred = false;
   // Whether at least one clip actually played for this line; voiced lines hold dwell, unvoiced lines hold reading time.
@@ -249,8 +243,7 @@ export function createSpeechBubble(
     dwellArmed = false;
     speechActive = false;
     streaming = false;
-    voiceHidden = false;
-    voiceRevealed = false;
+    voiceOnly.reset();
     deferred = false;
     turnHeld = false;
     keptOpen = false;
@@ -267,6 +260,7 @@ export function createSpeechBubble(
   }
 
   const hasRenderedLink = (): boolean => bubbleText.querySelector("a[href]") !== null;
+  const lineProgress = () => ({ streaming, deferred, turnHeld, revealHeld });
 
   // Keeps the wrapper hidden or in the Backlog pill-only state while Voice only suppresses the reply.
   function enterVoiceHiddenSurface(): void {
@@ -282,9 +276,6 @@ export function createSpeechBubble(
   }
 
   function revealVoiceHidden(): void {
-    if (!voiceHidden) return;
-    voiceHidden = false;
-    voiceRevealed = true;
     cancelFade?.();
     cancelFade = null;
     recede?.reset();
@@ -295,14 +286,6 @@ export function createSpeechBubble(
     notifyShown(true);
     scrollBubbleToEnd(true);
     settleIntoDwell();
-  }
-
-  function enterVoiceHiddenMidLine(): void {
-    if (voiceHidden) return;
-    voiceHidden = true;
-    voiceRevealed = false;
-    typer.flush();
-    enterVoiceHiddenSurface();
   }
 
   // Arm the transition on the next frame (won't animate in the same frame right after clearing hidden).
@@ -374,11 +357,11 @@ export function createSpeechBubble(
     const pin = isPinnedToEnd();
     markdown.render(bubbleText, revealed);
     lastRenderAt = performance.now();
-    if (voiceHidden && hasRenderedLink()) {
+    if (voiceOnly.revealIf(hasRenderedLink())) {
       revealVoiceHidden();
       return;
     }
-    if (!voiceHidden) scrollBubbleToEnd(pin);
+    if (!voiceOnly.isHidden()) scrollBubbleToEnd(pin);
   }
 
   // The last reveal inside the interval still renders once the interval passes.
@@ -405,9 +388,13 @@ export function createSpeechBubble(
   }
 
   function beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void {
-    const isAlwaysShown =
+    const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
-    const suppress = !isAlwaysShown && shouldSuppressVoiceOnly();
+    const suppress = voiceOnly.beginLine({
+      alwaysShow,
+      mode: readDisplay(),
+      voiceAvailable: isVoiceAvailable(),
+    });
     const wasRecededOpen = Boolean(recede?.isReceded() && keptOpen);
     clearDwell();
     // An old hide's fade would drop this line when its transitionend lands; drop it instead.
@@ -418,9 +405,6 @@ export function createSpeechBubble(
     speechActive = true;
     streaming = true;
     typing = true;
-    speechAlwaysShow = isAlwaysShown;
-    voiceHidden = suppress;
-    voiceRevealed = false;
     deferred = false;
     voiced = false;
     dismissed = false;
@@ -455,7 +439,8 @@ export function createSpeechBubble(
     dwellArmed = false;
     revealHeld = true;
     const wasReceding = recede?.reset() ?? false;
-    if (cancelFade || wasReceding || opts?.clearSpeech) {
+    const clearSpeech = Boolean(cancelFade || wasReceding || opts?.clearSpeech);
+    if (clearSpeech) {
       // The fade was about to drop this speech; drop it now so it doesn't return beside the new content.
       cancelFade?.();
       cancelFade = null;
@@ -463,19 +448,21 @@ export function createSpeechBubble(
       clearLine();
       speechActive = false;
       streaming = false;
-      speechAlwaysShow = false;
-      voiceRevealed = false;
       voiced = false;
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
     if (!turnHeld) bubbleQuote.hidden = true;
-    if (!speechAlwaysShow && !voiceRevealed && shouldSuppressVoiceOnly()) {
-      voiceHidden = true;
+    if (
+      voiceOnly.beginReveal({
+        clearSpeech,
+        mode: readDisplay(),
+        voiceAvailable: isVoiceAvailable(),
+      })
+    ) {
       enterVoiceHiddenSurface();
       return;
     }
-    voiceHidden = false;
     bubbleEl.hidden = false;
     showNextFrame();
     notifyShown(true);
@@ -484,9 +471,9 @@ export function createSpeechBubble(
   function release(hasContent: boolean): void {
     revealHeld = false;
     if (turnHeld) return;
-    if (voiceHidden) {
+    if (voiceOnly.isHidden()) {
       if (!hasContent && speechRaw === "" && !streaming && !deferred) {
-        voiceHidden = false;
+        voiceOnly.clearHidden();
         if (!recede?.isReceded()) hideSpeech();
       }
       return;
@@ -512,12 +499,12 @@ export function createSpeechBubble(
     if (!speechActive && bubbleEl.hidden && speechRaw === "") return;
     streaming = false;
     const pin = isPinnedToEnd();
-    if (!voiceHidden) {
+    if (!voiceOnly.isHidden()) {
       bubbleEl.hidden = false;
       bubbleEl.classList.add("is-visible");
     }
     bubbleEl.classList.remove("is-streaming");
-    if (!voiceHidden) scrollBubbleToEnd(pin);
+    if (!voiceOnly.isHidden()) scrollBubbleToEnd(pin);
     // The line is whole now: render all of it, and announce it once — not on every delta or barge-in re-call.
     parse(true);
     const announced = markdown.announcement();
@@ -533,13 +520,14 @@ export function createSpeechBubble(
     if (!deferred) return;
     deferred = false;
     voiced = outcome?.played === true;
-    if (voiceHidden) {
-      if (!voiced || outcome?.failed === true) {
-        revealVoiceHidden();
-        return;
-      }
+    const decision = voiceOnly.onFinish(outcome);
+    if (decision === "reveal") {
+      revealVoiceHidden();
+      return;
+    }
+    if (decision === "keep-hidden") {
       if (bubbleEl.classList.contains("is-visible")) {
-        voiceHidden = false;
+        voiceOnly.clearHidden();
         settleIntoDwell();
         return;
       }
@@ -561,7 +549,7 @@ export function createSpeechBubble(
   // A settled, visible bubble takes its dwell — unless something holds it open or speech is still in flight.
   function settleIntoDwell(): void {
     if (
-      voiceHidden ||
+      voiceOnly.isHidden() ||
       hold() ||
       deferred ||
       revealHeld ||
@@ -581,8 +569,7 @@ export function createSpeechBubble(
     dwellArmed = false;
     speechActive = false;
     streaming = false;
-    voiceHidden = false;
-    voiceRevealed = false;
+    voiceOnly.reset();
     deferred = false;
     turnHeld = false;
     keptOpen = false;
@@ -647,7 +634,7 @@ export function createSpeechBubble(
       actionsShown = true;
       // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
       draw.set({ actions, actionsKey: draw.get().actionsKey + 1 });
-      if (voiceHidden) revealVoiceHidden();
+      if (voiceOnly.revealIf(true)) revealVoiceHidden();
       measure();
       hold();
       return;
@@ -716,11 +703,24 @@ export function createSpeechBubble(
 
   function onDisplayChange(): void {
     const mode = readDisplay();
+    const decision = voiceOnly.onModeChange({
+      mode,
+      voiceAvailable: isVoiceAvailable(),
+      progress: lineProgress(),
+      hasActions: actionsShown,
+      hasLink: hasRenderedLink(),
+      backlogOpen: keptOpen,
+    });
+    if (decision === "reveal") {
+      revealVoiceHidden();
+      return;
+    }
+    if (decision === "hide") {
+      typer.flush();
+      enterVoiceHiddenSurface();
+      return;
+    }
     if (mode === "keep") {
-      if (voiceHidden && (streaming || deferred || turnHeld || revealHeld)) {
-        revealVoiceHidden();
-        return;
-      }
       if (recede?.isReceding()) {
         recede.reset();
         bubbleEl.classList.add("is-visible");
@@ -732,32 +732,14 @@ export function createSpeechBubble(
       }
       return;
     }
-    if (mode === "recede") {
-      if (voiceHidden && (streaming || deferred || turnHeld || revealHeld)) {
-        revealVoiceHidden();
-        return;
-      }
-      hold();
-      if (!voiceHidden && !bubbleEl.hidden && !recede?.isReceded() && !recede?.isReceding() && !dwellArmed) {
-        settleIntoDwell();
-      }
-      return;
-    }
-    // Switching into Voice only mid-line hides an in-progress reply unless already revealed by a Voice only rule.
-    if (
-      (streaming || deferred || turnHeld || revealHeld) &&
-      !voiceRevealed &&
-      !speechAlwaysShow &&
-      isVoiceAvailable() &&
-      !actionsShown &&
-      !hasRenderedLink() &&
-      !keptOpen
-    ) {
-      enterVoiceHiddenMidLine();
-      return;
-    }
     hold();
-    if (!voiceHidden && !bubbleEl.hidden && !recede?.isReceded() && !recede?.isReceding() && !dwellArmed) {
+    if (
+      !voiceOnly.isHidden() &&
+      !bubbleEl.hidden &&
+      !recede?.isReceded() &&
+      !recede?.isReceding() &&
+      !dwellArmed
+    ) {
       settleIntoDwell();
     }
   }
