@@ -1,6 +1,7 @@
 // Sends OpenClaw routes to a `yui:<chat_id>` target, handed to the turns of the account that is running.
 import type { ChannelOutboundAdapter, ReplyPayload } from "openclaw/plugin-sdk/core";
 import { questionGatewayRuntime } from "openclaw/plugin-sdk/question-gateway-runtime";
+import { openQuestion } from "../asks/question-ask.js";
 import { chatOf } from "../channel/target.js";
 import type { Turns } from "../turns/turns.js";
 import { runningAccount } from "./running.js";
@@ -30,8 +31,8 @@ export async function presentQuestion(
 ): Promise<string | false | undefined> {
   const questionId = questionGatewayRuntime.readAskUserQuestionId(payload);
   if (!questionId) return undefined;
-  const asks = runningAccount(accountId)?.asks;
-  return asks && (await asks.open(chatId, questionId)) ? questionId : false;
+  const running = runningAccount(accountId);
+  return running && (await openQuestion(running.asks, running.questions, chatId, questionId, running.log)) ? questionId : false;
 }
 
 export const sendPayload: NonNullable<ChannelOutboundAdapter["sendPayload"]> = async (ctx) => {

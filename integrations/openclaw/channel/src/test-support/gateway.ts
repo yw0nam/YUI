@@ -1,4 +1,4 @@
-// A fake of the OpenClaw SDK's gateway boundary: a GatewayClient that answers `question.get` and `question.resolve` from a table the test sets.
+// A fake of the OpenClaw SDK's gateway boundary: a GatewayClient that answers questions, and the approval resolve core runs before settling.
 export type RecordedCall = { method: string; params: Record<string, unknown> };
 export type QuestionDelivery = {
   questionId: string;
@@ -68,6 +68,42 @@ export const questionGateway = {
   deliver(questionId: string, statusLine: string): void {
     const delivery = this.deliveries.find((d) => d.questionId === questionId);
     if (delivery) void delivery.finalize(statusLine);
+  },
+};
+
+type ApprovalAuthorize = (params: Record<string, unknown>) => Promise<{ authorized: boolean }>;
+
+/** The Gateway's approval.resolve as core runs it: authorize the reviewer, then settle the record. */
+export const approvalGateway = {
+  calls: [] as Record<string, unknown>[],
+  applied: true,
+  fail: false,
+  /** The pending requests the asks opened, as core's approval registry holds them. */
+  pending: new Map<string, Record<string, any>>(),
+  /** The channel capability's actor authorization, configured by the YUI harness. */
+  authorize: undefined as ApprovalAuthorize | undefined,
+  reset(): void {
+    this.calls.length = 0;
+    this.applied = true;
+    this.fail = false;
+    this.pending.clear();
+  },
+  async resolve(params: Record<string, any>): Promise<{ applied: boolean; approval: unknown }> {
+    if (!this.authorize) throw new Error("yui: no approval capability configured");
+    const request = this.pending.get(String(params.approvalId));
+    // Core passes the request to authorization only for a plugin approval.
+    const authorized = await this.authorize({
+      cfg: params.cfg,
+      accountId: params.accountId,
+      senderId: params.senderId,
+      action: "approve",
+      approvalKind: params.approvalKind,
+      ...(params.approvalKind === "plugin" && request ? { request } : {}),
+    });
+    if (!authorized.authorized) throw new Error(`approval not found`);
+    this.calls.push(params);
+    if (this.fail) throw new Error("gateway went away");
+    return { applied: this.applied, approval: {} };
   },
 };
 
