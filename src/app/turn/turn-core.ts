@@ -2,6 +2,7 @@
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
+import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
@@ -67,6 +68,8 @@ export interface TurnCorePhase1 {
   >;
   conversation: ConversationStores;
   bus: EventBus;
+  /** This window's candidate recorder: one line per self-started candidate when it ended. */
+  candidates: CandidateRecorder;
   userInput: UserInputSource;
   voiceInputStatus: VoiceInputStatus;
   vrm: ReturnType<typeof wireVrmSelection>;
@@ -297,6 +300,7 @@ export async function wireTurnCore(
     turnNotice: deps.turnNotice,
     showVoiceError: voiceErrorDwell.show,
     appendTurnRecord: (record) => appendRecord(record),
+    candidates: phase1.candidates,
     t,
     register,
   });

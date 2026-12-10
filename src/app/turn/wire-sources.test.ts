@@ -90,6 +90,7 @@ describe("wireDispatcherSources", () => {
     const pipelineBusy = { isBusy: () => false, subscribe: vi.fn(() => vi.fn()) };
     const result = wireDispatcherSources({
       bus,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },
@@ -146,6 +147,7 @@ describe("wireDispatcherSources", () => {
     const schedule = { enabled: false, entries: [] };
     wireDispatcherSources({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => schedule },
@@ -176,6 +178,7 @@ describe("wireDispatcherSources", () => {
   it("hands the milestone source a drain that empties the signals buffers", () => {
     const result = wireDispatcherSources({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: true, entries: [] }) },
@@ -210,6 +213,7 @@ describe("wireDispatcherSources", () => {
     };
     const result = wireDispatcherSources({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: true, entries: [] }) },
@@ -238,6 +242,7 @@ describe("wireDispatcherSources", () => {
   it("gates the screen source on its own flag and re-anchors idle cues on a fire", () => {
     const result = wireDispatcherSources({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },
@@ -275,6 +280,7 @@ describe("wireDispatcherSources", () => {
     const knobs = createScreenKnobSettings();
     wireDispatcherSources({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },
@@ -303,6 +309,7 @@ describe("wireDispatcherSources", () => {
   function wireWithPacer(pacer: ReturnType<typeof fakePacer>) {
     return wireDispatcherSources({
       bus: {} as never,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 5000 }) },
       proactiveSettings: { get: () => ({ enabled: true, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },

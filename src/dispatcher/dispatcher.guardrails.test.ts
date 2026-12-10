@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
 import type { Logger } from "../logger";
 import type { BackendCaller } from "./backend/backend-caller";
+import type { CandidateRecorder } from "./backend/candidate-recorder";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type Guardrails } from "./core/guardrails";
 import { createDispatcher, type Dispatcher, type DispatcherDeps } from "./dispatcher";
@@ -477,9 +478,13 @@ describe("dispatcher — global proactive pacer gate", () => {
   const gestureEnv = (over: Partial<BusEnvelope> = {}): BusEnvelope =>
     proactiveEnv({ source: "os_event_watcher", event_name: "proactive.touch_head", ...over });
 
+  function fakeCandidates(): CandidateRecorder {
+    return { held: vi.fn(), end: vi.fn() };
+  }
+
   function build(
     pacer: ReturnType<typeof fakePacer>,
-    appendSkipRecord: () => void,
+    candidates: CandidateRecorder,
     over: {
       guardrails?: Guardrails;
       onTurnDropped?: (env: BusEnvelope, reason: string) => void;
@@ -498,15 +503,15 @@ describe("dispatcher — global proactive pacer gate", () => {
       peekConfig: () => PEEK_CONFIG,
       tapConfig: () => TAP_CONFIG,
       pacer,
-      appendSkipRecord,
+      candidates,
     });
   }
 
-  it("keeps a proactive candidate waiting while the pacer holds, writes its skip record, and sends it once the window opens", async () => {
+  it("keeps a proactive candidate waiting while the pacer holds, notes the gap, and sends it once the window opens", async () => {
     const pacer = fakePacer(true);
-    const appendSkipRecord = vi.fn();
+    const candidates = fakeCandidates();
     const onTurnDropped = vi.fn();
-    const d = build(pacer, appendSkipRecord, { onTurnDropped });
+    const d = build(pacer, candidates, { onTurnDropped });
     d.start();
 
     const trigger = proactiveEnv();
@@ -517,13 +522,8 @@ describe("dispatcher — global proactive pacer gate", () => {
     expect(d.inFlight()).toBeNull();
     expect(d.recentDrops()).toEqual([]);
     expect(onTurnDropped).not.toHaveBeenCalled();
-    expect(appendSkipRecord).toHaveBeenCalledWith({
-      type: "skip",
-      source: "dispatcher",
-      ts: NOW,
-      reason: "global_gap",
-      event_name: "proactive.screen_app_switched",
-    });
+    expect(candidates.held).toHaveBeenCalledWith(expect.any(String), ["gap"]);
+    expect(candidates.end).not.toHaveBeenCalled();
 
     pacer.open();
     await vi.advanceTimersByTimeAsync(20);
@@ -534,7 +534,7 @@ describe("dispatcher — global proactive pacer gate", () => {
 
   it("keeps a loop cue from the timer scheduler waiting while the pacer holds", async () => {
     const pacer = fakePacer(true);
-    const d = build(pacer, vi.fn());
+    const d = build(pacer, fakeCandidates());
     d.start();
 
     bus.push(loopCueEnv());
@@ -552,8 +552,8 @@ describe("dispatcher — global proactive pacer gate", () => {
   // on her own, so it never applies to one.
   it("lets a gesture cue through while the pacer holds, and re-anchors on it", async () => {
     const pacer = fakePacer(true);
-    const appendSkipRecord = vi.fn();
-    const d = build(pacer, appendSkipRecord);
+    const candidates = fakeCandidates();
+    const d = build(pacer, candidates);
     d.start();
 
     bus.push(gestureEnv());
@@ -561,7 +561,7 @@ describe("dispatcher — global proactive pacer gate", () => {
 
     expect(backendCaller.call).toHaveBeenCalledOnce();
     expect(pacer.noteTurnStart).toHaveBeenCalledOnce();
-    expect(appendSkipRecord).not.toHaveBeenCalled();
+    expect(candidates.end).not.toHaveBeenCalled();
     expect(d.recentDrops()).toEqual([]);
     d.stop();
   });
@@ -572,7 +572,7 @@ describe("dispatcher — global proactive pacer gate", () => {
     cfg.rate_limit.tier2_max = 3;
     const capped = createGuardrails(cfg, { now: () => Date.now() });
     const pacer = fakePacer(true);
-    const d = build(pacer, vi.fn(), { guardrails: capped });
+    const d = build(pacer, fakeCandidates(), { guardrails: capped });
     d.start();
 
     for (let i = 0; i < 3; i++) {
@@ -592,7 +592,7 @@ describe("dispatcher — global proactive pacer gate", () => {
 
   it("lets a user turn through while the pacer holds, and re-anchors on it", async () => {
     const pacer = fakePacer(true);
-    const d = build(pacer, vi.fn());
+    const d = build(pacer, fakeCandidates());
     d.start();
 
     bus.push(env());
@@ -605,7 +605,7 @@ describe("dispatcher — global proactive pacer gate", () => {
 
   it("passes a proactive turn once the window has opened, re-anchoring on it", async () => {
     const pacer = fakePacer(false);
-    const d = build(pacer, vi.fn());
+    const d = build(pacer, fakeCandidates());
     d.start();
 
     bus.push(proactiveEnv());
@@ -619,8 +619,8 @@ describe("dispatcher — global proactive pacer gate", () => {
   // The live turn anchors the gap, so a candidate arriving mid-turn keeps waiting after it ends.
   it("keeps a paced candidate that arrives during a live turn waiting once the turn ends", async () => {
     const pacer = fakePacer(false);
-    const appendSkipRecord = vi.fn();
-    const d = build(pacer, appendSkipRecord);
+    const candidates = fakeCandidates();
+    const d = build(pacer, candidates);
     const busyEdges: boolean[] = [];
     d.subscribeBusy((busy) => busyEdges.push(busy));
     d.start();
@@ -640,25 +640,8 @@ describe("dispatcher — global proactive pacer gate", () => {
     expect(d.queue()).toEqual([expect.objectContaining({ ts: NOW + 1 })]);
     expect(busyEdges).toEqual([true, false]);
     expect(d.recentDrops()).toEqual([]);
-    expect(appendSkipRecord).toHaveBeenCalledOnce();
-    d.stop();
-  });
-
-  it("swallows a throwing appendSkipRecord — the candidate still waits", async () => {
-    const pacer = fakePacer(true);
-    const d = build(
-      pacer,
-      vi.fn(() => {
-        throw new Error("disk full");
-      }),
-    );
-    d.start();
-
-    bus.push(proactiveEnv());
-    await vi.advanceTimersByTimeAsync(20);
-
-    expect(d.queue()).toHaveLength(1);
-    expect(backendCaller.call).not.toHaveBeenCalled();
+    expect(candidates.held).toHaveBeenCalledWith(expect.any(String), ["gap"]);
+    expect(candidates.end).not.toHaveBeenCalled();
     d.stop();
   });
 });

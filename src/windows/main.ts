@@ -44,12 +44,14 @@ import { createPushStores, publishPushStores } from "../app/turn/push/push-store
 import { wirePushMode } from "../app/turn/push/wire-push";
 import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
+import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
 import { createAllCommandsWire } from "../features/local-access";
 import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
+import { appendRecord } from "../io/chat/record/turn-record-log";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
@@ -276,9 +278,16 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // The bus and input source come first: the settings panel submits its help requests through them.
   // The bus is safe to create before config load: it only queues until the dispatcher starts popping.
   let restoreSignals: ((env: BusEnvelope) => void) | null = null;
+  const candidates = createCandidateRecorder({
+    append: appendRecord,
+    presetId: presetIdForWindow(),
+    now: Date.now,
+  });
   const bus = createEventBus({
     onDrop: (env, reason) => {
       log.info("drop", { event_name: env.event_name, reason });
+      // The other three reasons may carry an envelope that is not well-formed.
+      if (reason === "capacity_overflow") candidates.end(env, "dropped", "bus_overflow");
       restoreSignals?.(env);
     },
   });
@@ -335,6 +344,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       clickThroughSettings,
       conversation: conversationStores,
       bus,
+      candidates,
       userInput,
       voiceInputStatus,
       screenCapturer,

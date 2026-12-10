@@ -3,6 +3,7 @@ import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET } from "../../config/secrets";
 import type { EndpointsConfig, Usage } from "../../contract";
 import { createBackendCaller } from "../../dispatcher/backend/backend-caller";
+import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
 import { createAddressedChain } from "../../dispatcher/core/addressed-chain";
@@ -25,7 +26,7 @@ import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
 import type { PushSocket } from "../../io/chat/push/push-socket";
-import type { PacerSkipRecord, TurnRecord } from "../../io/chat/record/turn-record-log";
+import type { TurnRecord } from "../../io/chat/record/turn-record-log";
 import {
   type ClientTool,
   createClientToolRegistry,
@@ -142,7 +143,9 @@ export function wireDispatcher(deps: {
   showVoiceError: (reason: string, message?: string) => void;
   /** The status label's failed-turn notice, posted when no input is open and cleared as a turn starts. */
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;
-  appendTurnRecord: (record: TurnRecord | PacerSkipRecord) => void;
+  appendTurnRecord: (record: TurnRecord) => void;
+  /** Records one line per self-started candidate when it ended. */
+  candidates: CandidateRecorder;
   t: (key: string, vars?: Record<string, string | number>) => string;
   register: (teardown: () => void) => void;
 }): {
@@ -195,6 +198,7 @@ export function wireDispatcher(deps: {
     showVoiceError,
     turnNotice,
     appendTurnRecord,
+    candidates,
     t,
     register,
   } = deps;
@@ -333,7 +337,7 @@ export function wireDispatcher(deps: {
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
     restoreSignals: (env) => sources?.signals.restore(env),
     onTurnSpoken: (env) => sources?.schedule.markSpoken(env),
-    appendSkipRecord: appendTurnRecord,
+    candidates,
     onTurnAdmitted: quotedTurn.admitted,
     onTurnDropped: (env, reason) => {
       sources?.signals.restore(env);
