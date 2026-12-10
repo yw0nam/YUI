@@ -144,11 +144,11 @@ The [connection guide](docs/guide/connect-a-backend.md) covers each setup. Missi
 
 YUI has no telemetry, analytics, or crash reporting, and it does not update itself. New versions come from the Releases page.
 
-What you say goes only to the brain you connect, at the address you set on the Connection page. Each turn also tells the brain the time and which app is in front. Voice goes only to the speech recognition and voice servers you set. A hosted service you connect, such as Gemini, OpenAI, Groq or Fish Audio, handles what it receives under its own terms.
+What you say goes only to the brain you connect, at the address you set on the Connection page. Each turn also tells the brain the time, the app in front with its window title, and a few state notes such as do not disturb. Your recorded speech goes only to the speech recognition server you set, and her replies go only to the voice server you set. A hosted service you connect, such as Gemini, OpenAI, Groq or Fish Audio, handles what it receives under its own terms.
 
 She sees your screen only when you allow it. Both screen switches under **Permissions** are off by default, and screen watch sends no pixels unless **Attach screenshot** is on. Screenshots go to the brain you connect. On macOS, capture also needs the Screen Recording permission.
 
-On your computer, YUI keeps its settings and API keys in the app's local storage, in plain text. It keeps a 14-day log of the apps and window titles you have in front, and a 14-day record of turns. The local server that outside agents use to send her signals and Threads is off by default and listens only on 127.0.0.1.
+On your computer, YUI keeps its settings and API keys in the app's local storage, in plain text. It keeps a 14-day log of the apps and window titles you have in front, and a 14-day record of each turn with the context sent to the brain. The local server that outside agents use to send her signals and Threads is off by default and listens only on 127.0.0.1.
 
 The app contacts GitHub only for plugins: to read the plugin catalog when you open it, and to download a plugin you install from it. A plugin you add runs as a local program with your user account's access, so add only plugins you trust.
 
