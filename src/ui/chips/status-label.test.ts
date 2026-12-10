@@ -1062,7 +1062,7 @@ describe("status label — Click-through", () => {
 });
 
 describe("status label — Allow all commands", () => {
-  it("shows All commands on with Turn off, calls turnOff once, and leaves when on() turns false", async () => {
+  it("rests as the warning-triangle icon alone and reveals All commands on and Turn off on click, hiding on second click or Escape", async () => {
     let resolveOff!: () => void;
     const allCommands = fakeAllCommands(
       true,
@@ -1075,16 +1075,47 @@ describe("status label — Allow all commands", () => {
 
     expect(p.root().hidden).toBe(false);
     expect(p.root().classList.contains("is-allow-all-only")).toBe(true);
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    expect(iconBtn!.getAttribute("aria-label")).toBe("All commands on");
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-label")).toBeNull();
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+    expect(p.matchAny()).toBe(iconBtn);
+
+    // Click reveals the detail beside the icon.
+    iconBtn!.click();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
     expect(p.mount.querySelector(".yui-status__allow-all-label")?.textContent).toBe(
       "All commands on",
     );
     const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
     expect(offBtn).not.toBeNull();
     expect(offBtn!.textContent).toBe("Turn off");
-    expect(p.matchAny()).toBe(offBtn);
+    expect(
+      INTERACTIVE_OVERLAY_SELECTORS.some((sel) =>
+        p.mount.querySelector<HTMLElement>(".yui-status__allow-all-detail")?.matches(sel),
+      ),
+    ).toBe(true);
 
-    offBtn!.click();
-    offBtn!.click();
+    // Second click hides the detail.
+    iconBtn!.click();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+
+    // Escape hides the detail.
+    iconBtn!.click();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+
+    // Revealed Turn off calls turnOff once and leaves when on() turns false.
+    iconBtn!.click();
+    const revealedOff = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(revealedOff).not.toBeNull();
+    revealedOff!.click();
+    revealedOff!.click();
     expect(allCommands.turnOff).toHaveBeenCalledTimes(1);
 
     resolveOff();
@@ -1092,6 +1123,46 @@ describe("status label — Allow all commands", () => {
     allCommands.set(false);
     opacityTransitionEnd(p.root());
     expect(p.root().hidden).toBe(true);
+  });
+
+  it("reveals the detail on pointer enter or keyboard focus and hides after --yui-dur on leave or focus out", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const allCommands = fakeAllCommands(true);
+    const p = setup({ allCommands });
+
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+
+    // Hover opens immediately and hides after 200 ms (--yui-dur) on pointer leave.
+    iconBtn!.dispatchEvent(new Event("pointerenter", { bubbles: true }));
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.mount.querySelector(".yui-status__allow-all-label")?.textContent).toBe(
+      "All commands on",
+    );
+
+    const wrap = p.mount.querySelector<HTMLElement>(".yui-status__allow-all");
+    expect(wrap).not.toBeNull();
+    wrap!.dispatchEvent(new Event("pointerleave", { bubbles: false }));
+    vi.advanceTimersByTime(199);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+    expect(p.mount.querySelector(".yui-status__allow-all-off")).toBeNull();
+
+    // Keyboard focus opens, stays open when moving to Turn off, and hides after 200 ms on blur out.
+    iconBtn!.focus();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
+    expect(offBtn).not.toBeNull();
+    offBtn!.focus();
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+
+    offBtn!.blur();
+    vi.advanceTimersByTime(199);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+    vi.advanceTimersByTime(1);
+    expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("compacts the cue to a clickable warning triangle button while a tool runs and turns off on click", () => {
@@ -1122,6 +1193,9 @@ describe("status label — Allow all commands", () => {
     const allCommands = fakeAllCommands(true, turnOff);
     const p = setup({ allCommands });
 
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    iconBtn!.click();
     const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
     expect(offBtn).not.toBeNull();
     offBtn!.click();
@@ -1146,6 +1220,9 @@ describe("status label — Allow all commands", () => {
     const allCommands = fakeAllCommands(true, turnOff);
     const p = setup({ allCommands });
 
+    const iconBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+    expect(iconBtn).not.toBeNull();
+    iconBtn!.click();
     const offBtn = p.mount.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
     expect(offBtn).not.toBeNull();
     offBtn!.click();

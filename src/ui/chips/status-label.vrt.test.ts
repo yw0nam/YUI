@@ -119,7 +119,7 @@ it.each([
   "en",
   "ko",
   "ja",
-] as const)("fits the standing All commands on cue with Turn off inside 400px (%s)", async (locale) => {
+] as const)("rests as the icon alone and reveals All commands on with Turn off inside 400px (%s)", async (locale) => {
   setLocale(locale);
   const mount = document.querySelector<HTMLElement>(".yui-root")!;
   const voice = createVoiceInputStatus();
@@ -138,17 +138,31 @@ it.each([
 
   const root = statusLabel.el;
   expect(root.hidden).toBe(false);
-  const seg = root.querySelector<HTMLElement>(".yui-status__allow-all-seg");
+  const iconBtn = root.querySelector<HTMLButtonElement>(".yui-status__allow-all-btn");
+  expect(iconBtn).not.toBeNull();
+  expect(iconBtn!.getAttribute("aria-expanded")).toBe("false");
+  expect(root.querySelector(".yui-status__allow-all-detail")).toBeNull();
+  const restRect = root.getBoundingClientRect();
+  expect(restRect.left).toBeGreaterThanOrEqual(0);
+  expect(restRect.right).toBeLessThanOrEqual(400);
+  expect(restRect.width).toBeLessThanOrEqual(60);
+
+  iconBtn!.click();
+  await settle();
+
+  expect(iconBtn!.getAttribute("aria-expanded")).toBe("true");
+  const detail = root.querySelector<HTMLElement>(".yui-status__allow-all-detail");
   const offBtn = root.querySelector<HTMLButtonElement>(".yui-status__allow-all-off");
-  expect(seg).not.toBeNull();
+  expect(detail).not.toBeNull();
   expect(offBtn).not.toBeNull();
 
-  const rootRect = root.getBoundingClientRect();
+  const revealedRect = root.getBoundingClientRect();
   const offRect = offBtn!.getBoundingClientRect();
-  expect(rootRect.left).toBeGreaterThanOrEqual(0);
-  expect(rootRect.right).toBeLessThanOrEqual(400);
-  expect(rootRect.width).toBeLessThanOrEqual(377);
-  expect(seg!.scrollWidth).toBeLessThanOrEqual(seg!.clientWidth + 1);
-  expect(offRect.right).toBeLessThanOrEqual(rootRect.right);
+  expect(revealedRect.left).toBeGreaterThanOrEqual(0);
+  expect(revealedRect.right).toBeLessThanOrEqual(400);
+  expect(revealedRect.width).toBeLessThanOrEqual(377);
+  expect(revealedRect.width).toBeGreaterThan(restRect.width);
+  expect(detail!.scrollWidth).toBeLessThanOrEqual(detail!.clientWidth + 1);
+  expect(offRect.right).toBeLessThanOrEqual(revealedRect.right);
   expect(offRect.width).toBeGreaterThan(0);
 });
