@@ -13,7 +13,8 @@
   "files": [
     "dist",
     "openclaw.plugin.json",
-    "README.md"
+    "README.md",
+    "assets"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -50,6 +51,9 @@
     },
     "compat": {
       "pluginApi": ">=2026.11.12"
+    },
+    "build": {
+      "openclawVersion": "2026.11.12"
     }
   }
 }
