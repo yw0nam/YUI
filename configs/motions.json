@@ -478,5 +478,34 @@
     "loop": false,
     "priority": 70,
     "interrupt_policy": "replace"
+  },
+  "tool_pull": {
+    "vrma_path": "/motions/tool_pull.vrma",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_tap": {
+    "vrma_path": "/motions/tool_tap.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_push": {
+    "vrma_path": "/motions/tool_push.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
   }
 }

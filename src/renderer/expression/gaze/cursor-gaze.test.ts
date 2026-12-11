@@ -293,3 +293,76 @@ describe("createCursorGaze — step()", () => {
     expect(gaze.isConverging()).toBe(false);
   });
 });
+
+describe("createCursorGaze — world target", () => {
+  it.each([
+    ["VRM 1.0", "1"],
+    ["VRM 0.x", "0"],
+  ] as const)("world target 90° to her side settles head yaw at 25° and eye yaw at eyeMaxDeg (%s)", (_label, metaVersion) => {
+    const { vrm, head, neck, camera } = makeFixture({ metaVersion });
+    // Distinct eyeMaxDeg (15 != 25) ensures the eye assertion cannot pass on the head's clamp.
+    const gaze = createCursorGaze({
+      camera,
+      getVrm: () => vrm,
+      gaze: { ...GAZE, eyeMaxDeg: 15 },
+      log: noopLog,
+      addRotation,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+    });
+    gaze.onVrmLoaded(vrm);
+    // Panel gaze must still work when Follow cursor is off.
+    gaze.setEnabled(false);
+    gaze.setWorldTarget(new THREE.Vector3(1, 1.5, 0));
+
+    for (let i = 0; i < 120; i++) {
+      head.quaternion.identity();
+      neck.quaternion.identity();
+      gaze.step(0.05);
+    }
+
+    const totalHeadYaw = quaternionAngleDeg(head.quaternion) + quaternionAngleDeg(neck.quaternion);
+    expect(totalHeadYaw).toBeCloseTo(25, 1);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(15, 1);
+
+    // Confirm both VRM 1.0 and VRM 0.x turn toward +X in world space.
+    vrm.scene.updateMatrixWorld(true);
+    const nativeFwd = new THREE.Vector3(0, 0, metaVersion === "0" ? -1 : 1);
+    const headFwdWorld = nativeFwd.applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()));
+    expect(headFwdWorld.x).toBeGreaterThan(0.2);
+  });
+
+  it("clearing the world target lets the cursor drive again with its own limits", () => {
+    const { vrm, head, neck, camera } = makeFixture();
+    const gaze = createCursorGaze({
+      camera,
+      getVrm: () => vrm,
+      gaze: GAZE,
+      log: noopLog,
+      addRotation,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+    });
+    gaze.onVrmLoaded(vrm);
+    gaze.setCursorCss({ x: 2000, y: 300 });
+    gaze.setWorldTarget(new THREE.Vector3(1, 1.5, 0));
+
+    for (let i = 0; i < 120; i++) {
+      head.quaternion.identity();
+      neck.quaternion.identity();
+      gaze.step(0.05);
+    }
+    const cappedYaw = quaternionAngleDeg(head.quaternion) + quaternionAngleDeg(neck.quaternion);
+
+    gaze.setWorldTarget(null);
+    for (let i = 0; i < 120; i++) {
+      head.quaternion.identity();
+      neck.quaternion.identity();
+      gaze.step(0.05);
+    }
+    const cursorYaw = quaternionAngleDeg(head.quaternion) + quaternionAngleDeg(neck.quaternion);
+
+    expect(cappedYaw).toBeCloseTo(25, 1);
+    expect(cursorYaw).toBeGreaterThan(35);
+  });
+});
