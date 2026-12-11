@@ -1,16 +1,15 @@
-/** Theme-token palette reader and CSS-to-three.js colour converter for tool panels. */
+/** Palette contract and non-token illustration tones for tool panels. */
 
-import * as THREE from "three";
-
-export interface ToolPanelPalette {
-  /** Accent token: active mark outline, ring main line, terminal prompt and cursor. */
+export interface ThemeTokens {
   readonly accent: string;
-  /** Dark espresso ink: outer rim, card base, ring under-stroke. */
   readonly ink: string;
-  /** Danger token: failed rim and badge border. */
   readonly danger: string;
-  /** Ok token: web lock dot and terminal success bars. */
   readonly ok: string;
+}
+
+export interface ToolPanelPalette extends ThemeTokens {
+  /** Ring under-stroke tone, darker in hearth than in dawn for desktop contrast. */
+  readonly ringUnderStroke: string;
   /** Frame shadow and edge rims around each card. */
   readonly shadow: string;
   readonly innerRim: string;
@@ -19,7 +18,7 @@ export interface ToolPanelPalette {
   readonly failedScrim: string;
   readonly failedBadgeBg: string;
   readonly failedCross: string;
-  /** Tap ripple fill and outer rings. */
+  /** Tap ripple fill and inner ring. */
   readonly rippleCore: string;
   readonly rippleInner: string;
   /** Web illustration tones. */
@@ -71,7 +70,11 @@ export interface ToolPanelPalette {
   readonly filesFolderHighlight: string;
 }
 
-/** Shared illustration and overlay tones that do not map to a theme CSS token. */
+/** Ring under-stroke tones per theme (tokens.css has no opaque dark token that differs per theme). */
+const RING_UNDERSTROKE_DAWN = "#32281f";
+const RING_UNDERSTROKE_HEARTH = "#16120e";
+
+/** Illustration and overlay tones that have no matching role in tokens.css. */
 const ILLUSTRATION_TONES = {
   shadowDawn: "rgba(32, 24, 16, 0.46)",
   shadowHearth: "rgba(18, 13, 9, 0.56)",
@@ -130,57 +133,11 @@ const ILLUSTRATION_TONES = {
   filesFolderHighlight: "rgba(255, 245, 224, 0.42)",
 } as const;
 
-/** Fallback token colours used when tokens.css is not loaded on the root element. */
-const TOKEN_FALLBACK = {
-  accentDawn: "#d8933c",
-  accentHearth: "#eab66a",
-  inkDawn: "#32281f",
-  inkHearth: "#16120e",
-  danger: "#c96852",
-  ok: "#5c996f",
-} as const;
-
-export interface ThemeSource {
-  readPalette(): ToolPanelPalette;
-  watch(onChange: () => void): () => void;
-  toThreeColor(cssColor: string, out?: THREE.Color): THREE.Color;
-}
-
-/** Converts a browser CSS colour (including oklch()) into a three.js Color via a 1x1 canvas read-back. */
-export function cssColorToThreeColor(cssColor: string, out = new THREE.Color()): THREE.Color {
-  const probe = document.createElement("canvas");
-  probe.width = 1;
-  probe.height = 1;
-  const ctx = probe.getContext("2d", { willReadFrequently: true });
-  if (ctx) {
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = cssColor;
-    ctx.fillRect(0, 0, 1, 1);
-    const pixel = ctx.getImageData(0, 0, 1, 1).data;
-    if (pixel[3]! > 0) {
-      return out.setRGB(pixel[0]! / 255, pixel[1]! / 255, pixel[2]! / 255, THREE.SRGBColorSpace);
-    }
-  }
-  return out.setStyle(cssColor);
-}
-
-/** Reads the active tool-panel palette from CSS theme tokens on `root`. */
-export function readToolPanelPalette(
-  root: HTMLElement = document.documentElement,
-): ToolPanelPalette {
-  const isHearth = root.dataset.theme === "hearth";
-  const style = getComputedStyle(root);
-  const token = (name: string, fallback: string): string =>
-    style.getPropertyValue(name).trim() || fallback;
-
+/** Combines live CSS theme tokens with the fixed illustration and theme-specific rim tones. */
+export function buildToolPanelPalette(isHearth: boolean, tokens: ThemeTokens): ToolPanelPalette {
   return {
-    accent: token(
-      "--yui-accent",
-      isHearth ? TOKEN_FALLBACK.accentHearth : TOKEN_FALLBACK.accentDawn,
-    ),
-    ink: token("--yui-ink", isHearth ? TOKEN_FALLBACK.inkHearth : TOKEN_FALLBACK.inkDawn),
-    danger: token("--yui-danger", TOKEN_FALLBACK.danger),
-    ok: token("--yui-ok", TOKEN_FALLBACK.ok),
+    ...tokens,
+    ringUnderStroke: isHearth ? RING_UNDERSTROKE_HEARTH : RING_UNDERSTROKE_DAWN,
     shadow: isHearth ? ILLUSTRATION_TONES.shadowHearth : ILLUSTRATION_TONES.shadowDawn,
     innerRim: isHearth ? ILLUSTRATION_TONES.innerRimHearth : ILLUSTRATION_TONES.innerRimDawn,
     outerRim: isHearth ? ILLUSTRATION_TONES.outerRimHearth : ILLUSTRATION_TONES.outerRimDawn,
@@ -233,20 +190,5 @@ export function readToolPanelPalette(
     filesFolderBottom: ILLUSTRATION_TONES.filesFolderBottom,
     filesFolderStroke: ILLUSTRATION_TONES.filesFolderStroke,
     filesFolderHighlight: ILLUSTRATION_TONES.filesFolderHighlight,
-  };
-}
-
-/** Default theme source reading CSS tokens from documentElement and watching data-theme switches. */
-export function createDocumentThemeSource(
-  root: HTMLElement = document.documentElement,
-): ThemeSource {
-  return {
-    readPalette: () => readToolPanelPalette(root),
-    watch(onChange) {
-      const observer = new MutationObserver(onChange);
-      observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-      return () => observer.disconnect();
-    },
-    toThreeColor: cssColorToThreeColor,
   };
 }

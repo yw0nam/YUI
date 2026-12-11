@@ -106,6 +106,7 @@ export function createSlotMotion(): SlotMotion {
   const sideWorld = new THREE.Vector3();
   const sideRingPos = new THREE.Vector3();
   const sideLift = new THREE.Vector3();
+  const flightLift = new THREE.Vector3();
   const scratchPos = new THREE.Vector3();
   const scratchQuat = new THREE.Quaternion();
 
@@ -275,14 +276,14 @@ export function createSlotMotion(): SlotMotion {
             origin,
             scratchPos,
           );
-          const lift = flight.from.clone().sub(scratchPos);
+          flightLift.copy(flight.from).sub(scratchPos);
           ringPoint(
             placement.orbitRadius,
             placement.restHipsY,
             flight.startAngle + delta * eased,
             origin,
             group.position,
-          ).addScaledVector(lift, 1 - eased);
+          ).addScaledVector(flightLift, 1 - eased);
           outwardQuat(group.position, origin, cameraPosition, scratchQuat);
           group.quaternion.copy(flight.fromQuat).slerp(scratchQuat, eased);
           artKit.setPanelWidth(

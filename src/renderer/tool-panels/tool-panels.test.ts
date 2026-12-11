@@ -6,13 +6,14 @@ import { describe, expect, it } from "vitest";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
 import type { MotionChangeEvent } from "../motion/playback/motion-playback";
-import type { ThemeSource, ToolPanelPalette } from "./palette";
+import type { ToolPanelPalette } from "./palette";
 import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
 import { CLIP_FPS, TOOL_PANELS_LAYER, type ToolPanelsPresentation } from "./presentation";
+import type { ThemeSource } from "./theme";
 import { createToolPanelsParticipant } from "./tool-panels";
 
 const TEST_THEME: ThemeSource = {
-  readPalette: () => ({ accent: "#d8933c", ink: "#32281f" }) as ToolPanelPalette,
+  readPalette: () => ({ accent: "#d8933c", ringUnderStroke: "#32281f" }) as ToolPanelPalette,
   watch: () => () => {},
   toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
 };
@@ -296,6 +297,40 @@ describe("createToolPanelsParticipant", () => {
     expect(at150ms).toBeGreaterThan(0.01);
     expect(at150ms).toBeLessThan(at50ms);
     expect(at350ms).toBe(0);
+    h.participant.dispose();
+  });
+
+  it("a pull starting mid-release-ramp does not drop the added arm rotation to zero on its first frame", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present({ tapping: false }));
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    // Cross first tap contact (frame 14) to start the 300 ms release ramp, then advance 50 ms into it.
+    h.motion.setFrame(10);
+    h.step(0.05);
+    h.motion.setFrame(15);
+    h.step(0.05);
+    h.step(0.05);
+
+    // Swap to web and finish push so tool_pull starts at frame 0 while the release ramp is still active.
+    h.participant.setPresentation(
+      present({ kinds: ["terminal", "web"], held: "web", tapping: true }),
+    );
+    h.motion.emit({ type: "ended", id: "tool_push", reason: "finished" });
+
+    h.motion.setFrame(0);
+    h.rotations.length = 0;
+    h.step(0.016);
+    const upperEntry = h.rotations.find((r) => r.bone === h.rig.upper);
+    const firstPullFrameAngle = upperEntry ? upperEntry.delta.angleTo(new THREE.Quaternion()) : 0;
+
+    expect(firstPullFrameAngle).toBeGreaterThan(0.05);
     h.participant.dispose();
   });
 

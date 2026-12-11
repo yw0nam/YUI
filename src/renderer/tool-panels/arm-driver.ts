@@ -108,9 +108,19 @@ export function createArmDriver(): ArmDriver {
         addRotation,
       } = opts;
 
+      let releaseWeight = 0;
+      if (reducedMotion || exiting) {
+        releaseRemainingS = 0;
+      } else if (releaseRemainingS > 0) {
+        releaseRemainingS = Math.max(0, releaseRemainingS - dt);
+        releaseWeight = easeInOut(clamp01(releaseRemainingS / releaseDurationS));
+      }
+
       if (chain && !reducedMotion && activeClip && clipMatchesCurrent) {
-        const ikWeight = armIkWeight(activeClip, clipFrame);
-        const projWeight = heldPanel ? planeProjectionWeight(activeClip, clipFrame) : 0;
+        const ikWeight = Math.max(armIkWeight(activeClip, clipFrame), releaseWeight);
+        const projWeight = heldPanel
+          ? Math.max(planeProjectionWeight(activeClip, clipFrame), releaseWeight)
+          : 0;
         applyCorrection(vrm, chain, heldPanel, ikWeight, projWeight, addRotation);
 
         if (activeClip === "tool_tap" && heldPanel) {
@@ -133,9 +143,7 @@ export function createArmDriver(): ArmDriver {
       }
 
       prevTapFrame = -1;
-      if (chain && !reducedMotion && !exiting && heldPanel && releaseRemainingS > 0) {
-        releaseRemainingS = Math.max(0, releaseRemainingS - dt);
-        const releaseWeight = easeInOut(clamp01(releaseRemainingS / releaseDurationS));
+      if (chain && !reducedMotion && !exiting && heldPanel && releaseWeight > 0) {
         applyCorrection(vrm, chain, heldPanel, releaseWeight, releaseWeight, addRotation);
       }
       return false;
