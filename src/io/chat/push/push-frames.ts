@@ -1,6 +1,6 @@
 /** The wire shape of the frames the push socket carries and the checks that tell an unreadable one. */
 
-import type { Ask, AskAnswer, ExpressArgs, Usage } from "../../../contract";
+import type { Ask, AskAnswer, ExpressArgs, ToolKind, Usage } from "../../../contract";
 
 /** One ordered piece of a reply: its cues render, then its speech is spoken. */
 export interface RenderSegment {
@@ -57,6 +57,10 @@ export interface ToolStatusFrame {
   turn_id: string;
   state: "running" | "done" | "failed";
   tool_id: string;
+  /** The call this state belongs to, opaque and unique within the turn. */
+  call_id?: string;
+  /** The tool panel the call raises; absent or unknown shows as the terminal panel. */
+  kind?: ToolKind;
 }
 
 /** A call against a tool the client declared in `hello.tools` or a `tools` frame; the client answers with `tool_result`. */

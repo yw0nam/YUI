@@ -7,7 +7,7 @@
  * an engine edit.
  */
 
-import type { ClientContext } from "../../../contract";
+import type { ClientContext, ToolKind } from "../../../contract";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
 import { createGenerateExpressTool } from "./express";
 
@@ -63,6 +63,8 @@ export interface ClientTool {
   failed?(result: string): boolean;
   /** Push shows this tool's status from the client's own run and ignores the backend's `tool_status` naming it. */
   localStatus?: true;
+  /** The tool panel this tool's calls raise: a kind, or "none" for her own acts. Absent: the terminal panel. */
+  panel?: ToolKind | "none";
 }
 
 /** Whether the result reads as a failure of the tool. */

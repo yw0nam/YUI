@@ -45,7 +45,13 @@ export interface PushToolCallsDeps {
   ): Promise<ClientToolResult>;
   getMaxTurnBytes(): number | undefined;
   /** The state of a call whose tool shows its own status, keyed by the call id. */
-  onStatus?(callId: string, state: "running" | "done" | "failed", toolId: string): void;
+  onStatus?(
+    callId: string,
+    state: "running" | "done" | "failed",
+    toolId: string,
+    turnId: string,
+    panel: ClientTool["panel"],
+  ): void;
   log: Logger;
 }
 
@@ -79,12 +85,14 @@ export function createPushToolCalls(deps: PushToolCallsDeps): PushToolCalls {
         return;
       }
       let statusId = frame.name;
-      if (tool.localStatus) deps.onStatus?.(frame.id, "running", statusId);
+      const reportStatus = (state: "running" | "done" | "failed", id: string): void =>
+        deps.onStatus?.(frame.id, state, id, frame.turn_id, tool.panel);
+      if (tool.localStatus) reportStatus("running", statusId);
       // A tool whose status the backend shows reports nothing: the status label comes from its frames.
       const report = tool.localStatus
         ? (id: string) => {
             statusId = id;
-            deps.onStatus?.(frame.id, "running", id);
+            reportStatus("running", id);
           }
         : undefined;
       const result = await deps.execute(
@@ -95,8 +103,7 @@ export function createPushToolCalls(deps: PushToolCallsDeps): PushToolCalls {
         frame.turn_id,
         report,
       );
-      if (tool.localStatus)
-        deps.onStatus?.(frame.id, toolFailed(tool, result) ? "failed" : "done", statusId);
+      if (tool.localStatus) reportStatus(toolFailed(tool, result) ? "failed" : "done", statusId);
       await answerResult(frame, result);
     } finally {
       held.delete(frame.id);

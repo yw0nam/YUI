@@ -7,18 +7,42 @@
  * leave a newer turn's chip and text alone.
  */
 
-import type { ToolStatus } from "../../contract";
+import type { ToolKind, ToolStatus } from "../../contract";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 
 /** `<source>:<id>` — e.g. `stream:12`, `push:turn:1789365854947`. */
 export type Owner = string;
+
+/** One running, done or failed of a tool call, as every transport reports it. */
+export interface ToolActivity {
+  /** The turn the call belongs to. */
+  turn: Owner;
+  /** Pairs a done or failed with its running: "id:<call id>", else "tool:<tool id>". */
+  key: string;
+  state: "running" | "done" | "failed";
+  /** The call's panel: a kind, "none" for no panel, absent for the terminal panel. */
+  panel?: ToolKind | "none";
+}
+
+/** What a transport knows about one call beside its state. */
+export interface ToolCallInfo {
+  id?: string;
+  panel?: ToolKind | "none";
+  /** The owner of the call's turn when the slot owner is not the turn (a push client tool's own run). */
+  turn?: Owner;
+}
 
 export interface TurnFeed {
   /**
    * A tool state of this owner's turn. The chip is one slot: a `running` always takes it, and any
    * other state from an owner that does not hold it is ignored.
    */
-  toolStatus(owner: Owner, state: ToolStatus["state"], toolId: string | undefined): void;
+  toolStatus(
+    owner: Owner,
+    state: ToolStatus["state"],
+    toolId: string | undefined,
+    call?: ToolCallInfo,
+  ): void;
   /** A reasoning delta. A delta from a new owner abandons the live cycle: the newest turn wins. */
   reasoning(owner: Owner, delta: string): void;
   /** The owner's reply landed: closes its cycle. `full` replaces the streamed text when given. */
@@ -32,6 +56,12 @@ export interface TurnFeed {
 export function createTurnFeed(deps: {
   onToolStatus: (status: ToolStatus) => void;
   reasoning: Pick<ReasoningStore, "append" | "finish" | "interrupt">;
+  /** Every running, done, failed of a tool call, before the slot check. */
+  onToolActivity?(activity: ToolActivity): void;
+  /** An owner's turn ended, whoever holds a slot. */
+  onTurnOver?(owner: Owner): void;
+  /** A source's connection or wiring went away. */
+  onSourceLost?(source: string): void;
 }): TurnFeed {
   let toolOwner: Owner | null = null;
   let cycleOwner: Owner | null = null;
@@ -49,7 +79,15 @@ export function createTurnFeed(deps: {
   }
 
   return {
-    toolStatus(owner, state, toolId) {
+    toolStatus(owner, state, toolId, call) {
+      if (toolId !== undefined && (state === "running" || state === "done" || state === "failed")) {
+        deps.onToolActivity?.({
+          turn: call?.turn ?? owner,
+          key: call?.id !== undefined ? `id:${call.id}` : `tool:${toolId}`,
+          state,
+          panel: call?.panel,
+        });
+      }
       if (state === "running") {
         toolOwner = owner;
       } else if (toolOwner !== null && toolOwner !== owner) {
@@ -78,11 +116,13 @@ export function createTurnFeed(deps: {
     },
 
     ended(owner) {
+      deps.onTurnOver?.(owner);
       endTool(owner);
       endCycle(owner);
     },
 
     sourceLost(source) {
+      deps.onSourceLost?.(source);
       const prefix = `${source}:`;
       if (toolOwner?.startsWith(prefix)) endTool(toolOwner);
       if (cycleOwner?.startsWith(prefix)) endCycle(cycleOwner);

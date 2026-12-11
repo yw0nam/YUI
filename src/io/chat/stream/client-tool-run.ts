@@ -41,12 +41,20 @@ export async function* runClientCall(
   const express_call = isExpressTool(name);
   if (!tool && !express_call) return undefined;
 
+  // The call's id and the tool's panel ride every state, so the same call pairs at both edges.
+  const status = (state: "running" | "done" | "failed", toolId: string) => ({
+    state,
+    tool_id: toolId,
+    ...(callId !== undefined ? { call_id: callId } : {}),
+    ...(tool?.panel !== undefined ? { panel: tool.panel } : {}),
+  });
+
   const parsed = parseToolArgs(argsJson);
   if ("error" in parsed) {
     if (!tool) return undefined;
     if (!express_call) {
-      yield { type: "tool_status", status: { state: "running", tool_id: name } };
-      yield { type: "tool_status", status: { state: "failed", tool_id: name } };
+      yield { type: "tool_status", status: status("running", name) };
+      yield { type: "tool_status", status: status("failed", name) };
     }
     return {
       run: {
@@ -65,7 +73,7 @@ export async function* runClientCall(
 
   let statusId = name;
   if (!express_call) {
-    yield { type: "tool_status", status: { state: "running", tool_id: statusId } };
+    yield { type: "tool_status", status: status("running", statusId) };
   }
   // Each report the tool makes is yielded as it arrives, while the call still runs.
   const reports: string[] = [];
@@ -89,7 +97,7 @@ export async function* runClientCall(
   for (;;) {
     for (let id = reports.shift(); id !== undefined; id = reports.shift()) {
       statusId = id;
-      yield { type: "tool_status", status: { state: "running", tool_id: id } };
+      yield { type: "tool_status", status: status("running", id) };
     }
     if (settled) break;
     await new Promise<void>((resolve) => {
@@ -100,7 +108,7 @@ export async function* runClientCall(
   if (!express_call)
     yield {
       type: "tool_status",
-      status: { state: toolFailed(tool, result) ? "failed" : "done", tool_id: statusId },
+      status: status(toolFailed(tool, result) ? "failed" : "done", statusId),
     };
   outcome.run = { result, oneWay: tool.oneWay === true };
   return outcome;

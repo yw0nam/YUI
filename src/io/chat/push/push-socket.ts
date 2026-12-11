@@ -43,6 +43,9 @@ const baseLog = createLogger("push-socket");
 /** The frame types read beyond the base set, as `hello.accepts` names them. */
 const ACCEPTED_FRAMES: readonly string[] = ["error", "ask", "ask_end", "command_reply"];
 
+/** The tool panels the client knows; any other `kind` is dropped, so the call shows as the terminal panel. */
+const TOOL_KINDS = new Set<unknown>(["web", "terminal", "files"]);
+
 /** Text frame size cap, either direction. */
 export const PUSH_FRAME_MAX_BYTES = 256 * 1024;
 
@@ -364,11 +367,14 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
               ? "state"
               : typeof frame.tool_id !== "string"
                 ? "tool_id"
-                : null;
+                : frame.call_id !== undefined && typeof frame.call_id !== "string"
+                  ? "call_id"
+                  : null;
         if (field !== null) {
           log.warn("frame_malformed", { type: "tool_status", field });
           return;
         }
+        if (frame.kind !== undefined && !TOOL_KINDS.has(frame.kind)) delete frame.kind;
         dispatch(toolStatusSubs, frame as unknown as ToolStatusFrame);
         return;
       }

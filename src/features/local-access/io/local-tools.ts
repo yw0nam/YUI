@@ -267,6 +267,7 @@ export function createLocalAccessTools({
         ["path"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: (args, signal) =>
         run(
           () =>
@@ -292,6 +293,7 @@ export function createLocalAccessTools({
         ["path", "query"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: (args, signal) =>
         run(
           () =>
@@ -316,6 +318,7 @@ export function createLocalAccessTools({
         ["path", "content"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: async (args, signal) => {
         const checked = requiredStrings(args, ["path", "content"]);
         if (typeof checked === "string") return checked;
@@ -335,6 +338,7 @@ export function createLocalAccessTools({
         ["path", "old_string", "new_string"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: async (args, signal) => {
         const checked = requiredStrings(args, ["path", "old_string", "new_string"]);
         if (typeof checked === "string") return checked;
@@ -357,6 +361,7 @@ export function createLocalAccessTools({
         ["command", "cwd"],
       ),
       waitMs: EXEC_WAIT_MS,
+      panel: "terminal",
       execute: async (args, signal) => {
         const checked = requiredStrings(args, ["command", "cwd"]);
         if (typeof checked === "string") return checked;

@@ -150,6 +150,8 @@ export function createPushTurns(): PushTurns {
       settle(turnId, "ended");
     },
     toolStatus(turnId, state, toolId) {
+      // A turn whose only sign of life is a tool state is still one the user can stop.
+      addTurnId(live, turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);

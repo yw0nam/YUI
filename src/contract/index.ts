@@ -77,6 +77,7 @@ export type {
   Thread,
   ThreadEntry,
   ThreadsSnapshot,
+  ToolKind,
   ToolStatus,
   // Dispatcher-layer metadata
   TriggerMeta,

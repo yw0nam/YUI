@@ -157,11 +157,18 @@ export interface Usage {
   total_tokens: number;
 }
 
+/** What a tool panel stands for. */
+export type ToolKind = "web" | "terminal" | "files";
+
 /** Derived from client observation of function_call items from the backend's native tools (not express). */
 export interface ToolStatus {
   state: "idle" | "running" | "done" | "failed" | "error";
   /** function_call name. */
   tool_id?: string;
+  /** The call this state belongs to, when the source names one. */
+  call_id?: string;
+  /** The tool panel of a client-run tool: its kind, or "none" for her own acts. */
+  panel?: ToolKind | "none";
 }
 
 /**
