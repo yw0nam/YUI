@@ -260,7 +260,7 @@ body {
   // Each agent's socket address (agent.url) and the command that prints its gateway's key (agent.keyCommand).
   const AGENT_URL = { oc: "http://127.0.0.1:18647", hm: "http://127.0.0.1:8646" };
   const HOST = { oc: "127.0.0.1:18647", hm: "127.0.0.1:8646" };
-  const KEY_CMD = { oc: "openclaw config get channels.yui.key", hm: "hermes config get --raw platforms.yui.extra.key" };
+  const KEY_CMD = { oc: "openclaw config get channels.yui.key", hm: "hermes yui key" };
   /** The name and host the socket path's lines fill in. */
   const agentVars = (a) => ({ name: AGENT_NAME[a], host: HOST[a] });
   // The Provider list as the chat section builds it: the providers in table order, then Custom.
@@ -487,7 +487,7 @@ body {
     chatPrompt: ["mock.agent_prompt_short", "Connect my OpenClaw agent to YUI, the desktop character app I just installed…", "mock only · the agent chat, frame 4"],
     hmChatPrompt: ["mock.hermes_prompt_short", "Connect my Hermes Agent to YUI, the desktop character app I just installed…", "mock only · the Hermes chat, journey 2 frame 4b"],
     hmInstalled: ["mock.hermes_installed", "Installed the plugin from the app's release and wrote the port. The gateway had no key, so I created one on it. I did not print it.", "mock only · the Hermes chat, journey 2 frame 4b"],
-    hmHandback: ["mock.hermes_handback", "Send /restart here to restart the gateway, or run hermes gateway restart in a terminal. Then paste the key in YUI: print it with hermes config get --raw platforms.yui.extra.key where Hermes runs.", "mock only · the Hermes chat, journey 2 frame 4b"],
+    hmHandback: ["mock.hermes_handback", "Send /restart here to restart the gateway, or run hermes gateway restart in a terminal. Then paste the key in YUI: print it with hermes yui key, a command of the Hermes plugin, where Hermes runs.", "mock only · the Hermes chat, journey 2 frame 4b"],
     hmRestart: ["mock.hermes_restart", "/restart", "mock only · the Hermes chat, the user's reply"],
   };
   /** A string's English, with its placeholders filled: existing and proposed alike. */

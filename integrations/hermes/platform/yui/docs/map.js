@@ -15,7 +15,7 @@ globalThis.YUI_MAP =
     {"id":"activity","label":"Activity","kind":"module","col":2,"row":2,"zone":"turn","desc":"Reasoning, tool status, token usage, delegations, held reports and replies"},
     {"id":"client-tools","label":"Client tools","kind":"module","col":3,"row":2,"zone":"turn","desc":"Tools the client declared: registration, the blocking handler, the pending calls"},
     {"id":"turns","label":"Turn state","kind":"module","col":1,"row":3,"zone":"shared","desc":"Per-chat open and joined turns, buffered cues, vocabulary, connected chats"},
-    {"id":"registration","label":"Registration","kind":"module","col":2,"row":3,"zone":"shared","desc":"register: the hooks, generate_express, the tool context, the platform adapter"},
+    {"id":"registration","label":"Registration","kind":"module","col":2,"row":3,"zone":"shared","desc":"register: the hooks, generate_express, the tool context, the platform adapter; setup: the platform's configuration and its key command"},
     {"id":"commands","label":"Backend commands","kind":"module","col":3,"row":3,"zone":"socket","desc":"Hermes built-in listing, Command replies, and confirmation lifetime"}
   ],
   "links": [
@@ -38,6 +38,7 @@ globalThis.YUI_MAP =
     {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The client on the push transport: one WebSocket per chat_id, frames in both directions."},
     {"id":"gateway","module":"gateway","label":"Hermes gateway","external":true,"paths":[],"role":"The gateway process: loads the plugin, runs the agent per session, calls the platform adapter, fires the hooks and runs the registered tools."},
     {"id":"entry","module":"registration","label":"register","paths":["integrations/hermes/platform/yui/__init__.py"],"role":"register(ctx): hands the hooks, generate_express, the tool context and the YuiAdapter factory to the gateway; the platform hint and the readiness probes."},
+    {"id":"setup","module":"registration","label":"setup","paths":["integrations/hermes/platform/yui/src/setup"],"role":"Writes the platform's config and a new key for hermes yui setup and the gateway wizard, and prints the key for hermes yui key."},
     {"id":"transport/adapter","module":"adapter","label":"YuiAdapter","paths":["integrations/hermes/platform/yui/src/transport/adapter.py"],"role":"The /ws server: the hello handshake, frame routing, MessageEvents to the gateway, the gateway's sends turned into render, error and turn_end frames, and the threadsafe sinks the hooks call."},
     {"id":"transport/frames","module":"adapter","label":"frame size","paths":["integrations/hermes/platform/yui/src/transport/frames.py"],"role":"The 256 KiB frame cap and the 4 MiB turn cap; trims an outbound frame to fit."},
     {"id":"transport/playback","module":"adapter","label":"playback notices","paths":["integrations/hermes/platform/yui/src/transport/playback.py"],"role":"Turns a failed playback frame into an internal notice, skipping turns already closed with an error frame."},
@@ -82,7 +83,10 @@ globalThis.YUI_MAP =
     {"id":"frame-tool-call","from":"transport/adapter","to":"client","carries":"tool_call {id, turn_id, name, arguments}","kind":"websocket","transport":"push"},
     {"id":"frame-delegations","from":"transport/adapter","to":"client","carries":"delegations {items}","kind":"websocket","transport":"push"},
     {"id":"register-hooks","from":"entry","to":"gateway","carries":"ctx.register_hook: subagent_start, subagent_stop, on_stream_delta twice, pre_tool_call, post_tool_call, post_api_request","kind":"call","transport":"push"},
-    {"id":"register-platform","from":"entry","to":"gateway","carries":"ctx.register_platform(name yui, adapter_factory, check_fn, is_connected, platform_hint, cron_deliver_env_var YUI_HOME_CHANNEL)","kind":"call","transport":"push"},
+    {"id":"register-platform","from":"entry","to":"gateway","carries":"ctx.register_platform(name yui, adapter_factory, check_fn, is_connected, platform_hint, cron_deliver_env_var YUI_HOME_CHANNEL, setup_fn)","kind":"call","transport":"push"},
+    {"id":"register-cli","from":"entry","to":"gateway","carries":"ctx.register_cli_command(yui): the setup and key subcommands","kind":"call","transport":"push"},
+    {"id":"gateway-setup","from":"gateway","to":"setup","carries":"the setup_fn call from hermes gateway setup; the hermes yui setup and hermes yui key handlers","kind":"call","transport":"push","wiring":"integrations/hermes/platform/yui/__init__.py"},
+    {"id":"setup-config","from":"setup","to":"gateway","carries":"read_raw_config, save_config (platforms.yui, platform_toolsets.yui, display.platforms.yui), save_env_value(YUI_PLATFORM_KEY)","kind":"call","transport":"push"},
     {"id":"register-express","from":"entry","to":"express/tools","carries":"set_context(ctx), declare(Vocabulary())","kind":"call","transport":"push"},
     {"id":"register-registry","from":"entry","to":"tools/registry","carries":"set_context(ctx)","kind":"call","transport":"push"},
     {"id":"express-register","from":"express/tools","to":"gateway","carries":"ctx.register_tool(generate_express, toolset yui, default_platforms (yui,)) at plugin load and at every turn start","kind":"call","transport":"push"},

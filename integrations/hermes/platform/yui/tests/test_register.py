@@ -9,11 +9,12 @@ from yui.src.express import tools
 
 
 class FakeCtx:
-    """Records the platform registration; the tool and hook calls only have to succeed."""
+    """Records the platform and CLI registrations; the tool and hook calls only have to succeed."""
 
     def __init__(self) -> None:
         self.platform: dict = {}
         self.tools: list[dict] = []
+        self.cli: dict = {}
 
     def register_tool(self, **kwargs) -> None:
         self.tools.append(kwargs)
@@ -23,6 +24,9 @@ class FakeCtx:
 
     def register_platform(self, **kwargs) -> None:
         self.platform = kwargs
+
+    def register_cli_command(self, **kwargs) -> None:
+        self.cli = kwargs
 
 
 def test_the_platform_hint_sends_long_independent_work_to_a_background_delegation(monkeypatch):

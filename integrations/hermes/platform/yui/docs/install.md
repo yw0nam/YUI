@@ -27,22 +27,29 @@ with the new tag's commit.
 
 ## Enable
 
-After the install the skill sets the platform with `hermes config set`. The keys it writes:
+After the install, one command configures the platform. `hermes gateway setup` does the same from its
+YUI entry, which asks for the port:
 
 ```bash
-hermes config set platforms.yui.enabled true
-hermes config set platforms.yui.extra.host 127.0.0.1
-hermes config set platforms.yui.extra.port 8646
-hermes config set platform_toolsets.yui '["hermes-cli","delegation","skills","yui"]'
-hermes config set display.platforms.yui.show_reasoning false
+hermes -p <profile> yui setup --port 8646
 ```
 
-The skill keeps the key the gateway has and creates one only when the gateway has none, as its
-step 2 describes. It never prints the key.
+A run sets these keys:
 
-`hermes config set` replaces a list. Read `hermes config get platform_toolsets.yui` first and keep
-the entries it prints. After these commands the user restarts the gateway: `/restart` in a gateway
-chat, or `hermes gateway restart` in their own terminal.
+| Key | Value |
+|---|---|
+| `platforms.yui.enabled` | `true` |
+| `platforms.yui.extra.host` | `127.0.0.1`, when no host is set |
+| `platforms.yui.extra.port` | the port given, else `8646` when no port is set |
+| `platform_toolsets.yui` | the entries it holds, plus each of `hermes-cli`, `delegation`, `skills` and `yui` that is missing |
+| `display.platforms.yui.show_reasoning` | `false` |
+| `display.platforms.yui.runtime_footer.enabled` | `false` |
+
+A run restores any of the four toolsets the user removed and keeps every other entry, so it is safe to
+repeat. It stores a key when the gateway has none, as the `key` row below says, and never prints it.
+It changes nothing when Hermes refuses a write, for example in managed mode, and exits 1. After it the
+user restarts the gateway: `/restart` in a gateway chat, or `hermes gateway restart` in their own
+terminal.
 
 `platform_toolsets.yui` has to be listed: without it the platform falls back to a default toolset
 and the model never sees `generate_express`. The `yui` toolset is this plugin's own; `hermes-cli`
@@ -60,15 +67,15 @@ On Hermes, expression cues arrive on the push transport only; Chat Completions a
 |---|---|---|
 | `host` | `127.0.0.1` | Bind address of the WebSocket server |
 | `port` | `8646` | Port of the WebSocket server |
-| `key` | unset | Key the `hello` frame must carry. `YUI_PLATFORM_KEY`, in the profile's env file or the process environment, sets it when this key is unset. With no key set, any `hello` on a loopback `host` is accepted; a `host` reachable from elsewhere is refused until a key is set |
+| `key` | unset | Key the `hello` frame must carry. When this key is unset, `YUI_PLATFORM_KEY`, in the profile's env file or the process environment, sets it; setup stores a new key there as `YUI_PLATFORM_KEY` when neither is set. `platforms.yui.extra.key`, when set, is the one used. With no key set, any `hello` on a loopback `host` is accepted; a `host` reachable from elsewhere is refused until a key is set |
 
 The YUI app connects to this server when the user picks Hermes Agent on its Connection page. The key
-belongs to the gateway: the user prints it with `hermes config get --raw platforms.yui.extra.key`
+belongs to the gateway: the user prints it with `hermes -p <profile> yui key`
 and pastes it into the page, and the app connects once the socket accepts.
 
-One display setting is required for a voice client, under `display.platforms.yui`: set
-`show_reasoning: false`, because with it on the gateway prepends the reasoning to the reply text
-and the reasoning gets spoken.
+One display setting is required for a voice client, under `display.platforms.yui`: `show_reasoning: false`,
+which setup writes, because with it on the gateway prepends the reasoning to the reply text and the
+reasoning gets spoken.
 
 ```yaml
 display:
@@ -77,9 +84,10 @@ display:
       show_reasoning: false
 ```
 
-The runtime footer is off by default, and its switch is global to the gateway at
-`display.runtime_footer.enabled`. Turned on, the footer is concatenated into the reply text, so
-the model name and working directory get spoken. Leave it off.
+The runtime footer is off by default, and its global switch is `display.runtime_footer.enabled`. Turned
+on, the footer is concatenated into the reply text, so the model name and working directory get
+spoken. Setup turns the footer off for this platform with `display.platforms.yui.runtime_footer.enabled`,
+which overrides the global switch.
 
 The live reasoning stream is a separate switch, off by default and global to the gateway:
 
@@ -92,6 +100,21 @@ With it on the client receives the reasoning as it is written, and the `render` 
 streamed text.
 
 Run the plugin from the same release as the app: the frames carry no version field. The plugin's version is the app's, and `hermes plugins list` shows it.
+
+## Without an agent
+
+A person who runs the commands by hand follows these steps on the computer where Hermes runs, with
+`-p <profile>` on each `hermes` command when the gateway runs under a profile:
+
+1. Install the plugin, as above.
+2. Run `hermes -p <profile> gateway setup`, choose YUI and answer the port, or run
+   `hermes -p <profile> yui setup --port <port>`.
+3. Print the key with `hermes -p <profile> yui key`.
+4. Start the gateway, or restart it with `hermes -p <profile> gateway restart` when it runs.
+5. In YUI, open the Connection page, pick Hermes Agent and paste the key.
+
+The Connection page connects to the preset's address, `http://127.0.0.1:8646`. For another port, use its
+**Set it by hand** section to give the address.
 
 ## Development
 
