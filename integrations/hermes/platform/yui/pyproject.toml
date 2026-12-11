@@ -1,6 +1,6 @@
 [project]
 name = "yui-hermes-platform"
-version = "0.1.0"
+version = "0.8.0"
 description = "Hermes gateway platform plugin for the YUI push transport"
 requires-python = ">=3.10"
 dependencies = [

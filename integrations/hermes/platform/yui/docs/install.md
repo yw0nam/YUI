@@ -91,7 +91,7 @@ plugins:
 With it on the client receives the reasoning as it is written, and the `render` frame carries the
 streamed text.
 
-Run the plugin from the same release as the app: the frames carry no version field.
+Run the plugin from the same release as the app: the frames carry no version field. The plugin's version is the app's, and `hermes plugins list` shows it.
 
 ## Development
 

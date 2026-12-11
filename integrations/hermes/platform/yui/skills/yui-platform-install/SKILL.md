@@ -75,7 +75,7 @@ hermes -p <profile> plugins install yw0nam/YUI/integrations/hermes/platform/yui 
 
 Check: prints `Location: <hermes home>/plugins/yui`, then `✓ Plugin yui enabled.` on a first install
 or `Replacement installed; plugin selection was not changed.` on a replacement. Then this lists a
-`yui` row marked enabled:
+`yui` row marked enabled, at the version of `<tag>`:
 
 ```bash
 hermes -p <profile> plugins list

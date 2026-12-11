@@ -45,11 +45,15 @@ if git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then
   exit 1
 fi
 
-sed -i '' "s/^version = \"$cur\"\$/version = \"$new\"/" src-tauri/Cargo.toml
+hermes=integrations/hermes/platform/yui
+sed -i '' "s/^version = \"$cur\"\$/version = \"$new\"/" src-tauri/Cargo.toml "$hermes/pyproject.toml"
+sed -i '' "s/^version: $cur\$/version: $new/" "$hermes/plugin.yaml"
+# The lockfile names the plugin's own version on the line after its name.
+sed -i '' -e '/^name = "yui-hermes-platform"$/{' -e n -e "s/^version = \"$cur\"\$/version = \"$new\"/" -e '}' "$hermes/uv.lock"
 sed -i '' "s/^  \"version\": \"[^\"]*\",\$/  \"version\": \"$new\",/" src-tauri/tauri.conf.json package.json integrations/openclaw/channel/package.json
 # The lockfile names the package version twice, at its top and under packages[""].
 sed -i '' "1,10s/^\( *\)\"version\": \"[^\"]*\",\$/\1\"version\": \"$new\",/" integrations/openclaw/channel/package-lock.json
-for f in src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json; do
+for f in src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json "$hermes/plugin.yaml" "$hermes/pyproject.toml" "$hermes/uv.lock"; do
   if git diff --quiet -- "$f"; then
     echo "refusing to release: $f was not updated" >&2
     exit 1
@@ -72,7 +76,8 @@ fi
 cargo update --workspace --manifest-path src-tauri/Cargo.toml
 
 git add src-tauri/Cargo.toml Cargo.lock src-tauri/tauri.conf.json package.json \
-  integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json
+  integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json \
+  "$hermes/plugin.yaml" "$hermes/pyproject.toml" "$hermes/uv.lock"
 git commit -m "chore: release v$new"
 git tag -a "v$new" -m "v$new"
 git push --atomic origin main "v$new"
