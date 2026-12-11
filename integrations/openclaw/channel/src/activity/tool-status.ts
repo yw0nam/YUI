@@ -5,20 +5,23 @@ import { locate } from "./hub.js";
 const SKIPPED = new Set(["generate_express"]);
 
 // The tool panel each built-in tool raises; a name outside this map sends no kind and shows as the terminal panel.
-const KIND: Record<string, "web" | "terminal" | "files"> = {
-  web_search: "web",
-  web_fetch: "web",
-  x_search: "web",
-  browser: "web",
-  exec: "terminal",
-  bash: "terminal",
-  process: "terminal",
-  code_execution: "terminal",
-  read: "files",
-  write: "files",
-  edit: "files",
-  apply_patch: "files",
-};
+const KIND = new Map<string, "web" | "terminal" | "files">([
+  ["web_search", "web"],
+  ["web_fetch", "web"],
+  ["x_search", "web"],
+  ["browser", "web"],
+  ["exec", "terminal"],
+  ["bash", "terminal"],
+  ["process", "terminal"],
+  ["code_execution", "terminal"],
+  ["read", "files"],
+  ["write", "files"],
+  ["edit", "files"],
+  ["apply_patch", "files"],
+  ["ls", "files"],
+  ["grep", "files"],
+  ["find", "files"],
+]);
 
 // The statuses OpenClaw's terminal contract reads as a failed, blocked, timed-out or cancelled call.
 const FAILURE_STATUSES = new Set([
@@ -51,7 +54,7 @@ export function toolStatus(
 ): void {
   const found = locate(sessionKey);
   if (!found?.chat.turnId || SKIPPED.has(toolName)) return;
-  const kind = KIND[toolName];
+  const kind = KIND.get(toolName);
   found.hub.send(found.chat.chatId, {
     type: "tool_status",
     turn_id: found.chat.turnId,
