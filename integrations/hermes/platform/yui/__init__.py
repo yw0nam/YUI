@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import logging
-import os
 
 logger = logging.getLogger(__name__)
 
@@ -38,8 +37,10 @@ def validate_config(config) -> bool:
 
 def is_connected(config) -> bool:
     """Configured when the platform block enables it or a key is set in the environment."""
+    from gateway.platforms._shared import get_scoped_secret
+
     extra = getattr(config, "extra", {}) or {}
-    return bool(extra.get("enabled")) or bool(os.getenv("YUI_PLATFORM_KEY"))
+    return bool(extra.get("enabled")) or bool(get_scoped_secret("YUI_PLATFORM_KEY"))
 
 
 def register(ctx) -> None:

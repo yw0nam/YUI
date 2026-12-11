@@ -26,6 +26,7 @@ from uuid import uuid4
 
 from aiohttp import WSMsgType, web
 from gateway.config import Platform
+from gateway.platforms._shared import get_scoped_secret
 from gateway.platforms.base import BasePlatformAdapter, ExecApprovalPrompt, SendResult
 from gateway.platforms.base_exec_approval import approval_timeout_seconds
 from gateway.platforms.event import MessageEvent, MessageType, ProcessingOutcome
@@ -164,7 +165,7 @@ class YuiAdapter(BasePlatformAdapter):
             logger.warning("yui: config has no gateway_restart_notification; restart pings stay on")
         self.host = str(extra.get("host") or DEFAULT_HOST)
         self.port = int(extra.get("port") or DEFAULT_PORT)
-        self._key = str(extra.get("key") or os.getenv("YUI_PLATFORM_KEY") or "")
+        self._key = str(extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY") or "")
         self._sockets: dict[str, web.WebSocketResponse] = {}
         # The frame types each chat's client last said it reads beyond the base set.
         self._accepts: dict[str, frozenset[str]] = {}
