@@ -73,7 +73,7 @@ function ClosenessGroup({
   log: Logger;
 }) {
   const catalog = idleCatalog(pool, closeness);
-  const enabled = enabledIdleVariants(pool, { disabled }, closeness);
+  const enabled = enabledIdleVariants(pool, { disabled }, closeness, null);
   const paths = [pool.vrma_path, ...catalog.filter((path) => path !== pool.vrma_path)];
   return (
     <details

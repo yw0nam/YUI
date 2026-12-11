@@ -68,7 +68,7 @@ import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
 import { mergeScreen } from "../settings/capture/screen-settings";
-import { createActiveMood } from "../settings/mood/active-mood";
+import { type ActiveMoodReader, createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
@@ -184,6 +184,8 @@ export interface ConfiguredBootstrapHandles {
   threadTurn: ThreadReactionDeps["turn"];
   /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
   hold: EffectiveHold;
+  /** The Mood in force, which picks the idle pool on a config reload. */
+  mood: ActiveMoodReader;
   dispose(): void;
 }
 
@@ -403,6 +405,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       },
       register,
       ensureActive,
+      mood: activeMood,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
@@ -774,6 +777,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       greetLocal: greeting.greetLocal,
       chipFold: signalChips.collapsed,
       hold,
+      mood: activeMood,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),

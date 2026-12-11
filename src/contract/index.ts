@@ -48,6 +48,7 @@ export type {
   GuideKey,
   InputContext,
   InterruptPolicy,
+  MoodEmotion,
   // Motion
   MotionKind,
   MotionRegistry,
@@ -90,4 +91,4 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME } from "./types";
+export { BACKEND_EVENT_NAME, MOOD_EMOTIONS } from "./types";

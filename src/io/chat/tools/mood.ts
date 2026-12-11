@@ -1,9 +1,8 @@
 /** set_mood: sets this character's lasting Mood, or clears it. */
 
+import { MOOD_EMOTIONS, type MoodEmotion } from "../../../contract";
 import {
-  MOOD_EMOTIONS,
   MOOD_INTENSITIES,
-  type MoodEmotion,
   type MoodIntensity,
   type MoodStore,
 } from "../../../settings/mood/mood-store";

@@ -206,6 +206,12 @@ The neutral pool has 4 variants.
 
 `idle_14.vrma` is the `Idle` clip of the 八ツ橋まろん pack (see Sources), 3.3s.
 
+### Idle pools per Mood
+
+`idle.mood_variants` holds one pool per lasting Mood: `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`. Each pool is a non-empty, duplicate-free list of `.vrma` paths; unlike a closeness pool it need not include `calm.vrma`.
+
+While the Mood in force has an enabled clip in its pool, the idle cycle draws from that pool alone. A missing pool, or one whose every clip the user turned off, falls back to the closeness pool above. `configs/motions.json` ships no `mood_variants`.
+
 ## `idle_lively` variants (oneshot, random)
 
 10 variants.

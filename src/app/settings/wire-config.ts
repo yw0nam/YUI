@@ -12,6 +12,7 @@ import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings"
 import { mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import { mergeGuardrails } from "../../settings/backend/guardrails-settings";
 import { mergeSttServer } from "../../settings/backend/stt-server-settings";
+import type { ActiveMoodReader } from "../../settings/mood/active-mood";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
@@ -84,6 +85,7 @@ export function wireConfigReload(deps: {
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
   idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get">;
   getCloseness: () => Closeness;
+  mood: Pick<ActiveMoodReader, "read">;
   getGuardrails: () => GuardrailsConfig;
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
@@ -101,7 +103,12 @@ export function wireConfigReload(deps: {
       const idlePool = cfg.motions.idle;
       if (idlePool) {
         deps.renderer.setIdleVariants(
-          enabledIdleVariants(idlePool, deps.idleMotionSettings.get(), deps.getCloseness()),
+          enabledIdleVariants(
+            idlePool,
+            deps.idleMotionSettings.get(),
+            deps.getCloseness(),
+            deps.mood.read(Date.now())?.emotion_id ?? null,
+          ),
         );
       }
       deps.renderer.setMotionRegistry(cfg.motions);

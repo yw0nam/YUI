@@ -5,7 +5,7 @@ import type {
   MotionRegistry,
   MotionRegistryEntry,
 } from "../../contract";
-import { CLOSENESS_OVERRIDES } from "../../contract/types";
+import { CLOSENESS_OVERRIDES, MOOD_EMOTIONS } from "../../contract/types";
 import { assertValid, ConfigError, isObject } from "./shared";
 
 const MOTION_KINDS: readonly MotionKind[] = ["ambient", "reactive", "state", "oneshot"];
@@ -14,6 +14,38 @@ const VARIANT_POLICIES: readonly NonNullable<MotionRegistryEntry["variant_policy
   "random",
   "sequential",
 ];
+
+/** One keyed `.vrma` pool of an idle entry: the pool, or undefined after pushing the issue. */
+function readKeyedPool(
+  issues: string[],
+  at: string,
+  key: string,
+  pool: unknown,
+  keys: readonly string[],
+  baseline?: string,
+): string[] | undefined {
+  if (!keys.some((k) => k === key)) {
+    issues.push(`${at} key "${key}" must be one of ${keys.join("|")}`);
+    return undefined;
+  }
+  if (
+    !Array.isArray(pool) ||
+    pool.length === 0 ||
+    pool.some((v) => typeof v !== "string" || !v.endsWith(".vrma"))
+  ) {
+    issues.push(`${at} must be a non-empty array of .vrma paths`);
+    return undefined;
+  }
+  if (new Set(pool).size !== pool.length) {
+    issues.push(`${at} must hold unique paths`);
+    return undefined;
+  }
+  if (baseline !== undefined && !pool.includes(baseline)) {
+    issues.push(`${at} must include the entry's vrma_path`);
+    return undefined;
+  }
+  return pool as string[];
+}
 
 export function validateMotions(file: string, raw: unknown): MotionRegistry {
   if (!isObject(raw)) throw new ConfigError(file, ["not an object"]);
@@ -77,26 +109,42 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
       } else {
         const pools: NonNullable<typeof closeness_variants> = {};
         for (const [key, pool] of Object.entries(rawClosenessVariants)) {
-          const at = `${id}.closeness_variants.${key}`;
-          if (!CLOSENESS_OVERRIDES.some((k) => k === key)) {
-            issues.push(
-              `${id}.closeness_variants key "${key}" must be one of ${CLOSENESS_OVERRIDES.join("|")}`,
-            );
-          } else if (
-            !Array.isArray(pool) ||
-            pool.length === 0 ||
-            pool.some((v) => typeof v !== "string" || !v.endsWith(".vrma"))
-          ) {
-            issues.push(`${at} must be a non-empty array of .vrma paths`);
-          } else if (new Set(pool).size !== pool.length) {
-            issues.push(`${at} must hold unique paths`);
-          } else if (!pool.includes(entry.vrma_path)) {
-            issues.push(`${at} must include the entry's vrma_path`);
-          } else {
-            pools[key as (typeof CLOSENESS_OVERRIDES)[number]] = pool as string[];
-          }
+          const checked = readKeyedPool(
+            issues,
+            `${id}.closeness_variants.${key}`,
+            key,
+            pool,
+            CLOSENESS_OVERRIDES,
+            typeof entry.vrma_path === "string" ? entry.vrma_path : undefined,
+          );
+          if (checked) pools[key as (typeof CLOSENESS_OVERRIDES)[number]] = checked;
         }
         closeness_variants = pools;
+      }
+    }
+    // mood_variants: the idle pool while a lasting Mood is in force, ahead of the closeness pool.
+    const rawMoodVariants = entry.mood_variants;
+    let mood_variants: MotionRegistryEntry["mood_variants"];
+    if (rawMoodVariants !== undefined) {
+      if (id !== "idle") {
+        issues.push(`${id}.mood_variants is valid only on the idle entry`);
+      } else if (rawVariants === undefined) {
+        issues.push(`${id}.mood_variants requires variants`);
+      } else if (!isObject(rawMoodVariants)) {
+        issues.push(`${id}.mood_variants must be an object`);
+      } else {
+        const pools: NonNullable<typeof mood_variants> = {};
+        for (const [key, pool] of Object.entries(rawMoodVariants)) {
+          const checked = readKeyedPool(
+            issues,
+            `${id}.mood_variants.${key}`,
+            key,
+            pool,
+            MOOD_EMOTIONS,
+          );
+          if (checked) pools[key as (typeof MOOD_EMOTIONS)[number]] = checked;
+        }
+        mood_variants = pools;
       }
     }
     const rawVariantPolicy = entry.variant_policy;
@@ -251,6 +299,7 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
       vrma_path: entry.vrma_path as string,
       ...(variants !== undefined ? { variants } : {}),
       ...(closeness_variants !== undefined ? { closeness_variants } : {}),
+      ...(mood_variants !== undefined ? { mood_variants } : {}),
       ...(fallback !== undefined ? { fallback } : {}),
       ...(variant_policy !== undefined ? { variant_policy } : {}),
       ...(cycle_dwell_ms !== undefined ? { cycle_dwell_ms } : {}),
