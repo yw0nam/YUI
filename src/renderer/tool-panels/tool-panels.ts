@@ -8,7 +8,7 @@ import type { MotionPlayback } from "../motion/playback/motion-playback";
 import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
 import { type ArmChain, buildRightArmChain } from "./arm-ik";
-import { createPanelFadeState } from "./fade-state";
+import { createPanelFadeState, VISIBLE_ALPHA_THRESHOLD } from "./fade-state";
 import { createDocumentThemeSource, type ThemeSource, type ToolPanelPalette } from "./palette";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
@@ -93,7 +93,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         continue;
       }
 
-      armDriver.cancelRelease();
       if (cmd.id === "tool_pull" && placement) {
         const targetKind = sequence.state().inHand;
         if (targetKind) {
@@ -122,8 +121,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   function syncPresentation(next: ToolPanelsPresentation | null): void {
     if (next === null || next.kinds.length === 0) {
       armDriver.cancelRelease();
-      slotMotion.clearActive();
-      fadeState.syncPresentation(next);
+      const { clearedImmediately } = fadeState.syncPresentation(next);
+      if (clearedImmediately) slotMotion.resetAllToOrbit();
+      else slotMotion.clearActive();
       return;
     }
 
@@ -215,20 +215,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       const clipFrame = activeClip ? currentClipFrame(activeClip) : 0;
       const origin = readOrigin();
 
-      const activeKind = slotMotion.activeKind();
-      const anyMarked = artKit.anyMarked();
-      const panelFades = new Map(
-        TOOL_KINDS.map((kind) => [
-          kind,
-          fadeState.panelFade(kind, {
-            active: kind === activeKind,
-            marked: artKit.isMarked(kind),
-            anyMarked,
-            reducedMotion,
-          }),
-        ]),
-      );
-
       slotMotion.step({
         dt,
         spinOrbit: !reducedMotion && fadeStep.anyVisible,
@@ -238,14 +224,21 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         artKit,
         origin,
         cameraPosition: camera.position,
-        scaleFactorFor: (kind) => panelFades.get(kind)!.scaleFactor,
+        scaleFactorFor: (kind) => fadeState.joinScale(kind, reducedMotion),
       });
 
+      const activeKind = slotMotion.activeKind();
+      const anyMarked = artKit.anyMarked();
       for (const kind of TOOL_KINDS) {
         const panel = artKit.byKind(kind);
-        const fade = panelFades.get(kind)!;
-        panel.material.opacity = fade.opacity;
-        panel.group.visible = fade.visible;
+        const opacity = fadeState.panelOpacity(
+          kind,
+          kind === activeKind,
+          artKit.isMarked(kind),
+          anyMarked,
+        );
+        panel.material.opacity = opacity;
+        panel.group.visible = opacity > VISIBLE_ALPHA_THRESHOLD;
       }
 
       visuals.updateRing(origin, placement.restHipsY, fadeStep.ringAlpha, fadeStep.ringVisible);

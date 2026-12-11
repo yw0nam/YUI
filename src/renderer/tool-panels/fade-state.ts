@@ -11,13 +11,7 @@ const ACTIVE_PANEL_ALPHA = 0.96;
 const ORBIT_PANEL_ALPHA = 0.9;
 const MARKED_PANEL_ALPHA = 0.99;
 const DIMMED_UNMARKED_ALPHA = 0.72;
-const VISIBLE_ALPHA_THRESHOLD = 0.012;
-
-export interface PanelVisualFade {
-  readonly opacity: number;
-  readonly visible: boolean;
-  readonly scaleFactor: number;
-}
+export const VISIBLE_ALPHA_THRESHOLD = 0.012;
 
 export interface FadeStepResult {
   readonly ringAlpha: number;
@@ -29,28 +23,33 @@ export interface FadeStepResult {
 export interface PanelFadeState {
   syncPresentation(presentation: ToolPanelsPresentation | null): {
     resumedFromExit: boolean;
+    clearedImmediately: boolean;
     droppedKinds: ToolKind[];
   };
   step(dt: number): FadeStepResult;
-  panelFade(
-    kind: ToolKind,
-    opts: { active: boolean; marked: boolean; anyMarked: boolean; reducedMotion: boolean },
-  ): PanelVisualFade;
+  joinScale(kind: ToolKind, reducedMotion: boolean): number;
+  panelOpacity(kind: ToolKind, active: boolean, marked: boolean, anyMarked: boolean): number;
   isExiting(): boolean;
   isFading(): boolean;
   reset(): void;
 }
 
 interface SlotFade {
+  readonly kind: ToolKind;
   joined: boolean;
   progress: number;
 }
 
 /** Tracks per-panel join progress and overall 200 ms exit fade with smooth mid-exit resume. */
 export function createPanelFadeState(): PanelFadeState {
-  const byKind = new Map<ToolKind, SlotFade>(
-    TOOL_KINDS.map((kind) => [kind, { joined: false, progress: 0 }]),
-  );
+  const slots: SlotFade[] = TOOL_KINDS.map((kind) => ({ kind, joined: false, progress: 0 }));
+  const byKind = new Map<ToolKind, SlotFade>(slots.map((slot) => [slot.kind, slot]));
+  const stepResult = {
+    ringAlpha: 0,
+    ringVisible: false,
+    anyVisible: false,
+    exitCompleted: false,
+  };
   let ringFade = 0;
   let exiting = false;
   let exitProgress = 0;
@@ -60,25 +59,40 @@ export function createPanelFadeState(): PanelFadeState {
     slot.progress = 0;
   }
 
+  function hasAnyJoined(): boolean {
+    for (const slot of slots) {
+      if (slot.joined) return true;
+    }
+    return false;
+  }
+
+  function hasAnyVisible(): boolean {
+    for (const slot of slots) {
+      if (slot.joined && slot.progress > 0) return true;
+    }
+    return false;
+  }
+
   function reset(): void {
     exiting = false;
     exitProgress = 0;
     ringFade = 0;
-    for (const slot of byKind.values()) resetSlot(slot);
+    for (const slot of slots) resetSlot(slot);
   }
 
   return {
     syncPresentation(presentation) {
       const droppedKinds: ToolKind[] = [];
       if (presentation === null || presentation.kinds.length === 0) {
-        const anyVisible = [...byKind.values()].some((s) => s.joined && s.progress > 0);
-        if (anyVisible && !exiting) {
-          exiting = true;
-          exitProgress = 1;
-        } else if (!anyVisible) {
-          reset();
+        if (hasAnyVisible()) {
+          if (!exiting) {
+            exiting = true;
+            exitProgress = 1;
+          }
+          return { resumedFromExit: false, clearedImmediately: false, droppedKinds };
         }
-        return { resumedFromExit: false, droppedKinds };
+        reset();
+        return { resumedFromExit: false, clearedImmediately: true, droppedKinds };
       }
 
       const kindSet = new Set(presentation.kinds);
@@ -89,28 +103,28 @@ export function createPanelFadeState(): PanelFadeState {
         exiting = false;
         exitProgress = 0;
         ringFade = carry;
-        for (const [kind, slot] of byKind) {
-          if (slot.joined && kindSet.has(kind)) {
+        for (const slot of slots) {
+          if (slot.joined && kindSet.has(slot.kind)) {
             slot.progress = Math.min(slot.progress, carry);
           } else {
-            if (slot.joined) droppedKinds.push(kind);
+            if (slot.joined) droppedKinds.push(slot.kind);
             resetSlot(slot);
           }
         }
       }
 
-      for (const [kind, slot] of byKind) {
-        const wantJoined = kindSet.has(kind);
+      for (const slot of slots) {
+        const wantJoined = kindSet.has(slot.kind);
         if (wantJoined && !slot.joined) {
           slot.joined = true;
           slot.progress = 0;
         } else if (!wantJoined && slot.joined) {
           resetSlot(slot);
-          droppedKinds.push(kind);
+          droppedKinds.push(slot.kind);
         }
       }
 
-      return { resumedFromExit, droppedKinds };
+      return { resumedFromExit, clearedImmediately: false, droppedKinds };
     },
 
     step(dt) {
@@ -121,56 +135,48 @@ export function createPanelFadeState(): PanelFadeState {
           reset();
           exitCompleted = true;
         }
-      } else {
-        const anyJoined = [...byKind.values()].some((s) => s.joined);
-        if (anyJoined) {
-          ringFade = Math.min(1, ringFade + dt / SURFACE_FADE_S);
-          for (const slot of byKind.values()) {
-            if (slot.joined && slot.progress < 1) {
-              slot.progress = Math.min(1, slot.progress + dt / SURFACE_FADE_S);
-            }
+      } else if (hasAnyJoined()) {
+        ringFade = Math.min(1, ringFade + dt / SURFACE_FADE_S);
+        for (const slot of slots) {
+          if (slot.joined && slot.progress < 1) {
+            slot.progress = Math.min(1, slot.progress + dt / SURFACE_FADE_S);
           }
-        } else {
-          ringFade = 0;
         }
+      } else {
+        ringFade = 0;
       }
 
-      const anyJoined = [...byKind.values()].some((s) => s.joined);
-      const ringAlpha = exiting ? surfaceEase(exitProgress) : surfaceEase(ringFade);
-      return {
-        ringAlpha,
-        ringVisible: anyJoined || exiting,
-        anyVisible: anyJoined || exiting,
-        exitCompleted,
-      };
+      const anyVisible = hasAnyJoined() || exiting;
+      stepResult.ringAlpha = exiting ? surfaceEase(exitProgress) : surfaceEase(ringFade);
+      stepResult.ringVisible = anyVisible;
+      stepResult.anyVisible = anyVisible;
+      stepResult.exitCompleted = exitCompleted;
+      return stepResult;
     },
 
-    panelFade(kind, opts) {
+    joinScale(kind, reducedMotion) {
+      if (reducedMotion) return 1;
       const slot = byKind.get(kind);
-      if (!slot?.joined) {
-        return { opacity: 0, visible: false, scaleFactor: 1 };
-      }
+      if (!slot?.joined) return 1;
+      return JOIN_START_SCALE + (1 - JOIN_START_SCALE) * surfaceEase(slot.progress);
+    },
+
+    panelOpacity(kind, active, marked, anyMarked) {
+      const slot = byKind.get(kind);
+      if (!slot?.joined) return 0;
       const easedJoin = surfaceEase(slot.progress);
       const globalAlpha = exiting ? surfaceEase(exitProgress) : 1;
-      let baseAlpha = opts.active ? ACTIVE_PANEL_ALPHA : ORBIT_PANEL_ALPHA;
-      if (opts.marked) baseAlpha = MARKED_PANEL_ALPHA;
-      else if (opts.anyMarked) baseAlpha = DIMMED_UNMARKED_ALPHA;
-      const opacity = baseAlpha * globalAlpha * easedJoin;
-      const scaleFactor = opts.reducedMotion
-        ? 1
-        : JOIN_START_SCALE + (1 - JOIN_START_SCALE) * easedJoin;
-      return {
-        opacity,
-        visible: opacity > VISIBLE_ALPHA_THRESHOLD,
-        scaleFactor,
-      };
+      let baseAlpha = active ? ACTIVE_PANEL_ALPHA : ORBIT_PANEL_ALPHA;
+      if (marked) baseAlpha = MARKED_PANEL_ALPHA;
+      else if (anyMarked) baseAlpha = DIMMED_UNMARKED_ALPHA;
+      return baseAlpha * globalAlpha * easedJoin;
     },
 
     isExiting: () => exiting,
 
     isFading() {
       if (exiting && exitProgress > 0) return true;
-      for (const slot of byKind.values()) {
+      for (const slot of slots) {
         if (slot.joined && slot.progress < 1) return true;
       }
       return false;
