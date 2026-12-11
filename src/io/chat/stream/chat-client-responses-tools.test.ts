@@ -471,11 +471,11 @@ describe("streamChat — Responses tool-call round trip", () => {
     expect(events.filter((e) => e.type === "tool_status")).toEqual([
       {
         type: "tool_status",
-        status: { state: "running", tool_id: "web_search", call_id: "call_fc_1" },
+        status: { state: "running", tool_id: "web_search", call_id: "fc_1" },
       },
       {
         type: "tool_status",
-        status: { state: "done", tool_id: "web_search", call_id: "call_fc_1" },
+        status: { state: "done", tool_id: "web_search", call_id: "fc_1" },
       },
     ]);
   });
@@ -487,8 +487,40 @@ describe("streamChat — Responses tool-call round trip", () => {
 
     const statuses = events.flatMap((e) => (e.type === "tool_status" ? [e.status] : []));
     expect(statuses).toEqual([
-      { state: "running", tool_id: "web_search", call_id: "call_fc_1" },
-      { state: "done", tool_id: "web_search", call_id: "call_fc_1" },
+      { state: "running", tool_id: "web_search", call_id: "fc_1" },
+      { state: "done", tool_id: "web_search", call_id: "fc_1" },
+    ]);
+  });
+
+  it("names the call the same way at both edges when only done carries a call_id", async () => {
+    createMock.mockResolvedValueOnce(
+      streamOf([
+        {
+          type: "response.output_item.added",
+          output_index: 0,
+          item: { type: "function_call", id: "fc_1", name: "web_search", arguments: "" },
+        },
+        {
+          type: "response.output_item.done",
+          output_index: 0,
+          item: {
+            type: "function_call",
+            id: "fc_1",
+            name: "web_search",
+            call_id: "call_fc_1",
+            arguments: ARGS,
+          },
+        },
+        done("resp_1"),
+      ]),
+    );
+
+    const events = await collect(streamChat(CONFIG, req()));
+
+    const statuses = events.flatMap((e) => (e.type === "tool_status" ? [e.status] : []));
+    expect(statuses).toEqual([
+      { state: "running", tool_id: "web_search", call_id: "fc_1" },
+      { state: "done", tool_id: "web_search", call_id: "fc_1" },
     ]);
   });
 

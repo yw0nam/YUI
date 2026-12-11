@@ -332,6 +332,17 @@ describe("toolStatus", () => {
     expect(swept).toEqual(["A"]);
     expect(turns.isCut("A")).toBe(true);
   });
+
+  it("a tool status of a turn that already ended does not make it live again", () => {
+    const turns = createPushTurns();
+
+    turns.opened("A", "user.text_submitted");
+    turns.ended("A");
+    turns.toolStatus("A", "running", "read_file");
+
+    expect(turns.cut()).toEqual([]);
+    expect(turns.isCut("A")).toBe(false);
+  });
 });
 
 describe("a turn id the backend remembers across a restart", () => {
