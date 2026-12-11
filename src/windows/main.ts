@@ -42,6 +42,7 @@ import {
 } from "../app/turn/push/delegation-chip-mount";
 import { createPushStores, publishPushStores } from "../app/turn/push/push-stores";
 import { wirePushMode } from "../app/turn/push/wire-push";
+import { wireReleaseNotice } from "../app/turn/push/wire-release-notice";
 import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
@@ -60,6 +61,7 @@ import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
+import { chatPresetOf } from "../settings/backend/chat-provider-presets";
 import {
   createClickThroughSettings,
   localStorageClickThroughStorage,
@@ -156,6 +158,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(() => voiceInputStatus.dispose());
   const turnNotice = createTurnNotice();
   register(turnNotice.dispose);
+  const releaseNotice = createTurnNotice();
+  register(releaseNotice.dispose);
   const allCommands = isTauri() ? createAllCommandsWire(presetIdForWindow()) : undefined;
   if (allCommands) register(allCommands.dispose);
   // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
@@ -172,6 +176,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
+    info: releaseNotice,
   });
   register(() => statusLabel.dispose());
 
@@ -440,6 +445,17 @@ async function bootstrap(): Promise<BootstrapHandle> {
         chatKeySettings: settingsStores.chatKeySettings,
       }),
     );
+    if (!bound) {
+      register(
+        wireReleaseNotice({
+          socket: push.pushSocket,
+          appVersion: () => __APP_VERSION__,
+          presetName: (baseUrl) => chatPresetOf("push", baseUrl)?.name,
+          notice: releaseNotice,
+          openConnection: () => openSettings("conn"),
+        }),
+      );
+    }
     register(
       attachChipColumn(surfaces.el, {
         statusLabel: statusLabel.el,

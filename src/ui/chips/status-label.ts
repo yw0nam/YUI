@@ -20,7 +20,12 @@ import { mountReactRoot } from "../react-root/mount-react-root";
 import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
 import { createStatusDisclosure } from "./status-disclosure";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
-import { activeSegmentKeys, buildStatusSegments, resolveFailure } from "./status-segments";
+import {
+  activeSegmentKeys,
+  buildStatusSegments,
+  resolveFailure,
+  resolveInfo,
+} from "./status-segments";
 import { getToolLabel } from "./tool-labels";
 import type { TurnNotice, TurnNoticeStore } from "./turn-notice";
 import type { VoiceInputStatus } from "./voice-input-status";
@@ -60,6 +65,8 @@ interface StatusLabelOptions {
   onOpenMicSettings?: () => void;
   /** A failed turn's notice and its action; without it the label carries none. */
   notice?: Pick<TurnNoticeStore, "get" | "subscribe" | "clear">;
+  /** A neutral notice and its action, drawn beside the tells but never as a failure; without it the label carries none. */
+  info?: Pick<TurnNoticeStore, "get" | "subscribe" | "clear">;
   /** Toggles voice input on mic click; without it clicking the mic reveals its detail. */
   onToggleVoice?: () => void;
   /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
@@ -96,6 +103,7 @@ export function createStatusLabel({
   onOpenSettings,
   onOpenMicSettings,
   notice,
+  info,
   onToggleVoice,
   rest,
   onEndRest,
@@ -111,6 +119,7 @@ export function createStatusLabel({
   let tool: { state: ToolMark; label: string } | null = null;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let prevFailureToken: string | TurnNotice | null = null;
+  let prevInfoToken: TurnNotice | null = null;
   let prevPassthroughOn = false;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
@@ -151,6 +160,10 @@ export function createStatusLabel({
       onOpenMicSettings,
     });
 
+    // A failure takes the label's one open segment; the neutral notice waits behind it.
+    const activeInfo =
+      activeFailure === null ? resolveInfo(info?.get() ?? null, () => info?.clear()) : null;
+
     const activeKeys = activeSegmentKeys({
       allCommandsOn,
       screenOn,
@@ -160,11 +173,13 @@ export function createStatusLabel({
       dndOn: restState !== null,
       passthroughOn,
       hasFailure: activeFailure !== null,
+      hasInfo: activeInfo !== null,
     });
 
     // A leaving status label keeps its last content through the fade, but no longer takes focus or actions.
     if (activeKeys.size === 0) {
       prevFailureToken = null;
+      prevInfoToken = null;
       prevPassthroughOn = false;
       disclosure.clearTimers();
       draw.set({
@@ -194,6 +209,12 @@ export function createStatusLabel({
     }
     prevFailureToken = nextFailureToken;
 
+    const nextInfoToken = activeInfo?.token ?? null;
+    if (nextInfoToken !== null && nextInfoToken !== prevInfoToken) {
+      disclosure.autoReveal("info", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+    }
+    prevInfoToken = nextInfoToken as TurnNotice | null;
+
     const { segments, wrapFailure, messaged } = buildStatusSegments({
       allCommandsOn,
       turnOffAllCommands: allCommandsCue.turnOff,
@@ -204,6 +225,7 @@ export function createStatusLabel({
       restState,
       passthroughOn,
       activeFailure,
+      activeInfo,
       expanded: disclosure.expanded(),
       onOpenSettings,
       onToggleVoice,
@@ -297,6 +319,7 @@ export function createStatusLabel({
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
   const unsubscribeClickThrough = clickThrough?.subscribe(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
+  const unsubscribeInfo = info?.subscribe(render) ?? ((): void => {});
   const unsubscribeLocale = subscribeLocale(render);
 
   function dispose(): void {
@@ -313,6 +336,7 @@ export function createStatusLabel({
     disclosure.dispose();
     unsubscribeClickThrough();
     unsubscribeNotice();
+    unsubscribeInfo();
     unsubscribeLocale();
     view.unmount();
     el.remove();

@@ -8,7 +8,8 @@ export type StatusSegmentKey =
   | "tool"
   | "rest"
   | "passthrough"
-  | "failure";
+  | "failure"
+  | "info";
 
 export interface StatusDisclosureHandlers {
   onPointerEnter(key: StatusSegmentKey): void;
