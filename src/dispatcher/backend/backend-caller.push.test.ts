@@ -68,6 +68,8 @@ let pushTurns: ReturnType<typeof createPushTurns>;
 let reasoning: Record<"append" | "finish" | "interrupt", Mock>;
 /** Turn ids the call told the store to stop waiting on. */
 let abandoned: string[];
+/** Turn owners the feed heard end, in order. */
+let turnedOver: string[];
 /** Whether an accepted frame answers itself with a render — off for the tests that drive the wait. */
 let autoRender: boolean;
 let socket: ReturnType<typeof fakeSocketState>;
@@ -111,6 +113,7 @@ function callerWith(
   sentIds = [];
   pushTurns = createPushTurns();
   abandoned = [];
+  turnedOver = [];
   socket = fakeSocketState();
   reasoning = { append: vi.fn(), finish: vi.fn(), interrupt: vi.fn() };
   turnOutput.interrupt.mockImplementation(() => {
@@ -175,7 +178,11 @@ function callerWith(
       },
     },
     onPushSocketNotReady: (cb) => socket.subscribe(cb),
-    turnFeed: createTurnFeed({ onToolStatus: () => {}, reasoning }),
+    turnFeed: createTurnFeed({
+      onToolStatus: () => {},
+      reasoning,
+      onTurnOver: (owner) => turnedOver.push(owner),
+    }),
     reportSpokeText: (_turnId, v) => spoke.push(v),
     contextHistory: { append: (entry) => contexts.push(entry) },
     appendTurnRecord: (record) => records.push(record),
@@ -688,6 +695,18 @@ describe("backend_caller — push transport, the turn stays open", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(call.settled()).toBe("ok");
+  });
+
+  it("ends the turn's owner in the feed when the push wait gives up", async () => {
+    const caller = callerWith(true);
+    const turn = running(caller.call(turnOf(userEnv(), 7)));
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(PRE_SPEECH_TIMEOUT_MS);
+
+    expect(turn.settled()).toBe("network_stall");
+    // The call's own stream owner ends too, as it does for every turn of this caller.
+    expect(turnedOver).toEqual(["push:turn:7", "stream:7"]);
   });
 
   it("another turn's render leaves it open", async () => {

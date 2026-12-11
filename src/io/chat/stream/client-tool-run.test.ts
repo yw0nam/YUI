@@ -35,9 +35,10 @@ async function collect(
   argsJson: string,
   signal?: AbortSignal,
   turnId?: string,
+  callId?: string,
 ): Promise<ChatStreamEvent[]> {
   const events: ChatStreamEvent[] = [];
-  const gen = runClientCall(tools, name, argsJson, signal, undefined, turnId);
+  const gen = runClientCall(tools, name, argsJson, signal, callId, turnId);
   for (let next = await gen.next(); !next.done; next = await gen.next()) events.push(next.value);
   await gen.next();
   return events;
@@ -84,6 +85,30 @@ describe("runClientCall — the turn id", () => {
 });
 
 describe("runClientCall — tool_status state", () => {
+  it("puts the call's id and the tool's panel on every state it yields", async () => {
+    const registry = createClientToolRegistry([
+      tool({ name: "yui_read_file", panel: "files", execute: async () => "ok" }),
+    ]);
+    const events = await collect(registry, "yui_read_file", "{}", undefined, "t1", "c-7");
+
+    const statuses = events.flatMap((e) =>
+      e.type === "tool_status"
+        ? [
+            {
+              state: e.status.state,
+              tool_id: e.status.tool_id,
+              call_id: e.status.call_id,
+              panel: e.status.panel,
+            },
+          ]
+        : [],
+    );
+    expect(statuses).toEqual([
+      { state: "running", tool_id: "yui_read_file", call_id: "c-7", panel: "files" },
+      { state: "done", tool_id: "yui_read_file", call_id: "c-7", panel: "files" },
+    ]);
+  });
+
   it("reports failed instead of done when a body action does not answer ok", async () => {
     const registry = createClientToolRegistry([
       tool({ failed: (result) => result !== "ok", execute: async () => "busy" }),

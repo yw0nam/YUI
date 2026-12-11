@@ -8,7 +8,11 @@ import { PRE_SPEECH_TIMEOUT_MS } from "../../../dispatcher/backend/idle-watchdog
 import { makeTurnOutput, userEnv } from "../../../dispatcher/test-helpers";
 import { createPushTurns } from "../../../dispatcher/turn/push-turn";
 import { createTurnLog, type TurnLog } from "../../../dispatcher/turn/turn";
-import { createTurnFeed, type TurnFeed } from "../../../dispatcher/turn/turn-feed";
+import {
+  createTurnFeed,
+  type ToolActivity,
+  type TurnFeed,
+} from "../../../dispatcher/turn/turn-feed";
 import { createDelegationsStore } from "../../../io/bridge/delegations/delegations-store";
 import { createReasoningStore } from "../../../io/bridge/reasoning/reasoning-store";
 import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
@@ -182,6 +186,8 @@ let records: unknown[];
 let transcript: ChatHistoryEntry[];
 let log: ReturnType<typeof fakeLog>;
 let toolStatusSink: Mock<(status: ToolStatus) => void>;
+let activities: ToolActivity[];
+let turnsOver: string[];
 let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
@@ -219,7 +225,14 @@ beforeEach(() => {
   transcript = [];
   log = fakeLog();
   toolStatusSink = vi.fn();
-  turnFeed = createTurnFeed({ onToolStatus: toolStatusSink, reasoning });
+  activities = [];
+  turnsOver = [];
+  turnFeed = createTurnFeed({
+    onToolStatus: toolStatusSink,
+    reasoning,
+    onToolActivity: (activity) => activities.push(activity),
+    onTurnOver: (owner) => turnsOver.push(owner),
+  });
   turnLog = createTurnLog();
   onUsage = vi.fn();
 });
@@ -447,6 +460,59 @@ describe("wirePushTransport", () => {
     });
 
     expect(toolStatusSink).toHaveBeenCalledWith({ state: "done", tool_id: "read_file" });
+  });
+
+  it("hands a frame's call_id and kind to the feed", () => {
+    wire();
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      state: "running",
+      tool_id: "web_search",
+      call_id: "c-9",
+      kind: "web",
+    });
+
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "id:c-9", state: "running", panel: "web" },
+    ]);
+  });
+
+  it("takes a declared tool's panel from its record", () => {
+    const readFile: ClientTool = {
+      name: "yui_read_file",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_read_file",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      execute: async () => "file",
+      waitMs: 2000,
+      panel: "files",
+    };
+    wire(turnFeed, [readFile]);
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      state: "running",
+      tool_id: "yui_read_file",
+      kind: "web",
+    });
+
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "tool:yui_read_file", state: "running", panel: "files" },
+    ]);
+  });
+
+  it("ends a cut turn's owner in the feed", () => {
+    wire();
+    pushTurns.opened("7", "user.text_submitted");
+    pushTurns.cut();
+
+    expect(turnsOver).toEqual(["push:turn:7"]);
   });
 
   it("flows one idle to the chip when a turn ends with its tool still running", () => {
@@ -686,6 +752,31 @@ describe("wirePushTransport — tool calls", () => {
     await vi.waitFor(() =>
       expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "done", tool_id: "yui_run" }),
     );
+  });
+
+  it("a client-run call reports under its turn with its call id", async () => {
+    let finish: ((result: string) => void) | undefined;
+    const run: ClientTool = {
+      ...look,
+      name: "yui_run",
+      localStatus: true,
+      execute: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    };
+    wire(turnFeed, [run]);
+    socket.pushToolCall({ ...frame("c1", "7"), name: "yui_run", arguments: { code: "return 1" } });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+
+    expect(activities).toEqual([{ turn: "push:turn:7", key: "id:c1", state: "running" }]);
+
+    finish?.("ok");
+    await vi.waitFor(() => expect(socket.sendToolResult).toHaveBeenCalled());
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "id:c1", state: "running" },
+      { turn: "push:turn:7", key: "id:c1", state: "done" },
+    ]);
   });
 
   it("a client-run call's terminal state leaves a newer running chip alone", async () => {

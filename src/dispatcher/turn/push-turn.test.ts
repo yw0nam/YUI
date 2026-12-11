@@ -322,6 +322,16 @@ describe("toolStatus", () => {
 
     expect(() => turns.toolStatus("A", "done", "read_file")).not.toThrow();
   });
+
+  it("a turn known only by a tool status is swept by cut()", () => {
+    const turns = createPushTurns();
+
+    turns.toolStatus("A", "running", "read_file");
+    const swept = turns.cut();
+
+    expect(swept).toEqual(["A"]);
+    expect(turns.isCut("A")).toBe(true);
+  });
 });
 
 describe("a turn id the backend remembers across a restart", () => {

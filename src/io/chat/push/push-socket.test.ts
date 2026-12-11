@@ -1400,6 +1400,59 @@ describe("createPushSocket — inbound frames", () => {
     ]);
   });
 
+  it("hands a frame's call_id and a known kind on, and drops a kind it does not know", async () => {
+    await connected();
+    const seen: unknown[] = [];
+    socket.onToolStatus((frame) => seen.push(frame));
+    FakeSocket.last().push({
+      type: "tool_status",
+      turn_id: "7",
+      state: "running",
+      tool_id: "read_file",
+      call_id: "c-1",
+      kind: "files",
+    });
+    FakeSocket.last().push({
+      type: "tool_status",
+      turn_id: "7",
+      state: "done",
+      tool_id: "read_file",
+      call_id: "c-1",
+      kind: "browser",
+    });
+
+    expect(seen).toEqual([
+      {
+        type: "tool_status",
+        turn_id: "7",
+        state: "running",
+        tool_id: "read_file",
+        call_id: "c-1",
+        kind: "files",
+      },
+      { type: "tool_status", turn_id: "7", state: "done", tool_id: "read_file", call_id: "c-1" },
+    ]);
+  });
+
+  it("warns and drops a tool_status frame whose call_id is not a string", async () => {
+    await connected();
+    const seen: unknown[] = [];
+    socket.onToolStatus((frame) => seen.push(frame));
+    FakeSocket.last().push({
+      type: "tool_status",
+      turn_id: "7",
+      state: "running",
+      tool_id: "read_file",
+      call_id: 7,
+    });
+
+    expect(seen).toEqual([]);
+    expect(logger.warn).toHaveBeenCalledWith("frame_malformed", {
+      type: "tool_status",
+      field: "call_id",
+    });
+  });
+
   it("warns and drops a tool_status frame whose state is not running or done", async () => {
     await connected();
     const seen: unknown[] = [];
