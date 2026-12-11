@@ -215,7 +215,6 @@ body {
 
   // ── Values the frames stand on, from src/settings/backend/chat-provider-presets.ts. ──
   const NAME = "Yui";
-  const GREETING = "…Mm. You're the one who woke me, User? Huh. Well, from today this is my room too."; // configs/persona.json, first_mes
   const AGENT_NAME = "Hermes Agent";
   const HOST = "127.0.0.1:8646";
   const CHAT_ID = "yui-3f9a2c1d";
@@ -370,7 +369,7 @@ body {
   };
   function petDoc(build, theme) {
     const b = build();
-    return `${docHead(PET_CSS, theme)}<body><div class="mock-pet mock-replay" style="--mock-cap-h:204px">${SIL}${b.notice ? statusNotice(b.notice === "folded") : ""}<div class="yui-ui">${bubble(b.text)}</div></div></body></html>`;
+    return `${docHead(PET_CSS, theme)}<body><div class="mock-pet mock-replay" style="--mock-cap-h:204px">${SIL}${b.notice ? statusNotice(b.notice === "folded") : ""}${b.text ? `<div class="yui-ui">${bubble(b.text)}</div>` : ""}</div></body></html>`;
   }
 
   // ── The Connection page, connected, on a later visit (connected/connected-state.tsx): the row naming the agent with Change, the
@@ -417,11 +416,11 @@ body {
   const LINE = (theirs = SIDE) => s("relLine", { name: AGENT_NAME, theirs, mine: APP });
   const NEUTRAL = `Today the status label has only a failure segment (<code>src/ui/chips/status-segments.ts:250</code>), so a notice always draws in Danger; shipping this one needs a neutral notice kind. Drawn here: the same markup on the neutral button, no <code>yui-status__failure</code> and no <code>has-failure</code>, the exclamation glyph in Text dim.`;
 
-  add(1, "j1-f1", "1", { title: "The notice on the status label", wins: [petFrame({ text: GREETING, notice: true })],
-    sees: `She is on screen and connected; her greeting plays as on any start. The status label shows one notice with an action: “${s("relNotice", { name: AGENT_NAME })}” and “${s("relAction")}”. It reveals on arrival, holds for 60 s as the voice-server notice does (<code>turn-notice.ts</code>) and shows once per run of the window. It is 351 × 35 px, one line inside the label's 376 px cap.`,
+  add(1, "j1-f1", "1", { title: "The notice on the status label", wins: [petFrame({ notice: true })],
+    sees: `She is on screen and connected. The status label shows one notice with an action: “${s("relNotice", { name: AGENT_NAME })}” and “${s("relAction")}”. It reveals on arrival, holds for 60 s as the voice-server notice does (<code>turn-notice.ts</code>) and shows once per run of the window. It is 351 × 35 px, one line inside the label's 376 px cap.`,
     does: `Taps ${s("relAction")}.`, next: "Frame 2: the settings window opens on the Connection page.",
     owner: () => `${NEUTRAL} ${CAP_NOTE}` });
-  add(1, "j1-f1c", "1c", { title: "The notice folded to its icon", wins: [petFrame({ text: GREETING, notice: "folded" })],
+  add(1, "j1-f1c", "1c", { title: "The notice folded to its icon", wins: [petFrame({ notice: "folded" })],
     sees: `After the 5 s dwell (<code>--yui-dwell</code>) the detail folds: the label is the one icon button, 1.75rem tall, until the 60 s hold ends or the user hovers or focuses it, which reveals the detail and the action again. The segment closes and <code>data-wrap</code> is dropped, as for a failure (<code>status-label.ts:217-218</code>).`,
     does: "Nothing, or hovers the icon.", next: "The label leaves when the hold ends (frame 1b), or frame 1's shape returns on hover." });
   add(1, "j1-f1b", "1b", { title: "The notice ignored", wins: [petFrame({ text: s("mockReply") })],
@@ -447,7 +446,7 @@ body {
     sees: `The connected view of a push backend set by hand at an address no preset names (the port is neither Hermes Agent's nor OpenClaw's). The connected view shows whenever the push socket is ready (<code>chat-reading.ts:59-67</code>), and with no preset its row is named by the address (<code>connected-state.tsx:81</code>, <code>chat.preset?.name ?? host</code>). Under <code>Connected · ${CHAT_ID}</code> the same line with no name, “${s("relLineHost", { theirs: SIDE, mine: APP })}”, and a muted next step with no prompt in it, “${s("relNextHost", { mine: APP })}”, and no pill, since <code>chat.preset?.agent</code> is undefined (<code>guided-setup.tsx:137</code>). Set it by hand opens on its own for such a server (<code>guided-handle.ts:42</code>) and carries no line.`,
     does: "Updates their backend by their own route.", next: "The line goes when a <code>ready</code> names the app's release.",
     owner: () => `A hand-set Hermes Agent or OpenClaw address still matches its preset: <code>chatPresetOf</code> compares the port only (<code>chat-provider-presets.ts:100-106</code>), so it draws as frame 2, with the name and the pill.` });
-  add(2, "fail-f3", "F3", { fail: true, title: "The agent's side is newer than the app", wins: [petFrame({ text: GREETING, notice: true }), settingsFrame(() => connection({ release: releaseRow({ theirs: "0.8.3", newer: true }) }))],
+  add(2, "fail-f3", "F3", { fail: true, title: "The agent's side is newer than the app", wins: [petFrame({ notice: true }), settingsFrame(() => connection({ release: releaseRow({ theirs: "0.8.3", newer: true }) }))],
     sees: `The agent's side is newer than the app: <code>0.8.3</code> against <code>${APP}</code>. The same notice above, and the Connection page below with the two-sentence line (“${LINE("0.8.3")}”) and a next step that names both routes: “${s("relNextNewer", { theirs: "0.8.3", mine: APP })}” The pill stays.`,
     does: `Updates YUI (the app has no updater, so the text carries no link; no updater plugin is in <code>src-tauri/Cargo.toml</code> or <code>tauri.conf.json</code>), or chooses ${s("copyPrompt")} to set the agent's side to ${APP}.`,
     next: "Frame 4's state once both sides match.",
