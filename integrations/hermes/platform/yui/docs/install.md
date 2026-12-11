@@ -99,7 +99,7 @@ plugins:
 With it on the client receives the reasoning as it is written, and the `render` frame carries the
 streamed text.
 
-Run the plugin from the same release as the app: the frames carry no version field. The plugin's version is the app's, and `hermes plugins list` shows it.
+Run the plugin from the same release as the app. The plugin's `ready` frame names its version, which is the app's, and `hermes plugins list` shows it. When the app is on another release, the connection stays up, and the status label and the Connection page say so.
 
 ## Without an agent
 
