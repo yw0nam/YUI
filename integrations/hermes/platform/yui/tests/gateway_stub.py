@@ -7,12 +7,14 @@ recording stubs.
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 import sys
 import types
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from types import SimpleNamespace
 
 # The stand-in for the gateway's session ContextVars; tests set values directly.
@@ -20,6 +22,59 @@ STUB_ENV: dict[str, str] = {}
 
 # The stand-in for Hermes's scoped secrets; tests put values here, never in os.environ.
 STUB_SECRETS: dict[str, str] = {}
+
+# The stand-in for Hermes's config files; tests set the inputs and read what was saved.
+STUB_CONFIG: dict = {}  # what read_raw_config returns
+STUB_EFFECTIVE: dict | None = None  # what load_config returns; None means STUB_CONFIG
+STUB_REFUSALS: dict[str, str] = {}  # "config" or "env" -> the message the require_* check raises
+STUB_ANSWERS: list[str] = []  # what hermes_cli.setup.prompt returns, in order
+SAVED_CONFIGS: list[dict] = []
+SAVED_ENV: dict[str, str] = {}
+
+
+def reset_config_stub() -> None:
+    STUB_CONFIG.clear()
+    STUB_REFUSALS.clear()
+    STUB_ANSWERS.clear()
+    SAVED_CONFIGS.clear()
+    SAVED_ENV.clear()
+    globals()["STUB_EFFECTIVE"] = None
+
+
+def read_raw_config() -> dict:
+    return copy.deepcopy(STUB_CONFIG)
+
+
+def load_config() -> dict:
+    return copy.deepcopy(STUB_CONFIG if STUB_EFFECTIVE is None else STUB_EFFECTIVE)
+
+
+def save_config(config: dict, **_kwargs) -> None:
+    SAVED_CONFIGS.append(copy.deepcopy(config))
+
+
+def save_env_value(key: str, value: str) -> None:
+    SAVED_ENV[key] = value
+
+
+def get_config_path() -> Path:
+    return Path("/stub/config.yaml")
+
+
+def require_writable_config(config_path) -> dict:
+    if "config" in STUB_REFUSALS:
+        raise RuntimeError(STUB_REFUSALS["config"])
+    return {}
+
+
+def require_env_writable(key: str, action: str) -> None:
+    if "env" in STUB_REFUSALS:
+        raise ValueError(STUB_REFUSALS["env"])
+
+
+def prompt(question: str, default: str | None = None, password: bool = False) -> str:
+    return STUB_ANSWERS.pop(0) if STUB_ANSWERS else (default or "")
+
 
 # An absolute path up to its last character that could not be sentence punctuation.
 _BARE_PATH_RE = re.compile(r"/\S*[^\s.,;:!?)]")
@@ -437,6 +492,19 @@ def install_stubs() -> None:
         ]
     ]
     hermes_cli.commands_platforms = commands_platforms
+    hermes_config = types.ModuleType("hermes_cli.config")
+    hermes_config.read_raw_config = read_raw_config
+    hermes_config.load_config = load_config
+    hermes_config.save_config = save_config
+    hermes_config.save_env_value = save_env_value
+    hermes_config.get_config_path = get_config_path
+    hermes_config.require_writable_config = require_writable_config
+    hermes_config.require_env_writable = require_env_writable
+    hermes_config.is_managed = lambda: False
+    hermes_setup = types.ModuleType("hermes_cli.setup")
+    hermes_setup.prompt = prompt
+    sys.modules["hermes_cli.config"] = hermes_config
+    sys.modules["hermes_cli.setup"] = hermes_setup
     sys.modules["hermes_cli"] = hermes_cli
     sys.modules["hermes_cli.commands_platforms"] = commands_platforms
     agent = types.ModuleType("agent")
