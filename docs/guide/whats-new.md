@@ -2,6 +2,34 @@
 
 Releases are listed newest first, and older releases are on [GitHub Releases](https://github.com/yw0nam/YUI/releases).
 
+## v0.8.1
+
+### Highlights
+
+#### Hermes Agent
+
+- One command sets up the YUI platform on a Hermes profile: `hermes -p <profile> yui setup --port <port>`. It turns the platform on, sets its address and toolsets, and creates the key when the profile has none. `hermes gateway setup` lists YUI too and asks only for the port ([Install the plugin](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/docs/install.md), [#2539](https://github.com/yw0nam/YUI/pull/2539)).
+- `hermes yui key` prints the key that goes into YUI's Connection page. A new key is stored as `YUI_PLATFORM_KEY` in the profile's env file, and a key already in `platforms.yui.extra.key` stays in use ([#2539](https://github.com/yw0nam/YUI/pull/2539)).
+- The plugin's version is the app's, so `hermes plugins list` shows which YUI release a host runs ([#2536](https://github.com/yw0nam/YUI/pull/2536)).
+
+#### Connection
+
+- The app and the backend's integration each name their release when they connect. When the two differ, the connection stays up and the status label shows a notice once, with **Open Connection** ([Push transport](../reference/push-transport.md), [#2541](https://github.com/yw0nam/YUI/pull/2541)).
+- The Connection page then names both releases. For OpenClaw or Hermes Agent, **Copy prompt** gives the agent the prompt that sets its side to the app's release ([#2541](https://github.com/yw0nam/YUI/pull/2541)).
+
+### Breaking changes
+
+| Change | What you do |
+| --- | --- |
+| The Connection page's key command for Hermes Agent is `hermes yui key`; it was `hermes config get --raw platforms.yui.extra.key` ([#2539](https://github.com/yw0nam/YUI/pull/2539)). | Nothing, unless your Hermes profile runs the plugin of an older release. Then install the plugin of this release, which adds the command: choose **Copy prompt** on the Connection page and give it to your agent. |
+
+### Fixes and smaller changes
+
+#### Hermes Agent
+
+- Under one gateway that serves several profiles, the plugin reads each profile's own `YUI_PLATFORM_KEY` and no longer the default profile's ([#2538](https://github.com/yw0nam/YUI/pull/2538)).
+- The plugin's README lists what it does on your machine: the port it listens on, the key, the files it writes, and that it sends no request of its own ([#2538](https://github.com/yw0nam/YUI/pull/2538)).
+
 ## v0.8.0
 
 ### Highlights
