@@ -41,7 +41,7 @@ hermes --version
 
 Check: `config path` prints the full path of a file named `config.yaml`; its folder is `<hermes home>`.
 `--version` prints `Hermes Agent v1.0.0` or a later version; an older Hermes skips the plugin. On 1.0.0,
-steps 0, 1 and 4 were checked; steps 3 and 5 were last run on 0.23.2. On any other version, tell the
+steps 0, 1, 2 and 4 were checked; steps 3 and 5 were last run on 0.23.2. On any other version, tell the
 user it has not been checked there.
 
 ## 1. Install the plugin from the release
@@ -85,7 +85,7 @@ To move to another release, run this step again with that release's tag. `hermes
 does not move a pinned plugin: it exits 1 and prints the install command to run. The install also
 reloads the plugin inside a running gateway, while the connected YUI clients keep the copy the gateway
 loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, run step 2
-too: setup changes nothing that is already set.
+too: it is safe to repeat.
 
 ## 2. Configure the platform
 
