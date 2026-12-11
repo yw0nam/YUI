@@ -14,6 +14,27 @@ import { clamp01, crossedFrame, easeInOut } from "./easing";
 import type { ToolPanelArtKit, ToolPanelHandle } from "./panel-art";
 import { TAP_CONTACT_FRAMES, TAP_FRAMES, type ToolClipId } from "./presentation";
 
+/** Minimum weight below which IK and plane-projection offsets are skipped as visually zero. */
+const WEIGHT_EPSILON = 1e-4;
+
+interface CorrectionSnapshot {
+  ikWeight: number;
+  projWeight: number;
+  hasPlane: boolean;
+  readonly planePos: THREE.Vector3;
+  readonly planeNormal: THREE.Vector3;
+}
+
+function createSnapshot(): CorrectionSnapshot {
+  return {
+    ikWeight: 0,
+    projWeight: 0,
+    hasPlane: false,
+    planePos: new THREE.Vector3(),
+    planeNormal: new THREE.Vector3(),
+  };
+}
+
 export interface ArmDriver {
   startRelease(fadeMs: number): void;
   cancelRelease(): void;
@@ -37,19 +58,10 @@ export interface ArmDriver {
 /** Applies arm IK bone offsets during tool clips and cut-release fades, firing ripples on tap contacts. */
 export function createArmDriver(): ArmDriver {
   let prevTapFrame = -1;
-  let lastIkWeight = 0;
-  let lastProjWeight = 0;
-  let hasLastPlane = false;
-  const lastPlanePos = new THREE.Vector3();
-  const lastPlaneNormal = new THREE.Vector3();
-
+  const last = createSnapshot();
+  const release = createSnapshot();
   let releaseRemainingS = 0;
   let releaseDurationS = 0;
-  let releaseStartIk = 0;
-  let releaseStartProj = 0;
-  let releaseHasPlane = false;
-  const releasePlanePos = new THREE.Vector3();
-  const releasePlaneNormal = new THREE.Vector3();
 
   const panelNormal = new THREE.Vector3();
   const clipTip = new THREE.Vector3();
@@ -66,11 +78,11 @@ export function createArmDriver(): ArmDriver {
     projWeight: number,
     addRotation: BoneOffsets["add"],
   ): void {
-    if (ikWeight <= 1e-4) return;
+    if (ikWeight <= WEIGHT_EPSILON) return;
     vrm.scene.updateMatrixWorld(true);
     fingertipWorld(chain, clipTip);
     targetTip.copy(clipTip);
-    if (planePos && planeNorm && projWeight > 1e-4) {
+    if (planePos && planeNorm && projWeight > WEIGHT_EPSILON) {
       const signed = scratchOffset.copy(clipTip).sub(planePos).dot(planeNorm);
       projectedTip.copy(clipTip).addScaledVector(planeNorm, -signed);
       targetTip.lerp(projectedTip, projWeight);
@@ -82,49 +94,43 @@ export function createArmDriver(): ArmDriver {
     chain.upper.updateWorldMatrix(false, true);
   }
 
-  function clearRelease(): void {
-    releaseRemainingS = 0;
-    releaseDurationS = 0;
-    releaseStartIk = 0;
-    releaseStartProj = 0;
-    releaseHasPlane = false;
-  }
-
   function recordLast(
     ikWeight: number,
     projWeight: number,
     planePos: THREE.Vector3 | null,
     planeNorm: THREE.Vector3 | null,
   ): void {
-    lastIkWeight = ikWeight;
-    lastProjWeight = projWeight;
-    if (planePos && planeNorm && projWeight > 1e-4) {
-      hasLastPlane = true;
-      lastPlanePos.copy(planePos);
-      lastPlaneNormal.copy(planeNorm);
+    last.ikWeight = ikWeight;
+    last.projWeight = projWeight;
+    if (planePos && planeNorm && projWeight > WEIGHT_EPSILON) {
+      last.hasPlane = true;
+      last.planePos.copy(planePos);
+      last.planeNormal.copy(planeNorm);
     } else {
-      hasLastPlane = false;
+      last.hasPlane = false;
     }
   }
 
   return {
     startRelease(fadeMs) {
-      if (fadeMs <= 0 || lastIkWeight <= 1e-4) {
-        clearRelease();
+      if (fadeMs <= 0 || last.ikWeight <= WEIGHT_EPSILON) {
+        releaseRemainingS = 0;
         return;
       }
       releaseDurationS = fadeMs / 1000;
       releaseRemainingS = releaseDurationS;
-      releaseStartIk = lastIkWeight;
-      releaseStartProj = lastProjWeight;
-      releaseHasPlane = hasLastPlane;
-      if (hasLastPlane) {
-        releasePlanePos.copy(lastPlanePos);
-        releasePlaneNormal.copy(lastPlaneNormal);
+      release.ikWeight = last.ikWeight;
+      release.projWeight = last.projWeight;
+      release.hasPlane = last.hasPlane;
+      if (last.hasPlane) {
+        release.planePos.copy(last.planePos);
+        release.planeNormal.copy(last.planeNormal);
       }
     },
 
-    cancelRelease: clearRelease,
+    cancelRelease() {
+      releaseRemainingS = 0;
+    },
 
     resetTapTracker() {
       prevTapFrame = -1;
@@ -132,10 +138,10 @@ export function createArmDriver(): ArmDriver {
 
     reset() {
       prevTapFrame = -1;
-      lastIkWeight = 0;
-      lastProjWeight = 0;
-      hasLastPlane = false;
-      clearRelease();
+      last.ikWeight = 0;
+      last.projWeight = 0;
+      last.hasPlane = false;
+      releaseRemainingS = 0;
     },
 
     isReleasing: () => releaseRemainingS > 0,
@@ -157,13 +163,12 @@ export function createArmDriver(): ArmDriver {
       let releaseIk = 0;
       let releaseProj = 0;
       if (reducedMotion) {
-        clearRelease();
+        releaseRemainingS = 0;
       } else if (releaseRemainingS > 0) {
         releaseRemainingS = Math.max(0, releaseRemainingS - dt);
-        const factor =
-          releaseDurationS > 0 ? easeInOut(clamp01(releaseRemainingS / releaseDurationS)) : 0;
-        releaseIk = releaseStartIk * factor;
-        releaseProj = releaseStartProj * factor;
+        const factor = easeInOut(clamp01(releaseRemainingS / releaseDurationS));
+        releaseIk = release.ikWeight * factor;
+        releaseProj = release.projWeight * factor;
       }
 
       if (chain && !reducedMotion && activeClip && clipMatchesCurrent) {
@@ -174,15 +179,15 @@ export function createArmDriver(): ArmDriver {
 
         let planePos: THREE.Vector3 | null = null;
         let planeNorm: THREE.Vector3 | null = null;
-        if (heldPanel && clipProj >= releaseProj && clipProj > 1e-4) {
+        if (heldPanel && clipProj >= releaseProj && clipProj > WEIGHT_EPSILON) {
           planePos = heldPanel.group.position;
           planeNorm = panelNormal
             .set(0, 0, 1)
             .applyQuaternion(heldPanel.group.quaternion)
             .normalize();
-        } else if (releaseHasPlane && releaseProj > 1e-4) {
-          planePos = releasePlanePos;
-          planeNorm = releasePlaneNormal;
+        } else if (release.hasPlane && releaseProj > WEIGHT_EPSILON) {
+          planePos = release.planePos;
+          planeNorm = release.planeNormal;
         }
 
         applyCorrection(vrm, chain, planePos, planeNorm, ikWeight, projWeight, addRotation);
@@ -206,9 +211,9 @@ export function createArmDriver(): ArmDriver {
       }
 
       prevTapFrame = -1;
-      if (chain && !reducedMotion && releaseIk > 1e-4) {
-        const planePos = releaseHasPlane ? releasePlanePos : null;
-        const planeNorm = releaseHasPlane ? releasePlaneNormal : null;
+      if (chain && !reducedMotion && releaseIk > WEIGHT_EPSILON) {
+        const planePos = release.hasPlane ? release.planePos : null;
+        const planeNorm = release.hasPlane ? release.planeNormal : null;
         applyCorrection(vrm, chain, planePos, planeNorm, releaseIk, releaseProj, addRotation);
         recordLast(releaseIk, releaseProj, planePos, planeNorm);
         return;

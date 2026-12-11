@@ -4,6 +4,12 @@ import { drawPanelIllustration, traceRoundedRect } from "./illustrations";
 import type { ToolPanelPalette } from "./palette";
 import type { ToolKind } from "./presentation";
 
+const INNER_RIM_WIDTH = 8;
+const OUTER_RIM_WIDTH = 10;
+const FAILED_STROKE_WIDTH = 12;
+/** Centers the inner rim just inside the outer rim with 1 px overlap so no anti-aliasing seam opens. */
+const INNER_RIM_INSET = OUTER_RIM_WIDTH / 2 + INNER_RIM_WIDTH / 2 - 1;
+
 export interface PanelCanvasMetrics {
   readonly width: number;
   readonly height: number;
@@ -50,12 +56,19 @@ export function drawPanelBaseCard(
 
   ctx.save();
   ctx.strokeStyle = palette.innerRim;
-  ctx.lineWidth = 8;
-  traceRoundedRect(ctx, inset + 8, inset + 8, cardWidth - 16, cardHeight - 16, radius - 8);
+  ctx.lineWidth = INNER_RIM_WIDTH;
+  traceRoundedRect(
+    ctx,
+    inset + INNER_RIM_INSET,
+    inset + INNER_RIM_INSET,
+    cardWidth - INNER_RIM_INSET * 2,
+    cardHeight - INNER_RIM_INSET * 2,
+    radius - INNER_RIM_INSET,
+  );
   ctx.stroke();
 
   ctx.strokeStyle = palette.outerRim;
-  ctx.lineWidth = 10;
+  ctx.lineWidth = OUTER_RIM_WIDTH;
   traceRoundedRect(ctx, inset, inset, cardWidth, cardHeight, radius);
   ctx.stroke();
   ctx.restore();
@@ -102,7 +115,7 @@ export function drawFailedOverlay(
 
   ctx.save();
   ctx.strokeStyle = palette.failedStroke;
-  ctx.lineWidth = 12;
+  ctx.lineWidth = FAILED_STROKE_WIDTH;
   traceRoundedRect(ctx, inset, inset, cardWidth, cardHeight, radius);
   ctx.stroke();
   ctx.restore();
@@ -115,7 +128,7 @@ export function drawFailedOverlay(
   ctx.save();
   ctx.fillStyle = palette.failedBadgeBg;
   ctx.strokeStyle = palette.failedStroke;
-  ctx.lineWidth = 12;
+  ctx.lineWidth = FAILED_STROKE_WIDTH;
   ctx.beginPath();
   ctx.arc(centerX, centerY, badgeRadius, 0, Math.PI * 2);
   ctx.fill();
