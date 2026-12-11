@@ -163,6 +163,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 ```json
 {
   "type": "hello",
+  "version": "0.8.2",
   "key": "<chat API key>",
   "chat_id": "yui-3f9a2c1d",
   "accepts": ["error", "ask", "ask_end", "command_reply"],
@@ -206,6 +207,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 
 | Field | Value |
 |---|---|
+| `version` | The app's release, such as `0.8.2`. Optional |
 | `key` | The chat API key. It travels in this frame because the browser WebSocket API carries only the URL |
 | `chat_id` | The conversation the backend keeps state under. Generated once per installation, stored in settings, and reused on every connection |
 | `accepts` | The frame types the client reads beyond the base set ([what it covers](#what-accepts-covers)) |
@@ -235,8 +237,10 @@ A backend that does not read `accepts` sends no `error` frame and renders its fa
 ### `ready` (backend → client)
 
 ```json
-{ "type": "ready", "chat_id": "yui-3f9a2c1d" }
+{ "type": "ready", "chat_id": "yui-3f9a2c1d", "version": "0.8.2" }
 ```
+
+The frame may carry `version`, the release of the backend's integration. A backend that is not released with YUI leaves it out. The client compares it with its own release and keeps the connection either way; a difference shows on the status label and the Connection page. A backend logs a `hello.version` that differs from its own.
 
 The frame may carry `max_turn_bytes`, a positive integer naming the largest `turn` frame the backend accepts, in UTF-8 bytes. Its presence also says the backend accepts `images` on a `turn`.
 

@@ -36,6 +36,8 @@ export interface StatusSegmentsInput {
   restState: RestState | null;
   passthroughOn: boolean;
   activeFailure: ActiveFailure | null;
+  /** The neutral notice; the caller passes null while a failure shows. */
+  activeInfo: ActiveFailure | null;
   expanded: StatusSegmentKey | null;
   onOpenSettings?: (page?: SettingsPage) => void;
   onToggleVoice?: () => void;
@@ -122,6 +124,24 @@ export function resolveFailure({
   return null;
 }
 
+/** The neutral notice with its action, which clears the notice and then runs. */
+export function resolveInfo(notice: TurnNotice | null, clear: () => void): ActiveFailure | null {
+  if (notice === null) return null;
+  return {
+    token: notice,
+    message: notice.message,
+    action: notice.action
+      ? {
+          label: notice.action.label,
+          onClick: () => {
+            clear();
+            notice.action!.onClick();
+          },
+        }
+      : undefined,
+  };
+}
+
 /** Returns the set of active segment keys for disclosure pruning. */
 export function activeSegmentKeys(state: {
   allCommandsOn: boolean;
@@ -132,6 +152,7 @@ export function activeSegmentKeys(state: {
   dndOn: boolean;
   passthroughOn: boolean;
   hasFailure: boolean;
+  hasInfo: boolean;
 }): Set<StatusSegmentKey> {
   const keys = new Set<StatusSegmentKey>();
   if (state.allCommandsOn) keys.add("allCommands");
@@ -142,6 +163,7 @@ export function activeSegmentKeys(state: {
   if (state.dndOn) keys.add("rest");
   if (state.passthroughOn) keys.add("passthrough");
   if (state.hasFailure) keys.add("failure");
+  if (state.hasInfo) keys.add("info");
   return keys;
 }
 
@@ -156,6 +178,7 @@ export function buildStatusSegments({
   restState,
   passthroughOn,
   activeFailure,
+  activeInfo,
   expanded,
   onOpenSettings,
   onToggleVoice,
@@ -258,7 +281,20 @@ export function buildStatusSegments({
     });
   }
 
-  const wrapFailure = expanded === "failure" && activeFailure !== null;
+  if (activeInfo !== null) {
+    segments.push({
+      key: "info",
+      ariaLabel: t("status.notice_icon"),
+      detail: activeInfo.message,
+      expanded: expanded === "info",
+      tabIndex: 0,
+      action: activeInfo.action,
+    });
+  }
+
+  const wrapFailure =
+    (expanded === "failure" && activeFailure !== null) ||
+    (expanded === "info" && activeInfo !== null);
   const messaged =
     wrapFailure || (expanded === "voice" && voice.state === "error" && Boolean(voice.message));
   return { segments, wrapFailure, messaged };

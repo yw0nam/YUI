@@ -327,7 +327,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool, Rest/Focus/Quiet, Click-through and failure notices. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool, Rest/Focus/Quiet, Click-through, failure notices and a neutral notice for a backend on another release, in Text dim and never Danger. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
@@ -399,7 +399,7 @@ The Plugins page (`features/quick-controls/ui/plugins/plugins-page.css`) is two 
 
 ### Connection page
 
-The Connection page opens on its state. Not connected, it shows one lead sentence over a choice row, Which agent?, set as the panel's neutral segment control with OpenClaw, Hermes Agent and No agent yet, none checked at first, and only the checked option's path opens under it. Connected, it shows the connection, then a Next group.
+The Connection page opens on its state. Not connected, it shows one lead sentence over a choice row, Which agent?, set as the panel's neutral segment control with OpenClaw, Hermes Agent and No agent yet, none checked at first, and only the checked option's path opens under it. Connected, it shows the connection, a release row while the backend names another release than the app's, then a Next group.
 
 - **Spec:** [`docs/agent-guide/design/connection-page.md`](docs/agent-guide/design/connection-page.md)
 - **Surface:** `src/features/quick-controls/ui/connection`

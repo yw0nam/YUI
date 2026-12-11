@@ -139,6 +139,7 @@ function build(overrides: Partial<Parameters<typeof createPushSocket>[0]> = {}):
     getKey: async () => "secret-key",
     vocabulary: () => vocabulary,
     tools: () => [],
+    version: () => "0.8.2",
     WebSocketImpl: FakeSocket as unknown as typeof WebSocket,
     logger,
     ...overrides,
@@ -195,6 +196,7 @@ describe("createPushSocket — handshake", () => {
     expect(FakeSocket.last().frames()).toEqual([
       {
         type: "hello",
+        version: "0.8.2",
         key: "secret-key",
         chat_id: "yui-3f9a2c1d",
         accepts: ["error", "ask", "ask_end", "command_reply"],
@@ -216,6 +218,7 @@ describe("createPushSocket — handshake", () => {
 
     expect(FakeSocket.last().frames()[0]).toEqual({
       type: "hello",
+      version: "0.8.2",
       key: "secret-key",
       chat_id: "yui-3f9a2c1d",
       accepts: ["error", "ask", "ask_end", "command_reply"],
@@ -277,6 +280,37 @@ describe("createPushSocket — handshake", () => {
     });
     expect(logger.info).toHaveBeenCalledWith("ws_open", { url: "ws://localhost:8646/ws" });
     expect(logger.info).toHaveBeenCalledWith("ws_ready", { chat_id: "yui-3f9a2c1d" });
+  });
+
+  it("names the app's release in hello", async () => {
+    socket = build({ version: () => "0.8.2" });
+    socket.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    FakeSocket.last().accept();
+
+    expect(FakeSocket.last().frames()[0]).toMatchObject({ type: "hello", version: "0.8.2" });
+  });
+
+  it("publishes the release a ready names as backend_version, and none when a later ready names none", async () => {
+    socket = build();
+    socket.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    FakeSocket.last().accept();
+    FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d", version: "0.8.1" });
+
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+      backend_version: "0.8.1",
+    });
+
+    FakeSocket.last().drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    FakeSocket.last().accept();
+    FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d" });
+
+    expect(socket.getState()).not.toHaveProperty("backend_version");
   });
 
   it("is connecting between connect() and ready", async () => {

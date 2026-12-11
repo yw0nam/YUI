@@ -108,6 +108,8 @@ export interface ReadyFrame {
   commands?: BackendCommand[];
   /** Largest `turn` frame accepted, in UTF-8 bytes; its presence also says `turn` takes `images`. */
   max_turn_bytes?: number;
+  /** The release of the backend's integration; absent when it is not released with YUI. */
+  version?: string;
 }
 
 export interface PushTurnFrame {

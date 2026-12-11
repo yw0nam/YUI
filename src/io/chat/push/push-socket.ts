@@ -69,7 +69,7 @@ export type PushSocketState =
   | { kind: "disconnected" }
   | { kind: "connecting" }
   /** `base_url` is the chat address the socket opened on. */
-  | { kind: "ready"; chat_id: string; base_url: string }
+  | { kind: "ready"; chat_id: string; base_url: string; backend_version?: string }
   | { kind: "reconnecting"; delay_ms: number }
   | { kind: "failed"; code: number };
 
@@ -84,6 +84,8 @@ export interface PushSocketDeps {
   vocabulary: () => PushVocabulary;
   /** The tools the client declares on this connection; sent in `hello` as `tools` when non-empty. */
   tools: () => ClientToolDefinition[];
+  /** The app's release, sent in `hello`. */
+  version: () => string;
   WebSocketImpl?: typeof WebSocket;
   logger?: Logger;
 }
@@ -290,7 +292,13 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
         // The vocabulary and tools may have moved while the handshake was in flight; hello carried the old ones.
         syncVocabulary();
         syncTools();
-        setState({ kind: "ready", chat_id: chatId, base_url: baseUrl });
+        const named = (frame as unknown as ReadyFrame).version;
+        setState({
+          kind: "ready",
+          chat_id: chatId,
+          base_url: baseUrl,
+          ...(typeof named === "string" && named !== "" ? { backend_version: named } : {}),
+        });
         return;
       }
       case "command_reply": {
@@ -490,6 +498,7 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
       sentVocabulary = JSON.stringify(vocabulary);
       const hello: Record<string, unknown> = {
         type: "hello",
+        version: deps.version(),
         key: key ?? "",
         chat_id: deps.chatId(),
         accepts: ACCEPTED_FRAMES,

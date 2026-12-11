@@ -100,9 +100,9 @@ globalThis.YUI_MAP =
     {"id":"question-gateway","module":"question-gateway","label":"OpenClaw gateway","external":true,"paths":[],"role":"The same gateway process as the gateway node: it stores the question records its agents’ ask_user calls create and serves question.get and question.resolve to an operator client."}
   ],
   "edges": [
-    {"id":"frame-hello","from":"client","to":"transport/server","carries":"hello {key, chat_id, accepts, vocabulary, tools}","kind":"websocket","transport":"push"},
+    {"id":"frame-hello","from":"client","to":"transport/server","carries":"hello {version, key, chat_id, accepts, vocabulary, tools}; a version other than the channel's is logged once","kind":"websocket","transport":"push"},
     {"id":"frame-in","from":"client","to":"transport/server","carries":"turn, stop, reset, tool_result, vocabulary, tools","kind":"websocket","transport":"push"},
-    {"id":"frame-ready","from":"transport/chats","to":"client","carries":"ready {chat_id, max_turn_bytes: 4 MiB}, then the frames held for the chat","kind":"websocket","transport":"push"},
+    {"id":"frame-ready","from":"transport/chats","to":"client","carries":"ready {chat_id, version, max_turn_bytes: 4 MiB}, then the frames held for the chat","kind":"websocket","transport":"push"},
     {"id":"frame-out","from":"transport/chats","to":"client","carries":"speech, render, turn_end, error, tool_call, tool_status, delegations, and the frames a chat’s other modules hold","kind":"websocket","transport":"push"},
     {"id":"frame-close","from":"transport/server","to":"client","carries":"close 4401 for a wrong key, 1008 for a first frame that is not hello; 4409 to the socket a second hello replaces","kind":"websocket","transport":"push"},
     {"id":"greet","from":"transport/server","to":"transport/chats","carries":"greet(chatId, socket, hello), declare(chatId, frame), leave(chatId, socket)","kind":"call","transport":"push"},
@@ -188,7 +188,7 @@ globalThis.YUI_MAP =
       "id": "handshake",
       "title": "Handshake",
       "steps": [
-        {"from":"client","label":"hello with key, chat_id, accepts, vocabulary and tools","edges":["frame-hello"],"to":"socket"},
+        {"from":"client","label":"hello with version, key, chat_id, accepts, vocabulary and tools","edges":["frame-hello"],"to":"socket"},
         {"from":"socket","label":"A wrong key, or a first frame that is not hello, closes the socket and sends nothing","edges":["frame-close"],"to":"client"},
         {"from":"socket","label":"The socket becomes the chat's; a socket it replaces closes with 4409","edges":["greet"],"to":"socket"},
         {"from":"socket","label":"ready, then the frames held for the chat","edges":["frame-ready"],"to":"client"}

@@ -103,6 +103,7 @@ function setup(
   const clickThrough = opts.clickThrough;
   const allCommands = opts.allCommands;
   const notice = fakeNotice();
+  const info = fakeNotice();
   // The pet window mounts the label in its root.
   const mount = document.createElement("div");
   mount.className = "yui-root";
@@ -122,6 +123,7 @@ function setup(
     voice,
     onOpenSettings,
     notice,
+    info,
     ...(opts.withToggle ? { onToggleVoice } : {}),
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
     ...(opts.onEndRest ? { onEndRest } : {}),
@@ -143,6 +145,7 @@ function setup(
     onOpenMicSettings,
     onEndRest,
     notice,
+    info,
     root: () => q<HTMLElement>(".yui-status"),
     seg: (key: string) => mount.querySelector<HTMLElement>(`[data-status-seg="${key}"]`),
     btn: (key: string) => mount.querySelector<HTMLButtonElement>(`[data-status-btn="${key}"]`),
@@ -582,6 +585,39 @@ describe("status label — no capture setting", () => {
 
     expect(p.capture()).toBeNull();
     expect(p.mic()).not.toBeNull();
+  });
+});
+
+describe("status label — neutral notice", () => {
+  const RELEASE = { message: "Hermes Agent is on another release" };
+
+  it("shows the message and its action in a segment that is not a failure, and the action clears the notice", () => {
+    const p = setup();
+    const onClick = vi.fn();
+    p.info.set({ ...RELEASE, action: { label: "Open Connection", onClick } });
+    flushFrames();
+
+    expect(p.seg("info")).not.toBeNull();
+    expect(p.btn("info")?.getAttribute("aria-label")).toBe("Notice");
+    expect(p.label()?.textContent).toBe("Hermes Agent is on another release");
+    expect(p.action()?.textContent).toBe("Open Connection");
+    expect(p.root().classList.contains("has-failure")).toBe(false);
+    p.action()!.click();
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(p.info.get()).toBeNull();
+  });
+
+  it("draws the failure segment and not the neutral one while a failure notice shows", () => {
+    const p = setup();
+    p.info.set({ ...RELEASE, action: { label: "Open Connection", onClick: vi.fn() } });
+    flushFrames();
+    expect(p.seg("info")).not.toBeNull();
+
+    p.notice.set({ message: "No response · check connection" });
+    flushFrames();
+
+    expect(p.seg("failure")).not.toBeNull();
+    expect(p.seg("info")).toBeNull();
   });
 });
 

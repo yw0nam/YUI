@@ -58,6 +58,7 @@ const SEGMENT_PATHS: Record<StatusSegmentKey, string> = {
   rest: DND_PATHS,
   passthrough: PASSTHROUGH_PATHS,
   failure: WARN_PATHS,
+  info: WARN_PATHS,
 };
 
 function buttonClassOf(seg: StatusSegmentDraw): string {
@@ -78,6 +79,8 @@ function buttonClassOf(seg: StatusSegmentDraw): string {
       return "yui-status__passthrough";
     case "failure":
       return "yui-status__failure";
+    case "info":
+      return "";
   }
 }
 

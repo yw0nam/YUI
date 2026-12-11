@@ -1,7 +1,10 @@
 // Each YUI chat's client: its socket, what its latest hello declared, and the frames held while it is away.
+import { readFileSync } from "node:fs";
 import type { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
 import { type Frame, fitFrame, MAX_FRAME_BYTES, MAX_TURN_BYTES, renderFrame } from "./frames.js";
 
+// The channel's release, the `version` of the package.json two folders above `src/` and `dist/`.
+const VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
 // Held per chat while the client is away; past it the oldest goes.
 const MAX_HELD = 40;
 const CLOSE_REPLACED = 4409;
@@ -48,7 +51,10 @@ export class Chats {
     chat.accepts = accepted(hello.accepts);
     this.declare(chatId, { type: "vocabulary", vocabulary: hello.vocabulary });
     this.declare(chatId, { type: "tools", tools: hello.tools });
-    this.trySend(chatId, { type: "ready", chat_id: chatId, max_turn_bytes: MAX_TURN_BYTES });
+    if (typeof hello.version === "string" && hello.version !== VERSION) {
+      this.log?.warn?.(`yui: client is on release ${hello.version}, this channel is ${VERSION}`);
+    }
+    this.trySend(chatId, { type: "ready", chat_id: chatId, max_turn_bytes: MAX_TURN_BYTES, version: VERSION });
     if (replaced && replaced !== socket) {
       replaced.close(CLOSE_REPLACED, "replaced");
       this.onGone?.(chatId);

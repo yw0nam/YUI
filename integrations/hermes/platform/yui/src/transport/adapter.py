@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -54,6 +55,10 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8646
 WS_PATH = "/ws"
 SOURCE = "hermes"
+# The plugin's release, the `version:` line of the manifest two folders above this one.
+VERSION = re.search(
+    r"^version: (.+)$", (Path(__file__).parents[2] / "plugin.yaml").read_text(encoding="utf-8"), re.MULTILINE
+).group(1)
 
 # The gateway marks its mid-turn sends; everything else it sends is reply text to speak.
 INTERIM_MARKERS = ("expect_edits", "_interim_send")
@@ -319,6 +324,9 @@ class YuiAdapter(BasePlatformAdapter):
         self._publish_vocabulary(chat_id, frame.get("vocabulary"))
         state.set_client_tools(chat_id, frame.get("tools"))
         registry.declare(state.client_tools(chat_id), chat_id)
+        theirs = frame.get("version")
+        if isinstance(theirs, str) and theirs != VERSION:
+            logger.warning("yui: client is on release %s, this plugin is %s", theirs, VERSION)
         accepts = frame.get("accepts")
         listed = isinstance(accepts, list) and all(isinstance(name, str) for name in accepts)
         self._accepts[chat_id] = frozenset(accepts) if listed else frozenset()
@@ -328,6 +336,7 @@ class YuiAdapter(BasePlatformAdapter):
                 "type": "ready",
                 "chat_id": chat_id,
                 "max_turn_bytes": MAX_TURN_BYTES,
+                "version": VERSION,
                 **self._commands.ready(chat_id),
             },
         )

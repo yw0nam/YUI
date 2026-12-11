@@ -2,6 +2,7 @@
   "client": {
     "hello": {
       "type": "hello",
+      "version": "0.8.2",
       "key": "<chat API key>",
       "chat_id": "yui-3f9a2c1d",
       "accepts": ["error"],
@@ -107,7 +108,7 @@
     }
   },
   "backend": {
-    "ready": { "type": "ready", "chat_id": "yui-3f9a2c1d" },
+    "ready": { "type": "ready", "chat_id": "yui-3f9a2c1d", "version": "0.8.2" },
     "render": {
       "type": "render",
       "turn_id": "1789365854947",
@@ -212,7 +213,7 @@
       "ask_id": "a1"
     }
   },
-  "optional": ["usage", "expires_at"],
+  "optional": ["usage", "expires_at", "version"],
   "voice_examples": [
     {
       "schema": {

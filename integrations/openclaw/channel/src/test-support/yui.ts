@@ -24,11 +24,16 @@ export const fixtures: {
   voice_examples: { schema: Record<string, unknown>; accept: Record<string, unknown>[]; reject: unknown[] }[];
 } = JSON.parse(readFileSync(new URL("../../../../../src/contract/push-frames.json", import.meta.url), "utf8"));
 
+/** The channel's own release; a fixture hello is a same-release hello, so no case gains a warning. */
+export const VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+fixtures.client.hello.version = VERSION;
+fixtures.backend.ready.version = VERSION;
+
 export const CHAT = "yui-3f9a2c1d";
 // The session OpenClaw gives a YUI chat under dmScope "per-account-channel-peer" (measured on 2026.11.12).
 export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
 export const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
-export const READY = { type: "ready", chat_id: CHAT, max_turn_bytes: 4_194_304 };
+export const READY = { type: "ready", chat_id: CHAT, max_turn_bytes: 4_194_304, version: VERSION };
 /** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
 export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
 
