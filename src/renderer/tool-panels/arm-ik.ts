@@ -2,6 +2,7 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
+import { clamp01, easeInOut, smoothstep01 } from "./easing";
 import {
   PULL_FRONT_FRAME,
   PULL_SIDE_FRAME,
@@ -15,6 +16,13 @@ import {
 
 /** Distal fingertip extension past indexDistal along intermediate -> distal (metres). */
 export const DISTAL_TIP_OFFSET_M = 0.012;
+
+const PULL_IK_RAMP_IN_FRAMES = 10;
+const PUSH_IK_RAMP_OUT_FRAMES = 12;
+const PLANE_PROJ_RAMP_FRAMES = 3;
+const TAP_CONTACT_HOLD_FRAMES = 1.5;
+const TAP_CONTACT_RAMP_FRAMES = 4.5;
+const FALLBACK_HAND_LEN_M = 0.11;
 
 export interface ArmBones {
   upper: THREE.Object3D;
@@ -52,44 +60,37 @@ export interface ArmBoneDeltas {
   hand: THREE.Quaternion;
 }
 
-const _v1 = new THREE.Vector3();
-const _v2 = new THREE.Vector3();
-const _v3 = new THREE.Vector3();
-const _q1 = new THREE.Quaternion();
-const _m1 = new THREE.Matrix4();
-const _m2 = new THREE.Matrix4();
-const _euler = new THREE.Euler(0, 0, 0, "ZXY");
+const distalPosScratch = new THREE.Vector3();
+const proximalPosScratch = new THREE.Vector3();
+const boneDirScratch = new THREE.Vector3();
+const tempQuat = new THREE.Quaternion();
+const restBasisMatrix = new THREE.Matrix4();
+const targetBasisMatrix = new THREE.Matrix4();
+const anatEuler = new THREE.Euler(0, 0, 0, "ZXY");
 
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
-const smoothstep = (x: number): number => {
-  const k = clamp01(x);
-  return k * k * (3 - 2 * k);
-};
-const easeInOut = (k: number): number => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
-
-function circularDist(a: number, b: number, period: number): number {
-  const d = Math.abs(a - b) % period;
-  return Math.min(d, period - d);
+function circularDist(frameA: number, frameB: number, period: number): number {
+  const diff = Math.abs(frameA - frameB) % period;
+  return Math.min(diff, period - diff);
 }
 
 /** Index fingertip world position from the normalized skeleton (indexDistal + 12 mm extension). */
 export function fingertipWorld(chain: ArmChain, out = new THREE.Vector3()): THREE.Vector3 {
   if (chain.indexDistal) {
-    const distal = chain.indexDistal.getWorldPosition(_v1);
+    const distal = chain.indexDistal.getWorldPosition(distalPosScratch);
     const prev = chain.indexIntermediate
-      ? chain.indexIntermediate.getWorldPosition(_v2)
-      : chain.hand.getWorldPosition(_v2);
-    const dir = _v3.copy(distal).sub(prev);
+      ? chain.indexIntermediate.getWorldPosition(proximalPosScratch)
+      : chain.hand.getWorldPosition(proximalPosScratch);
+    const dir = boneDirScratch.copy(distal).sub(prev);
     if (dir.lengthSq() > 1e-10) dir.normalize();
     else dir.copy(chain.restArmDir);
     return out.copy(distal).addScaledVector(dir, DISTAL_TIP_OFFSET_M);
   }
-  const handPos = chain.hand.getWorldPosition(_v1);
-  const lowerPos = chain.lower.getWorldPosition(_v2);
-  const dir = _v3.copy(handPos).sub(lowerPos);
+  const handPos = chain.hand.getWorldPosition(distalPosScratch);
+  const lowerPos = chain.lower.getWorldPosition(proximalPosScratch);
+  const dir = boneDirScratch.copy(handPos).sub(lowerPos);
   if (dir.lengthSq() > 1e-10) dir.normalize();
   else dir.copy(chain.restArmDir);
-  return out.copy(handPos).addScaledVector(dir, chain.handLen || 0.11);
+  return out.copy(handPos).addScaledVector(dir, chain.handLen || FALLBACK_HAND_LEN_M);
 }
 
 /** Captures right-arm rest lengths and anatomical elbow-hinge basis from bones in rest T-pose. */
@@ -116,7 +117,7 @@ export function buildArmChain(bones: ArmBones): ArmChain {
   const uDirL = uDirW.clone().applyQuaternion(upperWorldQInv).normalize();
   const lDirL = lDirW.clone().applyQuaternion(lowerWorldQInv).normalize();
 
-  // Anatomical lower-arm basis: eY along forearm, eZ elbow hinge, eX lateral dislocation axis.
+  // Anatomical lower-arm basis: eY forearm axis, eZ elbow hinge, eX lateral dislocation axis.
   const eY = lDirL.clone().normalize();
   const worldUpLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(lowerWorldQInv).normalize();
   const eZ = worldUpLocal.clone().addScaledVector(eY, -worldUpLocal.dot(eY)).normalize();
@@ -180,21 +181,18 @@ function localFromWorldQuaternion(
 ): THREE.Quaternion {
   const parent = node.parent;
   if (!parent) return worldQ.clone().normalize();
-  const parentQ = parent.getWorldQuaternion(_q1);
+  const parentQ = parent.getWorldQuaternion(tempQuat);
   return parentQ.clone().invert().multiply(worldQ).normalize();
 }
 
-/**
- * Computes per-frame bone offset deltas (to pass to `boneOffsets.add`) that land the right index
- * fingertip on `targetTip` while keeping the elbow on the clip pose's bend side. Leaves bones unmodified.
- */
+/** Computes side-effect-free bone offset deltas that land the fingertip on `targetTip` along the clip elbow hint. */
 export function correctArmToTip(
   chain: ArmChain,
   targetTip: THREE.Vector3,
   weight: number,
 ): ArmBoneDeltas {
-  const w = clamp01(weight);
-  if (w <= 1e-4) {
+  const blend = clamp01(weight);
+  if (blend <= 1e-4) {
     return {
       upper: new THREE.Quaternion(),
       lower: new THREE.Quaternion(),
@@ -215,9 +213,12 @@ export function correctArmToTip(
   const clipHandWorldQ = chain.hand.getWorldQuaternion(new THREE.Quaternion());
 
   // Preserve forearm pronation/supination twist from the authored clip.
-  const qAnatClip = _q1.copy(chain.anatBasisQInv).multiply(clipLowerQ).multiply(chain.anatBasisQ);
-  _euler.setFromQuaternion(qAnatClip, "ZXY");
-  const clipTwistRad = _euler.y;
+  const qAnatClip = tempQuat
+    .copy(chain.anatBasisQInv)
+    .multiply(clipLowerQ)
+    .multiply(chain.anatBasisQ);
+  anatEuler.setFromQuaternion(qAnatClip, "ZXY");
+  const clipTwistRad = anatEuler.y;
 
   const handToTipWorld = clipTipPos.clone().sub(clipWristPos);
   let wristTarget = targetTip.clone().sub(handToTipWorld);
@@ -239,10 +240,10 @@ export function correctArmToTip(
 
   const dist = shoulderPos.distanceTo(wristTarget);
   const dir = wristTarget.clone().sub(shoulderPos).normalize();
-  const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
-  const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  const alongShoulderToWrist = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
+  const elbowLift = Math.sqrt(Math.max(0, l1 * l1 - alongShoulderToWrist * alongShoulderToWrist));
 
-  // Elbow bend hint from the clip's own elbow direction orthogonal to shoulder -> wrist.
+  // Elbow bend hint from the clip pose orthogonal to shoulder -> wrist.
   const pole = clipElbowPos.clone().sub(shoulderPos);
   pole.addScaledVector(dir, -pole.dot(dir));
   if (pole.lengthSq() < 1e-6) {
@@ -251,37 +252,46 @@ export function correctArmToTip(
   }
   pole.normalize();
 
-  const elbowSolved = shoulderPos.clone().addScaledVector(dir, a).addScaledVector(pole, h);
-  const uStar = elbowSolved.clone().sub(shoulderPos).normalize();
-  const vStar = wristTarget.clone().sub(elbowSolved).normalize();
+  const elbowSolved = shoulderPos
+    .clone()
+    .addScaledVector(dir, alongShoulderToWrist)
+    .addScaledVector(pole, elbowLift);
+  const upperSolvedDir = elbowSolved.clone().sub(shoulderPos).normalize();
+  const lowerSolvedDir = wristTarget.clone().sub(elbowSolved).normalize();
 
-  const cStar = THREE.MathUtils.clamp(uStar.dot(vStar), -chain.rodriguesR, chain.rodriguesR);
-  const delta = Math.acos(THREE.MathUtils.clamp(cStar / Math.max(1e-6, chain.rodriguesR), -1, 1));
-  const thetaFlex = chain.rodriguesAlpha + delta;
+  const cosAngle = THREE.MathUtils.clamp(
+    upperSolvedDir.dot(lowerSolvedDir),
+    -chain.rodriguesR,
+    chain.rodriguesR,
+  );
+  const deltaAngle = Math.acos(
+    THREE.MathUtils.clamp(cosAngle / Math.max(1e-6, chain.rodriguesR), -1, 1),
+  );
+  const thetaFlex = chain.rodriguesAlpha + deltaAngle;
 
   const qFlex = new THREE.Quaternion().setFromAxisAngle(chain.eZ, thetaFlex);
   const qTwist = new THREE.Quaternion().setFromAxisAngle(chain.eY, clipTwistRad);
   const solvedLowerQ = qFlex.clone().multiply(qTwist).normalize();
 
-  const b1 = chain.uDirL;
-  const b2Prime = chain.lDirL.clone().applyQuaternion(qFlex).normalize();
-  const f1 = b1.clone();
-  const f3 = new THREE.Vector3().crossVectors(b1, b2Prime);
-  if (f3.lengthSq() < 1e-8) f3.copy(chain.eZ);
-  f3.normalize();
-  const f2 = new THREE.Vector3().crossVectors(f3, f1).normalize();
-  _m1.makeBasis(f1, f2, f3);
+  const restUpperAxis = chain.uDirL;
+  const flexedLowerAxis = chain.lDirL.clone().applyQuaternion(qFlex).normalize();
+  const restNormal = new THREE.Vector3().crossVectors(restUpperAxis, flexedLowerAxis);
+  if (restNormal.lengthSq() < 1e-8) restNormal.copy(chain.eZ);
+  restNormal.normalize();
+  const restBinormal = new THREE.Vector3().crossVectors(restNormal, restUpperAxis).normalize();
+  restBasisMatrix.makeBasis(restUpperAxis, restBinormal, restNormal);
 
-  const t1 = uStar.clone();
-  const t3 = new THREE.Vector3().crossVectors(uStar, vStar);
-  if (t3.lengthSq() < 1e-8) t3.crossVectors(uStar, pole);
-  t3.normalize();
-  const t2 = new THREE.Vector3().crossVectors(t3, t1).normalize();
-  _m2.makeBasis(t1, t2, t3);
+  const targetNormal = new THREE.Vector3().crossVectors(upperSolvedDir, lowerSolvedDir);
+  if (targetNormal.lengthSq() < 1e-8) targetNormal.crossVectors(upperSolvedDir, pole);
+  targetNormal.normalize();
+  const targetBinormal = new THREE.Vector3().crossVectors(targetNormal, upperSolvedDir).normalize();
+  targetBasisMatrix.makeBasis(upperSolvedDir, targetBinormal, targetNormal);
 
-  _m1.transpose();
-  _m2.multiply(_m1);
-  const solvedUpperWorldQ = new THREE.Quaternion().setFromRotationMatrix(_m2).normalize();
+  restBasisMatrix.transpose();
+  targetBasisMatrix.multiply(restBasisMatrix);
+  const solvedUpperWorldQ = new THREE.Quaternion()
+    .setFromRotationMatrix(targetBasisMatrix)
+    .normalize();
   const solvedUpperQ = localFromWorldQuaternion(chain.upper, solvedUpperWorldQ);
 
   // Derive solved local hand rotation against the solved parent pose, then restore the clip pose.
@@ -294,11 +304,11 @@ export function correctArmToTip(
   chain.upper.updateWorldMatrix(false, true);
 
   const blendedUpperQ =
-    w < 0.999 ? clipUpperQ.clone().slerp(solvedUpperQ, w).normalize() : solvedUpperQ;
+    blend < 0.999 ? clipUpperQ.clone().slerp(solvedUpperQ, blend).normalize() : solvedUpperQ;
   const blendedLowerQ =
-    w < 0.999 ? clipLowerQ.clone().slerp(solvedLowerQ, w).normalize() : solvedLowerQ;
+    blend < 0.999 ? clipLowerQ.clone().slerp(solvedLowerQ, blend).normalize() : solvedLowerQ;
   const blendedHandQ =
-    w < 0.999 ? clipHandQ.clone().slerp(solvedHandQ, w).normalize() : solvedHandQ;
+    blend < 0.999 ? clipHandQ.clone().slerp(solvedHandQ, blend).normalize() : solvedHandQ;
 
   return {
     upper: clipUpperQ.clone().invert().multiply(blendedUpperQ).normalize(),
@@ -307,13 +317,17 @@ export function correctArmToTip(
   };
 }
 
-/** IK weight envelope: ramps in over the pull's first 10 frames and out over the push's last 12. */
+/** IK weight envelope: ramps in over the pull's opening frames and out over the push's closing frames. */
 export function armIkWeight(clip: ToolClipId | null, frame: number): number {
-  if (clip === "tool_pull") return frame < 10 ? easeInOut(clamp01(frame / 10)) : 1;
+  if (clip === "tool_pull") {
+    return frame < PULL_IK_RAMP_IN_FRAMES ? easeInOut(clamp01(frame / PULL_IK_RAMP_IN_FRAMES)) : 1;
+  }
   if (clip === "tool_tap") return 1;
   if (clip === "tool_push") {
-    const startDown = PUSH_FRAMES - 12;
-    return frame <= startDown ? 1 : 1 - easeInOut(clamp01((frame - startDown) / 12));
+    const rampStart = PUSH_FRAMES - PUSH_IK_RAMP_OUT_FRAMES;
+    return frame <= rampStart
+      ? 1
+      : 1 - easeInOut(clamp01((frame - rampStart) / PUSH_IK_RAMP_OUT_FRAMES));
   }
   return 0;
 }
@@ -321,28 +335,43 @@ export function armIkWeight(clip: ToolClipId | null, frame: number): number {
 /** Envelope projecting the fingertip onto the held panel plane during contact windows. */
 export function planeProjectionWeight(clip: ToolClipId | null, frame: number): number {
   if (clip === "tool_pull") {
-    if (frame < PULL_SIDE_FRAME - 3) return 0;
-    if (frame < PULL_SIDE_FRAME) return smoothstep((frame - (PULL_SIDE_FRAME - 3)) / 3);
+    const start = PULL_SIDE_FRAME - PLANE_PROJ_RAMP_FRAMES;
+    if (frame < start) return 0;
+    if (frame < PULL_SIDE_FRAME) return smoothstep01((frame - start) / PLANE_PROJ_RAMP_FRAMES);
     if (frame <= PULL_FRONT_FRAME) return 1;
-    if (frame < PULL_FRONT_FRAME + 3) return 1 - smoothstep((frame - PULL_FRONT_FRAME) / 3);
+    if (frame < PULL_FRONT_FRAME + PLANE_PROJ_RAMP_FRAMES) {
+      return 1 - smoothstep01((frame - PULL_FRONT_FRAME) / PLANE_PROJ_RAMP_FRAMES);
+    }
     return 0;
   }
   if (clip === "tool_tap") {
     let best = 0;
-    for (const cf of TAP_CONTACT_FRAMES) {
-      const d = circularDist(frame, cf, TAP_FRAMES);
-      if (d <= 1.5) return 1;
-      if (d < 4.5) best = Math.max(best, 1 - smoothstep((d - 1.5) / 3));
+    for (const contactFrame of TAP_CONTACT_FRAMES) {
+      const dist = circularDist(frame, contactFrame, TAP_FRAMES);
+      if (dist <= TAP_CONTACT_HOLD_FRAMES) return 1;
+      if (dist < TAP_CONTACT_RAMP_FRAMES) {
+        best = Math.max(
+          best,
+          1 -
+            smoothstep01(
+              (dist - TAP_CONTACT_HOLD_FRAMES) /
+                (TAP_CONTACT_RAMP_FRAMES - TAP_CONTACT_HOLD_FRAMES),
+            ),
+        );
+      }
     }
     return best;
   }
   if (clip === "tool_push") {
-    if (frame < PUSH_DRAG_START_FRAME - 3) return 0;
+    const start = PUSH_DRAG_START_FRAME - PLANE_PROJ_RAMP_FRAMES;
+    if (frame < start) return 0;
     if (frame < PUSH_DRAG_START_FRAME) {
-      return smoothstep((frame - (PUSH_DRAG_START_FRAME - 3)) / 3);
+      return smoothstep01((frame - start) / PLANE_PROJ_RAMP_FRAMES);
     }
     if (frame <= PUSH_RELEASE_FRAME) return 1;
-    if (frame < PUSH_RELEASE_FRAME + 3) return 1 - smoothstep((frame - PUSH_RELEASE_FRAME) / 3);
+    if (frame < PUSH_RELEASE_FRAME + PLANE_PROJ_RAMP_FRAMES) {
+      return 1 - smoothstep01((frame - PUSH_RELEASE_FRAME) / PLANE_PROJ_RAMP_FRAMES);
+    }
     return 0;
   }
   return 0;

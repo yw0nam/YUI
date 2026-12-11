@@ -6,9 +6,16 @@ import { describe, expect, it } from "vitest";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
 import type { MotionChangeEvent } from "../motion/playback/motion-playback";
-import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelMesh } from "./panel-art";
+import type { ThemeSource, ToolPanelPalette } from "./palette";
+import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
 import { CLIP_FPS, TOOL_PANELS_LAYER, type ToolPanelsPresentation } from "./presentation";
 import { createToolPanelsParticipant } from "./tool-panels";
+
+const TEST_THEME: ThemeSource = {
+  readPalette: () => ({ accent: "#d8933c", ink: "#32281f" }) as ToolPanelPalette,
+  watch: () => () => {},
+  toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
+};
 
 function makeVrmRig(): { vrm: VRM; upper: THREE.Object3D; lower: THREE.Object3D } {
   const scene = new THREE.Group();
@@ -49,9 +56,16 @@ function makeVrmRig(): { vrm: VRM; upper: THREE.Object3D; lower: THREE.Object3D 
 }
 
 function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
-  const panels: ToolPanelMesh[] = TOOL_KINDS.map((kind) => {
+  const sharedGeometry = new THREE.PlaneGeometry(1, 1);
+  interface FakeEntry extends ToolPanelHandle {
+    width: number;
+    rippleAge: number | null;
+    failed: boolean;
+    marked: boolean;
+  }
+  const entries: FakeEntry[] = TOOL_KINDS.map((kind) => {
     const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    const mesh = new THREE.Mesh(sharedGeometry, material);
     mesh.layers.set(TOOL_PANELS_LAYER);
     const group = new THREE.Group();
     group.layers.set(TOOL_PANELS_LAYER);
@@ -61,49 +75,55 @@ function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
       kind,
       group,
       material,
-      texture: {} as THREE.CanvasTexture,
-      canvas: {} as HTMLCanvasElement,
-      ctx: {} as CanvasRenderingContext2D,
-      base: {} as HTMLCanvasElement,
       width: initialWidth,
-      ripple: null,
+      rippleAge: null,
       failed: false,
       marked: false,
     };
   });
-  const byKindMap = new Map<ToolKind, ToolPanelMesh>(panels.map((p) => [p.kind, p]));
-  const setPanelWidth = (p: ToolPanelMesh, width: number, scaleFactor = 1): void => {
-    p.width = width;
-    const w = width * scaleFactor;
-    p.group.scale.set(w, w * PANEL_ASPECT, 1);
+  const map = new Map<ToolKind, FakeEntry>(entries.map((e) => [e.kind, e]));
+  const lookup = (kind: ToolKind): FakeEntry => map.get(kind)!;
+  const setPanelWidth = (kind: ToolKind, width: number, scaleFactor = 1): void => {
+    const entry = lookup(kind);
+    entry.width = width;
+    const scaled = width * scaleFactor;
+    entry.group.scale.set(scaled, scaled * PANEL_ASPECT, 1);
   };
-  for (const p of panels) setPanelWidth(p, initialWidth);
+  for (const entry of entries) setPanelWidth(entry.kind, initialWidth);
+
   return {
-    panels,
-    byKind: (k) => byKindMap.get(k)!,
+    panels: entries,
+    byKind: lookup,
     setPanelWidth,
-    setTheme: () => {},
+    setPalette: () => {},
     tick(dt) {
-      for (const p of panels) {
-        if (!p.ripple) continue;
-        p.ripple.age += dt;
-        if (p.ripple.age > 0.48) p.ripple = null;
+      for (const entry of entries) {
+        if (entry.rippleAge === null) continue;
+        entry.rippleAge += dt;
+        if (entry.rippleAge > 0.48) entry.rippleAge = null;
       }
     },
-    hasActiveRipple: () => panels.some((p) => p.ripple !== null),
-    tap(p, localX, localY) {
-      p.ripple = { u: localX, v: localY, age: 0 };
+    hasActiveRipple: () => entries.some((e) => e.rippleAge !== null),
+    isMarked: (kind) => lookup(kind).marked,
+    anyMarked: () => entries.some((e) => e.marked),
+    tap(kind) {
+      lookup(kind).rippleAge = 0;
     },
-    setFailed(p, failed) {
-      p.failed = failed;
+    setFailed(kind, failed) {
+      lookup(kind).failed = failed;
     },
-    setMarked(p, marked) {
-      p.marked = marked;
+    setMarked(kind, marked) {
+      lookup(kind).marked = marked;
+    },
+    clearEffects(kind) {
+      const entry = lookup(kind);
+      entry.rippleAge = null;
+      entry.failed = false;
+      entry.marked = false;
     },
     dispose() {
-      for (const p of panels) {
-        p.material.dispose();
-      }
+      sharedGeometry.dispose();
+      for (const entry of entries) entry.material.dispose();
     },
   };
 }
@@ -142,9 +162,6 @@ function makeFakeMotion() {
   return {
     played,
     finished,
-    setTime(s: number | null) {
-      timeS = s;
-    },
     setFrame(frame: number) {
       timeS = frame / CLIP_FPS;
     },
@@ -208,12 +225,11 @@ function createHarness() {
     setGazeWorldTarget(point) {
       gazeTargets.push(point ? point.clone() : null);
     },
-    createArtKit(w) {
-      kit = makeFakeArtKit(w);
+    createArtKit(width) {
+      kit = makeFakeArtKit(width);
       return kit;
     },
-    readTheme: () => "dawn",
-    watchTheme: () => () => {},
+    theme: TEST_THEME,
   });
 
   const rig = makeVrmRig();
@@ -298,7 +314,6 @@ describe("createToolPanelsParticipant", () => {
     h.step(0.016);
 
     const terminalPos = h.kit().byKind("terminal").group.position;
-    // Reference frontSpot for armLen = 0.612 m from shoulder (-0.12, 1.4, 0) is z ≈ +0.34 m (sideCatch z ≈ +0.14 m).
     expect(terminalPos.z).toBeGreaterThan(0.3);
     h.participant.dispose();
   });
@@ -308,18 +323,15 @@ describe("createToolPanelsParticipant", () => {
     h.participant.onVrmLoaded(h.rig.vrm);
     h.participant.setPresentation(present({ held: null, tapping: false }));
 
-    // Settle join fade completely (> 200 ms).
     h.step(0.25);
     const panel = h.kit().byKind("terminal");
     expect(panel.material.opacity).toBeCloseTo(0.9, 2);
 
-    // Start 200 ms exit and step halfway (100 ms).
     h.participant.setPresentation(null);
     h.step(0.1);
     const midExitOpacity = panel.material.opacity;
     expect(midExitOpacity).toBeGreaterThan(0.3);
 
-    // Re-present before exit finishes; opacity must continue upward from midExitOpacity, never cut back toward 0.
     h.participant.setPresentation(present({ held: null, tapping: false }));
     h.step(0.016);
 
