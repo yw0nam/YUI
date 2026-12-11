@@ -29,7 +29,6 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
   return {
     kinds: ["terminal"],
     held: "terminal",
-    tapping: true,
     failed: [],
     reducedMotion: false,
     ...overrides,
@@ -49,22 +48,18 @@ describe("createToolPanelSequence", () => {
     ]);
   });
 
-  it("a held kind with tapping false from the start pulls, taps until first contact, then releases", () => {
+  it("presenting the same held kind again while tapping keeps tapping with no command", () => {
     const seq = createToolPanelSequence();
 
-    const onPresent = seq.setPresentation(present({ tapping: false }));
-    const onPullEnd = seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
-    const onFirstContact = seq.onTapContact();
+    seq.setPresentation(present());
+    seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+    const onRepeat = seq.setPresentation(present());
 
-    expect([onPresent, onPullEnd, onFirstContact]).toEqual([
-      [{ type: "play", id: "tool_pull", fadeMs: 500 }],
-      [{ type: "play", id: "tool_tap", fadeMs: 80 }],
-      [{ type: "finish", id: "tool_tap", fadeMs: 300 }],
-    ]);
+    expect(onRepeat).toEqual([]);
     expect(seq.state()).toEqual({
-      phase: "holding",
+      phase: "tapping",
       inHand: "terminal",
-      clip: null,
+      clip: "tool_tap",
       waitingForStable: false,
     });
   });
@@ -87,9 +82,8 @@ describe("createToolPanelSequence", () => {
     const seq = createToolPanelSequence();
     seq.setPresentation(present());
     seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
-    seq.onTapContact();
 
-    const onRelease = seq.setPresentation(present({ held: null, tapping: false }));
+    const onRelease = seq.setPresentation(present({ held: null }));
     const onPushEnd = seq.onMotionEvent({ type: "ended", id: "tool_push", reason: "finished" });
 
     expect([onRelease, onPushEnd]).toEqual([[{ type: "play", id: "tool_push", fadeMs: 80 }], []]);

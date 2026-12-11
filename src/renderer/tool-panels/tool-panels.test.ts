@@ -1,4 +1,4 @@
-/** Tests for src/renderer/tool-panels/tool-panels.ts — participant lifecycle, fading, arm IK release, and pull-end handoff. */
+/** Tests for src/renderer/tool-panels/tool-panels.ts — participant lifecycle, fading, arm IK, and pull-end handoff. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
@@ -257,7 +257,6 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
   return {
     kinds: ["terminal"],
     held: "terminal",
-    tapping: true,
     failed: [],
     reducedMotion: false,
     ...overrides,
@@ -265,72 +264,31 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
 }
 
 describe("createToolPanelsParticipant", () => {
-  it("after tap release, added arm rotations shrink over the release fade instead of stopping at once", () => {
+  it("keeps tapping past first contact without releasing tool_tap or zeroing the arm rotation", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
     h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
     h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
 
-    h.participant.setPresentation(present({ tapping: false }));
+    h.participant.setPresentation(present());
     h.motion.setFrame(26);
     h.step(0.05);
     h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
 
-    // Advance tool_tap across the first contact frame (14) to trigger release.
+    // Advance tool_tap past the first contact frame (14).
     h.motion.setFrame(10);
     h.step(0.05);
     h.motion.setFrame(15);
     h.step(0.05);
 
-    const upperAngleOnStep = (dt: number): number => {
-      h.rotations.length = 0;
-      h.step(dt);
-      const entry = h.rotations.find((r) => r.bone === h.rig.upper);
-      return entry ? entry.delta.angleTo(new THREE.Quaternion()) : 0;
-    };
-
-    const at50ms = upperAngleOnStep(0.05);
-    const at150ms = upperAngleOnStep(0.1);
-    const at350ms = upperAngleOnStep(0.2);
-
-    expect(at50ms).toBeGreaterThan(0.05);
-    expect(at150ms).toBeGreaterThan(0.01);
-    expect(at150ms).toBeLessThan(at50ms);
-    expect(at350ms).toBe(0);
-    h.participant.dispose();
-  });
-
-  it("a pull starting mid-release-ramp does not drop the added arm rotation to zero on its first frame", () => {
-    const h = createHarness();
-    h.participant.onVrmLoaded(h.rig.vrm);
-    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
-    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
-
-    h.participant.setPresentation(present({ tapping: false }));
-    h.motion.setFrame(26);
-    h.step(0.05);
-    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
-
-    // Cross first tap contact (frame 14) to start the 300 ms release ramp, then advance 50 ms into it.
-    h.motion.setFrame(10);
-    h.step(0.05);
-    h.motion.setFrame(15);
-    h.step(0.05);
-    h.step(0.05);
-
-    // Swap to web and finish push so tool_pull starts at frame 0 while the release ramp is still active.
-    h.participant.setPresentation(
-      present({ kinds: ["terminal", "web"], held: "web", tapping: true }),
-    );
-    h.motion.emit({ type: "ended", id: "tool_push", reason: "finished" });
-
-    h.motion.setFrame(0);
     h.rotations.length = 0;
+    h.motion.setFrame(15.5);
     h.step(0.016);
     const upperEntry = h.rotations.find((r) => r.bone === h.rig.upper);
-    const firstPullFrameAngle = upperEntry ? upperEntry.delta.angleTo(new THREE.Quaternion()) : 0;
+    const nextFrameAngle = upperEntry ? upperEntry.delta.angleTo(new THREE.Quaternion()) : 0;
 
-    expect(firstPullFrameAngle).toBeGreaterThan(0.05);
+    expect(h.motion.finished).toEqual([]);
+    expect(nextFrameAngle).toBeGreaterThan(0.05);
     h.participant.dispose();
   });
 
@@ -356,7 +314,7 @@ describe("createToolPanelsParticipant", () => {
   it("a presentation arriving during the 200 ms exit continues from the panel's current opacity", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
-    h.participant.setPresentation(present({ held: null, tapping: false }));
+    h.participant.setPresentation(present({ held: null }));
 
     h.step(0.25);
     const panel = h.kit().byKind("terminal");
@@ -367,7 +325,7 @@ describe("createToolPanelsParticipant", () => {
     const midExitOpacity = panel.material.opacity;
     expect(midExitOpacity).toBeGreaterThan(0.3);
 
-    h.participant.setPresentation(present({ held: null, tapping: false }));
+    h.participant.setPresentation(present({ held: null }));
     h.step(0.016);
 
     expect(panel.material.opacity).toBeGreaterThanOrEqual(midExitOpacity);
@@ -378,7 +336,7 @@ describe("createToolPanelsParticipant", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
 
-    h.participant.setPresentation(present({ held: null, tapping: false }));
+    h.participant.setPresentation(present({ held: null }));
     expect(h.participant.isConverging?.()).toBe(true);
 
     h.step(0.1);

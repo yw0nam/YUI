@@ -26,9 +26,8 @@ describe("panel state", () => {
     state.turnOver("stream:1");
 
     expect(presented).toEqual([
-      { kinds: ["terminal"], held: "terminal", tapping: true, failed: [], reducedMotion: false },
-      { kinds: ["terminal"], held: "terminal", tapping: false, failed: [], reducedMotion: false },
-      { kinds: ["terminal"], held: null, tapping: false, failed: [], reducedMotion: false },
+      { kinds: ["terminal"], held: "terminal", failed: [], reducedMotion: false },
+      { kinds: ["terminal"], held: null, failed: [], reducedMotion: false },
       null,
     ]);
   });
@@ -39,7 +38,7 @@ describe("panel state", () => {
     state.activity(at("running", "files", "id:c1"));
 
     expect(presented).toEqual([
-      { kinds: ["files"], held: "files", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["files"], held: "files", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -53,7 +52,7 @@ describe("panel state", () => {
     state.activity(at("running", "terminal", "tool:terminal"));
 
     expect(presented).toEqual([
-      { kinds: ["terminal"], held: "terminal", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["terminal"], held: "terminal", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -65,21 +64,8 @@ describe("panel state", () => {
     state.activity(at("done", "terminal", "tool:terminal"));
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
-      {
-        kinds: ["web", "terminal"],
-        held: "terminal",
-        tapping: true,
-        failed: [],
-        reducedMotion: false,
-      },
-      {
-        kinds: ["web", "terminal"],
-        held: "terminal",
-        tapping: false,
-        failed: [],
-        reducedMotion: false,
-      },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
+      { kinds: ["web", "terminal"], held: "terminal", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -91,9 +77,9 @@ describe("panel state", () => {
     state.activity(at("running", "web", "tool:web_fetch"));
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
-      { kinds: ["web"], held: null, tapping: false, failed: [], reducedMotion: false },
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
+      { kinds: ["web"], held: null, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -105,9 +91,9 @@ describe("panel state", () => {
     state.activity(at("running", "web", "tool:web_fetch"));
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
-      { kinds: ["web"], held: "web", tapping: false, failed: ["web"], reducedMotion: false },
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: ["web"], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -119,8 +105,8 @@ describe("panel state", () => {
     state.activity(at("done", "web"));
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
-      { kinds: ["terminal"], held: "terminal", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
+      { kinds: ["terminal"], held: "terminal", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -132,9 +118,9 @@ describe("panel state", () => {
     state.setStanding(true);
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
       null,
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -146,9 +132,9 @@ describe("panel state", () => {
     state.setEnabled(true);
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
       null,
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
     ]);
   });
 
@@ -161,8 +147,8 @@ describe("panel state", () => {
     state.activity(at("running", "web"));
 
     expect(presented).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: true },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: true },
     ]);
   });
 });

@@ -513,8 +513,8 @@ describe("wireDispatcher", () => {
     s.handle.toolPanels.speaking();
 
     expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
-      { kinds: ["web"], held: null, tapping: false, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
+      { kinds: ["web"], held: null, failed: [], reducedMotion: false },
     ]);
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, true]);
   });
@@ -527,9 +527,9 @@ describe("wireDispatcher", () => {
     s.posture({ state: "standing" });
 
     expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
       null,
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
     ]);
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
@@ -542,9 +542,9 @@ describe("wireDispatcher", () => {
     s.toolPanelsSettings.setEnabled(true);
 
     expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
       null,
-      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false },
     ]);
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
