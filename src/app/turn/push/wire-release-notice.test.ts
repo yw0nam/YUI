@@ -80,3 +80,13 @@ it("shows the notice once: a later differing ready after the notice cleared show
 
   expect(current.notice.get()).toBeNull();
 });
+
+it("takes the notice down when a later ready names the app's release", () => {
+  current = setup();
+  current.emit(ready("0.8.1"));
+  current.emit({ kind: "reconnecting", delay_ms: 1000 });
+  expect(current.notice.get()?.message).toBe("Hermes Agent is on another release");
+  current.emit(ready("0.8.2"));
+
+  expect(current.notice.get()).toBeNull();
+});
