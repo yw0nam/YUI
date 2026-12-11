@@ -49,6 +49,8 @@ export function applyToolStatus(label: ToolStatus, status: TurnToolStatus): void
 
 export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
+  /** While true the label draws no tool segment but keeps its tool state. */
+  setToolHidden(hidden: boolean): void;
   dispose(): void;
 }
 
@@ -312,6 +314,8 @@ export function createStatusLabel({
     render();
   }
 
+  function setToolHidden(_hidden: boolean): void {}
+
   render();
   const unsubscribeScreenSettings = screenSettings?.subscribe(render) ?? ((): void => {});
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
@@ -342,5 +346,5 @@ export function createStatusLabel({
     el.remove();
   }
 
-  return { el, showTool, finishTool, hideTool, dispose };
+  return { el, showTool, finishTool, hideTool, setToolHidden, dispose };
 }

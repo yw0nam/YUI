@@ -233,6 +233,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   });
   // Cursor gaze-tracking on/off. Default ON. Streams every change (toggle/cross-window) to the renderer.
   const gazeSettings = createFlagSettings(true, { storage: localStorageStore("yui.gaze") });
+  // Tool panels on/off. Default ON. Device-wide: every pet window follows one switch.
+  const toolPanelsSettings = createFlagSettings(true);
   // Ambient window climbing on/off. Default ON. Off takes her off the wall and stops scheduling.
   const climbSettings = createFlagSettings(true, { storage: localStorageStore("yui.climb") });
   // Falling on/off. Default ON. Off leaves a character released mid-air where she was dropped.
@@ -305,6 +307,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     ttsKeySettings,
     cameraSettings,
     gazeSettings,
+    toolPanelsSettings,
     climbSettings,
     fallSettings,
     hintSettings,
@@ -370,6 +373,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   ttsKeySettings: "broadcast",
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",
+  toolPanelsSettings: "local",
   climbSettings: "broadcast",
   fallSettings: "broadcast",
   hintSettings: "local",

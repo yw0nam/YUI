@@ -311,6 +311,29 @@ describe("dispatcher — posture", () => {
     expect(dispatcher.getBodyState()?.since).toBeGreaterThan(first);
   });
 
+  it("announces each posture change, and not a re-affirmed one", async () => {
+    dispatcher.start();
+    const seen = vi.fn();
+    dispatcher.onPosture(seen);
+
+    await pushPostureEvent("user.drag_start");
+    await pushPostureEvent("user.drag_start");
+    await pushPostureEvent("user.drag_end");
+
+    expect(seen.mock.calls).toEqual([[{ state: "dragging" }], [{ state: "standing" }]]);
+  });
+
+  it("announces standing when the avatar moved on its own", async () => {
+    dispatcher.start();
+    const seen = vi.fn();
+    dispatcher.onPosture(seen);
+
+    await pushPostureEvent("user.window_sit_enter");
+    dispatcher.noteAvatarMoved();
+
+    expect(seen.mock.calls).toEqual([[{ state: "sitting" }], [{ state: "standing" }]]);
+  });
+
   it("leaves body state untouched on tier1 events that carry no posture", async () => {
     dispatcher.start();
     await pushPostureEvent("user.window_sit_enter");

@@ -58,6 +58,7 @@ describe("createSettingsStores", () => {
       "ttsKeySettings",
       "cameraSettings",
       "gazeSettings",
+      "toolPanelsSettings",
       "climbSettings",
       "fallSettings",
       "hintSettings",
@@ -84,6 +85,7 @@ describe("createSettingsStores", () => {
     ["ttsSettings", "yui.tts", true, false],
     ["sttSettings", "yui.stt", false, true],
     ["gazeSettings", "yui.gaze", true, false],
+    ["toolPanelsSettings", "yui.tool-panels", true, false],
     ["climbSettings", "yui.climb", true, false],
     ["fallSettings", "yui.fall", true, false],
     ["hintSettings", "yui.hint", false, true],
@@ -170,6 +172,12 @@ describe("createSettingsStores", () => {
 
     expect(broadcastSyncStores(stores)).toContain(stores.relationsSwitch);
     expect(broadcastSyncStores(stores)).toContain(stores.unifiedChatSwitch);
+  });
+
+  it("broadcasts the tool panels switch so a settings-window toggle reaches the pet window", () => {
+    const stores = createSettingsStores();
+
+    expect(broadcastSyncStores(stores)).toContain(stores.toolPanelsSettings);
   });
 
   it("broadcasts the thread-reactions switch so a settings-window toggle reaches the pet window", () => {

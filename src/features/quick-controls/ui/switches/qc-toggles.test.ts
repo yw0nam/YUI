@@ -176,6 +176,17 @@ describe("createQuickControls — toggles", () => {
       },
     },
     {
+      name: "tool-panels",
+      selector: ".yui-tool-panels-switch",
+      ariaLabel: "도구 패널 표시",
+      initialEnabled: true,
+      gated: true,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ toolPanelsSettings: settings }) };
+      },
+    },
+    {
       name: "agentNotify",
       selector: ".yui-agentnotify-switch",
       ariaLabel: "외부 신호",
@@ -244,16 +255,17 @@ describe("createQuickControls — toggles", () => {
     const { settings, qc } = build();
     qc.open();
 
-    const toggle = qc.el.querySelector<HTMLButtonElement>(selector)!;
+    const toggle = qc.el.querySelector<HTMLButtonElement>(selector);
+    expect(toggle).not.toBeNull();
     expect(settings.get().enabled).toBe(initialEnabled);
 
-    act(() => toggle.click());
+    act(() => toggle!.click());
     expect(settings.get().enabled).toBe(!initialEnabled);
-    expect(toggle.getAttribute("aria-checked")).toBe(String(!initialEnabled));
+    expect(toggle!.getAttribute("aria-checked")).toBe(String(!initialEnabled));
 
-    act(() => toggle.click());
+    act(() => toggle!.click());
     expect(settings.get().enabled).toBe(initialEnabled);
-    expect(toggle.getAttribute("aria-checked")).toBe(String(initialEnabled));
+    expect(toggle!.getAttribute("aria-checked")).toBe(String(initialEnabled));
 
     qc.dispose();
   });
@@ -266,12 +278,13 @@ describe("createQuickControls — toggles", () => {
     const { settings, qc } = build();
     qc.open();
 
-    const toggle = qc.el.querySelector<HTMLButtonElement>(selector)!;
+    const toggle = qc.el.querySelector<HTMLButtonElement>(selector);
+    expect(toggle).not.toBeNull();
     act(() => settings.setEnabled(!initialEnabled));
-    expect(toggle.getAttribute("aria-checked")).toBe(String(!initialEnabled));
+    expect(toggle!.getAttribute("aria-checked")).toBe(String(!initialEnabled));
 
     act(() => settings.setEnabled(initialEnabled));
-    expect(toggle.getAttribute("aria-checked")).toBe(String(initialEnabled));
+    expect(toggle!.getAttribute("aria-checked")).toBe(String(initialEnabled));
 
     qc.dispose();
   });
