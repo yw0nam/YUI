@@ -41,6 +41,8 @@ export interface AlphaHitTestDeps {
   mountHeight: () => number;
   /** Alpha (0, 1] a pixel must reach to count as the character; null until setThreshold delivers it. */
   threshold: number | null;
+  /** Three.js layer indices disabled on the camera during the grab render and restored afterwards. */
+  excludeLayers?: readonly number[];
   log: AlphaLog;
 }
 

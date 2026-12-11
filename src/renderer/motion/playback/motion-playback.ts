@@ -23,6 +23,10 @@ import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
 /** Ambient baseline pool id — the only pool whose variants the user selects. */
 const IDLE_POOL_ID = "idle";
 
+export type MotionChangeEvent =
+  | { type: "started"; motion: ResolvedMotion }
+  | { type: "ended"; id: string; reason: "finished" | "replaced" };
+
 export interface MotionPlayback extends VrmParticipant {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
@@ -30,6 +34,10 @@ export interface MotionPlayback extends VrmParticipant {
   /** True while a non-baseline motion clip is actively playing. */
   isConverging(): boolean;
   playMotion(motion: RenderMotionSignal | null): void;
+  /** Ends `id` as a oneshot ends; no-op unless `id` is current. */
+  finishMotion(id: string, fadeMs?: number): void;
+  /** Subscribes to motion start and end events; returns an unsubscribe function. */
+  onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
   current(): ResolvedMotion | null;
@@ -300,6 +308,8 @@ export function createMotionPlayback(deps: {
       return id != null && id !== controller?.baseline();
     },
     playMotion,
+    finishMotion: () => {},
+    onMotionChange: () => () => {},
     releaseKept: () => kept.release(() => playMotion(null)),
     current() {
       return controller?.current() ?? null;

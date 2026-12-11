@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { MotionRegistry } from "../../../contract";
 import type { ClipLibrary } from "../clip/clip-library";
-import { createMotionPlayback } from "./motion-playback";
+import { createMotionPlayback, type MotionChangeEvent } from "./motion-playback";
 
 const IDLE_PATH = "/motions/idle.vrma";
 const WAVE_PATH = "/motions/wave.vrma";
@@ -361,5 +361,74 @@ describe("groundedWeight", () => {
       }
     }
     expect(weights).toEqual(expected);
+  });
+});
+
+describe("createMotionPlayback — motion changes and finishMotion", () => {
+  const toolRegistry: MotionRegistry = {
+    ...registry,
+    thinking: {
+      vrma_path: "/motions/thinking.vrma",
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+      grounded: true,
+    },
+    tool_tap: {
+      vrma_path: "/motions/tool_tap.vrma",
+      kind: "reactive",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 80,
+      grounded: true,
+    },
+  };
+
+  it("the listener hears a oneshot start and its finished end", async () => {
+    const { motion, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    const events: Array<{ type: string; id: string; reason?: string }> = [];
+    const off = motion.onMotionChange((ev: MotionChangeEvent) => {
+      if (ev.type === "started") events.push({ type: "started", id: ev.motion.id });
+      else events.push({ type: "ended", id: ev.id, reason: ev.reason });
+    });
+
+    motion.playMotion({ id: "wave" });
+    await flush();
+    motion.step({ dt: 1.5 });
+    await flush();
+    off();
+
+    expect(events).toEqual([
+      { type: "ended", id: "idle", reason: "replaced" },
+      { type: "started", id: "wave" },
+      { type: "ended", id: "wave", reason: "finished" },
+      { type: "started", id: "idle" },
+    ]);
+  });
+
+  it("ending tool_tap by id returns to thinking rather than baseline, while ending a non-current motion changes nothing", async () => {
+    const { motion, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "thinking" });
+    await flush();
+    motion.playMotion({ id: "tool_tap" });
+    await flush();
+
+    motion.finishMotion("wave");
+    const afterNonCurrent = motion.current()?.id ?? null;
+
+    motion.finishMotion("tool_tap", 300);
+    await flush();
+    const afterTapFinished = motion.current()?.id ?? null;
+
+    expect([afterNonCurrent, afterTapFinished]).toEqual(["tool_tap", "thinking"]);
   });
 });

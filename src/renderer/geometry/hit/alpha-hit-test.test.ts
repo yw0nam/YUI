@@ -8,6 +8,7 @@
 
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
+import { TOOL_PANELS_LAYER } from "../../tool-panels/presentation";
 import { type AlphaHitTestDeps, createAlphaHitTest } from "./alpha-hit-test";
 
 /** Let the readback promise chain run to completion. */
@@ -334,6 +335,42 @@ describe("createAlphaHitTest — threshold", () => {
 
     hitTest.setThreshold(0.5);
     expect(hitTest.hitTest(50, 50)).toBe(false);
+    hitTest.dispose();
+  });
+});
+
+describe("createAlphaHitTest — excluded layers", () => {
+  it("disables excluded layers on the camera during the grab render and restores them afterwards", () => {
+    const camera = new THREE.PerspectiveCamera();
+    camera.layers.enable(TOOL_PANELS_LAYER);
+    let enabledDuringRender: boolean | null = null;
+    const renderer = {
+      getContext: () => ({ drawingBufferWidth: 800, drawingBufferHeight: 600 }),
+      getRenderTarget: () => null,
+      setRenderTarget: vi.fn(),
+      render: vi.fn(() => {
+        enabledDuringRender = camera.layers.isEnabled(TOOL_PANELS_LAYER);
+      }),
+      readRenderTargetPixelsAsync: vi.fn(() => new Promise<Uint8Array>(() => {})),
+    };
+    const hitTest = createAlphaHitTest({
+      renderer: renderer as unknown as THREE.WebGLRenderer,
+      scene: {} as THREE.Scene,
+      camera,
+      isVrmLoaded: () => true,
+      mountWidth: () => 100,
+      mountHeight: () => 100,
+      threshold: 0.1,
+      excludeLayers: [TOOL_PANELS_LAYER],
+      log: { error: vi.fn() },
+    });
+
+    hitTest.refresh();
+
+    expect([enabledDuringRender, camera.layers.isEnabled(TOOL_PANELS_LAYER)]).toEqual([
+      false,
+      true,
+    ]);
     hitTest.dispose();
   });
 });

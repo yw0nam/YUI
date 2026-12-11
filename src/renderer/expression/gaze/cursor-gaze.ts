@@ -88,6 +88,8 @@ export interface CursorGaze {
   setEnabled(enabled: boolean): void;
   /** Latest window-local CSS px cursor position; null = unavailable (eases back to neutral). */
   setCursorCss(pos: { x: number; y: number } | null): void;
+  /** World-space target point (panel centre); wins over the cursor and works when Follow cursor is off. */
+  setWorldTarget(point: THREE.Vector3 | null): void;
 }
 
 export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
@@ -237,5 +239,6 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     setCursorCss(pos) {
       gazeCursor = pos;
     },
+    setWorldTarget() {},
   };
 }
