@@ -831,7 +831,7 @@ const ko: Record<string, string> = {
   "gaze.sub": "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
   "gaze.aria": "커서 따라보기",
   "toolPanels.label": "도구 패널 표시",
-  "toolPanels.sub": "도구를 쓰는 동안 캐릭터 둘레에 패널이 돌고, 캐릭터가 패널을 다룹니다.",
+  "toolPanels.sub": "도구를 쓰는 동안 캐릭터 둘레에 패널이 돌고, 앞에 꺼내 조작합니다.",
   "toolPanels.aria": "도구 패널 표시",
   "climb.label": "창 오르기",
   "climb.sub": "가끔 다른 창을 타고 올라가 앉습니다. (개발 중 기능)",

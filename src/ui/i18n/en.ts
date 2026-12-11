@@ -833,7 +833,7 @@ const en: Record<string, string> = {
   "gaze.sub": "The character turns its eyes and head to follow your mouse cursor.",
   "gaze.aria": "Follow cursor",
   "toolPanels.label": "Show tool panels",
-  "toolPanels.sub": "While a tool runs, panels circle the character and she works on them.",
+  "toolPanels.sub": "While she uses tools, panels circle her and she works on them.",
   "toolPanels.aria": "Show tool panels",
   "climb.label": "Window climbing",
   "climb.sub": "Climbs up and sits on other windows now and then (in development).",

@@ -835,8 +835,7 @@ const ja: Record<string, string> = {
   "gaze.sub": "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
   "gaze.aria": "カーソルを追う",
   "toolPanels.label": "ツールパネルを表示",
-  "toolPanels.sub":
-    "ツールの実行中、キャラクターの周りをパネルが回り、キャラクターがそれを操作します。",
+  "toolPanels.sub": "ツールを使う間、キャラクターの周りをパネルが巡り、手元で操作します。",
   "toolPanels.aria": "ツールパネルを表示",
   "climb.label": "ウィンドウ登り",
   "climb.sub": "ときどき他のウィンドウをよじ登って座ります。(開発中の機能)",
