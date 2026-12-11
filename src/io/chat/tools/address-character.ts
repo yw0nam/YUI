@@ -60,5 +60,6 @@ export function createAddressCharacterTool(deps: {
       return "ok";
     },
     waitMs: 2000,
+    panel: "none",
   };
 }

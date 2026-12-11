@@ -90,6 +90,7 @@ export function createSetMoodTool(deps: {
     },
     waitMs: 2000,
     switch: { id: "mood", on: enabled },
+    panel: "none",
     execute: async (args, signal, call) => {
       if (!enabled()) return "error: mood is off";
       if (signal?.aborted) return TURN_STOPPED;

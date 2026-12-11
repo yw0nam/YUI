@@ -156,7 +156,9 @@
       "type": "tool_status",
       "turn_id": "1789365854947",
       "state": "running",
-      "tool_id": "read_file"
+      "tool_id": "read_file",
+      "call_id": "c-1a2b3c",
+      "kind": "files"
     },
     "delegations": {
       "type": "delegations",
@@ -213,7 +215,7 @@
       "ask_id": "a1"
     }
   },
-  "optional": ["usage", "expires_at", "version"],
+  "optional": ["usage", "expires_at", "version", "call_id", "kind"],
   "voice_examples": [
     {
       "schema": {

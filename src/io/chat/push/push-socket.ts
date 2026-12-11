@@ -7,7 +7,7 @@
  */
 
 import { joinUrl } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import { TOOL_KINDS, type VoiceSchema } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
@@ -364,11 +364,15 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
               ? "state"
               : typeof frame.tool_id !== "string"
                 ? "tool_id"
-                : null;
+                : frame.call_id !== undefined && typeof frame.call_id !== "string"
+                  ? "call_id"
+                  : null;
         if (field !== null) {
           log.warn("frame_malformed", { type: "tool_status", field });
           return;
         }
+        if (frame.kind !== undefined && !(TOOL_KINDS as readonly unknown[]).includes(frame.kind))
+          delete frame.kind;
         dispatch(toolStatusSubs, frame as unknown as ToolStatusFrame);
         return;
       }

@@ -98,6 +98,8 @@ These features exist only on push. The request transports have no frame for them
 
 Tool progress reaches the status label on every transport. On push it arrives as `tool_status` frames ([What the backend sends back](../reference/push-transport.md#what-the-backend-sends-back)).
 
+A `tool_status` carries an optional `call_id`, unique within the turn, so an overlapping call of the same tool pairs its `done` with its `running`. Its optional `kind` (`"web"`, `"terminal"` or `"files"`) names the tool panel the call raises; a call with no kind shows as the terminal panel.
+
 - During a hold (Rest, Focus, or Quiet), YUI drops `render`, `speech`, `tool_status` and `reasoning` frames for a turn it did not open. The push wire carries no hold frame. A backend that wants zero-cost deferral posts to `POST /signals` ([Unsolicited turns during a hold](../reference/push-transport.md#unsolicited-turns-during-a-hold)).
 
 ## 8. A local test

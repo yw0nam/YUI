@@ -247,7 +247,10 @@ export async function* streamResponses(
               const key = callKey(item.id, event.output_index);
               if (item.call_id) callIds.set(key, item.call_id);
               if (!ownsCall(tools, item.name)) {
-                yield { type: "tool_status", status: { state: "running", tool_id: item.name } };
+                yield {
+                  type: "tool_status",
+                  status: { state: "running", tool_id: item.name, call_id: key },
+                };
               } else if (item.arguments) {
                 // Live backend embeds complete arguments directly in added/done item.
                 yield* handleCall(key, item.name, item.arguments);
@@ -274,7 +277,10 @@ export async function* streamResponses(
               const key = callKey(item.id, event.output_index);
               if (item.call_id) callIds.set(key, item.call_id);
               if (!ownsCall(tools, item.name)) {
-                yield { type: "tool_status", status: { state: "done", tool_id: item.name } };
+                yield {
+                  type: "tool_status",
+                  status: { state: "done", tool_id: item.name, call_id: key },
+                };
               } else {
                 // Backends without function_call_arguments.* events have args only in done item.
                 yield* handleCall(key, item.name, item.arguments ?? "");
