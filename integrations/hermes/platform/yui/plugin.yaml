@@ -1,7 +1,7 @@
 name: yui
 label: YUI
 kind: platform
-version: 0.1.0
+version: 0.8.0
 requires_hermes: ">=1.0.0"
 description: >
   YUI (embodied VRM frontend) as a gateway platform channel. The client opens one WebSocket on
