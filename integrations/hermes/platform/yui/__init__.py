@@ -36,7 +36,7 @@ def validate_config(config) -> bool:
 
 
 def is_connected(config) -> bool:
-    """Configured when the platform block enables it or a key is set in the environment."""
+    """Configured when the platform block enables it or Hermes's secret route holds a key."""
     from gateway.platforms._shared import get_scoped_secret
 
     extra = getattr(config, "extra", {}) or {}

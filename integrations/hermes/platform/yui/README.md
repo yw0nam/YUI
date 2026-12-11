@@ -31,9 +31,13 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
   host is accepted.
 - It makes no outbound network request and runs no shell command. A tool the client declares runs
   in the YUI client; the plugin only forwards the call over the socket and returns the result.
-- It reads and writes no file of its own. A turn's image attachments are handed to Hermes's image
-  cache, which stores them in the active profile's `cache/images` folder under the Hermes home. It
-  also checks whether a path named in reply text is an existing file, to keep that path out of the
+- It registers one tool, `generate_express`, and hooks on the agent's answer stream, tool calls,
+  delegations and token usage. What they see goes to the connected YUI client as frames.
+- It keeps no file of its own. On a client's first connection, when the platform has no home
+  channel, it records that chat as the home channel in the profile's `config.yaml`, through
+  Hermes's `persist_home_channel`. A turn's image attachments are handed to Hermes's image cache,
+  which stores them in the active profile's `cache/images` folder under the Hermes home. It also
+  checks whether a path named in reply text is an existing file, to keep that path out of the
   speech.
 - It sends no telemetry.
 
