@@ -108,6 +108,7 @@ def register_cli(parser) -> None:
     commands = parser.add_subparsers(dest="yui_command", required=True)
     setup = commands.add_parser("setup", help="Configure the YUI platform on this profile")
     setup.add_argument("--port", type=valid_port, help=f"Socket port (default {DEFAULT_PORT})")
+    commands.add_parser("key", help="Print the key YUI's Connection page asks for")
 
 
 def run(args) -> None:

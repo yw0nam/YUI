@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import re
 
+import gateway_stub
 import pytest
 from gateway_stub import SAVED_CONFIGS, SAVED_ENV, STUB_ANSWERS, STUB_CONFIG, STUB_REFUSALS, STUB_SECRETS
 from test_register import FakeCtx
@@ -132,3 +133,38 @@ def test_the_gateway_wizard_saves_nothing_for_a_port_the_gateway_cannot_bind(mon
     assert SAVED_ENV == {}
     shown = capsys.readouterr()
     assert "'70000' is not a port from 1 to 65535" in shown.out + shown.err
+
+
+@pytest.mark.parametrize(
+    ("raw", "effective", "secret", "printed"),
+    [
+        ({"platforms": {"yui": {"extra": {"key": "yui-kept"}}}}, None, "yui-from-env", "yui-kept"),
+        ({}, None, "yui-from-env", "yui-from-env"),
+        (
+            {"platforms": {"yui": {"extra": {"key": "${YUI_K}"}}}},
+            {"platforms": {"yui": {"extra": {"key": "yui-expanded"}}}},
+            "",
+            "yui-expanded",
+        ),
+    ],
+    ids=["config key wins", "secret route alone", "effective config expands a reference"],
+)
+def test_key_prints_the_key_the_adapter_receives(monkeypatch, capsys, raw, effective, secret, printed):
+    STUB_CONFIG.update(raw)
+    gateway_stub.STUB_EFFECTIVE = effective
+    if secret:
+        monkeypatch.setitem(STUB_SECRETS, "YUI_PLATFORM_KEY", secret)
+
+    hermes_yui(monkeypatch, "key")
+
+    assert capsys.readouterr().out == printed + "\n"
+
+
+def test_key_exits_1_and_names_the_setup_command_when_no_key_is_set(monkeypatch, capsys):
+    with pytest.raises(SystemExit) as raised:
+        hermes_yui(monkeypatch, "key")
+
+    assert raised.value.code == 1
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert shown.err == "No key is set. Run: hermes yui setup\n"
