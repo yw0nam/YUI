@@ -119,7 +119,7 @@ export function createStatusLabel({
   let tool: { state: ToolMark; label: string } | null = null;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let prevFailureToken: string | TurnNotice | null = null;
-  let prevInfoToken: TurnNotice | null = null;
+  let prevInfoToken: string | TurnNotice | null = null;
   let prevPassthroughOn = false;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
@@ -213,7 +213,7 @@ export function createStatusLabel({
     if (nextInfoToken !== null && nextInfoToken !== prevInfoToken) {
       disclosure.autoReveal("info", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
     }
-    prevInfoToken = nextInfoToken as TurnNotice | null;
+    prevInfoToken = nextInfoToken;
 
     const { segments, wrapFailure, messaged } = buildStatusSegments({
       allCommandsOn,

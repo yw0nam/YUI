@@ -36,7 +36,7 @@ export interface StatusSegmentsInput {
   restState: RestState | null;
   passthroughOn: boolean;
   activeFailure: ActiveFailure | null;
-  /** The neutral notice; not drawn while a failure is. */
+  /** The neutral notice; the caller passes null while a failure shows. */
   activeInfo: ActiveFailure | null;
   expanded: StatusSegmentKey | null;
   onOpenSettings?: (page?: SettingsPage) => void;
@@ -281,7 +281,7 @@ export function buildStatusSegments({
     });
   }
 
-  if (activeInfo !== null && activeFailure === null) {
+  if (activeInfo !== null) {
     segments.push({
       key: "info",
       ariaLabel: t("status.notice_icon"),
@@ -294,7 +294,7 @@ export function buildStatusSegments({
 
   const wrapFailure =
     (expanded === "failure" && activeFailure !== null) ||
-    (expanded === "info" && activeInfo !== null && activeFailure === null);
+    (expanded === "info" && activeInfo !== null);
   const messaged =
     wrapFailure || (expanded === "voice" && voice.state === "error" && Boolean(voice.message));
   return { segments, wrapFailure, messaged };

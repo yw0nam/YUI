@@ -293,12 +293,13 @@ describe("createConnectionPage — connected", () => {
       );
     });
 
-    it("shows the done line beside the status line when a ready names the app's release after the page was entered", async () => {
+    it("shows the done line beside the status line when the socket comes back on the app's release after the page was entered", async () => {
       const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
       s.entered();
       await s.settle();
       expect(group(s).labels).toHaveLength(2);
 
+      s.port.emit({ kind: "reconnecting", delay_ms: 1000 });
       s.port.emit(readyAt("9.9.9"));
 
       expect(s.text(".yui-connected__done")).toEqual(["Hermes Agent's side is on 9.9.9 now."]);

@@ -13,11 +13,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { GuideKey } from "../../../../../contract";
-import { releaseGap } from "../../../../../io/chat/push/release-gap";
 import { t } from "../../../../../ui/i18n";
 import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
+import { useReleaseDone } from "../connected/release-done";
 import type { PushSocketPanelPort } from "../push-socket-port";
 import { type QuickStartDeps, useQuickStart } from "../quick-start/quick-start";
 import { isConnected, readChat, shownPick } from "./chat-reading";
@@ -108,22 +108,7 @@ export function GuidedSetup({
   });
 
   const chat = readChat(deps);
-  // The last ready seen for an address and whether it named another release; entering the page leaves it be.
-  const lastRelease = useRef<{ url: string; gap: boolean } | null>(null);
-  useEffect(() => {
-    if (chat.api !== "push" || pushState?.kind !== "ready" || pushState.base_url !== chat.url)
-      return;
-    const named = pushState.backend_version;
-    const gap = named !== undefined && releaseGap(__APP_VERSION__, named) !== null;
-    if (
-      lastRelease.current?.url === chat.url &&
-      lastRelease.current.gap &&
-      named === __APP_VERSION__
-    ) {
-      setDone((shown) => shown ?? "release.done");
-    }
-    lastRelease.current = { url: chat.url, gap };
-  }, [pushState, chat.api, chat.url]);
+  useReleaseDone(chat, pushState, setDone);
   const connected = isConnected(chat, { pushState, waitPending: wait?.pending() ?? false });
   const picked = shownPick(pick, chat, connected);
   const choice = (
