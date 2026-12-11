@@ -19,7 +19,7 @@ import {
   REDUCED_MOTION_ORBIT_ANGLE,
 } from "./ring-layout";
 import { createRingVisuals } from "./ring-visuals";
-import { createToolPanelSequence, type SequenceCommand } from "./sequence";
+import { createToolPanelSequence, type SequenceCommand, XFADE_RELEASE_MS } from "./sequence";
 import { createSlotMotion } from "./slot-motion";
 import { createDocumentThemeSource, type ThemeSource } from "./theme";
 
@@ -76,20 +76,21 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     return time * CLIP_FPS;
   }
 
+  function releaseArmOnCut(fadeMs: number): void {
+    if (!presentation?.reducedMotion && fadeMs > 0) armDriver.startRelease(fadeMs);
+    else armDriver.cancelRelease();
+  }
+
   function executeCommands(commands: SequenceCommand[]): void {
     for (const cmd of commands) {
       if (cmd.type === "returnPanel") {
-        armDriver.cancelRelease();
+        releaseArmOnCut(XFADE_RELEASE_MS);
         slotMotion.returnKind(cmd.kind, placement, visuals.artKit(), readOrigin());
         continue;
       }
 
       if (cmd.type === "finish") {
-        if (!presentation?.reducedMotion && (cmd.fadeMs ?? 0) > 0) {
-          armDriver.startRelease(cmd.fadeMs ?? 0);
-        } else {
-          armDriver.cancelRelease();
-        }
+        releaseArmOnCut(cmd.fadeMs ?? 0);
         motion.finishMotion(cmd.id, cmd.fadeMs);
         continue;
       }

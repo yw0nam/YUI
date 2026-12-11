@@ -6,7 +6,7 @@ import type { ToolClipId, ToolKind, ToolPanelsPresentation } from "./presentatio
 const XFADE_IDLE_PULL_MS = 500;
 const XFADE_SWAP_PULL_MS = 200;
 const XFADE_CLIP_JOIN_MS = 80;
-const XFADE_RELEASE_MS = 300;
+export const XFADE_RELEASE_MS = 300;
 
 export type ToolPanelPhase = "idle" | "pulling" | "tapping" | "pushing";
 
