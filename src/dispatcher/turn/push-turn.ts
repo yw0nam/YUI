@@ -80,6 +80,8 @@ export function createPushTurns(): PushTurns {
   // Client event names survive turn_end because a late reply still plays.
   const eventNames = new Map<string, string>();
   const stopped = new Set<string>();
+  // Turns the backend closed: a late tool status must not make one live again.
+  const endedIds = new Set<string>();
   const waiting = new Map<string, Waiter>();
   const cutListeners = new Set<(turnId: string) => void>();
 
@@ -144,14 +146,15 @@ export function createPushTurns(): PushTurns {
     },
     ended(turnId) {
       live.delete(turnId);
+      addTurnId(endedIds, turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);
       settle(turnId, "ended");
     },
     toolStatus(turnId, state, toolId) {
-      // A turn whose only sign of life is a tool state is still one the user can stop.
-      addTurnId(live, turnId);
+      // A turn whose only sign of life is a tool state is still one the user can stop, unless it ended.
+      if (!endedIds.has(turnId)) addTurnId(live, turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);

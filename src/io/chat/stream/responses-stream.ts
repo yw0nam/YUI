@@ -86,11 +86,6 @@ function callKey(id: unknown, outputIndex: unknown): string {
   return typeof id === "string" && id.length > 0 ? id : String(outputIndex);
 }
 
-/** The call id a backend-run function call carries, when the backend named it. */
-function callIdField(id: string | undefined): { call_id?: string } {
-  return id === undefined ? {} : { call_id: id };
-}
-
 /** The registry's definitions in the flat Responses function shape. */
 function toResponsesTools(tools: ClientToolRegistry): FunctionTool[] {
   return tools.definitions().map(({ function: fn }) => ({
@@ -254,11 +249,7 @@ export async function* streamResponses(
               if (!ownsCall(tools, item.name)) {
                 yield {
                   type: "tool_status",
-                  status: {
-                    state: "running",
-                    tool_id: item.name,
-                    ...callIdField(callIds.get(key)),
-                  },
+                  status: { state: "running", tool_id: item.name, call_id: key },
                 };
               } else if (item.arguments) {
                 // Live backend embeds complete arguments directly in added/done item.
@@ -288,7 +279,7 @@ export async function* streamResponses(
               if (!ownsCall(tools, item.name)) {
                 yield {
                   type: "tool_status",
-                  status: { state: "done", tool_id: item.name, ...callIdField(callIds.get(key)) },
+                  status: { state: "done", tool_id: item.name, call_id: key },
                 };
               } else {
                 // Backends without function_call_arguments.* events have args only in done item.
