@@ -242,6 +242,21 @@ describe("tool status", () => {
     ]);
   });
 
+  it("raises the files panel for a listing or search tool, and sends no kind for a name an object inherits", async () => {
+    const { hooks, client } = await runningChat();
+    const call = (toolName: string) => hooks.before_tool_call?.({ toolName, params: {} }, { sessionKey: SESSION, toolName });
+    await call("ls");
+    await call("grep");
+    await call("find");
+    await call("constructor");
+    expect(await client.take(4)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "ls", kind: "files" },
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "grep", kind: "files" },
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "find", kind: "files" },
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "constructor" },
+    ]);
+  });
+
   it("skips other sessions' tools, the expression tool, and calls with no turn running", async () => {
     const { hooks, client } = await runningChat();
     const call = (toolName: string, sessionKey: string) => hooks.before_tool_call?.({ toolName, params: {} }, { sessionKey, toolName });
