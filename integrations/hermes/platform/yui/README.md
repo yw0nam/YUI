@@ -21,6 +21,22 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
 | `skills/` | The install and smoke-test skills |
 | `tests/` | The suite, run against stubbed gateway modules |
 
+## What it does on your machine
+
+- It opens one WebSocket listener inside the gateway process, on `127.0.0.1:8646` unless
+  `platforms.yui.extra.host` and `port` say otherwise. It starts no separate process.
+- A `host` other than loopback is refused until a key is set.
+- The key comes from `platforms.yui.extra.key`, or from `YUI_PLATFORM_KEY` through Hermes's secret
+  route. A client must present it in its `hello` frame; with no key set, any `hello` on a loopback
+  host is accepted.
+- It makes no outbound network request and runs no shell command. A tool the client declares runs
+  in the YUI client; the plugin only forwards the call over the socket and returns the result.
+- It reads and writes no file of its own. A turn's image attachments are handed to Hermes's image
+  cache, which stores them in the active profile's `cache/images` folder under the Hermes home. It
+  also checks whether a path named in reply text is an existing file, to keep that path out of the
+  speech.
+- It sends no telemetry.
+
 ## Documentation
 
 - [What it does](docs/behaviour.md): the frames, the streaming rules and the gateway behaviour
