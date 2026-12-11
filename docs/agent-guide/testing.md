@@ -14,7 +14,7 @@ The purpose and assertion principles apply to TypeScript, Rust (`#[test]` under 
 
 ## Seams
 
-A test is written at a seam: the public interface where a behaviour is observed without reaching inside. The seams of a change are agreed with the owner before its first test.
+A test is written at a seam: the public interface where a behaviour is observed without reaching inside. The seams of a change are settled before its first test and named in its spec, or in the PR body of a change with no spec. The owner is asked only about a seam whose choice changes the product's core flow or a feature.
 
 - A test observes a return value, state the module exposes, or the state a boundary fake records: the positions a fake window port was moved to, the clips a fake player played, the frames a fake transport sent.
 - An ordered output is asserted once per scenario, as one list, not as one call assertion per step.
