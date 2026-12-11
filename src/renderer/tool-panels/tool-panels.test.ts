@@ -326,4 +326,61 @@ describe("createToolPanelsParticipant", () => {
     expect(panel.material.opacity).toBeGreaterThanOrEqual(midExitOpacity);
     h.participant.dispose();
   });
+
+  it("a steady ring is not converging; a newly joined kind converges and stops after 200 ms", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+
+    h.participant.setPresentation(present({ held: null, tapping: false }));
+    expect(h.participant.isConverging?.()).toBe(true);
+
+    h.step(0.1);
+    expect(h.participant.isConverging?.()).toBe(true);
+
+    h.step(0.15);
+    expect(h.participant.isConverging?.()).toBe(false);
+    h.participant.dispose();
+  });
+
+  it("an ignored tool clip adds no arm rotation, clears panel gaze, and retries pull on a stable motion start", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.motion.setIgnoreRequests(true);
+
+    h.participant.setPresentation(present());
+    h.rotations.length = 0;
+    h.gazeTargets.length = 0;
+    h.step(0.05);
+
+    expect(h.rotations).toEqual([]);
+    expect(h.gazeTargets.at(-1)).toBeNull();
+    expect(h.motion.played).toEqual(["tool_pull"]);
+
+    h.motion.setIgnoreRequests(false);
+    h.motion.emit({ type: "started", motion: resolvedOf("thinking", "state") });
+
+    expect(h.motion.played).toEqual(["tool_pull", "tool_pull"]);
+    h.participant.dispose();
+  });
+
+  it("a presentation set before VRM load shows after onVrmLoaded, and onVrmDisposed removes objects and clears gaze", () => {
+    const h = createHarness();
+    h.participant.setPresentation(present());
+    expect(h.scene.children).toHaveLength(0);
+
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.motion.emit({ type: "started", motion: resolvedOf("idle", "ambient") });
+    h.step(0.05);
+
+    expect(h.scene.children).toHaveLength(1);
+    expect(h.kit().byKind("terminal").group.visible).toBe(true);
+    expect(h.gazeTargets.at(-1)).not.toBeNull();
+
+    h.gazeTargets.length = 0;
+    h.participant.onVrmDisposed();
+
+    expect(h.scene.children).toHaveLength(0);
+    expect(h.gazeTargets.at(-1)).toBeNull();
+    h.participant.dispose();
+  });
 });

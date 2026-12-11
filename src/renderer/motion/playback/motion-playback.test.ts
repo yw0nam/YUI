@@ -376,6 +376,15 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
       fade_ms: 0,
       grounded: true,
     },
+    tool_pull: {
+      vrma_path: "/motions/tool_pull.vrma",
+      kind: "oneshot",
+      loop: false,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+      grounded: true,
+    },
     tool_tap: {
       vrma_path: "/motions/tool_tap.vrma",
       kind: "reactive",
@@ -454,6 +463,49 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
       { type: "started", id: "wave" },
       { type: "ended", id: "wave", reason: "replaced" },
       { type: "started", id: "idle" },
+    ]);
+  });
+
+  it("chaining tool_tap inside tool_pull's finished listener leaves tool_tap current without starting thinking in between", async () => {
+    const { motion, clips, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "thinking" });
+    await flush();
+    const thinkingLoadsBefore = clips.load.mock.calls.filter(
+      ([path]) => path === "/motions/thinking.vrma",
+    ).length;
+
+    const events: Array<{ type: string; id: string; reason?: string }> = [];
+    motion.onMotionChange((ev: MotionChangeEvent) => {
+      if (ev.type === "started") {
+        events.push({ type: "started", id: ev.motion.id });
+      } else {
+        events.push({ type: "ended", id: ev.id, reason: ev.reason });
+        if (ev.id === "tool_pull" && ev.reason === "finished") {
+          motion.playMotion({ id: "tool_tap", fade_ms: 80 });
+        }
+      }
+    });
+
+    motion.playMotion({ id: "tool_pull" });
+    await flush();
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    const thinkingLoadsAfter = clips.load.mock.calls.filter(
+      ([path]) => path === "/motions/thinking.vrma",
+    ).length;
+
+    expect(motion.current()?.id).toBe("tool_tap");
+    expect(thinkingLoadsAfter).toBe(thinkingLoadsBefore);
+    expect(events).toEqual([
+      { type: "ended", id: "thinking", reason: "replaced" },
+      { type: "started", id: "tool_pull" },
+      { type: "ended", id: "tool_pull", reason: "finished" },
+      { type: "ended", id: "thinking", reason: "replaced" },
+      { type: "started", id: "tool_tap" },
     ]);
   });
 });

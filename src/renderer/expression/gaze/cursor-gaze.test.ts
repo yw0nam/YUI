@@ -300,10 +300,11 @@ describe("createCursorGaze — world target", () => {
     ["VRM 0.x", "0"],
   ] as const)("world target 90° to her side settles head yaw at 25° and eye yaw at eyeMaxDeg (%s)", (_label, metaVersion) => {
     const { vrm, head, neck, camera } = makeFixture({ metaVersion });
+    // Distinct eyeMaxDeg (15 != 25) ensures the eye assertion cannot pass on the head's clamp.
     const gaze = createCursorGaze({
       camera,
       getVrm: () => vrm,
-      gaze: GAZE,
+      gaze: { ...GAZE, eyeMaxDeg: 15 },
       log: noopLog,
       addRotation,
       mountWidth: () => 800,
@@ -322,7 +323,7 @@ describe("createCursorGaze — world target", () => {
 
     const totalHeadYaw = quaternionAngleDeg(head.quaternion) + quaternionAngleDeg(neck.quaternion);
     expect(totalHeadYaw).toBeCloseTo(25, 1);
-    expect(vrm.lookAt!.yaw).toBeCloseTo(25, 1);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(15, 1);
 
     // Confirm both VRM 1.0 and VRM 0.x turn toward +X in world space.
     vrm.scene.updateMatrixWorld(true);

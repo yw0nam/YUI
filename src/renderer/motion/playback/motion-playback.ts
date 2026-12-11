@@ -219,8 +219,10 @@ export function createMotionPlayback(deps: {
     const fallbackId = canFallback ? motionRegistry?.[failedId]?.fallback : undefined;
     log.warn("motion_fallback", { failed_id: failedId, fallback_id: fallbackId ?? null });
     const next = resolveFallback(controller, failedId, fallbackId);
-    if (next) void startMotion(next, false);
     emitMotionChange({ type: "ended", id: failedId, reason: "replaced" });
+    if (!next || controller.current() !== next) return;
+    void startMotion(next, false);
+    emitMotionChange({ type: "started", motion: next });
   }
 
   /** If registry exists, lay down baseline so ambient always plays. */

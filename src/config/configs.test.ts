@@ -260,6 +260,14 @@ describe("configs/motions.json", () => {
     expect(vocabulary).toContain("embarrassed");
   });
 
+  it("keeps the tool clips off the agent vocabulary", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    for (const id of ["tool_pull", "tool_tap", "tool_push"]) {
+      expect(vocabulary, id).not.toContain(id);
+      expect(m[id]?.broker_publish, id).toBe(false);
+    }
+  });
+
   it("gives idle the closer and distant pools the owner picked, each holding the baseline", () => {
     const path = (names: string[]) => names.map((n) => `/motions/${n}.vrma`);
     expect(m.idle.closeness_variants).toEqual({

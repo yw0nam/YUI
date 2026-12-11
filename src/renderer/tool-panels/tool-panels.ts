@@ -165,6 +165,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let exitProgress = 0;
   let activeSlot: OrbitSlot | null = null;
   let prevTapFrame = -1;
+  let tapReleaseRemainingS = 0;
+  let tapReleaseDurationS = 0.3;
 
   // Scratch vectors reused each frame to avoid per-frame allocations.
   const vrmOrigin = new THREE.Vector3();
@@ -342,6 +344,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   function executeCommands(commands: SequenceCommand[]): void {
     for (const cmd of commands) {
       if (cmd.type === "returnPanel") {
+        tapReleaseRemainingS = 0;
         const slot = slotByKind.get(cmd.kind);
         if (slot) {
           if (activeSlot === slot) activeSlot = null;
@@ -351,11 +354,23 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       }
 
       if (cmd.type === "finish") {
+        // Ramp arm IK down over the release fade when transitioning from tap to holding; otherwise release at once.
+        if (
+          cmd.id === "tool_tap" &&
+          sequence.state().phase === "holding" &&
+          (cmd.fadeMs ?? 0) > 0
+        ) {
+          tapReleaseDurationS = (cmd.fadeMs ?? 300) / 1000;
+          tapReleaseRemainingS = tapReleaseDurationS;
+        } else {
+          tapReleaseRemainingS = 0;
+        }
         motion.finishMotion(cmd.id, cmd.fadeMs);
         continue;
       }
 
       // cmd.type === "play"
+      tapReleaseRemainingS = 0;
       if (cmd.id === "tool_pull") {
         const targetKind = sequence.state().inHand;
         if (targetKind) beginPullSlide(targetKind);
@@ -376,6 +391,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   function syncPresentationVisuals(next: ToolPanelsPresentation | null): void {
     if (next === null || next.kinds.length === 0) {
+      tapReleaseRemainingS = 0;
       const anyVisible = slots.some((s) => s.joined && s.joinProgress > 0);
       if (anyVisible && !exiting) {
         exiting = true;
@@ -396,21 +412,32 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       return;
     }
 
+    const kindSet = new Set(next.kinds);
     if (exiting) {
+      // Resume smoothly from each fading panel's current opacity instead of cutting to zero.
+      const carryProgress = exitProgress;
       exiting = false;
       exitProgress = 0;
-      ringFade = 0;
+      ringFade = carryProgress;
       for (const s of slots) {
-        s.joined = false;
-        s.joinProgress = 0;
-        s.mode = "orbit";
-        s.pullSlide = null;
-        s.flight = null;
+        if (s.joined && kindSet.has(s.kind)) {
+          s.joinProgress = Math.min(s.joinProgress, carryProgress);
+          if (s.mode !== "orbit") {
+            s.mode = "orbit";
+            s.pullSlide = null;
+            s.flight = null;
+          }
+        } else {
+          s.joined = false;
+          s.joinProgress = 0;
+          s.mode = "orbit";
+          s.pullSlide = null;
+          s.flight = null;
+        }
       }
       activeSlot = null;
     }
 
-    const kindSet = new Set(next.kinds);
     const failedSet = new Set(next.failed);
     for (const slot of slots) {
       const wantJoined = kindSet.has(slot.kind);
@@ -438,6 +465,16 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   const stopMotionWatch = motion.onMotionChange((event) => {
     if (!currentVrm) return;
+    // A frame hitch can skip past PULL_FRONT_FRAME; lock the pulled panel to front on pull finish.
+    if (
+      event.type === "ended" &&
+      event.id === "tool_pull" &&
+      event.reason === "finished" &&
+      activeSlot
+    ) {
+      activeSlot.mode = "front";
+      activeSlot.pullSlide = null;
+    }
     const cmds = sequence.onMotionEvent(event);
     if (cmds.length > 0) executeCommands(cmds);
   });
@@ -458,6 +495,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     ringFade = 0;
     activeSlot = null;
     prevTapFrame = -1;
+    tapReleaseRemainingS = 0;
     orbitAngle = REST_ORBIT_ANGLE;
     for (const s of slots) {
       s.joined = false;
@@ -737,6 +775,23 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         } else {
           prevTapFrame = -1;
         }
+      } else if (chain && !reduced && !exiting && heldPanel && tapReleaseRemainingS > 0) {
+        tapReleaseRemainingS = Math.max(0, tapReleaseRemainingS - dt);
+        const releaseWeight = easeInOut(clamp01(tapReleaseRemainingS / tapReleaseDurationS));
+        if (releaseWeight > 1e-4) {
+          ctx.vrm.scene.updateMatrixWorld(true);
+          fingertipWorld(chain, clipTip);
+          panelNormal.set(0, 0, 1).applyQuaternion(heldPanel.group.quaternion).normalize();
+          const signed = tmpPos.copy(clipTip).sub(heldPanel.group.position).dot(panelNormal);
+          projectedTip.copy(clipTip).addScaledVector(panelNormal, -signed);
+          targetTip.copy(clipTip).lerp(projectedTip, releaseWeight);
+          const deltas = correctArmToTip(chain, targetTip, releaseWeight);
+          addRotation(chain.upper, deltas.upper);
+          addRotation(chain.lower, deltas.lower);
+          addRotation(chain.hand, deltas.hand);
+          chain.upper.updateWorldMatrix(false, true);
+        }
+        prevTapFrame = -1;
       } else {
         prevTapFrame = -1;
       }
@@ -756,6 +811,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     isConverging() {
       // A steady turning ring stays at IDLE_FPS; only joins, leaves, slides, clips and ripples wake full rate.
       if (exiting && exitProgress > 0) return true;
+      if (tapReleaseRemainingS > 0) return true;
       if (sequence.state().clip !== null) return true;
       if (artKit?.hasActiveRipple()) return true;
       for (const s of slots) {
