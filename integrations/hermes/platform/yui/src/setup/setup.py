@@ -88,6 +88,15 @@ def configure(port: int | None) -> bool:
     return True
 
 
+def key() -> str | None:
+    """The key the adapter receives: the effective config's, else the secret route's."""
+    from gateway.platforms._shared import get_scoped_secret
+    from hermes_cli.config import load_config
+
+    extra = ((load_config().get("platforms") or {}).get("yui") or {}).get("extra") or {}
+    return extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY") or None
+
+
 def interactive_setup() -> None:
     """The platform's ``setup_fn``: ``hermes gateway setup`` calls it with no arguments."""
     from hermes_cli.config import load_config
@@ -116,3 +125,9 @@ def run(args) -> None:
         if not configure(args.port):
             sys.exit(1)
         print("\n".join(AFTER_SETUP))
+    else:
+        found = key()
+        if not found:
+            print("No key is set. Run: hermes yui setup", file=sys.stderr)
+            sys.exit(1)
+        print(found)
