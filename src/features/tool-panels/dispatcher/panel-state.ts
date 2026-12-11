@@ -67,7 +67,7 @@ export function createPanelState(deps: {
     deps.present(next);
   }
 
-  function startTurn(owner: Owner): void {
+  function startTurn(owner: Owner | null): void {
     turn = owner;
     calls.clear();
     kinds = [];
@@ -76,11 +76,7 @@ export function createPanelState(deps: {
   }
 
   function endTurn(): void {
-    turn = null;
-    calls.clear();
-    kinds = [];
-    held = null;
-    failed = [];
+    startTurn(null);
     present();
   }
 
