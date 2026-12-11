@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-
 from gateway_stub import STUB_SECRETS
 from support import FakeConfig
 from yui import register
@@ -16,11 +14,7 @@ class FakeCtx:
     def __init__(self) -> None:
         self.platform: dict = {}
         self.tools: list[dict] = []
-        # A CLI that takes anything and does nothing, until the plugin registers its own.
-        self.cli: dict = {
-            "setup_fn": lambda parser: parser.add_argument("argv", nargs=argparse.REMAINDER),
-            "handler_fn": lambda args: None,
-        }
+        self.cli: dict = {}
 
     def register_tool(self, **kwargs) -> None:
         self.tools.append(kwargs)

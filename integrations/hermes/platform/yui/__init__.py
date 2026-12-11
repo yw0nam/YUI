@@ -88,3 +88,11 @@ def register(ctx) -> None:
         )
     except Exception:
         logger.warning("YUI: failed to register platform adapter", exc_info=True)
+    try:
+        from .src.setup.setup import register_cli, run
+
+        ctx.register_cli_command(
+            name="yui", help="Set up the YUI platform", setup_fn=register_cli, handler_fn=run
+        )
+    except Exception:
+        logger.warning("YUI: failed to register the yui command", exc_info=True)
