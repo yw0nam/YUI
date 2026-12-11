@@ -38,7 +38,7 @@ def hermes_yui(monkeypatch, *argv):
 
 def wizard(monkeypatch):
     """Runs the ``setup_fn`` Hermes calls from ``hermes gateway setup``."""
-    registered(monkeypatch).platform.get("setup_fn", lambda: None)()
+    registered(monkeypatch).platform["setup_fn"]()
 
 
 def expected_config(port, host="127.0.0.1", **extra) -> dict:

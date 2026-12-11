@@ -88,6 +88,22 @@ def configure(port: int | None) -> bool:
     return True
 
 
+def interactive_setup() -> None:
+    """The platform's ``setup_fn``: ``hermes gateway setup`` calls it with no arguments."""
+    from hermes_cli.config import load_config
+    from hermes_cli.setup import prompt
+
+    extra = ((load_config().get("platforms") or {}).get("yui") or {}).get("extra") or {}
+    answer = prompt("Port", str(extra.get("port") or DEFAULT_PORT))
+    try:
+        port = valid_port(answer)
+    except argparse.ArgumentTypeError as exc:
+        print(f"Nothing was changed: {exc}", file=sys.stderr)
+        return
+    if configure(port):
+        print("\n".join(AFTER_SETUP))
+
+
 def register_cli(parser) -> None:
     commands = parser.add_subparsers(dest="yui_command", required=True)
     setup = commands.add_parser("setup", help="Configure the YUI platform on this profile")

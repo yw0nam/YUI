@@ -70,6 +70,7 @@ def register(ctx) -> None:
         except Exception:
             logger.warning("YUI: failed to register the %s hook", hook, exc_info=True)
     try:
+        from .src.setup.setup import interactive_setup
         from .src.transport.adapter import YuiAdapter
 
         ctx.register_platform(
@@ -85,6 +86,7 @@ def register(ctx) -> None:
             allow_update_command=False,
             platform_hint=_PLATFORM_HINT,
             cron_deliver_env_var="YUI_HOME_CHANNEL",
+            setup_fn=interactive_setup,
         )
     except Exception:
         logger.warning("YUI: failed to register platform adapter", exc_info=True)
