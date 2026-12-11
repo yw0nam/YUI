@@ -935,6 +935,13 @@ const ko: Record<string, string> = {
   "release.notice": "{name}의 릴리스가 달라요",
   "release.notice_host": "백엔드의 릴리스가 달라요",
   "release.notice_action": "연결 열기",
+  "release.line": "{name} 쪽은 {theirs} 버전입니다. 이 앱은 {mine}입니다.",
+  "release.line_host": "백엔드 쪽은 {theirs} 버전입니다. 이 앱은 {mine}입니다.",
+  "release.next": "에이전트에게 프롬프트를 붙여 넣어 그쪽 버전을 {mine}에 맞춰 주세요.",
+  "release.next_newer":
+    "YUI를 {theirs} 버전으로 업데이트하거나, 프롬프트를 붙여 넣어 그쪽 버전을 {mine}에 맞춰 주세요.",
+  "release.next_host": "YUI {mine}의 안내대로 그쪽을 설치해 주세요.",
+  "release.done": "{name} 쪽이 이제 {mine} 버전입니다.",
   "start.voice_server_title": "음성 서버",
   "start.voice_server_note": "음성 서버를 정하기 전까지는 글로 대답합니다.",
   "start.voice_wait_brain": "두뇌를 연결하면 말하기 시작합니다.",

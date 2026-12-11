@@ -944,6 +944,13 @@ const ja: Record<string, string> = {
   "release.notice": "{name} のリリースが違います",
   "release.notice_host": "バックエンドのリリースが違います",
   "release.notice_action": "接続を開く",
+  "release.line": "{name} 側は {theirs} のものです。このアプリは {mine} です。",
+  "release.line_host": "バックエンド側は {theirs} のものです。このアプリは {mine} です。",
+  "release.next": "エージェントにプロンプトを貼り付けて、その側を {mine} に合わせてください。",
+  "release.next_newer":
+    "YUI を {theirs} に更新するか、プロンプトを貼り付けてその側を {mine} に合わせてください。",
+  "release.next_host": "YUI {mine} から、その側をインストールしてください。",
+  "release.done": "{name} 側が {mine} になりました。",
   "start.voice_server_title": "音声サーバー",
   "start.voice_server_note": "音声サーバーを設定するまで、テキストで返事します。",
   "start.voice_wait_brain": "頭脳を接続すると話し始めます。",
