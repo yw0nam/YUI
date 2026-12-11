@@ -1,10 +1,11 @@
 /** Scene-object lifecycle for the tool-panel ring line, panel art kit, and theme colour updates. */
 
 import * as THREE from "three";
-import type { ThemeSource, ToolPanelPalette } from "./palette";
+import type { ToolPanelPalette } from "./palette";
 import { createToolPanelArtKit, type ToolPanelArtKit } from "./panel-art";
 import { TOOL_PANELS_LAYER } from "./presentation";
 import type { PanelPlacement } from "./ring-layout";
+import type { ThemeSource } from "./theme";
 
 const RING_UNDER_TUBE_M = 0.0068;
 const RING_UNDER_RADIAL_SEGMENTS = 10;
@@ -53,7 +54,7 @@ export function createRingVisuals(deps: RingVisualsDeps): RingVisuals {
   function applyPalette(next: ToolPanelPalette): void {
     palette = next;
     artKit?.setPalette(palette);
-    if (ringUnderMat) theme.toThreeColor(palette.ink, ringUnderMat.color);
+    if (ringUnderMat) theme.toThreeColor(palette.ringUnderStroke, ringUnderMat.color);
     if (ringMainMat) theme.toThreeColor(palette.accent, ringMainMat.color);
   }
 
@@ -88,7 +89,7 @@ export function createRingVisuals(deps: RingVisualsDeps): RingVisuals {
     for (const panel of artKit.panels) root.add(panel.group);
 
     ringUnderMat = new THREE.MeshBasicMaterial({
-      color: theme.toThreeColor(palette.ink),
+      color: theme.toThreeColor(palette.ringUnderStroke),
       transparent: true,
       opacity: 0,
       depthWrite: false,

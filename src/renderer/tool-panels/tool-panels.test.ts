@@ -6,13 +6,14 @@ import { describe, expect, it } from "vitest";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
 import type { MotionChangeEvent } from "../motion/playback/motion-playback";
-import type { ThemeSource, ToolPanelPalette } from "./palette";
+import type { ToolPanelPalette } from "./palette";
 import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
 import { CLIP_FPS, TOOL_PANELS_LAYER, type ToolPanelsPresentation } from "./presentation";
+import type { ThemeSource } from "./theme";
 import { createToolPanelsParticipant } from "./tool-panels";
 
 const TEST_THEME: ThemeSource = {
-  readPalette: () => ({ accent: "#d8933c", ink: "#32281f" }) as ToolPanelPalette,
+  readPalette: () => ({ accent: "#d8933c", ringUnderStroke: "#32281f" }) as ToolPanelPalette,
   watch: () => () => {},
   toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
 };
@@ -318,7 +319,9 @@ describe("createToolPanelsParticipant", () => {
     h.step(0.05);
 
     // Swap to web and finish push so tool_pull starts at frame 0 while the release ramp is still active.
-    h.participant.setPresentation(present({ kinds: ["terminal", "web"], held: "web", tapping: true }));
+    h.participant.setPresentation(
+      present({ kinds: ["terminal", "web"], held: "web", tapping: true }),
+    );
     h.motion.emit({ type: "ended", id: "tool_push", reason: "finished" });
 
     h.motion.setFrame(0);

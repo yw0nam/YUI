@@ -9,7 +9,7 @@ import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
 import { type ArmChain, buildRightArmChain } from "./arm-ik";
 import { createPanelFadeState, VISIBLE_ALPHA_THRESHOLD } from "./fade-state";
-import { createDocumentThemeSource, type ThemeSource, type ToolPanelPalette } from "./palette";
+import type { ToolPanelPalette } from "./palette";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
 import { CLIP_FPS, TAP_FRAMES, type ToolClipId, type ToolPanelsPresentation } from "./presentation";
@@ -17,6 +17,7 @@ import { computeArmRelativePlacement, type PanelPlacement } from "./ring-layout"
 import { createRingVisuals } from "./ring-visuals";
 import { createToolPanelSequence, type SequenceCommand } from "./sequence";
 import { createSlotMotion } from "./slot-motion";
+import { createDocumentThemeSource, type ThemeSource } from "./theme";
 
 const DEFAULT_REST_HIPS_Y = 1.0;
 
