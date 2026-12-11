@@ -931,6 +931,38 @@ describe("status label — tool done", () => {
   });
 });
 
+describe("status label — tool segment hidden while tool panels show", () => {
+  it("keeps its tool state while hidden and shows the running tool again", () => {
+    const p = setup({ capture: true });
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+    expect(p.dot("tool")?.dataset.tool).toBe("running");
+
+    p.statusLabel.setToolHidden(true);
+    expect(p.tool()).toBeNull();
+    expect(p.capture()).not.toBeNull();
+
+    p.statusLabel.setToolHidden(false);
+    expect(p.dot("tool")?.dataset.tool).toBe("running");
+    expect(p.tool()?.getAttribute("aria-label")).toBe("Searching…");
+  });
+
+  it("shows a done that arrived while hidden as done when it is shown again within the hold", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const p = setup({ capture: true });
+    p.statusLabel.showTool("web_search");
+    flushFrames();
+    p.statusLabel.setToolHidden(true);
+
+    p.statusLabel.finishTool();
+    expect(p.tool()).toBeNull();
+
+    vi.advanceTimersByTime(1000);
+    p.statusLabel.setToolHidden(false);
+    expect(p.dot("tool")?.dataset.tool).toBe("done");
+  });
+});
+
 describe("status label — teardown", () => {
   it("stops a pending done hold from mutating the status label after dispose", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

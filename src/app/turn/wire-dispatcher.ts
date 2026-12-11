@@ -22,6 +22,7 @@ import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { EffectiveHold } from "../../features/step-aside";
+import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
@@ -89,6 +90,7 @@ export function wireDispatcher(deps: {
     | "showTool"
     | "finishTool"
     | "hideTool"
+    | "setToolHidden"
     | "setBusy"
     | "showInputError"
     | "isInputOpen"
@@ -119,6 +121,8 @@ export function wireDispatcher(deps: {
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
+  /** The device-wide tool panels switch the panel state follows. */
+  toolPanelsSettings: SettingsStores["toolPanelsSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
@@ -153,6 +157,7 @@ export function wireDispatcher(deps: {
   guardrails: Guardrails;
   pacer: ProactivePacer;
   turnFeed: TurnFeed;
+  toolPanels: PanelState;
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
   setSources(sources: DispatcherSources): void;
 } {
@@ -180,6 +185,7 @@ export function wireDispatcher(deps: {
     moodSwitch,
     getCardText,
     guardrailsSettings,
+    toolPanelsSettings,
     activeHours,
     hold,
     oneVoiceSettings,
@@ -205,9 +211,13 @@ export function wireDispatcher(deps: {
 
   // One feed for both transports, so a transport's frames never reach the chip or the
   // reasoning store without an owner naming the turn they belong to.
+  const toolPanels = createToolPanels({ renderer, label: surfaces });
   const turnFeed = createTurnFeed({
     onToolStatus: (status) => applyToolStatus(surfaces, status),
     reasoning,
+    onToolActivity: toolPanels.activity,
+    onTurnOver: toolPanels.turnOver,
+    onSourceLost: toolPanels.sourceLost,
   });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
@@ -354,6 +364,12 @@ export function wireDispatcher(deps: {
     },
   });
   register(() => dispatcher.stop());
+  wireToolPanels({
+    panels: toolPanels,
+    dispatcher,
+    enabled: toolPanelsSettings,
+    register,
+  });
   // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.
   register(
     hold.subscribe(() => {
@@ -372,6 +388,7 @@ export function wireDispatcher(deps: {
     guardrails,
     pacer,
     turnFeed,
+    toolPanels,
     setPeek(peek) {
       peekRef = peek;
     },

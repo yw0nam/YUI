@@ -215,6 +215,8 @@ export interface Dispatcher {
   getBodyState(): BodyState;
   /** The avatar relocated on its own initiative (move_to) — restamps posture to standing/now. */
   noteAvatarMoved(): void;
+  /** A posture change, from any place that sets it; returns an unsubscribe fn. */
+  onPosture(listener: (posture: Posture) => void): () => void;
   /** Abort the in-progress call (client-only) and end the on-activity waiting entries, as any user activity does. Does not sweep the bus or touch tier1. `keepWaiting` leaves the Focus queue and the waiting list in place and puts back only a turn that has not spoken. */
   cancel(opts?: { keepWaiting?: boolean }): void;
   /** Subscribe to busy (= in-flight presence) transitions. Runs only at the idle⟷busy boundary; returns an unsubscribe fn. */
@@ -707,6 +709,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     },
     noteAvatarMoved() {
       tier1.noteAvatarMoved();
+    },
+    onPosture(listener) {
+      return tier1.onPosture(listener);
     },
     cancel(opts: { keepWaiting?: boolean } = {}) {
       // client-only abort: the turn's groups go back; its members return only while unspoken with keepWaiting.

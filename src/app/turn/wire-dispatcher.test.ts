@@ -18,7 +18,7 @@ vi.mock("../../dispatcher/core/proactive-pacer", () => ({
   createProactivePacer: mocks.createProactivePacer,
 }));
 
-import type { EndpointsConfig, SignalGroup } from "../../contract";
+import type { EndpointsConfig, Posture, SignalGroup } from "../../contract";
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import type { Turn } from "../../dispatcher/turn/turn";
@@ -29,6 +29,7 @@ import { createActiveHoursSettings } from "../../settings/active-hours/active-ho
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
 import { createAgentSettings } from "../../settings/backend/agent-settings";
 import type { PersistedStorage } from "../../settings/persisted-store";
+import { createFlagSettings } from "../../settings/persisted-store";
 import { createRestSettings } from "../../settings/rest/rest-settings";
 import { createProactiveGapStore } from "../../settings/settings-stores";
 import { setLocale } from "../../ui/i18n";
@@ -84,9 +85,19 @@ describe("wireDispatcher", () => {
     const showInputError = vi.fn();
     const turnNotice = { show: vi.fn(), clear: vi.fn() };
     const openSettings = vi.fn();
+    const setToolPanels = vi.fn<(presentation: unknown) => void>();
+    const setToolHidden = vi.fn<(hidden: boolean) => void>();
+    let postureChanged: ((posture: Posture) => void) | null = null;
+    const postureUnsubscribe = vi.fn();
+    const toolPanelsSettings = createFlagSettings(true);
     const dispatcher = {
       stop: vi.fn(),
       subscribeBusy: vi.fn((_cb: (busy: boolean) => void) => busyUnsubscribe),
+      getBodyState: vi.fn(() => ({ posture: { state: "standing" as const }, since: 0 })),
+      onPosture: vi.fn((cb: (posture: Posture) => void) => {
+        postureChanged = cb;
+        return postureUnsubscribe;
+      }),
     };
     const guardrails = { setConfig: vi.fn() };
     const pacer = { stop: vi.fn(), noteIntervalChanged: vi.fn() };
@@ -119,8 +130,16 @@ describe("wireDispatcher", () => {
       bus: {} as never,
       candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 60_000 }) } as never,
-      renderer: {} as never,
-      surfaces: { isInputOpen: () => inputOpen, showInputError, setBusy: vi.fn() } as never,
+      renderer: { setToolPanels } as never,
+      surfaces: {
+        isInputOpen: () => inputOpen,
+        showInputError,
+        setBusy: vi.fn(),
+        setToolHidden,
+        showTool: vi.fn(),
+        finishTool: vi.fn(),
+        hideTool: vi.fn(),
+      } as never,
       reasoning: {} as never,
       getEndpoints: () => endpoints,
       getGuardrails: () => ({}) as never,
@@ -142,6 +161,7 @@ describe("wireDispatcher", () => {
       guardrailsSettings: {
         subscribe: vi.fn(() => guardrailsOverrideDisposer),
       } as never,
+      toolPanelsSettings,
       activeHours,
       hold: {
         held: () => activeHours.dnd.get().enabled,
@@ -194,6 +214,11 @@ describe("wireDispatcher", () => {
       activeHoursSettings,
       activeHoursGapSettings,
       onTurnDropped,
+      setToolPanels,
+      setToolHidden,
+      toolPanelsSettings,
+      posture: (next: Posture) => postureChanged?.(next),
+      postureUnsubscribe,
     };
   };
 
@@ -481,6 +506,49 @@ describe("wireDispatcher", () => {
     expect(s.turnNotice.clear).toHaveBeenCalledOnce();
   });
 
+  it("draws a turn's tool activity and puts the held panel back when speech starts", () => {
+    const s = setup();
+
+    s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
+    s.handle.toolPanels.speaking();
+
+    expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
+      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      { kinds: ["web"], held: null, tapping: false, failed: [], reducedMotion: false },
+    ]);
+    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, true]);
+  });
+
+  it("hides the panels while she is not standing and brings them back for her return", () => {
+    const s = setup();
+    s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
+
+    s.posture({ state: "dragging" });
+    s.posture({ state: "standing" });
+
+    expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
+      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      null,
+      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+    ]);
+    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
+  });
+
+  it("hides the panels while the switch is off and brings them back when it is on", () => {
+    const s = setup();
+    s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
+
+    s.toolPanelsSettings.setEnabled(false);
+    s.toolPanelsSettings.setEnabled(true);
+
+    expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
+      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+      null,
+      { kinds: ["web"], held: "web", tapping: true, failed: [], reducedMotion: false },
+    ]);
+    expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
+  });
+
   it("registers the teardowns in composition order and they run LIFO", () => {
     const s = setup();
 
@@ -490,6 +558,10 @@ describe("wireDispatcher", () => {
       s.guardrailsOverrideDisposer,
       // the window's presence
       expect.any(Function),
+      // the dispatcher's stop
+      expect.any(Function),
+      // the tool panels' posture and switch edges
+      s.postureUnsubscribe,
       expect.any(Function),
       // the hold's release edge
       expect.any(Function),
@@ -498,6 +570,7 @@ describe("wireDispatcher", () => {
 
     for (const teardown of [...s.registered].reverse()) teardown();
     expect(s.busyUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(s.postureUnsubscribe).toHaveBeenCalledTimes(1);
     expect(s.dispatcher.stop).toHaveBeenCalledTimes(1);
     expect(s.guardrailsOverrideDisposer).toHaveBeenCalledTimes(1);
     expect(s.proactiveGapUnsubscribe).toHaveBeenCalledTimes(1);

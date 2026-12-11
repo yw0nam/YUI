@@ -76,6 +76,8 @@ export function wireTurnVoice(deps: {
   submitVoice: (text: string) => void;
   /** A sustained user utterance began. */
   onVoiceTurnStart?: () => void;
+  /** Accepted speech text, on every transport: she puts a held tool panel back. */
+  onSpeech?: () => void;
   /** Puts a failed turn's attached Threads back on the chat input; main's window only. */
   restoreThreads?: (threads: AttachedThread[]) => void;
   register: (teardown: () => void) => void;
@@ -170,6 +172,7 @@ export function wireTurnVoice(deps: {
       for (const cb of utteranceEndListeners) cb(identity);
     },
     onBargeIn: () => pushTurns.cut(),
+    onSpeech: deps.onSpeech,
     onSpeechActive: deps.onVoiceTurnStart,
   });
   register(voice.dispose);

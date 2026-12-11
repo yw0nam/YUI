@@ -1,0 +1,28 @@
+# Tool panels
+While a turn uses tools, stylized 3D panels stand for the kinds of work: a web page, a terminal, a file explorer. They orbit her waist in the character window's own scene on a thin ring line, and she works on one in front of her. A panel shows no query, URL, command or output. It is staging of the call's kind, and her words stay the backend's.
+
+## What shows when
+
+A kind joins the ring on its first call in a turn. The ring keeps the order its kinds joined in.
+
+She pulls the panel of the newest call's kind in front of her. While a call of that kind runs she taps it; when none runs she keeps it and looks at it. A call of another kind swaps the panel: the one in hand returns along the ring and the new one is pulled.
+
+She puts the panel back when she speaks, on every transport, and the ring and panels fade out when the transport's turn ends. No timer puts a panel away, so a call that ends mid-pull still gets its full pull and one tap.
+
+Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hides them at once, and standing again in the same turn brings the same ring back.
+
+A failed call dims its kind's panel and draws a cross badge on it. The mark stays until the next call of that kind starts or the panels leave.
+
+One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
+
+While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
+
+## Timings
+
+A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out in 200 ms on every way out — turn end, Stop, a lost socket, her leaving the standing posture, the switch — even before the first tap.
+
+The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fingertip contacts, each showing a 480 ms ripple on the panel. The ring turns one revolution in 20 s and keeps turning while she holds a panel.
+
+## Reduced motion
+
+The ring does not turn and no tool clip plays. Panels join and leave with opacity only, and the held panel shows a mark.

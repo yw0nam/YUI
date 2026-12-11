@@ -195,6 +195,8 @@ export async function wireTurnCore(
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
   // Published by connect(); a turn reads it when it builds its client tools.
   let vocabulary: VocabularyWiring | undefined;
+  // Speech pulls the held tool panel back; the panel state is built with the feed below.
+  let onSpeech: () => void = () => {};
 
   const attached = phase1.threadsAttach
     ? wireThreadsAttach({
@@ -223,6 +225,8 @@ export async function wireTurnCore(
     voicePersistence: deps.voicePersistence,
     bound: phase1.bound,
     voiceHost: deps.voiceHost,
+    // The panel state arrives with the feed below, so accept speech now and reach it then.
+    onSpeech: () => onSpeech(),
     ttsSettings: settings.ttsSettings,
     oneVoiceSettings: settings.oneVoiceSettings,
     lipsyncSettings: settings.lipsyncSettings,
@@ -278,6 +282,7 @@ export async function wireTurnCore(
     moodSwitch: settings.moodSwitch,
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
+    toolPanelsSettings: settings.toolPanelsSettings,
     activeHours: phase1.activeHours,
     hold: deps.hold,
     oneVoiceSettings: settings.oneVoiceSettings,
@@ -305,6 +310,7 @@ export async function wireTurnCore(
     register,
   });
   const { dispatcher, guardrails, pacer, turnFeed } = turnWiring;
+  onSpeech = turnWiring.toolPanels.speaking;
 
   if (!phase1.bound) {
     const sttVad = await voice.createSttEngine();
