@@ -940,7 +940,7 @@ const ko: Record<string, string> = {
   "release.next": "에이전트에게 프롬프트를 붙여 넣어 그쪽 버전을 {mine}에 맞춰 주세요.",
   "release.next_newer":
     "YUI를 {theirs} 버전으로 업데이트하거나, 프롬프트를 붙여 넣어 그쪽 버전을 {mine}에 맞춰 주세요.",
-  "release.next_host": "YUI {mine}의 안내대로 그쪽을 설치해 주세요.",
+  "release.next_host": "YUI {mine} 릴리스에서 그쪽을 설치해 주세요.",
   "release.done": "{name} 쪽이 이제 {mine} 버전입니다.",
   "start.voice_server_title": "음성 서버",
   "start.voice_server_note": "음성 서버를 정하기 전까지는 글로 대답합니다.",
