@@ -77,7 +77,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `window_sit` | state | yes | Held window-perch (see [Perch states](#perch-states)). `broker_publish: false`. Engaged on every seat entry. | PET_SITTING/* | — |
 | `dance` | oneshot | no | Random dance pool (see below). | PET_DANCING/* | — |
 | `tool_pull` | oneshot | no | Pulls a tool panel from her side in front of her. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 1.17s |
-| `tool_tap` | reactive | yes | Loops while tapping a held tool panel; released to the last stable motion when tapping ends. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 3.6s |
+| `tool_tap` | reactive | yes | Loops while she holds a tool panel. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 3.6s |
 | `tool_push` | oneshot | no | Pushes a held tool panel back toward the ring. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 1.4s |
 
 ### Walk

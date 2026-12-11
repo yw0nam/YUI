@@ -1,4 +1,4 @@
-/** Per-frame right-arm IK application, tap-release fade-out ramp, and tap-contact detection. */
+/** Per-frame right-arm IK application and tap-contact ripple detection. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
@@ -10,37 +10,28 @@ import {
   fingertipWorld,
   planeProjectionWeight,
 } from "./arm-ik";
-import { clamp01, crossedFrame, easeInOut } from "./easing";
+import { crossedFrame } from "./easing";
 import type { ToolPanelArtKit, ToolPanelHandle } from "./panel-art";
 import { TAP_CONTACT_FRAMES, TAP_FRAMES, type ToolClipId } from "./presentation";
 
-const DEFAULT_TAP_RELEASE_S = 0.3;
-
 export interface ArmDriver {
-  startTapRelease(fadeMs: number): void;
-  cancelRelease(): void;
   resetTapTracker(): void;
-  isReleasing(): boolean;
   step(opts: {
     vrm: VRM;
-    dt: number;
     chain: ArmChain | null;
     reducedMotion: boolean;
-    exiting: boolean;
     activeClip: ToolClipId | null;
     clipMatchesCurrent: boolean;
     clipFrame: number;
     heldPanel: ToolPanelHandle | null;
     artKit: ToolPanelArtKit;
     addRotation: BoneOffsets["add"];
-  }): boolean;
+  }): void;
 }
 
-/** Applies arm IK bone offsets during tool clips and tap release, returning true on a tap contact frame. */
+/** Applies arm IK bone offsets during tool clips and fires ripples on tap contact frames. */
 export function createArmDriver(): ArmDriver {
   let prevTapFrame = -1;
-  let releaseRemainingS = 0;
-  let releaseDurationS = DEFAULT_TAP_RELEASE_S;
 
   const panelNormal = new THREE.Vector3();
   const clipTip = new THREE.Vector3();
@@ -74,32 +65,15 @@ export function createArmDriver(): ArmDriver {
   }
 
   return {
-    startTapRelease(fadeMs) {
-      if (fadeMs <= 0) {
-        releaseRemainingS = 0;
-        return;
-      }
-      releaseDurationS = fadeMs / 1000;
-      releaseRemainingS = releaseDurationS;
-    },
-
-    cancelRelease() {
-      releaseRemainingS = 0;
-    },
-
     resetTapTracker() {
       prevTapFrame = -1;
     },
 
-    isReleasing: () => releaseRemainingS > 0,
-
     step(opts) {
       const {
         vrm,
-        dt,
         chain,
         reducedMotion,
-        exiting,
         activeClip,
         clipMatchesCurrent,
         clipFrame,
@@ -108,45 +82,27 @@ export function createArmDriver(): ArmDriver {
         addRotation,
       } = opts;
 
-      let releaseWeight = 0;
-      if (reducedMotion || exiting) {
-        releaseRemainingS = 0;
-      } else if (releaseRemainingS > 0) {
-        releaseRemainingS = Math.max(0, releaseRemainingS - dt);
-        releaseWeight = easeInOut(clamp01(releaseRemainingS / releaseDurationS));
-      }
-
       if (chain && !reducedMotion && activeClip && clipMatchesCurrent) {
-        const ikWeight = Math.max(armIkWeight(activeClip, clipFrame), releaseWeight);
-        const projWeight = heldPanel
-          ? Math.max(planeProjectionWeight(activeClip, clipFrame), releaseWeight)
-          : 0;
+        const ikWeight = armIkWeight(activeClip, clipFrame);
+        const projWeight = heldPanel ? planeProjectionWeight(activeClip, clipFrame) : 0;
         applyCorrection(vrm, chain, heldPanel, ikWeight, projWeight, addRotation);
 
         if (activeClip === "tool_tap" && heldPanel) {
-          let contacted = false;
           if (prevTapFrame >= 0) {
             for (const contactFrame of TAP_CONTACT_FRAMES) {
               if (crossedFrame(prevTapFrame, clipFrame, contactFrame, TAP_FRAMES)) {
                 const tipWorld = fingertipWorld(chain, scratchOffset);
                 const local = heldPanel.group.worldToLocal(tipWorld.clone());
                 artKit.tap(heldPanel.kind, local.x, local.y);
-                contacted = true;
               }
             }
           }
           prevTapFrame = clipFrame;
-          return contacted;
+          return;
         }
-        prevTapFrame = -1;
-        return false;
       }
 
       prevTapFrame = -1;
-      if (chain && !reducedMotion && !exiting && heldPanel && releaseWeight > 0) {
-        applyCorrection(vrm, chain, heldPanel, releaseWeight, releaseWeight, addRotation);
-      }
-      return false;
     },
   };
 }

@@ -10,8 +10,6 @@ export interface ToolPanelsPresentation {
   kinds: readonly ToolKind[];
   /** Kind she works on: in her hand, or marked under reduced motion. */
   held: ToolKind | null;
-  /** True while a call of the held kind runs. */
-  tapping: boolean;
   /** Kinds whose last call failed. */
   failed: readonly ToolKind[];
   reducedMotion: boolean;

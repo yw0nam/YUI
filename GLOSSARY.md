@@ -338,7 +338,7 @@ A floating piece of chrome the character speaks or listens through (speech bubbl
 _Avoid_: widget, overlay, panel
 
 **Tool panel**:
-One of the stylized 3D panels in her scene that stand for a kind of tool call: a web page (`web`), a terminal (`terminal`) or a file explorer (`files`). They orbit her waist while a turn uses tools, and she pulls the newest kind's panel in front, taps it while a call of that kind runs, and puts it back when she speaks. A tool panel is not a Surface.
+One of the stylized 3D panels in her scene that stand for a kind of tool call: a web page (`web`), a terminal (`terminal`) or a file explorer (`files`). They orbit her waist while a turn uses tools, and she pulls the newest kind's panel in front, taps it while she holds it, and puts it back when she speaks. A tool panel is not a Surface.
 _Avoid_: tool window, tool card
 
 **Bubble display**:

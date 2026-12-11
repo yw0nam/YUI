@@ -75,21 +75,11 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   function executeCommands(commands: SequenceCommand[]): void {
     for (const cmd of commands) {
       if (cmd.type === "returnPanel") {
-        armDriver.cancelRelease();
         slotMotion.returnKind(cmd.kind, placement, visuals.artKit(), readOrigin());
         continue;
       }
 
       if (cmd.type === "finish") {
-        if (
-          cmd.id === "tool_tap" &&
-          sequence.state().phase === "holding" &&
-          (cmd.fadeMs ?? 0) > 0
-        ) {
-          armDriver.startTapRelease(cmd.fadeMs ?? 0);
-        } else {
-          armDriver.cancelRelease();
-        }
         motion.finishMotion(cmd.id, cmd.fadeMs);
         continue;
       }
@@ -121,7 +111,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   function syncPresentation(next: ToolPanelsPresentation | null): void {
     if (next === null || next.kinds.length === 0) {
-      armDriver.cancelRelease();
       const { clearedImmediately } = fadeState.syncPresentation(next);
       if (clearedImmediately) slotMotion.resetAllToOrbit();
       else slotMotion.clearActive();
@@ -149,7 +138,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     placement = null;
     fadeState.reset();
     slotMotion.reset();
-    armDriver.cancelRelease();
     armDriver.resetTapTracker();
     sequence.reset(keepWaitingForStable);
   }
@@ -182,7 +170,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       placement = chain ? computeArmRelativePlacement(chain, restHipsY) : null;
       fadeState.reset();
       slotMotion.reset();
-      armDriver.cancelRelease();
       armDriver.resetTapTracker();
       if (placement) visuals.build(placement);
       if (presentation) {
@@ -247,12 +234,10 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
       const heldKind = slotMotion.activeKind();
       const heldPanel = heldKind ? artKit.byKind(heldKind) : null;
-      const contacted = armDriver.step({
+      armDriver.step({
         vrm: ctx.vrm,
-        dt,
         chain,
         reducedMotion,
-        exiting: fadeState.isExiting(),
         activeClip,
         clipMatchesCurrent: activeClip !== null && motion.current()?.id === activeClip,
         clipFrame,
@@ -260,10 +245,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         artKit,
         addRotation,
       });
-      if (contacted) {
-        const cmds = sequence.onTapContact();
-        if (cmds.length > 0) executeCommands(cmds);
-      }
 
       setGazeWorldTarget(
         selectPanelGazeTarget({
@@ -279,7 +260,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       return (
         fadeState.isFading() ||
         slotMotion.isMoving() ||
-        armDriver.isReleasing() ||
         sequence.state().clip !== null ||
         (visuals.artKit()?.hasActiveRipple() ?? false)
       );

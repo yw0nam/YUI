@@ -6,10 +6,9 @@ import type { ToolClipId, ToolKind, ToolPanelsPresentation } from "./presentatio
 const XFADE_IDLE_PULL_MS = 500;
 const XFADE_SWAP_PULL_MS = 200;
 const XFADE_CLIP_JOIN_MS = 80;
-const XFADE_HOLD_PUSH_MS = 200;
 const XFADE_RELEASE_MS = 300;
 
-export type ToolPanelPhase = "idle" | "pulling" | "tapping" | "holding" | "pushing";
+export type ToolPanelPhase = "idle" | "pulling" | "tapping" | "pushing";
 
 export type SequenceCommand =
   | { type: "play"; id: ToolClipId; fadeMs: number }
@@ -26,7 +25,6 @@ export interface ToolPanelSequenceState {
 export interface ToolPanelSequence {
   setPresentation(presentation: ToolPanelsPresentation | null): SequenceCommand[];
   onMotionEvent(event: MotionChangeEvent): SequenceCommand[];
-  onTapContact(): SequenceCommand[];
   onClipIgnored(): SequenceCommand[];
   reset(waitForStable?: boolean): void;
   state(): ToolPanelSequenceState;
@@ -37,14 +35,12 @@ export function createToolPanelSequence(): ToolPanelSequence {
   let phase: ToolPanelPhase = "idle";
   let inHand: ToolKind | null = null;
   let clip: ToolClipId | null = null;
-  let tappedSincePull = false;
   let waitingForStable = false;
 
   function startPull(kind: ToolKind, fadeMs: number): SequenceCommand[] {
     phase = "pulling";
     inHand = kind;
     clip = "tool_pull";
-    tappedSincePull = false;
     return [{ type: "play", id: "tool_pull", fadeMs }];
   }
 
@@ -60,12 +56,6 @@ export function createToolPanelSequence(): ToolPanelSequence {
     return [{ type: "play", id: "tool_push", fadeMs }];
   }
 
-  function releaseTapToHold(): SequenceCommand[] {
-    phase = "holding";
-    clip = null;
-    return [{ type: "finish", id: "tool_tap", fadeMs: XFADE_RELEASE_MS }];
-  }
-
   function abortToIdle(returnPanel: boolean): SequenceCommand[] {
     const commands: SequenceCommand[] = [];
     if (clip !== null) commands.push({ type: "finish", id: clip, fadeMs: XFADE_RELEASE_MS });
@@ -73,7 +63,6 @@ export function createToolPanelSequence(): ToolPanelSequence {
     phase = "idle";
     inHand = null;
     clip = null;
-    tappedSincePull = false;
     waitingForStable = false;
     return commands;
   }
@@ -83,7 +72,6 @@ export function createToolPanelSequence(): ToolPanelSequence {
     phase = "idle";
     inHand = null;
     clip = null;
-    tappedSincePull = false;
     waitingForStable = true;
     return dropped !== null ? [{ type: "returnPanel", kind: dropped }] : [];
   }
@@ -108,15 +96,8 @@ export function createToolPanelSequence(): ToolPanelSequence {
       // Let an active push finish; push's end converges on `presentation`.
       if (phase === "pushing") return [];
 
-      if (phase === "tapping") {
-        if (next.held !== inHand) return startPush(XFADE_CLIP_JOIN_MS);
-        if (!next.tapping && tappedSincePull) return releaseTapToHold();
-        return [];
-      }
-
-      // phase === "holding"
-      if (next.held !== inHand) return startPush(XFADE_HOLD_PUSH_MS);
-      if (next.tapping) return startTap();
+      // phase === "tapping"
+      if (next.held !== inHand) return startPush(XFADE_CLIP_JOIN_MS);
       return [];
     },
 
@@ -136,7 +117,6 @@ export function createToolPanelSequence(): ToolPanelSequence {
           phase = "idle";
           inHand = null;
           clip = null;
-          tappedSincePull = false;
           return convergeIdle(XFADE_SWAP_PULL_MS);
         }
 
@@ -151,20 +131,6 @@ export function createToolPanelSequence(): ToolPanelSequence {
       return [];
     },
 
-    onTapContact() {
-      if (phase !== "tapping") return [];
-      tappedSincePull = true;
-      if (
-        presentation &&
-        !presentation.reducedMotion &&
-        presentation.held === inHand &&
-        !presentation.tapping
-      ) {
-        return releaseTapToHold();
-      }
-      return [];
-    },
-
     onClipIgnored() {
       if (clip === null) return [];
       return dropInterrupted();
@@ -174,7 +140,6 @@ export function createToolPanelSequence(): ToolPanelSequence {
       phase = "idle";
       inHand = null;
       clip = null;
-      tappedSincePull = false;
       waitingForStable = waitForStable;
     },
 

@@ -5,9 +5,9 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 
 A kind joins the ring on its first call in a turn. The ring keeps the order its kinds joined in.
 
-She pulls the panel of the newest call's kind in front of her. While a call of that kind runs she taps it; when none runs she keeps it and looks at it. A call of another kind swaps the panel: the one in hand returns along the ring and the new one is pulled.
+She pulls the panel of the newest call's kind in front of her and taps it until she speaks, the turn ends, or another kind swaps it. Pauses between calls and a failed mark do not stop the tap. Another kind returns the panel in hand along the ring and pulls the new one.
 
-She puts the panel back when she speaks, on every transport, and the ring and panels fade out when the transport's turn ends. No timer puts a panel away, so a call that ends mid-pull still gets its full pull and one tap.
+She puts the panel back when she speaks, on every transport, and the ring and panels fade out when the transport's turn ends. No timer puts a panel away.
 
 Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hides them at once, and standing again in the same turn brings the same ring back.
 

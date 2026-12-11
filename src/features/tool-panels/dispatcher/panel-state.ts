@@ -30,7 +30,6 @@ function same(a: ToolPanelsPresentation | null, b: ToolPanelsPresentation | null
   if (a === null || b === null) return a === b;
   return (
     a.held === b.held &&
-    a.tapping === b.tapping &&
     a.reducedMotion === b.reducedMotion &&
     a.kinds.length === b.kinds.length &&
     a.kinds.every((kind, i) => kind === b.kinds[i]) &&
@@ -56,8 +55,7 @@ export function createPanelState(deps: {
 
   function shown(): ToolPanelsPresentation | null {
     if (!enabled || !standing || kinds.length === 0) return null;
-    const tapping = held !== null && [...calls.values()].includes(held);
-    return { kinds: [...kinds], held, tapping, failed: [...failed], reducedMotion };
+    return { kinds: [...kinds], held, failed: [...failed], reducedMotion };
   }
 
   function present(): void {
