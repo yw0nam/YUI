@@ -83,6 +83,8 @@ interface VoicePipelineDeps {
   onBargeIn?: () => void;
   /** A sustained user utterance began, barge-in or not. */
   onSpeechActive?: () => void;
+  /** Accepted speech text, on every transport. */
+  onSpeech?: () => void;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
 }
@@ -265,6 +267,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     bargeInEnabled: () => deps.vadSettings.get().bargeIn,
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
+    onSpeech: deps.onSpeech,
   });
 
   async function createSttEngine(): Promise<SttVad> {

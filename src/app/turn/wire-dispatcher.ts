@@ -22,7 +22,7 @@ import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { EffectiveHold } from "../../features/step-aside";
-import { createPanelState, type PanelState } from "../../features/tool-panels";
+import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
@@ -90,6 +90,7 @@ export function wireDispatcher(deps: {
     | "showTool"
     | "finishTool"
     | "hideTool"
+    | "setToolHidden"
     | "setBusy"
     | "showInputError"
     | "isInputOpen"
@@ -210,10 +211,13 @@ export function wireDispatcher(deps: {
 
   // One feed for both transports, so a transport's frames never reach the chip or the
   // reasoning store without an owner naming the turn they belong to.
-  const toolPanels = createPanelState({ present: () => {} });
+  const toolPanels = createToolPanels({ renderer, label: surfaces });
   const turnFeed = createTurnFeed({
     onToolStatus: (status) => applyToolStatus(surfaces, status),
     reasoning,
+    onToolActivity: toolPanels.activity,
+    onTurnOver: toolPanels.turnOver,
+    onSourceLost: toolPanels.sourceLost,
   });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
@@ -360,6 +364,12 @@ export function wireDispatcher(deps: {
     },
   });
   register(() => dispatcher.stop());
+  wireToolPanels({
+    panels: toolPanels,
+    dispatcher,
+    enabled: toolPanelsSettings,
+    register,
+  });
   // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.
   register(
     hold.subscribe(() => {

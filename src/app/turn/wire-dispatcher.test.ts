@@ -558,6 +558,10 @@ describe("wireDispatcher", () => {
       s.guardrailsOverrideDisposer,
       // the window's presence
       expect.any(Function),
+      // the dispatcher's stop
+      expect.any(Function),
+      // the tool panels' posture and switch edges
+      s.postureUnsubscribe,
       expect.any(Function),
       // the hold's release edge
       expect.any(Function),
@@ -566,6 +570,7 @@ describe("wireDispatcher", () => {
 
     for (const teardown of [...s.registered].reverse()) teardown();
     expect(s.busyUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(s.postureUnsubscribe).toHaveBeenCalledTimes(1);
     expect(s.dispatcher.stop).toHaveBeenCalledTimes(1);
     expect(s.guardrailsOverrideDisposer).toHaveBeenCalledTimes(1);
     expect(s.proactiveGapUnsubscribe).toHaveBeenCalledTimes(1);

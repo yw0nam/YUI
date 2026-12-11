@@ -37,6 +37,8 @@ export interface ToolStatus {
   finishTool(failed?: boolean): void;
   /** Clear the tool segment immediately. */
   hideTool(): void;
+  /** Draw no tool segment while true, keeping its state for when it is shown again. */
+  setToolHidden?(hidden: boolean): void;
 }
 
 /** Puts a turn's tool status on the tool segment. */
@@ -49,7 +51,7 @@ export function applyToolStatus(label: ToolStatus, status: TurnToolStatus): void
 
 export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
-  /** While true the label draws no tool segment but keeps its tool state. */
+  /** Draw no tool segment while true, keeping its state for when it is shown again. */
   setToolHidden(hidden: boolean): void;
   dispose(): void;
 }
@@ -119,6 +121,7 @@ export function createStatusLabel({
   el.hidden = true;
 
   let tool: { state: ToolMark; label: string } | null = null;
+  let toolHidden = false;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let prevFailureToken: string | TurnNotice | null = null;
   let prevInfoToken: string | TurnNotice | null = null;
@@ -171,7 +174,7 @@ export function createStatusLabel({
       screenOn,
       captureOn,
       voiceVisible: snapshot.visible,
-      hasTool: tool !== null,
+      hasTool: !toolHidden && tool !== null,
       dndOn: restState !== null,
       passthroughOn,
       hasFailure: activeFailure !== null,
@@ -223,7 +226,7 @@ export function createStatusLabel({
       screenOn,
       captureOn,
       voice: snapshot,
-      tool,
+      tool: toolHidden ? null : tool,
       restState,
       passthroughOn,
       activeFailure,
@@ -314,7 +317,11 @@ export function createStatusLabel({
     render();
   }
 
-  function setToolHidden(_hidden: boolean): void {}
+  function setToolHidden(hidden: boolean): void {
+    if (disposed || toolHidden === hidden) return;
+    toolHidden = hidden;
+    render();
+  }
 
   render();
   const unsubscribeScreenSettings = screenSettings?.subscribe(render) ?? ((): void => {});

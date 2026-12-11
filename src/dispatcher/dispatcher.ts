@@ -710,8 +710,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     noteAvatarMoved() {
       tier1.noteAvatarMoved();
     },
-    onPosture(_listener) {
-      return () => {};
+    onPosture(listener) {
+      return tier1.onPosture(listener);
     },
     cancel(opts: { keepWaiting?: boolean } = {}) {
       // client-only abort: the turn's groups go back; its members return only while unspoken with keepWaiting.
