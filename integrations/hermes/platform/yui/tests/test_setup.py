@@ -97,8 +97,9 @@ def test_setup_refuses_a_port_the_gateway_cannot_bind(monkeypatch):
     assert SAVED_ENV == {}
 
 
-def test_setup_saves_nothing_and_exits_1_when_hermes_refuses_the_config_write(monkeypatch, capsys):
-    STUB_REFUSALS["config"] = "config.yaml cannot be read"
+@pytest.mark.parametrize("refusal", ["config", "managed"])
+def test_setup_saves_nothing_and_exits_1_when_hermes_refuses_the_config_write(monkeypatch, capsys, refusal):
+    STUB_REFUSALS[refusal] = "config.yaml cannot be read"
 
     with pytest.raises(SystemExit) as raised:
         hermes_yui(monkeypatch, "setup", "--port", "8700")

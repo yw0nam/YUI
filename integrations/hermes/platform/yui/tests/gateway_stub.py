@@ -26,7 +26,9 @@ STUB_SECRETS: dict[str, str] = {}
 # The stand-in for Hermes's config files; tests set the inputs and read what was saved.
 STUB_CONFIG: dict = {}  # what read_raw_config returns
 STUB_EFFECTIVE: dict | None = None  # what load_config returns; None means STUB_CONFIG
-STUB_REFUSALS: dict[str, str] = {}  # "config" or "env" -> the message the require_* check raises
+STUB_REFUSALS: dict[
+    str, str
+] = {}  # "config" or "env" -> the message the require_* check raises; "managed" -> is_managed
 STUB_ANSWERS: list[str] = []  # what hermes_cli.setup.prompt returns, in order
 SAVED_CONFIGS: list[dict] = []
 SAVED_ENV: dict[str, str] = {}
@@ -500,7 +502,7 @@ def install_stubs() -> None:
     hermes_config.get_config_path = get_config_path
     hermes_config.require_writable_config = require_writable_config
     hermes_config.require_env_writable = require_env_writable
-    hermes_config.is_managed = lambda: False
+    hermes_config.is_managed = lambda: "managed" in STUB_REFUSALS
     hermes_setup = types.ModuleType("hermes_cli.setup")
     hermes_setup.prompt = prompt
     sys.modules["hermes_cli.config"] = hermes_config
