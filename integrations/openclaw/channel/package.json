@@ -1,6 +1,6 @@
 {
   "name": "openclaw-yui",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "OpenClaw channel plugin that serves YUI's push transport.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
