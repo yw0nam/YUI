@@ -413,11 +413,43 @@ describe("createToolPanelsParticipant", () => {
 
     h.participant.setPresentation(null);
     const after50ms = upperAngleOnStep(0.05);
-    const after350ms = upperAngleOnStep(0.3);
+    const after300ms = upperAngleOnStep(0.25);
 
     expect(after50ms).toBeGreaterThan(0.05);
     expect(after50ms).toBeLessThan(beforeCut);
-    expect(after350ms).toBe(0);
+    expect(after300ms).toBe(0);
+    h.participant.dispose();
+  });
+
+  it("replacing tool_tap with another motion ramps the arm rotation down over 300 ms", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    const upperAngleOnStep = (dt: number): number => {
+      h.rotations.length = 0;
+      h.step(dt);
+      const entry = h.rotations.find((r) => r.bone === h.rig.upper);
+      return entry ? entry.delta.angleTo(new THREE.Quaternion()) : 0;
+    };
+
+    h.motion.setFrame(14);
+    const beforeReplace = upperAngleOnStep(0.05);
+    expect(beforeReplace).toBeGreaterThan(0.05);
+
+    h.motion.emit({ type: "ended", id: "tool_tap", reason: "replaced" });
+    const after50ms = upperAngleOnStep(0.05);
+    const after300ms = upperAngleOnStep(0.25);
+
+    expect(after50ms).toBeGreaterThan(0.05);
+    expect(after50ms).toBeLessThan(beforeReplace);
+    expect(after300ms).toBe(0);
     h.participant.dispose();
   });
 
