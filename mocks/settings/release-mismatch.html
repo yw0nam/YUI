@@ -103,7 +103,7 @@ body {
   <header style="display:grid;gap:8px">
     <span class="mock-mute">mocks/settings · #2537</span>
     <h1>The agent's side is from another release</h1>
-    <p class="mock-lede">The storyboard of #2537 played frame by frame: the push handshake names the release on each side, and when they differ the connection stays up and the app says so, once on the status label and as a standing line on the Connection page with the way to fix it. The app is 0.8.2, the agent is Hermes Agent and its side is from 0.8.1 (F3: 0.8.3). Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Deep links: <code>#j1-f1</code>, <code>#j1-f1b</code>, <code>#j1-f2</code>, <code>#j1-f3</code>, <code>#j1-f4</code>, <code>#fail-f1</code>, <code>#fail-f2</code>, <code>#fail-f3</code>; add <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>. A hash that no longer exists falls back to the first frame.</p>
+    <p class="mock-lede">The storyboard of #2537 played frame by frame: the push handshake names the release on each side, and when they differ the connection stays up and the app says so, once on the status label and as a standing line on the Connection page with the way to fix it. The app is 0.8.2, the agent is Hermes Agent and its side is from 0.8.1 (F3: 0.8.3). Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Deep links: <code>#j1-f1</code>, <code>#j1-f1c</code>, <code>#j1-f1b</code>, <code>#j1-f2</code>, <code>#j1-f3</code>, <code>#j1-f4</code>, <code>#fail-f1</code>, <code>#fail-f2</code>, <code>#fail-f3</code>; add <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>. A hash that no longer exists falls back to the first frame.</p>
   </header>
 
   <section class="mock-controls" aria-label="Storyboard player">
@@ -284,11 +284,14 @@ body {
   };
   // ── Candidate strings: key: [proposed i18n key, English, where it shows]. ──
   const N = {
-    relNotice: ["release.notice", "{name}'s side is from another release", "Status label · the notice's text"],
+    relNotice: ["release.notice", "{name} is on another release", "Status label · the notice's text"],
     relAction: ["release.notice_action", "Open Connection", "Status label · the notice's action"],
-    relLine: ["release.line", "{name}'s side is from {theirs}, this app is {mine}", "Connection · the line under Connected · id"],
+    relLine: ["release.line", "{name}'s side is from {theirs}. This app is {mine}.", "Connection · the line under Connected · id"],
+    relLineHost: ["release.line_host", "The backend's side is from {theirs}. This app is {mine}.", "Connection · the line when no agent preset names the backend"],
     relNext: ["release.next", "Paste the prompt to your agent to set its side to {mine}.", "Connection · the muted next step beside Copy prompt"],
-    relNextHand: ["release.next_hand", "Update its side to {mine} the way you installed it.", "Connection · Set it by hand, the muted next step with no pill"],
+    relNextNewer: ["release.next_newer", "Update YUI to {theirs}, or paste the prompt to set its side to {mine}.", "Connection · the muted next step when the agent's side is newer"],
+    relNextHost: ["release.next_host", "Install its side from YUI {mine}.", "Connection · the muted next step with no prompt"],
+    relDone: ["release.done", "{name}'s side is on {mine} now.", "Connection · the done line once both sides match"],
     mockReply: ["mock.reply", "Mm, the rain stopped. Shall we pick up where we left off?", "mock only · her reply in frame 1b, backend speech"],
   };
   /** A string's English, with its placeholders filled: existing and candidate alike. */
@@ -359,24 +362,28 @@ body {
   // ── The character window: the status label's notice (chips/status-label-view.tsx, status-label.css) and her bubble. ──
   // The icon is the failure segment's exclamation-in-circle (glyph-markup.ts WARN_PATHS) on the neutral button: no .yui-status__failure and no .has-failure on the label.
   const NOTICE_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg>`;
-  const statusNotice = () => {
+  /** Revealed: the failure segment's open shape (status-label-view.tsx:105-160), on the neutral button. Folded (after --yui-dwell): the segment closed, its detail gone and data-wrap dropped (status-label.ts:217-218; the button's aria-expanded false). */
+  const statusNotice = (folded = false) => {
     const msg = s("relNotice", { name: AGENT_NAME });
-    return `<div class="yui-status is-visible" role="status" aria-live="polite" data-wrap="true" id="notice"><span class="yui-status__seg is-open" data-status-seg="failure"><button class="yui-status__btn" data-status-btn="failure" type="button" aria-label="${esc(msg)}" title="${esc(msg)}" aria-expanded="true">${NOTICE_ICON}</button><span class="yui-status__detail"><span class="yui-status__label">${esc(msg)}</span><button class="yui-status__action" type="button"><span class="yui-status__action-label">${s("relAction")}</span></button></span></span></div>`;
+    const detail = folded ? "" : `<span class="yui-status__detail"><span class="yui-status__label">${esc(msg)}</span><button class="yui-status__action" type="button"><span class="yui-status__action-label">${s("relAction")}</span></button></span>`;
+    return `<div class="yui-status is-visible" role="status" aria-live="polite"${folded ? "" : ' data-wrap="true"'} id="notice"><span class="yui-status__seg${folded ? "" : " is-open"}" data-status-seg="failure"><button class="yui-status__btn" data-status-btn="failure" type="button" aria-label="${esc(msg)}" title="${esc(msg)}" aria-expanded="${!folded}">${NOTICE_ICON}</button>${detail}</span></div>`;
   };
   function petDoc(build, theme) {
     const b = build();
-    return `${docHead(PET_CSS, theme)}<body><div class="mock-pet mock-replay" style="--mock-cap-h:204px">${SIL}${b.notice ? statusNotice() : ""}<div class="yui-ui">${bubble(b.text)}</div></div></body></html>`;
+    return `${docHead(PET_CSS, theme)}<body><div class="mock-pet mock-replay" style="--mock-cap-h:204px">${SIL}${b.notice ? statusNotice(b.notice === "folded") : ""}<div class="yui-ui">${bubble(b.text)}</div></div></body></html>`;
   }
 
   // ── The Connection page, connected, on a later visit (connected/connected-state.tsx): the row naming the agent with Change, the
   //    push socket's status line, then the release row, a Row whose label is the line naming both releases and whose sub-line is the next step. ──
-  /** The release row. With the pill (agent/prompt-row.tsx's pill beside the row's text) it carries the setup path; with none, Set it by hand's. */
-  const releaseRow = ({ theirs = SIDE, mine = APP, copied = false, hand = false } = {}) => {
-    const label = s("relLine", { name: AGENT_NAME, theirs, mine });
-    if (hand) return row(label, s("relNextHand", { mine }), "", "mock-result");
+  /** The release row. With the pill (agent/prompt-row.tsx's pill beside the row's text) it carries the setup path; with none, a backend no preset names. */
+  const releaseRow = ({ theirs = SIDE, mine = APP, copied = false, host = false, newer = false } = {}) => {
+    const label = s(host ? "relLineHost" : "relLine", { name: AGENT_NAME, theirs, mine });
+    if (host) return row(label, s("relNextHost", { mine }), "", "mock-result");
     const pill = `<span class="yui-agent__actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt>${copied ? DONE + s("copied") : s("copyPrompt")}</button></span>`;
-    return row(label, copied ? s("agentNext") : s("relNext", { mine }), pill, "yui-agent__row mock-result");
+    return row(label, copied ? s("agentNext") : s(newer ? "relNextNewer" : "relNext", { mine, theirs }), pill, "yui-agent__row mock-result");
   };
+  /** The done line (connected/connected-state.tsx:58-62, connected.css:29-46): the Ok check and one sentence, at the top of the stack. */
+  const doneLine = (text) => `<p class="yui-connected__done yui-check__fade" role="status">${DONE}<span>${text}</span></p>`;
   const readyLine = () => statusLine({ dot: "is-ready", text: s("pushConnected", { id: CHAT_ID }) });
   /** The Set it by hand fields on a Hermes Agent push connection, the status line and (F2) the release row after it. */
   function handFields({ release = "" } = {}) {
@@ -394,9 +401,9 @@ body {
     return chat + effort;
   }
   /** The page: the connection group, Next, Set it by hand. `release` goes in the connection group under the status line; `hand` opens the disclosure on the fields. */
-  function connection({ release = "", hand = false, handRelease = "" } = {}) {
+  function connection({ release = "", hand = false, done = "", label = AGENT_NAME, host = HOST } = {}) {
     const next = sec(s("nextTitle"), `<div class="yui-group">${row(s("voice"), s("voiceServerNote"), act(s("giveVoice")))}${row(s("helpControlsLabel"), s("helpControlsSub"), act(s("helpAsk")))}</div>`);
-    return `<div class="yui-connected__stack"><div class="yui-group yui-connected__group">${row(AGENT_NAME, HOST, act(s("change")))}${readyLine()}${release}</div></div>${next}${byHand(handFields({ release: handRelease }), hand)}`;
+    return `<div class="yui-connected__stack">${done}<div class="yui-group yui-connected__group">${row(label, host, act(s("change")))}${readyLine()}${release}</div></div>${next}${byHand(handFields(), hand)}`;
   }
   const metaPush = () => s("headMeta", { transport: s("apiPush"), state: s("headMain") });
 
@@ -407,35 +414,44 @@ body {
   const petFrame = (b) => ({ kind: "pet", lbl: "Character window", build: () => b });
   const CAP_NOTE = `The notice is client text on the status label, not her words. She performs nothing: no clip, no speech.`;
 
+  const LINE = (theirs = SIDE) => s("relLine", { name: AGENT_NAME, theirs, mine: APP });
+  const NEUTRAL = `Today the status label has only a failure segment (<code>src/ui/chips/status-segments.ts:250</code>), so a notice always draws in Danger; shipping this one needs a neutral notice kind. Drawn here: the same markup on the neutral button, no <code>yui-status__failure</code> and no <code>has-failure</code>, the exclamation glyph in Text dim.`;
+
   add(1, "j1-f1", "1", { title: "The notice on the status label", wins: [petFrame({ text: GREETING, notice: true })],
-    sees: `She is on screen and connected; her greeting plays as on any start. The status label shows one notice with an action: “${s("relNotice", { name: AGENT_NAME })}” and the action “${s("relAction")}”. It has the status label's wrapped detail, the neutral icon button and no Danger edge, since the connection works and only its two sides differ. It holds for 60 s as the voice-server notice does (<code>turn-notice.ts</code>) and shows once per run of the window. Its detail folds to the icon after 5 s (<code>--yui-dwell</code>), as a failure's does.`,
+    sees: `She is on screen and connected; her greeting plays as on any start. The status label shows one notice with an action: “${s("relNotice", { name: AGENT_NAME })}” and “${s("relAction")}”. It reveals on arrival, holds for 60 s as the voice-server notice does (<code>turn-notice.ts</code>) and shows once per run of the window. It is 351 × 35 px, one line inside the label's 376 px cap.`,
     does: `Taps ${s("relAction")}.`, next: "Frame 2: the settings window opens on the Connection page.",
-    owner: () => `<b>Alt:</b> the shorter notice “${AGENT_NAME} is on another release” with the same action, which fits the label on one line (351 × 35 px; the voice-server notice is 269 × 35). The primary wraps its action onto a second line (376 × 44 px, the label's cap at 400 px, the wrapped shape <code>status-label.md</code> describes for a failure); or the action “See how”. ${CAP_NOTE}` });
+    owner: () => `${NEUTRAL} ${CAP_NOTE}` });
+  add(1, "j1-f1c", "1c", { title: "The notice folded to its icon", wins: [petFrame({ text: GREETING, notice: "folded" })],
+    sees: `After the 5 s dwell (<code>--yui-dwell</code>) the detail folds: the label is the one icon button, 1.75rem tall, until the 60 s hold ends or the user hovers or focuses it, which reveals the detail and the action again. The segment closes and <code>data-wrap</code> is dropped, as for a failure (<code>status-label.ts:217-218</code>).`,
+    does: "Nothing, or hovers the icon.", next: "The label leaves when the hold ends (frame 1b), or frame 1's shape returns on hover." });
   add(1, "j1-f1b", "1b", { title: "The notice ignored", wins: [petFrame({ text: s("mockReply") })],
     sees: `The same start, the notice ignored for 60 s: the status label is gone. She answers in the ordinary way (her words here are mock-only backend speech).`,
     does: "Nothing; talks to her.", next: "Turns run as before. The notice does not come back in this run; the Connection page keeps its line (frame 2).",
     owner: () => CAP_NOTE });
   add(1, "j1-f2", "2", { title: "The line on the Connection page", wins: [settingsFrame(() => connection({ release: releaseRow() }))],
-    sees: `<code>Connected · ${CHAT_ID}</code> as today. Under it one row in the same group: the line naming both releases, “${s("relLine", { name: AGENT_NAME, theirs: SIDE, mine: APP })}”, over its muted next step, “${s("relNext", { mine: APP })}”, with the <b>${s("copyPrompt")}</b> pill of the setup path at its right.`,
+    sees: `<code>Connected · ${CHAT_ID}</code> as today. Under it one row in the same group: the line naming both releases, “${LINE()}”, over its muted next step, “${s("relNext", { mine: APP })}”, with the <b>${s("copyPrompt")}</b> pill of the setup path at its right.`,
     does: `Chooses ${s("copyPrompt")}.`, next: "Frame 3.",
-    owner: () => `<b>Alt:</b> the line as two sentences, “${s("relLine", { name: AGENT_NAME, theirs: SIDE, mine: APP }).replace(", this app", ". This app")}.”; the next step “Copy the prompt, then paste it to your agent.” The row is a plain Row with the Connection page's own pill (<code>yui-agent__row</code>, <code>yui-agent__actions</code>, <code>yui-pill</code>); the label keeps Text and the sub-line Text mute, with no colour role added.` });
+    owner: () => `The row is a plain Row with the Connection page's own pill (<code>yui-agent__row</code>, <code>yui-agent__actions</code>, <code>yui-pill</code>); the label keeps Text and the sub-line Text mute, with no colour role added.` });
   add(1, "j1-f3", "3", { title: "Prompt copied", wins: [settingsFrame(() => connection({ release: releaseRow({ copied: true }) }))],
-    sees: `The pill reads <b>${s("copied")}</b> in Ok with its Ok-soft edge, and the muted line says what the Connection page says after any Copy prompt: “${s("agentNext")}” The line naming both releases stays.`,
+    sees: `The pill reads <b>${s("copied")}</b> in Ok with its Ok-soft edge, and the muted line is the existing “${s("agentNext")}” unchanged. The line naming both releases stays.`,
     does: "Pastes the prompt to the agent, which runs the setup skill at the app's release.", next: "Frame 4." });
-  add(1, "j1-f4", "4", { title: "Both sides match", wins: [settingsFrame(() => connection())],
-    sees: `The agent's gateway reloads the integration and the socket reconnects by itself; <code>ready</code> now names ${APP}. The line is gone; <code>Connected · ${CHAT_ID}</code> stays.`,
-    does: "Nothing.", next: "End." });
+  add(1, "j1-f4", "4", { title: "Both sides match", wins: [settingsFrame(() => connection({ done: doneLine(s("relDone", { name: AGENT_NAME, mine: APP })) }))],
+    sees: `The gateway reloads the integration, the socket reconnects by itself, and its next <code>ready</code> names ${APP}. The release row is replaced by a done line in Ok: the Connection page's own (<code>yui-connected__done</code>, the check in Ok, <code>connected-state.tsx:58-62</code>), reading “${s("relDone", { name: AGENT_NAME, mine: APP })}”. It sits at the top of the stack as the existing done line does. (The existing done line also hides the socket's status line while it shows, <code>connected-state.tsx:88</code>; this one is drawn beside it, since the socket stayed up.)`,
+    does: "Nothing.", next: "It clears as the existing done line does: there is no timer. <code>guided-handle.ts:52,62</code> ends it when the page is entered again or the window closes, and Change ends it (<code>guided-setup.tsx:157</code>).",
+    owner: () => `<b>Open:</b> the existing done line's state is set by a connect (<code>connectedNow</code>, <code>guided-setup.tsx:57-65</code>); here the socket's <code>ready</code> would have to set it.` });
 
   add(2, "fail-f1", "F1", { fail: true, title: "Still two releases after the agent finished", wins: [settingsFrame(() => connection({ release: releaseRow() }))],
     sees: `After the agent finished, the line still names two releases (the agent installed another tag, or the gateway was not restarted). It is the same row as frame 2 on purpose: the pill is back at <b>${s("copyPrompt")}</b>, because the Copied state belonged to the first attempt.`,
     does: `Chooses ${s("copyPrompt")} again.`, next: "The setup skill's own checks name which step failed (frame 3 again)." });
-  add(2, "fail-f2", "F2", { fail: true, title: "Set it by hand", wins: [{ kind: "settings", lbl: "Settings window", build: () => ({ page: "conn", api: "push", scroll: ".yui-conn-hand [data-key-prefix=chatkey]", body: connection({ release: releaseRow(), hand: true, handRelease: releaseRow({ hand: true }) }) }) }],
-    sees: `The Set it by hand section, open and scrolled to the chat key: the status line reads <code>Connected · ${CHAT_ID}</code> and the same line under it, with its muted next step “${s("relNextHand", { mine: APP })}” and no pill, since the section has no setup prompt. (Above, out of view, the connected view carries the same line with the pill, as in frame 2.)`,
+  add(2, "fail-f2", "F2", { fail: true, title: "A backend set by hand", wins: [settingsFrame(() => connection({ release: releaseRow({ host: true }), hand: true, label: "10.0.0.7:9100", host: "10.0.0.7:9100" }))],
+    sees: `The connected view of a push backend set by hand at an address no preset names (the port is neither Hermes Agent's nor OpenClaw's). The connected view shows whenever the push socket is ready (<code>chat-reading.ts:59-67</code>), and with no preset its row is named by the address (<code>connected-state.tsx:81</code>, <code>chat.preset?.name ?? host</code>). Under <code>Connected · ${CHAT_ID}</code> the same line with no name, “${s("relLineHost", { theirs: SIDE, mine: APP })}”, and a muted next step with no prompt in it, “${s("relNextHost", { mine: APP })}”, and no pill, since <code>chat.preset?.agent</code> is undefined (<code>guided-setup.tsx:137</code>). Set it by hand opens on its own for such a server (<code>guided-handle.ts:42</code>) and carries no line.`,
     does: "Updates their backend by their own route.", next: "The line goes when a <code>ready</code> names the app's release.",
-    owner: () => `<b>Alt:</b> “Update its side to {mine}.” alone. A fifth string, <code>release.next_hand</code>, is needed because the setup-path sentence says to paste a prompt.` });
-  add(2, "fail-f3", "F3", { fail: true, title: "The agent's side is newer than the app", wins: [petFrame({ text: GREETING, notice: true }), { kind: "settings", lbl: "Settings window", build: () => ({ page: "conn", api: "push", body: connection({ release: releaseRow({ theirs: "0.8.3" }) }) }) }],
-    sees: `The agent's side is newer than the app: <code>0.8.3</code> against <code>${APP}</code>. The same notice and the same line: the two releases differ, and the line does not say which is older. The notice above is frame 1's; the page below is frame 2's with the numbers swapped.`,
-    does: `Chooses ${s("copyPrompt")}, which installs the app's release on the agent's side. Updating the app is the other route; the line does not choose for the user.`, next: "Frame 4's state once the agent matches the app." });
+    owner: () => `A hand-set Hermes Agent or OpenClaw address still matches its preset: <code>chatPresetOf</code> compares the port only (<code>chat-provider-presets.ts:100-106</code>), so it draws as frame 2, with the name and the pill.` });
+  add(2, "fail-f3", "F3", { fail: true, title: "The agent's side is newer than the app", wins: [petFrame({ text: GREETING, notice: true }), settingsFrame(() => connection({ release: releaseRow({ theirs: "0.8.3", newer: true }) }))],
+    sees: `The agent's side is newer than the app: <code>0.8.3</code> against <code>${APP}</code>. The same notice above, and the Connection page below with the two-sentence line (“${LINE("0.8.3")}”) and a next step that names both routes: “${s("relNextNewer", { theirs: "0.8.3", mine: APP })}” The pill stays.`,
+    does: `Updates YUI (the app has no updater, so the text carries no link; no updater plugin is in <code>src-tauri/Cargo.toml</code> or <code>tauri.conf.json</code>), or chooses ${s("copyPrompt")} to set the agent's side to ${APP}.`,
+    next: "Frame 4's state once both sides match.",
+    owner: () => `This frame needs the two versions compared for order, not only for equality: the next step differs when the agent's side is newer.` });
 
   // ── Player state. ──
   const JOURNEYS = [[1, "Recover"], [2, "Failure paths"]];
