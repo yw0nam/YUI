@@ -7,7 +7,7 @@
  */
 
 import { joinUrl } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import { TOOL_KINDS, type VoiceSchema } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
@@ -42,9 +42,6 @@ const baseLog = createLogger("push-socket");
 
 /** The frame types read beyond the base set, as `hello.accepts` names them. */
 const ACCEPTED_FRAMES: readonly string[] = ["error", "ask", "ask_end", "command_reply"];
-
-/** The tool panels the client knows; any other `kind` is dropped, so the call shows as the terminal panel. */
-const TOOL_KINDS = new Set<unknown>(["web", "terminal", "files"]);
 
 /** Text frame size cap, either direction. */
 export const PUSH_FRAME_MAX_BYTES = 256 * 1024;
@@ -374,7 +371,8 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
           log.warn("frame_malformed", { type: "tool_status", field });
           return;
         }
-        if (frame.kind !== undefined && !TOOL_KINDS.has(frame.kind)) delete frame.kind;
+        if (frame.kind !== undefined && !(TOOL_KINDS as readonly unknown[]).includes(frame.kind))
+          delete frame.kind;
         dispatch(toolStatusSubs, frame as unknown as ToolStatusFrame);
         return;
       }

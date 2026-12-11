@@ -8,6 +8,7 @@
  * that shows its own: this consumer reports that tool's running and terminal state by call id.
  */
 
+import type { ToolPanel } from "../../../contract";
 import type { Logger } from "../../../logger";
 import {
   type ClientTool,
@@ -50,7 +51,7 @@ export interface PushToolCallsDeps {
     state: "running" | "done" | "failed",
     toolId: string,
     turnId: string,
-    panel: ClientTool["panel"],
+    panel: ToolPanel | undefined,
   ): void;
   log: Logger;
 }

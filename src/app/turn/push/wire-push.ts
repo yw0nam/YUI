@@ -143,10 +143,11 @@ export function wirePushTransport(deps: {
       }
       // Latest wins: the chip is a single slot. A tool the client runs and shows itself keeps the
       // chip on that run; its frame still counts for the turn's frame wait.
-      if (!deps.tools.get(frame.tool_id)?.localStatus)
+      const tool = deps.tools.get(frame.tool_id);
+      if (!tool?.localStatus)
         deps.turnFeed.toolStatus(`push:turn:${frame.turn_id}`, frame.state, frame.tool_id, {
           id: frame.call_id,
-          panel: deps.tools.get(frame.tool_id)?.panel ?? frame.kind,
+          panel: tool?.panel ?? frame.kind,
         });
       deps.pushTurns.toolStatus(frame.turn_id, frame.state, frame.tool_id);
       deps.log.debug("push.tool_status", {

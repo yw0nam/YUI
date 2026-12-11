@@ -7,7 +7,7 @@
  * leave a newer turn's chip and text alone.
  */
 
-import type { ToolKind, ToolStatus } from "../../contract";
+import type { ToolPanel, ToolStatus } from "../../contract";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 
 /** `<source>:<id>` — e.g. `stream:12`, `push:turn:1789365854947`. */
@@ -21,13 +21,13 @@ export interface ToolActivity {
   key: string;
   state: "running" | "done" | "failed";
   /** The call's panel: a kind, "none" for no panel, absent for the terminal panel. */
-  panel?: ToolKind | "none";
+  panel?: ToolPanel;
 }
 
 /** What a transport knows about one call beside its state. */
 export interface ToolCallInfo {
   id?: string;
-  panel?: ToolKind | "none";
+  panel?: ToolPanel;
   /** The owner of the call's turn when the slot owner is not the turn (a push client tool's own run). */
   turn?: Owner;
 }
