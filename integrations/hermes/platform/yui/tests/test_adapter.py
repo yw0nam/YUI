@@ -7,7 +7,9 @@ import base64
 import json
 import logging
 import os
+import re
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import aiohttp
@@ -27,6 +29,7 @@ from gateway_stub import (
     MessageType,
     ProcessingOutcome,
 )
+from push_frames import PLUGIN_VERSION
 from support import FakeConfig, recv, wait_for
 from yui.src.activity import delegations, reasoning, reports, tool_status, usage
 from yui.src.express import tools
@@ -37,6 +40,7 @@ from yui.src.transport.frames import MAX_FRAME_BYTES, MAX_TURN_BYTES, fit_frame
 from yui.src.turns import state
 
 CHAT = "yui-3f9a2c1d"
+REPO = Path(__file__).resolve().parents[5]
 KEY = "test-key"
 VOCABULARY = {
     "emotion_ids": ["neutral", "happy", "curious"],
@@ -104,16 +108,18 @@ def declared(monkeypatch):
     return schemas
 
 
-async def hello(client, chat_id=CHAT, key=KEY, vocabulary=VOCABULARY, accepts=None):
+async def hello(client, chat_id=CHAT, key=KEY, vocabulary=VOCABULARY, accepts=None, version=None):
     ws = await client.ws_connect("/ws")
     frame = {"type": "hello", "key": key, "chat_id": chat_id, "vocabulary": vocabulary}
+    if version is not None:
+        frame["version"] = version
     if accepts is not None:
         frame["accepts"] = accepts
     await ws.send_json(frame)
     return ws
 
 
-READY_FRAME = {"type": "ready", "chat_id": CHAT, "max_turn_bytes": MAX_TURN_BYTES}
+READY_FRAME = {"type": "ready", "chat_id": CHAT, "max_turn_bytes": MAX_TURN_BYTES, "version": PLUGIN_VERSION}
 
 
 async def ready(client, chat_id=CHAT, **kwargs):
@@ -187,6 +193,26 @@ def padded(frame: dict, size: int) -> str:
     return json.dumps({**frame, "pad": "x" * (size - len(body.encode("utf-8")))}, ensure_ascii=False)
 
 
+def _app_version() -> str:
+    """The root package.json's version, the release the plugin is shipped with."""
+    root = REPO / "package.json"
+    return re.search(r'^  "version": "(.+)",$', root.read_text(encoding="utf-8"), re.MULTILINE).group(1)
+
+
+async def test_ready_names_the_release_of_the_app(client):
+    ws = await hello(client)
+    assert (await recv(ws)).get("version") == _app_version()
+
+
+async def test_a_hello_from_another_release_is_answered_and_warned_once(client, caplog):
+    with caplog.at_level(logging.WARNING):
+        ws = await hello(client, version="0.0.1")
+        assert await recv(ws) == READY_FRAME
+    assert [r.getMessage() for r in caplog.records if "release" in r.getMessage()] == [
+        f"yui: client is on release 0.0.1, this plugin is {_app_version()}"
+    ]
+
+
 async def test_a_frame_of_exactly_the_cap_is_accepted(client):
     ws = await client.ws_connect("/ws")
     body = padded({"type": "hello", "key": KEY, "chat_id": CHAT, "vocabulary": VOCABULARY}, MAX_FRAME_BYTES)
@@ -201,7 +227,7 @@ async def test_an_oversized_frame_closes_the_socket(client, monkeypatch):
 
     monkeypatch.setattr(adapter_module, "MAX_TURN_BYTES", 1024)
     ws = await hello(client)
-    assert await recv(ws) == {"type": "ready", "chat_id": CHAT, "max_turn_bytes": 1024}
+    assert await recv(ws) == {**READY_FRAME, "max_turn_bytes": 1024}
     assert (await recv(ws))["type"] == "delegations"
 
     await ws.send_str("x" * 2049)

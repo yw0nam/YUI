@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import entry from "./index.js";
 import {
@@ -12,6 +13,7 @@ import {
   toolNamed,
   turn,
   until,
+  VERSION,
   type Yui,
 } from "./test-support/yui.js";
 
@@ -100,6 +102,20 @@ describe("the YUI socket", () => {
     yui = await startYui();
     const client = yui.connect();
     expect(await client.take(1)).toEqual([READY]);
+  });
+
+  it("names the release of the app in ready", async () => {
+    yui = await startYui();
+    const client = yui.connect();
+    const root = JSON.parse(readFileSync(new URL("../../../../package.json", import.meta.url), "utf8"));
+    expect((await client.take(1))[0]?.version).toBe(root.version);
+  });
+
+  it("answers a hello from another release with ready and warns once with both releases", async () => {
+    yui = await startYui();
+    const client = yui.connect({ ...HELLO, version: "0.0.1" });
+    expect(await client.take(1)).toEqual([READY]);
+    expect(yui.warns).toEqual([`yui: client is on release 0.0.1, this channel is ${VERSION}`]);
   });
 
   it("accepts a turn frame over 256 KiB", async () => {
