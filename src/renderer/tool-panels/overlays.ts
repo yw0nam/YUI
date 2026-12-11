@@ -50,12 +50,12 @@ export function drawPanelBaseCard(
 
   ctx.save();
   ctx.strokeStyle = palette.innerRim;
-  ctx.lineWidth = 3;
-  traceRoundedRect(ctx, inset + 2.5, inset + 2.5, cardWidth - 5, cardHeight - 5, radius - 2);
+  ctx.lineWidth = 8;
+  traceRoundedRect(ctx, inset + 8, inset + 8, cardWidth - 16, cardHeight - 16, radius - 8);
   ctx.stroke();
 
   ctx.strokeStyle = palette.outerRim;
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 10;
   traceRoundedRect(ctx, inset, inset, cardWidth, cardHeight, radius);
   ctx.stroke();
   ctx.restore();
@@ -101,8 +101,8 @@ export function drawFailedOverlay(
   ctx.restore();
 
   ctx.save();
-  ctx.strokeStyle = palette.danger;
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = palette.failedStroke;
+  ctx.lineWidth = 12;
   traceRoundedRect(ctx, inset, inset, cardWidth, cardHeight, radius);
   ctx.stroke();
   ctx.restore();
@@ -114,8 +114,8 @@ export function drawFailedOverlay(
 
   ctx.save();
   ctx.fillStyle = palette.failedBadgeBg;
-  ctx.strokeStyle = palette.danger;
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = palette.failedStroke;
+  ctx.lineWidth = 12;
   ctx.beginPath();
   ctx.arc(centerX, centerY, badgeRadius, 0, Math.PI * 2);
   ctx.fill();

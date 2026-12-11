@@ -14,8 +14,9 @@ export interface ToolPanelPalette extends ThemeTokens {
   readonly shadow: string;
   readonly innerRim: string;
   readonly outerRim: string;
-  /** Failed scrim, badge ground, and cross strokes. */
+  /** Failed scrim, border and badge strokes, badge ground, and cross strokes. */
   readonly failedScrim: string;
+  readonly failedStroke: string;
   readonly failedBadgeBg: string;
   readonly failedCross: string;
   /** Tap ripple fill and inner ring. */
@@ -78,11 +79,13 @@ const RING_UNDERSTROKE_HEARTH = "#16120e";
 const ILLUSTRATION_TONES = {
   shadowDawn: "rgba(32, 24, 16, 0.46)",
   shadowHearth: "rgba(18, 13, 9, 0.56)",
-  innerRimDawn: "rgba(245, 236, 220, 0.36)",
-  innerRimHearth: "rgba(245, 236, 220, 0.44)",
+  innerRimDawn: "rgba(245, 236, 220, 0.62)",
+  innerRimHearth: "rgba(245, 236, 220, 0.68)",
   outerRimDawn: "rgba(38, 29, 20, 0.78)",
   outerRimHearth: "rgba(24, 19, 14, 0.86)",
   failedScrim: "rgba(24, 18, 16, 0.58)",
+  /** Dark-ground danger tone matching hearth --yui-danger in src/ui/tokens.css. */
+  failedStroke: "oklch(0.77 0.11 35)",
   failedBadgeBg: "rgba(36, 22, 18, 0.94)",
   failedCross: "#f2dfd9",
   rippleCore: "#f6e7cb",
@@ -142,6 +145,7 @@ export function buildToolPanelPalette(isHearth: boolean, tokens: ThemeTokens): T
     innerRim: isHearth ? ILLUSTRATION_TONES.innerRimHearth : ILLUSTRATION_TONES.innerRimDawn,
     outerRim: isHearth ? ILLUSTRATION_TONES.outerRimHearth : ILLUSTRATION_TONES.outerRimDawn,
     failedScrim: ILLUSTRATION_TONES.failedScrim,
+    failedStroke: ILLUSTRATION_TONES.failedStroke,
     failedBadgeBg: ILLUSTRATION_TONES.failedBadgeBg,
     failedCross: ILLUSTRATION_TONES.failedCross,
     rippleCore: ILLUSTRATION_TONES.rippleCore,

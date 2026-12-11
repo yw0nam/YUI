@@ -50,6 +50,20 @@ export function surfaceEase(progress: number): number {
   );
 }
 
+/** Inverse of `surfaceEase`: returns progress in [0, 1] whose `surfaceEase(progress)` equals `alpha`. */
+export function inverseSurfaceEase(alpha: number): number {
+  const y = clamp01(alpha);
+  if (y === 0 || y === 1) return y;
+  // With Y1 = Y2 = 1, cubic Bezier Y simplifies to 1 - (1 - t)^3.
+  const parameter = 1 - Math.cbrt(1 - y);
+  const inv = 1 - parameter;
+  return clamp01(
+    3 * inv * inv * parameter * SURFACE_BEZIER_X1 +
+      3 * inv * parameter * parameter * SURFACE_BEZIER_X2 +
+      parameter * parameter * parameter,
+  );
+}
+
 /** True when a looping playhead advancing previous -> current crossed target within period. */
 export function crossedFrame(
   previous: number,

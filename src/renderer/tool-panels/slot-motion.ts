@@ -24,7 +24,14 @@ const RETURN_FLIGHT_BASE_S = 0.45;
 const RETURN_FLIGHT_ARC_S = 0.5;
 const MARKED_WIDTH_SCALE = 1.18;
 
-type SlotMode = "orbit" | "pull-approach" | "pull-drag" | "front" | "push-drag" | "flight";
+type SlotMode =
+  | "orbit"
+  | "pull-approach"
+  | "pull-drag"
+  | "front"
+  | "push-drag"
+  | "flight"
+  | "frozen";
 
 interface ReturnFlight {
   startAngle: number;
@@ -64,7 +71,7 @@ export interface SlotMotion {
   ): void;
   lockActiveFront(): void;
   beginPush(): void;
-  clearActive(): void;
+  freezeForExit(): void;
   returnKind(
     kind: ToolKind,
     placement: PanelPlacement | null,
@@ -77,6 +84,7 @@ export interface SlotMotion {
   step(opts: {
     dt: number;
     spinOrbit: boolean;
+    standingAngle: number | null;
     activeClip: ToolClipId | null;
     clipFrame: number;
     placement: PanelPlacement;
@@ -207,8 +215,13 @@ export function createSlotMotion(): SlotMotion {
       if (activeSlot) activeSlot.mode = "front";
     },
 
-    clearActive() {
+    freezeForExit() {
       activeSlot = null;
+      for (const slot of slots) {
+        slot.mode = "frozen";
+        slot.pullSlide = null;
+        slot.flight = null;
+      }
     },
 
     returnKind(kind, placement, artKit, origin) {
@@ -233,9 +246,19 @@ export function createSlotMotion(): SlotMotion {
     },
 
     step(opts) {
-      const { dt, spinOrbit, activeClip, clipFrame, placement, artKit, origin, cameraPosition } =
-        opts;
-      if (spinOrbit) orbitAngle += RING_ANGULAR_SPEED * dt;
+      const {
+        dt,
+        spinOrbit,
+        standingAngle,
+        activeClip,
+        clipFrame,
+        placement,
+        artKit,
+        origin,
+        cameraPosition,
+      } = opts;
+      if (standingAngle !== null) orbitAngle = standingAngle;
+      else if (spinOrbit) orbitAngle += RING_ANGULAR_SPEED * dt;
 
       frontWorld.copy(placement.frontSpot).add(origin);
       sideWorld.copy(placement.sideCatch).add(origin);
@@ -259,6 +282,7 @@ export function createSlotMotion(): SlotMotion {
       }
 
       for (const slot of slots) {
+        if (slot.mode === "frozen") continue;
         const panel = artKit.byKind(slot.kind);
         const group = panel.group;
         const scaleFactor = opts.scaleFactorFor(slot.kind);

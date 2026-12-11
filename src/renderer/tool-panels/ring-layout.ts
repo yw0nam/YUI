@@ -23,6 +23,8 @@ const REF_SIDE_NORMAL = new THREE.Vector3(-0.78, 0, 0.62).normalize();
 export const RING_ANGULAR_SPEED = (Math.PI * 2) / 20;
 /** Starting orbit angle placing terminal near her right working side. */
 export const REST_ORBIT_ANGLE = 1.05;
+/** Standing orbit angle under reduced motion so none of the three 120° slots hides behind her. */
+export const REDUCED_MOTION_ORBIT_ANGLE = 0;
 
 /** Fixed angular offsets around the ring per kind so a joining panel never shifts existing ones. */
 export const SLOT_OFFSET: Record<ToolKind, number> = {

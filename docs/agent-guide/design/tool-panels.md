@@ -19,10 +19,10 @@ While panels show, the status label draws no tool segment and keeps its tool sta
 
 ## Timings
 
-A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out in 200 ms on every way out — turn end, Stop, a lost socket, her leaving the standing posture, the switch — even before the first tap.
+A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out on the ease-out curve in 200 ms on every way out — turn end, Stop, a lost socket, her leaving the standing posture, the switch — holding each panel's last pose while a cut clip fades her arm out over 300 ms.
 
 The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fingertip contacts, each showing a 480 ms ripple on the panel. The ring turns one revolution in 20 s and keeps turning while she holds a panel.
 
 ## Reduced motion
 
-The ring does not turn and no tool clip plays. Panels join and leave with opacity only, and the held panel shows a mark.
+The ring stands still at 0 rad (web in front, terminal and files beside her) and no tool clip plays. Panels join and leave with opacity only, and the held panel shows a mark.

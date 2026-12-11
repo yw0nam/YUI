@@ -13,7 +13,11 @@ import type { ToolPanelPalette } from "./palette";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
 import { CLIP_FPS, TAP_FRAMES, type ToolClipId, type ToolPanelsPresentation } from "./presentation";
-import { computeArmRelativePlacement, type PanelPlacement } from "./ring-layout";
+import {
+  computeArmRelativePlacement,
+  type PanelPlacement,
+  REDUCED_MOTION_ORBIT_ANGLE,
+} from "./ring-layout";
 import { createRingVisuals } from "./ring-visuals";
 import { createToolPanelSequence, type SequenceCommand } from "./sequence";
 import { createSlotMotion } from "./slot-motion";
@@ -75,11 +79,17 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   function executeCommands(commands: SequenceCommand[]): void {
     for (const cmd of commands) {
       if (cmd.type === "returnPanel") {
+        armDriver.cancelRelease();
         slotMotion.returnKind(cmd.kind, placement, visuals.artKit(), readOrigin());
         continue;
       }
 
       if (cmd.type === "finish") {
+        if (!presentation?.reducedMotion && (cmd.fadeMs ?? 0) > 0) {
+          armDriver.startRelease(cmd.fadeMs ?? 0);
+        } else {
+          armDriver.cancelRelease();
+        }
         motion.finishMotion(cmd.id, cmd.fadeMs);
         continue;
       }
@@ -112,8 +122,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   function syncPresentation(next: ToolPanelsPresentation | null): void {
     if (next === null || next.kinds.length === 0) {
       const { clearedImmediately } = fadeState.syncPresentation(next);
-      if (clearedImmediately) slotMotion.resetAllToOrbit();
-      else slotMotion.clearActive();
+      if (clearedImmediately) {
+        armDriver.cancelRelease();
+        slotMotion.resetAllToOrbit();
+      } else {
+        slotMotion.freezeForExit();
+      }
       return;
     }
 
@@ -138,7 +152,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     placement = null;
     fadeState.reset();
     slotMotion.reset();
-    armDriver.resetTapTracker();
+    armDriver.reset();
     sequence.reset(keepWaitingForStable);
   }
 
@@ -170,7 +184,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       placement = chain ? computeArmRelativePlacement(chain, restHipsY) : null;
       fadeState.reset();
       slotMotion.reset();
-      armDriver.resetTapTracker();
+      armDriver.reset();
       if (placement) visuals.build(placement);
       if (presentation) {
         syncPresentation(presentation);
@@ -205,7 +219,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
       slotMotion.step({
         dt,
-        spinOrbit: !reducedMotion && fadeStep.anyVisible,
+        spinOrbit: !reducedMotion && fadeStep.anyVisible && !fadeState.isExiting(),
+        standingAngle: reducedMotion ? REDUCED_MOTION_ORBIT_ANGLE : null,
         activeClip,
         clipFrame,
         placement,
@@ -236,6 +251,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       const heldPanel = heldKind ? artKit.byKind(heldKind) : null;
       armDriver.step({
         vrm: ctx.vrm,
+        dt,
         chain,
         reducedMotion,
         activeClip,
@@ -260,6 +276,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       return (
         fadeState.isFading() ||
         slotMotion.isMoving() ||
+        armDriver.isReleasing() ||
         sequence.state().clip !== null ||
         (visuals.artKit()?.hasActiveRipple() ?? false)
       );
