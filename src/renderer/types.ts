@@ -8,6 +8,7 @@ import type { ScreenAnchor } from "./geometry/probe/project-anchor";
 import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
 import type { PeekTarget } from "./pin-controller";
+import type { ToolPanelsPresentation } from "./tool-panels/presentation";
 
 export interface RendererOptions {
   /** Canvas element to mount the VRM render. */
@@ -280,6 +281,8 @@ export interface Renderer {
    * before forwarding to cursor-gaze.
    */
   setGazeCursor(pos: { x: number; y: number } | null): void;
+  /** Shows these tool panels, or none. Safe to call at any time, with any presentation. */
+  setToolPanels(presentation: ToolPanelsPresentation | null): void;
   /** Stop rAF loop + release GPU resources. */
   dispose(): void;
 }

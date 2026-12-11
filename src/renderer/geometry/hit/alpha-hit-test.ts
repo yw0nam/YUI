@@ -79,6 +79,7 @@ export interface AlphaHitTest {
 
 export function createAlphaHitTest(deps: AlphaHitTestDeps): AlphaHitTest {
   const { renderer, scene, camera, isVrmLoaded, mountWidth, mountHeight, log } = deps;
+  const excludeLayers = deps.excludeLayers ?? [];
 
   // ── Per-pixel alpha hit-test state ───────────────────────────────────────────
   // Low-res RGBA grab of the silhouette hitTest samples (reused; no per-frame alloc).
@@ -139,9 +140,15 @@ export function createAlphaHitTest(deps: AlphaHitTestDeps): AlphaHitTest {
       }
 
       const prevTarget = renderer.getRenderTarget();
-      renderer.setRenderTarget(alphaTarget);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(prevTarget);
+      const savedMask = excludeLayers.length > 0 ? camera.layers.mask : 0;
+      for (const layer of excludeLayers) camera.layers.disable(layer);
+      try {
+        renderer.setRenderTarget(alphaTarget);
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setRenderTarget(prevTarget);
+        if (excludeLayers.length > 0) camera.layers.mask = savedMask;
+      }
 
       if (readPending) return;
       const need = gw * gh * 4;

@@ -43,6 +43,8 @@ import { createGrounding } from "./motion/grounding/grounding";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
+import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
 import { prepareVrm, readVrmMetaName } from "./vrm-loading";
 import { buildVrmParticipants, notifyVrmDisposed, notifyVrmLoaded } from "./vrm-participant";
@@ -59,6 +61,7 @@ export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
+export type { ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
   Renderer,
@@ -86,6 +89,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   // Placeholder pose held until the configured framing arrives and a model box exists;
   // rig.fit then overrides position and fov from that box.
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+  camera.layers.enable(TOOL_PANELS_LAYER);
   camera.position.set(0, 1.3, 1.6);
   camera.lookAt(new THREE.Vector3(0, 1.3, 0));
 
@@ -153,6 +157,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
     threshold: options.hitTestThreshold ?? null,
+    excludeLayers: [TOOL_PANELS_LAYER],
     log,
   });
 
@@ -214,7 +219,22 @@ export function createRenderer(options: RendererOptions): Renderer {
     perchOffsetY: () => pins.perchOffsetY(),
     log,
   });
-  const participants = buildVrmParticipants({ pins, grounding, gaze, emotion, mouth, camera });
+  const toolPanels = createToolPanelsParticipant({
+    scene,
+    camera,
+    motion,
+    addRotation: boneOffsets.add,
+    setGazeWorldTarget: gaze.setWorldTarget,
+  });
+  const participants = buildVrmParticipants({
+    pins,
+    grounding,
+    toolPanels,
+    gaze,
+    emotion,
+    mouth,
+    camera,
+  });
 
   const frameLoop: FrameLoop = createFrameLoop({
     participants,
@@ -431,11 +451,13 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGazeCursor(pos) {
       gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
     },
+    setToolPanels: toolPanels.setPresentation,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
       ro.disconnect();
       disposeCurrent();
+      toolPanels.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
       renderer.domElement.remove();
