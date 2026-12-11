@@ -21,6 +21,7 @@ from gateway_stub import (
     PERSISTED_HOMES,
     SLASH_CONFIRM,
     STUB_ENV,
+    STUB_SECRETS,
     ExecApprovalPrompt,
     MessageEvent,
     MessageType,
@@ -155,6 +156,21 @@ async def test_a_wrong_key_closes_the_socket_and_says_nothing(client):
     message = await recv_raw(ws)
     assert message.type is aiohttp.WSMsgType.CLOSE
     assert message.data == 4401
+
+
+async def test_the_key_comes_from_hermes_secret_route_when_the_config_has_none(monkeypatch):
+    monkeypatch.setitem(STUB_SECRETS, "YUI_PLATFORM_KEY", "scoped-key")
+    served = TestClient(TestServer(YuiAdapter(FakeConfig()).build_app()))
+    await served.start_server()
+    try:
+        right = await hello(served, key="scoped-key")
+        assert await recv(right) == READY_FRAME
+        wrong = await hello(served, chat_id="other", key="wrong")
+        message = await recv_raw(wrong)
+        assert message.type is aiohttp.WSMsgType.CLOSE
+        assert message.data == 4401
+    finally:
+        await served.close()
 
 
 async def test_a_hello_with_no_chat_id_is_turned_away(client):

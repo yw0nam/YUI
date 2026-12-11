@@ -4,7 +4,7 @@ version = "0.8.0"
 description = "Hermes gateway platform plugin for the YUI push transport"
 requires-python = ">=3.10"
 dependencies = [
-    "aiohttp>=3.12",
+    "aiohttp>=3.12,<4",
 ]
 
 [dependency-groups]
