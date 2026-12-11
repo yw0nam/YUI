@@ -431,4 +431,29 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
 
     expect([afterNonCurrent, afterTapFinished]).toEqual(["tool_tap", "thinking"]);
   });
+
+  it("a failed clip fallback emits ended and started for the fallback motion", async () => {
+    const { motion, vrm } = makePlayback(
+      async (path) => (path === WAVE_PATH ? null : new THREE.AnimationClip(path, 1, [])),
+      toolRegistry,
+    );
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    const events: Array<{ type: string; id: string; reason?: string }> = [];
+    motion.onMotionChange((ev: MotionChangeEvent) => {
+      if (ev.type === "started") events.push({ type: "started", id: ev.motion.id });
+      else events.push({ type: "ended", id: ev.id, reason: ev.reason });
+    });
+
+    motion.playMotion({ id: "wave" });
+    await flush();
+
+    expect(events).toEqual([
+      { type: "ended", id: "idle", reason: "replaced" },
+      { type: "started", id: "wave" },
+      { type: "ended", id: "wave", reason: "replaced" },
+      { type: "started", id: "idle" },
+    ]);
+  });
 });

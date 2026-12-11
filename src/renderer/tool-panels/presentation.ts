@@ -1,7 +1,8 @@
 /** Presentation contract, render layer, and clip timing constants for tool panels. */
 
-/** What a tool panel stands for. */
-export type ToolKind = "web" | "terminal" | "files";
+import type { ToolKind } from "../../contract";
+
+export type { ToolKind };
 
 /** What the tool panels show. The slice decides it; the renderer performs it. */
 export interface ToolPanelsPresentation {

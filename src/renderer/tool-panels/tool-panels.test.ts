@@ -1,0 +1,329 @@
+/** Tests for src/renderer/tool-panels/tool-panels.ts — participant lifecycle, fading, arm IK release, and pull-end handoff. */
+
+import type { VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { TOOL_KINDS, type ToolKind } from "../../contract";
+import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
+import type { MotionChangeEvent } from "../motion/playback/motion-playback";
+import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelMesh } from "./panel-art";
+import { CLIP_FPS, TOOL_PANELS_LAYER, type ToolPanelsPresentation } from "./presentation";
+import { createToolPanelsParticipant } from "./tool-panels";
+
+function makeVrmRig(): { vrm: VRM; upper: THREE.Object3D; lower: THREE.Object3D } {
+  const scene = new THREE.Group();
+  const hips = new THREE.Object3D();
+  hips.position.set(0, 1.0, 0);
+  const upper = new THREE.Object3D();
+  upper.position.set(-0.12, 1.4, 0);
+  const lower = new THREE.Object3D();
+  lower.position.set(-0.26, 0, 0);
+  const hand = new THREE.Object3D();
+  hand.position.set(-0.24, 0, 0);
+  const indexIntermediate = new THREE.Object3D();
+  indexIntermediate.position.set(-0.07, 0, 0);
+  const indexDistal = new THREE.Object3D();
+  indexDistal.position.set(-0.03, 0, 0);
+
+  scene.add(hips);
+  scene.add(upper);
+  upper.add(lower);
+  lower.add(hand);
+  hand.add(indexIntermediate);
+  indexIntermediate.add(indexDistal);
+  scene.updateMatrixWorld(true);
+
+  const byName: Record<string, THREE.Object3D> = {
+    hips,
+    rightUpperArm: upper,
+    rightLowerArm: lower,
+    rightHand: hand,
+    rightIndexIntermediate: indexIntermediate,
+    rightIndexDistal: indexDistal,
+  };
+  const vrm = {
+    scene,
+    humanoid: { getNormalizedBoneNode: (name: string) => byName[name] ?? null },
+  } as unknown as VRM;
+  return { vrm, upper, lower };
+}
+
+function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
+  const panels: ToolPanelMesh[] = TOOL_KINDS.map((kind) => {
+    const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    mesh.layers.set(TOOL_PANELS_LAYER);
+    const group = new THREE.Group();
+    group.layers.set(TOOL_PANELS_LAYER);
+    group.visible = false;
+    group.add(mesh);
+    return {
+      kind,
+      group,
+      material,
+      texture: {} as THREE.CanvasTexture,
+      canvas: {} as HTMLCanvasElement,
+      ctx: {} as CanvasRenderingContext2D,
+      base: {} as HTMLCanvasElement,
+      width: initialWidth,
+      ripple: null,
+      failed: false,
+      marked: false,
+    };
+  });
+  const byKindMap = new Map<ToolKind, ToolPanelMesh>(panels.map((p) => [p.kind, p]));
+  const setPanelWidth = (p: ToolPanelMesh, width: number, scaleFactor = 1): void => {
+    p.width = width;
+    const w = width * scaleFactor;
+    p.group.scale.set(w, w * PANEL_ASPECT, 1);
+  };
+  for (const p of panels) setPanelWidth(p, initialWidth);
+  return {
+    panels,
+    byKind: (k) => byKindMap.get(k)!,
+    setPanelWidth,
+    setTheme: () => {},
+    tick(dt) {
+      for (const p of panels) {
+        if (!p.ripple) continue;
+        p.ripple.age += dt;
+        if (p.ripple.age > 0.48) p.ripple = null;
+      }
+    },
+    hasActiveRipple: () => panels.some((p) => p.ripple !== null),
+    tap(p, localX, localY) {
+      p.ripple = { u: localX, v: localY, age: 0 };
+    },
+    setFailed(p, failed) {
+      p.failed = failed;
+    },
+    setMarked(p, marked) {
+      p.marked = marked;
+    },
+    dispose() {
+      for (const p of panels) {
+        p.material.dispose();
+      }
+    },
+  };
+}
+
+function resolvedOf(id: string, kind: ResolvedMotion["kind"]): ResolvedMotion {
+  return {
+    id,
+    vrma_path: `/motions/${id}.vrma`,
+    loop: kind !== "oneshot",
+    cycle: false,
+    pingpong: false,
+    loop_reps: 0,
+    speed: 1,
+    fade_ms: 200,
+    kind,
+    priority: kind === "ambient" ? 0 : kind === "state" ? 50 : 60,
+    interrupt_policy: "ignore",
+    root_lock_y: false,
+    root_keep_xz: false,
+    grounded: true,
+  };
+}
+
+function makeFakeMotion() {
+  const listeners = new Set<(event: MotionChangeEvent) => void>();
+  let current: ResolvedMotion | null = resolvedOf("idle", "ambient");
+  let timeS: number | null = 0;
+  let ignoreRequests = false;
+  const played: string[] = [];
+  const finished: Array<{ id: string; fadeMs?: number }> = [];
+
+  const emit = (ev: MotionChangeEvent): void => {
+    for (const listener of [...listeners]) listener(ev);
+  };
+
+  return {
+    played,
+    finished,
+    setTime(s: number | null) {
+      timeS = s;
+    },
+    setFrame(frame: number) {
+      timeS = frame / CLIP_FPS;
+    },
+    setIgnoreRequests(ignore: boolean) {
+      ignoreRequests = ignore;
+    },
+    emit,
+    port: {
+      playMotion(signal: RenderMotionSignal | null) {
+        if (!signal) return;
+        played.push(signal.id);
+        if (ignoreRequests) return;
+        const prev = current?.id;
+        const nextKind: ResolvedMotion["kind"] =
+          signal.id === "tool_tap"
+            ? "reactive"
+            : signal.id === "tool_pull" || signal.id === "tool_push"
+              ? "oneshot"
+              : "state";
+        current = resolvedOf(signal.id, nextKind);
+        timeS = 0;
+        if (prev) emit({ type: "ended", id: prev, reason: "replaced" });
+        emit({ type: "started", motion: current });
+      },
+      finishMotion(id: string, fadeMs?: number) {
+        finished.push({ id, fadeMs });
+        if (current?.id !== id) return;
+        current = resolvedOf("thinking", "state");
+        timeS = 0;
+        emit({ type: "ended", id, reason: "finished" });
+        emit({ type: "started", motion: current });
+      },
+      onMotionChange(listener: (event: MotionChangeEvent) => void) {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      current: () => current,
+      currentTime: () => timeS,
+    },
+  };
+}
+
+function createHarness() {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 400 / 600, 0.1, 20);
+  camera.position.set(0, 1.3, 2.5);
+  const motion = makeFakeMotion();
+  const rotations: Array<{ bone: THREE.Object3D; delta: THREE.Quaternion }> = [];
+  const gazeTargets: Array<THREE.Vector3 | null> = [];
+  let kit: ToolPanelArtKit | null = null;
+
+  const participant = createToolPanelsParticipant({
+    scene,
+    camera,
+    motion: motion.port,
+    addRotation(bone, delta) {
+      rotations.push({ bone, delta: delta.clone() });
+    },
+    setGazeWorldTarget(point) {
+      gazeTargets.push(point ? point.clone() : null);
+    },
+    createArtKit(w) {
+      kit = makeFakeArtKit(w);
+      return kit;
+    },
+    readTheme: () => "dawn",
+    watchTheme: () => () => {},
+  });
+
+  const rig = makeVrmRig();
+  let elapsed = 0;
+  const step = (dt: number): void => {
+    elapsed += dt;
+    participant.step({ vrm: rig.vrm, dt, elapsed });
+  };
+
+  return {
+    scene,
+    camera,
+    motion,
+    rotations,
+    gazeTargets,
+    rig,
+    participant,
+    kit: () => kit!,
+    step,
+  };
+}
+
+function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPresentation {
+  return {
+    kinds: ["terminal"],
+    held: "terminal",
+    tapping: true,
+    failed: [],
+    reducedMotion: false,
+    ...overrides,
+  };
+}
+
+describe("createToolPanelsParticipant", () => {
+  it("after tap release, added arm rotations shrink over the release fade instead of stopping at once", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present({ tapping: false }));
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    // Advance tool_tap across the first contact frame (14) to trigger release.
+    h.motion.setFrame(10);
+    h.step(0.05);
+    h.motion.setFrame(15);
+    h.step(0.05);
+
+    const upperAngleOnStep = (dt: number): number => {
+      h.rotations.length = 0;
+      h.step(dt);
+      const entry = h.rotations.find((r) => r.bone === h.rig.upper);
+      return entry ? entry.delta.angleTo(new THREE.Quaternion()) : 0;
+    };
+
+    const at50ms = upperAngleOnStep(0.05);
+    const at150ms = upperAngleOnStep(0.1);
+    const at350ms = upperAngleOnStep(0.2);
+
+    expect(at50ms).toBeGreaterThan(0.05);
+    expect(at150ms).toBeGreaterThan(0.01);
+    expect(at150ms).toBeLessThan(at50ms);
+    expect(at350ms).toBe(0);
+    h.participant.dispose();
+  });
+
+  it("when tool_pull finishes between steps, the panel moves to front instead of staying in pull-drag", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+
+    // Step at frame 16 (pull-drag, before PULL_FRONT_FRAME = 25), then pull ends before another step.
+    h.motion.setFrame(16);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    // Next step runs under tool_tap at frame 0; the panel must sit at frontSpot, not sideCatch.
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    const terminalPos = h.kit().byKind("terminal").group.position;
+    // Reference frontSpot for armLen = 0.612 m from shoulder (-0.12, 1.4, 0) is z ≈ +0.34 m (sideCatch z ≈ +0.14 m).
+    expect(terminalPos.z).toBeGreaterThan(0.3);
+    h.participant.dispose();
+  });
+
+  it("a presentation arriving during the 200 ms exit continues from the panel's current opacity", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present({ held: null, tapping: false }));
+
+    // Settle join fade completely (> 200 ms).
+    h.step(0.25);
+    const panel = h.kit().byKind("terminal");
+    expect(panel.material.opacity).toBeCloseTo(0.9, 2);
+
+    // Start 200 ms exit and step halfway (100 ms).
+    h.participant.setPresentation(null);
+    h.step(0.1);
+    const midExitOpacity = panel.material.opacity;
+    expect(midExitOpacity).toBeGreaterThan(0.3);
+
+    // Re-present before exit finishes; opacity must continue upward from midExitOpacity, never cut back toward 0.
+    h.participant.setPresentation(present({ held: null, tapping: false }));
+    h.step(0.016);
+
+    expect(panel.material.opacity).toBeGreaterThanOrEqual(midExitOpacity);
+    h.participant.dispose();
+  });
+});

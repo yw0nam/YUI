@@ -95,11 +95,25 @@ interface ToolPanelsDeps {
   >;
   addRotation: BoneOffsets["add"];
   setGazeWorldTarget(point: THREE.Vector3 | null): void;
+  /** Panel art factory; defaults to the 2D canvas kit. */
+  createArtKit?: (initialWidth: number, initialTheme: PanelTheme) => ToolPanelArtKit;
+  /** Reads the active window theme; defaults to documentElement's data-theme attribute. */
+  readTheme?: () => PanelTheme;
+  /** Subscribes to window theme changes; defaults to a MutationObserver on data-theme. */
+  watchTheme?: (onChange: () => void) => () => void;
 }
 
-function readDocumentTheme(): PanelTheme {
-  if (typeof document === "undefined") return "dawn";
+function defaultReadTheme(): PanelTheme {
   return document.documentElement.dataset.theme === "hearth" ? "hearth" : "dawn";
+}
+
+function defaultWatchTheme(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
 }
 
 function ringColors(theme: PanelTheme): { under: number; main: number } {
@@ -110,6 +124,9 @@ function ringColors(theme: PanelTheme): { under: number; main: number } {
 
 export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsParticipant {
   const { scene, camera, motion, addRotation, setGazeWorldTarget } = deps;
+  const makeArtKit = deps.createArtKit ?? createToolPanelArtKit;
+  const readTheme = deps.readTheme ?? defaultReadTheme;
+  const watchTheme = deps.watchTheme ?? defaultWatchTheme;
   const sequence = createToolPanelSequence();
 
   let presentation: ToolPanelsPresentation | null = null;
@@ -117,7 +134,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let chain: ArmChain | null = null;
   let placement: PanelPlacement | null = null;
   let artKit: ToolPanelArtKit | null = null;
-  let theme: PanelTheme = readDocumentTheme();
+  let theme: PanelTheme = readTheme();
 
   const root = new THREE.Group();
   root.layers.set(TOOL_PANELS_LAYER);
@@ -187,9 +204,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   function buildVisuals(nextPlacement: PanelPlacement): void {
     disposeVisuals();
-    if (typeof document === "undefined") return;
 
-    artKit = createToolPanelArtKit(nextPlacement.orbitPanelW, theme);
+    artKit = makeArtKit(nextPlacement.orbitPanelW, theme);
     for (const panel of artKit.panels) root.add(panel.group);
 
     const colors = ringColors(theme);
@@ -236,15 +252,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     ringMainMat?.color.setHex(colors.main);
   }
 
-  let stopThemeWatch: (() => void) | null = null;
-  if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
-    const observer = new MutationObserver(() => applyTheme(readDocumentTheme()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    stopThemeWatch = () => observer.disconnect();
-  }
+  const stopThemeWatch = watchTheme(() => applyTheme(readTheme()));
 
   function panelOf(slot: OrbitSlot): ToolPanelMesh | null {
     return artKit ? artKit.byKind(slot.kind) : null;
@@ -766,7 +774,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
     dispose() {
       stopMotionWatch();
-      stopThemeWatch?.();
+      stopThemeWatch();
       setGazeWorldTarget(null);
       disposeVisuals();
       currentVrm = null;
