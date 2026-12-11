@@ -6,7 +6,7 @@ import argparse
 import re
 
 import pytest
-from gateway_stub import SAVED_CONFIGS, SAVED_ENV, STUB_CONFIG, STUB_REFUSALS, STUB_SECRETS
+from gateway_stub import SAVED_CONFIGS, SAVED_ENV, STUB_ANSWERS, STUB_CONFIG, STUB_REFUSALS, STUB_SECRETS
 from test_register import FakeCtx
 from yui import register
 from yui.src.express import tools
@@ -34,6 +34,11 @@ def hermes_yui(monkeypatch, *argv):
     cli["setup_fn"](parser)
     args = parser.parse_args(list(argv))
     cli["handler_fn"](args)
+
+
+def wizard(monkeypatch):
+    """Runs the ``setup_fn`` Hermes calls from ``hermes gateway setup``."""
+    registered(monkeypatch).platform.get("setup_fn", lambda: None)()
 
 
 def expected_config(port, host="127.0.0.1", **extra) -> dict:
@@ -103,3 +108,27 @@ def test_setup_saves_nothing_and_exits_1_when_hermes_refuses_the_config_write(mo
     out = capsys.readouterr().out
     for line in AFTER_SETUP:
         assert line not in out
+
+
+def test_the_gateway_wizard_saves_the_same_setup_for_the_port_it_is_given(monkeypatch, capsys):
+    STUB_ANSWERS.append("8700")
+
+    wizard(monkeypatch)
+
+    assert SAVED_CONFIGS == [expected_config(8700)]
+    assert list(SAVED_ENV) == ["YUI_PLATFORM_KEY"]
+    assert re.fullmatch(r"yui-[0-9a-f]{32}", SAVED_ENV["YUI_PLATFORM_KEY"])
+    out = capsys.readouterr().out
+    for line in AFTER_SETUP:
+        assert line in out
+
+
+def test_the_gateway_wizard_saves_nothing_for_a_port_the_gateway_cannot_bind(monkeypatch, capsys):
+    STUB_ANSWERS.append("70000")
+
+    wizard(monkeypatch)
+
+    assert SAVED_CONFIGS == []
+    assert SAVED_ENV == {}
+    shown = capsys.readouterr()
+    assert "'70000' is not a port from 1 to 65535" in shown.out + shown.err
