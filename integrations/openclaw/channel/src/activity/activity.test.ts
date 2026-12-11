@@ -224,6 +224,24 @@ describe("tool status", () => {
     expect((await client.take(2)).map((frame) => frame.state)).toEqual(["failed", "done"]);
   });
 
+  it("sends a call id and the kind of each mapped tool, and neither for an unmapped one", async () => {
+    const { hooks, client } = await runningChat();
+    const call = (toolName: string, toolCallId?: string) =>
+      hooks.before_tool_call?.({ toolName, params: {}, ...(toolCallId === undefined ? {} : { toolCallId }) }, { sessionKey: SESSION, toolName });
+    await call("web_search", "c-1");
+    await hooks.after_tool_call?.({ toolName: "web_search", params: {}, toolCallId: "c-1" }, { sessionKey: SESSION, toolName: "web_search" });
+    await call("exec", "");
+    await call("read", "c-3");
+    await call("read_file", "c-4");
+    expect(await client.take(5)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "web_search", call_id: "c-1", kind: "web" },
+      { type: "tool_status", turn_id: "1", state: "done", tool_id: "web_search", call_id: "c-1", kind: "web" },
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "exec", kind: "terminal" },
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "read", call_id: "c-3", kind: "files" },
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "read_file", call_id: "c-4" },
+    ]);
+  });
+
   it("skips other sessions' tools, the expression tool, and calls with no turn running", async () => {
     const { hooks, client } = await runningChat();
     const call = (toolName: string, sessionKey: string) => hooks.before_tool_call?.({ toolName, params: {} }, { sessionKey, toolName });
