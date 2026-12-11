@@ -299,6 +299,38 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
+  it("a pull starting mid-release-ramp does not drop the added arm rotation to zero on its first frame", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present({ tapping: false }));
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    // Cross first tap contact (frame 14) to start the 300 ms release ramp, then advance 50 ms into it.
+    h.motion.setFrame(10);
+    h.step(0.05);
+    h.motion.setFrame(15);
+    h.step(0.05);
+    h.step(0.05);
+
+    // Swap to web and finish push so tool_pull starts at frame 0 while the release ramp is still active.
+    h.participant.setPresentation(present({ kinds: ["terminal", "web"], held: "web", tapping: true }));
+    h.motion.emit({ type: "ended", id: "tool_push", reason: "finished" });
+
+    h.motion.setFrame(0);
+    h.rotations.length = 0;
+    h.step(0.016);
+    const upperEntry = h.rotations.find((r) => r.bone === h.rig.upper);
+    const firstPullFrameAngle = upperEntry ? upperEntry.delta.angleTo(new THREE.Quaternion()) : 0;
+
+    expect(firstPullFrameAngle).toBeGreaterThan(0.05);
+    h.participant.dispose();
+  });
+
   it("when tool_pull finishes between steps, the panel moves to front instead of staying in pull-drag", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
