@@ -17,7 +17,7 @@ description: >
   finishes. Reports that land while the client is away wait for it and arrive together on connect.
 author: YUI
 pip_dependencies:
-  - "aiohttp>=3.12"
+  - "aiohttp>=3.12,<4"
 provides_tools:
   - generate_express
 provides_hooks:

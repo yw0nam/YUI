@@ -936,7 +936,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "aiohttp", specifier = ">=3.12" }]
+requires-dist = [{ name = "aiohttp", specifier = ">=3.12,<4" }]
 
 [package.metadata.requires-dev]
 dev = [
