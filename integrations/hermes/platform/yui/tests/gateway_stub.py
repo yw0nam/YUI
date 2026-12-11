@@ -18,6 +18,9 @@ from types import SimpleNamespace
 # The stand-in for the gateway's session ContextVars; tests set values directly.
 STUB_ENV: dict[str, str] = {}
 
+# The stand-in for Hermes's scoped secrets; tests put values here, never in os.environ.
+STUB_SECRETS: dict[str, str] = {}
+
 # An absolute path up to its last character that could not be sentence punctuation.
 _BARE_PATH_RE = re.compile(r"/\S*[^\s.,;:!?)]")
 
@@ -348,6 +351,10 @@ class SlashConfirmStub:
 SLASH_CONFIRM = SlashConfirmStub()
 
 
+def get_scoped_secret(name, default=None, **_):
+    return STUB_SECRETS.get(name, default)
+
+
 def install_stubs() -> None:
     if "gateway.platforms.base" in sys.modules:
         return
@@ -364,6 +371,8 @@ def install_stubs() -> None:
     base.SendResult = SendResult
     base.ExecApprovalPrompt = ExecApprovalPrompt
     base.cache_image_from_bytes_async = cache_image_from_bytes_async
+    shared = types.ModuleType("gateway.platforms._shared")
+    shared.get_scoped_secret = get_scoped_secret
     event = types.ModuleType("gateway.platforms.event")
     event.MessageEvent = MessageEvent
     event.MessageType = MessageType
@@ -444,6 +453,7 @@ def install_stubs() -> None:
             "gateway.config": config,
             "gateway.platforms": platforms,
             "gateway.platforms.base": base,
+            "gateway.platforms._shared": shared,
             "gateway.platforms.event": event,
             "gateway.session_context": session_context,
             "tools": tools,
