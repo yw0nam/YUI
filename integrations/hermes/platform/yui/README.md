@@ -12,6 +12,7 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
 | Path | Holds |
 |---|---|
 | `src/transport/` | `adapter.py`, the WebSocket server and the gateway hooks; `frames.py`, the frame size cap and the trimming that fits a frame under it; `playback.py`, the one-line notices a client's failed `playback` frame starts; `turn_images.py`, a turn's image data URLs decoded into gateway media-cache files |
+| `src/setup/` | `setup.py`, `hermes yui setup`, `hermes yui key` and the `hermes gateway setup` entry: the platform's config and its key |
 | `src/commands/` | The built-in Backend command list, gateway dispatch, output collection, and confirmation lifetime |
 | `src/turns/` | The per-chat turn state and the session lookup that finds its chat |
 | `src/express/` | The client vocabulary and its voice-schema intake, the `generate_express` tool, the cue gate, and cue placement on sentences |
@@ -39,14 +40,16 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
   which stores them in the active profile's `cache/images` folder under the Hermes home. It also
   checks whether a path named in reply text is an existing file, to keep that path out of the
   speech.
+- It writes the profile's `config.yaml` and env file only when the user runs `hermes yui setup` or the
+  YUI entry of `hermes gateway setup` ([Install](docs/install.md#enable)).
 - It sends no telemetry.
 
 ## Documentation
 
 - [What it does](docs/behaviour.md): the frames, the streaming rules and the gateway behaviour
   this platform overrides.
-- [Install](docs/install.md): copying the plugin in from the release tag, the config that enables
-  it, and reaching it from outside the machine.
+- [Install](docs/install.md): copying the plugin in from the release tag, `hermes yui setup`, the path
+  without an agent, and reaching it from outside the machine.
 - [Development](docs/development.md): the test and lint commands, and the live smoke test.
 - [Architecture map](docs/map.js): the plugin's modules, the calls and frames between them, and
   the flows of a turn. Open `docs/agent-guide/architecture/index.html?map=integrations/hermes/platform/yui/docs/map.js`

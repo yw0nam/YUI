@@ -4,9 +4,9 @@
 
 ## Setup
 
-The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config, and keeps the gateway's key, or creates one when the gateway has none.
+The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config with `hermes yui setup`, and keeps the gateway's key, or creates one when the gateway has none.
 
-The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes config get --raw platforms.yui.extra.key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
+The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes yui key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
 
 To set it by hand instead, set `"chat_api": "push"` in `configs/endpoints.json`, or pick **Hermes Agent** in the settings panel's chat provider dropdown. `chat_base_url` is the plugin's WebSocket base: the client opens `<chat_base_url>/ws` and identifies itself with the key and a per-installation `chat_id`. The frames, the reconnect schedule and the size limits are in [docs/reference/push-transport.md](../../docs/reference/push-transport.md).
 
