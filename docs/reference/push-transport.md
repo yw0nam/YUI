@@ -545,19 +545,32 @@ The frame counts as a frame of the turn for the frame wait. An `error` frame for
 ### `tool_status` (backend → client)
 
 ```json
-{ "type": "tool_status", "turn_id": "1789365854947", "state": "running", "tool_id": "read_file" }
+{
+  "type": "tool_status",
+  "turn_id": "1789365854947",
+  "state": "running",
+  "tool_id": "read_file",
+  "call_id": "c-1a2b3c",
+  "kind": "files"
+}
 ```
 
 | Field | Value |
 |---|---|
 | `state` | `"running"` when the tool call starts, `"done"` when it returns, `"failed"` when it failed |
 | `tool_id` | The tool name as the backend knows it |
+| `call_id` | Optional. The call this state belongs to: opaque, unique within the turn |
+| `kind` | Optional. The tool panel the call raises: `"web"`, `"terminal"` or `"files"` |
 
 The backend sends `tool_status` while the turn runs, once per state change of a tool call. A failed call carries `"failed"` in place of `"done"`.
 
+With `call_id`, a `done` or `failed` matches its `running` by `call_id`; without it, the client matches by `tool_id`, so two overlapping calls of one tool need the call id.
+
+`kind` names the tool panel the call raises. The backend maps its own tool names onto `"web"`, `"terminal"` and `"files"`. A call with no kind, or with a kind the client does not know, shows as the terminal panel; a tool the client declared takes its panel from that declaration. The frame carries no query, URL, command or output.
+
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn or the tool panels show, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
 A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status label as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
@@ -601,7 +614,7 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 3. A `tool_call` whose `id` repeats one queued or running is dropped with a log line: an answer would resolve the original call's waiter.
 4. A result whose frame would pass its size limit is answered `error: result too large`. A result the client cannot send (the socket is not ready) is logged and dropped.
 5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line: no `tool_result`, and the backend's wait answers it.
-6. The status label takes its tool state from the backend's `tool_status` frames; the client emits none of its own for these calls.
+6. The status label takes its tool state from the backend's `tool_status` frames, and shows it unless the tool panels show; the client emits none of its own for these calls.
    - `yui_run` is the exception: the client runs it itself and shows its running and terminal state locally, labelled by the last namespace its script started, or the plugin tool a `yui.plugins.call` names. A backend `tool_status` naming it leaves the label alone but still counts for the frame wait.
 
 #### Image results
@@ -856,7 +869,7 @@ A turn that ends on its `turn_end` after an `error` frame writes no `network_dro
 
 ### Tool and frame records
 
-A `tool_status` frame writes `push.tool_status` with `turn_id`, `state` and `tool_id`. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
+A `tool_status` frame writes `push.tool_status` with `turn_id`, `state` and `tool_id`, and with `call_id` and `kind` when the frame carries them. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
 
 A `tool_status` or `reasoning` frame dropped for a held unsolicited turn writes `push.tool_status` (without `state`) or `push.reasoning` to the app log at debug level with `dropped: "held"`.
 

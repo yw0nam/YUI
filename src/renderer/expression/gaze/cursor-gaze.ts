@@ -20,9 +20,12 @@ import { downPitchSign } from "./bone-pitch";
 import { advanceGaze, type GazeState, NEUTRAL_GAZE, splitHeadNeck } from "./gaze-tracker";
 
 const DEG2RAD = Math.PI / 180;
+const RAD2DEG = 180 / Math.PI;
 
 /** Ceiling on the (yaw, pitch) residual vector magnitude — below disengageDeg on purpose. */
 const MAX_RESIDUAL_DEG = 40;
+/** Head yaw cap for a world-space panel target; the eyes carry the remainder up to eyeMaxDeg. */
+const PANEL_MAX_HEAD_YAW_DEG = 25;
 
 /**
  * Cursor screen-offset → yaw/pitch residual (VTube-Studio style direct mapping). Both axes
@@ -88,6 +91,8 @@ export interface CursorGaze {
   setEnabled(enabled: boolean): void;
   /** Latest window-local CSS px cursor position; null = unavailable (eases back to neutral). */
   setCursorCss(pos: { x: number; y: number } | null): void;
+  /** World-space target point (panel centre); wins over the cursor and works when Follow cursor is off. */
+  setWorldTarget(point: THREE.Vector3 | null): void;
 }
 
 export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
@@ -112,8 +117,16 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   let gazeLookAtReady = false;
   // Latest window-local CSS px cursor position; null = unavailable.
   let gazeCursor: { x: number; y: number } | null = null;
-  // Scratch reused every frame for the head's world→screen projection + bone-nudge apply.
+  // Optional world-space gaze target (tool panel centre); wins over the cursor and Follow cursor off.
+  let hasWorldTarget = false;
+  const worldTarget = new THREE.Vector3();
+  // Scratch reused every frame for the head's world→screen projection, rest-frame math, and bone-nudge apply.
   const gazeHeadPos = new THREE.Vector3();
+  const sceneWorldQ = new THREE.Quaternion();
+  const restFwdW = new THREE.Vector3();
+  const restUpW = new THREE.Vector3();
+  const restRightW = new THREE.Vector3();
+  const toTargetW = new THREE.Vector3();
   const gazeDeltaEuler = new THREE.Euler(0, 0, 0, "YXZ");
   const gazeDeltaQuat = new THREE.Quaternion();
 
@@ -137,8 +150,35 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     let residualYawDeg = 0;
     let residualPitchDeg = 0;
     let eccentricityDeg = 0;
-    const trackable = gazeEnabled && gazeHeadBone !== null && gazeCursor !== null;
-    if (trackable) {
+    const useWorldTarget = hasWorldTarget && gazeHeadBone !== null;
+    const trackable =
+      useWorldTarget || (gazeEnabled && gazeHeadBone !== null && gazeCursor !== null);
+    let activeConfig = gazeConfig;
+    if (useWorldTarget) {
+      try {
+        const head = gazeHeadBone as THREE.Object3D;
+        currentVrm.scene.updateMatrixWorld(true);
+        head.getWorldPosition(gazeHeadPos);
+        currentVrm.scene.getWorldQuaternion(sceneWorldQ);
+        // Convert world target into the head's rest frame (native forward flipped on VRM 0.x).
+        restFwdW.set(0, 0, -bonePitchSign).applyQuaternion(sceneWorldQ).normalize();
+        restUpW.set(0, 1, 0).applyQuaternion(sceneWorldQ).normalize();
+        restRightW.crossVectors(restUpW, restFwdW).normalize();
+        toTargetW.copy(worldTarget).sub(gazeHeadPos);
+        const rx = toTargetW.dot(restRightW);
+        const ry = toTargetW.dot(restUpW);
+        const rz = toTargetW.dot(restFwdW);
+        residualYawDeg = Math.atan2(rx, rz) * RAD2DEG;
+        residualPitchDeg = Math.atan2(ry, Math.hypot(rx, rz)) * RAD2DEG;
+        eccentricityDeg = Math.min(Math.hypot(residualYawDeg, residualPitchDeg), MAX_RESIDUAL_DEG);
+        activeConfig = {
+          ...gazeConfig,
+          maxHeadYaw: Math.min(gazeConfig.maxHeadYaw, PANEL_MAX_HEAD_YAW_DEG),
+        };
+      } catch (err) {
+        log.error("step_gaze_read", { error: String(err) });
+      }
+    } else if (trackable) {
       try {
         const head = gazeHeadBone as THREE.Object3D;
         const cursor = gazeCursor as { x: number; y: number };
@@ -160,7 +200,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     const adv = advanceGaze(
       gazeState,
       { enabled: trackable, residualYawDeg, residualPitchDeg, eccentricityDeg },
-      gazeConfig,
+      activeConfig,
       dt,
     );
     gazeState = adv.state;
@@ -217,6 +257,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     gazeNeckBone = null;
     bonePitchSign = -1;
     gazeLookAtReady = false;
+    hasWorldTarget = false;
     gazeState = { ...NEUTRAL_GAZE };
     gazeConverging = false;
   }
@@ -236,6 +277,14 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     },
     setCursorCss(pos) {
       gazeCursor = pos;
+    },
+    setWorldTarget(point) {
+      if (point === null) {
+        hasWorldTarget = false;
+        return;
+      }
+      worldTarget.copy(point);
+      hasWorldTarget = true;
     },
   };
 }

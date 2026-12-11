@@ -76,6 +76,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
+      tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, right-arm IK offsets, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -344,6 +345,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window/                    # The Threads window's wiring
           reaction/                  # Main's Thread reactions: the Threads client, the window, the chip's taps, presence, speech, the turn pipeline, the stage and the renderer
           turns/                     # The Thread turns wiring: the snapshot diff's groups offered to the signal buffers
+      tool-panels/                   # The panels a turn's tool activity raises: the ring's kinds, the held kind, failed marks, and the posture and switch edges
+        index.ts                     # The pet window's entry: the panel state and its wiring
+        dispatcher/                  # The panel state: what the turn's calls put on the ring and what the renderer shows
+        wire/                        # The drawing side, and the posture, switch and reduced-motion edges
       unified/                       # The unified chat window: its cast row, composer, routing, close and open, and the routed message source
         index.ts                     # The pet window's and app's entry: the routed message source, its done signal, and main's window wiring
         unified-window.ts            # The unified window's entry: its view, the open-cast resolver, and the close wiring

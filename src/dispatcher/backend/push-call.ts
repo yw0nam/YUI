@@ -6,6 +6,7 @@ import { sendIdOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 import type { PushTurns } from "../turn/push-turn";
 import type { Turn } from "../turn/turn";
+import type { TurnFeed } from "../turn/turn-feed";
 import type { TurnOutput } from "../turn/turn-output";
 import type { buildContext } from "./context-builder";
 import { PRE_SPEECH_TIMEOUT_MS } from "./idle-watchdog";
@@ -26,6 +27,8 @@ export interface PushCallDeps extends TurnRecordingDeps {
   onPushTurnSent?: (turnId: string, eventName: string) => void;
   /** Push turn store — the call waits on it for the turn_end that closes its turn. */
   pushTurns?: Pick<PushTurns, "awaitTurnEnd" | "abandon">;
+  /** The shared tool feed — the turn's push owner ends when the wait gives up on it. */
+  turnFeed?: TurnFeed;
   /** Speech lifecycle port — the voice pipeline implements it. */
   turnOutput?: TurnOutput;
   /** Registers a callback for the push socket leaving `ready`; returns the unsubscribe. */
@@ -153,6 +156,8 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
       clearTimeout(timer);
       unsubscribe?.();
       if (onAbort) externalSignal?.removeEventListener("abort", onAbort);
+      // The wait is over however it ended, so nothing of this turn may keep a slot of the feed.
+      deps.turnFeed?.ended(`push:turn:${turnId}`);
       deps.pushTurns?.abandon(turnId);
     }
   }

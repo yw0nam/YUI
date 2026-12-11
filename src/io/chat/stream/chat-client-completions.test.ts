@@ -689,8 +689,11 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
       status: expect.any(Function),
     });
     expect(events.slice(0, 2)).toEqual([
-      { type: "tool_status", status: { state: "running", tool_id: "get_weather" } },
-      { type: "tool_status", status: { state: "done", tool_id: "get_weather" } },
+      {
+        type: "tool_status",
+        status: { state: "running", tool_id: "get_weather", call_id: "call_w" },
+      },
+      { type: "tool_status", status: { state: "done", tool_id: "get_weather", call_id: "call_w" } },
     ]);
     expect(ccCreateMock.mock.calls[1][0].messages.at(-1)).toEqual({
       role: "tool",

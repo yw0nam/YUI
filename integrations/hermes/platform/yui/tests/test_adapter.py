@@ -1866,6 +1866,7 @@ async def test_a_tool_call_reaches_the_client_as_tool_status_frames(client, adap
         "turn_id": "t-1",
         "state": "running",
         "tool_id": "read_file",
+        "kind": "files",
     }
     await asyncio.to_thread(tool_status.on_post_tool_call, tool_name="read_file", task_id="s", session_id="s")
     assert await recv(ws) == {
@@ -1873,6 +1874,37 @@ async def test_a_tool_call_reaches_the_client_as_tool_status_frames(client, adap
         "turn_id": "t-1",
         "state": "done",
         "tool_id": "read_file",
+        "kind": "files",
+    }
+
+
+async def test_a_tool_call_carries_the_call_id_and_the_kind(client, adapter):
+    """The hook's tool_call_id and the mapped kind travel through the loop onto the frame."""
+    ws = await ready(client)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    state.open_turn(CHAT, "t-1")
+    await asyncio.to_thread(
+        tool_status.on_pre_tool_call,
+        tool_name="web_search",
+        task_id="s",
+        session_id="s",
+        tool_call_id="call-7",
+    )
+    assert await recv(ws) == {
+        "type": "tool_status",
+        "turn_id": "t-1",
+        "state": "running",
+        "tool_id": "web_search",
+        "call_id": "call-7",
+        "kind": "web",
+    }
+    await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="look", task_id="s", session_id="s")
+    assert await recv(ws) == {
+        "type": "tool_status",
+        "turn_id": "t-1",
+        "state": "running",
+        "tool_id": "look",
     }
 
 
@@ -1889,6 +1921,7 @@ async def test_a_tool_call_after_a_turn_joined_names_the_joined_turn(client, ada
         "turn_id": "778",
         "state": "running",
         "tool_id": "read_file",
+        "kind": "files",
     }
 
 
@@ -1905,6 +1938,7 @@ async def test_a_tool_call_on_a_chat_with_no_turn_held_sends_no_frame(client, ad
         "turn_id": "t-1",
         "state": "running",
         "tool_id": "read_file",
+        "kind": "files",
     }
 
 

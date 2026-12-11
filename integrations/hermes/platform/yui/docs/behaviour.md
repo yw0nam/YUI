@@ -90,7 +90,9 @@
   from a frame over the size limit. The platform hint tells the agent to hand long independent
   work to a background delegation when a delegation tool is available.
 - Sends a `tool_status` frame from the gateway's `pre_tool_call` and `post_tool_call` hooks for
-  each tool call of a YUI turn, so the client can show and name the tool in use. A frame for a chat
+  each tool call of a YUI turn, so the client can show and name the tool in use. The frame carries
+  the hook's `tool_call_id` as `call_id` when there is one, and a `kind` of `web`, `terminal` or
+  `files` for a web, terminal or file tool. A frame for a chat
   with no connected client or no turn held, open or joined, is dropped, never held and never retried.
   `generate_express` sends none, and neither does a tool call a delegated child makes.
 - Carries the token usage of the turn's last LLM call in the `usage` field of its `turn_end` frame,

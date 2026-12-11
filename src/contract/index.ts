@@ -77,6 +77,8 @@ export type {
   Thread,
   ThreadEntry,
   ThreadsSnapshot,
+  ToolKind,
+  ToolPanel,
   ToolStatus,
   // Dispatcher-layer metadata
   TriggerMeta,
@@ -90,4 +92,4 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME } from "./types";
+export { BACKEND_EVENT_NAME, TOOL_KINDS } from "./types";

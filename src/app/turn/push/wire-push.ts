@@ -95,8 +95,12 @@ export function wirePushTransport(deps: {
     send: (frame) => deps.socket.sendToolResult(frame),
     execute: executeClientTool,
     getMaxTurnBytes: deps.socket.getMaxTurnBytes,
-    onStatus: (callId, state, toolId) =>
-      deps.turnFeed.toolStatus(`push:call:${callId}`, state, toolId),
+    onStatus: (callId, state, toolId, turnId, panel) =>
+      deps.turnFeed.toolStatus(`push:call:${callId}`, state, toolId, {
+        id: callId,
+        panel,
+        turn: `push:turn:${turnId}`,
+      }),
     log: deps.log,
   });
   const unsubscribes = [
@@ -139,13 +143,19 @@ export function wirePushTransport(deps: {
       }
       // Latest wins: the chip is a single slot. A tool the client runs and shows itself keeps the
       // chip on that run; its frame still counts for the turn's frame wait.
-      if (!deps.tools.get(frame.tool_id)?.localStatus)
-        deps.turnFeed.toolStatus(`push:turn:${frame.turn_id}`, frame.state, frame.tool_id);
+      const tool = deps.tools.get(frame.tool_id);
+      if (!tool?.localStatus)
+        deps.turnFeed.toolStatus(`push:turn:${frame.turn_id}`, frame.state, frame.tool_id, {
+          id: frame.call_id,
+          panel: tool?.panel ?? frame.kind,
+        });
       deps.pushTurns.toolStatus(frame.turn_id, frame.state, frame.tool_id);
       deps.log.debug("push.tool_status", {
         turn_id: frame.turn_id,
         state: frame.state,
         tool_id: frame.tool_id,
+        ...(frame.call_id !== undefined ? { call_id: frame.call_id } : {}),
+        ...(frame.kind !== undefined ? { kind: frame.kind } : {}),
       });
     }),
     deps.socket.onError((frame) => {
@@ -164,6 +174,7 @@ export function wirePushTransport(deps: {
     deps.pushTurns.onCut((turnId) => {
       renderTurn.drop(turnId);
       toolCalls.abort([turnId]);
+      deps.turnFeed.ended(`push:turn:${turnId}`);
     }),
     deps.socket.onReset(() => {
       renderTurn.forget();

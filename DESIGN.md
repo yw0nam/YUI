@@ -327,10 +327,17 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool, Rest/Focus/Quiet, Click-through, failure notices and a neutral notice for a backend on another release, in Text dim and never Danger. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Quiet, Click-through, failure notices and a neutral notice for a backend on another release, in Text dim and never Danger. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
+
+### Tool panels
+
+While a turn uses tools, stylized 3D panels stand for the kinds of work: a web page, a terminal, a file explorer. They orbit her waist in the character window's own scene on a thin ring line, and she works on one in front of her. A panel shows no query, URL, command or output. It is staging of the call's kind, and her words stay the backend's.
+
+- **Spec:** [`docs/agent-guide/design/tool-panels.md`](docs/agent-guide/design/tool-panels.md)
+- **Surface:** `src/renderer/tool-panels`
 
 ### Boot-failure notice
 
@@ -502,6 +509,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** keep Amber ≤10% of a surface, ignited only in *moments* (active input, speech onset, hover outside the Character menu, the message window's waiting glow).
 - **Do** give a floating surface its own material, light glass under dark ink in Dawn and dark scrim under light text in Hearth, and only where legibility is needed (the speech bubble), never decoratively.
 - **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out.
+- **Do** keep the tool panels' ring at a steady turn, one revolution in 20 s, and let it keep turning while she holds a panel.
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
@@ -518,7 +526,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.
 - **Don't** put uppercase or letter-spaced eyebrow labels, per-row bordered cards, or dashed add buttons in the settings panel.
 - **Don't** use amber as a fill: warmth is a point, not a plane (the 10% Warmth Rule). The fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop.
-- **Don't** import spring/bounce motion presets. Motion is ease-out, except the looping pulses and the character's own spring and bounce named above, which are hand-written keyframes.
+- **Don't** import spring/bounce motion presets. Motion is ease-out, except the looping pulses and the character's own spring and bounce named above, which are hand-written keyframes, and the tool panels' ring, which turns at a constant speed.
 - **Don't** open the settings window for a frequent pick. Among the Character menu's items, only "Settings" and a trailing "More…" open it.
 - **Don't** block input while she travels or reacts.
 - **Don't** open the Character menu on a long-press, or let it time out.

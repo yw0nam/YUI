@@ -67,6 +67,8 @@ interface VrmParticipantSubControllers {
   pins: PinController;
   /** Writes vrm.scene.position.y from the perch offset pins have just updated. */
   grounding: VrmParticipant;
+  /** Places tool panels, applies arm IK bone offsets, and sets the panel gaze target before gaze runs. */
+  toolPanels: VrmParticipant;
   gaze: CursorGaze;
   emotion: EmotionCrossfade;
   mouth: MouthLipsync;
@@ -75,14 +77,14 @@ interface VrmParticipantSubControllers {
 }
 
 /**
- * Build the fixed-order VrmParticipant array — pins/grounding/gaze (scene and bones) before
- * emotion/mouth (expression weights): pins.step → grounding.step → gaze.step →
+ * Build the fixed-order VrmParticipant array — pins/grounding/toolPanels/gaze (scene and bones) before
+ * emotion/mouth (expression weights): pins.step → grounding.step → toolPanels.step → gaze.step →
  * emotion.step → mouth.step, all before vrm.update. Each sub-controller's methods are closures
  * (no `this`), so referencing them unbound (`pins.onVrmLoaded` rather than
  * `(v) => pins.onVrmLoaded(v)`) is safe.
  */
 export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmParticipant[] {
-  const { pins, grounding, gaze, emotion, mouth, camera } = deps;
+  const { pins, grounding, toolPanels, gaze, emotion, mouth, camera } = deps;
 
   const pinsParticipant: VrmParticipant = {
     onVrmLoaded: pins.onVrmLoaded,
@@ -109,5 +111,12 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     isConverging: () => isMouthConverging(mouth.openValue()),
   };
 
-  return [pinsParticipant, grounding, gazeParticipant, emotionParticipant, mouthParticipant];
+  return [
+    pinsParticipant,
+    grounding,
+    toolPanels,
+    gazeParticipant,
+    emotionParticipant,
+    mouthParticipant,
+  ];
 }

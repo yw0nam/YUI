@@ -48,6 +48,7 @@ export interface MotionPorts {
   };
   /** Each motion switch row's store; an absent one's row is not rendered. */
   gaze?: SwitchRowStore;
+  toolPanels?: SwitchRowStore;
   climb?: SwitchRowStore;
   fall?: SwitchRowStore;
   idleThrottle: SwitchRowStore;
@@ -59,6 +60,7 @@ export function createMotionPorts(deps: {
   idleMotion?: { settings: IdleMotionSettingsStore; getPool: () => IdleVariantPool | undefined };
   expressMotion?: { settings: ExpressMotionSettingsStore; getVocabulary: () => readonly string[] };
   gazeSettings?: SwitchRowStore;
+  toolPanelsSettings?: SwitchRowStore;
   climbSettings?: SwitchRowStore;
   fallSettings?: SwitchRowStore;
   idleThrottleSettings: SwitchRowStore;
@@ -88,6 +90,7 @@ export function createMotionPorts(deps: {
       getVocabulary: expressMotion.getVocabulary,
     },
     gaze: deps.gazeSettings && rowStore(deps.gazeSettings),
+    toolPanels: deps.toolPanelsSettings && rowStore(deps.toolPanelsSettings),
     climb: deps.climbSettings && rowStore(deps.climbSettings),
     fall: deps.fallSettings && rowStore(deps.fallSettings),
     idleThrottle: rowStore(deps.idleThrottleSettings),

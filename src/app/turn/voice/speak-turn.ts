@@ -15,6 +15,8 @@ interface SpeakTurnDeps {
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
   onSpeechActive?: () => void;
+  /** Accepted speech text, on every transport: she puts a held tool panel back. */
+  onSpeech?: () => void;
 }
 
 /** Owns the turn's speech lifecycle; synthesis and playback remain injected I/O. */
@@ -61,8 +63,14 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     hasFiller,
     thinkingStart: onThinkingStart,
     thinkingEnd: onThinkingEnd,
-    delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
-    speak: (text, identity) => speechPlayback.onSpeech(text, identity),
+    delta: (text, identity) => {
+      deps.onSpeech?.();
+      speechPlayback.onSpeechDelta(text, identity);
+    },
+    speak: (text, identity) => {
+      deps.onSpeech?.();
+      speechPlayback.onSpeech(text, identity);
+    },
     end: () => speechPlayback.onSpeechEnd(),
     abort: () => speechPlayback.abort(),
     cue: (args) => speechPlayback.setCue(args),

@@ -37,6 +37,8 @@ export interface Tier1Render {
   getBodyState(): BodyState;
   /** The avatar moved on its own; posture returns to standing with a fresh stamp. */
   noteAvatarMoved(): void;
+  /** Each posture change, wherever it is set; returns an unsubscribe fn. */
+  onPosture(listener: (posture: Posture) => void): () => void;
   /** Clears the pending tap-emotion revert. */
   dispose(): void;
 }
@@ -50,6 +52,12 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
   let patEmotionHeld = false;
   // Wall clock, not the frame clock — since keeps running while the window is hidden.
   let bodyState: BodyState = { posture: { state: "standing" }, since: Date.now() };
+  const postureListeners = new Set<(posture: Posture) => void>();
+
+  function setPosture(posture: Posture): void {
+    bodyState = { posture, since: Date.now() };
+    for (const listener of postureListeners) listener(posture);
+  }
   /**
    * Ease a locally applied tap emotion back to her rest after the hold —
    * a silent backend turn never triggers the playback-end revert, so without
@@ -160,7 +168,7 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     }
     // Re-affirming the posture already held is not a change — `since` keeps its original stamp.
     if (samePosture(bodyState.posture, next)) return;
-    bodyState = { posture: next, since: Date.now() };
+    setPosture(next);
   }
 
   function applyPeekState(env: BusEnvelope): void {
@@ -221,7 +229,13 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       return bodyState;
     },
     noteAvatarMoved() {
-      bodyState = { posture: { state: "standing" }, since: Date.now() };
+      setPosture({ state: "standing" });
+    },
+    onPosture(listener) {
+      postureListeners.add(listener);
+      return () => {
+        postureListeners.delete(listener);
+      };
     },
     dispose: clearTapEmotionRevert,
   };

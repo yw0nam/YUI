@@ -40,5 +40,6 @@ export function createLookScreenTool(screen: ScreenQueryPorts): ClientTool {
     },
     waitMs: 15_000,
     failed: (result) => typeof result === "string" && result.startsWith("error:"),
+    panel: "none",
   };
 }

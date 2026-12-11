@@ -280,6 +280,8 @@ interface QuickControlsOptions {
   oneVoiceSettings?: FlagSettingsStore;
   /** Cursor gaze (eye contact) on/off store. If absent, that toggle row won't render. */
   gazeSettings?: FlagSettingsStore;
+  /** Tool panels on/off store. If absent, that toggle row won't render. */
+  toolPanelsSettings?: FlagSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
   climbSettings?: FlagSettingsStore;
   /** Falling on/off store. If absent, that toggle row won't render. */
@@ -442,6 +444,7 @@ export function createQuickControls({
   ttsSettings,
   oneVoiceSettings,
   gazeSettings,
+  toolPanelsSettings,
   climbSettings,
   fallSettings,
   agentNotifySettings,
@@ -602,6 +605,7 @@ export function createQuickControls({
   // ── Motion page (mouth gain · idle and express motions · motion switch rows) ──
   const motionPage = createMotionPage({
     gazeSettings,
+    toolPanelsSettings,
     climbSettings,
     fallSettings,
     idleThrottleSettings,

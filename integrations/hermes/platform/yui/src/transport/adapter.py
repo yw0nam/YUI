@@ -770,28 +770,38 @@ class YuiAdapter(BasePlatformAdapter):
 
     # -- tool status --------------------------------------------------------------------------
 
-    def push_tool_status(self, chat_id: str, tool_state: str, tool_name: str) -> None:
+    def push_tool_status(
+        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+    ) -> None:
         """Called from the tool hooks, which run on a hook worker thread, not this loop."""
         loop = self._loop
         if loop is None or not state.is_connected(chat_id):
             return
         with contextlib.suppress(RuntimeError):
-            loop.call_soon_threadsafe(self._collect_tool_status, chat_id, tool_state, tool_name)
+            loop.call_soon_threadsafe(
+                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind
+            )
 
-    def _collect_tool_status(self, chat_id: str, tool_state: str, tool_name: str) -> None:
-        task = asyncio.create_task(self._send_tool_status(chat_id, tool_state, tool_name))
+    def _collect_tool_status(
+        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+    ) -> None:
+        task = asyncio.create_task(self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind))
         self._sends.add(task)
         task.add_done_callback(self._sends.discard)
 
-    async def _send_tool_status(self, chat_id: str, tool_state: str, tool_name: str) -> None:
+    async def _send_tool_status(
+        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+    ) -> None:
         """A call on a chat that holds no turn is not a YUI turn's; never held, never retried."""
         turn = state.turn_id(chat_id)
         if turn is None:
             return
-        await self._send_frame(
-            chat_id,
-            {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name},
-        )
+        frame = {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name}
+        if call_id:
+            frame["call_id"] = call_id
+        if kind:
+            frame["kind"] = kind
+        await self._send_frame(chat_id, frame)
 
     # -- replies ------------------------------------------------------------------------------
 

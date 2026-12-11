@@ -1,0 +1,561 @@
+/** Tests for src/renderer/tool-panels/tool-panels.ts — participant lifecycle, fading, arm IK, and pull-end handoff. */
+
+import type { VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { TOOL_KINDS, type ToolKind } from "../../contract";
+import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
+import type { MotionChangeEvent } from "../motion/playback/motion-playback";
+import type { ToolPanelPalette } from "./palette";
+import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
+import { CLIP_FPS, TOOL_PANELS_LAYER, type ToolPanelsPresentation } from "./presentation";
+import type { ThemeSource } from "./theme";
+import { createToolPanelsParticipant } from "./tool-panels";
+
+const TEST_THEME: ThemeSource = {
+  readPalette: () => ({ accent: "#d8933c", ringUnderStroke: "#32281f" }) as ToolPanelPalette,
+  watch: () => () => {},
+  toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
+};
+
+function makeVrmRig(): { vrm: VRM; upper: THREE.Object3D; lower: THREE.Object3D } {
+  const scene = new THREE.Group();
+  const hips = new THREE.Object3D();
+  hips.position.set(0, 1.0, 0);
+  const upper = new THREE.Object3D();
+  upper.position.set(-0.12, 1.4, 0);
+  const lower = new THREE.Object3D();
+  lower.position.set(-0.26, 0, 0);
+  const hand = new THREE.Object3D();
+  hand.position.set(-0.24, 0, 0);
+  const indexIntermediate = new THREE.Object3D();
+  indexIntermediate.position.set(-0.07, 0, 0);
+  const indexDistal = new THREE.Object3D();
+  indexDistal.position.set(-0.03, 0, 0);
+
+  scene.add(hips);
+  scene.add(upper);
+  upper.add(lower);
+  lower.add(hand);
+  hand.add(indexIntermediate);
+  indexIntermediate.add(indexDistal);
+  scene.updateMatrixWorld(true);
+
+  const byName: Record<string, THREE.Object3D> = {
+    hips,
+    rightUpperArm: upper,
+    rightLowerArm: lower,
+    rightHand: hand,
+    rightIndexIntermediate: indexIntermediate,
+    rightIndexDistal: indexDistal,
+  };
+  const vrm = {
+    scene,
+    humanoid: { getNormalizedBoneNode: (name: string) => byName[name] ?? null },
+  } as unknown as VRM;
+  return { vrm, upper, lower };
+}
+
+function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
+  const sharedGeometry = new THREE.PlaneGeometry(1, 1);
+  interface FakeEntry extends ToolPanelHandle {
+    width: number;
+    rippleAge: number | null;
+    failed: boolean;
+    marked: boolean;
+  }
+  const entries: FakeEntry[] = TOOL_KINDS.map((kind) => {
+    const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
+    const mesh = new THREE.Mesh(sharedGeometry, material);
+    mesh.layers.set(TOOL_PANELS_LAYER);
+    const group = new THREE.Group();
+    group.layers.set(TOOL_PANELS_LAYER);
+    group.visible = false;
+    group.add(mesh);
+    return {
+      kind,
+      group,
+      material,
+      width: initialWidth,
+      rippleAge: null,
+      failed: false,
+      marked: false,
+    };
+  });
+  const map = new Map<ToolKind, FakeEntry>(entries.map((e) => [e.kind, e]));
+  const lookup = (kind: ToolKind): FakeEntry => map.get(kind)!;
+  const setPanelWidth = (kind: ToolKind, width: number, scaleFactor = 1): void => {
+    const entry = lookup(kind);
+    entry.width = width;
+    const scaled = width * scaleFactor;
+    entry.group.scale.set(scaled, scaled * PANEL_ASPECT, 1);
+  };
+  for (const entry of entries) setPanelWidth(entry.kind, initialWidth);
+
+  return {
+    panels: entries,
+    byKind: lookup,
+    setPanelWidth,
+    setPalette: () => {},
+    tick(dt) {
+      for (const entry of entries) {
+        if (entry.rippleAge === null) continue;
+        entry.rippleAge += dt;
+        if (entry.rippleAge > 0.48) entry.rippleAge = null;
+      }
+    },
+    hasActiveRipple: () => entries.some((e) => e.rippleAge !== null),
+    isMarked: (kind) => lookup(kind).marked,
+    anyMarked: () => entries.some((e) => e.marked),
+    tap(kind) {
+      lookup(kind).rippleAge = 0;
+    },
+    setFailed(kind, failed) {
+      lookup(kind).failed = failed;
+    },
+    setMarked(kind, marked) {
+      lookup(kind).marked = marked;
+    },
+    clearEffects(kind) {
+      const entry = lookup(kind);
+      entry.rippleAge = null;
+      entry.failed = false;
+      entry.marked = false;
+    },
+    dispose() {
+      sharedGeometry.dispose();
+      for (const entry of entries) entry.material.dispose();
+    },
+  };
+}
+
+function resolvedOf(id: string, kind: ResolvedMotion["kind"]): ResolvedMotion {
+  return {
+    id,
+    vrma_path: `/motions/${id}.vrma`,
+    loop: kind !== "oneshot",
+    cycle: false,
+    pingpong: false,
+    loop_reps: 0,
+    speed: 1,
+    fade_ms: 200,
+    kind,
+    priority: kind === "ambient" ? 0 : kind === "state" ? 50 : 60,
+    interrupt_policy: "ignore",
+    root_lock_y: false,
+    root_keep_xz: false,
+    grounded: true,
+  };
+}
+
+function makeFakeMotion() {
+  const listeners = new Set<(event: MotionChangeEvent) => void>();
+  let current: ResolvedMotion | null = resolvedOf("idle", "ambient");
+  let timeS: number | null = 0;
+  let ignoreRequests = false;
+  const played: string[] = [];
+  const finished: Array<{ id: string; fadeMs?: number }> = [];
+
+  const emit = (ev: MotionChangeEvent): void => {
+    for (const listener of [...listeners]) listener(ev);
+  };
+
+  return {
+    played,
+    finished,
+    setFrame(frame: number) {
+      timeS = frame / CLIP_FPS;
+    },
+    setIgnoreRequests(ignore: boolean) {
+      ignoreRequests = ignore;
+    },
+    emit,
+    port: {
+      playMotion(signal: RenderMotionSignal | null) {
+        if (!signal) return;
+        played.push(signal.id);
+        if (ignoreRequests) return;
+        const prev = current?.id;
+        const nextKind: ResolvedMotion["kind"] =
+          signal.id === "tool_tap"
+            ? "reactive"
+            : signal.id === "tool_pull" || signal.id === "tool_push"
+              ? "oneshot"
+              : "state";
+        current = resolvedOf(signal.id, nextKind);
+        timeS = 0;
+        if (prev) emit({ type: "ended", id: prev, reason: "replaced" });
+        emit({ type: "started", motion: current });
+      },
+      finishMotion(id: string, fadeMs?: number) {
+        finished.push({ id, fadeMs });
+        if (current?.id !== id) return;
+        current = resolvedOf("thinking", "state");
+        timeS = 0;
+        emit({ type: "ended", id, reason: "finished" });
+        emit({ type: "started", motion: current });
+      },
+      onMotionChange(listener: (event: MotionChangeEvent) => void) {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      current: () => current,
+      currentTime: () => timeS,
+    },
+  };
+}
+
+function createHarness() {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 400 / 600, 0.1, 20);
+  camera.position.set(0, 1.3, 2.5);
+  const motion = makeFakeMotion();
+  const rotations: Array<{ bone: THREE.Object3D; delta: THREE.Quaternion }> = [];
+  const gazeTargets: Array<THREE.Vector3 | null> = [];
+  let kit: ToolPanelArtKit | null = null;
+
+  const participant = createToolPanelsParticipant({
+    scene,
+    camera,
+    motion: motion.port,
+    addRotation(bone, delta) {
+      rotations.push({ bone, delta: delta.clone() });
+    },
+    setGazeWorldTarget(point) {
+      gazeTargets.push(point ? point.clone() : null);
+    },
+    createArtKit(width) {
+      kit = makeFakeArtKit(width);
+      return kit;
+    },
+    theme: TEST_THEME,
+  });
+
+  const rig = makeVrmRig();
+  let elapsed = 0;
+  const step = (dt: number): void => {
+    elapsed += dt;
+    participant.step({ vrm: rig.vrm, dt, elapsed });
+  };
+
+  return {
+    scene,
+    camera,
+    motion,
+    rotations,
+    gazeTargets,
+    rig,
+    participant,
+    kit: () => kit!,
+    step,
+  };
+}
+
+function ringOpacity(scene: THREE.Scene): number {
+  let maxOpacity = 0;
+  scene.traverse((obj) => {
+    if (
+      obj instanceof THREE.Mesh &&
+      obj.geometry instanceof THREE.TorusGeometry &&
+      obj.material instanceof THREE.MeshBasicMaterial
+    ) {
+      maxOpacity = Math.max(maxOpacity, obj.material.opacity);
+    }
+  });
+  return maxOpacity;
+}
+
+function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPresentation {
+  return {
+    kinds: ["terminal"],
+    held: "terminal",
+    failed: [],
+    reducedMotion: false,
+    ...overrides,
+  };
+}
+
+describe("createToolPanelsParticipant", () => {
+  it("keeps tapping past first contact without releasing tool_tap or zeroing the arm rotation", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    // Advance tool_tap past the first contact frame (14).
+    h.motion.setFrame(10);
+    h.step(0.05);
+    h.motion.setFrame(15);
+    h.step(0.05);
+
+    h.rotations.length = 0;
+    h.motion.setFrame(15.5);
+    h.step(0.016);
+    const upperEntry = h.rotations.find((r) => r.bone === h.rig.upper);
+    const nextFrameAngle = upperEntry ? upperEntry.delta.angleTo(new THREE.Quaternion()) : 0;
+
+    expect(h.motion.finished).toEqual([]);
+    expect(nextFrameAngle).toBeGreaterThan(0.05);
+    h.participant.dispose();
+  });
+
+  it("when tool_pull finishes between steps, the panel moves to front instead of staying in pull-drag", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+
+    // Step at frame 16 (pull-drag, before PULL_FRONT_FRAME = 25), then pull ends before another step.
+    h.motion.setFrame(16);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    // Next step runs under tool_tap at frame 0; the panel must sit at frontSpot, not sideCatch.
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    const terminalPos = h.kit().byKind("terminal").group.position;
+    expect(terminalPos.z).toBeGreaterThan(0.3);
+    h.participant.dispose();
+  });
+
+  it("a presentation arriving during the 200 ms exit continues from the panel's current opacity", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present({ held: null }));
+
+    h.step(0.25);
+    const panel = h.kit().byKind("terminal");
+    expect(panel.material.opacity).toBeCloseTo(0.9, 2);
+
+    h.participant.setPresentation(null);
+    h.step(0.025);
+    const midExitOpacity = panel.material.opacity;
+    expect(midExitOpacity).toBeGreaterThan(0.3);
+
+    h.participant.setPresentation(present({ held: null }));
+    h.step(0);
+    expect(Math.abs(panel.material.opacity - midExitOpacity)).toBeLessThanOrEqual(0.02);
+
+    h.step(0.016);
+    expect(panel.material.opacity).toBeGreaterThanOrEqual(midExitOpacity);
+    h.participant.dispose();
+  });
+
+  it("under reduced motion none of the three panels sits behind her and their positions stay fixed", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(
+      present({ kinds: ["web", "terminal", "files"], held: "files", reducedMotion: true }),
+    );
+    h.step(0.05);
+
+    const hipsPos = new THREE.Vector3();
+    h.rig.vrm.humanoid.getNormalizedBoneNode("hips")!.getWorldPosition(hipsPos);
+    const snapshot = TOOL_KINDS.map((kind) => h.kit().byKind(kind).group.position.clone());
+    const frontDist = Math.max(...snapshot.map((pos) => pos.z - hipsPos.z));
+    expect(frontDist).toBeGreaterThan(0);
+    for (const pos of snapshot) {
+      expect(pos.z).toBeGreaterThanOrEqual(hipsPos.z - frontDist * 0.6);
+    }
+
+    h.step(0.5);
+    h.step(0.5);
+    for (let i = 0; i < TOOL_KINDS.length; i++) {
+      const after = h.kit().byKind(TOOL_KINDS[i]!).group.position;
+      expect(after.x).toBeCloseTo(snapshot[i]!.x, 6);
+      expect(after.y).toBeCloseTo(snapshot[i]!.y, 6);
+      expect(after.z).toBeCloseTo(snapshot[i]!.z, 6);
+    }
+    h.participant.dispose();
+  });
+
+  it("100 ms into the 200 ms exit the ring opacity is below 20% of its full value", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present({ held: null }));
+
+    h.step(0.25);
+    const fullOpacity = ringOpacity(h.scene);
+    expect(fullOpacity).toBeGreaterThan(0.5);
+
+    h.participant.setPresentation(null);
+    h.step(0.1);
+
+    expect(ringOpacity(h.scene) / fullOpacity).toBeLessThan(0.2);
+    h.participant.dispose();
+  });
+
+  it("clearing presentation mid-tap ramps the arm rotation down over 300 ms instead of dropping it at once", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    const upperAngleOnStep = (dt: number): number => {
+      h.rotations.length = 0;
+      h.step(dt);
+      const entry = h.rotations.find((r) => r.bone === h.rig.upper);
+      return entry ? entry.delta.angleTo(new THREE.Quaternion()) : 0;
+    };
+
+    h.motion.setFrame(14);
+    const beforeCut = upperAngleOnStep(0.05);
+    expect(beforeCut).toBeGreaterThan(0.05);
+
+    h.participant.setPresentation(null);
+    const after50ms = upperAngleOnStep(0.05);
+    const after300ms = upperAngleOnStep(0.25);
+
+    expect(after50ms).toBeGreaterThan(0.05);
+    expect(after50ms).toBeLessThan(beforeCut);
+    expect(after300ms).toBe(0);
+    h.participant.dispose();
+  });
+
+  it("replacing tool_tap with another motion ramps the arm rotation down over 300 ms", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    const upperAngleOnStep = (dt: number): number => {
+      h.rotations.length = 0;
+      h.step(dt);
+      const entry = h.rotations.find((r) => r.bone === h.rig.upper);
+      return entry ? entry.delta.angleTo(new THREE.Quaternion()) : 0;
+    };
+
+    h.motion.setFrame(14);
+    const beforeReplace = upperAngleOnStep(0.05);
+    expect(beforeReplace).toBeGreaterThan(0.05);
+
+    h.motion.emit({ type: "ended", id: "tool_tap", reason: "replaced" });
+    const after50ms = upperAngleOnStep(0.05);
+    const after300ms = upperAngleOnStep(0.25);
+
+    expect(after50ms).toBeGreaterThan(0.05);
+    expect(after50ms).toBeLessThan(beforeReplace);
+    expect(after300ms).toBe(0);
+    h.participant.dispose();
+  });
+
+  it("a pull starting during the null-cut release ramp keeps the arm rotation non-zero on its first frame", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
+    h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    h.motion.setFrame(14);
+    h.step(0.05);
+    h.participant.setPresentation(null);
+    h.step(0.05);
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(0);
+    h.rotations.length = 0;
+    h.step(0.016);
+    const upperEntry = h.rotations.find((r) => r.bone === h.rig.upper);
+    const firstPullAngle = upperEntry ? upperEntry.delta.angleTo(new THREE.Quaternion()) : 0;
+
+    expect(firstPullAngle).toBeGreaterThan(0.05);
+    h.participant.dispose();
+  });
+
+  it("clearing presentation mid-pull keeps the panel at its previous frame position instead of jumping back", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+
+    h.motion.setFrame(14);
+    h.step(0.05);
+    h.motion.setFrame(20);
+    h.step(0.05);
+    const beforeExit = h.kit().byKind("terminal").group.position.clone();
+
+    h.participant.setPresentation(null);
+    h.step(0.016);
+    const afterExitStep = h.kit().byKind("terminal").group.position;
+
+    expect(afterExitStep.distanceTo(beforeExit)).toBeLessThan(0.001);
+    h.participant.dispose();
+  });
+
+  it("a steady ring is not converging; a newly joined kind converges and stops after 200 ms", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+
+    h.participant.setPresentation(present({ held: null }));
+    expect(h.participant.isConverging?.()).toBe(true);
+
+    h.step(0.1);
+    expect(h.participant.isConverging?.()).toBe(true);
+
+    h.step(0.15);
+    expect(h.participant.isConverging?.()).toBe(false);
+    h.participant.dispose();
+  });
+
+  it("an ignored tool clip adds no arm rotation, clears panel gaze, and retries pull on a stable motion start", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.motion.setIgnoreRequests(true);
+
+    h.participant.setPresentation(present());
+    h.rotations.length = 0;
+    h.gazeTargets.length = 0;
+    h.step(0.05);
+
+    expect(h.rotations).toEqual([]);
+    expect(h.gazeTargets.at(-1)).toBeNull();
+    expect(h.motion.played).toEqual(["tool_pull"]);
+
+    h.motion.setIgnoreRequests(false);
+    h.motion.emit({ type: "started", motion: resolvedOf("thinking", "state") });
+
+    expect(h.motion.played).toEqual(["tool_pull", "tool_pull"]);
+    h.participant.dispose();
+  });
+
+  it("a presentation set before VRM load shows after onVrmLoaded, and onVrmDisposed removes objects and clears gaze", () => {
+    const h = createHarness();
+    h.participant.setPresentation(present());
+    expect(h.scene.children).toHaveLength(0);
+
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.motion.emit({ type: "started", motion: resolvedOf("idle", "ambient") });
+    h.step(0.05);
+
+    expect(h.scene.children).toHaveLength(1);
+    expect(h.kit().byKind("terminal").group.visible).toBe(true);
+    expect(h.gazeTargets.at(-1)).not.toBeNull();
+
+    h.gazeTargets.length = 0;
+    h.participant.onVrmDisposed();
+
+    expect(h.scene.children).toHaveLength(0);
+    expect(h.gazeTargets.at(-1)).toBeNull();
+    h.participant.dispose();
+  });
+});
