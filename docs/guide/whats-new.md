@@ -2,6 +2,193 @@
 
 Releases are listed newest first, and older releases are on [GitHub Releases](https://github.com/yw0nam/YUI/releases).
 
+## v0.8.0
+
+### Highlights
+
+#### Character and windows
+
+- **Step aside** in the Character menu or the tray takes her and her open windows off the screen, stops her moving and talking, and holds her own turns until you choose **Resume**. Locking the screen also stops her, and **Click-through** lets the mouse pass through her window ([Controls](controls.md#step-aside)).
+- The speech bubble recedes after she speaks, and the status label rests as icons. On Settings › Listening and bubble, **Bubble display** picks **Recede**, **Keep until dismissed** or **Voice only**, which hides the reply while her voice speaks ([Controls](controls.md), [#2518](https://github.com/yw0nam/YUI/pull/2518)).
+- Cards that wait for your answer, such as an Ask, a Settings request or a Plugin request, open in an **Ask window** beside her, and she points at an Allow card. Several queue as 1/N, and an Ask can hold up to four questions, answered together in one send ([Controls](controls.md), [#2287](https://github.com/yw0nam/YUI/pull/2287), [#2321](https://github.com/yw0nam/YUI/pull/2321)).
+- Closing the text input with **Esc**, **Talk**, a dock or a pop-out keeps what you typed and its attachments, and an open input follows a pop-out or a dock with its draft. Only a send empties the field ([Controls](controls.md#text-input), [#2405](https://github.com/yw0nam/YUI/pull/2405), [#2411](https://github.com/yw0nam/YUI/pull/2411)).
+- A character's window can no longer open a window under another character's name, so it cannot borrow that character's permissions ([#2526](https://github.com/yw0nam/YUI/pull/2526)).
+
+#### Relations and focus
+
+- Her backend can set a **Mood** through `set_mood`: a lasting emotion with a short reason that fades on its own. It shows on the Settings stage and sets her resting face, and an angry Mood can keep her on the stage to sulk. The **Mood** switch on the **Together** page turns it off and hides it ([Client tools](../reference/client-tools.md#set_mood)).
+- When her attitude toward you shifts, a heart-count icon shows it in settings and on the Character menu, with a line under her name. She plays one short staging for each shift, and a shift the backend causes gives her one turn to speak ([How she feels about you](capabilities.md#how-she-feels-about-you), [#2237](https://github.com/yw0nam/YUI/pull/2237)).
+- Head pats, chest and hips taps, and idle clips follow how she feels about you: warmer clips when her attitude is warm or close, cooler ones when it is cold or hostile. The idle clips are grouped as Close, Neutral and Distant, and with the **Relations** switch off she uses the Neutral clips ([Motion catalog](motions.md#idle-pools-per-closeness), [#2221](https://github.com/yw0nam/YUI/pull/2221)).
+- When a **Focus** ends, on time or with **End now**, she takes one turn about it. The lines and signals she was holding ride along on that same turn ([Client context](../reference/client-context.md#focus-ended), [#2316](https://github.com/yw0nam/YUI/pull/2316)).
+
+#### Voice and settings
+
+- The **Voice** page adds a Qwen3-TTS provider with reference voices. Drop an audio clip or choose **Add from file**, enter the speaker name and the consent recording ID, and the new voice can then be selected or deleted ([Voice](voice.md#add-a-qwen3-tts-reference-voice)).
+- The **Voice** page has a tuning row for each parameter of the active provider, such as speed, and each character keeps its own values. Every speech request carries the defaults, so a speed of 1 is sent even if you never open the page ([Voice](voice.md#voice-tuning), [#2362](https://github.com/yw0nam/YUI/pull/2362)).
+- At a custom OpenAI-compatible TTS URL, the **Voice** page takes pasted voice IDs, as Fish Audio does, and each URL keeps its own list. The official OpenAI URL still shows its 13 built-in voices ([Voice](voice.md#use-an-openai-compatible-tts-server), [#2361](https://github.com/yw0nam/YUI/pull/2361)).
+- The free Gemini key, the OpenAI, Ollama, LM Studio, Groq and Google Gemini presets, and the `responses` transport are deprecated and removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). The `push` and `chat_completions` transports stay ([Connect a backend](connect-a-backend.md)).
+- The default character card is now the v3 Yui persona in Japanese, Korean and English, and a card field holds 8000 characters instead of 4000. A card you already edited keeps its text, and **Reset** picks up the new default. The card reaches Chat Completions and Responses only, not push ([Cards](cards.md), [#2527](https://github.com/yw0nam/YUI/pull/2527)).
+
+#### Local files and commands
+
+- She can read and search local files under a folder you allow. The first read under a folder she cannot yet reach asks on an Ask card in her window, and once you choose **Read & edit** on that card, she can also write a new file or edit one exact substring ([Client tools](../reference/client-tools.md#yui_read_file), [#2448](https://github.com/yw0nam/YUI/pull/2448), [#2452](https://github.com/yw0nam/YUI/pull/2452)).
+- Drop files or folders onto a character window to attach them to your next message. They appear as **File** or **Folder** pills in the composer, and she reads them only when you send ([Client tools](../reference/client-tools.md), [#2451](https://github.com/yw0nam/YUI/pull/2451)).
+- She can run a non-interactive shell command in a local folder. Each new command asks on an Ask card, where you choose **Deny**, **Run once** or **Allow this command here for this session**. ([Client tools](../reference/client-tools.md#yui_exec), [#2456](https://github.com/yw0nam/YUI/pull/2456)).
+- **Allow every command until I quit** on the Ask card runs every command without asking, behind a warning, until YUI quits or you choose **Turn off** on her status label ([#2511](https://github.com/yw0nam/YUI/pull/2511)).
+- With screen requests on, your backend can look at a display with the built-in `yui_look_screen` tool, which takes an optional monitor number. It replaces `yui.look.screen()` in `yui_run` ([Client tools](../reference/client-tools.md#yui_look_screen), [#2440](https://github.com/yw0nam/YUI/pull/2440)).
+
+#### Backend agents and plugins
+
+- When OpenClaw asks you a question with its `ask_user` tool, it appears as an Ask card, and your answer goes back to the agent. The OpenClaw setup skill adds the tool to the agent's allowed tools ([#2356](https://github.com/yw0nam/YUI/pull/2356), [#2357](https://github.com/yw0nam/YUI/pull/2357)).
+- When OpenClaw wants to run a command, or a plugin asks for approval, the request opens as an Ask card with **Allow Once**, **Always Allow** and **Deny**, instead of a `/approve` text message. The card closes when another reviewer answers or the request expires ([#2504](https://github.com/yw0nam/YUI/pull/2504)).
+- A character's agent can add, update or remove a plugin, but only after you press **Allow** on a Plugin request card, which shows the plugin's facts and key values. You run any plugin skill by typing `/<plugin>:<skill>` ([Plugins](plugins.md#added-by-an-agent), [#2238](https://github.com/yw0nam/YUI/pull/2238)).
+- In herdr 0.3.0, a pane's `done` or `blocked` state reaches your backend only after it has held for 30 seconds, so a prompt you answer at the terminal within that time sends nothing ([#2517](https://github.com/yw0nam/YUI/pull/2517), [#2523](https://github.com/yw0nam/YUI/pull/2523)).
+- Each turn she starts herself leaves one record line when it ends: spoken, silent, expired or dropped, with the holds that kept it waiting. A cue that comes due while you are away now waits instead of vanishing. A backend reads the last hours through `yui.waiting.ended(hours?)` in `yui_run` to answer "why didn't you say anything?" ([Client tools](../reference/client-tools.md#ended-candidates), [#2530](https://github.com/yw0nam/YUI/pull/2530)).
+
+#### Guides
+
+- **Write a backend** is a new guide that walks through the push contract step by step for anyone building a backend. The plugin guide also has a smallest plugin to copy ([Write a backend](write-a-backend.md), [Write a plugin](write-a-plugin.md#smallest-plugin), [#2528](https://github.com/yw0nam/YUI/pull/2528)).
+- **Add a motion** is a new guide for adding a motion clip and its catalog entry ([Add a motion](add-a-motion.md), [#2525](https://github.com/yw0nam/YUI/pull/2525)).
+- Two skills, `yui` and `yui-speaking`, tell the backend agent behind a character how to reply through YUI. The router `yui` says which skill to read and when, and `yui-speaking` covers speech, silence and Express cues ([#2529](https://github.com/yw0nam/YUI/pull/2529)).
+- On the push transport YUI sends no card, so your backend agent carries the persona. The **yui-profile-build** skill turns a character card into an **agent profile**, a `SOUL.md` persona and a tastes skill ([yui-profile-build](https://github.com/yw0nam/YUI/blob/main/skills/yui-profile-build/SKILL.md), [#2532](https://github.com/yw0nam/YUI/pull/2532)).
+- The skill places the agent profile on Hermes Agent and on OpenClaw. Each has a placement page and an example built from the default Japanese card ([#2532](https://github.com/yw0nam/YUI/pull/2532), [#2533](https://github.com/yw0nam/YUI/pull/2533)).
+
+### Breaking changes
+
+| Change | What you do |
+| --- | --- |
+| Positions use screen points everywhere: `GET /avatar/state` `position` is the character window's top-left in screen points, not physical pixels ([#2414](https://github.com/yw0nam/YUI/pull/2414)). | Nothing, unless your backend reads `position` from `GET /avatar/state` as physical pixels. Then read it as screen points. Each stored position resets once. |
+| The stored setting `yui.bubble-persist` is removed with no migration, and `yui.bubble-display` replaces it. The `yui_run` settings row `bubble.keep` is removed too ([#2518](https://github.com/yw0nam/YUI/pull/2518)). | Nothing, unless you chose **Keep bubble** or your backend sets `bubble.keep`. Then set **Bubble display** again on Settings › Listening and bubble, and change `bubble.keep` to `bubble.display`. |
+| A Push turn that the backend starts on its own plays nothing during **Rest**, a **Focus** or an Active hours span set to Off. The turn still ends and reports usage ([#2429](https://github.com/yw0nam/YUI/pull/2429)). | Nothing, unless your backend starts Push turns that must be spoken during a hold. Then post those reminders to `POST /signals`, which holds them and delivers them after the hold clears. |
+| The tool result text `error: a settings request is already waiting` and `error: a request is already waiting` is removed, because a request now queues ([#2287](https://github.com/yw0nam/YUI/pull/2287)). | Nothing, unless your backend matches those two `error:` results: a request now queues instead of failing. Drop that match; a request now waits its turn in the Ask window. |
+| Without the macOS **Screen Recording** permission, a screenshot is refused, and no wallpaper-only picture is sent. The `screenshot source:` line ends with `(not attached: the macOS Screen Recording permission is off)`, and `yui_look_screen` returns `error: screen recording permission is off` ([#2313](https://github.com/yw0nam/YUI/pull/2313)). | Nothing, unless your backend reads the `screenshot source:` line or calls `yui_look_screen`. Then handle the new line and error, and grant **Screen Recording** to get a real capture. |
+| The OpenClaw preset's Responses route and its token setup path are removed. OpenClaw moves to the push transport on port 18647, through the `openclaw-yui` channel plugin, which needs OpenClaw 2026.11.12 or later. The preset field `tokenCommand` is renamed `keyCommand` ([#2213](https://github.com/yw0nam/YUI/pull/2213)). | Update `openclaw-yui` from npm. If you ran OpenClaw through the old Responses setup, also pick **OpenClaw** on the **Connection** page, choose **Copy prompt**, and give it to an agent with a shell on the gateway's computer. Then paste the key that `openclaw config get channels.yui.key` prints. |
+| The Hermes yui plugin's tools appear only on the yui platform, so Telegram, Discord and the CLI no longer see `generate_express` or the client tools. Hermes Agent older than v1.0.0 skips the plugin ([#2489](https://github.com/yw0nam/YUI/pull/2489)). | Update Hermes Agent to v1.0.0 or later with `hermes update`. Then reinstall the yui platform plugin from the v0.8.0 tag with the [install skill](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md) and restart the gateway. |
+| The top-level Ask fields `ask.prompt`, `ask.choices`, `ask.multiple`, `ask.text` and `ask.placeholder`, and the top-level `choice`, `choices` and `text` on `answer` frames, are removed. `ask.questions` (one to four) and `answer.answers` replace them ([#2321](https://github.com/yw0nam/YUI/pull/2321)). | Nothing, unless your push backend sends the top-level Ask fields or reads top-level `choice`, `choices` or `text` from an answer. Send `ask.questions` and read `answer.answers` instead ([Ask fields](../reference/push-transport.md#ask-fields)). |
+| An `ask` with a question that has no choices and `text: false` is malformed, and the Ask is dropped ([#2325](https://github.com/yw0nam/YUI/pull/2325)). | Nothing, unless your backend sends such a question. Then give the question at least one choice, or `text: true`. |
+| On the Responses transport, a turn's images come before its text, the same order Chat Completions uses. Nothing replaces the old order, and there is no setting for it ([#2346](https://github.com/yw0nam/YUI/pull/2346)). | Nothing, unless your Responses backend reads the first content part as the text. The text is now the last part, so read that instead. |
+| The Express cue arguments `emotion_text` and `caption`, the vocabulary keys `emotion_text_mode` and `emotion_text_map`, and the file `configs/emotion_text/<provider>.json` are removed. A **voice** object, shaped by the active TTS provider's `voice_schema`, replaces them. A voice that fails the schema is dropped, and the sentence is spoken plain ([#2368](https://github.com/yw0nam/YUI/pull/2368)). | Nothing, unless your backend or a prompt names `emotion_text` or `caption`. Then update the app and the backend plugin together, and have the backend fill `voice` to the `voice_schema` it reads, echoing `voice_spec_id` on each Push cue that carries it ([Voice direction](tts-emotion/index.md)). |
+| `yui.look.screen(monitor?)` is removed from `yui_run`, with no compatibility shim. The built-in `yui_look_screen` client tool replaces it, and runs on the main window under Tauri ([#2440](https://github.com/yw0nam/YUI/pull/2440)). | Nothing, unless a script calls `yui.look.screen(monitor?)` inside `yui_run`. Then call `yui_look_screen({ monitor? })` instead. On OpenClaw, add `yui_look_screen` to `tools.alsoAllow`; the [setup skill](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md) lists the names in step 3. |
+| `stage.stay_chance` and `stage.emotion_decay_min` are removed from `configs/avatar.json`, and the stage validator no longer reads them. The **Mood** decides whether she stays on the stage ([#2478](https://github.com/yw0nam/YUI/pull/2478)). | Nothing, unless your `configs/avatar.json` sets `stage.stay_chance` or `stage.emotion_decay_min`. Then delete those keys, since they are ignored. |
+| The config key `stage.entry_families` in `configs/avatar.json` is replaced by `stage.entry_sets`, and the validator reads only the new key. The log namespaces `come-along`, `wire-come-along` and `stage-slot` and the `come_along_*` events are now `settings-visit`, `wire-settings-visit`, `stage-spot` and `settings_visit_*`, and the log field `slot` is now `stageSpot` ([#2223](https://github.com/yw0nam/YUI/pull/2223)). | Nothing, unless your `configs/avatar.json` sets `stage.entry_families`. That file fails validation, so rename the key to `stage.entry_sets`. If you read those log names or the `slot` field, read the new ones. |
+| At a custom OpenAI-compatible TTS URL, the 13 OpenAI built-in voices are no longer listed, and a voice picked there before does not carry over. The **Voice** page takes pasted voice IDs there ([#2361](https://github.com/yw0nam/YUI/pull/2361)). | Nothing, unless you picked a voice at a custom OpenAI-compatible URL. Then paste the voice ID once on the **Voice** page. |
+| A stored **Waiting list intro (several)** override applies only to two or more candidates. One candidate reads its own **Waiting list intro (one)** wording ([#2324](https://github.com/yw0nam/YUI/pull/2324)). | Nothing, unless you saved a **Waiting list intro (several)** override. Then set **Waiting list intro (one)** too, if you want singular wording. |
+| `integrations/hermes/desire/`, the Hermes-side desire sidecar, is removed with no replacement. Character relationship state lives only in YUI ([#2406](https://github.com/yw0nam/YUI/pull/2406)). | Nothing, unless you run the Hermes desire sidecar. Then stop running it, since nothing replaces it. |
+| The `type:"skip"` lines leave `turns_YYYY-MM-DD.jsonl`, and a `type:"candidate"` line carries the same facts ([#2530](https://github.com/yw0nam/YUI/pull/2530)). | Nothing, unless a script reads `type:"skip"` lines from `turns_*.jsonl`. Then read the `type:"candidate"` lines instead. A paced candidate shows `holds: ["gap"]`, and a screen reaction refused while away shows `outcome: "dropped"` with `reason: "not_present"`. |
+| The log field `band` in `relation_rated` and `relation_set` is replaced by `attitude`. Local records written before this change keep the old `band` key ([#2219](https://github.com/yw0nam/YUI/pull/2219)). | Nothing, unless you read the `band` log field or the old `band` key in local turn records. Then read `attitude` instead. |
+
+
+### Fixes and smaller changes
+
+#### Chat and turns
+
+- A **Stop** also drops a **Focus** completion that was queued behind the turn you stopped, so she does not speak right after **Stop** ([#2330](https://github.com/yw0nam/YUI/pull/2330)).
+- With TTS off, or after a voice fails, a sentence with no motion cue no longer sends her back to idle, so the motion from an earlier sentence plays out. A sentence with only an emotion cue still changes her expression ([#2331](https://github.com/yw0nam/YUI/pull/2331)).
+- In the unified chat, a default character with a blank card answers to the name the composer shows, **Unnamed character**. A typed `@Unnamed character` used to match nobody, and a chip pick showed `@default` in the backlog ([#2329](https://github.com/yw0nam/YUI/pull/2329)).
+- A stopped Push turn stays stopped after its `turn_end`: a late tool call for that turn does not run, and it gets `error: turn stopped` ([#2484](https://github.com/yw0nam/YUI/pull/2484)).
+- The first-activity cue is part of **Scheduled greetings**, so turning **Scheduled greetings** off turns it off too. There is no separate switch for it ([#2292](https://github.com/yw0nam/YUI/pull/2292)).
+
+#### Motion
+
+- The idle and expression rows on the **Motion and desktop** page show each motion's id, such as `calm` or `happy`. The wave clips are now `hi_01` and `hi_02`, and the yawn clip is `stretch`. No stored setting holds those names ([#2212](https://github.com/yw0nam/YUI/pull/2212)).
+- Her spine no longer jumps when a motion ends on a held frame, and cursor gaze no longer builds up on a held head ([#2283](https://github.com/yw0nam/YUI/pull/2283)).
+- A motion that starts while another is still blending now blends from the pose on screen, so her upper body does not snap ([#2304](https://github.com/yw0nam/YUI/pull/2304)).
+- If you drag her while she walks to the settings stage and that walk fails, she stays where you left her. Before, the next stage spot sent her to the settings stage again ([#2296](https://github.com/yw0nam/YUI/pull/2296)).
+- A request that arrives as she sits back down after a ledge stroll no longer makes her point at the window ([#2295](https://github.com/yw0nam/YUI/pull/2295)).
+- Motion that exits or pulses on the character windows, chips and settings controls now settles without cutting off early, and reduced-motion users keep the feedback without the movement ([#2481](https://github.com/yw0nam/YUI/pull/2481)).
+
+- Speech bubbles lose their end marker and glide when the composer opens or closes, and holding a chip to fold it shows a ring that fills over half a second ([#2483](https://github.com/yw0nam/YUI/pull/2483)).
+
+#### Falls and drops
+
+- A `stand` drops her from where she is, so a stand sent during a climb down no longer leaves her floating. A stand from a seat or a peek drops her to the floor, or onto a lower window ([#2427](https://github.com/yw0nam/YUI/pull/2427)).
+- When an agent avatar command fails, she drops from where she stands instead of staying where the command stopped her. A drag during the command still takes over ([#2435](https://github.com/yw0nam/YUI/pull/2435)).
+- A drop that arrives as a cancelled fall starts now waits for that start and then lands her, instead of being refused ([#2459](https://github.com/yw0nam/YUI/pull/2459)).
+
+#### Position and screen
+
+- Her body, not her window, now meets the screen edge when she walks, climbs or falls ([#2421](https://github.com/yw0nam/YUI/pull/2421)).
+- A fall or a climb that starts during a travel measures her feet where she is drawn, not one view offset away ([#2416](https://github.com/yw0nam/YUI/pull/2416)).
+- `move_to`, `GET /avatar/state` and the screen tool find the monitor under her feet with the same tolerance her walk uses, so feet just below a floor no longer report no monitor ([#2426](https://github.com/yw0nam/YUI/pull/2426)).
+- Ctrl+wheel resizes her in whole points, so her feet no longer sink a fraction of a point on each notch ([#2425](https://github.com/yw0nam/YUI/pull/2425)).
+- On a 120 Hz display, her camera orbit, her pins and her lip-sync settle at the same speed as on 60 Hz, where they used to converge twice as fast ([#2410](https://github.com/yw0nam/YUI/pull/2410)).
+- On macOS a window's frame is read in one step, so a move between displays of different scale can no longer put the Character menu at twice or half its place ([#2450](https://github.com/yw0nam/YUI/pull/2450)).
+
+#### Windows and text input
+
+- The message window's dock button reaches full opacity when you hover it or Tab to it ([#2308](https://github.com/yw0nam/YUI/pull/2308)).
+- The text input in the character, message and unified windows takes the speech bubble's cloud styling. Inputs in Ask, Threads and Settings keep their old corners ([#2317](https://github.com/yw0nam/YUI/pull/2317)).
+- The status label shows a small, still eye whenever screen watch is on. It does not pulse ([#2318](https://github.com/yw0nam/YUI/pull/2318)).
+- After you take the action on a text-input error, such as **Connect**, **Change key** or **Stop starting conversations**, the message clears and the cursor returns to the field ([#2326](https://github.com/yw0nam/YUI/pull/2326)).
+- After you dock the message window with its text input open and pop it out again, the input opens again. Before, **Talk**, `/`, the summon hotkey and a tap were all ignored ([#2404](https://github.com/yw0nam/YUI/pull/2404)).
+- If a window fails to render, it shows a fallback with the window's name, a **Reload window** button and a **Copy error** button, and the rest of the window keeps working ([#2274](https://github.com/yw0nam/YUI/pull/2274)).
+- Her floating windows join every macOS Space, fullscreen apps included, instead of staying behind when another app goes fullscreen ([#2443](https://github.com/yw0nam/YUI/pull/2443)).
+
+#### Local files and commands
+
+- Only the **Threads** window can open, type into or answer for your terminals. A character's window can no longer approve a terminal access request you never saw ([#2461](https://github.com/yw0nam/YUI/pull/2461)).
+- Each character's folder access, terminal access and plugin state belong to that character alone, and a character's window can no longer use another character's ([#2506](https://github.com/yw0nam/YUI/pull/2506)).
+- A local file tool refused by ordinary file permissions now reports `error: permission denied` instead of raising the macOS Privacy notice. The notice still appears for a privacy refusal from macOS ([#2460](https://github.com/yw0nam/YUI/pull/2460)).
+- On macOS and Linux, a command that `yui_exec` started now stops when YUI is killed, so a crash or force quit no longer leaves it running ([#2476](https://github.com/yw0nam/YUI/pull/2476)).
+
+#### Hermes Agent
+
+- A Hermes cron job set to `deliver: yui` now reaches her wherever it was made, not only from a chat. A `deliver: all` job includes her when a home channel exists ([#2194](https://github.com/yw0nam/YUI/pull/2194)).
+- The Hermes setup skill installs the YUI platform plugin with `hermes plugins install`, pinned to the release commit, instead of copying a downloaded folder. Hermes setup now needs git on the machine ([#2218](https://github.com/yw0nam/YUI/pull/2218)).
+- After `hermes plugins install --force` into a running Hermes Agent, the yui plugin's tools and the chat's `generate_express` schema no longer stay missing until the gateway restarts. The plugin registers them at every turn start ([#2442](https://github.com/yw0nam/YUI/pull/2442)).
+- A tool call that Hermes refuses now shows as **failed** in the tool chip, not as running and then done ([#2490](https://github.com/yw0nam/YUI/pull/2490)).
+- Hermes Agent v1.0.0 runs the yui platform plugin without a code change, and the two Hermes install skills say which steps were checked on it ([#2487](https://github.com/yw0nam/YUI/pull/2487)).
+
+#### OpenClaw
+
+- The OpenClaw setup skill has you run the plugin install and the key command in your own terminal, and each config change the agent makes waits for your approval ([#2226](https://github.com/yw0nam/YUI/pull/2226)).
+- On OpenClaw 2026.11.12, YUI's client tools stay directly visible to the model, so it no longer has to search for them before calling one ([#2233](https://github.com/yw0nam/YUI/pull/2233)).
+- On OpenClaw's Claude CLI runtime, YUI's tools now reach the model, which before got none of them ([#2242](https://github.com/yw0nam/YUI/pull/2242)).
+- An OpenClaw agent with no YUI persona now gets YUI's speaking rules on turns it delivers to a YUI chat, including the `generate_express` cues that set her expressions ([#2244](https://github.com/yw0nam/YUI/pull/2244)).
+- On OpenClaw you can attach images to a turn, and image tool results up to 4 MiB reach the agent, as they already do on Hermes Agent ([#2441](https://github.com/yw0nam/YUI/pull/2441)).
+
+#### Plugins and signals
+
+- A backend agent that lists a plugin's tools also sees that plugin's skills, and `help("plugin:<name>")` for a name that is not a skill now lists the skills it can read ([#2470](https://github.com/yw0nam/YUI/pull/2470), [#2475](https://github.com/yw0nam/YUI/pull/2475)).
+- During the MCP handshake YUI advertises that it takes signal notifications, so a shared MCP server can send signals only to hosts that support them ([#2412](https://github.com/yw0nam/YUI/pull/2412)).
+- A character's agent can write her own filler phrases through `yui.settings`, one list for each moment she fills, in her filler language. Each list holds up to 10 lines of 80 characters ([#2477](https://github.com/yw0nam/YUI/pull/2477)).
+- A new [`skills/yui-routine`](https://github.com/yw0nam/YUI/blob/main/skills/README.md) skill, and a calendar reference for `yui-daily-briefing`, show a backend agent how to use its own scheduler and calendar with **Focus**, the daily briefing and Threads ([#2418](https://github.com/yw0nam/YUI/pull/2418)).
+
+#### Voice
+
+- Her mouth opens at the same speed at 60 Hz and 120 Hz, and it opens about 50 ms sooner at 60 Hz than before ([#2415](https://github.com/yw0nam/YUI/pull/2415)).
+- A TTS address typed with a trailing `/v1` no longer sends requests to `/v1/v1`. The field still shows what you typed; only the address the requests use changes ([#2468](https://github.com/yw0nam/YUI/pull/2468)).
+- A server address typed with a trailing `/` no longer sends `//` in its requests, for chat, speech and the voice lists alike ([#2462](https://github.com/yw0nam/YUI/pull/2462)).
+
+#### Settings and connection
+
+- On the **Connection** page, the OpenClaw key row says **Paste the key**, not a gateway key, because the gateway token grants the agent's shell and tools. Choosing **Change** on a connected agent also clears the "Connected" line ([#2215](https://github.com/yw0nam/YUI/pull/2215)).
+- The **Connection** page recommends an agent first. A free Gemini key starts with proactive speech off, and the switch **She starts conversations on her own** turns it on ([#2319](https://github.com/yw0nam/YUI/pull/2319)).
+- When a settings page fails to render, only that page shows the fallback. The character header, search and rail keep working, and the page renders again when you select it ([#2278](https://github.com/yw0nam/YUI/pull/2278)).
+- The settings panel no longer leaves an empty 28px band above its header ([#2309](https://github.com/yw0nam/YUI/pull/2309)).
+- The settings section for how words are read is now **Pronunciation list** in English. The Korean and Japanese labels stay ([#2223](https://github.com/yw0nam/YUI/pull/2223)).
+
+#### Names and context
+
+- Each character has one display name: her card name, or **Unnamed character** when the card is blank. The tray menu labels are localized ([#2320](https://github.com/yw0nam/YUI/pull/2320)).
+- **Developer Tools › Advanced Settings** has a **Client context wording** section, where you can edit the lines of `<client_context>` that the backend reads. Clickable `{{var}}` chips insert a variable at the cursor, and an unknown placeholder shows a warning without blocking the save ([#2322](https://github.com/yw0nam/YUI/pull/2322)).
+- A voice or VRM model you delete in one window stays deleted in the others, and an open list in another window repaints without it ([#2372](https://github.com/yw0nam/YUI/pull/2372)).
+
+#### App and plugins
+
+- A plugin whose server command is `npx` or `uvx` now starts from the installed app, which before saw only the system PATH. A plugin skill can also link to its sibling documents, which `help("plugin:<skill>/<file>.md")` returns ([#2234](https://github.com/yw0nam/YUI/pull/2234)).
+- Starting YUI no longer runs every side effect in your shell's startup files, such as restarting an SSH tunnel, each time it reads PATH for plugin servers. Startup files can check `YUI_RESOLVING_ENVIRONMENT` to skip such lines ([#2439](https://github.com/yw0nam/YUI/pull/2439)).
+- The plugin guide has a four-tier guide to choosing a plugin path in [Contribute a plugin](contribute-a-plugin.md), and the plugin, card and skill pages link to a GitHub Discussions hub for sharing ([#2417](https://github.com/yw0nam/YUI/pull/2417)).
+- Feature ideas now go to **Discussions › Ideas** through one short form, and the issue chooser sends you there. Issues stay for bugs and agreed work ([#2508](https://github.com/yw0nam/YUI/pull/2508)).
+- The plugin catalog now lists **fm27**, the Football Manager 27 bridge, as the first community plugin ([#2515](https://github.com/yw0nam/YUI/pull/2515)).
+- The README gains a **Privacy** section that says where your data goes: chat goes to the address you set on the Connection page, speech to the speech-recognition server, and her voice to the voice server. Screen capture is off by default, and settings and API keys sit in local storage as plain text ([#2494](https://github.com/yw0nam/YUI/pull/2494)).
+
+### Known issues
+
+- Fish Audio's `s2.1-pro-free` model, which **Turn on voice** on the Voice page sets, still answered after its stated free end date of November 30, 2026, when checked on December 3, 2026. The preset stays ([#1813](https://github.com/yw0nam/YUI/issues/1813)).
+- OpenAI shuts down `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` on January 6, 2027. The OpenAI TTS provider preset sets `gpt-4o-mini-tts`, which shuts down with them ([#2375](https://github.com/yw0nam/YUI/issues/2375)).
+- On OpenClaw's Codex runtime, a reply arrives whole, through the agent's `message` tool, so sentence-by-sentence streaming does not happen ([OpenClaw integration](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/README.md)).
+
 ## v0.7.0
 
 ### Highlights
