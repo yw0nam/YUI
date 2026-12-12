@@ -33,7 +33,7 @@ export interface ToolPanelSequenceState {
 
 export interface ToolPanelSequence {
   setPresentation(presentation: ToolPanelsPresentation | null): SequenceCommand[];
-  advance(previousFrame: number, frame: number): SequenceCommand[];
+  advance(frame: number | null): SequenceCommand[];
   onMotionEvent(event: MotionChangeEvent): SequenceCommand[];
   onClipIgnored(): SequenceCommand[];
   reset(waitForStable?: boolean): void;
@@ -47,6 +47,8 @@ export function createToolPanelSequence(): ToolPanelSequence {
   let clip: ToolClipId | null = null;
   let waitingForStable = false;
   let exitPending = false;
+  // The loop's frame from the previous `advance`, −1 after a clip start or a null frame.
+  let previousFrame = -1;
 
   /** The first beat end the loop's playhead crossed, f216 first on a wrap. */
   function crossedBeatEnd(previous: number, frame: number): number | null {
@@ -64,12 +66,14 @@ export function createToolPanelSequence(): ToolPanelSequence {
     phase = "pulling";
     inHand = kind;
     clip = "tool_pull";
+    previousFrame = -1;
     return [{ type: "play", id: "tool_pull", fadeMs }];
   }
 
   function startTap(fadeMs = XFADE_CLIP_JOIN_MS): SequenceCommand[] {
     phase = "tapping";
     clip = "tool_tap";
+    previousFrame = -1;
     exitPending = false;
     return [{ type: "play", id: "tool_tap", fadeMs }];
   }
@@ -77,6 +81,7 @@ export function createToolPanelSequence(): ToolPanelSequence {
   function startPuzzled(fadeMs: number): SequenceCommand[] {
     phase = "puzzled";
     clip = "tool_puzzled";
+    previousFrame = -1;
     exitPending = false;
     return [{ type: "play", id: "tool_puzzled", fadeMs }];
   }
@@ -84,6 +89,7 @@ export function createToolPanelSequence(): ToolPanelSequence {
   function startPush(fadeMs: number): SequenceCommand[] {
     phase = "pushing";
     clip = "tool_push";
+    previousFrame = -1;
     exitPending = false;
     return [{ type: "play", id: "tool_push", fadeMs }];
   }
@@ -97,6 +103,7 @@ export function createToolPanelSequence(): ToolPanelSequence {
     clip = null;
     waitingForStable = false;
     exitPending = false;
+    previousFrame = -1;
     return commands;
   }
 
@@ -107,6 +114,7 @@ export function createToolPanelSequence(): ToolPanelSequence {
     clip = null;
     waitingForStable = true;
     exitPending = false;
+    previousFrame = -1;
     return dropped !== null ? [{ type: "returnPanel", kind: dropped }] : [];
   }
 
@@ -149,13 +157,20 @@ export function createToolPanelSequence(): ToolPanelSequence {
       return [];
     },
 
-    advance(previousFrame, frame) {
+    advance(frame) {
+      if (frame === null) {
+        previousFrame = -1;
+        return [];
+      }
+      const previous = previousFrame;
+      previousFrame = frame;
       if (phase !== "puzzled" || !exitPending) return [];
-      const boundary = crossedBeatEnd(previousFrame, frame);
+      const boundary = crossedBeatEnd(previous, frame);
       if (boundary === null) return [];
       exitPending = false;
       phase = "solving";
       clip = "tool_solved";
+      previousFrame = -1;
       return [
         {
           type: "play",
@@ -213,6 +228,7 @@ export function createToolPanelSequence(): ToolPanelSequence {
       clip = null;
       waitingForStable = waitForStable;
       exitPending = false;
+      previousFrame = -1;
     },
 
     state() {

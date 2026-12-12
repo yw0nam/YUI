@@ -157,8 +157,8 @@ describe("createToolPanelSequence", () => {
     seq.setPresentation(present({ puzzle: "puzzled" }));
 
     const onSolved = seq.setPresentation(present({ puzzle: "solved" }));
-    const beforeEnd = seq.advance(40, 45);
-    const atEnd = seq.advance(45, 47);
+    const beforeEnd = seq.advance(45);
+    const atEnd = seq.advance(47);
     const onSolvedEnd = seq.onMotionEvent({ type: "ended", id: "tool_solved", reason: "finished" });
 
     expect([onSolved, beforeEnd, atEnd, onSolvedEnd]).toEqual([
@@ -176,9 +176,10 @@ describe("createToolPanelSequence", () => {
     seq.setPresentation(present({ puzzle: "puzzled" }));
     seq.setPresentation(present({ puzzle: "solved" }));
 
-    const onWrap = seq.advance(214, 50);
+    const beforeWrap = seq.advance(214);
+    const onWrap = seq.advance(50);
 
-    expect(onWrap).toEqual([{ type: "play", id: "tool_solved", fadeMs: 80 }]);
+    expect([beforeWrap, onWrap]).toEqual([[], [{ type: "play", id: "tool_solved", fadeMs: 80 }]]);
   });
 
   it("a cut from the loop goes back to the tap with the loop's crossfade", () => {

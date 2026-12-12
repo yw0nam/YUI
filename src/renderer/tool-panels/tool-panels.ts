@@ -70,9 +70,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let placement: PanelPlacement | null = null;
   let restHipsY = DEFAULT_REST_HIPS_Y;
   const vrmOrigin = new THREE.Vector3();
-  // The clip frame of the previous step, −1 when the clip changed or the frame read is null.
-  let previousClip: ToolClipId | null = null;
-  let previousFrame = -1;
 
   function buildPlacement(): PanelPlacement | null {
     const chain = chains[hand];
@@ -183,8 +180,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
-    previousClip = null;
-    previousFrame = -1;
     sequence.reset(keepWaitingForStable);
   }
 
@@ -286,13 +281,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       artKit.tick(dt);
 
       // The loop leaves at a beat end the frame feed crosses, never mid-beat.
-      const frame = activeClip ? currentClipFrame(activeClip) : null;
-      if (activeClip !== previousClip || frame === null) previousFrame = -1;
-      if (activeClip === "tool_puzzled" && frame !== null) {
-        executeCommands(sequence.advance(previousFrame, frame));
+      if (activeClip === "tool_puzzled") {
+        executeCommands(sequence.advance(currentClipFrame(activeClip)));
       }
-      previousClip = activeClip;
-      previousFrame = frame ?? -1;
 
       const afterState = sequence.state();
       const afterClip = afterState.clip;
