@@ -90,16 +90,14 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   let held = false;
   // Submitted-count boundaries queued by end() calls not yet fully played. A new turn's
   // pushTextDelta can submit more segments before an earlier turn's boundary is reached,
-  // so boundaries are tracked independently — each fires onPlaybackEnd exactly once, in order.
+  // so boundaries are tracked independently — each fires onPlaybackEnd once, in order, as reached.
   const pendingCompletions: number[] = [];
 
-  // Once playback catches up to a queued boundary (no chunk still playing), fire onPlaybackEnd
-  // for it. While a chunk is playing this isn't called — pump is awaiting sink.play.
-  function maybeFireComplete(): void {
-    if (disposed || pumping) return;
+  // Fires every boundary the playhead has reached; the gate goes back only on the asking call.
+  function fireBoundaries(releaseGate: boolean): void {
     while (pendingCompletions.length > 0 && nextToPlay >= pendingCompletions[0]) {
       const boundary = pendingCompletions.shift()!;
-      if (held) {
+      if (releaseGate && held) {
         gate?.release();
         held = false;
       }
@@ -118,12 +116,21 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     }
   }
 
+  // Idle pump: a boundary reached now has nothing left to play before it, so the gate goes back.
+  function maybeFireComplete(): void {
+    if (disposed || pumping) return;
+    fireBoundaries(true);
+  }
+
   async function pump(): Promise<void> {
     if (pumping) return;
     pumping = true;
     try {
       while (!disposed) {
         if (failed.has(nextToPlay)) {
+          // A finished utterance's boundary is reached: fire it before this sentence's cue.
+          fireBoundaries(false);
+          if (disposed) break;
           const idx = nextToPlay;
           failed.delete(idx);
           options.onCuePlay?.(
@@ -138,6 +145,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         }
         const wav = results.get(nextToPlay);
         if (wav === undefined) break;
+        // Same boundary rule on the playback path; the gate stays held across the two utterances.
+        fireBoundaries(false);
+        if (disposed) break;
         if (gate && !held) {
           await gate.acquire(abort.signal);
           if (disposed) break;

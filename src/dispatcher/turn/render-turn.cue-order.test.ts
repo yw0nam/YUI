@@ -127,7 +127,7 @@ describe("render_turn — a cue waiting behind queued speech", () => {
     await vi.waitFor(() => expect(order).toContain("play:1"));
   });
 
-  it("fires both trailing cues after both sentences when both are ready to play", async () => {
+  it("fires both trailing cues at A's boundary even when B's sentence is ready to play", async () => {
     const { order, directives, renderTurn, deliver } = setup();
 
     renderTurn.render(
@@ -137,12 +137,12 @@ describe("render_turn — a cue waiting behind queued speech", () => {
       frame([{ speech: "Bye." }, { cues: [{ emotion_id: "happy" }], speech: "[SILENT]" }], "b"),
     );
 
-    // B's sentence is ready first, so playback runs straight through both before any boundary.
+    // B's sentence is already ready, but A's boundary still fires as A's audio ends, before B speaks.
     deliver(1);
     deliver(0);
     await vi.waitFor(() => expect(order).toContain("cue:happy"));
 
-    expect(order).toEqual(["play:0", "play:1", "cue:sad", "cue:happy"]);
+    expect(order).toEqual(["play:0", "cue:sad", "cue:happy", "play:1"]);
     expect(directives).toEqual([
       { speech_text: "", emotion: { id: "sad" } },
       { speech_text: "", emotion: { id: "happy" } },
