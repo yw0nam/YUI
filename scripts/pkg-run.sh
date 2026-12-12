@@ -5,9 +5,12 @@
 #   bash scripts/pkg-run.sh <package-dir> <command...>
 set -eu
 
-dir="${1:?usage: pkg-run.sh <package-dir> <command...>}"
+usage="usage: pkg-run.sh <package-dir> <command...>"
+[ "$#" -ge 2 ] || { echo "$usage" >&2; exit 2; }
+dir="$1"
 shift
 cd "$dir"
+# .nvmrc holds a Node major (24).
 want="$(tr -d 'v \n' < .nvmrc)"
 if [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" != "$want" ]; then
   nvm_sh="${NVM_DIR:-$HOME/.nvm}/nvm.sh"

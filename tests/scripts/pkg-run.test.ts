@@ -55,10 +55,14 @@ function fixture(opts: { nvm: boolean }) {
 describe("scripts/pkg-run.sh", () => {
   it("installs a package's node_modules and runs its command under the Node its .nvmrc names", () => {
     const { pkg, log, env } = fixture({ nvm: true });
-    const r = spawnSync(BASH, [PKG_RUN, pkg, "bash", "-c", `echo "run under $(node)" >> calls.log`], {
-      encoding: "utf8",
-      env,
-    });
+    const r = spawnSync(
+      BASH,
+      [PKG_RUN, pkg, "bash", "-c", `echo "run under $(node)" >> calls.log`],
+      {
+        encoding: "utf8",
+        env,
+      },
+    );
     expect(r.status).toBe(0);
     expect(readFileSync(log, "utf8")).toBe("npm ci --silent under 99\nrun under 99\n");
   });
