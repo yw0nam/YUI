@@ -50,16 +50,16 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     );
   }
 
-  function reveal(): void {
+  function reveal(revealMs: number = REVEAL_MS): void {
     const top = held.at(-1);
     if (top) {
-      crossfade.setEmotion({ ...top.signal, transition_ms: REVEAL_MS });
+      crossfade.setEmotion({ ...top.signal, transition_ms: revealMs });
       return;
     }
-    showRest(REVEAL_MS);
+    showRest(revealMs);
   }
 
-  function giveBack(face: HeldFace): void {
+  function giveBack(face: HeldFace, revealMs: number = REVEAL_MS): void {
     if (!face.held) return;
     face.held = false;
     if (face.timer !== null) {
@@ -70,7 +70,7 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     if (index < 0) return;
     const wasTop = index === held.length - 1;
     held.splice(index, 1);
-    if (wasTop) reveal();
+    if (wasTop) reveal(revealMs);
   }
 
   function pushFace(signal: RenderEmotionSignal): FaceLease {
@@ -78,7 +78,7 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     held.push(face);
     crossfade.setEmotion(signal);
     return {
-      release: () => giveBack(face),
+      release: (revealMs?: number) => giveBack(face, revealMs ?? REVEAL_MS),
       releaseAfterHold: () => {
         if (!face.held || face.timer !== null) return;
         face.timer = setTimeout(() => giveBack(face), holdMs);
@@ -88,7 +88,10 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
 
   return {
     show: pushFace,
-    showIfResting: pushFace,
+    showIfResting(signal) {
+      if (held.length > 0) return null;
+      return pushFace(signal);
+    },
     setRest(next) {
       rest = next ? { id: next.id, weight: Math.min(1, Math.max(0, next.weight)) } : null;
       if (held.length === 0) reveal();

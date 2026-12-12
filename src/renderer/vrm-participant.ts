@@ -73,7 +73,7 @@ interface VrmParticipantSubControllers {
   gaze: CursorGaze;
   emotion: EmotionCrossfade;
   /** Owns which face is held; its VRM-load hook shows her held face, else the rest. */
-  faces: FaceLeases;
+  faces: Pick<FaceLeases, "onVrmLoaded">;
   mouth: MouthLipsync;
   /** Not a participant itself — pins.step needs it and it's stable for the renderer's lifetime. */
   camera: PerspectiveCamera;

@@ -929,9 +929,7 @@ describe("createToolPanelsParticipant", () => {
   it("her face at f46 is curious, and tool_solved takes it back with 250", () => {
     const h = reachPuzzledLoop();
     crossPuzzledFace(h);
-    expect(h.expression.signals).toEqual([
-      { id: "curious", intensity: 1, transition_ms: 250 },
-    ]);
+    expect(h.expression.signals).toEqual([{ id: "curious", intensity: 1, transition_ms: 250 }]);
 
     h.participant.setPresentation(present({ puzzle: "solved" }));
     h.motion.setFrame(50);

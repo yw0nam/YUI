@@ -228,6 +228,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     motion,
     addRotation: boneOffsets.add,
     setGazeWorldTarget: gaze.setWorldTarget,
+    expression: { showIfResting: faces.showIfResting },
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
   });
   const participants = buildVrmParticipants({
     pins,

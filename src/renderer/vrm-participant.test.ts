@@ -150,13 +150,8 @@ describe("buildVrmParticipants", () => {
       reset: vi.fn(),
       isFading: vi.fn(() => false),
     };
-    const faces: FaceLeases = {
-      show: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      setRest: vi.fn(),
-      setHoldMs: vi.fn(),
-      setRegistry: vi.fn(),
+    const faces: Pick<FaceLeases, "onVrmLoaded"> = {
       onVrmLoaded: vi.fn(),
-      dispose: vi.fn(),
     };
     const mouth: MouthLipsync = {
       setOpen: vi.fn(),
