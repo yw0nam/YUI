@@ -1,5 +1,6 @@
 /** Wires the Settings visit: her own settings window's stage spots, close and minimise drive it over the locomotion. */
 
+import type { CharacterAvailability } from "../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import type { StageConfig } from "../../config/validators/avatar/types";
 import type { MotionKind } from "../../contract";
@@ -33,15 +34,14 @@ export function wireSettingsVisit(deps: {
     | "release"
     | "drop"
     | "frame"
-    | "getAvatarExecutor"
     | "onHoldReleased"
     | "onMoverTakesOver"
     | "isTravelling"
     | "ready"
   >;
   peek: { active(): boolean; exit(): Promise<void> };
-  /** Whether she is hidden; a visit does not start while she is away. */
-  away: () => boolean;
+  /** Whether she may claim the body now, ignoring the Character menu's locomotion hold. */
+  availability: Pick<CharacterAvailability, "canClaimBody">;
   renderer: Renderer;
   hitTest: Pick<HitTestController, "setMoving">;
   getStageConfig: () => StageConfig;
@@ -56,7 +56,7 @@ export function wireSettingsVisit(deps: {
   const settingsVisit = createSettingsVisit({
     settingsLabel,
     storage: sessionStorage,
-    isBusy: () => deps.away() || (locomotion.getAvatarExecutor()?.isBusy() ?? false),
+    isBusy: () => !deps.availability.canClaimBody(),
     peek: deps.peek,
     locomotion,
     renderer: deps.renderer,

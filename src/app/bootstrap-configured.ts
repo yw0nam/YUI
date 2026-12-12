@@ -586,7 +586,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         active: () => peekState?.active() ?? false,
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
-      away: hold.away,
+      availability,
       renderer,
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
