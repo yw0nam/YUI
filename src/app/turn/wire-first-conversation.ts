@@ -16,7 +16,7 @@ export function wireFirstConversation(
     onUtteranceEnd: (cb: (identity: UtteranceIdentity) => void) => () => void;
     greetLocal: () => boolean;
     transcript: Pick<ReturnType<typeof createChatHistoryStore>, "entriesAfterLastBoundary">;
-    /** A turn is running, so the hint would overwrite its reply. */
+    /** A turn or speech is live, so the greeting or hint would overwrite it. */
     isBusy: () => boolean;
     submitGuide: (guide: GuideKey, text: string) => void;
   },
