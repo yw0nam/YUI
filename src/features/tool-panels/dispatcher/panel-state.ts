@@ -6,6 +6,9 @@ import type { Hand, ToolPanelsPresentation } from "../../../renderer";
 /** Stands in for a call that carries no panel kind. */
 const TERMINAL: ToolKind = "terminal";
 
+/** 5 of 163 logged calls ran 10 s or longer; the median ended within a second (#2547). */
+const LONG_CALL_MS = 10_000;
+
 export interface PanelState {
   /** A running, done or failed of a tool call, as the turn feed reports it. */
   activity(activity: ToolActivity): void;
@@ -34,6 +37,7 @@ function same(a: ToolPanelsPresentation | null, b: ToolPanelsPresentation | null
     a.held === b.held &&
     a.reducedMotion === b.reducedMotion &&
     a.hand === b.hand &&
+    a.puzzle === b.puzzle &&
     a.kinds.length === b.kinds.length &&
     a.kinds.every((kind, i) => kind === b.kinds[i]) &&
     a.failed.length === b.failed.length &&
@@ -55,11 +59,23 @@ export function createPanelState(deps: {
   let standing = true;
   let reducedMotion = false;
   let hand: Hand = "right";
+  let puzzle: ToolPanelsPresentation["puzzle"] = "none";
+  // The long-call timer of each running call, by its feed key.
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let last: ToolPanelsPresentation | null = null;
 
+  function visible(): boolean {
+    return enabled && standing;
+  }
+
+  function clearTimers(): void {
+    for (const timer of timers.values()) clearTimeout(timer);
+    timers.clear();
+  }
+
   function shown(): ToolPanelsPresentation | null {
-    if (!enabled || !standing || kinds.length === 0) return null;
-    return { kinds: [...kinds], held, failed: [...failed], reducedMotion, hand };
+    if (!visible() || kinds.length === 0) return null;
+    return { kinds: [...kinds], held, failed: [...failed], reducedMotion, hand, puzzle };
   }
 
   function present(): void {
@@ -75,6 +91,8 @@ export function createPanelState(deps: {
     kinds = [];
     held = null;
     failed = [];
+    puzzle = "none";
+    clearTimers();
   }
 
   function endTurn(): void {
@@ -87,12 +105,25 @@ export function createPanelState(deps: {
       const kind = kindOf(activity.panel);
       if (kind === null) return;
       if (activity.state === "running") {
+        const key = activity.key;
         // The newest turn wins: its first call starts its own ring.
         if (activity.turn !== turn) startTurn(activity.turn);
-        calls.set(activity.key, kind);
+        if (kind !== held) puzzle = "none";
+        calls.set(key, kind);
         if (!kinds.includes(kind)) kinds.push(kind);
         held = kind;
         failed = failed.filter((marked) => marked !== kind);
+        const old = timers.get(key);
+        if (old !== undefined) clearTimeout(old);
+        timers.set(
+          key,
+          setTimeout(() => {
+            timers.delete(key);
+            if (calls.get(key) !== held || !visible() || puzzle === "puzzled") return;
+            puzzle = "puzzled";
+            present();
+          }, LONG_CALL_MS),
+        );
         present();
         return;
       }
@@ -100,11 +131,22 @@ export function createPanelState(deps: {
       const raised = calls.get(activity.key);
       if (raised === undefined) return;
       calls.delete(activity.key);
-      if (activity.state === "failed" && !failed.includes(raised)) failed.push(raised);
+      const timer = timers.get(activity.key);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timers.delete(activity.key);
+      }
+      if (activity.state === "failed") {
+        if (!failed.includes(raised)) failed.push(raised);
+        if (raised === held && visible()) puzzle = "puzzled";
+      } else if (raised === held && puzzle === "puzzled") {
+        puzzle = "solved";
+      }
       present();
     },
 
     speaking() {
+      puzzle = "none";
       if (held === null) return;
       held = null;
       present();
@@ -121,12 +163,14 @@ export function createPanelState(deps: {
     setStanding(next) {
       if (standing === next) return;
       standing = next;
+      if (!next) puzzle = "none";
       present();
     },
 
     setEnabled(next) {
       if (enabled === next) return;
       enabled = next;
+      if (!next) puzzle = "none";
       present();
     },
 
