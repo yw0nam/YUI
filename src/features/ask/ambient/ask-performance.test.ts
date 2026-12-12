@@ -48,6 +48,7 @@ function setup(
     peeking = false,
     posture = "standing",
     strolling = false,
+    busy = false,
     drag,
   }: {
     unsettled?: boolean;
@@ -55,6 +56,7 @@ function setup(
     peeking?: boolean;
     posture?: Posture["state"];
     strolling?: boolean;
+    busy?: boolean;
     drag?: DragState;
   } = {},
 ) {
@@ -62,6 +64,7 @@ function setup(
   const settles = new Set<(outcome: DropSettle) => void>();
   const state = { open: false, unsettled, side: "right" as "left" | "right" };
   const shownListeners = new Set<(shown: boolean) => void>();
+  let free = !busy;
   const deps: AskPerformanceDeps = {
     window: {
       prepare: () => {
@@ -114,6 +117,7 @@ function setup(
     isPeeking: () => peeking,
     posture: () => posture,
     isStrolling: () => strolling,
+    isInTurnReactionFree: () => free,
   };
   const settle = (outcome: DropSettle) => {
     state.unsettled = false;
@@ -127,7 +131,16 @@ function setup(
     state.open = false;
     shown(false);
   };
-  return { ops, settle, shown, failOpen, performance: createAskPerformance(deps) };
+  return {
+    ops,
+    settle,
+    shown,
+    failOpen,
+    setBusy: (next: boolean) => {
+      free = !next;
+    },
+    performance: createAskPerformance(deps),
+  };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -376,5 +389,26 @@ it("keeps a window already showing up to date while she waits for her drop to co
     "send 2 for Rin",
     "send 3 for Rin",
   ]);
+  performance.dispose();
+});
+
+it("a busy start with a pending drop opens the window with no point and no aside", async () => {
+  const { ops, performance } = setup("right", { unsettled: true, busy: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(ops).toEqual(["filler pause", "send 1 for Rin"]);
+  performance.dispose();
+});
+
+it("a start that turns busy before the window is shown speaks no aside", async () => {
+  const { ops, shown, setBusy, performance } = setup("right");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  const atSend = ops.length;
+  setBusy(true);
+  shown(true);
+
+  expect(ops.slice(atSend)).toEqual(["tail right"]);
   performance.dispose();
 });
