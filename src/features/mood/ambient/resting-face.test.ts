@@ -1,8 +1,8 @@
 /**
  * resting-face.test.ts — the face she keeps while no cue owns it, driven by the Mood.
  *
- * Pins when the rest is set and when the face eases to it, the one floor-crossing
- * timer, and the teardown, against a fake renderer, a fake Mood reader and fake timers.
+ * Pins when the rest is set, the one floor-crossing timer, and the teardown, against a
+ * fake renderer, a fake Mood reader and fake timers.
  */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -40,6 +40,7 @@ function harness(opts: { mood?: ActiveMood; speech?: boolean; atRest?: boolean }
       setRestingEmotion: (rest) => {
         rests.push(rest);
       },
+      // Removed with the old renderer API: kept so the pre-change production reaches an assertion.
       isEmotionAtRest: () => atRest,
       easeEmotionToRest: () => {
         eases.push(clock);
@@ -77,15 +78,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("sets the rest and eases once when a Mood is already in force", () => {
+it("sets the rest when a Mood is already in force", () => {
   const h = harness({ mood: moodOf() });
 
   expect(h.rests).toEqual([{ id: "happy", weight: 0.35 }]);
-  expect(h.eases).toHaveLength(1);
+  expect(h.eases).toEqual([]);
 });
 
-it("sets the rest without easing when a new Mood arrives while speech is outstanding", () => {
-  const h = harness({ speech: true });
+it("sets the rest when a Mood arrives", () => {
+  const h = harness();
 
   h.setMood(moodOf());
 
@@ -93,33 +94,24 @@ it("sets the rest without easing when a new Mood arrives while speech is outstan
   expect(h.eases).toEqual([]);
 });
 
-it("sets the rest without easing when a cue owns the face", () => {
-  const h = harness({ atRest: false });
-
-  h.setMood(moodOf());
-
-  expect(h.rests).toEqual([null, { id: "happy", weight: 0.35 }]);
-  expect(h.eases).toEqual([]);
-});
-
-it("clears the rest at the floor crossing, eases once and leaves no timer", () => {
+it("clears the rest at the floor crossing and leaves no timer", () => {
   const h = harness({ mood: moodOf() });
   expect(vi.getTimerCount()).toBe(1);
 
   h.advance(60_000);
 
   expect(h.rests.at(-1)).toBeNull();
-  expect(h.eases).toHaveLength(2);
+  expect(h.eases).toEqual([]);
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it("clears the rest and eases when the Mood switch turns off", () => {
+it("clears the rest when the Mood switch turns off", () => {
   const h = harness({ mood: moodOf() });
 
   h.setMood(null);
 
   expect(h.rests.at(-1)).toBeNull();
-  expect(h.eases).toHaveLength(2);
+  expect(h.eases).toEqual([]);
 });
 
 it("clears the pending timer on dispose", () => {
@@ -144,12 +136,11 @@ it("holds a far floor on one timer and re-arms only once it fires", () => {
   const day = 24 * 60 * 60_000;
   const h = harness({ mood: moodOf({ floor_at: 30 * day }) });
   expect(h.rests).toHaveLength(1);
-  expect(h.eases).toHaveLength(1);
+  expect(h.eases).toEqual([]);
   expect(vi.getTimerCount()).toBe(1);
 
   vi.advanceTimersByTime(1000);
   expect(h.rests).toHaveLength(1);
-  expect(h.eases).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(1);
 
   // A delay longer than setTimeout holds is bounded; the timer re-arms for what is left.

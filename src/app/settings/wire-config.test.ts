@@ -192,6 +192,7 @@ describe("wireConfigReload", () => {
         setFraming: vi.fn(() => void calls.push("setFraming")),
         setGaze: vi.fn(() => void calls.push("setGaze")),
         setHitTestThreshold: vi.fn(() => void calls.push("setHitTestThreshold")),
+        setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
       idleMotionSettings: { get: () => ({ disabled: ["/motions/b.vrma"] }) },
@@ -234,6 +235,7 @@ describe("wireConfigReload", () => {
         "avatar",
         [
           "vocabulary.onConfigChange",
+          "setFaceHoldMs",
           "setFraming",
           "setGaze",
           "setHitTestThreshold",
