@@ -73,7 +73,7 @@ export function wireTurnVoice(deps: {
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
   /** Whether an active hold drops unsolicited push playback. */
-  isHeld: () => boolean;
+  isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
   submitVoice: (text: string) => void;
   /** A sustained user utterance began. */
