@@ -16,10 +16,10 @@
  */
 
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import { subscribeOsEvent } from "../../../io/window/tauri-listen";
+import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import type { ProactiveCue } from "../../../settings/cues/proactive-settings";
+import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("proactive-source");
 
@@ -46,7 +46,6 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
   const { bus, present_max_idle_ms, getCues, isEnabled } = deps;
   const now = deps.now ?? Date.now;
 
-  let unlisten: (() => void) | undefined;
   let lastInteractionTs = 0;
   const lastFired = new Map<string, number>();
 
@@ -55,15 +54,8 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
     lastFired.clear();
   }
 
-  function onTick(payload: OsEventPayload): void {
-    if (payload.event_name !== "os_idle_tick") return;
-    const idle = payload.data.os_idle_ms;
-    // Null idle (e.g. Windows) carries no presence signal — ignore entirely.
-    if (idle == null) return;
-
-    const present = idle <= present_max_idle_ms;
+  function onTick({ present }: IdleTick): void {
     if (!present) return;
-
     if (!isEnabled()) return;
 
     const tickNow = now();
@@ -90,16 +82,15 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
     }
   }
 
-  async function start(): Promise<void> {
-    if (unlisten) return;
-    lastInteractionTs = now();
-    unlisten = await subscribeOsEvent({ listen: deps.listen, onTick, log });
-  }
+  const runner = createIdleTickRunner({
+    listen: deps.listen,
+    log,
+    presentMaxIdleMs: present_max_idle_ms,
+    onStart: () => {
+      lastInteractionTs = now();
+    },
+    onTick,
+  });
 
-  function stop(): void {
-    unlisten?.();
-    unlisten = undefined;
-  }
-
-  return { start, stop, noteInteraction };
+  return { start: runner.start, stop: runner.stop, noteInteraction };
 }

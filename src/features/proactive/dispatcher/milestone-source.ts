@@ -16,15 +16,12 @@
 
 import type { SignalGroup } from "../../../contract";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import { subscribeOsEvent } from "../../../io/window/tauri-listen";
+import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
-import {
-  isPlainObject,
-  localStorageStore,
-  type PersistedStorage,
-} from "../../../settings/persisted-store";
+import type { PersistedStorage } from "../../../settings/persisted-store";
 import type { LastTogetherStore } from "../../../settings/presence/last-together-settings";
+import { createFiredDayStore, dayKeyOf } from "./fired-day-store";
+import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("milestone-source");
 
@@ -57,56 +54,36 @@ export interface MilestoneSource {
   stop(): void;
 }
 
-function dayKeyOf(d: Date): string {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
 export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSource {
   const { bus, present_max_idle_ms, isEnabled, drainSignals } = deps;
   const now = deps.now ?? Date.now;
-  const firedStorage =
-    deps.firedStorage ?? localStorageStore<Record<string, string>>("yui.milestone-fired");
-  const loaded = firedStorage.load();
-  const fired: Record<string, string> = isPlainObject(loaded)
-    ? (loaded as Record<string, string>)
-    : {};
+  const fired = createFiredDayStore("yui.milestone-fired", deps.firedStorage);
   const lastTogether = deps.lastTogether;
 
   // The day's first present tick snapshots the store; the fire carries the snapshot until the day is marked.
   let snapshotDay: string | null = null;
   let snapshotAt: number | null = null;
 
-  let unlisten: (() => void) | undefined;
-
   /** The day's first activity at `ts` while it is enabled and not yet marked today. */
-  function owed(ts: number): FirstActivity | null {
+  function owed(ts: number, dayKey: string): FirstActivity | null {
     if (!isEnabled()) return null;
+    if (fired.isFired(MILESTONE_NAME, dayKey)) return null;
     const d = new Date(ts);
-    if (fired[MILESTONE_NAME] === dayKeyOf(d)) return null;
     const localTime = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     return { name: MILESTONE_NAME, local_time: localTime };
   }
 
-  function markFiredToday(ts: number): void {
-    fired[MILESTONE_NAME] = dayKeyOf(new Date(ts));
-    firedStorage.save({ ...fired });
-  }
-
-  function onTick(payload: OsEventPayload): void {
-    if (payload.event_name !== "os_idle_tick") return;
-    const idle = payload.data.os_idle_ms;
-    // Null idle (e.g. Windows) carries no presence signal — ignore entirely.
-    if (idle == null) return;
-    if (idle > present_max_idle_ms) return;
+  function onTick({ present }: IdleTick): void {
+    if (!present) return;
 
     const ts = now();
-    const dayKey = dayKeyOf(new Date(ts));
+    const dayKey = dayKeyOf(ts);
     if (snapshotDay !== dayKey) {
       snapshotAt = lastTogether.get().at;
       snapshotDay = dayKey;
     }
     lastTogether.record(ts);
-    const first = owed(ts);
+    const first = owed(ts, dayKey);
     if (!first) return;
     let signals: SignalGroup[] = [];
     try {
@@ -130,18 +107,16 @@ export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSourc
       return;
     }
     log.info("fire", first);
-    markFiredToday(ts);
+    fired.mark(MILESTONE_NAME, dayKey);
+    fired.save();
   }
 
-  async function start(): Promise<void> {
-    if (unlisten) return;
-    unlisten = await subscribeOsEvent({ listen: deps.listen, onTick, log });
-  }
+  const runner = createIdleTickRunner({
+    listen: deps.listen,
+    log,
+    presentMaxIdleMs: present_max_idle_ms,
+    onTick,
+  });
 
-  function stop(): void {
-    unlisten?.();
-    unlisten = undefined;
-  }
-
-  return { start, stop };
+  return { start: runner.start, stop: runner.stop };
 }

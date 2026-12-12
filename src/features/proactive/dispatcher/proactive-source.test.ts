@@ -392,3 +392,118 @@ describe("proactive_source — off-Tauri degrade", () => {
     expect(pushed).toHaveLength(0);
   });
 });
+
+type Handler = (e: { payload: OsEventPayload }) => void;
+
+/** A listen whose every call stays pending until the test resolves it. */
+function deferredListen(): {
+  listen: OsEventListen;
+  calls: { handler: Handler; resolve: (unlisten: () => void | Promise<void>) => void }[];
+} {
+  const calls: { handler: Handler; resolve: (unlisten: () => void | Promise<void>) => void }[] = [];
+  const listen: OsEventListen = vi.fn(
+    (_event, handler) =>
+      new Promise<() => void>((resolve) => {
+        calls.push({ handler, resolve: (unlisten) => resolve(unlisten as () => void) });
+      }),
+  );
+  return { listen, calls };
+}
+
+function lifecycleSource(listen: OsEventListen) {
+  const { bus, pushed } = fakeBus();
+  const clock = { t: 0 };
+  const src = createProactiveSource({
+    bus,
+    present_max_idle_ms: PRESENT_MAX,
+    getCues: () => [cue({ idle_min: 10 })],
+    isEnabled: () => true,
+    listen,
+    now: () => clock.t,
+  });
+  return { src, pushed, clock };
+}
+
+describe("proactive_source — start/stop lifecycle races", () => {
+  it("concurrent start() calls share one subscription", async () => {
+    const { listen, calls } = deferredListen();
+    const { src } = lifecycleSource(listen);
+
+    let settled = 0;
+    const both = Promise.all([src.start(), src.start()]).then(() => {
+      settled += 1;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(0);
+
+    for (const call of calls) call.resolve(vi.fn());
+    await both;
+
+    expect(listen).toHaveBeenCalledTimes(1);
+  });
+
+  it("stop() while start() is pending releases the late subscription and ignores its ticks", async () => {
+    const { listen, calls } = deferredListen();
+    const { src, pushed, clock } = lifecycleSource(listen);
+    const unlisten = vi.fn();
+
+    const started = src.start();
+    src.stop();
+    calls[0]?.resolve(unlisten);
+    await started;
+    clock.t = 20 * MIN;
+    calls[0]?.handler({ payload: idleTick(500) });
+
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    expect(pushed).toEqual([]);
+  });
+
+  it.each([
+    { order: "first listen resolves first", firstFirst: true },
+    { order: "second listen resolves first", firstFirst: false },
+  ])("start, stop, start keeps only the second subscription ($order)", async ({ firstFirst }) => {
+    const { listen, calls } = deferredListen();
+    const { src, pushed, clock } = lifecycleSource(listen);
+    const unlisten1 = vi.fn();
+    const unlisten2 = vi.fn();
+
+    const p1 = src.start();
+    src.stop();
+    const p2 = src.start();
+    if (firstFirst) {
+      calls[0]?.resolve(unlisten1);
+      calls[1]?.resolve(unlisten2);
+    } else {
+      calls[1]?.resolve(unlisten2);
+      calls[0]?.resolve(unlisten1);
+    }
+    await Promise.all([p1, p2]);
+    clock.t = 20 * MIN;
+
+    expect(unlisten1).toHaveBeenCalledTimes(1);
+    expect(unlisten2).not.toHaveBeenCalled();
+    calls[0]?.handler({ payload: idleTick(500) });
+    expect(pushed).toEqual([]);
+    calls[1]?.handler({ payload: idleTick(500) });
+    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.mid_check"]);
+  });
+
+  it("a rejecting async unlisten on stop() raises no unhandled rejection", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      // A plain function: a vi.fn would observe the rejected promise and mark it handled.
+      const rejecting = () => Promise.reject(new Error("ipc failed"));
+      const { src } = lifecycleSource(
+        vi.fn(async () => rejecting as unknown as () => void) as unknown as OsEventListen,
+      );
+      await src.start();
+      src.stop();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+});

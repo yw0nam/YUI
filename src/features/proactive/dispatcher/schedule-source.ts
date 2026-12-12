@@ -12,15 +12,12 @@
  */
 
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import { subscribeOsEvent } from "../../../io/window/tauri-listen";
+import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import type { ScheduledCue } from "../../../settings/cues/schedule-settings";
-import {
-  isPlainObject,
-  localStorageStore,
-  type PersistedStorage,
-} from "../../../settings/persisted-store";
+import type { PersistedStorage } from "../../../settings/persisted-store";
+import { createFiredDayStore, dayKeyOf } from "./fired-day-store";
+import { createIdleTickRunner } from "./idle-tick-runner";
 
 const log = createLogger("schedule-source");
 
@@ -40,11 +37,6 @@ function expiresAtOf(ts: number, hour: number, minute: number): number {
   const end = new Date(ts);
   end.setHours(24, 0, 0, 0);
   return Math.min(due.getTime(), end.getTime());
-}
-
-function dayKeyOf(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
 interface ScheduleSourceDeps {
@@ -70,22 +62,10 @@ export interface ScheduleSource {
 export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
   const { bus, getCues, isEnabled } = deps;
   const now = deps.now ?? Date.now;
-  const firedStorage =
-    deps.firedStorage ?? localStorageStore<Record<string, string>>("yui.schedule-fired");
-  const loaded = firedStorage.load();
-  const fired: Record<string, string> = isPlainObject(loaded)
-    ? (loaded as Record<string, string>)
-    : {};
+  const fired = createFiredDayStore("yui.schedule-fired", deps.firedStorage);
 
   // Cues pushed this run, as `<cue id>@<day>`: a pushed cue waits in the dispatcher, so it pushes once.
   const pushed = new Set<string>();
-  let unlisten: (() => void) | undefined;
-
-  function saveFired(dayKey: string): void {
-    firedStorage.save(
-      Object.fromEntries(Object.entries(fired).filter(([, value]) => value === dayKey)),
-    );
-  }
 
   function markSpoken(env: BusEnvelope): void {
     const waited = Array.isArray(env.payload?.waited) ? (env.payload.waited as BusEnvelope[]) : [];
@@ -93,18 +73,13 @@ export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
     for (const e of [env, ...waited]) {
       const cueId = e.payload?.cue_id;
       if (!e.event_name.startsWith("schedule.") || typeof cueId !== "string") continue;
-      fired[cueId] = dayKeyOf(e.ts);
+      fired.mark(cueId, dayKeyOf(e.ts));
       marked = true;
     }
-    if (marked) saveFired(dayKeyOf(now()));
+    if (marked) fired.save(dayKeyOf(now()));
   }
 
-  function onTick(payload: OsEventPayload): void {
-    if (payload.event_name !== "os_idle_tick") return;
-    const idle = payload.data.os_idle_ms;
-    // Null idle (e.g. Windows) carries no presence signal — ignore entirely.
-    if (idle == null) return;
-
+  function onTick(): void {
     const ts = now();
     const d = new Date(ts);
     const dayKey = dayKeyOf(ts);
@@ -121,7 +96,7 @@ export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
       // ponytail: the window clamps at midnight, so a 23:00 cue gets 60 minutes, not 120 — wrap
       // it if that bites.
       const key = `${cue.id}@${dayKey}`;
-      if (!cue.enabled || fired[cue.id] === dayKey || pushed.has(key)) continue;
+      if (!cue.enabled || fired.isFired(cue.id, dayKey) || pushed.has(key)) continue;
       if (delta < 0 || delta > GRACE_MINUTES) continue;
       const env: BusEnvelope = {
         source: "timer_scheduler",
@@ -144,15 +119,8 @@ export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
     }
   }
 
-  async function start(): Promise<void> {
-    if (unlisten) return;
-    unlisten = await subscribeOsEvent({ listen: deps.listen, onTick, log });
-  }
+  // No presence threshold: a due cue is offered while the user is away too.
+  const runner = createIdleTickRunner({ listen: deps.listen, log, onTick });
 
-  function stop(): void {
-    unlisten?.();
-    unlisten = undefined;
-  }
-
-  return { start, stop, markSpoken };
+  return { start: runner.start, stop: runner.stop, markSpoken };
 }
