@@ -110,7 +110,7 @@ def is_loopback(host: str) -> bool:
         return False
 
 
-# The Tauri webview and pages served from this machine; a page on any other origin may start a browser.
+# The Tauri webview origins and loopback http(s) on any port.
 ALLOWED_ORIGIN = re.compile(
     r"^(?:tauri://localhost|https?://tauri\.localhost"
     r"|https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?)$",
