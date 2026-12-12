@@ -10,6 +10,8 @@ vi.mock("@pixiv/three-vrm-animation", () => ({
   createVRMAnimationClip: () =>
     new THREE.AnimationClip("clip", 1, [
       new THREE.VectorKeyframeTrack("hips.position", [0, 1], [1, 2, 0, 3, 4, 0]),
+      new THREE.QuaternionKeyframeTrack("leftUpperArm.quaternion", [0], [0, 0, 0, 1]),
+      new THREE.QuaternionKeyframeTrack("rightUpperArm.quaternion", [0], [0, 0, 0, 1]),
     ]),
 }));
 
@@ -17,6 +19,20 @@ function makeVrm(): VRM {
   return {
     scene: new THREE.Object3D(),
     humanoid: { getNormalizedBoneNode: () => null },
+  } as unknown as VRM;
+}
+
+/** A VRM whose humanoid exposes both upper arms, so the mirror swap has a bone pair. */
+function makeRiggedVrm(): VRM {
+  const bones = new Map<string, THREE.Object3D>();
+  for (const name of ["leftUpperArm", "rightUpperArm"]) {
+    const bone = new THREE.Object3D();
+    bone.name = name;
+    bones.set(name, bone);
+  }
+  return {
+    scene: new THREE.Object3D(),
+    humanoid: { getNormalizedBoneNode: (name: string) => bones.get(name) ?? null },
   } as unknown as VRM;
 }
 
@@ -42,6 +58,24 @@ describe("clip-library", () => {
 
     expect(loader.loadAsync).toHaveBeenCalledTimes(1);
     expect(second).toBe(first);
+  });
+
+  it.each([
+    ["a per-load mirror swaps the bone names while the library flag stays off", false, true, true],
+    ["a per-load upright request wins over the library's mirror flag", true, false, false],
+  ] as const)("%s", async (_title, libraryMirror, loadMirror, swapped) => {
+    const { clips, loader } = makeLibrary();
+    loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
+    clips.onVrmLoaded(makeRiggedVrm());
+    clips.setMirror(libraryMirror);
+
+    const clip = await clips.load("a.vrma", false, false, loadMirror);
+
+    expect(clip!.tracks.map((track) => track.name)).toEqual([
+      "hips.position",
+      swapped ? "rightUpperArm.quaternion" : "leftUpperArm.quaternion",
+      swapped ? "leftUpperArm.quaternion" : "rightUpperArm.quaternion",
+    ]);
   });
 
   it("a failed load is never refetched", async () => {
