@@ -22,11 +22,8 @@ impl TempDir {
         &self.0
     }
 
-    /// Writes an executable `/bin/sh` script into the directory.
-    ///
-    /// A child `sh` writes it, so this process never holds a write descriptor of the file for a
-    /// fork on another test thread to inherit, which would make running the script fail with
-    /// ETXTBSY until that fork execs.
+    /// Writes an executable `/bin/sh` script into the directory, through a child `sh` so this
+    /// process never holds a write fd a concurrent fork could inherit (ETXTBSY on exec).
     pub fn script(&self, name: &str, body: &str) -> PathBuf {
         use std::io::Write;
         use std::os::unix::fs::PermissionsExt;
