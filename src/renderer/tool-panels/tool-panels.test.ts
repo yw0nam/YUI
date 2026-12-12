@@ -305,6 +305,7 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
     failed: [],
     reducedMotion: false,
     hand: "right",
+    puzzle: "none",
     ...overrides,
   };
 }
