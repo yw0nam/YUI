@@ -1,4 +1,8 @@
 /** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
+import {
+  type CharacterAvailability,
+  createCharacterAvailability,
+} from "../ambient/availability/character-availability";
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { AppConfig } from "../config/load";
@@ -184,6 +188,8 @@ export interface ConfiguredBootstrapHandles {
   threadTurn: ThreadReactionDeps["turn"];
   /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
   hold: EffectiveHold;
+  /** The four readiness meanings every staging this window runs reads. */
+  availability: CharacterAvailability;
   dispose(): void;
 }
 
@@ -555,6 +561,13 @@ const realFactories: ConfiguredBootstrapFactories = {
       log,
     });
     petTools.setLocomotion(locomotion);
+    const availability = createCharacterAvailability({
+      away: hold.away,
+      executorBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
+      locomotionHeld: locomotion.held,
+      pipelineBusy: dispatcher.isPipelineBusy,
+      outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+    });
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
@@ -773,6 +786,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       greetLocal: greeting.greetLocal,
       chipFold: signalChips.collapsed,
       hold,
+      availability,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),

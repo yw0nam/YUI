@@ -91,6 +91,8 @@ export function wireLocomotion(deps: {
    * perch walk from starting; `opts` declares what else the hold does.
    */
   hold(holder: string, on: boolean, opts?: HoldOptions): void;
+  /** Whether any holder holds her still. */
+  held: () => boolean;
   /** Parks the real window over her position and `end`'s frame, where she then ends. */
   widen(end: { x: number; y: number; width: number; height: number }): Promise<Travel>;
   /** Leaves her seat on a window, as an agent move does. */
@@ -328,6 +330,7 @@ export function wireLocomotion(deps: {
       cancel();
       holds.take(holder, opts);
     },
+    held,
     widen: (end) =>
       travelFrame.travel.begin({ x: end.x, y: end.y }, [], {
         width: end.width,

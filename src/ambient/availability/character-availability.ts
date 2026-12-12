@@ -15,11 +15,20 @@ export interface CharacterAvailability {
   canClaimBody(): boolean;
 }
 
-export function createCharacterAvailability(_signals: AvailabilitySignals): CharacterAvailability {
+export function createCharacterAvailability(signals: AvailabilitySignals): CharacterAvailability {
   return {
-    isFree: () => false,
-    isConversationFree: () => false,
-    isInTurnReactionFree: () => false,
-    canClaimBody: () => false,
+    isFree: () =>
+      !signals.away() &&
+      !signals.executorBusy() &&
+      !signals.locomotionHeld() &&
+      !signals.pipelineBusy() &&
+      !signals.outstandingSpeech(),
+    isConversationFree: () => !signals.pipelineBusy() && !signals.outstandingSpeech(),
+    isInTurnReactionFree: () =>
+      !signals.away() &&
+      !signals.executorBusy() &&
+      !signals.locomotionHeld() &&
+      !signals.outstandingSpeech(),
+    canClaimBody: () => !signals.away() && !signals.executorBusy(),
   };
 }
