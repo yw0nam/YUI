@@ -526,6 +526,44 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     errSpy.mockRestore();
   });
 
+  it("completes a queued utterance when its own audio ends, before the next one's first cue", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const events: string[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      maxInflight: 2,
+      onCuePlay: (cue) => events.push(`cue ${cue?.emotion_id}`),
+      onPlaybackEnd: (outcome) => events.push(`end ${outcome?.boundary}`),
+    });
+
+    pipe.setCue({ emotion_id: "happy" });
+    pipe.pushTextDelta("First.", true);
+    pipe.end();
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+    expect(events).toEqual(["cue happy"]);
+
+    // The second utterance is synthesized while the first one still plays.
+    pipe.setCue({ emotion_id: "angry" });
+    pipe.pushTextDelta("Second.", true);
+    pipe.end();
+    await tick();
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+    expect(events).toEqual(["cue happy"]);
+
+    finish(); // the first utterance's audio ends
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry"]);
+
+    finish(); // the second utterance's audio ends
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry", "end 2"]);
+  });
+
   it("fires turn N's onPlaybackEnd exactly once when turn N+1's first delta arrives while N's last chunk is still playing", async () => {
     const { synth, resolvers } = deferredSynth();
     const { sink, playedOrder, finish } = recordingSink();
@@ -849,6 +887,54 @@ describe("createTtsPipeline — one voice gate", () => {
     expect(acquire).toHaveBeenCalledTimes(1);
     expect(release).toHaveBeenCalledTimes(1);
     expect(releasedBeforeEnd).toEqual([1]);
+  });
+
+  it("holds one acquisition across back-to-back utterances and releases it after the second completion", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const events: string[] = [];
+    const releasesAtEnd: number[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      gate,
+      maxInflight: 2,
+      onCuePlay: (cue) => events.push(`cue ${cue?.emotion_id}`),
+      onPlaybackEnd: (outcome) => {
+        events.push(`end ${outcome?.boundary}`);
+        releasesAtEnd.push(release.mock.calls.length);
+      },
+    });
+
+    pipe.setCue({ emotion_id: "happy" });
+    pipe.pushTextDelta("First.", true);
+    pipe.end();
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+    grant(); // the gate opens for the first utterance
+    await tick();
+
+    pipe.setCue({ emotion_id: "angry" });
+    pipe.pushTextDelta("Second.", true);
+    pipe.end();
+    await tick();
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+
+    finish(); // the first utterance completes and the second starts on the same hold
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry"]);
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+
+    finish();
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry", "end 2"]);
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(releasesAtEnd).toEqual([0, 1]);
   });
 
   it("dispose while waiting never plays and calls no release", async () => {
