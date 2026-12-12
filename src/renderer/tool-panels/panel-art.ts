@@ -1,9 +1,10 @@
-/** Texture, canvas, and mesh lifecycle for the three tool panels, owning ripple, failed, and marked state. */
+/** Texture, canvas, and mesh lifecycle for the three tool panels, owning ripple, failed, done, and marked state. */
 
 import * as THREE from "three";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
-import { surfaceEase } from "./easing";
+import { inverseSurfaceEase, surfaceEase } from "./easing";
 import {
+  drawDoneOverlay,
   drawFailedOverlay,
   drawMarkedOverlay,
   drawPanelBaseCard,
@@ -20,10 +21,22 @@ const PANEL_CARD_RADIUS_PX = 18;
 const RIPPLE_EDGE_PAD_PX = 10;
 const RIPPLE_DURATION_S = 0.35;
 const FAILED_FADE_S = 0.14;
+const DONE_FADE_IN_S = 0.14;
+const DONE_HOLD_S = 0.7;
+const DONE_FADE_OUT_S = 0.3;
+const DONE_TOTAL_S = DONE_FADE_IN_S + DONE_HOLD_S + DONE_FADE_OUT_S;
 /** Draw order of the tool panel art on the tool panels' layer. */
 export const PANEL_RENDER_ORDER = 3;
 
 export const PANEL_ASPECT = PANEL_CANVAS_HEIGHT / PANEL_CANVAS_WIDTH;
+
+/** Opacity of the done mark `ageS` seconds after it started: in, hold, out. */
+function doneAlpha(ageS: number): number {
+  if (ageS < DONE_FADE_IN_S) return surfaceEase(ageS / DONE_FADE_IN_S);
+  const outS = ageS - DONE_FADE_IN_S - DONE_HOLD_S;
+  if (outS <= 0) return 1;
+  return Math.max(0, 1 - outS / DONE_FADE_OUT_S);
+}
 
 const CANVAS_METRICS: PanelCanvasMetrics = {
   width: PANEL_CANVAS_WIDTH,
@@ -46,12 +59,14 @@ export interface ToolPanelArtKit {
   setPanelWidth(kind: ToolKind, width: number, scaleFactor?: number): void;
   setPalette(palette: ToolPanelPalette): void;
   tick(dt: number): void;
-  /** True while a ripple or a failed mark's fade still changes a canvas. */
+  /** True while a ripple, a failed mark's fade or a done mark still changes a canvas. */
   isAnimating(): boolean;
   isMarked(kind: ToolKind): boolean;
   anyMarked(): boolean;
   tap(kind: ToolKind, localX: number, localY: number): void;
   setFailed(kind: ToolKind, failed: boolean): void;
+  /** Flashes the done check; a mark already showing restarts from its current opacity. */
+  markDone(kind: ToolKind): void;
   setMarked(kind: ToolKind, marked: boolean): void;
   clearEffects(kind: ToolKind): void;
   dispose(): void;
@@ -69,6 +84,7 @@ interface InternalPanel {
   ripple: { centerX: number; centerY: number; ageS: number } | null;
   failed: boolean;
   failedProgress: number;
+  doneAgeS: number | null;
   marked: boolean;
 }
 
@@ -86,6 +102,9 @@ export function createToolPanelArtKit(
     if (panel.marked && !panel.failed) drawMarkedOverlay(panel.ctx, CANVAS_METRICS, palette);
     if (panel.failed) {
       drawFailedOverlay(panel.ctx, CANVAS_METRICS, palette, surfaceEase(panel.failedProgress));
+    }
+    if (panel.doneAgeS !== null) {
+      drawDoneOverlay(panel.ctx, CANVAS_METRICS, palette, doneAlpha(panel.doneAgeS));
     }
     if (panel.ripple) {
       drawTapRipple(
@@ -148,6 +167,7 @@ export function createToolPanelArtKit(
       ripple: null,
       failed: false,
       failedProgress: 0,
+      doneAgeS: null,
       marked: false,
     };
     repaint(panel);
@@ -183,17 +203,24 @@ export function createToolPanelArtKit(
     tick(dt) {
       for (const panel of internals) {
         const fading = panel.failed && panel.failedProgress < 1;
-        if (!panel.ripple && !fading) continue;
+        const done = panel.doneAgeS !== null;
+        if (!panel.ripple && !fading && !done) continue;
         if (panel.ripple) {
           panel.ripple.ageS += dt;
           if (panel.ripple.ageS > RIPPLE_DURATION_S) panel.ripple = null;
         }
         if (fading) panel.failedProgress = Math.min(1, panel.failedProgress + dt / FAILED_FADE_S);
+        if (panel.doneAgeS !== null) {
+          panel.doneAgeS += dt;
+          if (panel.doneAgeS >= DONE_TOTAL_S) panel.doneAgeS = null;
+        }
         repaint(panel);
       }
     },
     isAnimating: () =>
-      internals.some((p) => p.ripple !== null || (p.failed && p.failedProgress < 1)),
+      internals.some(
+        (p) => p.ripple !== null || p.doneAgeS !== null || (p.failed && p.failedProgress < 1),
+      ),
     isMarked: (kind) => lookup(kind).marked,
     anyMarked: () => internals.some((p) => p.marked),
     tap(kind, localX, localY) {
@@ -214,9 +241,24 @@ export function createToolPanelArtKit(
     },
     setFailed(kind, failed) {
       const panel = lookup(kind);
-      if (panel.failed === failed) return;
+      if (panel.failed === failed) {
+        if (failed && panel.doneAgeS !== null) {
+          panel.doneAgeS = null;
+          repaint(panel);
+        }
+        return;
+      }
+      if (failed) panel.doneAgeS = null;
       panel.failed = failed;
       panel.failedProgress = 0;
+      repaint(panel);
+    },
+    markDone(kind) {
+      const panel = lookup(kind);
+      panel.doneAgeS =
+        panel.doneAgeS === null
+          ? 0
+          : DONE_FADE_IN_S * inverseSurfaceEase(doneAlpha(panel.doneAgeS));
       repaint(panel);
     },
     setMarked(kind, marked) {
@@ -227,8 +269,9 @@ export function createToolPanelArtKit(
     },
     clearEffects(kind) {
       const panel = lookup(kind);
-      if (!panel.ripple && !panel.failed && !panel.marked) return;
+      if (!panel.ripple && !panel.failed && !panel.marked && panel.doneAgeS === null) return;
       panel.ripple = null;
+      panel.doneAgeS = null;
       panel.failed = false;
       panel.marked = false;
       repaint(panel);

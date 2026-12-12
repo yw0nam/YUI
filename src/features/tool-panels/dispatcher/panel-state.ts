@@ -50,6 +50,8 @@ export function createPanelState(deps: {
   present(presentation: ToolPanelsPresentation | null): void;
   /** Whether she is free for an in-turn reaction; asked as the puzzle would start. */
   inTurnReactionFree(): boolean;
+  /** A call of this kind finished without error while the panels show. */
+  markDone(kind: ToolKind): void;
 }): PanelState {
   let turn: Owner | null = null;
   // The current turn's calls by their feed key, with the kind each raised.
@@ -150,6 +152,7 @@ export function createPanelState(deps: {
         puzzle = "solved";
       }
       present();
+      if (activity.state === "done" && shown() !== null) deps.markDone(raised);
     },
 
     speaking() {

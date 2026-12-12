@@ -1,4 +1,4 @@
-/** Pure 2D canvas overlays for tool panels: card frame, marked outline, failed badge, and tap ripple. */
+/** Pure 2D canvas overlays for tool panels: card frame, marked outline, failed and done badges, and tap ripple. */
 
 import { easeOut } from "./easing";
 import { drawPanelIllustration, traceRoundedRect } from "./illustrations";
@@ -8,6 +8,8 @@ import type { ToolKind } from "./presentation";
 const INNER_RIM_WIDTH = 8;
 const OUTER_RIM_WIDTH = 10;
 const FAILED_STROKE_WIDTH = 12;
+const CENTER_BADGE_RADIUS = 92;
+const BADGE_RING_WIDTH = 14;
 /** Centers the inner rim just inside the outer rim with 1 px overlap so no anti-aliasing seam opens. */
 const INNER_RIM_INSET = OUTER_RIM_WIDTH / 2 + INNER_RIM_WIDTH / 2 - 1;
 
@@ -128,20 +130,19 @@ export function drawFailedOverlay(
 
   const centerX = width / 2;
   const centerY = height / 2;
-  const badgeRadius = 64;
-  const crossArm = 26;
+  const crossArm = 36;
 
   ctx.save();
   ctx.fillStyle = palette.failedBadgeBg;
   ctx.strokeStyle = palette.failedStroke;
-  ctx.lineWidth = FAILED_STROKE_WIDTH;
+  ctx.lineWidth = BADGE_RING_WIDTH;
   ctx.beginPath();
-  ctx.arc(centerX, centerY, badgeRadius, 0, Math.PI * 2);
+  ctx.arc(centerX, centerY, CENTER_BADGE_RADIUS, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.strokeStyle = palette.failedCross;
-  ctx.lineWidth = 10;
+  ctx.lineWidth = 14;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(centerX - crossArm, centerY - crossArm);
@@ -151,6 +152,38 @@ export function drawFailedOverlay(
   ctx.stroke();
   ctx.restore();
 
+  ctx.restore();
+}
+
+/** Draws the centered check badge for a finished call at `alpha`; no scrim, so the card stays lit. */
+export function drawDoneOverlay(
+  ctx: CanvasRenderingContext2D,
+  metrics: PanelCanvasMetrics,
+  palette: ToolPanelPalette,
+  alpha: number,
+): void {
+  if (alpha <= 0) return;
+  const centerX = metrics.width / 2;
+  const centerY = metrics.height / 2;
+
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = palette.doneBadgeBg;
+  ctx.strokeStyle = palette.ok;
+  ctx.lineWidth = BADGE_RING_WIDTH;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, CENTER_BADGE_RADIUS, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.lineWidth = 15;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(centerX - 35, centerY + 3);
+  ctx.lineTo(centerX - 9, centerY + 29);
+  ctx.lineTo(centerX + 38, centerY - 26);
+  ctx.stroke();
   ctx.restore();
 }
 

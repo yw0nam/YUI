@@ -434,6 +434,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
     },
     setToolPanels: toolPanels.setPresentation,
+    markToolPanelDone: toolPanels.markDone,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();

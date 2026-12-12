@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ToolKind } from "../../../contract";
 import type { ToolActivity } from "../../../dispatcher/turn/turn-feed";
 import type { ToolPanelsPresentation } from "../../../renderer";
 import { createPanelState } from "./panel-state";
 
 function setup(inTurnReactionFree: () => boolean = () => true) {
   const presented: Array<ToolPanelsPresentation | null> = [];
-  const state = createPanelState({
-    present: (presentation) => presented.push(presentation),
+  const done: ToolKind[] = [];
+  const deps = {
+    present: (presentation: ToolPanelsPresentation | null) => presented.push(presentation),
     inTurnReactionFree,
-  });
-  return { state, presented };
+    markDone: (kind: ToolKind) => done.push(kind),
+  };
+  const state = createPanelState(deps);
+  return { state, presented, done };
 }
 
 const at = (
@@ -446,5 +450,44 @@ describe("panel state", () => {
       null,
       "none",
     ]);
+  });
+
+  it("marks each successful completion on both the held panel and a ring panel without clearing an existing failure or marking failures", () => {
+    const { state, presented, done } = setup();
+
+    state.activity(at("running", "web", "id:c1"));
+    state.activity(at("done", "web", "id:c1"));
+    expect(done).toEqual(["web"]);
+
+    state.activity(at("running", "web", "id:c2"));
+    state.activity(at("running", "terminal", "id:c3"));
+    state.activity(at("done", "web", "id:c2"));
+    expect(done).toEqual(["web", "web"]);
+
+    state.activity(at("running", "files", "id:f1"));
+    state.activity(at("running", "files", "id:f2"));
+    state.activity(at("failed", "files", "id:f1"));
+    expect(done).toEqual(["web", "web"]);
+    state.activity(at("done", "files", "id:f2"));
+
+    expect(done).toEqual(["web", "web", "files"]);
+    expect(presented.at(-1)?.failed).toEqual(["files"]);
+  });
+
+  it("reports repeated completions of the same kind and skips completions while panels are hidden", () => {
+    const { state, done } = setup();
+
+    state.activity(at("running", "web", "id:c1"));
+    state.activity(at("done", "web", "id:c1"));
+    state.activity(at("running", "web", "id:c2"));
+    state.activity(at("done", "web", "id:c2"));
+    expect(done).toEqual(["web", "web"]);
+
+    state.activity(at("running", "web", "id:c3"));
+    state.setStanding(false);
+    state.activity(at("done", "web", "id:c3"));
+    state.setStanding(true);
+
+    expect(done).toEqual(["web", "web"]);
   });
 });

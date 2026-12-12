@@ -18,6 +18,7 @@ export interface ToolPanelPalette extends ThemeTokens {
   readonly failedScrim: string;
   readonly failedStroke: string;
   readonly failedBadgeBg: string;
+  readonly doneBadgeBg: string;
   readonly failedCross: string;
   /** Tap ripple fill and inner ring. */
   readonly rippleCore: string;
@@ -88,6 +89,8 @@ const ILLUSTRATION_TONES = {
   failedStroke: "oklch(0.77 0.11 35)",
   failedBadgeBg: "rgba(36, 22, 18, 0.94)",
   failedCross: "#f2dfd9",
+  doneBadgeBgDawn: "rgba(250, 248, 243, 0.96)",
+  doneBadgeBgHearth: "rgba(24, 30, 25, 0.94)",
   rippleCore: "#f6e7cb",
   rippleInner: "#f0d39c",
   webCanvas: "#ebe4d8",
@@ -148,6 +151,9 @@ export function buildToolPanelPalette(isHearth: boolean, tokens: ThemeTokens): T
     failedStroke: ILLUSTRATION_TONES.failedStroke,
     failedBadgeBg: ILLUSTRATION_TONES.failedBadgeBg,
     failedCross: ILLUSTRATION_TONES.failedCross,
+    doneBadgeBg: isHearth
+      ? ILLUSTRATION_TONES.doneBadgeBgHearth
+      : ILLUSTRATION_TONES.doneBadgeBgDawn,
     rippleCore: ILLUSTRATION_TONES.rippleCore,
     rippleInner: ILLUSTRATION_TONES.rippleInner,
     webCanvas: ILLUSTRATION_TONES.webCanvas,

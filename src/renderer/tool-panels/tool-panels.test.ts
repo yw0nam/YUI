@@ -96,7 +96,7 @@ function reflected(q: THREE.Quaternion): THREE.Quaternion {
   return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 }
 
-function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
+function makeFakeArtKit(initialWidth: number, onDone: (kind: ToolKind) => void): ToolPanelArtKit {
   const sharedGeometry = new THREE.PlaneGeometry(1, 1);
   interface FakeEntry extends ToolPanelHandle {
     width: number;
@@ -153,6 +153,7 @@ function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
     setFailed(kind, failed) {
       lookup(kind).failed = failed;
     },
+    markDone: onDone,
     setMarked(kind, marked) {
       lookup(kind).marked = marked;
     },
@@ -310,6 +311,7 @@ function createHarness() {
   const expression = makeFakeExpression();
   const marks = makeFakeMarks();
   let kit: ToolPanelArtKit | null = null;
+  const doneKinds: ToolKind[] = [];
 
   const participant = createToolPanelsParticipant({
     scene,
@@ -326,7 +328,7 @@ function createHarness() {
     mountHeight: () => 600,
     random: () => 0,
     createArtKit(width) {
-      kit = makeFakeArtKit(width);
+      kit = makeFakeArtKit(width, (kind) => doneKinds.push(kind));
       return kit;
     },
     createMarks: marks.factory,
@@ -351,6 +353,7 @@ function createHarness() {
     rig,
     participant,
     kit: () => kit!,
+    doneKinds,
     step,
   };
 }
@@ -670,6 +673,20 @@ describe("createToolPanelsParticipant", () => {
     h.motion.emit({ type: "started", motion: resolvedOf("thinking", "state") });
 
     expect(h.motion.played.map((s) => s.id)).toEqual(["tool_pull", "tool_pull"]);
+    h.participant.dispose();
+  });
+
+  it("forwards a done mark to the art kit once the model is loaded and ignores it before", () => {
+    const h = createHarness();
+    h.participant.setPresentation(present());
+
+    h.participant.markDone("web");
+    expect(h.doneKinds).toEqual([]);
+
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.markDone("web");
+
+    expect(h.doneKinds).toEqual(["web"]);
     h.participant.dispose();
   });
 
