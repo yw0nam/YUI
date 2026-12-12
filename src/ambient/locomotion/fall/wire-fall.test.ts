@@ -3,20 +3,13 @@ import type { WindowRect } from "../../../contract";
 
 // wireFaller only builds the loop under Tauri, so capture the deps it hands createFaller
 // and drive the landing callback directly.
-const { createFaller, fallerDrop, fallerStop } = vi.hoisted(() => {
-  const fallerDrop = vi.fn(async (_opts?: unknown) => true);
-  const fallerStop = vi.fn();
-  return {
-    fallerDrop,
-    fallerStop,
-    createFaller: vi.fn((_deps: Record<string, (arg: never) => void>) => ({
-      drop: fallerDrop,
-      cancel: () => {},
-      stop: fallerStop,
-    })),
-  };
-});
-vi.mock("./faller", () => ({ createFaller }));
+const fallerDrop = vi.fn(async (_opts?: unknown) => true);
+const fallerStop = vi.fn();
+const createFaller = vi.fn((_deps: Record<string, (arg: never) => void>) => ({
+  drop: fallerDrop,
+  cancel: () => {},
+  stop: fallerStop,
+}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => []) }));
 vi.mock("@tauri-apps/api/window", () => ({
   availableMonitors: vi.fn(async () => []),
@@ -38,9 +31,7 @@ const TARGET: WindowRect = {
   threadsWindow: false,
 };
 
-async function wire(
-  opts: { isEnabled?: () => boolean; isDndOn?: () => boolean; ready?: Promise<void> } = {},
-) {
+async function wire(opts: { isEnabled?: () => boolean; ready?: Promise<void> } = {}) {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   createFaller.mockClear();
   fallerDrop.mockClear();
@@ -49,7 +40,7 @@ async function wire(
   const onWindowLand = vi.fn();
   const handle = wireFaller({
     isEnabled: opts.isEnabled ?? (() => true),
-    isDndOn: opts.isDndOn ?? (() => false),
+    createFaller: createFaller as never,
     bus: { push: (env: { event_name: string }) => pushed.push(env) } as never,
     renderer: {} as never,
     footprint: async () => null,
@@ -174,23 +165,22 @@ describe("wireFaller — landing", () => {
   });
 });
 
-describe("wireFaller — the dropped cue under do-not-disturb", () => {
+describe("wireFaller — the dropped cue", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("holds the dropped cue of a fall she started herself while do-not-disturb is on, lets the user's own through, and pushes again once it is off", async () => {
-    let dndOn = true;
-    const { deps, pushed } = await wire({ isDndOn: () => dndOn });
+  it.each([
+    false,
+    true,
+  ])("pushes proactive.dropped with by_user %s and no override", async (byUser) => {
+    const { deps, pushed } = await wire();
 
-    deps.onCue(400, false);
-    expect(pushed).toEqual([]);
+    deps.onCue(400, byUser);
 
-    deps.onCue(400, true);
-    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.dropped"]);
-
-    dndOn = false;
-    deps.onCue(400, false);
-    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.dropped", "proactive.dropped"]);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]?.event_name).toBe("proactive.dropped");
+    expect(pushed[0]?.payload?.by_user).toBe(byUser);
+    expect(pushed[0]).not.toHaveProperty("dnd_override");
   });
 });

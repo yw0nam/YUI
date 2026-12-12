@@ -719,3 +719,90 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 });
+
+describe("dispatcher — a fall she started herself under do-not-disturb", () => {
+  const fall = (byUser: boolean, ts = NOW): BusEnvelope => ({
+    source: "os_event_watcher",
+    event_name: "proactive.dropped",
+    ts,
+    payload: { cue_id: "dropped", label: "dropped from mid-air", by_user: byUser },
+  });
+  const debounced = (): Guardrails => {
+    const base = permissiveGuardrailsConfig();
+    return createGuardrails(
+      { ...base, debounce_ms: { ...base.debounce_ms, os_event_watcher: 5000 } },
+      { now: () => Date.now() },
+    );
+  };
+
+  it("drops it without a call, a waiting entry, a record or a later replay, and leaves the debounce to the user's fall", async () => {
+    dndOn = true;
+    const d = make({ guardrails: debounced() });
+
+    bus.push(fall(false));
+    await advance();
+    dndOn = false;
+    d.releaseWaiting();
+    await advance();
+
+    expect(callDeferred).toHaveLength(0);
+    expect(d.waiting()).toEqual([]);
+    expect(records).toEqual([]);
+
+    dndOn = true;
+    bus.push(fall(true));
+    await advance();
+    expect(callDeferred).toHaveLength(1);
+
+    bus.push(fall(true, NOW + 1));
+    await advance();
+    expect(callDeferred).toHaveLength(1);
+    expect(records.map((r) => r.reason)).toEqual(["guardrail_drop"]);
+    d.stop();
+  });
+
+  it("leaves it out of the sweep a user turn makes of the bus", async () => {
+    dndOn = true;
+    const d = make();
+
+    bus.push(fall(false));
+    bus.push({ ...userEnv("hi"), ts: NOW });
+    await advance();
+
+    expect(d.waiting()).toEqual([]);
+    expect(records).toEqual([]);
+    const trigger = (backendCaller.call as ReturnType<typeof vi.fn>).mock.calls[0]?.[0].trigger;
+    expect(trigger.event_name).toBe("user.text_submitted");
+    expect(trigger.payload?.waited).toBeUndefined();
+    d.stop();
+  });
+
+  it("drops a self-started fall silently before degraded_drop while do-not-disturb is on", async () => {
+    const d = make();
+    for (let i = 0; i < 3; i += 1) {
+      bus.push(scheduleCue(`s${i}`));
+      await advance();
+      await resolveLast("network_drop");
+    }
+    expect(d.state()).toBe("degraded");
+    records.length = 0;
+
+    dndOn = true;
+    bus.push(fall(false));
+    await advance();
+
+    expect(records).toEqual([]);
+    expect(d.recentDrops().some((drop) => drop.event_name === "proactive.dropped")).toBe(false);
+    d.stop();
+  });
+
+  it("goes out as a turn once do-not-disturb is off", async () => {
+    const d = make();
+
+    bus.push(fall(false));
+    await advance();
+
+    expect(callDeferred).toHaveLength(1);
+    d.stop();
+  });
+});

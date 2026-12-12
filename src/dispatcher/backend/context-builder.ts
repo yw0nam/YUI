@@ -119,6 +119,7 @@ const TRIGGER_PROJECTION = {
   screen_app_switched: { kind: "proactive", signals: "waited_only", field: "screen" },
   screen_long_session: { kind: "proactive", signals: "waited_only", field: "screen" },
   gesture_reaction: { kind: "proactive", signals: "tap_bored" },
+  self_fall_dropped: { kind: "proactive", signals: "waited_only" },
   first_activity: { kind: "milestone", signals: "always", field: "milestone" },
   signals_timer_batch: { kind: "signals", signals: "always" },
   signals_thread_reaction: { kind: "signals", signals: "always" },

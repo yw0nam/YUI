@@ -91,7 +91,7 @@ export interface DispatcherDeps {
    * (see FAMILY_RULES) waits while it holds.
    */
   pacer?: Pick<ProactivePacer, "isHolding" | "noteTurnStart">;
-  /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait. */
+  /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait, and drops a fall she started herself. */
   isDndOn?: () => boolean;
   /** Whether she is suspended (away or locked): a queued Focus end waits for her return. */
   isSuspended?: () => boolean;
@@ -405,6 +405,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       else if (userTurnSourceOf(env)) recordDrop(env, "superseded_by_user");
       else if (env.source === "focus_source") focusQueue.push(env);
       else if (isSignalsEvent(env)) deps.restoreSignals?.(env);
+      else if (admission.droppedByDnd(env)) continue;
       else enterList(env);
     }
     for (const t of tier1Leftover) tier1.render(t);
@@ -588,6 +589,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       return;
     }
     if (classified.target === "backend_caller") {
+      if (admission.droppedByDnd(env)) return;
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
       if (state === "degraded" && env.dnd_override !== true) {

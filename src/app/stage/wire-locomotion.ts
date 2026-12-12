@@ -63,8 +63,6 @@ export function wireLocomotion(deps: {
   peekActive: () => boolean;
   fallSettings: FlagSettingsStore;
   climbSettings: FlagSettingsStore;
-  /** The effective hold: Rest, Step aside, presentation and the lock. */
-  hold: { held(): boolean };
   /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
   isFree: () => boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
@@ -133,7 +131,6 @@ export function wireLocomotion(deps: {
     peekActive,
     fallSettings,
     climbSettings,
-    hold,
     agentNotifySettings,
     vrmSelection,
     onStrollEnd,
@@ -196,7 +193,6 @@ export function wireLocomotion(deps: {
     footprint,
     travelFrame,
     isEnabled: () => fallSettings.get().enabled,
-    isDndOn: () => hold.held(),
     getFallConfig: () => getConfig().avatar.fall,
     getFloorTolerancePx: () => getConfig().avatar.walk.floor_tolerance_px,
     getGestureCues: () => getConfig().avatar.gesture_cues,

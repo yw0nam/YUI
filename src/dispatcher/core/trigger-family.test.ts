@@ -25,3 +25,18 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
     expect(resolveTriggerFamily({ source, event_name: eventName, payload: {} })).toBe(family);
   });
 });
+
+describe("resolveTriggerFamily — a fall she started herself", () => {
+  it.each([
+    [{ by_user: false }, "self_fall_dropped"],
+    [{ by_user: true }, "gesture_reaction"],
+  ] as const)("reads proactive.dropped with %j as %s", (payload, family) => {
+    expect(
+      resolveTriggerFamily({
+        source: "os_event_watcher",
+        event_name: "proactive.dropped",
+        payload,
+      }),
+    ).toBe(family);
+  });
+});

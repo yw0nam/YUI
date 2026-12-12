@@ -30,12 +30,15 @@ const signalsMarker = (env: MarkerEnv): string =>
     ? "(signals piled up for you)"
     : "(a few signals batched up for you)";
 
+const gestureMarker = (env: MarkerEnv): string =>
+  env.event_name.startsWith("proactive.touch_")
+    ? "(I just poked you)"
+    : (GESTURE_MARKERS[env.event_name] ?? FALLBACK_MARKER);
+
 const BACKGROUND_MARKERS = {
   idle_cue: () => "(I've gone quiet for a while)",
-  gesture_reaction: (env) =>
-    env.event_name.startsWith("proactive.touch_")
-      ? "(I just poked you)"
-      : (GESTURE_MARKERS[env.event_name] ?? FALLBACK_MARKER),
+  gesture_reaction: gestureMarker,
+  self_fall_dropped: gestureMarker,
   screen_app_switched: () => "(I just moved over to something else on my screen)",
   screen_long_session: () => "(I've been in the same thing on my screen for a while)",
   schedule_cue: () => "(it's the time of day you check in on me)",

@@ -42,6 +42,7 @@ const TRIGGER_LINE_BY_FAMILY = {
   },
   user_turn: none,
   gesture_reaction: none,
+  self_fall_dropped: none,
   screen_long_session: none,
   signals_timer_batch: none,
   signals_thread_reaction: none,

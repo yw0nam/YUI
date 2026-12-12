@@ -99,11 +99,6 @@
         "count": 1
       },
       {
-        "file": "src/ambient/locomotion/fall/wire-fall.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
         "file": "src/ambient/locomotion/perch/wire-perch.test.ts",
         "text": "vi.mock(\".",
         "count": 2
