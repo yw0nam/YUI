@@ -1,4 +1,5 @@
 /** Her face owner: a last-wins stack of held faces, the face beneath, and the face hold. */
+// concept-owner: face-leases
 
 import type { EmotionId, EmotionRegistry } from "../../contract";
 import type { EmotionCrossfade } from "./emotion-crossfade";
