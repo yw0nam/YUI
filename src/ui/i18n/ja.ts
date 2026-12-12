@@ -607,6 +607,12 @@ const ja: Record<string, string> = {
   "vrm.swapping": "切り替え中…",
   "vrm.swap_error": "このモデルを読み込めませんでした。前のモデルに戻しました。",
 
+  // dominant hand (tool panels)
+  "hand.label": "利き手",
+  "hand.sub": "この手でツールパネルを操作します。",
+  "hand.right": "右手",
+  "hand.left": "左手",
+
   // speaker section
   "speaker.group_aria": "話者",
   "speaker.consent_id": "同意録音の ID",

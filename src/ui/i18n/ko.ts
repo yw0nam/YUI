@@ -604,6 +604,12 @@ const ko: Record<string, string> = {
   "vrm.swapping": "바꾸는 중…",
   "vrm.swap_error": "이 모델을 불러오지 못했어요. 이전 모델로 되돌렸어요.",
 
+  // dominant hand (tool panels)
+  "hand.label": "주로 쓰는 손",
+  "hand.sub": "이 손으로 도구 패널을 다뤄요.",
+  "hand.right": "오른손",
+  "hand.left": "왼손",
+
   // speaker section
   "speaker.group_aria": "화자",
   "speaker.consent_id": "동의 녹음 ID",

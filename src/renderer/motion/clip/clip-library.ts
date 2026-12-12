@@ -18,11 +18,12 @@ import { clipCacheKey } from "./self-crossfade";
 export interface ClipLibrary {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
-  /** vrma_path → AnimationClip for the loaded VRM, mirrored per the current mirror flag; null on failure or when overtaken by a VRM swap. */
+  /** vrma_path → AnimationClip for the loaded VRM; `mirror` picks the side, else the current mirror flag does; null on failure or when overtaken by a VRM swap. */
   load(
     vrmaPath: string,
     rootLockY?: boolean,
     rootKeepXz?: boolean,
+    mirror?: boolean,
   ): Promise<THREE.AnimationClip | null>;
   setMirror(on: boolean): void;
   duration(id: string): number | null;
@@ -165,8 +166,8 @@ export function createClipLibrary(deps: {
       boneNameSwap.clear();
       vrm = undefined;
     },
-    load(vrmaPath, rootLockY = false, rootKeepXz = false) {
-      return loadClip(vrmaPath, motionMirror, rootLockY, rootKeepXz);
+    load(vrmaPath, rootLockY = false, rootKeepXz = false, mirror) {
+      return loadClip(vrmaPath, mirror ?? motionMirror, rootLockY, rootKeepXz);
     },
     setMirror(on) {
       motionMirror = on;

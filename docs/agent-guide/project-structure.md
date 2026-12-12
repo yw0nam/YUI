@@ -76,7 +76,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
-      tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, right-arm IK offsets, and VrmParticipant
+      tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -104,7 +104,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       capture/                       # Screen watching and screenshots
       presence/                      # The user's last presence
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
-      avatar/                        # Camera, motion, and lip-sync
+      avatar/                        # Camera, motion, lip-sync, and the Dominant hand
       voice/                         # Filler speech and voice activity detection
         tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
@@ -252,6 +252,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             server/                    # The Voice server section, on top of the Voice page
           body/                        # The Body page, rendered with React
             vrm/                       # The VRM radiogroup
+            hand/                      # The Dominant hand row
             relations/                 # Relations section
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
@@ -345,7 +346,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window/                    # The Threads window's wiring
           reaction/                  # Main's Thread reactions: the Threads client, the window, the chip's taps, presence, speech, the turn pipeline, the stage and the renderer
           turns/                     # The Thread turns wiring: the snapshot diff's groups offered to the signal buffers
-      tool-panels/                   # The panels a turn's tool activity raises: the ring's kinds, the held kind, failed marks, and the posture and switch edges
+      tool-panels/                   # The panels a turn's tool activity raises: the ring's kinds, the held kind, failed marks, her dominant hand, and the posture and switch edges
         index.ts                     # The pet window's entry: the panel state and its wiring
         dispatcher/                  # The panel state: what the turn's calls put on the ring and what the renderer shows
         wire/                        # The drawing side, and the posture, switch and reduced-motion edges

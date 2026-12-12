@@ -61,7 +61,7 @@ export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
-export type { ToolPanelsPresentation } from "./tool-panels/presentation";
+export type { Hand, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
   Renderer,

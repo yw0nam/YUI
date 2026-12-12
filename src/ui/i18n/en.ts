@@ -604,6 +604,12 @@ const en: Record<string, string> = {
   "vrm.swapping": "Switching…",
   "vrm.swap_error": "Could not load this model. Reverted to the previous one.",
 
+  // dominant hand (tool panels)
+  "hand.label": "Dominant hand",
+  "hand.sub": "She works on tool panels with this hand.",
+  "hand.right": "Right",
+  "hand.left": "Left",
+
   // speaker section
   "speaker.group_aria": "Speaker",
   "speaker.consent_id": "Consent recording ID",

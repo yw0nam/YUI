@@ -193,6 +193,10 @@ _Avoid_: hide, minimize, away mode, pause
 Her window ignores the mouse, so clicks reach the app behind her. It is kept per character window across a restart. The Character menu's Click-through item turns it on or off for that window, and the tray's Click-through check does so for every window: a click on the check sets each character window to the check's new state. The check is on while any character window has Click-through on. While it is on, the status label shows "Click-through". The mouse cannot reach her, so the way to type is the summon hotkey (CmdOrCtrl+Shift+Y by default, set in `configs/hotkeys.json`): it shows and focuses her window, then you type. The local `/` key works only while her window already has focus.
 _Avoid_: passthrough, ghost mode, mouse-through
 
+**Dominant hand**:
+The per-character setting on Settings › Body, Right (default) or Left, that picks the hand she works tool panels with. A left-handed character plays her tool clips mirrored and lays the panels out reflected left to right.
+_Avoid_: handedness, main hand
+
 ### Relations
 
 **Relation**:

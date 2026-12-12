@@ -17,6 +17,12 @@ One device-wide switch, Settings › Motion and desktop → Show tool panels, de
 
 While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
 
+## Dominant hand
+
+Each character has a dominant hand on Settings › Body, Right by default or Left. It is the hand she pulls, taps and pushes a panel with. A backend cannot read or change it. Her tool clips play mirrored for Left, and the layout is the Right layout reflected left to right: the spot in front of her and the spot at her side are on her left, the ring starts at the mirrored angle, and the terminal and files panels trade sides. The ring turns the same way at the same speed for both hands. Panel art is never mirrored.
+
+A change takes effect when the next ring opens. A ring that is showing keeps the hand it opened with. For Left the chip column stands on the other side of the window, at the avatar's upper left (`chip-column.md`).
+
 ## Ring line
 
 The ring line is drawn lighter than a panel's edge: a 2.2 mm line at 0.62 opacity over a 3.8 mm one at 0.34. It reads as the panels' track and does not cut across her body.
@@ -31,4 +37,4 @@ The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fing
 
 ## Reduced motion
 
-The ring stands still at 0 rad (web in front, terminal and files beside her) and no tool clip plays. Panels join and leave with opacity only, and the held panel shows a mark.
+The ring stands still at 0 rad (web in front, terminal and files beside her) and no tool clip plays. Panels join and leave with opacity only, and the held panel shows a mark. With Left, the terminal and files panels trade sides and the ring stays at 0 rad with web in front.

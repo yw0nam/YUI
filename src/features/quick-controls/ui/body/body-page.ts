@@ -1,6 +1,7 @@
 /** The Body page: its view, and what the panel's open redraws. */
 
 import { createElement } from "react";
+import type { DominantHandSettingsStore } from "../../../../settings/avatar/dominant-hand-settings";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { BodyPageView } from "./body-page-view";
 import { createRelationsPort, type RelationsDeps } from "./relations/relations-port";
@@ -13,15 +14,18 @@ export interface BodyPage extends PageView {
 
 export function createBodyPage(
   deps: Omit<VrmSectionProps, "revision"> & {
+    /** The dominant hand row renders with it. */
+    dominantHand?: DominantHandSettingsStore;
     /** The view reset section renders with it. */
     onResetView?: () => void;
     /** The relations section renders with it. */
     relations?: RelationsDeps;
   },
 ): BodyPage {
-  const { relations, onResetView, ...vrm } = deps;
+  const { dominantHand, relations, onResetView, ...vrm } = deps;
   const props = {
     vrm,
+    dominantHand,
     relations: relations && createRelationsPort({ ...relations, log: deps.log }),
     onResetView,
     log: deps.log,

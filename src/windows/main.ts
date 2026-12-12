@@ -77,6 +77,7 @@ import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
 import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
 import { attachChipColumn } from "../ui/surfaces/chip-column";
+import { wireChipColumnSide } from "../ui/surfaces/chip-column-side";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { wireMessageSurfaces } from "../ui/surfaces/wire";
 
@@ -460,6 +461,12 @@ async function bootstrap(): Promise<BootstrapHandle> {
       attachChipColumn(surfaces.el, {
         statusLabel: statusLabel.el,
         onWindowBlur: listenCurrentWindowBlur,
+      }),
+    );
+    register(
+      wireChipColumnSide({
+        column: surfaces.chipColumn,
+        hand: settingsStores.dominantHandSettings,
       }),
     );
     if (import.meta.env.DEV) {
