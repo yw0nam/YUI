@@ -1,5 +1,5 @@
 # Tool panels
-While a turn uses tools, stylized 3D panels stand for the kinds of work: a web page, a terminal, a file explorer. They orbit her waist in the character window's own scene on a thin ring line, and she works on one in front of her. The ring line is drawn lighter than a panel's edge (a 2.2 mm line at 0.62 opacity over a 3.8 mm one at 0.34), so it reads as the panels' track and does not cut across her skirt. A panel shows no query, URL, command or output. It is staging of the call's kind, and her words stay the backend's.
+While a turn uses tools, stylized 3D panels stand for the kinds of work: a web page, a terminal, a file explorer. They orbit her waist in the character window's own scene on a thin ring line, and she works on one in front of her. A panel shows no query, URL, command or output. It is staging of the call's kind, and her words stay the backend's.
 
 ## What shows when
 
@@ -16,6 +16,10 @@ A failed call dims its kind's panel and draws a cross badge on it. The mark fade
 One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
 
 While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
+
+## Ring line
+
+The ring line is drawn lighter than a panel's edge: a 2.2 mm line at 0.62 opacity over a 3.8 mm one at 0.34. It reads as the panels' track and does not cut across her body.
 
 ## Timings
 
