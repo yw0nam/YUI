@@ -16,7 +16,6 @@ export function createStagePin(deps: {
     | "getCurrentMotion"
     | "getCurrentMotionTime"
     | "setPeekTarget"
-    | "setMotionMirror"
     | "getPerchProbe"
   >;
   reducedMotion(): boolean;
@@ -59,7 +58,6 @@ export function createStagePin(deps: {
     arm(windowWidth, heightScale, easeMs) {
       const probe = planned && renderer.getPerchProbe();
       if (!planned || !probe) return;
-      renderer.setMotionMirror(false);
       const { inset } = planned;
       const targetXpx = peekTargetPx(windowWidth, "left", probe.charHpx * heightScale, inset);
       const accepted = renderer.setPeekTarget({

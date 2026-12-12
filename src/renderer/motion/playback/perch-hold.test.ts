@@ -46,14 +46,21 @@ describe("suppressWhileHeld — held postures survive incoming motion cues", () 
 
 describe("baselineWhileHeld — VRM reload restores held state motion", () => {
   it("uses the last state motion while a posture is held", () => {
-    expect(baselineWhileHeld(true, "window_sit", "idle")).toBe("window_sit");
+    expect(baselineWhileHeld(true, { id: "window_sit" }, "idle")).toEqual({ id: "window_sit" });
+  });
+
+  it("keeps the remembered state motion's mirror while a posture is held", () => {
+    expect(baselineWhileHeld(true, { id: "peek", mirror: true }, "idle")).toEqual({
+      id: "peek",
+      mirror: true,
+    });
   });
 
   it("uses the baseline without a remembered state motion", () => {
-    expect(baselineWhileHeld(true, null, "idle")).toBe("idle");
+    expect(baselineWhileHeld(true, null, "idle")).toEqual({ id: "idle" });
   });
 
   it("uses the baseline when no posture is held", () => {
-    expect(baselineWhileHeld(false, "window_sit", "idle")).toBe("idle");
+    expect(baselineWhileHeld(false, { id: "peek", mirror: true }, "idle")).toEqual({ id: "idle" });
   });
 });

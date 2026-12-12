@@ -1,4 +1,4 @@
-/** Per-VRM .vrma clip cache: load, mirror, root-lock detrend, dead-clip memo. */
+/** Per-VRM .vrma clip cache: load, per-call mirror, root-lock detrend, dead-clip memo. */
 import { type VRM, VRMHumanBoneList, type VRMHumanBoneName } from "@pixiv/three-vrm";
 import { createVRMAnimationClip } from "@pixiv/three-vrm-animation";
 import * as THREE from "three";
@@ -18,14 +18,13 @@ import { clipCacheKey } from "./self-crossfade";
 export interface ClipLibrary {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
-  /** vrma_path → AnimationClip for the loaded VRM; `mirror` picks the side, else the current mirror flag does; null on failure or when overtaken by a VRM swap. */
+  /** vrma_path → AnimationClip for the loaded VRM; `mirror` picks the side (default upright); null on failure or when overtaken by a VRM swap. */
   load(
     vrmaPath: string,
     rootLockY?: boolean,
     rootKeepXz?: boolean,
     mirror?: boolean,
   ): Promise<THREE.AnimationClip | null>;
-  setMirror(on: boolean): void;
   duration(id: string): number | null;
   travelY(id: string): number | null;
   travelAt(id: string, timeS: number): number | null;
@@ -50,15 +49,14 @@ export function createClipLibrary(deps: {
   const deadClips = createDeadClipRegistry(log);
   /** Hotswap race guard: if VRM changes during load async, discard. */
   let vrmEpoch = 0;
-  let motionMirror = false;
   const boneNameSwap = new Map<string, string>();
   let vrm: VRM | undefined;
 
-  /** Cache key of a registry id's representative clip, under the live mirror state. */
+  /** Cache key of a registry id's representative clip, upright. */
   function registryClipKey(id: string): string | null {
     const entry = getRegistry()?.[id];
     if (!entry) return null;
-    return clipCacheKey(entry.vrma_path, motionMirror, !!entry.root_lock_y, !!entry.root_keep_xz);
+    return clipCacheKey(entry.vrma_path, false, !!entry.root_lock_y, !!entry.root_keep_xz);
   }
 
   /**
@@ -162,15 +160,11 @@ export function createClipLibrary(deps: {
       clipTravelY.clear();
       clipRootCurve.clear();
       restHipsY = undefined;
-      motionMirror = false;
       boneNameSwap.clear();
       vrm = undefined;
     },
-    load(vrmaPath, rootLockY = false, rootKeepXz = false, mirror) {
-      return loadClip(vrmaPath, mirror ?? motionMirror, rootLockY, rootKeepXz);
-    },
-    setMirror(on) {
-      motionMirror = on;
+    load(vrmaPath, rootLockY = false, rootKeepXz = false, mirror = false) {
+      return loadClip(vrmaPath, mirror, rootLockY, rootKeepXz);
     },
     duration(id) {
       const key = registryClipKey(id);
@@ -191,7 +185,7 @@ export function createClipLibrary(deps: {
     async preload(id) {
       const entry = getRegistry()?.[id];
       if (!entry) return;
-      await loadClip(entry.vrma_path, motionMirror, !!entry.root_lock_y, !!entry.root_keep_xz);
+      await loadClip(entry.vrma_path, false, !!entry.root_lock_y, !!entry.root_keep_xz);
     },
   };
 }

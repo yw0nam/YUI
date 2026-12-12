@@ -16,7 +16,7 @@ import {
 export function wireAskPerformance(deps: {
   window: AskPerformanceDeps["window"];
   name: () => string;
-  renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion" | "isPerched">;
+  renderer: Pick<Renderer, "playMotion" | "releaseKeptMotion" | "isPerched">;
   voice: {
     filler: AskPerformanceDeps["filler"];
     resumeThinking(): void;

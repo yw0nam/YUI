@@ -406,9 +406,6 @@ export function createRenderer(options: RendererOptions): Renderer {
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
     },
-    setMotionMirror(on) {
-      clips.setMirror(on);
-    },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);
     },

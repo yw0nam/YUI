@@ -89,7 +89,7 @@ export function createMotionPlayback(deps: {
   /** Currently playing AnimationAction (prev in crossfade). */
   let currentAction: THREE.AnimationAction | undefined;
   let currentActionId: string | undefined;
-  let lastStateMotionId: string | null = null;
+  let lastStateMotion: RenderMotionSignal | null = null;
   /** mixer "finished" event → AnimationAction → motion id reverse lookup. */
   const actionToId = new Map<THREE.AnimationAction, string>();
   /** Whether each started action plays a grounded motion. */
@@ -181,7 +181,7 @@ export function createMotionPlayback(deps: {
       if (!clip) {
         // Real load failure (clip missing/invalid for the live VRM) → play the fallback chain.
         // A hotswap/teardown drop (no vrm / no mixer) just returns silently.
-        if (vrm && mixer) recoverFailedMotion(motion.id, canFallback);
+        if (vrm && mixer) recoverFailedMotion(motion.id, canFallback, motion.mirror);
         return;
       }
       if (!mixer) return;
@@ -238,22 +238,22 @@ export function createMotionPlayback(deps: {
       action.play();
       currentAction = action;
       currentActionId = motion.id;
-      if (motion.kind === "state") lastStateMotionId = motion.id;
+      if (motion.kind === "state") lastStateMotion = { id: motion.id, mirror: motion.mirror };
     } catch (err) {
       log.error("start_motion", { error: String(err) });
       // Loader threw for the live VRM → play the fallback chain. Drops (hotswap/teardown) return silently.
       if (motionStartGeneration.isCurrent(startToken) && vrm && mixer) {
-        recoverFailedMotion(motion.id, canFallback);
+        recoverFailedMotion(motion.id, canFallback, motion.mirror);
       }
     }
   }
 
   /** Recovers a failed clip: its motion's fallback once, else idle. */
-  function recoverFailedMotion(failedId: string, canFallback: boolean): void {
+  function recoverFailedMotion(failedId: string, canFallback: boolean, mirror: boolean): void {
     if (!controller) return;
     const fallbackId = canFallback ? motionRegistry?.[failedId]?.fallback : undefined;
     log.warn("motion_fallback", { failed_id: failedId, fallback_id: fallbackId ?? null });
-    const next = resolveFallback(controller, failedId, fallbackId);
+    const next = resolveFallback(controller, failedId, fallbackId, mirror);
     if (!(fallbackId !== undefined && next?.id === fallbackId)) activeClaim = null;
     emitMotionChange({ type: "ended", id: failedId, reason: "replaced" });
     if (!next || controller.current() !== next) return;
@@ -265,7 +265,7 @@ export function createMotionPlayback(deps: {
   function playIdleBaseline(): void {
     if (!controller) return;
     const held = deps.heldPosture() !== null;
-    playMotion({ id: baselineWhileHeld(held, lastStateMotionId, controller.baseline()) });
+    playMotion(baselineWhileHeld(held, lastStateMotion, controller.baseline()));
   }
 
   /** playMotion implementation — request → (play/queue/ignore) → commit + actual playback. */

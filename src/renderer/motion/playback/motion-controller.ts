@@ -32,7 +32,7 @@ export interface RenderMotionSignal extends MotionSignal {
   fade_ms?: number;
   /** A oneshot that keeps its last frame, and holds back returns to baseline, until `releaseKeptMotion` or the next motion. */
   keep?: boolean;
-  /** Plays this motion's clip mirrored left-right, whatever the library's mirror flag says. */
+  /** Plays this motion's clip mirrored left-right; absent or false plays it upright. */
   mirror?: boolean;
 }
 
@@ -64,8 +64,8 @@ export interface ResolvedMotion {
   root_keep_xz: boolean;
   /** Keep the lowest sole on the floor while this motion plays. */
   grounded: boolean;
-  /** Play this motion's clip mirrored; absent means the library's mirror flag decides. */
-  mirror?: boolean;
+  /** Play this motion's clip mirrored; false plays it upright. */
+  mirror: boolean;
 }
 
 type MotionDecision =
@@ -277,7 +277,7 @@ export function createMotionController(
       root_lock_y: !!entry.root_lock_y,
       root_keep_xz: !!entry.root_keep_xz,
       grounded: !!entry.grounded,
-      mirror: signal.mirror,
+      mirror: signal.mirror === true,
     };
   }
 
@@ -333,7 +333,7 @@ export function createMotionController(
 
     // if cycle motion (e.g., idle), re-resolve same id and chain a new variant.
     if (current.cycle) {
-      const next = resolve({ id: current.id });
+      const next = resolve({ id: current.id, mirror: current.mirror });
       if (next) return { action: "play", motion: next };
     }
 

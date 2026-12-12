@@ -2,6 +2,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
+import type { MotionRegistry } from "../../../contract";
 import { createClipLibrary } from "./clip-library";
 
 vi.mock("@pixiv/three-vrm-animation", () => ({
@@ -36,12 +37,12 @@ function makeRiggedVrm(): VRM {
   } as unknown as VRM;
 }
 
-function makeLibrary() {
+function makeLibrary(registry: MotionRegistry = {}) {
   const loader = { loadAsync: vi.fn() };
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const clips = createClipLibrary({
     loader: loader as unknown as Pick<GLTFLoader, "loadAsync">,
-    getRegistry: () => ({}),
+    getRegistry: () => registry,
     log,
   });
   return { clips, loader };
@@ -61,14 +62,12 @@ describe("clip-library", () => {
   });
 
   it.each([
-    ["a per-load mirror swaps the bone names while the library flag stays off", false, true, true],
-    ["a per-load upright request wins over the library's mirror flag", true, false, false],
-  ] as const)("%s", async (_title, libraryMirror, loadMirror, swapped) => {
+    ["a per-load mirror swaps the bone names", true, true],
+    ["a load without a mirror argument stays upright", undefined, false],
+  ] as const)("%s", async (_title, loadMirror, swapped) => {
     const { clips, loader } = makeLibrary();
     loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
     clips.onVrmLoaded(makeRiggedVrm());
-    clips.setMirror(libraryMirror);
-
     const clip = await clips.load("a.vrma", false, false, loadMirror);
 
     expect(clip!.tracks.map((track) => track.name)).toEqual([
@@ -130,19 +129,37 @@ describe("clip-library", () => {
       }),
     );
     clips.onVrmLoaded(makeVrm());
-    clips.setMirror(true);
 
-    const pending = clips.load("a.vrma");
+    const pending = clips.load("a.vrma", false, false, true);
     // The swap lands after the upright load resumed, in the window before the mirrored branch continues.
     resolveLoad({ userData: { vrmAnimations: [{}] } });
     queueMicrotask(() => {
       clips.onVrmDisposed();
       clips.onVrmLoaded(makeVrm());
-      clips.setMirror(true);
     });
 
     expect(await pending).toBeNull();
     expect(await clips.load("a.vrma")).not.toBeNull();
     expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("preload fills the upright clip that duration and travelY read", async () => {
+    const { clips, loader } = makeLibrary({
+      a: {
+        vrma_path: "a.vrma",
+        kind: "oneshot",
+        loop: false,
+        priority: 70,
+        interrupt_policy: "replace",
+      },
+    });
+    loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
+    clips.onVrmLoaded(makeRiggedVrm());
+
+    expect(clips.duration("a")).toBeNull();
+
+    await clips.preload("a");
+    expect(clips.duration("a")).toBe(1);
+    expect(clips.travelY("a")).not.toBeNull();
   });
 });

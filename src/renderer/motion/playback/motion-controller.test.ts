@@ -998,6 +998,7 @@ describe("needsRestartOnPoolChange()", () => {
     root_lock_y: false,
     root_keep_xz: false,
     grounded: false,
+    mirror: false,
     ...over,
   });
 
@@ -1060,6 +1061,7 @@ describe("shouldRestartIdle()", () => {
     root_lock_y: false,
     root_keep_xz: false,
     grounded: false,
+    mirror: false,
     ...over,
   });
   const before = ["/motions/calm.vrma"];

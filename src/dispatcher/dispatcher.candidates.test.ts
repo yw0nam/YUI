@@ -131,7 +131,7 @@ beforeEach(() => {
     applyDirective: vi.fn(),
     setPerchTarget: vi.fn(),
     setPeekTarget: vi.fn(),
-    setMotionMirror: vi.fn(),
+    playMotion: vi.fn(() => null),
     getCurrentMotion: vi.fn(() => null),
   };
   callDeferred = [];

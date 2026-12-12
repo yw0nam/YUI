@@ -17,7 +17,7 @@ import {
 export interface Tier1RenderDeps {
   renderer: Pick<
     Renderer,
-    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "setMotionMirror" | "getCurrentMotion"
+    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "playMotion" | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };
@@ -76,6 +76,13 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       // The sitter started window_sit; a repeat request would crossfade into another variant.
       if (isSeatEntry(env.event_name) && renderer.getCurrentMotion()?.id === PERCH_MOTION_ID)
         return;
+      if (peekDrop) {
+        renderer.playMotion({
+          id: "peek",
+          mirror: peekDrop.side === deps.peekConfig().mirror_side,
+        });
+        return;
+      }
       const face = renderer.applyDirective(directive);
       // The pat holds its face for the whole press; its release gives it back after the face hold.
       if (env.event_name === "user.pat_start") {
@@ -165,7 +172,6 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     try {
       if (peekDrop) {
         renderer.setPerchTarget(null);
-        renderer.setMotionMirror(peekDrop.side === deps.peekConfig().mirror_side);
         renderer.setPeekTarget({ targetXpx: peekDrop.targetLocalXpx });
         return;
       }
@@ -177,7 +183,6 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
         env.event_name === "avatar.window_sit"
       ) {
         renderer.setPeekTarget(null);
-        renderer.setMotionMirror(false);
       }
 
       if (env.event_name === "user.window_sit_exit" || env.event_name === "user.drag_start") {
