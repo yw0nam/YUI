@@ -7,13 +7,15 @@ import { createPanelState } from "./panel-state";
 function setup(inTurnReactionFree: () => boolean = () => true) {
   const presented: Array<ToolPanelsPresentation | null> = [];
   const done: ToolKind[] = [];
+  const outcomes: Array<[unknown, unknown]> = [];
   const deps = {
     present: (presentation: ToolPanelsPresentation | null) => presented.push(presentation),
     inTurnReactionFree,
     markDone: (kind: ToolKind) => done.push(kind),
+    markOutcome: (kind: unknown, outcome: unknown) => outcomes.push([kind, outcome]),
   };
-  const state = createPanelState(deps);
-  return { state, presented, done };
+  const state = createPanelState(deps as never);
+  return { state, presented, done, outcomes };
 }
 
 const at = (
@@ -489,5 +491,27 @@ describe("panel state", () => {
     state.setStanding(true);
 
     expect(done).toEqual(["web", "web"]);
+  });
+
+  it("reports failed and done outcomes ephemerally while panels show, and emits nothing while hidden", () => {
+    const { state, outcomes } = setup();
+
+    state.activity(at("running", "web", "tool:web_search"));
+    state.activity(at("failed", "web", "tool:web_search"));
+    expect(outcomes).toEqual([["web", "failed"]]);
+
+    state.activity(at("running", "web", "tool:web_fetch"));
+    state.activity(at("running", "terminal", "tool:terminal"));
+    state.activity(at("done", "web", "tool:web_fetch"));
+    expect(outcomes).toEqual([
+      ["web", "failed"],
+      ["web", "done"],
+    ]);
+
+    state.setStanding(false);
+    state.activity(at("failed", "terminal", "tool:terminal"));
+    expect(outcomes).toHaveLength(2);
+    state.setStanding(true);
+    expect(outcomes).toHaveLength(2);
   });
 });

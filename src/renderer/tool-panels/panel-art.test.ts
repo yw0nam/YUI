@@ -24,7 +24,7 @@ function recordingContext(): { ctx: CanvasRenderingContext2D; drawn: Drawn[] } {
       return (...args: unknown[]) => {
         if (prop === "save") saved.push(alpha);
         if (prop === "restore") alpha = saved.pop() ?? 1;
-        drawn.push({ name: prop, args, alpha });
+        drawn.push({ name: prop, args: prop === "stroke" ? [target.lineWidth] : args, alpha });
         return prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
       };
     },
@@ -37,6 +37,7 @@ function recordingContext(): { ctx: CanvasRenderingContext2D; drawn: Drawn[] } {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, drawn };
 }
 
+const MARKED_OUTLINE_WIDTH_PX = 10;
 const FAILED_BADGE_RADIUS_PX = 92;
 const DONE_BADGE_RADIUS_PX = 92;
 /** The second point of the done check, which the failed cross never draws. */
@@ -202,5 +203,63 @@ describe("tool panel art", () => {
     kit.setMarked("web", true);
     expect(web.some((d) => d.name === "arc" && d.args[2] === FAILED_BADGE_RADIUS_PX)).toBe(true);
     expect(checkAlphas()).toEqual([]);
+  });
+
+  const markOutcome = (kind: "web", outcome: "done" | "failed") =>
+    (kit as unknown as { markOutcome?: (k: "web", o: "done" | "failed") => void }).markOutcome?.(
+      kind,
+      outcome,
+    );
+
+  it("fades the failed outcome in over 140 ms, holds 700 ms, fades out over 300 ms, restarts without dipping, and then leaves the canvas alone", () => {
+    markOutcome("web", "failed");
+    web.length = 0;
+
+    kit.tick(0.07);
+    const half = badgeAlphas();
+    expect(half).toHaveLength(1);
+    expect(half[0]).toBeGreaterThan(0);
+    expect(half[0]).toBeLessThan(1);
+
+    kit.tick(0.07);
+    expect(badgeAlphas()).toEqual([1]);
+    kit.tick(0.69);
+    expect(badgeAlphas()).toEqual([1]);
+
+    kit.tick(0.16);
+    const out = badgeAlphas();
+    expect(out).toHaveLength(1);
+    expect(out[0]).toBeLessThan(1);
+
+    markOutcome("web", "failed");
+    const restarted = badgeAlphas();
+    expect(restarted).toHaveLength(1);
+    expect(restarted[0]).toBeGreaterThanOrEqual(out[0] - 1e-6);
+
+    kit.tick(0.14 + 0.7 + 0.3);
+    web.length = 0;
+    kit.tick(0.05);
+    expect(web).toEqual([]);
+    expect(kit.isAnimating()).toBe(false);
+  });
+
+  it("replaces the active outcome when the opposite arrives and keeps the marked outline during a failed flash", () => {
+    kit.setMarked("web", true);
+    markOutcome("web", "failed");
+    web.length = 0;
+    kit.tick(0.07);
+    expect(web.some((d) => d.name === "stroke" && d.args[0] === MARKED_OUTLINE_WIDTH_PX)).toBe(
+      true,
+    );
+    expect(badgeAlphas()).toHaveLength(1);
+
+    kit.clearEffects("web");
+    markOutcome("web", "done");
+    kit.tick(0.07);
+    web.length = 0;
+    markOutcome("web", "failed");
+    kit.tick(0.07);
+    expect(checkAlphas()).toEqual([]);
+    expect(badgeAlphas()).toHaveLength(1);
   });
 });
