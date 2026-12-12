@@ -88,7 +88,6 @@ describe("wireDispatcher", () => {
     const turnNotice = { show: vi.fn(), clear: vi.fn() };
     const openSettings = vi.fn();
     const setToolPanels = vi.fn<(presentation: unknown) => void>();
-    const markToolPanelDone = vi.fn<(kind: unknown) => void>();
     const setToolHidden = vi.fn<(hidden: boolean) => void>();
     let postureChanged: ((posture: Posture) => void) | null = null;
     const postureUnsubscribe = vi.fn();
@@ -133,7 +132,7 @@ describe("wireDispatcher", () => {
       bus: {} as never,
       candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 60_000 }) } as never,
-      renderer: { setToolPanels, markToolPanelDone } as never,
+      renderer: { setToolPanels } as never,
       surfaces: {
         isInputOpen: () => inputOpen,
         showInputError,
@@ -219,7 +218,6 @@ describe("wireDispatcher", () => {
       activeHoursGapSettings,
       onTurnDropped,
       setToolPanels,
-      markToolPanelDone,
       setToolHidden,
       toolPanelsSettings,
       dominantHandSettings,
@@ -510,15 +508,6 @@ describe("wireDispatcher", () => {
     onBusy(true);
 
     expect(s.turnNotice.clear).toHaveBeenCalledOnce();
-  });
-
-  it("flashes the done mark on the panel of a call that finishes", () => {
-    const s = setup();
-
-    s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
-    s.handle.turnFeed.toolStatus("stream:1", "done", "web_search", { panel: "web" });
-
-    expect(s.markToolPanelDone.mock.calls).toEqual([["web"]]);
   });
 
   it("draws a turn's tool activity and puts the held panel back when speech starts", () => {
