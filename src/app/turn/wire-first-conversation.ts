@@ -69,8 +69,8 @@ export function wireFirstConversation(
 
   const run = (opts: { replay: boolean }): void => {
     if (stopWaiting || timer !== null) return;
-    // A turn runs, so the replay would overwrite its reply.
-    if (opts.replay && deps.isBusy()) return;
+    // A turn or speech is live, so the greeting would overwrite it.
+    if (deps.isBusy()) return;
     const startedAt = Date.now();
     // Subscribed first: with nothing to play, the greeting ends inside greetLocal.
     stopWaiting = deps.onUtteranceEnd((identity) => {

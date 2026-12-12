@@ -745,7 +745,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         onUtteranceEnd: voice.onUtteranceEnd,
         greetLocal: greeting.greetLocal,
         transcript: phase1.conversation.chatHistoryStore,
-        isBusy: dispatcher.isPipelineBusy,
+        isBusy: () => !availability.isConversationFree(),
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
