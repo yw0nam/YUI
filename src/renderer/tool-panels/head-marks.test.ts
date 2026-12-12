@@ -33,6 +33,41 @@ function stubContext(): CanvasRenderingContext2D {
   }) as unknown as CanvasRenderingContext2D;
 }
 
+/** A 2D context that records each method call in order and does nothing else. */
+function recordingContext(calls: string[]): CanvasRenderingContext2D {
+  const props: Record<string, unknown> = {};
+  return new Proxy(props, {
+    get(target, prop: string) {
+      if (prop in target) return target[prop];
+      return (..._args: unknown[]) => {
+        calls.push(prop);
+        return prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
+      };
+    },
+    set(target, prop: string, value) {
+      target[prop] = value;
+      return true;
+    },
+  }) as unknown as CanvasRenderingContext2D;
+}
+
+/** True when some stroke closes a path whose recorded calls match `hasShape`. */
+function hasStrokedPath(calls: string[], hasShape: (path: string[]) => boolean): boolean {
+  let path: string[] = [];
+  for (const name of calls) {
+    if (name === "beginPath") {
+      path = [];
+      continue;
+    }
+    if (name === "stroke") {
+      if (hasShape(path)) return true;
+      continue;
+    }
+    path.push(name);
+  }
+  return false;
+}
+
 function makeHeadRig(): { vrm: VRM; head: THREE.Object3D } {
   const scene = new THREE.Group();
   const hips = new THREE.Object3D();
@@ -171,5 +206,31 @@ describe("createReactionMarks", () => {
 
     h.marks.step(0.1, h.camera);
     expect(materialOf(mesh).opacity).toBe(1);
+  });
+
+  it("a bulb strokes the globe and the base as separate paths", () => {
+    const calls: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() =>
+      recordingContext(calls)) as never);
+    const h = makeHarness();
+    calls.length = 0;
+
+    h.marks.show("bulb", "free");
+    h.marks.step(0.05, h.camera);
+
+    // The globe's four bezier curves never share a path with something else drawn over it.
+    expect(
+      hasStrokedPath(calls, (path) => path.filter((name) => name === "bezierCurveTo").length >= 2),
+    ).toBe(true);
+    // The base's two straight caps are their own path, not the rays' three.
+    expect(
+      hasStrokedPath(
+        calls,
+        (path) =>
+          path.filter((name) => name === "moveTo").length === 2 &&
+          path.filter((name) => name === "lineTo").length === 2 &&
+          !path.includes("bezierCurveTo"),
+      ),
+    ).toBe(true);
   });
 });
