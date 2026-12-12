@@ -40,6 +40,7 @@ import type {
 import type { ScreenSourceProvider } from "../../../io/window/capture/screen-source-provider";
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
+import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
 import type { ExpressMotionSettingsStore } from "../../../settings/avatar/express-motion-settings";
 import type {
   IdleMotionSettingsStore,
@@ -282,6 +283,8 @@ interface QuickControlsOptions {
   gazeSettings?: FlagSettingsStore;
   /** Tool panels on/off store. If absent, that toggle row won't render. */
   toolPanelsSettings?: FlagSettingsStore;
+  /** The hand she works tool panels with. If absent, the Body page's dominant hand row won't render. */
+  dominantHandSettings?: DominantHandSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
   climbSettings?: FlagSettingsStore;
   /** Falling on/off store. If absent, that toggle row won't render. */
@@ -445,6 +448,7 @@ export function createQuickControls({
   oneVoiceSettings,
   gazeSettings,
   toolPanelsSettings,
+  dominantHandSettings,
   climbSettings,
   fallSettings,
   agentNotifySettings,
@@ -581,13 +585,14 @@ export function createQuickControls({
       })
     : null;
 
-  // ── Body page (VRM list · relations rows · view reset) ──
+  // ── Body page (VRM list · dominant hand · relations rows · view reset) ──
   const bodyPage = createBodyPage({
     vrmSelection,
     swapVrm,
     importVrm,
     removeUserVrm,
     log,
+    dominantHand: dominantHandSettings,
     onResetView: onResetViewpoint,
     relations:
       relationsStore && relationsSwitch && presetRegistry

@@ -1,6 +1,8 @@
-/** The Body page: the VRM section, the relations rows when rendered, then the view reset when rendered. */
+/** The Body page: the VRM section, the dominant hand row, the relations rows, the view reset. */
 
 import type { Logger } from "../../../../logger";
+import type { DominantHandSettingsStore } from "../../../../settings/avatar/dominant-hand-settings";
+import { DominantHandRow } from "./hand/dominant-hand-row";
 import { RelationsEditSection } from "./relations/relations-edit-section";
 import type { RelationsPort } from "./relations/relations-port";
 import { ViewpointRow } from "./viewpoint/viewpoint-row";
@@ -8,6 +10,8 @@ import { VrmSection, type VrmSectionProps } from "./vrm/vrm-section";
 
 export interface BodyPageViewProps {
   vrm: Omit<VrmSectionProps, "revision">;
+  /** Absent where the dominant hand row is not rendered. */
+  dominantHand?: DominantHandSettingsStore;
   /** Absent where the relations rows are not rendered. */
   relations?: RelationsPort;
   /** Absent where the view reset is not rendered. */
@@ -17,10 +21,18 @@ export interface BodyPageViewProps {
   revision: number;
 }
 
-export function BodyPageView({ vrm, relations, onResetView, log, revision }: BodyPageViewProps) {
+export function BodyPageView({
+  vrm,
+  dominantHand,
+  relations,
+  onResetView,
+  log,
+  revision,
+}: BodyPageViewProps) {
   return (
     <>
       <VrmSection {...vrm} revision={revision} />
+      {dominantHand && <DominantHandRow dominantHand={dominantHand} log={log} />}
       {relations && <RelationsEditSection {...relations} />}
       {onResetView && <ViewpointRow onReset={onResetView} log={log} />}
     </>
