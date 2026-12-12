@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import type { ToolKind } from "../../contract";
 import type { ArmChain } from "./arm-ik";
+import type { Hand } from "./presentation";
 
 /** Reference arm length (metres) measured on the calibration rig; scales ring and panel dimensions. */
 const REF_ARM_LEN_M = 0.633179;
@@ -13,7 +14,7 @@ const RING_RADIAL_PAD_M = 0.014;
 const OUTWARD_NORMAL_BLEND = 0.38;
 const CAMERA_NORMAL_BLEND = 0.62;
 
-/** Arm-length-normalized offsets from the right shoulder at rest. */
+/** Arm-length-normalized offsets from the shoulder at rest, authored on the right side. */
 const REF_FRONT_OFFSET_NORM = new THREE.Vector3(-0.406159, 0.013001, 0.556576);
 const REF_SIDE_OFFSET_NORM = new THREE.Vector3(-0.681892, -0.049477, 0.227453);
 const REF_FRONT_NORMAL = new THREE.Vector3(-0.513243, 0, 0.858243).normalize();
@@ -21,17 +22,20 @@ const REF_SIDE_NORMAL = new THREE.Vector3(-0.78, 0, 0.62).normalize();
 
 /** Ring completes one revolution in 20 s. */
 export const RING_ANGULAR_SPEED = (Math.PI * 2) / 20;
-/** Starting orbit angle placing terminal near her right working side. */
-export const REST_ORBIT_ANGLE = 1.05;
+/** Starting orbit angle placing the terminal near her working side, mirrored for the left hand. */
+export function restOrbitAngle(hand: Hand): number {
+  return hand === "left" ? -1.05 : 1.05;
+}
 /** Standing orbit angle under reduced motion so none of the three 120° slots hides behind her. */
 export const REDUCED_MOTION_ORBIT_ANGLE = 0;
 
-/** Fixed angular offsets around the ring per kind so a joining panel never shifts existing ones. */
-export const SLOT_OFFSET: Record<ToolKind, number> = {
-  web: 0,
-  terminal: -(Math.PI * 2) / 3,
-  files: (Math.PI * 2) / 3,
-};
+/** Fixed angular offsets around the ring per kind so a joining panel never shifts existing ones; terminal and files trade sides with the hand. */
+export function slotOffset(kind: ToolKind, hand: Hand): number {
+  if (kind === "web") return 0;
+  const step = (Math.PI * 2) / 3;
+  const sign = hand === "left" ? -1 : 1;
+  return kind === "terminal" ? -sign * step : sign * step;
+}
 
 export interface PanelPlacement {
   readonly orbitRadius: number;
@@ -58,15 +62,20 @@ export function quatFromNormal(
   return out.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, unitNormal));
 }
 
-/** Computes arm-relative ring dimensions and front/side anchor poses from the right-arm chain. */
+/** Left is the x-reflection of right. */
+function facing(offset: THREE.Vector3, hand: Hand): THREE.Vector3 {
+  return hand === "left" ? offset.clone().setX(-offset.x) : offset;
+}
+
+/** Computes arm-relative ring dimensions and front/side anchor poses from the chain's hand. */
 export function computeArmRelativePlacement(chain: ArmChain, restHipsY: number): PanelPlacement {
   const scale = chain.armLen / REF_ARM_LEN_M;
   const frontSpot = chain.restShoulderWorld
     .clone()
-    .addScaledVector(REF_FRONT_OFFSET_NORM, chain.armLen);
+    .addScaledVector(facing(REF_FRONT_OFFSET_NORM, chain.hand), chain.armLen);
   const sideCatch = chain.restShoulderWorld
     .clone()
-    .addScaledVector(REF_SIDE_OFFSET_NORM, chain.armLen);
+    .addScaledVector(facing(REF_SIDE_OFFSET_NORM, chain.hand), chain.armLen);
   return {
     orbitRadius: BASE_ORBIT_RADIUS_M * scale,
     orbitPanelW: BASE_ORBIT_PANEL_W_M * scale,
@@ -74,8 +83,8 @@ export function computeArmRelativePlacement(chain: ArmChain, restHipsY: number):
     restHipsY,
     frontSpot,
     sideCatch,
-    frontPanelQuat: quatFromNormal(REF_FRONT_NORMAL),
-    sidePanelQuat: quatFromNormal(REF_SIDE_NORMAL),
+    frontPanelQuat: quatFromNormal(facing(REF_FRONT_NORMAL, chain.hand)),
+    sidePanelQuat: quatFromNormal(facing(REF_SIDE_NORMAL, chain.hand)),
   };
 }
 

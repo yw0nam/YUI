@@ -1,4 +1,4 @@
-/** Tests for src/renderer/tool-panels/arm-ik.ts — two-bone right-arm IK bone offsets on plain Object3D bones. */
+/** Tests for src/renderer/tool-panels/arm-ik.ts — two-bone hand-arm IK bone offsets on plain Object3D bones. */
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ function makeRightArmRig() {
   indexIntermediate.add(indexDistal);
   root.updateMatrixWorld(true);
 
-  const chain = buildArmChain({ upper, lower, hand, indexIntermediate, indexDistal });
+  const chain = buildArmChain({ upper, lower, hand, indexIntermediate, indexDistal }, "right");
   return { root, upper, lower, hand, chain };
 }
 

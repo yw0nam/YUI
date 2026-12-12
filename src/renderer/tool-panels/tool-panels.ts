@@ -7,12 +7,18 @@ import type { BoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
 import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
-import { type ArmChain, buildRightArmChain } from "./arm-ik";
+import { type ArmChain, buildHandArmChain } from "./arm-ik";
 import { createPanelFadeState, VISIBLE_ALPHA_THRESHOLD } from "./fade-state";
 import type { ToolPanelPalette } from "./palette";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
-import { CLIP_FPS, TAP_FRAMES, type ToolClipId, type ToolPanelsPresentation } from "./presentation";
+import {
+  CLIP_FPS,
+  type Hand,
+  TAP_FRAMES,
+  type ToolClipId,
+  type ToolPanelsPresentation,
+} from "./presentation";
 import {
   computeArmRelativePlacement,
   type PanelPlacement,
@@ -58,9 +64,27 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   let presentation: ToolPanelsPresentation | null = null;
   let currentVrm: VRM | null = null;
+  let hand: Hand = "right";
+  const chains: Record<Hand, ArmChain | null> = { right: null, left: null };
   let chain: ArmChain | null = null;
   let placement: PanelPlacement | null = null;
+  let restHipsY = DEFAULT_REST_HIPS_Y;
   const vrmOrigin = new THREE.Vector3();
+
+  function buildPlacement(): PanelPlacement | null {
+    chain = chains[hand];
+    return chain ? computeArmRelativePlacement(chain, restHipsY) : null;
+  }
+
+  /** Switches to `next`'s chain and placement, tearing down the other hand's ring. */
+  function adoptHand(next: Hand): void {
+    hand = next;
+    placement = buildPlacement();
+    fadeState.reset();
+    slotMotion.reset(hand);
+    armDriver.reset();
+    if (placement) visuals.build(placement);
+  }
 
   function readOrigin(): THREE.Vector3 {
     return currentVrm ? vrmOrigin.copy(currentVrm.scene.position) : vrmOrigin.set(0, 0, 0);
@@ -111,7 +135,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       }
       if (cmd.id !== "tool_tap") armDriver.resetTapTracker();
 
-      motion.playMotion({ id: cmd.id, fade_ms: cmd.fadeMs });
+      motion.playMotion({ id: cmd.id, fade_ms: cmd.fadeMs, mirror: hand === "left" });
       if (motion.current()?.id !== cmd.id) {
         const followUp = sequence.onClipIgnored();
         if (followUp.length > 0) executeCommands(followUp);
@@ -149,10 +173,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     setGazeWorldTarget(null);
     visuals.clear();
     currentVrm = null;
+    chains.right = null;
+    chains.left = null;
     chain = null;
     placement = null;
     fadeState.reset();
-    slotMotion.reset();
+    slotMotion.reset(hand);
     armDriver.reset();
     sequence.reset(keepWaitingForStable);
   }
@@ -168,8 +194,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   return {
     setPresentation(next) {
+      const wasNone = presentation === null || presentation.kinds.length === 0;
       presentation = next;
       if (!currentVrm) return;
+      if (wasNone && next !== null && next.kinds.length > 0 && next.hand !== hand) {
+        adoptHand(next.hand);
+      }
       syncPresentation(next);
       const cmds = sequence.setPresentation(next);
       if (cmds.length > 0) executeCommands(cmds);
@@ -178,13 +208,15 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     onVrmLoaded(vrm) {
       currentVrm = vrm;
       vrm.scene.updateMatrixWorld(true);
-      chain = buildRightArmChain(vrm);
-      const restHipsY =
+      hand = presentation?.hand ?? "right";
+      chains.right = buildHandArmChain(vrm, "right");
+      chains.left = buildHandArmChain(vrm, "left");
+      restHipsY =
         vrm.humanoid?.getNormalizedBoneNode("hips")?.getWorldPosition(new THREE.Vector3()).y ??
         DEFAULT_REST_HIPS_Y;
-      placement = chain ? computeArmRelativePlacement(chain, restHipsY) : null;
+      placement = buildPlacement();
       fadeState.reset();
-      slotMotion.reset();
+      slotMotion.reset(hand);
       armDriver.reset();
       if (placement) visuals.build(placement);
       if (presentation) {

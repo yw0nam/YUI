@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
 import { clamp01, easeInOut, easeOut, wrapAngle } from "./easing";
 import type { ToolPanelArtKit } from "./panel-art";
+import type { Hand } from "./presentation";
 import {
   PULL_FRONT_FRAME,
   PULL_SIDE_FRAME,
@@ -14,10 +15,10 @@ import {
 import {
   outwardQuat,
   type PanelPlacement,
-  REST_ORBIT_ANGLE,
   RING_ANGULAR_SPEED,
+  restOrbitAngle,
   ringPoint,
-  SLOT_OFFSET,
+  slotOffset,
 } from "./ring-layout";
 
 const RETURN_FLIGHT_BASE_S = 0.45;
@@ -54,7 +55,7 @@ interface PullSlide {
 
 interface OrbitSlot {
   readonly kind: ToolKind;
-  readonly slotOffset: number;
+  slotOffset: number;
   mode: SlotMode;
   pullSlide: PullSlide | null;
   flight: ReturnFlight | null;
@@ -80,7 +81,7 @@ export interface SlotMotion {
   ): void;
   resetKind(kind: ToolKind): void;
   resetAllToOrbit(): void;
-  reset(): void;
+  reset(hand: Hand): void;
   step(opts: {
     dt: number;
     spinOrbit: boolean;
@@ -100,14 +101,14 @@ export interface SlotMotion {
 export function createSlotMotion(): SlotMotion {
   const slots: OrbitSlot[] = TOOL_KINDS.map((kind) => ({
     kind,
-    slotOffset: SLOT_OFFSET[kind],
+    slotOffset: slotOffset(kind, "right"),
     mode: "orbit",
     pullSlide: null,
     flight: null,
   }));
   const byKind = new Map<ToolKind, OrbitSlot>(slots.map((s) => [s.kind, s]));
 
-  let orbitAngle = REST_ORBIT_ANGLE;
+  let orbitAngle = restOrbitAngle("right");
   let activeSlot: OrbitSlot | null = null;
 
   const frontWorld = new THREE.Vector3();
@@ -240,9 +241,12 @@ export function createSlotMotion(): SlotMotion {
       for (const slot of slots) resetSlot(slot);
     },
 
-    reset() {
-      orbitAngle = REST_ORBIT_ANGLE;
-      for (const slot of slots) resetSlot(slot);
+    reset(hand) {
+      orbitAngle = restOrbitAngle(hand);
+      for (const slot of slots) {
+        slot.slotOffset = slotOffset(slot.kind, hand);
+        resetSlot(slot);
+      }
     },
 
     step(opts) {
