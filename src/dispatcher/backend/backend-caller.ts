@@ -38,9 +38,7 @@ import type { ClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
-import { sendIdOf } from "../core/classify";
-import type { BusEnvelope } from "../core/event-bus";
-import { resolveTriggerFamily } from "../core/trigger-family";
+import { isInstantReplyTurn, sendIdOf } from "../core/classify";
 import type { Turn } from "../turn/turn";
 import { renderClientContext } from "./client-context-text";
 import { buildContext, type ContextProviders, userTextOf } from "./context-builder";
@@ -53,28 +51,6 @@ import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn } from "./turn-recording";
 
 const baseLog = createLogger("backend-caller");
-
-/**
- * Instant replies are immediate reactions to physical interaction — they skip the TTFT thinking
- * filler, since a deliberative "thinking" bridge before an instant reply feels wrong.
- * Client-only render policy; never sent to the backend.
- */
-const INSTANT_REPLY_EVENT_NAMES = new Set([
-  "proactive.head_pat",
-  "proactive.drag_held",
-  "proactive.window_sit",
-  "proactive.peek",
-  "proactive.dropped",
-]);
-
-export function isInstantReplyTurn(
-  env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
-): boolean {
-  return (
-    resolveTriggerFamily(env) === "gesture_reaction" &&
-    (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
-  );
-}
 
 /**
  * Whether a chat turn has an address to reach. `""` means not configured — a turn settles

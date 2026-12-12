@@ -122,6 +122,28 @@ export function waitClassOf(env: BusEnvelope): WaitClass {
   return familyRulesOf(resolveTriggerFamily(env)).waitClass;
 }
 
+const INSTANT_REPLY_EVENT_NAMES = new Set([
+  "proactive.head_pat",
+  "proactive.drag_held",
+  "proactive.window_sit",
+  "proactive.peek",
+  "proactive.dropped",
+]);
+
+/**
+ * Instant replies are immediate reactions to physical interaction — they skip the TTFT thinking
+ * filler, since a deliberative "thinking" bridge before an instant reply feels wrong.
+ * Client-only render policy; never sent to the backend.
+ */
+export function isInstantReplyTurn(
+  env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
+): boolean {
+  return (
+    resolveTriggerFamily(env) === "gesture_reaction" &&
+    (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
+  );
+}
+
 const USER_GESTURES = new Set(["user.tap", "user.tap_region", "user.pat_start", "user.drag_start"]);
 
 /** A user turn or a gesture on her: the activity that ends the on-activity waiting entries. */

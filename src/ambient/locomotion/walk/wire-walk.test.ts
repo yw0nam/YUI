@@ -1,21 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// wire-walk reaches io/chat/stream/chat-client through dispatcher/backend/backend-caller; keep it mocked.
-const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch }));
-
-const { createWalker, walkerStub } = vi.hoisted(() => {
-  const walkerStub = {
-    start: vi.fn(),
-    stop: vi.fn(),
-    cancel: vi.fn(),
-    isStrolling: vi.fn(() => false),
-    walkTo: vi.fn(async () => "arrived" as const),
-  };
-  return { walkerStub, createWalker: vi.fn((_deps: Record<string, unknown>) => walkerStub) };
-});
-vi.mock("./walker", () => ({ createWalker }));
 vi.mock("@tauri-apps/api/window", () => ({ availableMonitors: vi.fn(async () => []) }));
+
+const walkerStub = {
+  start: vi.fn(),
+  stop: vi.fn(),
+  cancel: vi.fn(),
+  isStrolling: vi.fn(() => false),
+  walkTo: vi.fn(async () => "arrived" as const),
+};
+const createWalker = vi.fn((_deps: Record<string, unknown>) => walkerStub);
 
 import type { Logger } from "../../../logger";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
@@ -126,6 +120,7 @@ function startWalker() {
     onStrollEnd: () => {},
     onDescend: () => {},
     log: noopLog,
+    createWalker: createWalker as never,
   });
   return { handle, readRead, ready };
 }
