@@ -131,6 +131,79 @@ describe("createToolPanelSequence", () => {
     ]);
   });
 
+  it("a tapped panel crossfades into the puzzled loop when the call turns puzzled", () => {
+    const seq = createToolPanelSequence();
+    seq.setPresentation(present());
+    seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    const onPuzzled = seq.setPresentation(present({ puzzle: "puzzled" }));
+
+    expect(onPuzzled).toEqual([{ type: "play", id: "tool_puzzled", fadeMs: 200 }]);
+  });
+
+  it("a pull that finishes while the call is puzzled starts the loop instead of the tap", () => {
+    const seq = createToolPanelSequence();
+    seq.setPresentation(present({ puzzle: "puzzled" }));
+
+    const onPullEnd = seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+
+    expect(onPullEnd).toEqual([{ type: "play", id: "tool_puzzled", fadeMs: 80 }]);
+  });
+
+  it("a success holds the loop until the beat end, then plays tool_solved and taps again", () => {
+    const seq = createToolPanelSequence();
+    seq.setPresentation(present());
+    seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+    seq.setPresentation(present({ puzzle: "puzzled" }));
+
+    const onSolved = seq.setPresentation(present({ puzzle: "solved" }));
+    const beforeEnd = seq.advance(45);
+    const atEnd = seq.advance(47);
+    const onSolvedEnd = seq.onMotionEvent({ type: "ended", id: "tool_solved", reason: "finished" });
+
+    expect([onSolved, beforeEnd, atEnd, onSolvedEnd]).toEqual([
+      [],
+      [],
+      [{ type: "play", id: "tool_solved", fadeMs: 200 }],
+      [{ type: "play", id: "tool_tap", fadeMs: 80 }],
+    ]);
+  });
+
+  it("a success pending across the wrap leaves at f216 with the short crossfade", () => {
+    const seq = createToolPanelSequence();
+    seq.setPresentation(present());
+    seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+    seq.setPresentation(present({ puzzle: "puzzled" }));
+    seq.setPresentation(present({ puzzle: "solved" }));
+
+    const beforeWrap = seq.advance(214);
+    const onWrap = seq.advance(50);
+
+    expect([beforeWrap, onWrap]).toEqual([[], [{ type: "play", id: "tool_solved", fadeMs: 80 }]]);
+  });
+
+  it("a cut from the loop goes back to the tap with the loop's crossfade", () => {
+    const seq = createToolPanelSequence();
+    seq.setPresentation(present());
+    seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+    seq.setPresentation(present({ puzzle: "puzzled" }));
+
+    const onCut = seq.setPresentation(present({ puzzle: "none" }));
+
+    expect(onCut).toEqual([{ type: "play", id: "tool_tap", fadeMs: 200 }]);
+  });
+
+  it("clearing the held kind from the loop pushes the panel with the loop's crossfade", () => {
+    const seq = createToolPanelSequence();
+    seq.setPresentation(present());
+    seq.onMotionEvent({ type: "ended", id: "tool_pull", reason: "finished" });
+    seq.setPresentation(present({ puzzle: "puzzled" }));
+
+    const onRelease = seq.setPresentation(present({ held: null, puzzle: "puzzled" }));
+
+    expect(onRelease).toEqual([{ type: "play", id: "tool_push", fadeMs: 200 }]);
+  });
+
   it("reduced motion requests no clip and releases an active clip when turned on", () => {
     const seq = createToolPanelSequence();
 

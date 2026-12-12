@@ -262,7 +262,7 @@ describe("configs/motions.json", () => {
 
   it("keeps the tool clips off the agent vocabulary", () => {
     const vocabulary = agentTriggerableMotionIds(m);
-    for (const id of ["tool_pull", "tool_tap", "tool_push"]) {
+    for (const id of ["tool_pull", "tool_tap", "tool_push", "tool_puzzled", "tool_solved"]) {
       expect(vocabulary, id).not.toContain(id);
       expect(m[id]?.broker_publish, id).toBe(false);
     }
