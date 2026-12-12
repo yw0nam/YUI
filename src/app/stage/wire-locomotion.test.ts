@@ -84,11 +84,9 @@ const config = {
 } as unknown as AppConfig;
 
 /** Locomotion timers pinned so one loop fires while the others stay quiet. */
-function quietConfig(over: {
-  walkIntervalMs?: number;
-  climbIntervalMs?: number;
-  perchDwellMs?: number;
-} = {}): AppConfig {
+function quietConfig(
+  over: { walkIntervalMs?: number; climbIntervalMs?: number; perchDwellMs?: number } = {},
+): AppConfig {
   const walkMs = over.walkIntervalMs ?? 10_000_000;
   return {
     ...config,
