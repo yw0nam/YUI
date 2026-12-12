@@ -254,10 +254,8 @@ function paintBulbMark(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  const body = () => {
-    traceBulbBody(ctx, cx, cy);
-    traceBulbBase(ctx, cx, cy);
-  };
+  const globe = () => traceBulbBody(ctx, cx, cy);
+  const base = () => traceBulbBase(ctx, cx, cy);
   const rays = () => traceBulbRays(ctx, cx, cy, k);
 
   ctx.save();
@@ -267,7 +265,9 @@ function paintBulbMark(
   ctx.shadowOffsetY = 10;
   ctx.strokeStyle = palette.ringUnderStroke;
   ctx.lineWidth = 62;
-  body();
+  globe();
+  ctx.stroke();
+  base();
   ctx.stroke();
   if (k > 0.01) {
     ctx.lineWidth = 58 * 0.86;
@@ -280,7 +280,7 @@ function paintBulbMark(
   gradient.addColorStop(0, mainColor);
   gradient.addColorStop(1, palette.accent);
 
-  const passes: TracedPass[] = [{ trace: body }];
+  const passes: TracedPass[] = [{ trace: globe }, { trace: base }];
   if (k > 0.01) passes.push({ trace: rays, widthScale: 0.84 });
 
   paintInLayers(
