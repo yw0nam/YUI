@@ -82,6 +82,11 @@ function makeVrmRig(): {
   };
 }
 
+/** A rotation mirrored across the YZ plane, what a mirrored clip applies to the left arm. */
+function reflected(q: THREE.Quaternion): THREE.Quaternion {
+  return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
+}
+
 function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
   const sharedGeometry = new THREE.PlaneGeometry(1, 1);
   interface FakeEntry extends ToolPanelHandle {
@@ -587,13 +592,13 @@ describe("createToolPanelsParticipant", () => {
   });
 
   it("plays the three tool clips with the hand's mirror flag", () => {
-    const playedFor = (hand: "right" | "left"): Array<[string, boolean]> => {
+    const playedFor = (hand: "right" | "left"): Array<[string, boolean | undefined]> => {
       const h = createHarness();
       h.participant.onVrmLoaded(h.rig.vrm);
       h.participant.setPresentation(present({ hand }));
       h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
       h.participant.setPresentation(present({ hand, held: null }));
-      const played = h.motion.played.map((s): [string, boolean] => [s.id, s.mirror ?? false]);
+      const played = h.motion.played.map((s): [string, boolean | undefined] => [s.id, s.mirror]);
       h.participant.dispose();
       return played;
     };
@@ -608,6 +613,30 @@ describe("createToolPanelsParticipant", () => {
       ["tool_tap", false],
       ["tool_push", false],
     ]);
+  });
+
+  it("opens the left ring where the right ring opens, mirrored", () => {
+    const opening = (hand: "right" | "left"): Map<ToolKind, THREE.Vector3> => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(present({ hand, kinds: [...TOOL_KINDS], held: "web" }));
+      h.step(0);
+      const positions = new Map(
+        TOOL_KINDS.map((kind) => [kind, h.kit().byKind(kind).group.position.clone()]),
+      );
+      h.participant.dispose();
+      return positions;
+    };
+
+    const right = opening("right");
+    const left = opening("left");
+
+    for (const kind of TOOL_KINDS) {
+      if (kind === "web") continue;
+      expect(left.get(kind)!.x).toBeCloseTo(-right.get(kind)!.x, 6);
+      expect(left.get(kind)!.y).toBeCloseTo(right.get(kind)!.y, 6);
+      expect(left.get(kind)!.z).toBeCloseTo(right.get(kind)!.z, 6);
+    }
   });
 
   it("with the left hand the pulled panel stands where the right-hand panel does, mirrored", () => {
@@ -634,24 +663,42 @@ describe("createToolPanelsParticipant", () => {
   });
 
   it("with the left hand the arm correction turns the left arm and no right-arm bone", () => {
-    const h = createHarness();
-    h.participant.onVrmLoaded(h.rig.vrm);
-    h.rig.left.upper.quaternion.setFromEuler(new THREE.Euler(-0.35, -0.85, -0.45, "XYZ"));
-    h.rig.left.lower.quaternion.setFromEuler(new THREE.Euler(0, -0.9, 0, "XYZ"));
-    h.participant.setPresentation(present({ hand: "left" }));
-    h.motion.setFrame(14);
-    h.step(0.05);
-
-    const leftUpperTurns = h.rotations
-      .filter((r) => r.bone === h.rig.left.upper)
-      .map((r) => r.delta.angleTo(new THREE.Quaternion()));
-    expect(Math.max(...leftUpperTurns)).toBeGreaterThan(0.01);
-    expect(
-      h.rotations.filter(
+    const upperDeltaFor = (hand: "right" | "left"): THREE.Quaternion => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      const pose = {
+        upper: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ")),
+        lower: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ")),
+      };
+      if (hand === "right") {
+        h.rig.upper.quaternion.copy(pose.upper);
+        h.rig.lower.quaternion.copy(pose.lower);
+      } else {
+        h.rig.left.upper.quaternion.copy(reflected(pose.upper));
+        h.rig.left.lower.quaternion.copy(reflected(pose.lower));
+      }
+      h.participant.setPresentation(present({ hand }));
+      h.motion.setFrame(14);
+      h.step(0.05);
+      const bone = hand === "right" ? h.rig.upper : h.rig.left.upper;
+      const entry = h.rotations.find((r) => r.bone === bone);
+      const rightArmTurns = h.rotations.filter(
         (r) => r.bone === h.rig.upper || r.bone === h.rig.lower || r.bone === h.rig.rightHand,
-      ),
-    ).toEqual([]);
-    h.participant.dispose();
+      );
+      if (hand === "left") expect(rightArmTurns).toEqual([]);
+      h.participant.dispose();
+      return entry!.delta.clone();
+    };
+
+    const right = upperDeltaFor("right");
+    const left = upperDeltaFor("left");
+    const expected = reflected(right);
+    if (left.dot(expected) < 0) expected.set(-expected.x, -expected.y, -expected.z, -expected.w);
+
+    expect(Math.abs(left.x - expected.x)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs(left.y - expected.y)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs(left.z - expected.z)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs(left.w - expected.w)).toBeLessThanOrEqual(1e-6);
   });
 
   it("keeps the hand in use while a ring shows, and adopts the new hand on the next ring", () => {

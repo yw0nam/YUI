@@ -5,19 +5,20 @@ import { describe, expect, it } from "vitest";
 import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import { buildArmChain, correctArmToTip, fingertipWorld } from "./arm-ik";
 
-/** Builds a right-arm T-pose bone hierarchy pointing along -X from plain THREE.Object3D nodes. */
-function makeRightArmRig() {
+/** Builds one side's T-pose bone hierarchy from plain THREE.Object3D nodes, the left mirrored along +X. */
+function makeArmRig(side: "right" | "left") {
+  const sign = side === "left" ? 1 : -1;
   const root = new THREE.Group();
   const upper = new THREE.Object3D();
-  upper.position.set(-0.12, 1.4, 0);
+  upper.position.set(0.12 * sign, 1.4, 0);
   const lower = new THREE.Object3D();
-  lower.position.set(-0.26, 0, 0);
+  lower.position.set(0.26 * sign, 0, 0);
   const hand = new THREE.Object3D();
-  hand.position.set(-0.24, 0, 0);
+  hand.position.set(0.24 * sign, 0, 0);
   const indexIntermediate = new THREE.Object3D();
-  indexIntermediate.position.set(-0.07, 0, 0);
+  indexIntermediate.position.set(0.07 * sign, 0, 0);
   const indexDistal = new THREE.Object3D();
-  indexDistal.position.set(-0.03, 0, 0);
+  indexDistal.position.set(0.03 * sign, 0, 0);
 
   root.add(upper);
   upper.add(lower);
@@ -26,7 +27,7 @@ function makeRightArmRig() {
   indexIntermediate.add(indexDistal);
   root.updateMatrixWorld(true);
 
-  const chain = buildArmChain({ upper, lower, hand, indexIntermediate, indexDistal }, "right");
+  const chain = buildArmChain({ upper, lower, hand, indexIntermediate, indexDistal }, side);
   return { root, upper, lower, hand, chain };
 }
 
@@ -36,9 +37,23 @@ function poseArmForward(upper: THREE.Object3D, lower: THREE.Object3D): void {
   lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
 }
 
+/** A rotation mirrored across the YZ plane, what mirrorClipTracks applies to a left-arm clip. */
+function reflected(q: THREE.Quaternion): THREE.Quaternion {
+  return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
+}
+
+function expectReflectedQuaternion(actual: THREE.Quaternion, right: THREE.Quaternion): void {
+  const expected = reflected(right);
+  if (actual.dot(expected) < 0) expected.set(-expected.x, -expected.y, -expected.z, -expected.w);
+  expect(Math.abs(actual.x - expected.x)).toBeLessThanOrEqual(1e-6);
+  expect(Math.abs(actual.y - expected.y)).toBeLessThanOrEqual(1e-6);
+  expect(Math.abs(actual.z - expected.z)).toBeLessThanOrEqual(1e-6);
+  expect(Math.abs(actual.w - expected.w)).toBeLessThanOrEqual(1e-6);
+}
+
 describe("correctArmToTip", () => {
   it("puts the fingertip within 1 mm of the target with the elbow on the hint's side", () => {
-    const { root, upper, lower, hand, chain } = makeRightArmRig();
+    const { root, upper, lower, hand, chain } = makeArmRig("right");
     poseArmForward(upper, lower);
     root.updateMatrixWorld(true);
 
@@ -78,7 +93,7 @@ describe("correctArmToTip", () => {
   });
 
   it("returns identity offsets when weight is 0", () => {
-    const { root, upper, lower, chain } = makeRightArmRig();
+    const { root, upper, lower, chain } = makeArmRig("right");
     poseArmForward(upper, lower);
     root.updateMatrixWorld(true);
 
@@ -91,5 +106,35 @@ describe("correctArmToTip", () => {
       deltas.lower.angleTo(identity),
       deltas.hand.angleTo(identity),
     ]).toEqual([0, 0, 0]);
+  });
+
+  it("mirrors the right arm's correction on the left arm", () => {
+    const right = makeArmRig("right");
+    poseArmForward(right.upper, right.lower);
+    right.root.updateMatrixWorld(true);
+    const rightTarget = fingertipWorld(right.chain, new THREE.Vector3()).add(
+      new THREE.Vector3(0.03, 0.02, 0.04),
+    );
+    const rightDeltas = correctArmToTip(right.chain, rightTarget, 1);
+
+    const left = makeArmRig("left");
+    left.upper.quaternion.copy(reflected(right.upper.quaternion));
+    left.lower.quaternion.copy(reflected(right.lower.quaternion));
+    left.root.updateMatrixWorld(true);
+    const leftTarget = new THREE.Vector3(-rightTarget.x, rightTarget.y, rightTarget.z);
+    const leftDeltas = correctArmToTip(left.chain, leftTarget, 1);
+
+    expectReflectedQuaternion(leftDeltas.upper, rightDeltas.upper);
+    expectReflectedQuaternion(leftDeltas.lower, rightDeltas.lower);
+    expectReflectedQuaternion(leftDeltas.hand, rightDeltas.hand);
+
+    const offsets = createBoneOffsets();
+    offsets.add(left.upper, leftDeltas.upper);
+    offsets.add(left.lower, leftDeltas.lower);
+    offsets.add(left.hand, leftDeltas.hand);
+    left.root.updateMatrixWorld(true);
+    expect(fingertipWorld(left.chain, new THREE.Vector3()).distanceTo(leftTarget)).toBeLessThan(
+      0.001,
+    );
   });
 });
