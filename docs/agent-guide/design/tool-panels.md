@@ -1,5 +1,5 @@
 # Tool panels
-While a turn uses tools, stylized 3D panels stand for the kinds of work: a web page, a terminal, a file explorer. They orbit her waist in the character window's own scene on a thin ring line, and she works on one in front of her. A panel shows no query, URL, command or output. It is staging of the call's kind, and her words stay the backend's.
+While a turn uses tools, stylized 3D panels stand for the kinds of work: a web page, a terminal, a file explorer. They orbit her waist in the character window's own scene on a thin ring line, and she works on one in front of her. A panel shows no query, URL, command or output. It is staging of the call's kind, and her words stay the backend's. A failed or 10 s call turns her puzzled in a loop, and the next success leaves it through a solved clip with a question mark, a light bulb and a staged face.
 
 ## What shows when
 
