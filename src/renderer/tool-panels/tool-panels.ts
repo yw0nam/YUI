@@ -279,7 +279,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         slotMotion.isMoving() ||
         armDriver.isReleasing() ||
         sequence.state().clip !== null ||
-        (visuals.artKit()?.hasActiveRipple() ?? false)
+        (visuals.artKit()?.isAnimating() ?? false)
       );
     },
 
