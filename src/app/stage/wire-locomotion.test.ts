@@ -330,7 +330,6 @@ describe("wireLocomotion", () => {
           return () => climbSubscribers.delete(cb);
         },
       } as never,
-      hold: { held: () => false },
       isFree: opts.isFree ?? (() => true),
       agentNotifySettings: { get: () => ({ enabled: false, port: 8770 }) } as never,
       vrmSelection: { getActive: () => ({ id: "test", url: "/vrms/test.vrm" }) } as never,

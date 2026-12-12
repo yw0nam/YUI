@@ -372,6 +372,18 @@ describe("buildClientContext — cue forwarding", () => {
     expect("context" in client.trigger.cue!).toBe(false);
   });
 
+  it("never exposes internal by_user on proactive.dropped trigger meta", () => {
+    const client = buildClientContext(CTX, {
+      ...cueEnv({ cue_id: "dropped", label: "dropped from mid-air", by_user: false }),
+      event_name: "proactive.dropped",
+    });
+
+    expect(client.trigger).toEqual({
+      kind: "proactive",
+      cue: { label: "dropped from mid-air" },
+    });
+  });
+
   it("forwards context when the firing source supplied one", () => {
     const client = buildClientContext(
       CTX,

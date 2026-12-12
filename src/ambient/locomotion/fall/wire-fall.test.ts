@@ -3,20 +3,13 @@ import type { WindowRect } from "../../../contract";
 
 // wireFaller only builds the loop under Tauri, so capture the deps it hands createFaller
 // and drive the landing callback directly.
-const { createFaller, fallerDrop, fallerStop } = vi.hoisted(() => {
-  const fallerDrop = vi.fn(async (_opts?: unknown) => true);
-  const fallerStop = vi.fn();
-  return {
-    fallerDrop,
-    fallerStop,
-    createFaller: vi.fn((_deps: Record<string, (arg: never) => void>) => ({
-      drop: fallerDrop,
-      cancel: () => {},
-      stop: fallerStop,
-    })),
-  };
-});
-vi.mock("./faller", () => ({ createFaller }));
+const fallerDrop = vi.fn(async (_opts?: unknown) => true);
+const fallerStop = vi.fn();
+const createFaller = vi.fn((_deps: Record<string, (arg: never) => void>) => ({
+  drop: fallerDrop,
+  cancel: () => {},
+  stop: fallerStop,
+}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => []) }));
 vi.mock("@tauri-apps/api/window", () => ({
   availableMonitors: vi.fn(async () => []),
@@ -38,9 +31,7 @@ const TARGET: WindowRect = {
   threadsWindow: false,
 };
 
-async function wire(
-  opts: { isEnabled?: () => boolean; isDndOn?: () => boolean; ready?: Promise<void> } = {},
-) {
+async function wire(opts: { isEnabled?: () => boolean; ready?: Promise<void> } = {}) {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   createFaller.mockClear();
   fallerDrop.mockClear();
@@ -49,7 +40,7 @@ async function wire(
   const onWindowLand = vi.fn();
   const handle = wireFaller({
     isEnabled: opts.isEnabled ?? (() => true),
-    isDndOn: opts.isDndOn ?? (() => false),
+    createFaller: createFaller as never,
     bus: { push: (env: { event_name: string }) => pushed.push(env) } as never,
     renderer: {} as never,
     footprint: async () => null,

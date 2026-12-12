@@ -8,6 +8,7 @@ export type Tier2TriggerFamily =
   | "screen_app_switched"
   | "screen_long_session"
   | "gesture_reaction"
+  | "self_fall_dropped"
   | "first_activity"
   | "signals_timer_batch"
   | "signals_thread_reaction"
@@ -15,6 +16,9 @@ export type Tier2TriggerFamily =
   | "addressed"
   | "relation_shift"
   | "focus_ended";
+
+/** What do-not-disturb does to a family: lets it through, holds it for later, or drops it for good. */
+export type DndPolicy = "pass" | "hold" | "drop";
 
 /** Waiting-list rank of a self-started candidate, highest first. */
 export type WaitClass = "now" | "scheduled" | "room";
@@ -24,18 +28,18 @@ export type WaitExpiryKind = "none" | "end_of_day" | "payload_expires_at" | "rel
 export interface FamilyRules {
   /** The proactive gap holds it. */
   readonly paced: boolean;
-  /** Do-not-disturb holds it. */
-  readonly dndHeld: boolean;
+  /** What do-not-disturb does to it. */
+  readonly dnd: DndPolicy;
   /** It waits for the user to be present. */
   readonly waitsForPresence: boolean;
   readonly waitClass: WaitClass;
   readonly expiry: WaitExpiryKind;
 }
 
-/** An envelope no family claims waits in the room, without pacing, DND hold, or expiry. */
+/** An envelope no family claims waits in the room, without pacing, a do-not-disturb hold, or expiry. */
 const DEFAULT_FAMILY_RULES: FamilyRules = {
   paced: false,
-  dndHeld: false,
+  dnd: "pass",
   waitsForPresence: true,
   waitClass: "room",
   expiry: "none",
@@ -48,91 +52,98 @@ export function familyRulesOf(family: Tier2TriggerFamily | null): FamilyRules {
 export const FAMILY_RULES = {
   user_turn: {
     paced: false,
-    dndHeld: false,
+    dnd: "pass",
     waitsForPresence: false,
     waitClass: "room",
     expiry: "none",
   },
   idle_cue: {
     paced: true,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
   schedule_cue: {
     paced: true,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "scheduled",
     expiry: "payload_expires_at",
   },
   screen_app_switched: {
     paced: true,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
   screen_long_session: {
     paced: true,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
   gesture_reaction: {
     paced: false,
-    dndHeld: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
+  self_fall_dropped: {
+    paced: false,
+    dnd: "drop",
     waitsForPresence: false,
     waitClass: "now",
     expiry: "none",
   },
   first_activity: {
     paced: false,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "now",
     expiry: "end_of_day",
   },
   signals_timer_batch: {
     paced: true,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
   signals_thread_reaction: {
     paced: false,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
   signals_urgent: {
     paced: false,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
   addressed: {
     paced: false,
-    dndHeld: false,
+    dnd: "pass",
     waitsForPresence: false,
     waitClass: "now",
     expiry: "end_of_day",
   },
   relation_shift: {
     paced: false,
-    dndHeld: true,
+    dnd: "hold",
     waitsForPresence: true,
     waitClass: "now",
     expiry: "relation_shift",
   },
   focus_ended: {
     paced: false,
-    dndHeld: false,
+    dnd: "pass",
     waitsForPresence: false,
     waitClass: "room",
     expiry: "none",
@@ -159,7 +170,12 @@ export function resolveTriggerFamily(
     return env.source === "os_event_watcher" ? "signals_thread_reaction" : "signals_timer_batch";
   }
   if (n.startsWith("proactive.")) {
-    if (env.source === "os_event_watcher") return "gesture_reaction";
+    if (env.source === "os_event_watcher") {
+      // by_user is internal routing only; context-builder never serializes it.
+      return n === "proactive.dropped" && env.payload?.by_user === false
+        ? "self_fall_dropped"
+        : "gesture_reaction";
+    }
     if (env.source === "screen_watcher") {
       if (n === "proactive.screen_long_session") return "screen_long_session";
       if (n === "proactive.screen_app_switched") return "screen_app_switched";

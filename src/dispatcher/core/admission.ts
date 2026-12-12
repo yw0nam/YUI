@@ -1,7 +1,7 @@
-/** Admission — which holds keep a candidate from going out now: do-not-disturb, the proactive gap, absence, the hourly cap. */
+/** Admission — which holds keep a candidate from going out now: do-not-disturb (holds or drops), the proactive gap, absence, the hourly cap. */
 
 import type { Hold } from "../../io/chat/record/turn-record-log";
-import { isDndHeld, isPaced, waitsForPresence } from "./classify";
+import { dndPolicyOf, isPaced, waitsForPresence } from "./classify";
 import type { BusEnvelope } from "./event-bus";
 import type { Guardrails } from "./guardrails";
 import type { ProactivePacer } from "./proactive-pacer";
@@ -10,6 +10,8 @@ import type { WaitingEntry } from "./waiting-list";
 export interface Admission {
   heldByPacer(env: BusEnvelope): boolean;
   heldByDnd(env: BusEnvelope): boolean;
+  /** Do-not-disturb drops the trigger for good: it never waits and never goes out once it is off. */
+  droppedByDnd(env: BusEnvelope): boolean;
   /** Do-not-disturb holds the trigger or, unless the user started it, one of its members. */
   heldByDndAny(env: BusEnvelope, members: readonly WaitingEntry[]): boolean;
   /** Every hold the candidate feels now, in the order `dnd`, `gap`, `away`, `cap`. */
@@ -27,7 +29,10 @@ export function createAdmission(deps: {
 }): Admission {
   const heldByPacer = (env: BusEnvelope): boolean =>
     isPaced(env) && deps.pacer?.isHolding() === true;
-  const heldByDnd = (env: BusEnvelope): boolean => deps.isDndOn?.() === true && isDndHeld(env);
+  const heldByDnd = (env: BusEnvelope): boolean =>
+    deps.isDndOn?.() === true && dndPolicyOf(env) === "hold";
+  const droppedByDnd = (env: BusEnvelope): boolean =>
+    deps.isDndOn?.() === true && dndPolicyOf(env) === "drop";
   const holdsOf = (env: BusEnvelope): Hold[] => {
     const holds: Hold[] = [];
     if (heldByDnd(env)) holds.push("dnd");
@@ -39,6 +44,7 @@ export function createAdmission(deps: {
   return {
     heldByPacer,
     heldByDnd,
+    droppedByDnd,
     heldByDndAny: (env, members) =>
       heldByDnd(env) || (env.dnd_override !== true && members.some((m) => heldByDnd(m.env))),
     holdsOf,

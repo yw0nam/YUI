@@ -2,7 +2,12 @@
 import type { TriggerMeta } from "../../contract";
 import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
 import type { BusEnvelope } from "./event-bus";
-import { familyRulesOf, resolveTriggerFamily, type WaitClass } from "./trigger-family";
+import {
+  type DndPolicy,
+  familyRulesOf,
+  resolveTriggerFamily,
+  type WaitClass,
+} from "./trigger-family";
 
 export type Classification =
   | { tier: 1; target: "tier1" }
@@ -78,10 +83,10 @@ export function isPaced(env: BusEnvelope): boolean {
   return familyRulesOf(resolveTriggerFamily(env)).paced;
 }
 
-/** Whether do-not-disturb holds this envelope: every self-fired trigger, never user input or gestures. */
-export function isDndHeld(env: BusEnvelope): boolean {
-  if (env.dnd_override === true) return false;
-  return familyRulesOf(resolveTriggerFamily(env)).dndHeld;
+/** What do-not-disturb does to this envelope: holds self-fired triggers, drops a self-started fall, passes the rest. */
+export function dndPolicyOf(env: BusEnvelope): DndPolicy {
+  if (env.dnd_override === true) return "pass";
+  return familyRulesOf(resolveTriggerFamily(env)).dnd;
 }
 
 /** A grouped-signals turn; it never waits in the list, its groups stay in their buffers. */
@@ -138,8 +143,9 @@ const INSTANT_REPLY_EVENT_NAMES = new Set([
 export function isInstantReplyTurn(
   env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
 ): boolean {
+  const family = resolveTriggerFamily(env);
   return (
-    resolveTriggerFamily(env) === "gesture_reaction" &&
+    (family === "gesture_reaction" || family === "self_fall_dropped") &&
     (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
   );
 }

@@ -550,7 +550,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       peekActive: () => peekState?.active() ?? false,
       fallSettings,
       climbSettings,
-      hold,
       // The perch and climb loops start behind async imports, so this reads the const below.
       isFree: () => availability.isFree(),
       agentNotifySettings,

@@ -795,4 +795,14 @@ describe("dispatcher — a fall she started herself under do-not-disturb", () =>
     expect(d.recentDrops().some((drop) => drop.event_name === "proactive.dropped")).toBe(false);
     d.stop();
   });
+
+  it("goes out as a turn once do-not-disturb is off", async () => {
+    const d = make();
+
+    bus.push(fall(false));
+    await advance();
+
+    expect(callDeferred).toHaveLength(1);
+    d.stop();
+  });
 });
