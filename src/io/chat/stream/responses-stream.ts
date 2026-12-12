@@ -5,8 +5,8 @@
  *   flat Responses function shape. A function_call naming a registered tool is executed once, when
  *   its complete arguments are first known (added / arguments.done / output_item.done, whichever
  *   comes first); a call naming an unregistered tool runs on the backend — observed, never answered.
- *   The round trip happens when a tool that answers a question ran, or when only cue-only (oneWay)
- *   tools ran and the response said nothing; a response that already spoke is a finished turn.
+ *   The round trip is decided by the shared driver (tool-round-trips.ts): a tool that answers a
+ *   question always is answered, a cue-only (oneWay) tool only when the response said nothing.
  *   Bounded by MAX_TOOL_ROUND_TRIPS. The follow-up request keeps the turn's original
  *   previous_response_id and re-sends the input items, the response's spoken text as an assistant
  *   message, the response's reasoning output items ahead of its calls, and each call with its
@@ -43,13 +43,13 @@
  *      · else → tool_status done.
  *  - response.output_item.done (reasoning): kept as delivered for the round trip replay, ahead of
  *    the calls.
- *  - response.completed → usage, then either the round trip (the stream is left and the follow-up
- *    sent) or the completed event with the assembled ControlEnvelope, at once. Calls that got no
- *    round trip ride on it as toolOutputs. Normalization happens HERE: emotion_id→emotion{id},
- *    motion_id→motion{id}, voice→voice. Silence is an empty speech_text; no
- *    client-side speak gate. An error event only blocks the round trip.
- *  - error → error event.
- *  - response.failed / response.incomplete → error event (terminal, not liveness).
+ *  - response.completed → usage, then round_end: either the follow-up request goes out or the
+ *    completed event carries the assembled ControlEnvelope. Calls that got no round trip ride on it
+ *    as toolOutputs. Normalization happens in the driver: emotion_id→emotion{id},
+ *    motion_id→motion{id}, voice→voice. Silence is an empty speech_text; no client-side speak gate.
+ *    An in-band error only blocks the round trip.
+ *  - error → in_band_error.
+ *  - response.failed / response.incomplete → in_band_error (terminal, not liveness).
  *  - any other event → keepalive (wire liveness only; resets the caller's idle watchdog).
  *
  * ⚠ function_call items are ABSENT from response.completed's final output[] →
@@ -63,20 +63,14 @@ import type {
   FunctionTool,
   ResponseCreateParamsStreaming,
   ResponseInputItem,
-  ResponseStreamEvent,
 } from "openai/resources/responses/responses";
 
-import type { ControlEnvelope, EndpointsConfig, ExpressArgs } from "../../../contract";
+import type { EndpointsConfig } from "../../../contract";
 import type { ClientToolRegistry } from "../tools/client-tools";
-import type { ChatRequest, ChatStreamEvent, ToolOutputItem } from "./chat-client";
-import { ownsCall, runClientCall, shouldAnswer } from "./client-tool-run";
-import {
-  boundarySeparator,
-  errorEventOf,
-  MAX_TOOL_ROUND_TRIPS,
-  normalizeExpressIntoEnvelope,
-} from "./stream-helpers";
+import type { ChatRequest, ChatStreamEvent } from "./chat-client";
+import { ownsCall } from "./client-tool-run";
 import { responseToolOutput } from "./tool-results/responses";
+import { runToolRoundTrips } from "./tool-round-trips";
 
 /**
  * Per-call dedup key — one function call shares the same function-call item id across
@@ -118,17 +112,8 @@ export async function* streamResponses(
   request: ChatRequest,
   tools: ClientToolRegistry,
 ): AsyncGenerator<ChatStreamEvent> {
-  if (request.signal?.aborted) return;
-
-  // Accumulated state to assemble in completed.
-  let speech_text = "";
-  // express is emitted per cue (beat). Completed envelope carries last cue as fallback.
-  let express: ExpressArgs | undefined;
   // A response carries at most one reasoning summary at a time; a later part is a new paragraph.
   let sawSummaryPart = false;
-  // Monotonic across the turn: a synthesized call_id must stay unique in the whole input.
-  let seq = 0;
-
   // instructions: request override (if non-empty takes priority) → falls back to config.chat_instructions.
   const effectiveInstructions = request.instructions?.trim()
     ? request.instructions
@@ -136,53 +121,18 @@ export async function* streamResponses(
   const toolDefs = toResponsesTools(tools);
   // inputItems narrows the caller-encoded input to the SDK's items.
   let input = inputItems(request.input);
+  // The round being read replays its reasoning items and executed calls in output order; appendRoundTrip
+  // reads this through the closure, so it always names the latest round.
+  let reasoningItems: Array<{ ordinal: number; item: ResponseInputItem }> = [];
 
-  // State of the response being read; reset per request.
-  // Same call (id, or output_index if absent) appears multiple times across added/done/arguments.done
-  // but is handled once. Different calls each act (per-beat cue).
-  let handled = new Set<string>();
-  let callIds = new Map<string, string>();
-  let executed: Array<{ output: ToolOutputItem; oneWay: boolean }> = [];
-  // The response's items the follow-up replays, in output order: reasoning items as done
-  // delivered them + each executed call.
-  let replay: ResponseInputItem[] = [];
-  let roundText = "";
+  yield* runToolRoundTrips<number>(tools, request, () => ({
+    async *openRound(ctx) {
+      // Same call (id, or output_index if absent) appears multiple times across added/done/arguments.done
+      // but is handled once. Different calls each act (per-beat cue).
+      const callIds = new Map<string, string>();
+      reasoningItems = [];
+      let ordinal = 0;
 
-  async function* handleCall(
-    key: string,
-    name: string,
-    argsJson: string,
-  ): AsyncGenerator<ChatStreamEvent> {
-    if (handled.has(key)) return;
-    const call_id = callIds.get(key) ?? `call_${seq++}`;
-    const outcome = yield* runClientCall(
-      tools,
-      name,
-      argsJson,
-      request.signal,
-      call_id,
-      request.turnId,
-    );
-    if (!outcome) return;
-    // Marked handled even when the arguments did not parse: a later event for the key does not retry.
-    handled.add(key);
-    if (outcome.cue) express = outcome.cue;
-    if (!outcome.run) return;
-    const call: ResponseInputItem = { type: "function_call", call_id, name, arguments: argsJson };
-    replay.push(call);
-    executed.push({
-      output: {
-        type: "function_call_output",
-        call_id,
-        output: responseToolOutput(outcome.run.result),
-      },
-      oneWay: outcome.run.oneWay,
-    });
-  }
-
-  for (let trips = 0; ; ) {
-    let stream: AsyncIterable<ResponseStreamEvent>;
-    try {
       const params: ResponseCreateParamsStreaming = {
         // model: config-driven (EndpointsConfig.chat_model). The Responses API requires model —
         // omit if unset (for test mocks and model-less backends). Prod endpoints.json must set.
@@ -196,42 +146,11 @@ export async function* streamResponses(
         previous_response_id: request.previous_response_id,
         stream: true,
       };
-      stream = await client.responses.create(params, { signal: request.signal });
-    } catch (err) {
-      // Abort silently if aborted signal (prevent hang). Otherwise (401 auth failure / network etc) expose
-      // as error event without silencing — prevent trap where placeholder key 401 disappears as "empty stream".
-      // status: pass through HTTP status (401/403 etc) from openai SDK APIError as-is — only if present.
-      if (!request.signal?.aborted) {
-        yield errorEventOf(err);
-      }
-      return;
-    }
+      const stream = await client.responses.create(params, { signal: ctx.signal });
 
-    handled = new Set();
-    callIds = new Map();
-    executed = [];
-    replay = [];
-    roundText = "";
-    // A response that errored is never answered.
-    let failed = false;
-    let roundTrip = false;
-
-    try {
-      for await (const event of stream) {
-        if (request.signal?.aborted) return;
-
+      for await (const event of ctx.read(stream)) {
         switch (event.type) {
           case "response.output_text.delta": {
-            // Join consecutive responses' speech at the boundary.
-            if (event.delta !== "" && roundText === "") {
-              const sep = boundarySeparator(speech_text, event.delta);
-              if (sep !== "") {
-                speech_text += sep;
-                yield { type: "speech_delta", text: sep };
-              }
-            }
-            speech_text += event.delta;
-            roundText += event.delta;
             yield { type: "speech_delta", text: event.delta };
             break;
           }
@@ -253,7 +172,14 @@ export async function* streamResponses(
                 };
               } else if (item.arguments) {
                 // Live backend embeds complete arguments directly in added/done item.
-                yield* handleCall(key, item.name, item.arguments);
+                yield {
+                  type: "client_call",
+                  name: item.name,
+                  argsJson: item.arguments,
+                  callId: callIds.get(key),
+                  dedupeKey: key,
+                  wire: ordinal++,
+                };
               }
             }
             break;
@@ -262,11 +188,15 @@ export async function* streamResponses(
           case "response.function_call_arguments.done": {
             // native tool: completion handled at output_item.done.
             if (ownsCall(tools, event.name)) {
-              yield* handleCall(
-                callKey(event.item_id, event.output_index),
-                event.name,
-                event.arguments,
-              );
+              const key = callKey(event.item_id, event.output_index);
+              yield {
+                type: "client_call",
+                name: event.name,
+                argsJson: event.arguments,
+                callId: callIds.get(key),
+                dedupeKey: key,
+                wire: ordinal++,
+              };
             }
             break;
           }
@@ -283,12 +213,19 @@ export async function* streamResponses(
                 };
               } else {
                 // Backends without function_call_arguments.* events have args only in done item.
-                yield* handleCall(key, item.name, item.arguments ?? "");
+                yield {
+                  type: "client_call",
+                  name: item.name,
+                  argsJson: item.arguments ?? "",
+                  callId: callIds.get(key),
+                  dedupeKey: key,
+                  wire: ordinal++,
+                };
               }
             } else if (item?.type === "reasoning") {
               // Reasoning models reject a function_call replayed without the reasoning item that
               // preceded it.
-              replay.push(item);
+              reasoningItems.push({ ordinal: ordinal++, item });
             }
             break;
           }
@@ -307,32 +244,12 @@ export async function* streamResponses(
                 },
               };
             }
-            // Every call of this response precedes its completion, so the round trip is decided here.
-            // The model waits on cue-only calls when its response said nothing.
-            if (
-              !failed &&
-              shouldAnswer(executed, roundText === "") &&
-              trips < MAX_TOOL_ROUND_TRIPS
-            ) {
-              roundTrip = true;
-              break;
-            }
-            // Normalization: FLAT args → renderer seam shape.
-            const envelope: ControlEnvelope = { speech_text };
-            normalizeExpressIntoEnvelope(envelope, express);
-            yield {
-              type: "completed",
-              envelope,
-              responseId: event.response?.id ?? "",
-              // Calls nobody answered leave the response unchainable until their outputs go with its id.
-              ...(executed.length ? { toolOutputs: executed.map((e) => e.output) } : {}),
-            };
+            yield { type: "round_end", responseId: event.response?.id ?? "" };
             return;
           }
 
           case "error": {
-            failed = true;
-            yield { type: "error", message: event.message };
+            yield { type: "in_band_error", message: event.message };
             break;
           }
 
@@ -340,8 +257,7 @@ export async function* streamResponses(
           case "response.incomplete": {
             // Terminal without completed — an error, not liveness: a dead turn must not
             // reset the caller's idle deadline.
-            failed = true;
-            yield { type: "error", message: event.response?.error?.message ?? event.type };
+            yield { type: "in_band_error", message: event.response?.error?.message ?? event.type };
             break;
           }
 
@@ -363,28 +279,48 @@ export async function* streamResponses(
             yield { type: "keepalive" };
             break;
         }
-        // The decision is made at completion; the rest of this stream carries nothing the turn needs.
-        if (roundTrip) break;
       }
-    } catch (err) {
-      // Abort mid-stream → terminate silently regardless of any status the error carries.
-      if (request.signal?.aborted) return;
-      yield errorEventOf(err);
-      return;
-    }
+    },
 
-    // An aborted turn sends no further request.
-    if (!roundTrip || request.signal?.aborted) return;
-    trips++;
-    // Starting a fresh request: the caller's idle watchdog measures the wait from here.
-    yield { type: "keepalive" };
-    input = [
-      ...input,
-      ...(roundText
-        ? [{ type: "message" as const, role: "assistant" as const, content: roundText }]
-        : []),
-      ...replay,
-      ...executed.map((e) => e.output),
-    ];
-  }
+    appendRoundTrip({ roundText, executed }) {
+      // Reasoning items and calls replay in the output order they arrived in this round.
+      const replay = [
+        ...reasoningItems,
+        ...executed.map((e) => ({
+          ordinal: e.wire,
+          item: {
+            type: "function_call" as const,
+            call_id: e.callId,
+            name: e.name,
+            arguments: e.argsJson,
+          } as ResponseInputItem,
+        })),
+      ]
+        .sort((a, b) => a.ordinal - b.ordinal)
+        .map((entry) => entry.item);
+      input = [
+        ...input,
+        ...(roundText
+          ? [{ type: "message" as const, role: "assistant" as const, content: roundText }]
+          : []),
+        ...replay,
+        ...executed.map((e) => ({
+          type: "function_call_output" as const,
+          call_id: e.callId,
+          output: responseToolOutput(e.result),
+        })),
+      ];
+    },
+
+    unansweredOutputs(executed) {
+      // Calls nobody answered leave the response unchainable until their outputs go with its id.
+      return executed.length > 0
+        ? executed.map((e) => ({
+            type: "function_call_output" as const,
+            call_id: e.callId,
+            output: responseToolOutput(e.result),
+          }))
+        : undefined;
+    },
+  }));
 }

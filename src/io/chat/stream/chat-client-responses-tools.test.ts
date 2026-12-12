@@ -164,6 +164,37 @@ describe("streamChat — Responses tool-call round trip", () => {
     expect(events.filter((e) => e.type === "usage")).toHaveLength(2);
   });
 
+  it("runs a registered call on its arguments.done frame before pulling the next wire frame", async () => {
+    const order: string[] = [];
+    const lookup = toolStub(
+      "lookup",
+      vi.fn(async () => {
+        order.push("execute");
+        return "42";
+      }),
+    );
+
+    async function* frames(): AsyncGenerator<any> {
+      yield text("Let me check.");
+      yield added("lookup", "fc_1");
+      yield argsDone("lookup", "fc_1");
+      // Pulling this frame before the call ran would skip the tool's result.
+      expect(order).toEqual(["execute"]);
+      order.push("pulled");
+      yield itemDone("lookup", "fc_1");
+      yield done("resp_1");
+    }
+
+    createMock
+      .mockResolvedValueOnce(frames())
+      .mockResolvedValueOnce(streamOf([text("It is 42."), done("resp_2")]));
+
+    const events = await collect(streamChat(CONFIG, req(), optsFor(lookup)));
+
+    expect(order).toEqual(["execute", "pulled"]);
+    expect(events.at(-1)).toMatchObject({ type: "completed", responseId: "resp_2" });
+  });
+
   it("re-sends the original input and the call + output under the turn's original previous_response_id", async () => {
     createMock
       .mockResolvedValueOnce(streamOf([...call("generate_express", "fc_1"), done("resp_tool")]))
