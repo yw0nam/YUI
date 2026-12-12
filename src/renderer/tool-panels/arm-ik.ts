@@ -124,6 +124,8 @@ export function buildArmChain(bones: ArmBones, side: Hand): ArmChain {
   const eY = lDirL.clone().normalize();
   const worldUpLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(lowerWorldQInv).normalize();
   const eZ = worldUpLocal.clone().addScaledVector(eY, -worldUpLocal.dot(eY)).normalize();
+  // A rotation axis is a pseudovector: the left arm's hinge points the other way.
+  if (side === "left") eZ.negate();
   const eX = new THREE.Vector3().crossVectors(eY, eZ).normalize();
   eZ.crossVectors(eX, eY).normalize();
 
