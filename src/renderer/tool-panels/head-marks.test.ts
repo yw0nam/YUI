@@ -23,8 +23,7 @@ function stubContext(): CanvasRenderingContext2D {
   return new Proxy(props, {
     get(target, prop: string) {
       if (prop in target) return target[prop];
-      return () =>
-        prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
+      return () => (prop === "createLinearGradient" ? { addColorStop() {} } : undefined);
     },
     set(target, prop: string, value) {
       target[prop] = value;
@@ -82,9 +81,8 @@ function screenX(point: THREE.Vector3, camera: THREE.PerspectiveCamera): number 
 
 describe("createReactionMarks", () => {
   beforeEach(() => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      (() => stubContext()) as never,
-    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() =>
+      stubContext()) as never);
   });
 
   afterEach(() => {
