@@ -76,9 +76,9 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `jump` | oneshot | no | Played once when a perched stroll crosses a height difference or a gap to an adjacent window's top (see [Jump](#jump)). Priority 45. `broker_publish: false`. | Mixamo "Jump" | 1.6s |
 | `window_sit` | state | yes | Held window-perch (see [Perch states](#perch-states)). `broker_publish: false`. Engaged on every seat entry. | PET_SITTING/* | — |
 | `dance` | oneshot | no | Random dance pool (see below). | PET_DANCING/* | — |
-| `tool_pull` | oneshot | no | Pulls a tool panel from her side in front of her. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 1.17s |
-| `tool_tap` | reactive | yes | Loops while she holds a tool panel. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 3.6s |
-| `tool_push` | oneshot | no | Pushes a held tool panel back toward the ring. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. | Authored (YUI) | 1.4s |
+| `tool_pull` | oneshot | no | Pulls a tool panel from her side in front of her. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 1.17s |
+| `tool_tap` | reactive | yes | Loops while she holds a tool panel. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 3.6s |
+| `tool_push` | oneshot | no | Pushes a held tool panel back toward the ring. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 1.4s |
 
 ### Walk
 
