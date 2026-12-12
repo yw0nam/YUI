@@ -432,7 +432,9 @@ A turn with cues and no speech is one `render` whose single segment carries the 
 
 #### Cue timing
 
-A cue on a silent segment renders as it arrives when nothing is playing. When speech is still owed, it renders once the speech queued before it has played: a cue after a segment's speech lands when that speech ends, and a cue before any speech of its frame lands when the speech of earlier frames ends. Speech of a later frame never holds it back, and a later frame's cue never lands before that frame's own speech.
+A cue on a silent segment renders as it arrives when nothing is playing. When speech is still owed, it renders once the speech queued before it has played.
+
+A cue after a segment's speech lands when that speech ends. A cue before any speech of its frame lands when the speech of earlier frames ends. Speech of a later frame never holds it back, and a later frame's cue never lands before that frame's own speech.
 
 A cue that arrives while the character plays the thinking motion of another running turn lands when that motion ends.
 
