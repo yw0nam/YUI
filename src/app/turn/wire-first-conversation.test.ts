@@ -20,6 +20,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
   const ends = new Set<(identity: UtteranceIdentity) => void>();
   const showSpeechActions = vi.fn<(actions: readonly SpeechAction[]) => void>();
   const submitGuide = vi.fn((guide: string) => calls.push(`guide:${guide}`));
+  let busy = over.busy ?? false;
   let pipeline: TtsPipelineOptions | undefined;
   const playback = createSpeechPlayback({
     renderer: {
@@ -82,7 +83,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
     },
     greetLocal: greeting.greetLocal,
     transcript,
-    isBusy: () => over.busy ?? false,
+    isBusy: () => busy,
     surfaces: {
       summonInput: () => calls.push("input"),
       beginSpeech: vi.fn(),
@@ -109,6 +110,9 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
     playback,
     showSpeechActions,
     submitGuide,
+    setBusy: (next: boolean) => {
+      busy = next;
+    },
     connect: () => {
       for (const cb of [...signals]) cb();
     },
@@ -212,12 +216,22 @@ describe("wireFirstConversation", () => {
   });
 
   it("skips the hint while a turn is running", () => {
-    const s = setup({ busy: true });
+    const s = setup();
 
     speakThrough(s);
+    s.setBusy(true);
     vi.advanceTimersByTime(READ_MS);
 
     expect(s.calls).toEqual(OPENED);
+  });
+
+  it("Connect while a turn or speech is live does nothing", () => {
+    const s = setup({ busy: true });
+
+    s.connect();
+
+    expect(s.calls).toEqual([]);
+    expect(s.ends.size).toBe(0);
   });
 
   it("ignores an utterance that is not the greeting", () => {
