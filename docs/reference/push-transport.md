@@ -148,7 +148,7 @@ Every frame is one JSON object with a `type` field. The client sends `hello` fir
 
 ### Origin
 
-A web page the user opens can reach a loopback listener, so the backend checks the `Origin` header of every `/ws` upgrade, with or without a key. A refused upgrade gets HTTP `403` before the socket opens, and the backend logs the `Origin` it refused.
+A web page the user opens can reach a loopback listener, so the backend checks the `Origin` header of every `/ws` upgrade, with or without a key. A refused upgrade gets HTTP `403` before the socket opens, and the backend logs a warning with its `Origin` value.
 
 | Upgrade | Answer |
 |---|---|
@@ -156,7 +156,7 @@ A web page the user opens can reach a loopback listener, so the backend checks t
 | One `Origin`, matched ignoring ASCII case: `tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`, or `http://` or `https://` with host `localhost`, `127.0.0.1` or `[::1]` and an optional port | accepted |
 | Any other `Origin`, `null`, two `Origin` headers, or a `Sec-WebSocket-Origin` header | `403` |
 
-The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one.
+The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so on a keyless backend the key is what keeps it out.
 
 ### Reconnect
 

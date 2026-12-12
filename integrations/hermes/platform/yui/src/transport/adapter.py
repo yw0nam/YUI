@@ -119,8 +119,7 @@ ALLOWED_ORIGIN = re.compile(
 
 
 def is_allowed_origin(headers) -> bool:
-    """Whether a browser may open this socket: the Tauri webview, a page served from this machine,
-    or a client that sends no Origin at all — a keyless backend is reachable from any page."""
+    """Whether this upgrade may open the socket: the Tauri webview, a loopback page, or no Origin."""
     if "Sec-WebSocket-Origin" in headers:
         return False
     origins = headers.getall("Origin", [])
