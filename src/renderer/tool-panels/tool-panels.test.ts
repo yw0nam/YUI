@@ -310,6 +310,18 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
   };
 }
 
+/** Presents the held kind, finishes the pull, and enters the puzzled loop before its first frame. */
+function reachPuzzledLoop() {
+  const h = createHarness();
+  h.participant.onVrmLoaded(h.rig.vrm);
+  h.participant.setPresentation(present());
+  h.motion.setFrame(26);
+  h.step(0.05);
+  h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+  h.participant.setPresentation(present({ puzzle: "puzzled" }));
+  return h;
+}
+
 describe("createToolPanelsParticipant", () => {
   it("keeps tapping past first contact without releasing tool_tap or zeroing the arm rotation", () => {
     const h = createHarness();
@@ -759,5 +771,51 @@ describe("createToolPanelsParticipant", () => {
       expect(left[i]!.y).toBeCloseTo(right[i]!.y, 3);
       expect(left[i]!.z).toBeCloseTo(right[i]!.z, 3);
     }
+  });
+
+  it("a puzzled tap contact at f15 adds one ripple on the held panel", () => {
+    const h = reachPuzzledLoop();
+
+    h.motion.setFrame(14);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(false);
+
+    h.motion.setFrame(15);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(true);
+    h.participant.dispose();
+  });
+
+  it("a solved tap contact at f47 adds one ripple on the held panel", () => {
+    const h = reachPuzzledLoop();
+    h.participant.setPresentation(present({ puzzle: "solved" }));
+    h.motion.setFrame(44);
+    h.step(0.016);
+
+    // Crossing the beat end f46 starts tool_solved; its own f47 contact comes two frames later.
+    h.motion.setFrame(47);
+    h.step(0.016);
+    expect(h.motion.played.at(-1)?.id).toBe("tool_solved");
+    h.motion.setFrame(46);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(false);
+
+    h.motion.setFrame(47);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(true);
+    h.participant.dispose();
+  });
+
+  it("her gaze leaves the held panel in the puzzled head tilt and returns to it by f110", () => {
+    const h = reachPuzzledLoop();
+
+    h.motion.setFrame(60);
+    h.step(0.016);
+    expect(h.gazeTargets.at(-1)).toBeNull();
+
+    h.motion.setFrame(110);
+    h.step(0.016);
+    expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
+    h.participant.dispose();
   });
 });
