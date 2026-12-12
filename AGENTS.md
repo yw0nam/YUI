@@ -47,7 +47,7 @@ Any code change — feature · bugfix · refactor · UI · schema · or any chor
 State a location, a caller, or a behaviour only from a lookup made in this session. What no lookup returned is reported as unverified.
 
 - **Callers and usages of a symbol** → the language server's reference lookup, when the agent has one; TypeScript, Python and Rust each have a server. A text search matches letters, so it misses an aliased import and a re-export.
-- **Whether something exists** → an exact text search. A language server that has just started answers "no references" while it is still indexing: ask again before reporting none.
+- **Whether something exists** → an exact text search (`git ls-files '*<name>*'` for a file path). A language server that has just started answers "no references" while it is still indexing: ask again before reporting none.
 - **Where a concept lives, with no name to search for** → a semantic or indexed search gives candidates. It also returns results for things that do not exist, so open the file before stating what it does.
 
 ## On-demand — read before the task
