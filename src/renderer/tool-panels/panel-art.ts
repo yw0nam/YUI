@@ -2,6 +2,7 @@
 
 import * as THREE from "three";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
+import { surfaceEase } from "./easing";
 import {
   drawFailedOverlay,
   drawMarkedOverlay,
@@ -17,7 +18,8 @@ const PANEL_CANVAS_HEIGHT = 480;
 const PANEL_CARD_INSET_PX = 34;
 const PANEL_CARD_RADIUS_PX = 18;
 const RIPPLE_EDGE_PAD_PX = 10;
-const RIPPLE_DURATION_S = 0.48;
+const RIPPLE_DURATION_S = 0.35;
+const FAILED_FADE_S = 0.14;
 const PANEL_RENDER_ORDER = 3;
 
 export const PANEL_ASPECT = PANEL_CANVAS_HEIGHT / PANEL_CANVAS_WIDTH;
@@ -43,7 +45,8 @@ export interface ToolPanelArtKit {
   setPanelWidth(kind: ToolKind, width: number, scaleFactor?: number): void;
   setPalette(palette: ToolPanelPalette): void;
   tick(dt: number): void;
-  hasActiveRipple(): boolean;
+  /** True while a ripple or a failed mark's fade still changes a canvas. */
+  isAnimating(): boolean;
   isMarked(kind: ToolKind): boolean;
   anyMarked(): boolean;
   tap(kind: ToolKind, localX: number, localY: number): void;
@@ -64,6 +67,7 @@ interface InternalPanel {
   width: number;
   ripple: { centerX: number; centerY: number; ageS: number } | null;
   failed: boolean;
+  failedProgress: number;
   marked: boolean;
 }
 
@@ -79,7 +83,9 @@ export function createToolPanelArtKit(
     panel.ctx.clearRect(0, 0, PANEL_CANVAS_WIDTH, PANEL_CANVAS_HEIGHT);
     panel.ctx.drawImage(panel.baseCanvas, 0, 0);
     if (panel.marked && !panel.failed) drawMarkedOverlay(panel.ctx, CANVAS_METRICS, palette);
-    if (panel.failed) drawFailedOverlay(panel.ctx, CANVAS_METRICS, palette);
+    if (panel.failed) {
+      drawFailedOverlay(panel.ctx, CANVAS_METRICS, palette, surfaceEase(panel.failedProgress));
+    }
     if (panel.ripple) {
       drawTapRipple(
         panel.ctx,
@@ -140,6 +146,7 @@ export function createToolPanelArtKit(
       width: initialWidth,
       ripple: null,
       failed: false,
+      failedProgress: 0,
       marked: false,
     };
     repaint(panel);
@@ -174,13 +181,18 @@ export function createToolPanelArtKit(
     },
     tick(dt) {
       for (const panel of internals) {
-        if (!panel.ripple) continue;
-        panel.ripple.ageS += dt;
-        if (panel.ripple.ageS > RIPPLE_DURATION_S) panel.ripple = null;
+        const fading = panel.failed && panel.failedProgress < 1;
+        if (!panel.ripple && !fading) continue;
+        if (panel.ripple) {
+          panel.ripple.ageS += dt;
+          if (panel.ripple.ageS > RIPPLE_DURATION_S) panel.ripple = null;
+        }
+        if (fading) panel.failedProgress = Math.min(1, panel.failedProgress + dt / FAILED_FADE_S);
         repaint(panel);
       }
     },
-    hasActiveRipple: () => internals.some((p) => p.ripple !== null),
+    isAnimating: () =>
+      internals.some((p) => p.ripple !== null || (p.failed && p.failedProgress < 1)),
     isMarked: (kind) => lookup(kind).marked,
     anyMarked: () => internals.some((p) => p.marked),
     tap(kind, localX, localY) {
@@ -203,6 +215,7 @@ export function createToolPanelArtKit(
       const panel = lookup(kind);
       if (panel.failed === failed) return;
       panel.failed = failed;
+      panel.failedProgress = 0;
       repaint(panel);
     },
     setMarked(kind, marked) {

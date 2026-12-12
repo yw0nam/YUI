@@ -7,15 +7,15 @@ import { TOOL_PANELS_LAYER } from "./presentation";
 import type { PanelPlacement } from "./ring-layout";
 import type { ThemeSource } from "./theme";
 
-const RING_UNDER_TUBE_M = 0.0068;
+const RING_UNDER_TUBE_M = 0.0038;
 const RING_UNDER_RADIAL_SEGMENTS = 10;
-const RING_MAIN_TUBE_M = 0.0028;
+const RING_MAIN_TUBE_M = 0.0022;
 const RING_MAIN_RADIAL_SEGMENTS = 8;
 const RING_TUBULAR_SEGMENTS = 160;
 const RING_UNDER_RENDER_ORDER = 1;
 const RING_MAIN_RENDER_ORDER = 2;
-const RING_UNDER_ALPHA = 0.62;
-const RING_MAIN_ALPHA = 0.78;
+const RING_UNDER_ALPHA = 0.34;
+const RING_MAIN_ALPHA = 0.62;
 const VISIBLE_ALPHA_THRESHOLD = 0.012;
 
 export interface RingVisuals {

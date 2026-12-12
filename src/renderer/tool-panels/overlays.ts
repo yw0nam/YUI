@@ -1,5 +1,6 @@
 /** Pure 2D canvas overlays for tool panels: card frame, marked outline, failed badge, and tap ripple. */
 
+import { easeOut } from "./easing";
 import { drawPanelIllustration, traceRoundedRect } from "./illustrations";
 import type { ToolPanelPalette } from "./palette";
 import type { ToolKind } from "./presentation";
@@ -96,15 +97,20 @@ export function drawMarkedOverlay(
   ctx.restore();
 }
 
-/** Draws the dimmed scrim, danger rim, and centered cross badge for a failed kind. */
+/** Draws the dimmed scrim, danger rim, and centered cross badge for a failed kind at `alpha`. */
 export function drawFailedOverlay(
   ctx: CanvasRenderingContext2D,
   metrics: PanelCanvasMetrics,
   palette: ToolPanelPalette,
+  alpha: number,
 ): void {
+  if (alpha <= 0) return;
   const { width, height, inset, radius } = metrics;
   const cardWidth = width - inset * 2;
   const cardHeight = height - inset * 2;
+
+  ctx.save();
+  ctx.globalAlpha *= alpha;
 
   ctx.save();
   traceRoundedRect(ctx, inset, inset, cardWidth, cardHeight, radius);
@@ -144,6 +150,8 @@ export function drawFailedOverlay(
   ctx.lineTo(centerX - crossArm, centerY + crossArm);
   ctx.stroke();
   ctx.restore();
+
+  ctx.restore();
 }
 
 /** Draws the expanding tap contact ripple centred at the fingertip's panel coordinates. */
@@ -152,7 +160,7 @@ export function drawTapRipple(
   ripple: RippleState,
   palette: ToolPanelPalette,
 ): void {
-  const progress = Math.min(1, ripple.ageS / ripple.durationS);
+  const progress = easeOut(Math.min(1, ripple.ageS / ripple.durationS));
   const ringRadius = 14 + 88 * progress;
   ctx.save();
 
