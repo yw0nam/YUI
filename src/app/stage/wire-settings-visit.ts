@@ -3,7 +3,6 @@
 import type { CharacterAvailability } from "../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import type { StageConfig } from "../../config/validators/avatar/types";
-import type { MotionKind } from "../../contract";
 import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
@@ -45,7 +44,6 @@ export function wireSettingsVisit(deps: {
   renderer: Renderer;
   hitTest: Pick<HitTestController, "setMoving">;
   getStageConfig: () => StageConfig;
-  getMotionKind: (id: string) => MotionKind | undefined;
   /** The Mood in force, read when a stage spot starts a session. */
   activeMood: { read(nowMs: number): ActiveMood | null };
   register: (teardown: () => void) => void;
@@ -68,7 +66,6 @@ export function wireSettingsVisit(deps: {
     stage: deps.getStageConfig,
     mood: () => deps.activeMood.read(Date.now())?.emotion_id ?? "neutral",
     random: Math.random,
-    getMotionKind: deps.getMotionKind,
   });
   const failed = (err: unknown): void => log.warn("settings_visit_failed", { error: String(err) });
   void (async () => {

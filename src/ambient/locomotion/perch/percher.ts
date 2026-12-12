@@ -164,6 +164,8 @@ export interface PercherDeps {
   renderer: {
     onTick(fn: TickFn): () => void;
     setBodyYaw(rad: number, easeMs: number): void;
+    /** The committed motion and its registry kind. null when nothing is playing. */
+    getCurrentMotion(): { id: string; kind: MotionKind } | null;
   };
   getWindow(): PercherWindow;
   /** Where she is on screen, in screen points. */
@@ -192,8 +194,6 @@ export interface PercherDeps {
     WindowDropSource,
     "armedSit" | "suspendSit" | "resumeSit" | "abandonSit" | "adoptSit" | "release"
   >;
-  /** The committed motion and its registry kind. null when nothing is playing. */
-  currentMotion(): { id: string; kind: MotionKind | null } | null;
   /** A turn is in flight or speech is still playing. */
   isBusy(): boolean;
   onWalkStart(): void;
@@ -295,7 +295,7 @@ export function createPercher(deps: PercherDeps): Percher {
    * baseline, and every other clip — its own kind included — outranks it.
    */
   function onBaseline(): boolean {
-    const motion = deps.currentMotion();
+    const motion = deps.renderer.getCurrentMotion();
     return motion !== null && (motion.kind === "ambient" || motion.id === PERCH_MOTION_ID);
   }
 

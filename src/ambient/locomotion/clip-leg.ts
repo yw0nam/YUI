@@ -5,10 +5,9 @@
  * is cut short. The climber's wall legs run on it.
  */
 
-import type { MotionKind } from "../../contract";
 import type { ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../logger";
-import type { Renderer } from "../../renderer";
+import type { MotionClaim, Renderer } from "../../renderer";
 import { MAX_STEP_DT_S } from "./walk/walker";
 
 const log = createLogger("clip-leg");
@@ -49,8 +48,6 @@ interface LegRunnerDeps {
     | "getMotionTravelY"
     | "getMotionTravelAt"
   >;
-  /** Registry kind of the committed motion. null when nothing is playing. */
-  currentMotionKind(): MotionKind | null;
 }
 
 interface LegRunner {
@@ -60,6 +57,11 @@ interface LegRunner {
   step(dt: number): void;
   /** End the running leg now, if any. */
   finish(outcome: "done" | "lost"): void;
+  /**
+   * Hands the clip the legs hold back to baseline. `loopingOnly` leaves a oneshot clip, which
+   * ends by itself, to finish and give the body back.
+   */
+  releaseClaim(opts?: { loopingOnly?: boolean }): void;
   /** The running leg's name and where it has the window, or null. */
   current(): { phase: string; x: number; y: number } | null;
 }
@@ -80,6 +82,10 @@ interface RunningLeg extends ClipLeg {
 export function createLegRunner(deps: LegRunnerDeps): LegRunner {
   const { renderer } = deps;
   let leg: RunningLeg | null = null;
+  /** The clip the legs hold; consecutive legs on one clip share it. */
+  let claim: MotionClaim | null = null;
+  /** Whether the held clip loops, so it never ends by itself. */
+  let claimLooping = false;
 
   function finish(outcome: "done" | "lost"): void {
     const l = leg;
@@ -101,16 +107,20 @@ export function createLegRunner(deps: LegRunnerDeps): LegRunner {
     // A leg can inherit a clip that is already running — the descent picks up the one the
     // hang started — so its travel baseline is where that clip has already got to. A leg
     // that requests its own clip starts from the clip's first key, whenever it lands.
-    const continuing = renderer.getCurrentMotion()?.id === spec.motionId;
+    const continuing = claim !== null && claim.isActive() && claim.id === spec.motionId;
     const now = continuing ? renderer.getCurrentMotionTime() : null;
     const travel0 = continuing
       ? now === null
         ? null
         : renderer.getMotionTravelAt(spec.motionId, now)
       : 0;
-    if (!continuing) {
-      renderer.playMotion({ id: spec.motionId });
-      if (renderer.getCurrentMotion()?.id !== spec.motionId) return Promise.resolve("lost");
+    if (continuing) {
+      claimLooping = !spec.oneshot;
+    } else {
+      const next = renderer.playMotion({ id: spec.motionId });
+      if (!next) return Promise.resolve("lost");
+      claim = next;
+      claimLooping = !spec.oneshot;
     }
     return new Promise((settle) => {
       leg = {
@@ -129,9 +139,9 @@ export function createLegRunner(deps: LegRunnerDeps): LegRunner {
   function step(dt: number): void {
     const l = leg;
     if (!l) return;
-    if (renderer.getCurrentMotion()?.id !== l.motionId) {
+    if (!claim?.isActive()) {
       // Anything but the ambient baseline is holding the body: wait it out where we are.
-      if (deps.currentMotionKind() !== "ambient") return;
+      if (renderer.getCurrentMotion()?.kind !== "ambient") return;
       // A oneshot that reached its own end is finished, not interrupted — replaying it
       // would restart the transition. Take the travel it still owed and end the leg.
       if (l.oneshot) {
@@ -147,7 +157,11 @@ export function createLegRunner(deps: LegRunnerDeps): LegRunner {
       l.travel0 = null;
       l.wraps = 0;
       l.prevT = 0;
-      renderer.playMotion({ id: l.motionId });
+      const reclaimed = renderer.playMotion({ id: l.motionId });
+      if (reclaimed) {
+        claim = reclaimed;
+        claimLooping = true;
+      }
       return;
     }
     if (l.handoffS > 0) {
@@ -205,6 +219,11 @@ export function createLegRunner(deps: LegRunnerDeps): LegRunner {
     run,
     step,
     finish,
+    releaseClaim(opts) {
+      if (claim && (!opts?.loopingOnly || claimLooping)) claim.release();
+      claim = null;
+      claimLooping = false;
+    },
     current() {
       return leg ? { phase: leg.phase, x: leg.x, y: leg.y } : null;
     },

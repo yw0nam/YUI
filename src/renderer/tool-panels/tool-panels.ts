@@ -158,8 +158,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       }
       if (cmd.id !== "tool_tap") armDriver.resetTapTracker();
 
-      motion.playMotion({ id: cmd.id, fade_ms: cmd.fadeMs, mirror: hand === "left" });
-      if (motion.current()?.id !== cmd.id) {
+      const claim = motion.playMotion({ id: cmd.id, fade_ms: cmd.fadeMs, mirror: hand === "left" });
+      if (!claim) {
         const followUp = sequence.onClipIgnored();
         if (followUp.length > 0) executeCommands(followUp);
         return;

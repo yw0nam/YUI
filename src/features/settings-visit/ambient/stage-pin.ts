@@ -1,7 +1,6 @@
 /** The stage peek pin: arms an edge entry past the window's right edge and lets go when the clip stops or at its play_ms. */
 import type { EdgeEntry } from "../../../config/validators/avatar/types";
-import type { MotionKind } from "../../../contract";
-import type { Renderer } from "../../../renderer";
+import type { MotionClaim, Renderer } from "../../../renderer";
 import { peekTargetPx } from "../../../renderer/geometry/probe/perch-geometry";
 
 /**
@@ -23,7 +22,6 @@ export function createStagePin(deps: {
   reducedMotion(): boolean;
   /** Time (ms) the pin takes to ease back to the centre. */
   releaseMs(): number;
-  getMotionKind(id: string): MotionKind | undefined;
 }): {
   /** Plans the pin for `edge`; null plans none. */
   plan(edge: EdgeEntry | null): void;
@@ -31,8 +29,8 @@ export function createStagePin(deps: {
   arm(windowWidth: number, heightScale: number, easeMs?: number): void;
   /** Re-aims a held pin past the right edge of a window `windowWidth` px wide. */
   reaim(windowWidth: number, heightScale: number): void;
-  /** An edge `clip` plays: the pin lets go once it stops, and she idles at its `play_ms`. */
-  watch(clip: string): void;
+  /** An edge clip plays under `claim` (null when none started): the pin lets go once it stops, and she idles at its `play_ms`. */
+  watch(claim: MotionClaim | null): void;
   /** Stops watching, drops the plan, and clears an armed pin at once. */
   snap(): void;
 } {
@@ -84,17 +82,19 @@ export function createStagePin(deps: {
       pinned.targetXpx = targetXpx;
       renderer.setPeekTarget({ targetXpx, holdsPosture: false });
     },
-    watch(clip) {
+    watch(claim) {
       if (!planned) return;
+      const clip = claim?.id ?? null;
       const playMs = planned.play_ms;
       planned = null;
       // A state clip is the motion controller's return target once whatever replaced it ends.
-      const returns = deps.getMotionKind(clip) === "state";
+      const returns =
+        claim !== null && claim.isActive() && renderer.getCurrentMotion()?.kind === "state";
       let replaced = false;
       stopWatch = renderer.onTick(() => {
-        const playing = renderer.getCurrentMotion()?.id === clip;
+        const playing = claim !== null && claim.isActive();
         if (replaced) {
-          if (playing) {
+          if (clip !== null && renderer.getCurrentMotion()?.id === clip) {
             stop();
             renderer.playMotion(null);
           }
@@ -109,7 +109,7 @@ export function createStagePin(deps: {
         const playedSeconds = renderer.getCurrentMotionTime();
         if (playMs !== undefined && playedSeconds !== null && playedSeconds * 1000 >= playMs) {
           stop();
-          renderer.playMotion(null);
+          claim?.release();
           release();
         }
       });

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WalkConfig } from "../../../config/validators/avatar/types";
+import type { MotionKind } from "../../../contract";
 import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
-import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
+import type { MotionClaim, RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import {
   advanceX,
   canStartStroll,
@@ -201,9 +202,8 @@ function makeHarness(
     clipDuration?: number | null;
     /** Models playMotion silently dropping the walk request (perch suppression, dead clip). */
     motionRefused?: boolean;
-    motionKind?: WalkerDeps["currentMotionKind"];
     /** The clip holding the body when the walker fires. Defaults to the idle baseline. */
-    currentMotion?: { id: string; vrma_path: string } | null;
+    currentMotion?: { id: string; vrma_path: string; kind?: MotionKind } | null;
     rng?: () => number;
     monitors?: ScreenMonitor[];
     descendChance?: number;
@@ -214,10 +214,14 @@ function makeHarness(
   const yaws: Array<{ rad: number; easeMs: number }> = [];
   const positions: Array<{ x: number; y: number }> = [];
   const pointCalls: Array<{ x: number; y: number }> = [];
-  let currentMotion: { id: string; vrma_path: string } | null = over.currentMotion ?? {
+  let currentMotion: { id: string; vrma_path: string; kind: MotionKind } | null = {
     id: "idle",
     vrma_path: "/motions/calm.vrma",
+    ...over.currentMotion,
+    kind: over.currentMotion?.kind ?? "ambient",
   };
+  /** The claim of the clip a `playMotion` started; anything else taking the body drops it. */
+  let claim: MotionClaim | null = null;
   const starts = vi.fn();
   const ends = vi.fn();
   const descends = vi.fn();
@@ -277,8 +281,27 @@ function makeHarness(
       },
       playMotion: (m) => {
         motions.push(m);
-        if (over.motionRefused) return;
-        currentMotion = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
+        if (over.motionRefused) return null;
+        currentMotion = m
+          ? { id: m.id, vrma_path: `/motions/${m.id}.vrma`, kind: "reactive" }
+          : { id: "idle", vrma_path: "/motions/calm.vrma", kind: "ambient" };
+        if (!m) {
+          claim = null;
+          return null;
+        }
+        const own: MotionClaim = {
+          id: m.id,
+          isActive: () => claim === own,
+          release: () => {
+            if (claim !== own) return false;
+            claim = null;
+            motions.push(null);
+            currentMotion = { id: "idle", vrma_path: "/motions/calm.vrma", kind: "ambient" };
+            return true;
+          },
+        };
+        claim = own;
+        return own;
       },
       getCurrentMotion: () => currentMotion,
       getMotionDuration: () => (over.clipDuration === undefined ? CLIP_S : over.clipDuration),
@@ -308,7 +331,6 @@ function makeHarness(
       chance: over.descendChance ?? 0.5,
       climb_down_chance: 0.5,
     }),
-    currentMotionKind: over.motionKind ?? (() => "ambient"),
     isPeeking: () => over.peeking ?? false,
     isDragging: () => over.dragging ?? false,
     doc,
@@ -353,8 +375,9 @@ function makeHarness(
     frame,
     tickOnly,
     skipInterval,
-    setCurrentMotion: (m: { id: string; vrma_path: string } | null) => {
+    setCurrentMotion: (m: { id: string; vrma_path: string; kind: MotionKind } | null) => {
       currentMotion = m;
+      claim = null;
     },
     hide: () => {
       doc.visibilityState = "hidden";
@@ -794,15 +817,21 @@ describe("createWalker", () => {
     [
       "a reactive motion holds the body",
       {
-        motionKind: () => "reactive" as const,
-        currentMotion: { id: "head_pat", vrma_path: "/motions/head_pat.vrma" },
+        currentMotion: {
+          id: "head_pat",
+          vrma_path: "/motions/head_pat.vrma",
+          kind: "reactive" as const,
+        },
       },
     ],
     [
       "a state clip other than thinking holds the body",
       {
-        motionKind: () => "state" as const,
-        currentMotion: { id: "window_sit", vrma_path: "/motions/window_sit.vrma" },
+        currentMotion: {
+          id: "window_sit",
+          vrma_path: "/motions/window_sit.vrma",
+          kind: "state" as const,
+        },
       },
     ],
   ])("skips while %s", async (_label, over) => {
@@ -817,22 +846,27 @@ describe("createWalker", () => {
     [
       "the thinking clip holds the body",
       {
-        motionKind: () => "state" as const,
-        currentMotion: { id: "thinking", vrma_path: "/motions/thinking.vrma" },
+        currentMotion: {
+          id: "thinking",
+          vrma_path: "/motions/thinking.vrma",
+          kind: "state" as const,
+        },
       },
     ],
     [
       "the free thinking fallback holds the body",
       {
-        motionKind: () => "state" as const,
-        currentMotion: { id: "thinking_free", vrma_path: "/motions/idle_04.vrma" },
+        currentMotion: {
+          id: "thinking_free",
+          vrma_path: "/motions/idle_04.vrma",
+          kind: "state" as const,
+        },
       },
     ],
     [
       "the walk clip holds the body",
       {
-        motionKind: () => "reactive" as const,
-        currentMotion: { id: "walk", vrma_path: "/motions/walk.vrma" },
+        currentMotion: { id: "walk", vrma_path: "/motions/walk.vrma", kind: "reactive" as const },
       },
     ],
   ])("starts while %s", async (_label, over) => {
@@ -868,7 +902,7 @@ describe("createWalker", () => {
     await h.skipInterval();
     await h.frame();
     const movedSoFar = h.positions.length;
-    h.setCurrentMotion({ id: "happy", vrma_path: "/motions/happy.vrma" });
+    h.setCurrentMotion({ id: "happy", vrma_path: "/motions/happy.vrma", kind: "oneshot" });
     await h.frame();
     await h.frame();
     expect(h.positions.length).toBe(movedSoFar);
@@ -1067,6 +1101,29 @@ describe("createWalker — walkTo", () => {
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
   });
 
+  it.each([
+    ["cancel", (h: ReturnType<typeof makeHarness>) => h.walker.cancel()],
+    ["stop", (h: ReturnType<typeof makeHarness>) => h.walker.stop()],
+  ])("hands a held walk clip back on %s when the next clip never claimed it", async (_label, end) => {
+    const h = makeHarness();
+    h.walker.start();
+    expect(await settle(h, h.walker.walkTo(300, undefined, true))).toBe("arrived");
+    expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
+
+    end(h);
+    expect(h.motions).toEqual([{ id: WALK_MOTION_ID }, null]);
+  });
+
+  it("leaves a held walk clip alone once another clip took the body", async () => {
+    const h = makeHarness();
+    h.walker.start();
+    expect(await settle(h, h.walker.walkTo(300, undefined, true))).toBe("arrived");
+    h.setCurrentMotion({ id: "window_sit", vrma_path: "/motions/window_sit.vrma", kind: "state" });
+
+    h.walker.cancel();
+    expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
+  });
+
   it("yaws toward the destination and leaves the window's y untouched", async () => {
     const h = makeHarness();
     h.walker.start();
@@ -1078,8 +1135,7 @@ describe("createWalker — walkTo", () => {
   it("holds the window under a clip that took the walk, then reclaims it and arrives", async () => {
     // A directed walk belongs to the caller's sequence, so an express clip mid-walk must
     // not end it — that would strand a descent on the ledge with its perch already gone.
-    let kind: "ambient" | "oneshot" = "ambient";
-    const h = makeHarness({ motionKind: () => kind });
+    const h = makeHarness();
     h.walker.start();
     const walk = h.walker.walkTo(300);
     await h.frame();
@@ -1089,14 +1145,12 @@ describe("createWalker — walkTo", () => {
     // across the clip swap, not a specific value.
     expect(held).toBeDefined();
 
-    kind = "oneshot";
-    h.setCurrentMotion({ id: "happy", vrma_path: "/motions/happy.vrma" });
+    h.setCurrentMotion({ id: "happy", vrma_path: "/motions/happy.vrma", kind: "oneshot" });
     await h.frame();
     await h.frame();
     expect(h.positions.at(-1)).toEqual(held);
 
-    kind = "ambient";
-    h.setCurrentMotion({ id: "idle", vrma_path: "/motions/calm.vrma" });
+    h.setCurrentMotion({ id: "idle", vrma_path: "/motions/calm.vrma", kind: "ambient" });
     expect(await settle(h, walk)).toBe("arrived");
     expect(h.positions.at(-1)).toEqual({ x: 300, y: WINDOW_POS.y });
   });

@@ -188,9 +188,8 @@ function setup(over: SetupOptions = {}) {
   const renderer = {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
-    applyDirective: vi.fn(() => null),
     showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-    playMotion: vi.fn(),
+    playMotion: vi.fn(() => null),
   };
   const surfaces = {
     beginSpeech: vi.fn(),
@@ -415,11 +414,8 @@ describe("wireVoicePipeline", () => {
     const body = JSON.parse(synthCalls()[0][1].body as string);
     expect(body.irodori).toEqual({ num_steps: 40 });
     expect(plays()).toBe(1);
-    expect(state.renderer.applyDirective).toHaveBeenCalledWith({
-      speech_text: "",
-      emotion: { id: "happy" },
-      motion: { id: "wave" },
-    });
+    expect(state.renderer.showFace).toHaveBeenCalledWith({ id: "happy" });
+    expect(state.renderer.playMotion).toHaveBeenCalledWith({ id: "wave" });
 
     state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
     state.voice.turnOutput.speak("again.", IDENTITY);

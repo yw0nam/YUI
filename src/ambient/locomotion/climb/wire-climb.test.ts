@@ -61,7 +61,6 @@ function startClimber() {
     getDescendConfig: () => ({}) as never,
     getFallConfig: () => ({}) as never,
     getWalkConfig: () => ({}) as never,
-    getMotionKind: () => undefined,
     isPeeking: () => false,
     isDragging: () => false,
     isBusy: () => false,

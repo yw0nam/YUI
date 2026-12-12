@@ -68,9 +68,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      applyDirective: vi.fn(() => null),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      playMotion: vi.fn(),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -83,7 +82,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       renderer,
       surfaces,
       pipeline: { synth: async () => new Uint8Array([1, 2, 3, 4]).buffer },
-      isStrolling: () => false,
     });
 
     sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
@@ -121,9 +119,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      applyDirective: vi.fn(() => null),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      playMotion: vi.fn(),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -146,7 +143,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       reportAudioOwed: (v) => {
         owed = v;
       },
-      isStrolling: () => false,
     });
 
     sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
@@ -170,9 +166,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      applyDirective: vi.fn(() => null),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      playMotion: vi.fn(),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -185,7 +180,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       renderer,
       surfaces,
       pipeline: { synth },
-      isStrolling: () => false,
     });
 
     sp.interrupt({ muteCurrentTurn: true });
@@ -207,9 +201,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      applyDirective: vi.fn(() => null),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      playMotion: vi.fn(),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -221,7 +214,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       renderer,
       surfaces,
       pipeline: { synth: async () => new Uint8Array([1, 2, 3, 4]).buffer },
-      isStrolling: () => false,
     });
     sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
     await tick();
@@ -244,7 +236,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       renderer,
       surfaces: surfacesNoAudio,
       pipeline: { synth: async () => new Uint8Array([1, 2, 3, 4]).buffer },
-      isStrolling: () => false,
     });
     spNoAudio.onSpeech("Silent.", { turn_id: "8", event_name: "user.text_submitted" });
     await tick();

@@ -51,13 +51,18 @@ function setup() {
     renderer: {
       setMouthOpen: () => {},
       stopMouth: () => {},
-      applyDirective: (env) => {
-        directives.push(env);
-        order.push(`cue:${env.emotion?.id ?? env.motion?.id ?? ""}`);
+      showFace: (signal) => {
+        directives.push({ speech_text: "", emotion: { id: signal.id } });
+        order.push(`cue:${signal.id}`);
+        return { release: () => {}, releaseAfterHold: () => {} };
+      },
+      playMotion: (motion) => {
+        if (motion) {
+          directives.push({ speech_text: "", motion: { id: motion.id } });
+          order.push(`cue:${motion.id}`);
+        }
         return null;
       },
-      showFace: () => ({ release: () => {}, releaseAfterHold: () => {} }),
-      playMotion: () => {},
     },
     surfaces: {
       beginSpeech: () => {},
@@ -67,7 +72,6 @@ function setup() {
     },
     // Both sentences reach the synth at once, so the test alone decides which is ready first.
     pipeline: { synth: synth.synth, sink, maxInflight: () => 5 },
-    isStrolling: () => false,
   });
 
   const turnOutput: TurnOutput = {

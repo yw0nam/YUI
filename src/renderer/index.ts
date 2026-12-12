@@ -61,6 +61,7 @@ export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
+export type { MotionClaim } from "./motion/playback/motion-playback";
 export type { Hand, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
@@ -349,7 +350,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     releaseKeptMotion: motion.releaseKept,
     getCurrentMotion() {
       const cur = motion.current();
-      return cur ? { id: cur.id, vrma_path: cur.vrma_path } : null;
+      return cur ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind } : null;
     },
     setMotionRegistry(registry) {
       motionRegistry = registry;

@@ -29,7 +29,7 @@ import type {
   FallConfig,
   WalkConfig,
 } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
@@ -136,8 +136,6 @@ export interface ClimberDeps {
   getFallConfig(): FallConfig;
   /** The stroll's knobs — the approach reuses its floor tolerance and its reach. */
   getWalkConfig(): WalkConfig;
-  /** Registry kind of the committed motion. null when nothing is playing. */
-  currentMotionKind(): MotionKind | null;
   isPeeking(): boolean;
   isDragging(): boolean;
   /** A turn is in flight or speech is still playing. */
@@ -175,16 +173,6 @@ export interface Climber {
   stop(): void;
 }
 
-const CLIMB_MOTION_IDS = new Set([
-  CLIMB_UP_MOTION_ID,
-  CLIMB_UP_DONE_MOTION_ID,
-  CLIMB_DOWN_MOTION_ID,
-  CLIMB_DOWN_LANDING_MOTION_ID,
-]);
-
-/** The wall clips, which hold the body until something takes it back. */
-const LOOPING_MOTION_IDS = new Set([CLIMB_UP_MOTION_ID, CLIMB_DOWN_MOTION_ID]);
-
 /** What a running sequence was planned against; absent between sequences. */
 interface ClimbRun {
   direction: "up" | "down";
@@ -220,7 +208,7 @@ export function createClimber(deps: ClimberDeps): Climber {
   let fallInFlight = false;
   let nowMs = 0;
   /** The window legs, each paced by its wall clip. */
-  const legs = createLegRunner({ renderer, currentMotionKind: deps.currentMotionKind });
+  const legs = createLegRunner({ renderer });
   /** A descent waiting for the perch it released to actually clear. */
   let releaseWait: { until: number; settle: (cleared: boolean) => void } | null = null;
 
@@ -247,8 +235,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     // A looping wall clip never ends by itself, and some exits play nothing after it —
     // the faller's silent snap, a drop the hang covered whole. Hand the body back, and
     // leave a finishing oneshot to return to the baseline on its own.
-    const current = renderer.getCurrentMotion();
-    if (current && LOOPING_MOTION_IDS.has(current.id)) renderer.playMotion(null);
+    legs.releaseClaim({ loopingOnly: true });
     renderer.setBodyYaw(0, CLIMB_YAW_EASE_MS);
     if (travel) {
       const t = travel;
@@ -285,10 +272,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     if (run !== null) deps.sitter.cancel();
     settleReleaseWait(false);
     if (fallInFlight) deps.faller.cancel();
-    const current = renderer.getCurrentMotion();
-    if (current && (CLIMB_MOTION_IDS.has(current.id) || current.id === WALK_MOTION_ID)) {
-      renderer.playMotion(null);
-    }
+    legs.releaseClaim();
     deps.walker.cancel();
     endClimb();
   }
@@ -425,7 +409,7 @@ export function createClimber(deps: ClimberDeps): Climber {
       peeking: deps.isPeeking(),
       dragging: deps.isDragging(),
       // A climb still yields to a turn: a directed leg cannot stop mid-wall for a response motion.
-      bodyFree: deps.currentMotionKind() === "ambient" && !deps.isBusy(),
+      bodyFree: renderer.getCurrentMotion()?.kind === "ambient" && !deps.isBusy(),
       reducedMotion: false,
     };
     if (!canStartStroll(gate)) return;
@@ -780,7 +764,7 @@ export function createClimber(deps: ClimberDeps): Climber {
       perched: renderer.isPerched(),
       peeking: deps.isPeeking(),
       dragging: deps.isDragging(),
-      bodyFree: deps.currentMotionKind() === "ambient" && !deps.isBusy(),
+      bodyFree: renderer.getCurrentMotion()?.kind === "ambient" && !deps.isBusy(),
       reducedMotion: false,
     };
     if (!canStartStroll(gate)) return;

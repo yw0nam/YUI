@@ -14,14 +14,8 @@
  * interrupt() disposes the current pipeline and builds a new one, releasing any held bubble immediately (non-defer).
  */
 
-import type {
-  ControlEnvelope,
-  EmotionId,
-  ExpressArgs,
-  PlaybackOutcome,
-  UtteranceIdentity,
-} from "../../../contract";
-import type { FaceLease } from "../../../renderer";
+import type { EmotionId, ExpressArgs, PlaybackOutcome, UtteranceIdentity } from "../../../contract";
+import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
@@ -40,22 +34,11 @@ function mergeCues(base: ExpressArgs | null, next: ExpressArgs): ExpressArgs {
   return merged;
 }
 
-/** The render channels of a cue, in the renderer's shape. The voice channels need audio, so they stay out. */
-function directiveOf(cue: ExpressArgs): ControlEnvelope {
-  return {
-    speech_text: "",
-    ...(cue.emotion_id ? { emotion: { id: cue.emotion_id as EmotionId } } : {}),
-    ...(cue.motion_id ? { motion: { id: cue.motion_id } } : {}),
-  };
-}
-
 interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
-  /** Shows the cue's face and returns the lease speech holds until it is given back. */
-  applyDirective(env: ControlEnvelope): FaceLease | null;
   showFace(signal: RenderEmotionSignal): FaceLease;
-  playMotion(motion: { id: string } | null): void;
+  playMotion(motion: { id: string } | null): MotionClaim | null;
 }
 
 interface PlaybackSurfaces {
@@ -83,8 +66,6 @@ export interface SpeechPlaybackOptions {
   ) => void;
   /** Reports whether the pipeline still owes audio. Called after every state change that can flip it. */
   reportAudioOwed?: (owed: boolean) => void;
-  /** An ambient stroll is moving the window — a cue-less beat leaves the walk clip alone. */
-  isStrolling: () => boolean;
 }
 
 export interface SpeechPlayback {
@@ -134,6 +115,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let heldCue: ExpressArgs | null = null;
   // The latest speechless cue that arrived while the motion was held — applied on release.
   let heldSilentCue: ExpressArgs | null = null;
+  // The clip a cue of speech's own started; a cue-less sentence returns it to idle, and only it.
+  let cueMotionClaim: MotionClaim | null = null;
   // The face the current utterance took, and the pipeline index of the sentence that took it.
   let speechFace: { lease: FaceLease; index: number } | null = null;
   let muted = false;
@@ -174,16 +157,25 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     tracked: boolean,
     index: number,
   ): void {
-    if (cue?.motion_id || (voiced && cue?.emotion_id)) {
-      const face = renderer.applyDirective(directiveOf(cue));
-      if (face) takeSpeechFace(face, index);
-      else if (tracked) releaseSpeechFace();
-    } else if (cue?.emotion_id) {
+    if (cue?.emotion_id) {
       takeSpeechFace(renderer.showFace({ id: cue.emotion_id as EmotionId }), index);
-    } else {
-      if (tracked) releaseSpeechFace();
-      if (voiced && !motionHeld && !options.isStrolling()) renderer.playMotion(null);
+    } else if (tracked) {
+      releaseSpeechFace();
     }
+    if (cue?.motion_id) {
+      cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
+    } else if (voiced && !motionHeld) {
+      cueMotionClaim?.release();
+      cueMotionClaim = null;
+    }
+  }
+
+  /** Renders a cue that has no speech of its own: its face holds then gives back, its motion plays. */
+  function applySilentCue(cue: ExpressArgs): void {
+    if (cue.emotion_id) {
+      renderer.showFace({ id: cue.emotion_id as EmotionId }).releaseAfterHold();
+    }
+    if (cue.motion_id) cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
   }
 
   function buildPipeline(): TtsPipeline {
@@ -307,7 +299,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     silentCue(cue) {
       // Segments of one frame park together, the way a segment's own cues merge before they arrive.
       if (motionHeld) heldSilentCue = mergeCues(heldSilentCue, cue);
-      else renderer.applyDirective(directiveOf(cue))?.releaseAfterHold();
+      else applySilentCue(cue);
     },
     holdMotion(held) {
       if (held) {
@@ -325,8 +317,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const silent = heldSilentCue;
       heldSilentCue = null;
       if (silent === null) return false;
-      renderer.applyDirective(directiveOf(silent))?.releaseAfterHold();
-      // An empty motion is no motion — directiveOf leaves the channel out for it.
+      applySilentCue(silent);
+      // An empty motion is no motion.
       return Boolean(silent.motion_id);
     },
     interrupt(opts) {

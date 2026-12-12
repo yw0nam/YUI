@@ -1,6 +1,5 @@
 /** Walker start and teardown, and the instant-reply stroll cancel. */
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind } from "../../../contract";
 import { isInstantReplyTurn } from "../../../dispatcher/core/classify";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
@@ -25,8 +24,6 @@ export function wireWalker(deps: {
   travelFrame: TravelFrameHandle;
   getWalkConfig: () => WalkConfig;
   getDescendConfig: () => DescendConfig;
-  /** Registry kind of a motion id, for the "nothing else holds the body" gate. */
-  getMotionKind: (id: string) => MotionKind | undefined;
   isPeeking: () => boolean;
   isDragging: () => boolean;
   /** Keep the hit-test cursor mapping accurate while the window translates. */
@@ -74,10 +71,6 @@ export function wireWalker(deps: {
       listMonitors: listScreenMonitors,
       getConfig: deps.getWalkConfig,
       getDescendConfig: deps.getDescendConfig,
-      currentMotionKind: () => {
-        const current = renderer.getCurrentMotion();
-        return current ? (deps.getMotionKind(current.id) ?? null) : null;
-      },
       isPeeking: deps.isPeeking,
       isDragging: deps.isDragging,
       onStart: () => {

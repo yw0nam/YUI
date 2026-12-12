@@ -1,17 +1,24 @@
 /** Public types of the renderer: its options, the per-frame tick context, and the Renderer surface. */
 import type { VRM } from "@pixiv/three-vrm";
 import type { FramingConfig, GazeKnobs } from "../config/validators/avatar/types";
-import type { ControlEnvelope, EmotionId, EmotionRegistry, MotionRegistry } from "../contract";
+import type {
+  ControlEnvelope,
+  EmotionId,
+  EmotionRegistry,
+  MotionKind,
+  MotionRegistry,
+} from "../contract";
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { FaceLease } from "./expression/face-leases";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
 import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
+import type { MotionClaim } from "./motion/playback/motion-playback";
 import type { PeekTarget } from "./pin-controller";
 import type { ToolPanelsPresentation } from "./tool-panels/presentation";
 
-export type { FaceLease };
+export type { FaceLease, MotionClaim };
 
 export interface RendererOptions {
   /** Canvas element to mount the VRM render. */
@@ -96,12 +103,12 @@ export interface Renderer {
   setMouthOpen(value: number): void;
   /** Stop lipsync — ease mouth to 0 (closed). */
   stopMouth(): void;
-  /** Lookup motion registry and play VRMA. Registry must be injected to operate. */
-  playMotion(motion: RenderMotionSignal | null): void;
+  /** Lookup motion registry and play VRMA. Registry must be injected to operate. Returns the claim of the clip it started, or null when none started. */
+  playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept (a null `playMotion`) plays now. */
   releaseKeptMotion(): void;
   /** Currently committed motion (variant-resolved) — null before any playback. */
-  getCurrentMotion(): { id: string; vrma_path: string } | null;
+  getCurrentMotion(): { id: string; vrma_path: string; kind: MotionKind } | null;
   /**
    * Inject (or replace) motion registry. When injected, (re)generates MotionController; if
    * VRM is already loaded, plays the idle baseline.

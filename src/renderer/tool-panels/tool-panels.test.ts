@@ -7,7 +7,7 @@ import { TOOL_KINDS, type ToolKind } from "../../contract";
 import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease } from "../expression/face-leases";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
-import type { MotionChangeEvent } from "../motion/playback/motion-playback";
+import type { MotionChangeEvent, MotionClaim } from "../motion/playback/motion-playback";
 import type { MarkKind, ReactionMarks } from "./head-marks";
 import type { ToolPanelPalette } from "./palette";
 import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
@@ -211,10 +211,10 @@ function makeFakeMotion() {
     },
     emit,
     port: {
-      playMotion(signal: RenderMotionSignal | null) {
-        if (!signal) return;
+      playMotion(signal: RenderMotionSignal | null): MotionClaim | null {
+        if (!signal) return null;
         played.push({ ...signal });
-        if (ignoreRequests) return;
+        if (ignoreRequests) return null;
         const prev = current?.id;
         const nextKind: ResolvedMotion["kind"] =
           signal.id === "tool_tap"
@@ -226,6 +226,7 @@ function makeFakeMotion() {
         timeS = 0;
         if (prev) emit({ type: "ended", id: prev, reason: "replaced" });
         emit({ type: "started", motion: current });
+        return { id: signal.id, isActive: () => current?.id === signal.id, release: () => false };
       },
       finishMotion(id: string, fadeMs?: number) {
         finished.push({ id, fadeMs });

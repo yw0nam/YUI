@@ -55,7 +55,6 @@ async function wire(
     footprint: async () => null,
     travelFrame: { getWindow: () => ({}) as never, ready: opts.ready ?? Promise.resolve() },
     getFallConfig: () => ({}) as never,
-    getMotionKind: () => undefined,
     getFloorTolerancePx: () => 24,
     getGestureCues: () => ({ dropped: { label: "dropped from mid-air" } }) as never,
     setHitTestMoving: () => {},

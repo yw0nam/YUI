@@ -103,7 +103,10 @@ function setup(
     },
     name: () => "Rin",
     renderer: {
-      playMotion: (motion) => ops.push(`motion ${JSON.stringify(motion)}`),
+      playMotion: (motion) => {
+        ops.push(`motion ${JSON.stringify(motion)}`);
+        return null;
+      },
       setMotionMirror: (on) => ops.push(`mirror ${on}`),
       releaseKeptMotion: () => ops.push("let go of the kept motion"),
     },

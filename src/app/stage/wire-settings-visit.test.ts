@@ -79,7 +79,6 @@ async function wire(boundId: string | null, listening: Promise<void> = Promise.r
     renderer: {} as never,
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,
-    getMotionKind: () => undefined,
     activeMood: { read: () => null },
     register: (teardown) => teardowns.push(teardown),
   });

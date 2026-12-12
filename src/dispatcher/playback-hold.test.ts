@@ -133,9 +133,8 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
       renderer: {
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
-        applyDirective: vi.fn(() => null),
         showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-        playMotion: vi.fn(),
+        playMotion: vi.fn(() => null),
       },
       surfaces: {
         beginSpeech: vi.fn(),
@@ -145,7 +144,6 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
       },
       pipeline: { synth: deferred.synth, sink: recorder.sink },
       reportAudioOwed: (owed) => turnLog.setAudioOwed(owed),
-      isStrolling: () => false,
     });
 
     const backendCaller = createBackendCaller({
