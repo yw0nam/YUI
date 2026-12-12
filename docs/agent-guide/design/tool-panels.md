@@ -13,6 +13,8 @@ Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hi
 
 A failed call dims its kind's panel and draws a cross badge on it. The mark fades in over 140 ms, so it does not flash on, and stays until the next call of that kind starts or the panels leave.
 
+A call that finishes without error draws a centered check badge in the `Ok` tone on its kind's panel, with no dim. It shows on a held panel and on a ring panel alike, and it coexists with a failed cross on the same panel without clearing either. A new failed call of that kind clears the check.
+
 One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
 
 While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
@@ -42,6 +44,8 @@ Under reduced motion no clip plays. A virtual loop clock runs while she is puzzl
 A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out on the ease-out curve in 200 ms on every way out — turn end, Stop, a lost socket, her leaving the standing posture, or the switch.
 
 While exiting, each panel holds its last pose. A tool clip cut by exit or another motion fades her arm out over 300 ms.
+
+The done check fades in over 140 ms, holds 700 ms and fades out over 300 ms. A second completion on the same panel restarts it from its current opacity, so it never dips.
 
 The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fingertip contacts, each showing a 350 ms ripple on the panel that spreads on an ease-out curve: quick off the fingertip and gone before the next contact. The ring turns one revolution in 20 s and keeps turning while she holds a panel.
 

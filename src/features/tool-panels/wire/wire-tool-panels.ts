@@ -9,13 +9,14 @@ import { createPanelState, type PanelState } from "../dispatcher/panel-state";
 
 /** The panel state and its drawing side; built before the turn feed, which it serves. */
 export function createToolPanels(deps: {
-  renderer: Pick<Renderer, "setToolPanels">;
+  renderer: Pick<Renderer, "setToolPanels" | "markToolPanelDone">;
   /** The status label, which draws no tool segment while panels show. */
   label: Pick<Surfaces, "setToolHidden">;
   inTurnReactionFree(): boolean;
 }): PanelState {
   return createPanelState({
     inTurnReactionFree: deps.inTurnReactionFree,
+    markDone: (kind) => deps.renderer.markToolPanelDone(kind),
     present(presentation) {
       deps.renderer.setToolPanels(presentation);
       deps.label.setToolHidden(presentation !== null);

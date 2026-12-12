@@ -42,8 +42,6 @@ const DONE_BADGE_RADIUS_PX = 92;
 /** The second point of the done check, which the failed cross never draws. */
 const DONE_CHECK_ELBOW: [number, number] = [375, 269];
 
-type DoneKit = { markDone?: (kind: "web") => void };
-
 describe("tool panel art", () => {
   const recorders = new WeakMap<object, Drawn[]>();
   let kit: ToolPanelArtKit;
@@ -126,7 +124,7 @@ describe("tool panel art", () => {
     return alphas;
   }
 
-  const markDone = () => (kit as DoneKit).markDone?.("web");
+  const markDone = () => kit.markDone("web");
 
   it("fades the done check in over 140 ms, holds 700 ms, fades out over 300 ms, and restarts without dipping to 0", () => {
     markDone();

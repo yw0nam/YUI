@@ -2,7 +2,7 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
-import { TOOL_KINDS } from "../../contract";
+import { TOOL_KINDS, type ToolKind } from "../../contract";
 import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease } from "../expression/face-leases";
 import type { BoneOffsets } from "../motion/bone-offsets/bone-offsets";
@@ -41,6 +41,8 @@ export interface ToolPanelsParticipant extends VrmParticipant {
   onVrmDisposed(): void;
   isConverging(): boolean;
   setPresentation(presentation: ToolPanelsPresentation | null): void;
+  /** Flashes the done mark on this kind's panel; nothing before the model loads. */
+  markDone(kind: ToolKind): void;
   dispose(): void;
 }
 
@@ -215,6 +217,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   });
 
   return {
+    markDone(kind) {
+      visuals.artKit()?.markDone(kind);
+    },
     setPresentation(next) {
       const previousHeld = presentation?.held ?? null;
       const wasNone = presentation === null || presentation.kinds.length === 0;
