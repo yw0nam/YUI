@@ -118,9 +118,12 @@ if [ -n "$ts" ]; then
   real_wt="$(cd "$wt" && pwd -P)"
   for pkg in $(for f in $ts; do pkg_of "$f"; done | sort -u); do
     pfiles="$(for f in $ts; do [ "$(pkg_of "$f")" = "$pkg" ] && printf '%s ' "${f#"$pkg"/}"; done)"
+    # shellcheck disable=SC2206 # one argument per file
     run=(./node_modules/.bin/vitest run $pfiles --reporter="$wt/.red-run-reporter.mjs")
     [ "$pkg" = . ] || run=(bash "$root/scripts/pkg-run.sh" "$pkg" "${run[@]}")
-    (cd "$wt" && RED_RUN_OUT="$wt/.red-run.tsv" RED_RUN_ROOT="$real_wt" "${run[@]}" >/dev/null 2>&1)
+    err="$(cd "$wt" && RED_RUN_OUT="$wt/.red-run.tsv" RED_RUN_ROOT="$real_wt" "${run[@]}" 2>&1 >/dev/null)"
+    # A package whose Node or node_modules could not be set up ran no case; say why.
+    printf '%s\n' "$err" | grep '^pkg-run:' | sed 's/^/red-run: /' || true
   done
   results="$(cat "$wt/.red-run.tsv")"
 fi
