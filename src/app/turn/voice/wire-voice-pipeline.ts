@@ -32,10 +32,7 @@ import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
 import { createTtsReach, type TtsReach } from "./tts-reach";
 
-type VoiceRenderer = Pick<
-  Renderer,
-  "setMouthOpen" | "stopMouth" | "applyDirective" | "showFace" | "playMotion"
->;
+type VoiceRenderer = Pick<Renderer, "setMouthOpen" | "stopMouth" | "showFace" | "playMotion">;
 
 type VoiceSurfaces = Pick<Surfaces, "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech">;
 
@@ -213,7 +210,6 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
-    isStrolling: deps.isStrolling,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
     reportAudioOwed: (owed) => deps.turnLog.setAudioOwed(owed),
     onUtteranceStart: (identity) => {

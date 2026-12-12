@@ -4,7 +4,7 @@ import { avatarFixture } from "../../../config/load-test-helpers";
 import type { StageConfig } from "../../../config/validators/avatar/types";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
 import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
-import type { Renderer } from "../../../renderer";
+import type { MotionClaim, Renderer } from "../../../renderer";
 import { createSettingsVisit, type SettingsVisitDeps } from "./settings-visit";
 
 // One 1920 × 900 pt monitor at scale 2, its work area ending at 875 pt.
@@ -141,8 +141,25 @@ function harness(
   /** The motion the renderer plays now, and its play time (s). */
   let current = "idle";
   let motionTime: number | null = 0;
+  /** The claim of the clip a `playMotion` started; anything else taking the body drops it. */
+  let claim: MotionClaim | null = null;
   const playMotion = vi.fn<Renderer["playMotion"]>((motion) => {
     current = motion?.id ?? "idle";
+    if (!motion) {
+      claim = null;
+      return null;
+    }
+    const own: MotionClaim = {
+      id: motion.id,
+      isActive: () => claim === own,
+      release: () => {
+        if (claim !== own) return false;
+        playMotion(null);
+        return true;
+      },
+    };
+    claim = own;
+    return own;
   });
   const setPeekTarget = vi.fn<Renderer["setPeekTarget"]>((target) => {
     if (target) events.push(`pin ${target.targetXpx}`);
@@ -168,7 +185,12 @@ function harness(
       return () => ticks.delete(cb);
     },
     playMotion,
-    getCurrentMotion: () => ({ id: current, vrma_path: "" }),
+    // configs/motions.json registers peek as a state, the clip the motion controller returns to.
+    getCurrentMotion: () => ({
+      id: current,
+      vrma_path: "",
+      kind: current === "peek" ? ("state" as const) : ("oneshot" as const),
+    }),
     getCurrentMotionTime: () => motionTime,
     setBodyYaw,
     setPeekTarget,
@@ -212,8 +234,6 @@ function harness(
       ...avatarFixture().stage,
       ...(opts.edgeEntries && { edge_entries: opts.edgeEntries }),
     }),
-    // configs/motions.json registers peek as a state, the clip the motion controller returns to.
-    getMotionKind: (id) => (id === "peek" ? "state" : "oneshot"),
     mood: () => opts.mood ?? "neutral",
     random: () => opts.roll ?? 0,
   });
@@ -257,6 +277,7 @@ function harness(
     pickUp,
     setCurrent: (id: string) => {
       current = id;
+      claim = null;
     },
     setMotionTime: (s: number | null) => {
       motionTime = s;

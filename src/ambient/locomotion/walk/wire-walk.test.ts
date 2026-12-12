@@ -113,7 +113,6 @@ function startWalker() {
     travelFrame,
     getWalkConfig: () => ({}) as never,
     getDescendConfig: () => ({}) as never,
-    getMotionKind: () => undefined,
     isPeeking: () => false,
     isDragging: () => false,
     setHitTestMoving: () => {},

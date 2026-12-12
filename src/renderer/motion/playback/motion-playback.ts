@@ -27,13 +27,25 @@ export type MotionChangeEvent =
   | { type: "started"; motion: ResolvedMotion }
   | { type: "ended"; id: string; reason: "finished" | "replaced" };
 
+/**
+ * A caller's hold on the clip one `playMotion` started. It is active until anything else
+ * replaces, ends or returns that clip; releasing it returns to baseline only while active.
+ */
+export interface MotionClaim {
+  readonly id: string;
+  isActive(): boolean;
+  /** Returns to baseline if this claim still holds the clip; true when it did. */
+  release(): boolean;
+}
+
 export interface MotionPlayback extends VrmParticipant {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
   step(ctx: { dt: number }): void;
   /** True while a non-baseline motion clip is actively playing. */
   isConverging(): boolean;
-  playMotion(motion: RenderMotionSignal | null): void;
+  /** Starts `motion` (null returns to baseline); the claim, or null when nothing started. */
+  playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
   /** Ends `id` as a oneshot ends; no-op unless `id` is current. */
   finishMotion(id: string, fadeMs?: number): void;
   /** Subscribes to motion start and end events; returns an unsubscribe function. */
@@ -92,6 +104,22 @@ export function createMotionPlayback(deps: {
   /** Scheduler for dwell (settling frame hold) before cycle motion variant swap — startMotion is cancel chokepoint. */
   const cycleDwell = createCycleDwell();
   const kept = createKeptMotion();
+  /** The claim of the clip a `playMotion` started and nothing has replaced since. */
+  let activeClaim: MotionClaim | null = null;
+
+  function mintClaim(id: string): MotionClaim {
+    const claim: MotionClaim = {
+      id,
+      isActive: () => activeClaim === claim,
+      release() {
+        if (activeClaim !== claim) return false;
+        activeClaim = null;
+        playMotion(null);
+        return true;
+      },
+    };
+    return claim;
+  }
 
   function emitMotionChange(event: MotionChangeEvent): void {
     for (const listener of [...changeListeners]) {
@@ -109,6 +137,8 @@ export function createMotionPlayback(deps: {
     const decision = controller.finish(id);
     controller.commit(decision);
     if (decision.action !== "play") return;
+    // A cycle rotation keeps its clip; any other finish hands the body to something else.
+    if (decision.motion.id !== id) activeClaim = null;
     const next = fadeMs !== undefined ? { ...decision.motion, fade_ms: fadeMs } : decision.motion;
     emitMotionChange({ type: "ended", id, reason: "finished" });
     if (controller.current() !== decision.motion) return;
@@ -224,6 +254,7 @@ export function createMotionPlayback(deps: {
     const fallbackId = canFallback ? motionRegistry?.[failedId]?.fallback : undefined;
     log.warn("motion_fallback", { failed_id: failedId, fallback_id: fallbackId ?? null });
     const next = resolveFallback(controller, failedId, fallbackId);
+    if (!(fallbackId !== undefined && next?.id === fallbackId)) activeClaim = null;
     emitMotionChange({ type: "ended", id: failedId, reason: "replaced" });
     if (!next || controller.current() !== next) return;
     void startMotion(next, false);
@@ -238,13 +269,13 @@ export function createMotionPlayback(deps: {
   }
 
   /** playMotion implementation — request → (play/queue/ignore) → commit + actual playback. */
-  function playMotion(motion: RenderMotionSignal | null): void {
+  function playMotion(motion: RenderMotionSignal | null): MotionClaim | null {
     if (!controller) {
       log.warn("play_motion_no_registry");
-      return;
+      return null;
     }
-    if (!vrm || !mixer) return; // Playback not possible if VRM not loaded.
-    if (motion === null && kept.deferReturn()) return;
+    if (!vrm || !mixer) return null; // Playback not possible if VRM not loaded.
+    if (motion === null && kept.deferReturn()) return null;
     const posture = deps.heldPosture();
     if (suppressWhileHeld(motion, posture !== null, (id) => motionRegistry?.[id]?.kind)) {
       if (motion) {
@@ -253,23 +284,25 @@ export function createMotionPlayback(deps: {
           posture,
         });
       }
-      return;
+      return null;
     }
     try {
       const prevId = controller.current()?.id;
       const decision = controller.request(motion);
       controller.commit(decision);
-      if (decision.action === "play") {
-        kept.start(decision.motion.id, motion?.keep === true);
-        void startMotion(decision.motion);
-        if (prevId !== undefined)
-          emitMotionChange({ type: "ended", id: prevId, reason: "replaced" });
-        emitMotionChange({ type: "started", motion: decision.motion });
-      }
-      // "queue" is stored in slot via commit — drained on finish.
-      // "ignore" is no-op.
+      // "ignore" starts no clip, so the held claim stays.
+      if (decision.action !== "play") return null;
+      const claim = motion === null ? null : mintClaim(decision.motion.id);
+      // Set before the start events, so a listener that plays again replaces this claim.
+      activeClaim = claim;
+      kept.start(decision.motion.id, motion?.keep === true);
+      void startMotion(decision.motion);
+      if (prevId !== undefined) emitMotionChange({ type: "ended", id: prevId, reason: "replaced" });
+      emitMotionChange({ type: "started", motion: decision.motion });
+      return claim !== null && activeClaim === claim ? claim : null;
     } catch (err) {
       log.error("play_motion", { error: String(err) });
+      return null;
     }
   }
 
@@ -285,6 +318,7 @@ export function createMotionPlayback(deps: {
   function setRegistry(registry: MotionRegistry): void {
     motionRegistry = registry;
     controller = newMotionController(registry);
+    activeClaim = null;
     // If VRM is already loaded, immediately start idle baseline.
     if (vrm && mixer) playIdleBaseline();
   }
@@ -332,6 +366,7 @@ export function createMotionPlayback(deps: {
       // (Clips are VRM-specific so idle baseline must be replayed on next VRM anyway.)
       if (motionRegistry) controller = newMotionController(motionRegistry);
       vrm = undefined;
+      activeClaim = null;
     },
     step(ctx) {
       if (mixer) {

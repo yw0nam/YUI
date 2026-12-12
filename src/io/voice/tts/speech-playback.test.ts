@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { ControlEnvelope, ExpressArgs, UtteranceIdentity } from "../../../contract";
+import type { ExpressArgs, UtteranceIdentity } from "../../../contract";
 import type { Logger } from "../../../logger";
-import type { FaceLease } from "../../../renderer";
+import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
 import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
@@ -18,11 +18,6 @@ import type { TtsSynth } from "./tts-synth";
 
 const ID: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
 const CALM: ExpressArgs = { emotion_id: "relaxed", motion_id: "calm" };
-const CALM_DIRECTIVE: ControlEnvelope = {
-  speech_text: "",
-  emotion: { id: "relaxed" },
-  motion: { id: "calm" },
-};
 const QUIET: Logger = { debug() {}, info() {}, warn() {}, error() {} };
 
 /** One macrotask turn: every queued synth and playback microtask has run. */
@@ -87,7 +82,6 @@ function fakeRenderer() {
   const state = {
     mouthOpen: 0,
     motion: null as string | null,
-    directives: [] as ControlEnvelope[],
     events: [] as string[],
     released: [] as string[],
     held: [] as string[],
@@ -110,8 +104,15 @@ function fakeRenderer() {
     state.motion = id ?? "idle";
     state.events.push(`motion:${id ?? "idle"}`);
   };
+  // The claim of the clip the latest playMotion started; its release returns her to idle.
+  let current: MotionClaim | null = null;
   return {
     state,
+    /** Something other than speech takes the body: its clip plays and speech's claim goes stale. */
+    takeBody: (id: string): void => {
+      current = null;
+      move(id);
+    },
     renderer: {
       setMouthOpen: (mouthOpen: number) => {
         state.mouthOpen = mouthOpen;
@@ -119,15 +120,26 @@ function fakeRenderer() {
       stopMouth: () => {
         state.mouthOpen = 0;
       },
-      // Routed like routeDirective: an absent emotion holds, an absent motion returns to idle.
-      applyDirective: (env: ControlEnvelope): FaceLease | null => {
-        state.directives.push(env);
-        const face = env.emotion ? show(env.emotion.id) : null;
-        move(env.motion?.id ?? null);
-        return face;
-      },
       showFace: (signal: { id: string }) => show(signal.id),
-      playMotion: (motion: { id: string } | null) => move(motion?.id ?? null),
+      playMotion: (motion: { id: string } | null): MotionClaim | null => {
+        move(motion?.id ?? null);
+        if (!motion) {
+          current = null;
+          return null;
+        }
+        const own: MotionClaim = {
+          id: motion.id,
+          isActive: () => current === own,
+          release: () => {
+            if (current !== own) return false;
+            current = null;
+            move(null);
+            return true;
+          },
+        };
+        current = own;
+        return own;
+      },
     },
   };
 }
@@ -180,7 +192,7 @@ function fakeBubble() {
   };
 }
 
-function setup(opts: { strolling?: boolean; maxInflight?: number } = {}) {
+function setup(opts: { maxInflight?: number } = {}) {
   const synth = fakeSynth();
   const sink = fakeSink();
   const renderer = fakeRenderer();
@@ -206,7 +218,6 @@ function setup(opts: { strolling?: boolean; maxInflight?: number } = {}) {
     onUtteranceStart: (identity) => utterances.push(["start", identity]),
     onUtteranceEnd: (ended, split, identity) => utterances.push([ended, split, identity]),
     reportAudioOwed: (value) => owed.push(value),
-    isStrolling: () => opts.strolling ?? false,
   });
 
   /** Answers the oldest open synth request and lets its clip start. */
@@ -241,6 +252,7 @@ function setup(opts: { strolling?: boolean; maxInflight?: number } = {}) {
     sp,
     synth,
     sink,
+    takeBody: renderer.takeBody,
     renderer: renderer.state,
     bubble: bubble.state,
     outcomes: bubble.outcomes,
@@ -333,11 +345,11 @@ describe("createSpeechPlayback — speech's own face", () => {
     h.sp.onSpeech("Hello.", ID);
 
     await h.startClip();
-    expect(h.renderer.events).toEqual(["motion:idle"]);
+    expect(h.renderer.events).toEqual([]);
 
     await h.finishClip();
     await h.startClip();
-    expect(h.renderer.events).toEqual(["motion:idle", "show:happy", "motion:idle"]);
+    expect(h.renderer.events).toEqual(["show:happy"]);
   });
 
   it("gives nothing back on an aside sentence", async () => {
@@ -350,7 +362,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     h.sp.speakAside("Aside.");
     await h.startClip();
 
-    expect(h.renderer.events).toEqual(["show:happy", "motion:idle", "motion:idle"]);
+    expect(h.renderer.events).toEqual(["show:happy"]);
     expect(h.renderer.released).toEqual([]);
   });
 
@@ -383,13 +395,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     h.sp.onSpeech("Second.", ID);
     await h.startClip();
 
-    expect(h.renderer.events).toEqual([
-      "show:happy",
-      "motion:idle",
-      "show:sad",
-      "motion:idle",
-      "release:happy",
-    ]);
+    expect(h.renderer.events).toEqual(["show:happy", "show:sad", "release:happy"]);
   });
 
   it("leaves the reply's face when an aside's completion fires after that reply started", async () => {
@@ -407,7 +413,7 @@ describe("createSpeechPlayback — speech's own face", () => {
 
     await h.finishClip();
     expect(h.renderer.released).toEqual([]);
-    expect(h.renderer.events).toEqual(["motion:idle", "show:happy", "motion:idle"]);
+    expect(h.renderer.events).toEqual(["show:happy"]);
   });
 
   it("leaves the second utterance's face when the first utterance's completion fires late", async () => {
@@ -578,14 +584,14 @@ describe("createSpeechPlayback — cues", () => {
         "a cue",
         [{ emotion_id: "happy", voice: { tags: ["😊"] } }],
         { voice: { tags: ["😊"] } },
-        ["show:happy", "motion:idle"],
+        ["show:happy"],
         ["happy"],
       ],
       [
         "a null cue after one",
         [{ emotion_id: "happy", voice: { tags: ["😊"] } }, null],
         undefined,
-        ["motion:idle"],
+        [],
         [],
       ],
     ],
@@ -603,12 +609,7 @@ describe("createSpeechPlayback — cues", () => {
   });
 
   it.each<
-    [
-      string,
-      ExpressArgs | null,
-      { held?: boolean; strolling?: boolean },
-      { events: string[]; motion: string | null },
-    ]
+    [string, ExpressArgs | null, { held?: boolean }, { events: string[]; motion: string | null }]
   >([
     [
       "emotion and motion",
@@ -616,27 +617,10 @@ describe("createSpeechPlayback — cues", () => {
       {},
       { events: ["show:happy", "motion:dance"], motion: "dance" },
     ],
-    [
-      "an emotion alone",
-      { emotion_id: "curious" },
-      {},
-      { events: ["show:curious", "motion:idle"], motion: "idle" },
-    ],
-    [
-      "only a voice tag",
-      { voice: { tags: ["😆"] } },
-      {},
-      { events: ["motion:idle"], motion: "idle" },
-    ],
-    ["absent", null, {}, { events: ["motion:idle"], motion: "idle" }],
+    ["an emotion alone", { emotion_id: "curious" }, {}, { events: ["show:curious"], motion: null }],
+    ["only a voice tag", { voice: { tags: ["😆"] } }, {}, { events: [], motion: null }],
+    ["absent", null, {}, { events: [], motion: null }],
     ["absent while the motion is held", null, { held: true }, { events: [], motion: null }],
-    ["absent during a stroll", null, { strolling: true }, { events: [], motion: null }],
-    [
-      "a motion during a stroll",
-      { emotion_id: "happy", motion_id: "happy" },
-      { strolling: true },
-      { events: ["show:happy", "motion:happy"], motion: "happy" },
-    ],
     [
       "a full cue while the motion is held",
       { emotion_id: "happy", motion_id: "wave" },
@@ -644,7 +628,7 @@ describe("createSpeechPlayback — cues", () => {
       { events: ["show:happy", "motion:wave"], motion: "wave" },
     ],
   ])("a sentence whose cue is %s renders it as its clip starts", async (_label, cue, when, expected) => {
-    const h = setup({ strolling: when.strolling });
+    const h = setup();
     h.sp.setCue(cue);
     if (when.held) h.sp.holdMotion(true);
     h.sp.onSpeech("Hello.", ID);
@@ -653,18 +637,11 @@ describe("createSpeechPlayback — cues", () => {
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual(expected);
   });
 
-  it.each<
-    [
-      string,
-      ExpressArgs | null,
-      { directives: ControlEnvelope[]; motion: string | null; events: string[] },
-    ]
-  >([
+  it.each<[string, ExpressArgs | null, { motion: string | null; events: string[] }]>([
     [
       "no cue",
       null,
       {
-        directives: [{ speech_text: "", motion: { id: "wave" } }],
         motion: "wave",
         events: ["motion:wave"],
       },
@@ -673,7 +650,6 @@ describe("createSpeechPlayback — cues", () => {
       "an emotion-only cue",
       { emotion_id: "happy" },
       {
-        directives: [{ speech_text: "", motion: { id: "wave" } }],
         motion: "wave",
         events: ["motion:wave", "show:happy", "release:happy"],
       },
@@ -688,25 +664,19 @@ describe("createSpeechPlayback — cues", () => {
     await h.startClip(true);
     await h.startClip(true);
 
-    expect({
-      directives: h.renderer.directives,
-      motion: h.renderer.motion,
-      events: h.renderer.events,
-    }).toEqual(expected);
+    expect({ motion: h.renderer.motion, events: h.renderer.events }).toEqual(expected);
   });
 });
 
 describe("createSpeechPlayback — holdMotion parks cues", () => {
-  it.each<
-    [string, (sp: SpeechPlayback) => void, { directives: ControlEnvelope[]; motion: string | null }]
-  >([
+  it.each<[string, (sp: SpeechPlayback) => void, { events: string[]; motion: string | null }]>([
     [
       "a cue set while held waits for the release",
       (sp) => {
         sp.holdMotion(true);
         sp.setCue(CALM);
       },
-      { directives: [], motion: null },
+      { events: [], motion: null },
     ],
     [
       "a cue with its own speech goes through the hold",
@@ -714,7 +684,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.holdMotion(true);
         sp.setCue(CALM, { withSpeech: true });
       },
-      { directives: [CALM_DIRECTIVE], motion: "calm" },
+      { events: ["show:relaxed", "motion:calm"], motion: "calm" },
     ],
     [
       "the release hands the parked cue to the next sentence",
@@ -723,7 +693,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.setCue(CALM);
         sp.holdMotion(false);
       },
-      { directives: [CALM_DIRECTIVE], motion: "calm" },
+      { events: ["show:relaxed", "motion:calm"], motion: "calm" },
     ],
     [
       "the release hands over only the latest parked cue",
@@ -733,10 +703,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.setCue({ emotion_id: "happy", motion_id: "dance" });
         sp.holdMotion(false);
       },
-      {
-        directives: [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "dance" } }],
-        motion: "dance",
-      },
+      { events: ["show:happy", "motion:dance"], motion: "dance" },
     ],
     [
       "a release with nothing parked leaves an earlier cue in place",
@@ -745,10 +712,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.holdMotion(true);
         sp.holdMotion(false);
       },
-      {
-        directives: [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "wave" } }],
-        motion: "wave",
-      },
+      { events: ["show:happy", "motion:wave"], motion: "wave" },
     ],
     [
       "a new hold drops the cue parked under the old one",
@@ -758,7 +722,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.holdMotion(true);
         sp.holdMotion(false);
       },
-      { directives: [], motion: "idle" },
+      { events: [], motion: null },
     ],
   ])("%s", async (_label, steps, expected) => {
     const h = setup();
@@ -766,7 +730,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
     h.sp.onSpeech("Hello.", ID);
     await h.startClip();
 
-    expect({ directives: h.renderer.directives, motion: h.renderer.motion }).toEqual(expected);
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual(expected);
   });
 
   it("a cue that went through the hold is not replayed by the release", async () => {
@@ -792,7 +756,7 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     const h = setup();
     h.sp.silentCue({ emotion_id: "sad", motion_id: "sit" });
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
-      events: ["show:sad", "motion:sit", "hold:sad"],
+      events: ["show:sad", "hold:sad", "motion:sit"],
       motion: "sit",
     });
 
@@ -800,41 +764,36 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     await h.startClip();
 
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
-      events: ["show:sad", "motion:sit", "hold:sad", "motion:idle"],
+      events: ["show:sad", "hold:sad", "motion:sit", "motion:idle"],
       motion: "idle",
     });
   });
 
-  it.each<[string, ExpressArgs[], ControlEnvelope[], boolean]>([
-    ["a motion", [{ motion_id: "wave" }], [{ speech_text: "", motion: { id: "wave" } }], true],
+  it.each<[string, ExpressArgs[], string[], boolean]>([
+    ["a motion", [{ motion_id: "wave" }], ["motion:wave"], true],
     [
       "two cues, merged",
       [{ motion_id: "wave" }, { emotion_id: "happy" }],
-      [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "wave" } }],
+      ["show:happy", "hold:happy", "motion:wave"],
       true,
     ],
     [
       "a later value over the field it carries",
       [{ emotion_id: "sad", motion_id: "sit" }, { emotion_id: "happy" }],
-      [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "sit" } }],
+      ["show:happy", "hold:happy", "motion:sit"],
       true,
     ],
-    [
-      "an emotion alone",
-      [{ emotion_id: "happy" }],
-      [{ speech_text: "", emotion: { id: "happy" } }],
-      false,
-    ],
-    ["an empty motion", [{ motion_id: "" }], [{ speech_text: "" }], false],
+    ["an emotion alone", [{ emotion_id: "happy" }], ["show:happy", "hold:happy"], false],
+    ["an empty motion", [{ motion_id: "" }], [], false],
     ["nothing", [], [], false],
-  ])("a held motion parks %s, and the release applies it once and reports whether it moved", (_label, cues, directives, moved) => {
+  ])("a held motion parks %s, and the release applies it once and reports whether it moved", (_label, cues, events, moved) => {
     const h = setup();
     h.sp.holdMotion(true);
     for (const cue of cues) h.sp.silentCue(cue);
-    expect(h.renderer.directives).toEqual([]);
+    expect(h.renderer.events).toEqual([]);
 
     expect(h.sp.holdMotion(false)).toBe(moved);
-    expect(h.renderer.directives).toEqual(directives);
+    expect(h.renderer.events).toEqual(events);
   });
 
   it.each<[string, (sp: SpeechPlayback) => void]>([
@@ -848,7 +807,7 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     sweep(h.sp);
 
     expect(h.sp.holdMotion(false)).toBe(false);
-    expect(h.renderer.directives).toEqual([]);
+    expect(h.renderer.events).toEqual([]);
   });
 });
 
@@ -1007,8 +966,8 @@ describe("createSpeechPlayback — muted interrupted turn", () => {
 
     expect(h.synth.texts()).toEqual(["Filler."]);
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
-      events: ["motion:idle"],
-      motion: "idle",
+      events: [],
+      motion: null,
     });
   });
 });
@@ -1337,5 +1296,70 @@ describe("speech display identity", () => {
       began: undefined,
       identity: undefined,
     });
+  });
+});
+
+describe("createSpeechPlayback — cue-less speech protects an external clip", () => {
+  it("leaves an external clip alone on a cue-less voiced sentence when speech owns no motion", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.playClip();
+
+    expect(h.renderer.events).not.toContain("motion:idle");
+  });
+
+  it("leaves an external clip alone on a voiced cue that carries only an emotion", async () => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.renderer.events).toEqual(["show:curious"]);
+  });
+
+  it("leaves an external clip alone on silentCue with only an emotion", () => {
+    const h = setup();
+    h.sp.silentCue({ emotion_id: "happy" });
+
+    expect(h.renderer.events).not.toContain("motion:idle");
+  });
+
+  it("leaves an external clip alone on speakAside when speech owns no motion", async () => {
+    const h = setup();
+    h.sp.speakAside("Thinking...");
+    await h.startClip();
+
+    expect(h.renderer.events).not.toContain("motion:idle");
+  });
+});
+
+describe("createSpeechPlayback — a cue-less sentence returns only its own clip", () => {
+  it("returns the clip an earlier cue of speech started to idle", async () => {
+    const h = setup({ maxInflight: 2 });
+    h.sp.setCue({ motion_id: "wave" });
+    h.sp.onSpeech("First.", ID);
+    h.sp.setCue(null);
+    h.sp.onSpeech("Second.", ID);
+
+    await h.startClip();
+    await h.finishClip();
+    await h.startClip();
+
+    expect(h.renderer.events).toEqual(["motion:wave", "motion:idle"]);
+  });
+
+  it("leaves a clip something else took after speech's cue", async () => {
+    const h = setup({ maxInflight: 2 });
+    h.sp.setCue({ motion_id: "wave" });
+    h.sp.onSpeech("First.", ID);
+    h.sp.setCue(null);
+    h.sp.onSpeech("Second.", ID);
+
+    await h.startClip();
+    h.takeBody("happy");
+    await h.finishClip();
+    await h.startClip();
+
+    expect(h.renderer.events).toEqual(["motion:wave", "motion:happy"]);
   });
 });

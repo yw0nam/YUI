@@ -4,7 +4,7 @@ import type {
   JumpConfig,
   PerchWalkConfig,
 } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
@@ -28,8 +28,6 @@ export function wirePercher(deps: {
   getPerchWalkConfig: () => PerchWalkConfig;
   getJumpConfig: () => JumpConfig;
   getFallConfig: () => FallConfig;
-  /** Registry kind of a motion id, for the "nothing else holds the body" gate. */
-  getMotionKind: (id: string) => MotionKind | undefined;
   /** A turn is in flight or speech is still playing — ambient movement stays out of the way. */
   isBusy: () => boolean;
   walker: {
@@ -98,10 +96,6 @@ export function wirePercher(deps: {
       jumper,
       sitter: deps.sitter,
       dropSource: deps.dropSource,
-      currentMotion: () => {
-        const current = renderer.getCurrentMotion();
-        return current ? { id: current.id, kind: deps.getMotionKind(current.id) ?? null } : null;
-      },
       isBusy: deps.isBusy,
       onWalkStart: () => {
         deps.setHitTestMoving(true);

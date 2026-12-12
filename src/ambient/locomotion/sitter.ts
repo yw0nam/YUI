@@ -10,7 +10,7 @@ import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../logger";
-import type { Renderer } from "../../renderer";
+import type { MotionClaim, Renderer } from "../../renderer";
 import { easeInOut } from "../../renderer/motion/yaw/body-yaw";
 import type { WalkerDoc } from "./walk/walker";
 
@@ -23,7 +23,7 @@ const SEAT_EASE_MS = 500;
 export type SeatWindow = Pick<ScreenWindow, "frame" | "moveTo">;
 
 export interface SitterDeps {
-  renderer: Pick<Renderer, "onTick" | "playMotion" | "getCurrentMotion">;
+  renderer: Pick<Renderer, "onTick" | "playMotion">;
   /** Where she is on screen; the window sinks by its feet-to-seat drop. */
   footprint: ReadFootprint;
   /** Defaults to the global document; injected in tests. */
@@ -53,6 +53,8 @@ interface Ease {
   fromY: number;
   toY: number;
   elapsedMs: number;
+  /** The seated clip a sit-down holds; null for a stand-up. */
+  claim: MotionClaim | null;
   settle: (r: "done" | "lost") => void;
 }
 
@@ -70,7 +72,7 @@ export function createSitter(deps: SitterDeps): Sitter {
     if (!e) return;
     ease = null;
     e.settle("lost");
-    if (e.sit && renderer.getCurrentMotion()?.id === PERCH_MOTION_ID) renderer.playMotion(null);
+    e.claim?.release();
   }
 
   // The renderer parks its rAF while hidden, so a transition left running would never
@@ -99,10 +101,11 @@ export function createSitter(deps: SitterDeps): Sitter {
     win: SeatWindow | null,
     from: { x: number; y: number },
     toY: number,
+    claim: MotionClaim | null,
   ): Promise<"done" | "lost"> {
     log.debug("transition", { sit, fromY: Math.round(from.y), toY: Math.round(toY) });
     return new Promise((settle) => {
-      ease = { sit, win, x: from.x, fromY: from.y, toY, elapsedMs: 0, settle };
+      ease = { sit, win, x: from.x, fromY: from.y, toY, elapsedMs: 0, claim, settle };
       // No tick runs while hidden and no visibilitychange will come: finish in one step.
       if (doc?.visibilityState === "hidden") step(SEAT_EASE_MS / 1000);
     });
@@ -130,8 +133,8 @@ export function createSitter(deps: SitterDeps): Sitter {
       const win = target && dropPx > 0 ? target.win : null;
       const from = win ? await win.frame() : { x: 0, y: 0 };
       if (generation !== startedAt) return "lost";
-      renderer.playMotion({ id: PERCH_MOTION_ID, fade_ms: SEAT_EASE_MS });
-      return startEase(true, win, from, from.y + dropPx);
+      const claim = renderer.playMotion({ id: PERCH_MOTION_ID, fade_ms: SEAT_EASE_MS });
+      return startEase(true, win, from, from.y + dropPx, claim);
     },
     async standUp(win, toY) {
       cancel();
@@ -139,7 +142,7 @@ export function createSitter(deps: SitterDeps): Sitter {
       const from = await win.frame();
       if (generation !== startedAt) return "lost";
       renderer.playMotion(null);
-      return startEase(false, win, from, toY);
+      return startEase(false, win, from, toY, null);
     },
     cancel,
   };

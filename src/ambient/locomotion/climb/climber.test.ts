@@ -12,7 +12,7 @@ import type {
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { DescentEdge, ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
-import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
+import type { MotionClaim, RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import { WALK_MOTION_ID } from "../walk/walker";
 import type { ClimbTarget } from "./climb-geometry";
 import {
@@ -171,6 +171,10 @@ function makeHarness(
     travelCurve?: (id: string, t: number) => number;
     /** What the injected sitter reports for the sit-down and the stand-up. */
     sitResult?: "done" | "lost";
+    /** The injected walker leaves a real walk clip playing after a `holdClip` walk arrives. */
+    walkerHoldsClip?: boolean;
+    /** The sit-down never lands by itself; only a sitter cancel settles it "lost". */
+    stallSit?: boolean;
     standResult?: "done" | "lost";
     /** How far the injected sit-down sinks the window it is given. */
     sitDropPx?: number;
@@ -248,6 +252,29 @@ function makeHarness(
     id: "idle",
     vrma_path: "/motions/calm.vrma",
   };
+  /** The claim of the clip a `playMotion` started; anything else taking the body drops it. */
+  let claim: MotionClaim | null = null;
+  const playMotion = (m: RenderMotionSignal | null): MotionClaim | null => {
+    motions.push(m);
+    if (m) cached.add(m.id);
+    currentMotion = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
+    clipT = 0;
+    if (!m) {
+      claim = null;
+      return null;
+    }
+    const own: MotionClaim = {
+      id: m.id,
+      isActive: () => claim === own,
+      release: () => {
+        if (claim !== own) return false;
+        playMotion(null);
+        return true;
+      },
+    };
+    claim = own;
+    return own;
+  };
   const outcomes: Outcome[] = [];
   const adoptSit = (
     windowNumber: number,
@@ -274,16 +301,28 @@ function makeHarness(
     fallerCancels++;
     settleDrop();
   };
-  /** Cancels the walker, which the harness has no state for. */
-  const walkerCancel = () => {};
+  /** The walk clip an arrived `holdClip` walk leaves playing; a walker cancel hands it back. */
+  let heldWalk: MotionClaim | null = null;
+  const walkerCancel = () => {
+    heldWalk?.release();
+    heldWalk = null;
+  };
   /** Cancels the shared sitter was asked for. */
   let sitterCancels = 0;
+  let settleStalledSit: ((r: "lost") => void) | null = null;
   const sitterCancel = () => {
     sitterCancels++;
+    settleStalledSit?.("lost");
+    settleStalledSit = null;
   };
   const sitDown = async (
     target: { win: { moveTo(x: number, y: number): Promise<void> } } | null,
   ) => {
+    if (over.stallSit) {
+      return new Promise<"done" | "lost">((resolve) => {
+        settleStalledSit = resolve;
+      });
+    }
     if (target && over.sitDropPx) await target.win.moveTo(pos.x, pos.y + over.sitDropPx);
     return over.sitResult ?? ("done" as const);
   };
@@ -335,13 +374,11 @@ function makeHarness(
           tick = null;
         };
       },
-      playMotion: (m) => {
-        motions.push(m);
-        if (m) cached.add(m.id);
-        currentMotion = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
-        clipT = 0;
-      },
-      getCurrentMotion: () => currentMotion,
+      playMotion,
+      getCurrentMotion: () =>
+        currentMotion
+          ? { ...currentMotion, kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind) }
+          : null,
       getCurrentMotionTime: () => (currentMotion ? clipT : null),
       getMotionTravelAt: (id, t) => {
         if (!cached.has(id) || id === over.unmeasurable) return null;
@@ -395,7 +432,6 @@ function makeHarness(
     getWalkConfig: () => WALK_CFG,
     getDescendConfig: () => DESCEND_CFG,
     getFallConfig: () => FALL_CFG,
-    currentMotionKind: () => (currentMotion ? (MOTION_KINDS[currentMotion.id] ?? null) : null),
     isPeeking: () => over.peeking ?? false,
     isDragging: () => over.dragging ?? false,
     isBusy: () => over.busy ?? false,
@@ -410,6 +446,8 @@ function makeHarness(
         walkClipTimes.push(clipT);
         walkHolds.push(holdClip === true);
         if (outcome === "arrived") pos = { x: toX, y: pos.y };
+        if (outcome === "arrived" && holdClip && over.walkerHoldsClip)
+          heldWalk = playMotion({ id: WALK_MOTION_ID });
         return outcome;
       },
       cancel: walkerCancel,
@@ -503,6 +541,7 @@ function makeHarness(
     },
     setCurrentMotion: (m: { id: string; vrma_path: string } | null) => {
       currentMotion = m;
+      claim = null;
     },
     hide: () => {
       doc.visibilityState = "hidden";
@@ -717,11 +756,18 @@ describe("createClimber — up", () => {
   });
 
   it("releases a held walk clip when the climb is cancelled before the sit lands", async () => {
-    const h = makeHarness({ walkResults: ["arrived", "arrived"] });
+    const h = makeHarness({
+      walkResults: ["arrived", "arrived"],
+      walkerHoldsClip: true,
+      stallSit: true,
+    });
     h.climber.start();
     await h.skipInterval();
     await h.runToEnd();
-    h.setCurrentMotion({ id: "walk", vrma_path: "/motions/walk.vrma" });
+    // The ledge walk arrived and left its clip playing; the sit-down has not claimed the body.
+    expect(h.walkHolds).toEqual([false, true]);
+    expect(h.motions.at(-1)).toEqual({ id: WALK_MOTION_ID });
+
     h.climber.cancel();
     expect(h.motions.at(-1)).toBeNull();
   });

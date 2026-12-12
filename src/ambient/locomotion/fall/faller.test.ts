@@ -9,7 +9,7 @@ import type { FallConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { Footprint } from "../../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
-import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
+import type { MotionClaim, RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import {
   createFaller,
   FALL_MOTION_ID,
@@ -317,6 +317,8 @@ function makeHarness(
   let tick: TickFn | null = null;
   const motions: Array<RenderMotionSignal | null> = [];
   const positions: Array<{ x: number; y: number }> = [];
+  /** The claim of the clip a `playMotion` started; anything else taking the body drops it. */
+  let claim: MotionClaim | null = null;
   let currentMotion: { id: string; vrma_path: string } | null = {
     id: "idle",
     vrma_path: "/motions/calm.vrma",
@@ -341,10 +343,30 @@ function makeHarness(
       },
       playMotion: (m) => {
         motions.push(m);
-        if (over.motionRefused) return;
+        if (over.motionRefused) return null;
         currentMotion = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
+        if (!m) {
+          claim = null;
+          return null;
+        }
+        const own: MotionClaim = {
+          id: m.id,
+          isActive: () => claim === own,
+          release: () => {
+            if (claim !== own) return false;
+            claim = null;
+            currentMotion = null;
+            motions.push(null);
+            return true;
+          },
+        };
+        claim = own;
+        return own;
       },
-      getCurrentMotion: () => currentMotion,
+      getCurrentMotion: () =>
+        currentMotion
+          ? { ...currentMotion, kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind) }
+          : null,
     },
     getWindow: () => ({
       frame: async () => ({ x: origin.x, y: origin.y, width: 400, height: 600 }),
@@ -367,7 +389,6 @@ function makeHarness(
           seat: { x: origin.x + 200, y: origin.y + 300 },
         };
       }),
-    currentMotionKind: () => (currentMotion ? MOTION_KINDS[currentMotion.id] : null),
     listMonitors: async () => over.monitors ?? [over.monitor ?? MONITOR],
     listWindows: async () => {
       windowReads++;
@@ -426,6 +447,7 @@ function makeHarness(
     },
     setCurrentMotion: (m: { id: string; vrma_path: string } | null) => {
       currentMotion = m;
+      claim = null;
     },
     hasTick: () => tick !== null,
   };

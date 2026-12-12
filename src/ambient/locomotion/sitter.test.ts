@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { RenderMotionSignal, TickContext, TickFn } from "../../renderer";
+import type { MotionClaim, RenderMotionSignal, TickContext, TickFn } from "../../renderer";
 import { createSitter, type SitterDeps } from "./sitter";
 
 /** Feet and seat in canvas px while standing: the seat is 120 px up. */
@@ -19,10 +19,7 @@ function makeHarness(over: { probe?: null } = {}) {
       visibilityListeners.delete(cb);
     },
   };
-  let current: { id: string; vrma_path: string } | null = {
-    id: "idle",
-    vrma_path: "/motions/calm.vrma",
-  };
+  let claim: MotionClaim | null = null;
   const motions: Array<RenderMotionSignal | null> = [];
   const positions: Array<{ x: number; y: number }> = [];
   const win = {
@@ -41,9 +38,23 @@ function makeHarness(over: { probe?: null } = {}) {
       },
       playMotion: (m) => {
         motions.push(m);
-        current = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
+        if (!m) {
+          claim = null;
+          return null;
+        }
+        const own: MotionClaim = {
+          id: m.id,
+          isActive: () => claim === own,
+          release: () => {
+            if (claim !== own) return false;
+            claim = null;
+            motions.push(null);
+            return true;
+          },
+        };
+        claim = own;
+        return own;
       },
-      getCurrentMotion: () => current,
     },
     footprint: async () =>
       over.probe === null
@@ -73,8 +84,9 @@ function makeHarness(over: { probe?: null } = {}) {
     positions,
     frame,
     flush,
-    setCurrent: (id: string) => {
-      current = { id, vrma_path: `/motions/${id}.vrma` };
+    /** Another clip takes the body, so the sitter's claim goes stale. */
+    setCurrent: (_id: string) => {
+      claim = null;
     },
     hide: () => {
       doc.visibilityState = "hidden";

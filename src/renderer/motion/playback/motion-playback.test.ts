@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { MotionRegistry } from "../../../contract";
 import type { ClipLibrary } from "../clip/clip-library";
-import { createMotionPlayback, type MotionChangeEvent } from "./motion-playback";
+import { createMotionPlayback, type MotionChangeEvent, type MotionClaim } from "./motion-playback";
 
 const IDLE_PATH = "/motions/idle.vrma";
 const WAVE_PATH = "/motions/wave.vrma";
@@ -64,6 +64,7 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 function makePlayback(
   loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
   motions: MotionRegistry = registry,
+  heldPosture: () => "sitting" | "peeking" | null = () => null,
 ) {
   const clips = {
     load: vi.fn(
@@ -77,7 +78,7 @@ function makePlayback(
   const motion = createMotionPlayback({
     clips: clips as Pick<ClipLibrary, "load">,
     registry: motions,
-    heldPosture: () => null,
+    heldPosture,
     log,
   });
   return { motion, clips, log, vrm };
@@ -520,5 +521,239 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
       { type: "ended", id: "thinking", reason: "replaced" },
       { type: "started", id: "tool_tap" },
     ]);
+  });
+});
+
+describe("createMotionPlayback — the claim playMotion returns", () => {
+  const claimRegistry: MotionRegistry = {
+    ...registry,
+    low: {
+      vrma_path: "/motions/low.vrma",
+      kind: "oneshot",
+      loop: false,
+      priority: 10,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+    },
+    spin: {
+      vrma_path: "/motions/spin.vrma",
+      kind: "state",
+      loop: true,
+      crossfade_loop: true,
+      priority: 60,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+    thinking: {
+      vrma_path: "/motions/thinking.vrma",
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+      fallback: "thinking_free",
+    },
+    thinking_free: {
+      vrma_path: "/motions/thinking_free.vrma",
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+  };
+
+  async function loaded(
+    loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
+    heldPosture?: () => "sitting" | "peeking" | null,
+  ) {
+    const made = makePlayback(loadImpl, claimRegistry, heldPosture);
+    made.motion.onVrmLoaded(made.vrm);
+    await flush();
+    return made;
+  }
+
+  it("is active for the clip it started, and names it", async () => {
+    const { motion } = await loaded();
+
+    const claim = motion.playMotion({ id: "wave" });
+
+    expect(claim?.id).toBe("wave");
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it.each([
+    [
+      "a request the playing clip's policy ignores",
+      async () => {
+        const made = await loaded();
+        made.motion.playMotion({ id: "wave" });
+        return made.motion.playMotion({ id: "low" });
+      },
+    ],
+    [
+      "a request while a held posture suppresses it",
+      async () => (await loaded(undefined, () => "sitting")).motion.playMotion({ id: "wave" }),
+    ],
+    [
+      "a return to baseline",
+      async () => {
+        const { motion } = await loaded();
+        motion.playMotion({ id: "wave" });
+        return motion.playMotion(null);
+      },
+    ],
+    [
+      "a request before any VRM loaded",
+      async () => makePlayback(undefined, claimRegistry).motion.playMotion({ id: "wave" }),
+    ],
+    [
+      "a request with no registry",
+      async () => {
+        const motion = createMotionPlayback({
+          clips: { load: vi.fn() },
+          registry: undefined,
+          heldPosture: () => null,
+          log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+        });
+        return motion.playMotion({ id: "wave" });
+      },
+    ],
+  ])("is null for %s", async (_label, play) => {
+    expect(await play()).toBeNull();
+  });
+
+  it("leaves the claim of the clip a refused request left playing", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+
+    motion.playMotion({ id: "low" });
+
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it.each([
+    [
+      "another clip replaces it",
+      (m: ReturnType<typeof makePlayback>) => m.motion.playMotion({ id: "sit" }),
+    ],
+    [
+      "a return to baseline is asked",
+      (m: ReturnType<typeof makePlayback>) => m.motion.playMotion(null),
+    ],
+    ["the VRM is disposed", (m: ReturnType<typeof makePlayback>) => m.motion.onVrmDisposed()],
+    [
+      "the registry is replaced",
+      (m: ReturnType<typeof makePlayback>) => m.motion.setRegistry(claimRegistry),
+    ],
+    [
+      "a non-cycle clip finishes",
+      (m: ReturnType<typeof makePlayback>) => {
+        m.motion.step({ dt: 1.5 });
+      },
+    ],
+  ])("goes inactive when %s", async (_label, change) => {
+    const made = await loaded();
+    const claim = made.motion.playMotion({ id: "wave" });
+    await flush();
+
+    change(made);
+    await flush();
+
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("stays active when a cycle clip rotates to its next variant", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "spin" });
+    await flush();
+
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    expect(motion.current()?.id).toBe("spin");
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it("stays active when the clip's configured fallback plays in its place", async () => {
+    const { motion } = await loaded(async (path) =>
+      path === "/motions/thinking.vrma" ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    const claim = motion.playMotion({ id: "thinking" });
+    await flush();
+
+    expect(motion.current()?.id).toBe("thinking_free");
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it("goes inactive when a failed clip falls back to the baseline", async () => {
+    const { motion } = await loaded(async (path) =>
+      path === WAVE_PATH ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    const claim = motion.playMotion({ id: "wave" });
+    await flush();
+
+    expect(motion.current()?.id).toBe("idle");
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("releases to baseline once, and only while active", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+    await flush();
+
+    expect(claim?.release()).toBe(true);
+    expect(motion.current()?.id).toBe("idle");
+    expect(claim?.isActive()).toBe(false);
+    expect(claim?.release()).toBe(false);
+  });
+
+  it("does not return to baseline when it was replaced before the release", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+    motion.playMotion({ id: "sit" });
+    await flush();
+
+    expect(claim?.release()).toBe(false);
+    expect(motion.current()?.id).toBe("sit");
+  });
+
+  it("releases to true even when a kept clip defers the return to baseline", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave", keep: true });
+    await flush();
+
+    expect(claim?.release()).toBe(true);
+    expect(motion.current()?.id).toBe("wave");
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("is re-entrant safe when a listener releases during the release", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+    await flush();
+    const inner: boolean[] = [];
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started" && ev.motion.id === "idle") inner.push(claim?.release() ?? true);
+    });
+
+    expect(claim?.release()).toBe(true);
+    expect(inner).toEqual([false]);
+  });
+
+  it("is null when a listener replaces the clip during the same call", async () => {
+    const { motion } = await loaded();
+    let replacement: MotionClaim | null = null as MotionClaim | null;
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started" && ev.motion.id === "wave") {
+        replacement = motion.playMotion({ id: "sit" });
+      }
+    });
+
+    const claim = motion.playMotion({ id: "wave" });
+
+    expect(claim).toBeNull();
+    expect(replacement).not.toBeNull();
+    expect(replacement?.isActive()).toBe(true);
   });
 });

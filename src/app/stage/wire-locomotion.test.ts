@@ -4,7 +4,7 @@ import { avatarFixture } from "../../config/load-test-helpers";
 import type { WindowRect } from "../../contract";
 import { createFootprintReader } from "../../io/window/geometry/footprint";
 import { initDrag } from "../../io/window/pet/gesture/window-drag";
-import type { Renderer } from "../../renderer";
+import type { MotionClaim, Renderer } from "../../renderer";
 
 // Tauri is the only boundary faked here: the pet window, the event channels, the IPC
 // commands and the DPI values. Every YUI collaborator runs for real — the window sources,
@@ -144,7 +144,12 @@ function createRenderer(probe: PerchProbe | null = null) {
   const ticks: Array<(ctx: { dt: number; elapsed: number }) => void> = [];
   const motions: Array<{ id: string; fade_ms?: number } | null> = [];
   const viewWindows: Array<{ x: number; y: number; width: number; height: number } | null> = [];
-  let current: { id: string } | null = { id: "idle" };
+  let current: { id: string; vrma_path: string; kind: "ambient" | "reactive" } = {
+    id: "idle",
+    vrma_path: "",
+    kind: "ambient",
+  };
+  let claim: MotionClaim | null = null;
 
   return {
     ticks,
@@ -157,10 +162,28 @@ function createRenderer(probe: PerchProbe | null = null) {
         if (index >= 0) ticks.splice(index, 1);
       };
     },
-    playMotion(motion: { id: string; fade_ms?: number } | null) {
+    playMotion(motion: { id: string; fade_ms?: number } | null): MotionClaim | null {
       motions.push(motion);
       // A hand-back lands on the ambient idle clip the renderer holds by default.
-      current = motion === null ? { id: "idle" } : { id: motion.id };
+      if (motion === null) {
+        current = { id: "idle", vrma_path: "", kind: "ambient" };
+        claim = null;
+        return null;
+      }
+      current = { id: motion.id, vrma_path: "", kind: "reactive" };
+      const own: MotionClaim = {
+        id: motion.id,
+        isActive: () => claim === own,
+        release: () => {
+          if (claim !== own) return false;
+          motions.push(null);
+          current = { id: "idle", vrma_path: "", kind: "ambient" };
+          claim = null;
+          return true;
+        },
+      };
+      claim = own;
+      return own;
     },
     getCurrentMotion: () => current,
     getCharacterAnchor: () => ({ x: 200, y: 500 }),

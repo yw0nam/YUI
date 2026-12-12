@@ -22,7 +22,6 @@
  */
 
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind } from "../../../contract";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   clampToFloorSegments,
@@ -38,7 +37,7 @@ import {
 } from "../../../io/window/geometry/screen-geometry";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import { createLogger } from "../../../logger";
-import type { Renderer } from "../../../renderer";
+import type { MotionClaim, Renderer } from "../../../renderer";
 import { type Rng, randRange } from "../../liveliness/cues";
 import { prefersReducedMotion } from "../../liveliness/tier1";
 
@@ -195,8 +194,6 @@ export interface WalkerDeps {
   listMonitors(): Promise<ScreenMonitor[]>;
   getConfig(): WalkConfig;
   getDescendConfig(): DescendConfig;
-  /** Registry kind of the committed motion. null when nothing is playing. */
-  currentMotionKind(): MotionKind | null;
   isPeeking(): boolean;
   isDragging(): boolean;
   /** Defaults to the global document; injected in tests. */
@@ -251,7 +248,11 @@ export function createWalker(deps: WalkerDeps): Walker {
     holdClip: boolean;
     /** Monitor descent to start only when this ambient stroll arrives. */
     descend?: DescentEdge;
+    /** The walk clip this stroll holds; a reclaim after a takeover replaces it. */
+    claim: MotionClaim;
   } | null = null;
+  /** The walk clip an arrived `holdClip` walk left playing, until the caller's next clip takes it over. */
+  let heldClaim: MotionClaim | null = null;
   /** Settles the walkTo promise when a directed walk ends. */
   let resolveWalk: ((outcome: "arrived" | "lost") => void) | null = null;
   /** Parks the real window for a running stroll that starts outside every segment. */
@@ -283,8 +284,14 @@ export function createWalker(deps: WalkerDeps): Walker {
     stroll = null;
     nextAtMs = -1;
     const held = s.holdClip && outcome === "arrived";
-    const bodyReleased = !held && renderer.getCurrentMotion()?.id === WALK_MOTION_ID;
-    if (bodyReleased) renderer.playMotion(null);
+    let bodyReleased = false;
+    if (held) {
+      heldClaim?.release();
+      heldClaim = s.claim;
+    } else {
+      heldClaim = null;
+      bodyReleased = s.claim.release();
+    }
     renderer.setBodyYaw(0, WALK_YAW_EASE_MS);
     if (travel) {
       const t = travel;
@@ -314,14 +321,15 @@ export function createWalker(deps: WalkerDeps): Walker {
     const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
     if (!monitor || pxPerMetre === null || !(pxPerMetre > 0)) return;
     const floor = floorPx(monitor);
-    const bodyId = renderer.getCurrentMotion()?.id;
+    const playing = renderer.getCurrentMotion();
+    const bodyId = playing?.id;
     const gate: WalkGateState = {
       onFloor: footprint !== null && onFloor(footprint.feet.y, floor, cfg.floor_tolerance_px),
       perched: renderer.isPerched(),
       peeking: deps.isPeeking(),
       dragging: deps.isDragging(),
       bodyFree:
-        deps.currentMotionKind() === "ambient" ||
+        playing?.kind === "ambient" ||
         bodyId === THINKING_MOTION_ID ||
         bodyId === THINKING_FREE_MOTION_ID ||
         bodyId === WALK_MOTION_ID,
@@ -357,11 +365,12 @@ export function createWalker(deps: WalkerDeps): Walker {
       }
     }
 
-    renderer.playMotion({ id: WALK_MOTION_ID });
+    const claim = renderer.playMotion({ id: WALK_MOTION_ID });
     // A dropped request (perch suppression, dead clip) must not leave a walk_start/walk_end
     // blip, and checking it before the travel below means a suppressed clip never parks
     // and unparks the window for a stroll that was never going to happen.
-    if (renderer.getCurrentMotion()?.id !== WALK_MOTION_ID) return;
+    if (!claim) return;
+    heldClaim = null;
 
     // Starting outside every usable segment, the whole stroll crosses a seam: park the
     // real window once at the destination and draw every step into it, instead of
@@ -373,11 +382,11 @@ export function createWalker(deps: WalkerDeps): Walker {
         started = await deps.travel.begin({ x: plan.toX, y: f.y });
       } catch (err) {
         // The clip was already claimed above; a rejected park must not strand it playing.
-        if (renderer.getCurrentMotion()?.id === WALK_MOTION_ID) renderer.playMotion(null);
+        claim.release();
         throw err;
       }
       if (stopped || generation !== startedAt) {
-        if (renderer.getCurrentMotion()?.id === WALK_MOTION_ID) renderer.playMotion(null);
+        claim.release();
         void started.end();
         return;
       }
@@ -393,6 +402,7 @@ export function createWalker(deps: WalkerDeps): Walker {
       win: strollWin,
       directed: false,
       holdClip: false,
+      claim,
       ...(descend ? { descend } : {}),
     };
     renderer.setBodyYaw(plan.direction * WALK_YAW_RAD, WALK_YAW_EASE_MS);
@@ -441,8 +451,9 @@ export function createWalker(deps: WalkerDeps): Walker {
     }
 
     if (x === target) return "arrived";
-    renderer.playMotion({ id: WALK_MOTION_ID });
-    if (renderer.getCurrentMotion()?.id !== WALK_MOTION_ID) return "lost";
+    const claim = renderer.playMotion({ id: WALK_MOTION_ID });
+    if (!claim) return "lost";
+    heldClaim = null;
     stroll = {
       x,
       y: f.y,
@@ -451,6 +462,7 @@ export function createWalker(deps: WalkerDeps): Walker {
       win,
       directed: true,
       holdClip,
+      claim,
     };
     renderer.setBodyYaw(Math.sign(target - x) * WALK_YAW_RAD, WALK_YAW_EASE_MS);
     onAccepted?.();
@@ -461,7 +473,7 @@ export function createWalker(deps: WalkerDeps): Walker {
   function step(dt: number): void {
     const s = stroll;
     if (!s) return;
-    if (renderer.getCurrentMotion()?.id !== WALK_MOTION_ID) {
+    if (!s.claim.isActive()) {
       // An ambient stroll yields the body the moment anything else takes the clip. A
       // directed walk is one leg of the caller's sequence, so it holds where it is and
       // reclaims the clip once the ambient baseline hands it back — ending it instead
@@ -470,7 +482,10 @@ export function createWalker(deps: WalkerDeps): Walker {
         endStroll();
         return;
       }
-      if (deps.currentMotionKind() === "ambient") renderer.playMotion({ id: WALK_MOTION_ID });
+      if (renderer.getCurrentMotion()?.kind === "ambient") {
+        const reclaimed = renderer.playMotion({ id: WALK_MOTION_ID });
+        if (reclaimed) s.claim = reclaimed;
+      }
       return;
     }
     // The clip paces the feet — until it is cached there is no cycle to walk at.
@@ -537,6 +552,8 @@ export function createWalker(deps: WalkerDeps): Walker {
     },
     cancel() {
       endStroll();
+      heldClaim?.release();
+      heldClaim = null;
     },
     isStrolling() {
       return stroll !== null && !stroll.directed;
@@ -544,6 +561,8 @@ export function createWalker(deps: WalkerDeps): Walker {
     stop() {
       stopped = true;
       endStroll();
+      heldClaim?.release();
+      heldClaim = null;
       unsub?.();
       unsub = null;
       doc?.removeEventListener("visibilitychange", onVisibilityChange);

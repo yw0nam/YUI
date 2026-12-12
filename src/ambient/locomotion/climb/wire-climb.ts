@@ -5,7 +5,7 @@ import type {
   FallConfig,
   WalkConfig,
 } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
@@ -33,8 +33,6 @@ export function wireClimber(deps: {
   getFallConfig: () => FallConfig;
   /** The stroll's knobs — the approach reuses its floor tolerance and its reach. */
   getWalkConfig: () => WalkConfig;
-  /** Registry kind of a motion id, for the "only the baseline hands the clip back" gate. */
-  getMotionKind: (id: string) => MotionKind | undefined;
   isPeeking: () => boolean;
   isDragging: () => boolean;
   /** A turn is in flight or speech is still playing — ambient movement stays out of the way. */
@@ -101,10 +99,6 @@ export function wireClimber(deps: {
       getDescendConfig: deps.getDescendConfig,
       getFallConfig: deps.getFallConfig,
       getWalkConfig: deps.getWalkConfig,
-      currentMotionKind: () => {
-        const current = renderer.getCurrentMotion();
-        return current ? (deps.getMotionKind(current.id) ?? null) : null;
-      },
       isPeeking: deps.isPeeking,
       isDragging: deps.isDragging,
       isBusy: deps.isBusy,

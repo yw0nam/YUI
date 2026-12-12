@@ -23,7 +23,6 @@
 
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
 import type { StageConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind } from "../../../contract";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
 import {
   clampToWorkArea,
@@ -35,7 +34,7 @@ import {
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import { latestOnly } from "../../../io/window/latest-only";
 import { createLogger } from "../../../logger";
-import type { Renderer } from "../../../renderer";
+import type { MotionClaim, Renderer } from "../../../renderer";
 import { pickEntry } from "./entry-pick";
 import {
   bottomCentred,
@@ -107,8 +106,6 @@ export interface SettingsVisitDeps {
   mood(): string;
   /** A draw in [0, 1) for the entry pick. */
   random(): number;
-  /** A registered motion's kind. */
-  getMotionKind(id: string): MotionKind | undefined;
 }
 
 export function createSettingsVisit(deps: SettingsVisitDeps): {
@@ -133,8 +130,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   let stopTick: (() => void) | null = null;
   // A vanish left her canvas invisible, and no land or appear has shown her since.
   let hidden = false;
-  // Her `drag` is the Settings visit's own pickup until a set-down motion replaces it.
-  let carried = false;
+  // Her `drag` clip, while it is the Settings visit's own pickup and nothing has replaced it.
+  let dragClaim: MotionClaim | null = null;
   // Her last submitted place write; whoever takes her next waits for it to land.
   let placed: Promise<unknown> = Promise.resolve();
   // The stage framing she was last set to: 0 her own, 1 the stage's.
@@ -147,7 +144,6 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     renderer,
     reducedMotion: deps.reducedMotion,
     releaseMs: () => deps.stage().edge_release_ms,
-    getMotionKind: deps.getMotionKind,
   });
 
   /** Stops whatever move runs and returns the id of the one that takes over. */
@@ -225,8 +221,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
 
   /** She is picked up and held still; no VRM ticks the clock, so none holds her. */
   async function pickUp(): Promise<void> {
-    carried = true;
-    renderer.playMotion({ id: DRAG_MOTION_ID });
+    dragClaim = renderer.playMotion({ id: DRAG_MOTION_ID });
     const holdMs = renderer.getCharacterAnchor() ? deps.stage().pickup_hold_ms : 0;
     if (holdMs > 0) await tickUntil((elapsedMs) => elapsedMs >= holdMs);
   }
@@ -347,17 +342,17 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   }
 
   /** Sets her down into `motion`, ending the Settings visit's pickup. */
-  function setDown(motion: { id: string } | null): void {
-    carried = false;
-    renderer.playMotion(motion);
+  function setDown(motion: { id: string } | null): MotionClaim | null {
+    dragClaim = null;
+    return renderer.playMotion(motion);
   }
 
   /** Stops her move and lets her go: no dock, no home, no hold, no pin; `idle` sets down her pickup. */
   function letGo(idle: boolean): void {
     takeOver();
     pin.snap();
-    if (carried && idle && renderer.getCurrentMotion()?.id === DRAG_MOTION_ID) setDown(null);
-    carried = false;
+    if (idle) dragClaim?.release();
+    dragClaim = null;
     docked = null;
     home = null;
     locomotion.hold("settings-visit", false);
@@ -470,9 +465,9 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     });
     if (angry) setDown({ id: SULK_MOTION_ID });
     if (entry) {
-      setDown({ id: entry.clip });
+      const entryClaim = setDown({ id: entry.clip });
       lastClips.set(entry.set, entry.clip);
-      pin.watch(entry.clip);
+      pin.watch(entryClaim);
     }
     await place();
   }

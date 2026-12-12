@@ -26,9 +26,8 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
     renderer: {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      applyDirective: vi.fn(() => null),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      playMotion: vi.fn(),
+      playMotion: vi.fn(() => null),
     },
     surfaces: {
       beginSpeech: vi.fn(),
@@ -36,7 +35,6 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
     },
-    isStrolling: () => false,
     pipeline: { synth: () => Promise.reject(new Error("unused")) },
     createPipeline: (opts) => {
       pipeline = opts;

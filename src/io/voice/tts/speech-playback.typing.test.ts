@@ -17,12 +17,10 @@ it("types a voiced line at 40 ms per character before synthesis completes", () =
     renderer: {
       setMouthOpen() {},
       stopMouth() {},
-      applyDirective: () => null,
       showFace: () => ({ release() {}, releaseAfterHold() {} }),
-      playMotion() {},
+      playMotion: () => null,
     },
     pipeline: { synth },
-    isStrolling: () => false,
   });
   try {
     playback.onSpeechDelta("Hello world. ", { turn_id: "1", event_name: "user.text_submitted" });

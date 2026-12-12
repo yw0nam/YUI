@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { ControlEnvelope, ExpressArgs } from "../../../contract";
+import type { ControlEnvelope, EmotionId, ExpressArgs } from "../../../contract";
 import { makeLogger } from "../../../dispatcher/test-helpers";
 import { createPushTurns } from "../../../dispatcher/turn/push-turn";
 import { createRenderTurn } from "../../../dispatcher/turn/render-turn";
@@ -20,6 +20,7 @@ import type { RenderFrame, SpeechFrame } from "../../../io/chat/push/push-frames
 import type { AudioSink } from "../../../io/voice/tts/audio-player";
 import { createSpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import type { TtsSynth } from "../../../io/voice/tts/tts-synth";
+import type { MotionClaim } from "../../../renderer";
 
 /** A synth the test releases one sentence at a time; the wav names its own index. */
 function controlledSynth() {
@@ -66,14 +67,22 @@ function recordingRenderer() {
     motions,
     setMouthOpen: () => {},
     stopMouth: () => {},
-    applyDirective: (envelope: ControlEnvelope) => {
-      directives.push(envelope);
-      if (envelope.motion) motions.push({ id: envelope.motion.id });
-      return envelope.emotion ? { release: () => {}, releaseAfterHold: () => {} } : null;
+    showFace: (signal: { id: EmotionId }) => {
+      directives.push({ speech_text: "", emotion: { id: signal.id } });
+      return { release: () => {}, releaseAfterHold: () => {} };
     },
-    showFace: () => ({ release: () => {}, releaseAfterHold: () => {} }),
-    playMotion: (motion: { id: string } | null) => {
+    playMotion: (motion: { id: string } | null): MotionClaim | null => {
       motions.push(motion ? { id: motion.id } : null);
+      if (!motion) return null;
+      // Releasing hands the body back to idle, which the recorder shows as a null.
+      return {
+        id: motion.id,
+        isActive: () => true,
+        release: () => {
+          motions.push(null);
+          return true;
+        },
+      };
     },
   };
 }
@@ -95,7 +104,6 @@ function setup() {
       finishSpeech: () => {},
     },
     pipeline: { synth: synth.synth, sink: sink.sink, maxInflight: () => 5 },
-    isStrolling: () => false,
     onUtteranceStart: () => utterances.push("start"),
     onUtteranceEnd: (ended) => utterances.push(ended),
   });
