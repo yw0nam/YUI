@@ -8,8 +8,7 @@
 
 import type { BusEnvelope } from "./event-bus";
 import {
-  FAMILY_RULES,
-  type FamilyRules,
+  familyRulesOf,
   resolveTriggerFamily,
   type WaitClass,
   type WaitExpiryKind,
@@ -40,14 +39,6 @@ export interface WaitingList {
 
 const MAX_ENTRIES = 10;
 const MAX_SCREEN = 3;
-/** An envelope no family claims waits in the room with no expiry. */
-const NO_FAMILY: FamilyRules = {
-  paced: false,
-  dndHeld: false,
-  waitsForPresence: true,
-  waitClass: "room",
-  expiry: "none",
-};
 const RANK: Record<WaitClass, number> = { now: 0, scheduled: 1, room: 2 };
 
 const byRank = (a: WaitingEntry, b: WaitingEntry): number =>
@@ -99,7 +90,7 @@ export function createWaitingList(): WaitingList {
   return {
     add(env) {
       const family = resolveTriggerFamily(env);
-      const rules = family === null ? NO_FAMILY : FAMILY_RULES[family];
+      const rules = familyRulesOf(family);
       const cls = rules.waitClass;
       const entry: WaitingEntry = {
         id: `w${nextId++}`,

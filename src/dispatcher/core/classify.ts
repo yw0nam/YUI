@@ -2,7 +2,7 @@
 import type { TriggerMeta } from "../../contract";
 import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
 import type { BusEnvelope } from "./event-bus";
-import { FAMILY_RULES, resolveTriggerFamily, type WaitClass } from "./trigger-family";
+import { familyRulesOf, resolveTriggerFamily, type WaitClass } from "./trigger-family";
 
 export type Classification =
   | { tier: 1; target: "tier1" }
@@ -75,20 +75,14 @@ export function mentionOf(env: Pick<BusEnvelope, "payload">): TriggerMeta["menti
 
 /** Whether the proactive gap holds this envelope. */
 export function isPaced(env: BusEnvelope): boolean {
-  const f = resolveTriggerFamily(env);
-  return f !== null && FAMILY_RULES[f].paced;
+  return familyRulesOf(resolveTriggerFamily(env)).paced;
 }
 
 /** Whether do-not-disturb holds this envelope: every self-fired trigger, never user input or gestures. */
 export function isDndHeld(env: BusEnvelope): boolean {
   if (env.dnd_override === true) return false;
-  const f = resolveTriggerFamily(env);
-  return f !== null && FAMILY_RULES[f].dndHeld;
+  return familyRulesOf(resolveTriggerFamily(env)).dndHeld;
 }
-
-/** A gesture reaction: os_event_watcher's `proactive.*`, the cue a touch or a drag of hers fires. */
-export const isGestureReaction = (env: BusEnvelope): boolean =>
-  resolveTriggerFamily(env) === "gesture_reaction";
 
 /** A grouped-signals turn; it never waits in the list, its groups stay in their buffers. */
 export const isSignalsEvent = (env: BusEnvelope): boolean => {
@@ -103,10 +97,8 @@ export const isCandidate = (env: BusEnvelope): boolean => {
 };
 
 /** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly. */
-export const waitsForPresence = (env: BusEnvelope): boolean => {
-  const f = resolveTriggerFamily(env);
-  return f === null || FAMILY_RULES[f].waitsForPresence;
-};
+export const waitsForPresence = (env: BusEnvelope): boolean =>
+  familyRulesOf(resolveTriggerFamily(env)).waitsForPresence;
 
 export function focusPayloadOf(
   env: Pick<BusEnvelope, "event_name" | "payload">,
@@ -127,8 +119,7 @@ export function focusPayloadOf(
 
 /** Waiting-list rank of a candidate by its family. */
 export function waitClassOf(env: BusEnvelope): WaitClass {
-  const f = resolveTriggerFamily(env);
-  return f === null ? "room" : FAMILY_RULES[f].waitClass;
+  return familyRulesOf(resolveTriggerFamily(env)).waitClass;
 }
 
 const USER_GESTURES = new Set(["user.tap", "user.tap_region", "user.pat_start", "user.drag_start"]);

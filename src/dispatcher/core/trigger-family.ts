@@ -32,6 +32,19 @@ export interface FamilyRules {
   readonly expiry: WaitExpiryKind;
 }
 
+/** An envelope no family claims waits in the room, without pacing, DND hold, or expiry. */
+const DEFAULT_FAMILY_RULES: FamilyRules = {
+  paced: false,
+  dndHeld: false,
+  waitsForPresence: true,
+  waitClass: "room",
+  expiry: "none",
+};
+
+export function familyRulesOf(family: Tier2TriggerFamily | null): FamilyRules {
+  return family === null ? DEFAULT_FAMILY_RULES : FAMILY_RULES[family];
+}
+
 export const FAMILY_RULES = {
   user_turn: {
     paced: false,
