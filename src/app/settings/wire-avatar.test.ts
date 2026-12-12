@@ -62,8 +62,8 @@ vi.mock("../../io/assets/user-asset-import", async (importOriginal) => ({
   removeOrphanImport,
 }));
 
-import type { EndpointsConfig } from "../../contract";
 import type { AppConfig } from "../../config/load";
+import type { EndpointsConfig } from "../../contract";
 import { createTtsProvider } from "../../io/voice/tts/tts-synth";
 import { createVoiceListRefresh } from "../../io/voice/voices/voice-list-refresh";
 import { createTtsKeySettings } from "../../settings/backend/api-key-settings";

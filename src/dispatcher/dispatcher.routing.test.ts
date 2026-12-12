@@ -697,10 +697,7 @@ describe("dispatcher — tap and pat faces take a lease", () => {
   });
 
   it.each<[string, () => void]>([
-    [
-      "a pat whose start applied no emotion",
-      () => pushPatStart(NOW, { motion_id: "head_pat" }),
-    ],
+    ["a pat whose start applied no emotion", () => pushPatStart(NOW, { motion_id: "head_pat" })],
     ["a release with no pat before it", () => {}],
   ])("%s gives nothing back", async (_label, before) => {
     dispatcher.start();

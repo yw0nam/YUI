@@ -6,7 +6,7 @@ import type { RenderEmotionSignal } from "./emotion-resolver";
 
 /** One held face. */
 export interface FaceLease {
-  /** Gives the face back now. No-op once given back. */
+  /** Gives the face back now. No-op once given back; a caller replacing its face shows the new one first and then gives the old one back, or her face dips toward the face beneath for a frame. */
   release(): void;
   /** Gives the face back after the face hold; no-op while a hold is pending or once given back. */
   releaseAfterHold(): void;
