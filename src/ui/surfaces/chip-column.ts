@@ -146,7 +146,20 @@ export function attachChipColumn(
       bubble.classList.contains("is-visible") &&
       !bubble.hasAttribute("data-cmd-aside") &&
       getComputedStyle(bubble).visibility !== "hidden";
-    return shown ? usedTop(bubble) : null;
+    return shown ? usedTop(bubble) - plateOverhang() : null;
+  }
+
+  /** How far the bubble's name plate rises above the bubble where the chips stand, else 0. */
+  function plateOverhang(): number {
+    const plate = bubble.querySelector(".yui-plate");
+    if (!plate || plate.getClientRects().length === 0) return 0;
+    const box = plate.getBoundingClientRect();
+    const style = getComputedStyle(column);
+    const area = column.getBoundingClientRect();
+    const left = area.left + Number.parseFloat(style.paddingLeft);
+    const right = area.right - Number.parseFloat(style.paddingRight);
+    if (box.right <= left || box.left >= right) return 0;
+    return Math.max(0, bubble.getBoundingClientRect().top - box.top);
   }
 
   function edgeTop(): number {
@@ -222,7 +235,14 @@ export function attachChipColumn(
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["hidden", "class", "data-chip-count", "data-chip-urgent", "data-chip-age"],
+    attributeFilter: [
+      "hidden",
+      "class",
+      "data-side",
+      "data-chip-count",
+      "data-chip-urgent",
+      "data-chip-age",
+    ],
   });
   const surfaceAttributes = ["hidden", "class", "style", "data-cmd-aside"];
   mutations.observe(bubble, { attributes: true, attributeFilter: surfaceAttributes });

@@ -8,11 +8,13 @@ import { createSignalChipsModel } from "../../features/signals/ui/signal-chips-m
 import { createThreadsChip } from "../../features/threads/ui/chip/threads-chip";
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { PushSocketState } from "../../io/chat/push/push-socket";
+import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
 import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
 import { createDelegationChip } from "../chips/delegation-chip";
 import { shiftOf } from "../chips/fit-sheet";
 import { setLocale } from "../i18n";
 import { attachChipColumn } from "./chip-column";
+import { wireChipColumnSide } from "./chip-column-side";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "./interactive-overlay";
 import { createSurfaces } from "./surfaces";
 import { noTool } from "./test-helpers";
@@ -31,7 +33,7 @@ afterEach(() => {
 });
 
 /** Three batched signals and, unless left out, two urgent ones; two waiting Threads and one running task. */
-function build({ urgent = true } = {}) {
+function build({ urgent = true, namePlate = false } = {}) {
   let allShown!: () => void;
   const typed = new Promise<void>((resolve) => {
     allShown = resolve;
@@ -41,6 +43,7 @@ function build({ urgent = true } = {}) {
     tool: noTool,
     bubbleDisplay: () => "keep",
     onAllShown: allShown,
+    namePlate,
   });
   const mount = surfaces.chipColumn;
   const collapsed = createDelegationChipSettings();
@@ -348,6 +351,52 @@ it("in a 400x600 window every chip keeps its title", async () => {
     threads: [true, true, "2"],
     task: [true, true, null],
   });
+});
+
+it("for a left-handed character every chip keeps its title on screen left, 8px inside the window and 56px clear of her midline, and the sheet and the task list open 8px inside the window's left edge", async () => {
+  const built = build();
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await settle();
+
+  const boxes = shown(built.column).map((el) => el.getBoundingClientRect());
+  expect({
+    ...looks(built.column),
+    left: Math.min(...boxes.map((box) => box.left)),
+    inside: boxes.every((box) => box.right <= 144),
+  }).toEqual({
+    urgent: [true, true, true, true],
+    grouped: [true, true, true, true, null],
+    threads: [true, true, "2"],
+    task: [true, true, null],
+    left: 8,
+    inside: true,
+  });
+
+  built.column.querySelector<HTMLElement>(".yui-deleg__chip")!.click();
+  await settle();
+  expect(
+    Math.round(built.column.querySelector(".yui-deleg__list")!.getBoundingClientRect().left),
+  ).toBe(8);
+
+  await openSheet(built, { label: "build failed" });
+  expect(Math.round(document.querySelector(".yui-sigdetails")!.getBoundingClientRect().left)).toBe(
+    8,
+  );
+});
+
+it("for a left-handed character the column ends 8px above the bubble's name plate, which hangs over the bubble under the chips", async () => {
+  await page.viewport(400, 460);
+  const built = build({ namePlate: true });
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await showBubble(built);
+  await settle();
+  const plateTop = built.surfaces.el.querySelector(".yui-plate")!.getBoundingClientRect().top;
+
+  expect(Math.round(plateTop - columnBottom(built.column))).toBe(8);
 });
 
 it("in a 190x284 window a held-press fold keeps the grouped row's count apart from its dot", async () => {
