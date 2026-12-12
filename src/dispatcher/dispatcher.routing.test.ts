@@ -696,6 +696,21 @@ describe("dispatcher — tap and pat faces take a lease", () => {
     expect(faces[1]!.releaseAfterHold).not.toHaveBeenCalled();
   });
 
+  it.each<[string, () => void]>([
+    [
+      "a pat whose start applied no emotion",
+      () => pushPatStart(NOW, { motion_id: "head_pat" }),
+    ],
+    ["a release with no pat before it", () => {}],
+  ])("%s gives nothing back", async (_label, before) => {
+    dispatcher.start();
+    before();
+    pushPatEnd(NOW + 20);
+    await vi.advanceTimersByTimeAsync(8_000);
+
+    expect(faces).toEqual([]);
+  });
+
   it("gives a held pat face back when the dispatcher stops", async () => {
     dispatcher.start();
     pushPatStart();
