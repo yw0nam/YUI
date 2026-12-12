@@ -433,6 +433,7 @@ export function createReactionMarks(deps: {
   let wanted = false;
   let fadeProgress = 0;
   let fadeTarget: 0 | 1 = 0;
+  let pendingSwap: { kind: MarkKind; side: MarkSide } | null = null;
   let rayElapsed = RAYS_DRAW_DUR_S;
   let rayProgress = 1;
 
@@ -454,6 +455,17 @@ export function createReactionMarks(deps: {
   function startRays(): void {
     rayElapsed = reducedMotion ? RAYS_DRAW_DUR_S : 0;
     rayProgress = reducedMotion ? 1 : 0;
+  }
+
+  /** Swaps in the queued kind and side once the old mark has faded out. */
+  function applyPendingSwap(): void {
+    if (!pendingSwap) return;
+    kind = pendingSwap.kind;
+    side = pendingSwap.side;
+    pendingSwap = null;
+    startRays();
+    repaint();
+    fadeTarget = 1;
   }
 
   const nearPoint = new THREE.Vector3();
@@ -541,6 +553,7 @@ export function createReactionMarks(deps: {
     wanted = false;
     fadeProgress = 0;
     fadeTarget = 0;
+    pendingSwap = null;
     rayElapsed = RAYS_DRAW_DUR_S;
     rayProgress = 1;
     material.opacity = 0;
@@ -578,19 +591,32 @@ export function createReactionMarks(deps: {
     },
 
     show(nextKind, nextSide) {
-      const kindChanged = nextKind !== kind || nextSide !== side;
-      kind = nextKind;
-      side = nextSide;
       wanted = true;
-      if (fadeProgress <= 0.01 || kindChanged) {
+      if (nextKind === kind && nextSide === side) {
+        pendingSwap = null;
+        if (fadeProgress <= 0.01) {
+          startRays();
+          repaint();
+        }
+        fadeTarget = 1;
+        return;
+      }
+      if (fadeProgress <= 0.01) {
+        kind = nextKind;
+        side = nextSide;
+        pendingSwap = null;
         startRays();
         repaint();
+        fadeTarget = 1;
+        return;
       }
-      fadeTarget = 1;
+      pendingSwap = { kind: nextKind, side: nextSide };
+      fadeTarget = 0;
     },
 
     hide() {
       wanted = false;
+      pendingSwap = null;
       fadeTarget = 0;
     },
 
@@ -608,6 +634,7 @@ export function createReactionMarks(deps: {
         const delta = dt / duration;
         fadeProgress =
           fadeTarget === 1 ? Math.min(1, fadeProgress + delta) : Math.max(0, fadeProgress - delta);
+        if (fadeProgress === 0 && pendingSwap) applyPendingSwap();
       }
 
       if (kind === "bulb" && wanted && fadeTarget === 1 && rayProgress < 1) {
@@ -628,7 +655,11 @@ export function createReactionMarks(deps: {
     },
 
     isAnimating() {
-      return fadeProgress !== fadeTarget || (kind === "bulb" && wanted && rayProgress < 1);
+      return (
+        fadeProgress !== fadeTarget ||
+        pendingSwap !== null ||
+        (kind === "bulb" && wanted && rayProgress < 1)
+      );
     },
 
     dispose() {
