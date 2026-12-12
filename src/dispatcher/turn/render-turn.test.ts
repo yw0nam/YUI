@@ -934,7 +934,9 @@ describe("render-turn — playback identity", () => {
 describe("render-turn — hold gate", () => {
   it("drops an unsolicited turn sampled while held across stream and render until forget", () => {
     let held = true;
-    const r = turn({ isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    const admit = vi.fn((id: string) => pushTurns.admit(id));
+    const r = turn({ pushTurns: { ...pushTurns, admit } });
 
     r.stream(
       speech([{ cues: [{ emotion_id: "happy" }], speech: "One." }], { turn_id: "hermes-1" }),
@@ -949,8 +951,10 @@ describe("render-turn — hold gate", () => {
     expect(turnOutput.releaseMute).not.toHaveBeenCalled();
     expect(transcript).toEqual([]);
     expect(records).toEqual([]);
+    // render and stream each take the turn's one admission decision.
+    expect(admit).toHaveBeenCalledTimes(2);
 
-    r.forget("hermes-1");
+    pushTurns.ended("hermes-1");
     expect(r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" }))).toBe(true);
     expect(pipeline.spoken).toEqual([{ text: "After.", cue: null }]);
     r.dispose();
@@ -958,7 +962,8 @@ describe("render-turn — hold gate", () => {
 
   it("keeps an admitted unsolicited turn playing even if a hold starts before render", () => {
     let held = false;
-    const r = turn({ isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    const r = turn();
 
     r.stream(speech([{ speech: "One." }], { turn_id: "hermes-2" }));
     held = true;

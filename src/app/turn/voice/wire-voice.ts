@@ -72,6 +72,8 @@ export function wireTurnVoice(deps: {
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
+  /** Whether an active hold drops unsolicited push playback. */
+  isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
   submitVoice: (text: string) => void;
   /** A sustained user utterance began. */
@@ -135,7 +137,7 @@ export function wireTurnVoice(deps: {
   register(quotedTurn.dispose);
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
-  const pushTurns = createPushTurns();
+  const pushTurns = createPushTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
   const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
   const voice = wireVoicePipeline({

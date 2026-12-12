@@ -432,7 +432,7 @@ Before the first such call it shows `yui_run`, and it keeps the last name until 
 
 Each report reaches the status label while the call runs, on Responses, Chat Completions and Push (`src/io/chat/stream/client-tool-run.ts`; `src/io/chat/push/tool-calls.ts`). Reports stop when the call settles or aborts.
 
-On Push, `yui_run` is `localStatus`: a backend `tool_status` naming it leaves the status label alone, and the client's own run reports the call's states in its place, under the calling turn and with the call's id (`src/io/chat/tools/run/yui-run-tool.ts`; `src/app/turn/push/wire-push.ts`).
+On Push, `yui_run` is `localStatus`: unless the turn is stopped or held, a backend `tool_status` naming it leaves the status label alone and the client's own run reports the call's states under the calling turn with the call's id (`src/io/chat/tools/run/yui-run-tool.ts`; `src/app/turn/push/wire-push.ts`).
 
 ### Direct and allow rows
 

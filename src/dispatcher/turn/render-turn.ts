@@ -25,7 +25,7 @@
  */
 
 import { isObject } from "../../config/validators/shared";
-import { BACKEND_EVENT_NAME, type ExpressArgs } from "../../contract";
+import type { ExpressArgs } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import type { RenderFrame, RenderSegment, SpeechFrame } from "../../io/chat/push/push-frames";
 import { buildRenderRecord, type RenderRecord } from "../../io/chat/record/turn-record-log";
@@ -39,8 +39,8 @@ const baseLog = createLogger("render-turn");
 
 export interface RenderTurnDeps {
   turnOutput: TurnOutput;
-  /** Which push turns the user stopped — a frame of one of them never plays. */
-  pushTurns: Pick<PushTurns, "rendered" | "isCut" | "cutCount" | "identity">;
+  /** Which push turns the user stopped or held — a frame of one of them never plays. */
+  pushTurns: Pick<PushTurns, "admit" | "rendered" | "cutCount" | "identity">;
   /** Conversation transcript — the reply half of a push turn lands here. */
   appendTranscript?: (entry: ChatHistoryEntry) => void;
   /** The preset a turn's reply was addressed to, when its turn called address_character. */
@@ -50,8 +50,6 @@ export interface RenderTurnDeps {
   appendTurnRecord?: (record: RenderRecord) => void;
   /** Speech-gate sink — a frame of the turn spoke text, independent of TTS. */
   reportSpokeText?: (turnId: string, spoke: boolean) => void;
-  /** Whether a hold (Rest, Focus, or Quiet) currently drops unsolicited playback. */
-  isHeld?: () => boolean;
   logger?: Logger;
 }
 
@@ -64,10 +62,6 @@ export interface RenderTurn {
   close(turnId?: string): void;
   /** Forgets the open utterance of a cut turn; the interruption owns its playback. */
   drop(turnId: string): void;
-  /** Sticky per-turn hold decision for unsolicited turns; sampled once and kept until forget(). */
-  isHeld(turnId: string): boolean;
-  /** Clears the hold decision for one turn (at turn_end) or all turns (on reset/disconnect). */
-  forget(turnId?: string): void;
   dispose(): void;
 }
 
@@ -90,21 +84,6 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   const log = deps.logger ?? baseLog;
   /** The turn whose `speech` frames opened the utterance still waiting to be closed. */
   let open: { turnId: string; said: string[]; timer?: ReturnType<typeof setTimeout> } | null = null;
-  const heldByTurn = new Map<string, boolean>();
-
-  function isHeld(turnId: string): boolean {
-    if (deps.pushTurns.identity(turnId).event_name !== BACKEND_EVENT_NAME) return false;
-    const existing = heldByTurn.get(turnId);
-    if (existing !== undefined) return existing;
-    const held = Boolean(deps.isHeld?.());
-    heldByTurn.set(turnId, held);
-    return held;
-  }
-
-  function forget(turnId?: string): void {
-    if (turnId !== undefined) heldByTurn.delete(turnId);
-    else heldByTurn.clear();
-  }
 
   function appendTranscript(turnId: string, said: readonly string[]): void {
     if (said.length === 0) return;
@@ -191,7 +170,8 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   return {
     render(frame) {
       const segments = frame.segments ?? [];
-      if (deps.pushTurns.isCut(frame.turn_id)) {
+      const admission = deps.pushTurns.admit(frame.turn_id);
+      if (admission === "cut") {
         log.info("render", {
           source: frame.source,
           turn_id: frame.turn_id,
@@ -201,7 +181,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
         });
         return false;
       }
-      if (isHeld(frame.turn_id)) {
+      if (admission === "held") {
         log.info("render", {
           source: frame.source,
           turn_id: frame.turn_id,
@@ -246,7 +226,8 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
     stream(frame) {
       const turnId = frame.turn_id;
       const segments = frame.segments ?? [];
-      if (deps.pushTurns.isCut(turnId)) {
+      const admission = deps.pushTurns.admit(turnId);
+      if (admission === "cut") {
         log.info("push.speech", {
           turn_id: turnId,
           segments: segments.length,
@@ -255,7 +236,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
         });
         return;
       }
-      if (isHeld(turnId)) {
+      if (admission === "held") {
         log.info("push.speech", {
           turn_id: turnId,
           segments: segments.length,
@@ -279,13 +260,8 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
       appendTranscript(turnId, takeOpen());
     },
 
-    isHeld,
-
-    forget,
-
     dispose() {
       if (open !== null) clearTimeout(open.timer);
-      heldByTurn.clear();
     },
   };
 }

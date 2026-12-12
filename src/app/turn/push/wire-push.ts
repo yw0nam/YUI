@@ -71,10 +71,29 @@ export function wirePushTransport(deps: {
   reportSpokeText: (turnId: number, spoke: boolean) => void;
   /** The shared usage consumer — a `turn_end` frame's usage reaches it as a request's does. */
   onUsage: (usage: Usage) => void;
-  /** Whether a hold (Rest, Focus, or Quiet) currently drops unsolicited playback. */
-  isHeld?: () => boolean;
   log: Logger;
 }): () => void {
+  // Local-status calls currently running, so a cut or lost connection retires their owner too.
+  const activeCallTurns = new Map<string, string>();
+
+  /** Whether a frame of this turn plays; a cut or held one is logged and dropped. */
+  function admitFrame(event: string, turnId: string, extra?: Record<string, unknown>): boolean {
+    const admission = deps.pushTurns.admit(turnId);
+    if (admission === "play") return true;
+    deps.log.debug(
+      event,
+      admission === "cut"
+        ? {
+            turn_id: turnId,
+            ...extra,
+            dropped: "cut_turn",
+            stopped_count: deps.pushTurns.cutCount(),
+          }
+        : { turn_id: turnId, ...extra, dropped: "held" },
+    );
+    return false;
+  }
+
   const renderTurn = createRenderTurn({
     turnOutput: deps.turnOutput,
     pushTurns: deps.pushTurns,
@@ -87,20 +106,23 @@ export function wirePushTransport(deps: {
       const id = Number(turnId);
       if (String(id) === turnId) deps.reportSpokeText(id, spoke);
     },
-    isHeld: deps.isHeld,
   });
   const toolCalls = createPushToolCalls({
     tools: deps.tools,
     isTurnStopped: (turnId) => deps.pushTurns.isCut(turnId),
+    shouldReportStatus: (turnId) => deps.pushTurns.admit(turnId) === "play",
     send: (frame) => deps.socket.sendToolResult(frame),
     execute: executeClientTool,
     getMaxTurnBytes: deps.socket.getMaxTurnBytes,
-    onStatus: (callId, state, toolId, turnId, panel) =>
+    onStatus: (callId, state, toolId, turnId, panel) => {
+      if (state === "running") activeCallTurns.set(callId, turnId);
+      else activeCallTurns.delete(callId);
       deps.turnFeed.toolStatus(`push:call:${callId}`, state, toolId, {
         id: callId,
         panel,
         turn: `push:turn:${turnId}`,
-      }),
+      });
+    },
     log: deps.log,
   });
   const unsubscribes = [
@@ -115,7 +137,6 @@ export function wirePushTransport(deps: {
     deps.socket.onSpeech((frame) => renderTurn.stream(frame)),
     deps.socket.onTurnEnd((frame) => {
       renderTurn.close(frame.turn_id);
-      renderTurn.forget(frame.turn_id);
       // The frame the running state was waiting for: the turn is forgotten, whatever it held.
       deps.pushTurns.ended(frame.turn_id);
       deps.log.info("push.turn_end", { turn_id: frame.turn_id });
@@ -123,24 +144,8 @@ export function wirePushTransport(deps: {
       deps.turnFeed.ended(`push:turn:${frame.turn_id}`);
     }),
     deps.socket.onToolStatus((frame) => {
-      // A cut turn's frames never play, so the chip never lights for one.
-      if (deps.pushTurns.isCut(frame.turn_id)) {
-        deps.log.debug("push.tool_status", {
-          turn_id: frame.turn_id,
-          tool_id: frame.tool_id,
-          dropped: "cut_turn",
-          stopped_count: deps.pushTurns.cutCount(),
-        });
-        return;
-      }
-      if (renderTurn.isHeld(frame.turn_id)) {
-        deps.log.debug("push.tool_status", {
-          turn_id: frame.turn_id,
-          tool_id: frame.tool_id,
-          dropped: "held",
-        });
-        return;
-      }
+      // A cut or held turn's frames never play, so the chip never lights for one.
+      if (!admitFrame("push.tool_status", frame.turn_id, { tool_id: frame.tool_id })) return;
       // Latest wins: the chip is a single slot. A tool the client runs and shows itself keeps the
       // chip on that run; its frame still counts for the turn's frame wait.
       const tool = deps.tools.get(frame.tool_id);
@@ -159,25 +164,26 @@ export function wirePushTransport(deps: {
       });
     }),
     deps.socket.onError((frame) => {
-      // A cut turn's frames never play, so its failure never shows.
-      if (deps.pushTurns.isCut(frame.turn_id)) {
-        deps.log.debug("push.error", {
-          turn_id: frame.turn_id,
-          dropped: "cut_turn",
-          stopped_count: deps.pushTurns.cutCount(),
-        });
-        return;
-      }
+      // A cut or held turn's frames never play, so its failure never shows.
+      if (!admitFrame("push.error", frame.turn_id)) return;
       deps.pushTurns.failed(frame.turn_id, frame.message);
       deps.log.info("push.error", { turn_id: frame.turn_id, message: frame.message });
     }),
     deps.pushTurns.onCut((turnId) => {
       renderTurn.drop(turnId);
       toolCalls.abort([turnId]);
+      for (const [callId, ownerTurn] of activeCallTurns) {
+        if (ownerTurn === turnId) {
+          activeCallTurns.delete(callId);
+          deps.turnFeed.ended(`push:call:${callId}`);
+        }
+      }
       deps.turnFeed.ended(`push:turn:${turnId}`);
     }),
     deps.socket.onReset(() => {
-      renderTurn.forget();
+      deps.turnFeed.sourceLost("push");
+      deps.pushTurns.clearHeld();
+      activeCallTurns.clear();
       toolCalls.abort();
     }),
     deps.socket.onDelegations((items) => {
@@ -188,19 +194,8 @@ export function wirePushTransport(deps: {
       deps.log.info("delegations", { total: items.length, running });
     }),
     deps.socket.onReasoning((frame) => {
-      // A cut turn's frames never play, so its reasoning never shows.
-      if (deps.pushTurns.isCut(frame.turn_id)) {
-        deps.log.debug("push.reasoning", {
-          turn_id: frame.turn_id,
-          dropped: "cut_turn",
-          stopped_count: deps.pushTurns.cutCount(),
-        });
-        return;
-      }
-      if (renderTurn.isHeld(frame.turn_id)) {
-        deps.log.debug("push.reasoning", { turn_id: frame.turn_id, dropped: "held" });
-        return;
-      }
+      // A cut or held turn's frames never play, so its reasoning never shows.
+      if (!admitFrame("push.reasoning", frame.turn_id)) return;
       deps.turnFeed.reasoning(`push:turn:${frame.turn_id}`, frame.delta);
     }),
     deps.socket.onState((state) => {
@@ -208,12 +203,15 @@ export function wirePushTransport(deps: {
       // Whatever the socket still held — a live cycle, a running tool — dies with the connection.
       deps.turnFeed.sourceLost("push");
       renderTurn.close();
-      renderTurn.forget();
+      deps.pushTurns.clearHeld();
+      activeCallTurns.clear();
       toolCalls.abort();
     }),
   ];
   return () => {
     for (const off of unsubscribes) off();
+    deps.pushTurns.clearHeld();
+    activeCallTurns.clear();
     toolCalls.abort();
     deps.turnFeed.sourceLost("push");
     renderTurn.dispose();

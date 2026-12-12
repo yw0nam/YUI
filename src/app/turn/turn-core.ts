@@ -239,6 +239,7 @@ export async function wireTurnCore(
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
+    isHeld: () => deps.hold.held(),
     getSecret: (name) => config.secrets.get(name),
     submitVoice: unifiedVoice.segment,
     onVoiceTurnStart: () => unifiedVoice.speechActive(),
@@ -380,7 +381,6 @@ export async function wireTurnCore(
             signalHistory: signalHistoryStore,
             reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
             onUsage,
-            isHeld: () => deps.hold.held(),
             log,
           }),
         );
