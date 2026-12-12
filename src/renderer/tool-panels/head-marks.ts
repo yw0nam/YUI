@@ -47,6 +47,10 @@ const DEFAULT_HEAD_HEIGHT_M = 0.22;
 const HEAD_VERTEX_SAMPLES = 800;
 const HEAD_MAX_X_M = 0.34;
 const HEAD_BOTTOM_M = 0.02;
+/** Neutral mark tones from the mock that the palette has no role for. */
+const MARK_SHADOW = "rgba(18, 13, 9, 0.50)";
+const MARK_INNER_RIM = "rgba(252, 245, 232, 0.42)";
+const MARK_GLINT = "rgba(254, 249, 238, 0.62)";
 
 interface MarkMetrics {
   baseSizeMult: number;
@@ -85,8 +89,54 @@ function traceQuestionHook(
   ctx.bezierCurveTo(px(0), py(38), px(0), py(48), px(0), py(60));
 }
 
-/** Paints the question mark as the ring line's under stroke and accent stroke. */
-function paintQuestionMark(ctx: CanvasRenderingContext2D, palette: ToolPanelPalette): void {
+interface StrokeLayer {
+  readonly color: string | CanvasGradient;
+  readonly width: number;
+  /** Radius of the dot filled under the hook for this layer. */
+  readonly dotRadius?: number;
+}
+
+interface TracedPass {
+  readonly trace: () => void;
+  /** Renders the pass thinner than the layer's main stroke. */
+  readonly widthScale?: number;
+}
+
+/** Strokes each traced pass once per layer, darkest and widest first. */
+function paintInLayers(
+  ctx: CanvasRenderingContext2D,
+  layers: readonly StrokeLayer[],
+  passes: readonly TracedPass[],
+  dot?: { readonly x: number; readonly y: number },
+): void {
+  for (const layer of layers) {
+    for (const pass of passes) {
+      ctx.strokeStyle = layer.color;
+      ctx.lineWidth = layer.width * (pass.widthScale ?? 1);
+      pass.trace();
+      ctx.stroke();
+    }
+    if (dot && layer.dotRadius !== undefined) {
+      ctx.fillStyle = layer.color;
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, layer.dotRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/** Lifts the accent towards white for the main stroke's top stop. */
+function lighterAccent(theme: ThemeSource, accent: string): string {
+  const color = theme.toThreeColor(accent).lerp(new THREE.Color(1, 1, 1), 0.32);
+  return `#${color.getHexString()}`;
+}
+
+/** Paints the question mark in the ring line's shadow, under stroke, rim, gradient and glints. */
+function paintQuestionMark(
+  ctx: CanvasRenderingContext2D,
+  palette: ToolPanelPalette,
+  mainColor: string,
+): void {
   const cx = 256;
   const cy = 246;
   const scale = 1.06;
@@ -95,23 +145,55 @@ function paintQuestionMark(ctx: CanvasRenderingContext2D, palette: ToolPanelPale
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
+  ctx.save();
+  ctx.shadowColor = MARK_SHADOW;
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 10;
   ctx.strokeStyle = palette.ringUnderStroke;
-  ctx.lineWidth = 78;
+  ctx.lineWidth = 82;
   traceQuestionHook(ctx, cx, cy, scale);
   ctx.stroke();
   ctx.fillStyle = palette.ringUnderStroke;
   ctx.beginPath();
-  ctx.arc(cx, dotY, 42, 0, Math.PI * 2);
+  ctx.arc(cx, dotY, 44, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = 42;
-  traceQuestionHook(ctx, cx, cy, scale);
-  ctx.stroke();
-  ctx.fillStyle = palette.accent;
+  const gradient = ctx.createLinearGradient(0, cy - 140 * scale, 0, dotY + 30);
+  gradient.addColorStop(0, mainColor);
+  gradient.addColorStop(1, palette.accent);
+
+  paintInLayers(
+    ctx,
+    [
+      { color: palette.ringUnderStroke, width: 78, dotRadius: 42 },
+      { color: MARK_INNER_RIM, width: 50, dotRadius: 27 },
+      { color: gradient, width: 42, dotRadius: 23 },
+    ],
+    [{ trace: () => traceQuestionHook(ctx, cx, cy, scale) }],
+    { x: cx, y: dotY },
+  );
+
+  ctx.save();
+  ctx.strokeStyle = MARK_GLINT;
+  ctx.lineWidth = 9;
   ctx.beginPath();
-  ctx.arc(cx, dotY, 23, 0, Math.PI * 2);
+  ctx.moveTo(cx - 50 * scale, cy - 94 * scale);
+  ctx.bezierCurveTo(
+    cx - 34 * scale,
+    cy - 130 * scale,
+    cx + 22 * scale,
+    cy - 134 * scale,
+    cx + 48 * scale,
+    cy - 104 * scale,
+  );
+  ctx.stroke();
+  ctx.fillStyle = MARK_GLINT;
+  ctx.beginPath();
+  ctx.arc(cx - 6, dotY - 7, 6.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 }
 
 /** Traces the light bulb's rounded globe and tapered neck. */
@@ -157,35 +239,67 @@ function traceBulbRays(
   }
 }
 
-/** Paints the light bulb with its rays at `rayProgress`, in the ring line's two strokes. */
+/** Paints the light bulb in the ring line's shadow, under stroke, rim, gradient and filament. */
 function paintBulbMark(
   ctx: CanvasRenderingContext2D,
   palette: ToolPanelPalette,
+  mainColor: string,
   rayProgress: number,
 ): void {
   const cx = 256;
   const cy = 292;
-  const underWidth = 58;
-  const accentWidth = 28;
+  const k = clamp01(rayProgress);
 
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  const layers: Array<{ color: string; width: number }> = [
-    { color: palette.ringUnderStroke, width: underWidth },
-    { color: palette.accent, width: accentWidth },
-  ];
-  for (const layer of layers) {
-    ctx.strokeStyle = layer.color;
-    ctx.lineWidth = layer.width;
+  const body = () => {
     traceBulbBody(ctx, cx, cy);
-    ctx.stroke();
     traceBulbBase(ctx, cx, cy);
-    ctx.stroke();
-    ctx.lineWidth = layer.width * 0.84;
-    traceBulbRays(ctx, cx, cy, rayProgress);
+  };
+  const rays = () => traceBulbRays(ctx, cx, cy, k);
+
+  ctx.save();
+  ctx.shadowColor = MARK_SHADOW;
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 10;
+  ctx.strokeStyle = palette.ringUnderStroke;
+  ctx.lineWidth = 62;
+  body();
+  ctx.stroke();
+  if (k > 0.01) {
+    ctx.lineWidth = 58 * 0.86;
+    rays();
     ctx.stroke();
   }
+  ctx.restore();
+
+  const gradient = ctx.createLinearGradient(0, cy - 156, 0, cy + 152);
+  gradient.addColorStop(0, mainColor);
+  gradient.addColorStop(1, palette.accent);
+
+  const passes: TracedPass[] = [{ trace: body }];
+  if (k > 0.01) passes.push({ trace: rays, widthScale: 0.84 });
+
+  paintInLayers(
+    ctx,
+    [
+      { color: palette.ringUnderStroke, width: 58 },
+      { color: MARK_INNER_RIM, width: 36 },
+      { color: gradient, width: 28 },
+    ],
+    passes,
+  );
+
+  ctx.save();
+  ctx.strokeStyle = MARK_GLINT;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, cy - 68);
+  ctx.bezierCurveTo(cx - 54, cy - 104, cx - 22, cy - 122, cx + 10, cy - 118);
+  ctx.stroke();
+  ctx.restore();
 }
 
 interface RestBounds {
@@ -286,6 +400,7 @@ export function createReactionMarks(deps: {
 }): ReactionMarks {
   const { scene, theme, mountWidth, mountHeight } = deps;
   let palette = theme.readPalette();
+  let mainColor = lighterAccent(theme, palette.accent);
   let hand: Hand = "right";
   let reducedMotion = false;
 
@@ -330,8 +445,8 @@ export function createReactionMarks(deps: {
 
   function repaint(): void {
     ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    if (kind === "question") paintQuestionMark(ctx, palette);
-    else paintBulbMark(ctx, palette, rayProgress);
+    if (kind === "question") paintQuestionMark(ctx, palette, mainColor);
+    else paintBulbMark(ctx, palette, mainColor, rayProgress);
     texture.needsUpdate = true;
   }
 
@@ -417,6 +532,7 @@ export function createReactionMarks(deps: {
 
   const stopThemeWatch = theme.watch(() => {
     palette = theme.readPalette();
+    mainColor = lighterAccent(theme, palette.accent);
     repaint();
   });
 
