@@ -1366,6 +1366,15 @@ describe("createClimber — down", () => {
     expect(h.outcomes).toEqual([]);
   });
 
+  it("never descends while a turn is in flight", async () => {
+    const h = perchedHarness({ busy: true });
+    h.climber.start();
+    await h.skipDwell();
+    await h.runFrames(10);
+    expect(h.releases()).toBe(0);
+    expect(h.outcomes).toEqual([]);
+  });
+
   it("rearms the dwell for the next sit after a descent", async () => {
     const h = perchedHarness();
     h.climber.start();
