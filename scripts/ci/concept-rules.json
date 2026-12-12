@@ -554,5 +554,47 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2558"
+  },
+  {
+    "id": "motion-claims",
+    "concept": "motion claim, release and per-signal mirroring",
+    "owner": "src/renderer/motion/playback/motion-playback.ts:createMotionPlayback",
+    "patterns": [
+      {
+        "regex": "\\.getCurrentMotion\\s*\\(\\s*\\)\\s*(?:\\?\\.|\\.)\\s*id\\s*(?:===|!==|==|!=)",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/dispatcher/tier1/render.ts",
+          "src/features/settings-visit/ambient/stage-pin.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      },
+      {
+        "regex": "\\.playMotion\\s*\\(\\s*null\\s*\\)",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/app/turn/voice/speak-turn.ts",
+          "src/ambient/locomotion/sitter.ts",
+          "src/features/settings-visit/ambient/stage-pin.ts",
+          "src/renderer/index.ts",
+          "src/renderer/motion/playback/motion-playback.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      },
+      {
+        "regex": "\\bsetMotionMirror\\b",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+      },
+      {
+        "regex": "\\bsetMirror\\b",
+        "paths": ["src/renderer/index.ts", "src/renderer/motion/**/*.ts"],
+        "exclude": ["src/**/*.test.ts"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2558 — tier-1 checks perch pose dedup and stage-pin checks a returning state clip; explicit idle resets remain in speak-turn (thinking end), sitter (stand-up), stage-pin (replaced branch), renderer/index (pin clear), and motion-playback (deferred kept release)."
   }
 ]
