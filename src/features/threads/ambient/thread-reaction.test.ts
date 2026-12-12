@@ -1,6 +1,7 @@
 /** thread-reaction.test.ts — a Thread reaction on a chip tap, the waiting count, or a long wait: line, window, seat, expression, and the held turns fired after. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createCharacterAvailability } from "../../../ambient/availability/character-availability";
 import type { ScreenRect, Thread, ThreadsSnapshot, WindowRect } from "../../../contract";
 import { createThreadReaction, type ThreadReactionDeps } from "./thread-reaction";
 
@@ -63,8 +64,17 @@ function setup() {
     pipelineBusy: false,
     speechOwed: false,
     executorBusy: false,
+    locomotionHeld: false,
+    away: false,
     busyAfterFire: false,
   };
+  const availability = createCharacterAvailability({
+    away: () => state.away,
+    executorBusy: () => state.executorBusy,
+    locomotionHeld: () => state.locomotionHeld,
+    pipelineBusy: () => state.pipelineBusy,
+    outstandingSpeech: () => state.speechOwed,
+  });
   const command = vi.fn<Executor["command"]>(async () => {
     order.push("sit");
     return { ok: true };
@@ -109,6 +119,7 @@ function setup() {
     },
     isPipelineBusy: () => state.pipelineBusy,
     hasOutstandingSpeech: () => state.speechOwed,
+    isFree: availability.isFree,
     getExecutor: () => ({ isBusy: () => state.executorBusy, command }),
     armedSit: () => state.seat,
     threadsWindow: {
@@ -546,6 +557,25 @@ it("DND turning on while the run awaits listWindows stops it before speak, and i
   expect(h.order).toEqual([
     "line:Here, up front.",
     "present:-",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
+});
+
+it("a count reach waits while a locomotion hold keeps her, and runs once it lets go", async () => {
+  const h = setup();
+  h.setThresholds({ count: 2 });
+  h.state.locomotionHeld = true;
+  h.push([waiting("t1"), waiting("t2", 2)]);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(h.order).toEqual([]);
+
+  h.state.locomotionHeld = false;
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(h.order).toEqual([
+    "line:Let me open Threads.",
+    "present:t2",
     "sit",
     "emotion:curious",
     "hold:curious",
