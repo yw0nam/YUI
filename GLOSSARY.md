@@ -508,7 +508,7 @@ _Avoid_: voice step
 The text Copy prompt puts on the clipboard for the user's agent. It names the agent's setup skill at the app's version, and for Hermes Agent it also carries the port.
 
 **First conversation**:
-The flow after the Connection page connects, by any path: the pet window performs the Greeting where the preset has one, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says, skipped while a turn runs.
+The flow after the Connection page connects, by any path: the pet window performs the Greeting where the preset has one, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says. Connect and Replay do nothing while a turn or speech is live.
 _Avoid_: onboarding, wizard
 
 **Task space**:

@@ -41,6 +41,8 @@ export interface AskPerformanceDeps {
   posture(): Posture["state"];
   /** An ambient stroll is under way; a percher's or climber's directed walk is not one. */
   isStrolling(): boolean;
+  /** Whether she may point and speak now (CharacterAvailability.isInTurnReactionFree). */
+  isInTurnReactionFree(): boolean;
 }
 
 export interface AskPerformance {
@@ -77,8 +79,19 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.window.send({ frames, name: deps.name() });
   }
 
+  /** Stops a staging that may not run now; `sendWindow` opens it with no point when no caller is opening it. */
+  function bailOutForBusy(sendWindow: boolean): void {
+    opening = false;
+    pendingLine = undefined;
+    if (sendWindow && !deps.window.isOpen()) send();
+  }
+
   function sayWhenShown(): void {
     if (!shown || !pendingLine) return;
+    if (!deps.isInTurnReactionFree()) {
+      bailOutForBusy(false);
+      return;
+    }
     const pool = deps.lines();
     const line =
       pendingLine === "allow" ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
@@ -103,9 +116,17 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   async function perform(token: number, rested?: DropSettle): Promise<void> {
     const card = frames.find(answerable);
     if (!card) return;
+    if (!deps.isInTurnReactionFree()) {
+      bailOutForBusy(true);
+      return;
+    }
     const allow = card.type !== "ask";
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
+    if (!deps.isInTurnReactionFree()) {
+      bailOutForBusy(true);
+      return;
+    }
     const noPoint = rested
       ? rested !== "floor"
       : !(
@@ -151,6 +172,10 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     opening = true;
     const token = ++run;
     deps.filler.pause();
+    if (!deps.isInTurnReactionFree()) {
+      bailOutForBusy(false);
+      return;
+    }
     if (!deps.isDropUnsettled()) {
       void perform(token);
       return;

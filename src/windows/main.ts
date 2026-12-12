@@ -420,7 +420,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         threadsWindow,
         slotRect: threadsChip.slotRect,
         chipTaps: threadsChip.onTap,
-        dispatcher: configured.dispatcher,
+        availability: configured.availability,
         speechPlayback: configured.voice.speechPlayback,
         locomotion: configured.locomotion,
         renderer,

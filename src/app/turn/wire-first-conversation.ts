@@ -16,7 +16,7 @@ export function wireFirstConversation(
     onUtteranceEnd: (cb: (identity: UtteranceIdentity) => void) => () => void;
     greetLocal: () => boolean;
     transcript: Pick<ReturnType<typeof createChatHistoryStore>, "entriesAfterLastBoundary">;
-    /** A turn is running, so the hint would overwrite its reply. */
+    /** A turn or speech is live, so the greeting or hint would overwrite it. */
     isBusy: () => boolean;
     submitGuide: (guide: GuideKey, text: string) => void;
   },
@@ -69,8 +69,8 @@ export function wireFirstConversation(
 
   const run = (opts: { replay: boolean }): void => {
     if (stopWaiting || timer !== null) return;
-    // A turn runs, so the replay would overwrite its reply.
-    if (opts.replay && deps.isBusy()) return;
+    // A turn or speech is live, so the greeting would overwrite it.
+    if (deps.isBusy()) return;
     const startedAt = Date.now();
     // Subscribed first: with nothing to play, the greeting ends inside greetLocal.
     stopWaiting = deps.onUtteranceEnd((identity) => {

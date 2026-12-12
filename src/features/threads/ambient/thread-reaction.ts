@@ -33,10 +33,10 @@ export interface ThreadReactionDeps {
   isDndOn(): boolean;
   /** Subscribes to Threads-chip taps; the chip has already opened the window, so a tap plays no line. */
   chipTaps(cb: () => void): () => void;
-  isPipelineBusy(): boolean;
-  hasOutstandingSpeech(): boolean;
+  /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
+  isFree(): boolean;
   /** Null until the stage created it. */
-  getExecutor(): Pick<AvatarExecutor, "isBusy" | "command"> | null;
+  getExecutor(): Pick<AvatarExecutor, "command"> | null;
   /** The window she is seated on, or null. */
   armedSit(): { windowNumber: number } | null;
   threadsWindow: Pick<ThreadsWindowController, "isOpen" | "present" | "onShown">;
@@ -104,13 +104,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
   const enabled = (): boolean => deps.enabled.get().enabled;
 
   function isFree(): boolean {
-    const executor = deps.getExecutor();
-    return (
-      executor !== null &&
-      !executor.isBusy() &&
-      !deps.isPipelineBusy() &&
-      !deps.hasOutstandingSpeech()
-    );
+    return deps.getExecutor() !== null && deps.isFree();
   }
 
   function clearRetry(): void {

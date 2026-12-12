@@ -692,7 +692,7 @@ export function createClimber(deps: ClimberDeps): Climber {
 
   async function runDown(): Promise<void> {
     const startedAt = generation;
-    if (reducedMotion() || deps.isDragging() || deps.isPeeking()) return;
+    if (reducedMotion() || deps.isDragging() || deps.isPeeking() || deps.isBusy()) return;
     const cfg = deps.getConfig();
     const walkCfg = deps.getWalkConfig();
     const sit = deps.dropSource.armedSit();

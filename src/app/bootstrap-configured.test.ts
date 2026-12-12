@@ -79,6 +79,7 @@ function fakeFactories(disposalOrder: string[] = []): ConfiguredBootstrapFactori
         guardrails: { name: "guardrails" },
         summonHotkey: { name: "summonHotkey" },
         vocabulary: { name: "vocabulary" },
+        availability: { name: "availability" },
       } as never;
     }),
   };

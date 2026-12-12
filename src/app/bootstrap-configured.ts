@@ -1,4 +1,8 @@
 /** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
+import {
+  type CharacterAvailability,
+  createCharacterAvailability,
+} from "../ambient/availability/character-availability";
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { AppConfig } from "../config/load";
@@ -184,6 +188,8 @@ export interface ConfiguredBootstrapHandles {
   threadTurn: ThreadReactionDeps["turn"];
   /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
   hold: EffectiveHold;
+  /** The four readiness meanings every staging this window runs reads. */
+  availability: CharacterAvailability;
   dispose(): void;
 }
 
@@ -545,6 +551,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       fallSettings,
       climbSettings,
       hold,
+      // The perch and climb loops start behind async imports, so this reads the const below.
+      isFree: () => availability.isFree(),
       agentNotifySettings,
       vrmSelection,
       onStrollEnd: (bodyReleased) => {
@@ -555,6 +563,13 @@ const realFactories: ConfiguredBootstrapFactories = {
       log,
     });
     petTools.setLocomotion(locomotion);
+    const availability = createCharacterAvailability({
+      away: hold.away,
+      executorBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
+      locomotionHeld: locomotion.held,
+      pipelineBusy: dispatcher.isPipelineBusy,
+      outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+    });
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
@@ -573,7 +588,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         active: () => peekState?.active() ?? false,
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
-      away: hold.away,
+      availability,
       renderer,
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
@@ -611,6 +626,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       walker: locomotion.walker,
       getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
+      isInTurnReactionFree: availability.isInTurnReactionFree,
     });
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
@@ -731,7 +747,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         onUtteranceEnd: voice.onUtteranceEnd,
         greetLocal: greeting.greetLocal,
         transcript: phase1.conversation.chatHistoryStore,
-        isBusy: dispatcher.isPipelineBusy,
+        isBusy: () => !availability.isConversationFree(),
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
@@ -773,6 +789,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       greetLocal: greeting.greetLocal,
       chipFold: signalChips.collapsed,
       hold,
+      availability,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),

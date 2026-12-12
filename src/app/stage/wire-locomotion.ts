@@ -65,6 +65,8 @@ export function wireLocomotion(deps: {
   climbSettings: FlagSettingsStore;
   /** The effective hold: Rest, Step aside, presentation and the lock. */
   hold: { held(): boolean };
+  /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
+  isFree: () => boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "getActive">;
   onStrollEnd: (bodyReleased: boolean) => void;
@@ -91,6 +93,8 @@ export function wireLocomotion(deps: {
    * perch walk from starting; `opts` declares what else the hold does.
    */
   hold(holder: string, on: boolean, opts?: HoldOptions): void;
+  /** Whether any holder holds her still. */
+  held: () => boolean;
   /** Parks the real window over her position and `end`'s frame, where she then ends. */
   widen(end: { x: number; y: number; width: number; height: number }): Promise<Travel>;
   /** Leaves her seat on a window, as an agent move does. */
@@ -256,7 +260,7 @@ export function wireLocomotion(deps: {
     getJumpConfig: () => getConfig().avatar.jump,
     getFallConfig: () => fallConfigFor(getConfig().avatar.fall, fallSettings.get().enabled),
     getMotionKind: (id) => getConfig().motions[id]?.kind,
-    isBusy: () => held() || dispatcher.isPipelineBusy(),
+    isBusy: () => !deps.isFree(),
     walker,
     sitter,
     dropSource: windowSources,
@@ -285,7 +289,7 @@ export function wireLocomotion(deps: {
     getMotionKind: (id) => getConfig().motions[id]?.kind,
     isPeeking: () => peekActive(),
     isDragging: () => drag.isGrabbed() || held(),
-    isBusy: dispatcher.isPipelineBusy,
+    isBusy: () => !deps.isFree(),
     walker,
     faller,
     sitter,
@@ -328,6 +332,7 @@ export function wireLocomotion(deps: {
       cancel();
       holds.take(holder, opts);
     },
+    held,
     widen: (end) =>
       travelFrame.travel.begin({ x: end.x, y: end.y }, [], {
         width: end.width,
