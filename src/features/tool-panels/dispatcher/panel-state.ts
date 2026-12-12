@@ -187,6 +187,8 @@ export function createPanelState(deps: {
       present();
     },
 
-    dispose() {},
+    dispose() {
+      clearTimers();
+    },
   };
 }

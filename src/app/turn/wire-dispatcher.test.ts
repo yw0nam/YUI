@@ -638,6 +638,8 @@ describe("wireDispatcher", () => {
       s.postureUnsubscribe,
       expect.any(Function),
       expect.any(Function),
+      // the panel state's long-call timers
+      expect.any(Function),
       // the hold's release edge
       expect.any(Function),
       s.busyUnsubscribe,
