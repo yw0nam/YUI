@@ -4,6 +4,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { clamp01, surfaceEase } from "./easing";
 import type { ToolPanelPalette } from "./palette";
+import { PANEL_RENDER_ORDER } from "./panel-art";
 import { type Hand, type MarkSide, TOOL_PANELS_LAYER } from "./presentation";
 import type { ThemeSource } from "./theme";
 
@@ -41,7 +42,7 @@ const MARK_TOP_MIN_PX = 54;
 /** Smallest head height the vertical anchor trusts. */
 const HEAD_MIN_HEIGHT_PX = 40;
 /** Above the tool panels' render order, so a mark draws over them. */
-const MARK_RENDER_ORDER = 3 + 1;
+const MARK_RENDER_ORDER = PANEL_RENDER_ORDER + 1;
 
 const DEFAULT_HEAD_HEIGHT_M = 0.22;
 const HEAD_VERTEX_SAMPLES = 800;

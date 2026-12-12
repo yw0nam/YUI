@@ -20,7 +20,8 @@ const PANEL_CARD_RADIUS_PX = 18;
 const RIPPLE_EDGE_PAD_PX = 10;
 const RIPPLE_DURATION_S = 0.35;
 const FAILED_FADE_S = 0.14;
-const PANEL_RENDER_ORDER = 3;
+/** Draw order of the tool panel art on the tool panels' layer. */
+export const PANEL_RENDER_ORDER = 3;
 
 export const PANEL_ASPECT = PANEL_CANVAS_HEIGHT / PANEL_CANVAS_WIDTH;
 
