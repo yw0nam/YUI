@@ -1463,6 +1463,71 @@ describe("wirePushTransport — hold gate", () => {
     expect(records).toHaveLength(1);
   });
 
+  it("drops an unsolicited error frame sampled while held and keeps the turn held when the hold clears", () => {
+    let held = true;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushError({ type: "error", turn_id: "hermes-err", message: "provider down" });
+    held = false;
+    socket.pushRender({ ...RENDER, turn_id: "hermes-err" });
+
+    expect(log.info).not.toHaveBeenCalledWith("push.error", expect.anything());
+    expect(turnOutput.delta).not.toHaveBeenCalled();
+    expect(records).toEqual([]);
+  });
+
+  it("runs a held unsolicited local-status tool_call and sends tool_result without lighting the status label or tool panels", async () => {
+    let held = true;
+    let finish: ((result: string) => void) | undefined;
+    let report: (id: string) => void = () => {};
+    const run: ClientTool = {
+      name: "yui_run",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_run",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      localStatus: true,
+      panel: "terminal",
+      execute: (_args, _signal, call) => {
+        report = (id) => call?.status?.(id);
+        report("look");
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      },
+      waitMs: 2000,
+    };
+    wire(turnFeed, [run], { isHeld: () => held });
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-held",
+      turn_id: "hermes-tool",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+
+    held = false;
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-tool" });
+    report("threads");
+    finish?.("ok");
+
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-held",
+        turn_id: "hermes-tool",
+        result: "ok",
+      }),
+    );
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(activities).toEqual([]);
+  });
+
   it("clears held turn decisions on reset and when the socket leaves ready", () => {
     let held = true;
     wire(turnFeed, [], { isHeld: () => held });
