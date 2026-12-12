@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+/** Tests for src/renderer/tool-panels/head-marks.ts — a reaction mark's layer, fade, and side of her head. */
+
+import type { VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createReactionMarks, type ReactionMarks } from "./head-marks";
+import type { ToolPanelPalette } from "./palette";
+import { TOOL_PANELS_LAYER } from "./presentation";
+import type { ThemeSource } from "./theme";
+
+const STAGE_W = 400;
+
+const TEST_THEME: ThemeSource = {
+  readPalette: () => ({ accent: "#d8933c", ringUnderStroke: "#32281f" }) as ToolPanelPalette,
+  watch: () => () => {},
+  toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
+};
+
+/** A 2D context that accepts every call and does nothing. */
+function stubContext(): CanvasRenderingContext2D {
+  const props: Record<string, unknown> = {};
+  return new Proxy(props, {
+    get(target, prop: string) {
+      if (prop in target) return target[prop];
+      return () =>
+        prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
+    },
+    set(target, prop: string, value) {
+      target[prop] = value;
+      return true;
+    },
+  }) as unknown as CanvasRenderingContext2D;
+}
+
+function makeHeadRig(): { vrm: VRM; head: THREE.Object3D } {
+  const scene = new THREE.Group();
+  const hips = new THREE.Object3D();
+  hips.position.set(0, 1.0, 0);
+  const head = new THREE.Object3D();
+  head.position.set(0, 1.4, 0);
+  scene.add(hips, head);
+  scene.updateMatrixWorld(true);
+  const byName: Record<string, THREE.Object3D> = { hips, head };
+  const vrm = {
+    scene,
+    humanoid: { getNormalizedBoneNode: (name: string) => byName[name] ?? null },
+  } as unknown as VRM;
+  return { vrm, head };
+}
+
+function makeHarness(): {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  marks: ReactionMarks;
+} {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, STAGE_W / 600, 0.1, 20);
+  camera.position.set(0, 1.3, 2.5);
+  camera.updateMatrixWorld(true);
+  const marks = createReactionMarks(scene, TEST_THEME);
+  marks.onVrmLoaded(makeHeadRig().vrm);
+  return { scene, camera, marks };
+}
+
+function onlyMesh(scene: THREE.Scene): THREE.Mesh {
+  const meshes: THREE.Mesh[] = [];
+  scene.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) meshes.push(obj);
+  });
+  expect(meshes).toHaveLength(1);
+  return meshes[0] as THREE.Mesh;
+}
+
+function materialOf(mesh: THREE.Mesh): THREE.MeshBasicMaterial {
+  return mesh.material as THREE.MeshBasicMaterial;
+}
+
+function screenX(point: THREE.Vector3, camera: THREE.PerspectiveCamera): number {
+  return (point.clone().project(camera).x * 0.5 + 0.5) * STAGE_W;
+}
+
+describe("createReactionMarks", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      (() => stubContext()) as never,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a shown mark is on TOOL_PANELS_LAYER and reaches opacity 1 after 200 ms of step, and 0 160 ms after hide", () => {
+    const h = makeHarness();
+    h.marks.show("question", "free");
+    h.marks.step(0.2, h.camera);
+
+    const mesh = onlyMesh(h.scene);
+    expect(mesh.layers.isEnabled(TOOL_PANELS_LAYER)).toBe(true);
+    expect(materialOf(mesh).opacity).toBe(1);
+
+    h.marks.hide();
+    h.marks.step(0.16, h.camera);
+    expect(materialOf(mesh).opacity).toBe(0);
+  });
+
+  it("show(bulb, free) sits right of the head in screen space with hand right and left of it with hand left", () => {
+    const screenXFor = (hand: "right" | "left"): number => {
+      const h = makeHarness();
+      h.marks.setHand(hand);
+      h.marks.show("bulb", "free");
+      h.marks.step(0.2, h.camera);
+      h.camera.updateMatrixWorld(true);
+      h.scene.updateMatrixWorld(true);
+      return screenX(onlyMesh(h.scene).position, h.camera);
+    };
+
+    expect(screenXFor("right")).toBeGreaterThan(200);
+    expect(screenXFor("left")).toBeLessThan(200);
+  });
+
+  it("with reduced motion the scale stays 1 while the opacity rises", () => {
+    const h = makeHarness();
+    h.marks.setReducedMotion(true);
+    h.marks.show("question", "free");
+    h.marks.step(0.1, h.camera);
+
+    const mesh = onlyMesh(h.scene);
+    const scaleWhileFading = mesh.scale.x;
+    expect(materialOf(mesh).opacity).toBeGreaterThan(0);
+    expect(materialOf(mesh).opacity).toBeLessThan(1);
+
+    h.marks.step(0.1, h.camera);
+    expect(materialOf(mesh).opacity).toBe(1);
+    expect(mesh.scale.x).toBe(scaleWhileFading);
+  });
+});
