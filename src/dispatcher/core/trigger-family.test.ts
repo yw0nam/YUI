@@ -24,4 +24,14 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
   ])[])("%s %s", (source, eventName, family) => {
     expect(resolveTriggerFamily({ source, event_name: eventName, payload: {} })).toBe(family);
   });
+
+  it("reads proactive.dropped with by_user false as self_fall_dropped", () => {
+    expect(
+      resolveTriggerFamily({
+        source: "os_event_watcher",
+        event_name: "proactive.dropped",
+        payload: { by_user: false },
+      }),
+    ).toBe("self_fall_dropped");
+  });
 });

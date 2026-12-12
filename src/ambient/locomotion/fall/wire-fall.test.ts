@@ -174,23 +174,22 @@ describe("wireFaller — landing", () => {
   });
 });
 
-describe("wireFaller — the dropped cue under do-not-disturb", () => {
+describe("wireFaller — the dropped cue", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("holds the dropped cue of a fall she started herself while do-not-disturb is on, lets the user's own through, and pushes again once it is off", async () => {
-    let dndOn = true;
-    const { deps, pushed } = await wire({ isDndOn: () => dndOn });
+  it.each([
+    false,
+    true,
+  ])("pushes proactive.dropped with by_user %s and no override", async (byUser) => {
+    const { deps, pushed } = await wire();
 
-    deps.onCue(400, false);
-    expect(pushed).toEqual([]);
+    deps.onCue(400, byUser);
 
-    deps.onCue(400, true);
-    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.dropped"]);
-
-    dndOn = false;
-    deps.onCue(400, false);
-    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.dropped", "proactive.dropped"]);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]?.event_name).toBe("proactive.dropped");
+    expect(pushed[0]?.payload?.by_user).toBe(byUser);
+    expect(pushed[0]).not.toHaveProperty("dnd_override");
   });
 });
