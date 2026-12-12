@@ -342,8 +342,12 @@ A floating piece of chrome the character speaks or listens through (speech bubbl
 _Avoid_: widget, overlay, panel
 
 **Tool panel**:
-One of the stylized 3D panels in her scene that stand for a kind of tool call: a web page (`web`), a terminal (`terminal`) or a file explorer (`files`). They orbit her waist while a turn uses tools, and she pulls the newest kind's panel in front, taps it while she holds it, and puts it back when she speaks. A tool panel is not a Surface.
+One of the stylized 3D panels in her scene that stand for a kind of tool call: a web page (`web`), a terminal (`terminal`) or a file explorer (`files`). They orbit her waist while a turn uses tools, and she pulls the newest kind's panel in front, taps it while she holds it, turns puzzled when a call fails or runs long, and puts it back when she speaks. A tool panel is not a Surface.
 _Avoid_: tool window, tool card
+
+**Puzzled reaction**:
+The staging at a tool panel when a call of the held kind fails or runs 10 s: she loops through two taps, a head tilt, quick fingertip pokes and folded arms, with a question mark beside her head in the tilt beats and her face picked between curious and thinking. When the next call of that kind succeeds she leaves at the end of the beat she is in, through a solved clip, with a light bulb beside her head and a satisfied face. It is client staging of the tool state, and an Express cue wins; a left-handed character plays it mirrored.
+_Avoid_: confused loop, error reaction, thinking loop
 
 **Bubble display**:
 The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble with three modes: **Recede** (default: holds after speech, then recedes to the Backlog pill), **Keep until dismissed** (holds until closed), and **Voice only** (hides the character window's reply bubble while voice speaks aloud, revealing it when no voice is available, audio fails or never plays, or the reply carries an action or link; the message and unified windows treat Voice only as Recede).
