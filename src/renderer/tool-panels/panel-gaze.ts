@@ -2,13 +2,13 @@
 
 import type * as THREE from "three";
 import type { ToolPanelHandle } from "./panel-art";
-import { PUZZLED_FACE_FRAME, PUZZLED_FRAMES, SOLVED_FRAMES, type ToolClipId } from "./presentation";
+import { PUZZLED_BEAT_ENDS, PUZZLED_FRAMES, SOLVED_FRAMES, type ToolClipId } from "./presentation";
 import type { ToolPanelPhase } from "./sequence";
 
 /** Frames of the puzzled loop where she looks at the panel; the two head tilts look away. */
 const PUZZLED_GAZE_WINDOWS: readonly (readonly [number, number])[] = [
-  [0, PUZZLED_FACE_FRAME],
-  [96, 140],
+  [0, PUZZLED_BEAT_ENDS[0]],
+  [PUZZLED_BEAT_ENDS[1], PUZZLED_BEAT_ENDS[2]],
   [200, PUZZLED_FRAMES],
 ];
 /** Frames of tool_solved where she looks at the panel; the bulb and hands-on-hips beats look away. */
