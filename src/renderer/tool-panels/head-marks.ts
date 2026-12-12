@@ -4,11 +4,8 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { clamp01, surfaceEase } from "./easing";
 import type { ToolPanelPalette } from "./palette";
-import { type Hand, TOOL_PANELS_LAYER } from "./presentation";
+import { type Hand, type MarkSide, TOOL_PANELS_LAYER } from "./presentation";
 import type { ThemeSource } from "./theme";
-
-/** The side of her head a mark takes, judged by her hands. */
-type MarkSide = "free" | "held";
 
 export type MarkKind = "question" | "bulb";
 
@@ -27,33 +24,34 @@ export interface ReactionMarks {
 }
 
 const CANVAS_SIZE = 512;
-const STAGE_W = 400;
-const STAGE_H = 600;
 const ENTER_DUR_S = 0.2;
 const EXIT_DUR_S = 0.16;
 const RAYS_DRAW_DUR_S = 0.24;
 const QUESTION_SCALE_FROM = 0.92;
 const BULB_SCALE_FROM = 0.9;
 
-/** Smallest rendered glyph height at 400x600. */
+/** Smallest rendered glyph height at the mount's size. */
 const MIN_GLYPH_PX = 21;
 /** Gap between the head silhouette and the mark's nearest drawn edge. */
 const HEAD_CLEARANCE_PX = 14;
-/** Keep the mark's outer edge inside the stage. */
+/** Keep the mark's outer edge inside the mount. */
 const WINDOW_MARGIN_PX = 12;
+/** Lowest the mark's centre may sit from the top of the mount. */
+const MARK_TOP_MIN_PX = 54;
+/** Smallest head height the vertical anchor trusts. */
+const HEAD_MIN_HEIGHT_PX = 40;
 /** Above the tool panels' render order, so a mark draws over them. */
-const MARK_RENDER_ORDER = 4;
+const MARK_RENDER_ORDER = 3 + 1;
 
 const DEFAULT_HEAD_HEIGHT_M = 0.22;
-const HEAD_SLICES = 14;
 const HEAD_VERTEX_SAMPLES = 800;
 const HEAD_MAX_X_M = 0.34;
+const HEAD_BOTTOM_M = 0.02;
 
 interface MarkMetrics {
   baseSizeMult: number;
   glyphFrac: number;
   innerHalfFrac: number;
-  outerHalfFrac: number;
   vertHalfFrac: number;
 }
 
@@ -61,7 +59,6 @@ const QUESTION_METRICS: MarkMetrics = {
   baseSizeMult: 0.72,
   glyphFrac: 322 / 512,
   innerHalfFrac: 116 / 512,
-  outerHalfFrac: 116 / 512,
   vertHalfFrac: 204 / 512,
 };
 
@@ -69,7 +66,6 @@ const BULB_METRICS: MarkMetrics = {
   baseSizeMult: 0.82,
   glyphFrac: 318 / 512,
   innerHalfFrac: 176 / 512,
-  outerHalfFrac: 176 / 512,
   vertHalfFrac: 218 / 512,
 };
 
@@ -192,31 +188,21 @@ function paintBulbMark(
   }
 }
 
-interface Fade {
-  from: number;
-  target: number;
-  elapsed: number;
-  dur: number;
-}
-
-interface HeadSample {
-  mesh: THREE.Mesh;
-  skinned: boolean;
-  index: number;
-}
-
-interface SilhouettePx {
-  minX: number;
-  maxX: number;
+interface RestBounds {
   minY: number;
   maxY: number;
 }
 
-interface SilhouetteWorld {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
+interface RestHeadSilhouette {
+  leftHalfM: number;
+  rightHalfM: number;
+  topM: number;
+  bottomM: number;
+}
+
+function defaultHeadSilhouette(headHeight: number): RestHeadSilhouette {
+  const halfWidth = headHeight * 0.55;
+  return { leftHalfM: halfWidth, rightHalfM: halfWidth, topM: headHeight, bottomM: 0 };
 }
 
 function readVertex(mesh: THREE.Mesh, index: number, out: THREE.Vector3): boolean {
@@ -231,10 +217,17 @@ function readVertex(mesh: THREE.Mesh, index: number, out: THREE.Vector3): boolea
   return true;
 }
 
-/** Samples the vertices of every mesh once to find the model's vertical extent. */
-function measureModelBounds(vrm: VRM): { minY: number; maxY: number } | null {
-  let minY = Number.POSITIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
+/** Samples every mesh once at rest for the model height and, with a head bone, the head silhouette. */
+function measureRest(
+  vrm: VRM,
+  headPos: THREE.Vector3 | null,
+): { model: RestBounds | null; head: RestHeadSilhouette | null } {
+  let modelMinY = Number.POSITIVE_INFINITY;
+  let modelMaxY = Number.NEGATIVE_INFINITY;
+  let headMinX = Number.POSITIVE_INFINITY;
+  let headMaxX = Number.NEGATIVE_INFINITY;
+  let headMinY = Number.POSITIVE_INFINITY;
+  let headMaxY = Number.NEGATIVE_INFINITY;
   const point = new THREE.Vector3();
 
   vrm.scene.updateMatrixWorld(true);
@@ -244,80 +237,33 @@ function measureModelBounds(vrm: VRM): { minY: number; maxY: number } | null {
     const count = mesh.geometry.getAttribute("position")?.count ?? 0;
     if (count === 0) return;
     const stride = Math.max(1, Math.floor(count / HEAD_VERTEX_SAMPLES));
-    for (let index = 0; index < count; index += stride) {
-      if (!readVertex(mesh, index, point)) continue;
-      minY = Math.min(minY, point.y);
-      maxY = Math.max(maxY, point.y);
-    }
-  });
-
-  return Number.isFinite(minY) ? { minY, maxY } : null;
-}
-
-/** Picks the head's outer vertices per vertical slice for the live silhouette. */
-function buildHeadSamples(vrm: VRM, headY: number, crownY: number): HeadSample[] {
-  const minY = headY - 0.02;
-  const maxY = crownY + 0.05;
-  const sliceHeight = Math.max(1e-4, (maxY - minY) / HEAD_SLICES);
-
-  interface Candidate {
-    mesh: THREE.Mesh;
-    skinned: boolean;
-    index: number;
-    x: number;
-    y: number;
-  }
-
-  const leftBest: Array<Candidate | null> = Array(HEAD_SLICES).fill(null);
-  const rightBest: Array<Candidate | null> = Array(HEAD_SLICES).fill(null);
-  const topBest: Array<Candidate | null> = Array(HEAD_SLICES).fill(null);
-  const extras: Candidate[] = [];
-  const point = new THREE.Vector3();
-
-  vrm.scene.updateMatrixWorld(true);
-  vrm.scene.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.geometry) return;
-    const count = mesh.geometry.getAttribute("position")?.count ?? 0;
-    if (count === 0) return;
-    const skinned = Boolean((mesh as THREE.SkinnedMesh).isSkinnedMesh);
-    const stride = Math.max(1, Math.floor(count / HEAD_VERTEX_SAMPLES));
 
     for (let index = 0; index < count; index += stride) {
       if (!readVertex(mesh, index, point)) continue;
-      if (point.y < minY || point.y > maxY) continue;
+      modelMinY = Math.min(modelMinY, point.y);
+      modelMaxY = Math.max(modelMaxY, point.y);
+      if (!headPos) continue;
+      if (point.y < headPos.y - HEAD_BOTTOM_M) continue;
       if (Math.abs(point.x) > HEAD_MAX_X_M) continue;
-      const slice = Math.min(
-        HEAD_SLICES - 1,
-        Math.max(0, Math.floor((point.y - minY) / sliceHeight)),
-      );
-      const candidate: Candidate = { mesh, skinned, index, x: point.x, y: point.y };
-      const left = leftBest[slice];
-      if (!left || point.x < left.x) leftBest[slice] = candidate;
-      const right = rightBest[slice];
-      if (!right || point.x > right.x) rightBest[slice] = candidate;
-      const top = topBest[slice];
-      if (!top || point.y > top.y) topBest[slice] = candidate;
-      if (extras.length < 60 && index % (stride * 9) === 0) extras.push(candidate);
+      headMinX = Math.min(headMinX, point.x);
+      headMaxX = Math.max(headMaxX, point.x);
+      headMinY = Math.min(headMinY, point.y);
+      headMaxY = Math.max(headMaxY, point.y);
     }
   });
 
-  const samples: HeadSample[] = [];
-  const seen = new Set<string>();
-  const push = (candidate: Candidate | null): void => {
-    if (!candidate) return;
-    const key = `${candidate.mesh.uuid}:${candidate.index}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    samples.push({ mesh: candidate.mesh, skinned: candidate.skinned, index: candidate.index });
+  return {
+    model: Number.isFinite(modelMinY) ? { minY: modelMinY, maxY: modelMaxY } : null,
+    head:
+      headPos && Number.isFinite(headMinX)
+        ? {
+            leftHalfM: headPos.x - headMinX,
+            rightHalfM: headMaxX - headPos.x,
+            topM: headMaxY - headPos.y,
+            bottomM: headPos.y - headMinY,
+          }
+        : null,
   };
-  for (let slice = 0; slice < HEAD_SLICES; slice++) {
-    push(leftBest[slice]);
-    push(rightBest[slice]);
-    push(topBest[slice]);
-  }
-  for (const extra of extras) push(extra);
-  return samples;
 }
 
 function metricsFor(kind: MarkKind): MarkMetrics {
@@ -332,7 +278,13 @@ function canvas2dContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 }
 
 /** Creates one canvas-painted, camera-facing mark mesh on TOOL_PANELS_LAYER. */
-export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): ReactionMarks {
+export function createReactionMarks(deps: {
+  scene: THREE.Scene;
+  theme: ThemeSource;
+  mountWidth(): number;
+  mountHeight(): number;
+}): ReactionMarks {
+  const { scene, theme, mountWidth, mountHeight } = deps;
   let palette = theme.readPalette();
   let hand: Hand = "right";
   let reducedMotion = false;
@@ -363,23 +315,16 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
   let kind: MarkKind = "question";
   let side: MarkSide = "free";
   let wanted = false;
-  let opacity = 0;
-  let fade: Fade | null = null;
+  let fadeProgress = 0;
+  let fadeTarget: 0 | 1 = 0;
   let rayElapsed = RAYS_DRAW_DUR_S;
   let rayProgress = 1;
 
   let headBone: THREE.Object3D | null = null;
   const restHeadPos = new THREE.Vector3(0, 1.4, 0);
   let headHeight = DEFAULT_HEAD_HEIGHT_M;
-  let headSamples: HeadSample[] = [];
-  let restSilhouette: SilhouetteWorld = {
-    minX: -0.11,
-    maxX: 0.11,
-    minY: 1.4,
-    maxY: 1.62,
-  };
+  let headSilhouette = defaultHeadSilhouette(DEFAULT_HEAD_HEIGHT_M);
 
-  const point = new THREE.Vector3();
   const liveHeadPos = new THREE.Vector3();
   const projected = new THREE.Vector3();
 
@@ -390,69 +335,26 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
     texture.needsUpdate = true;
   }
 
-  function startFade(target: 0 | 1): void {
-    const dur = target > 0.5 ? ENTER_DUR_S : EXIT_DUR_S;
-    if (Math.abs(target - opacity) <= 1e-4) {
-      opacity = target;
-      fade = null;
-      return;
-    }
-    fade = { from: opacity, target, elapsed: 0, dur };
-  }
-
   function startRays(): void {
     rayElapsed = reducedMotion ? RAYS_DRAW_DUR_S : 0;
     rayProgress = reducedMotion ? 1 : 0;
   }
 
-  /** The screen silhouette of her head at rest, from the sampled head vertices or a fallback box. */
-  function sampleHeadSilhouettePx(camera: THREE.PerspectiveCamera, useLive: boolean): SilhouettePx {
-    let minX = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-
-    const project = (world: THREE.Vector3): void => {
-      projected.copy(world).project(camera);
-      const px = (projected.x * 0.5 + 0.5) * STAGE_W;
-      const py = (0.5 - projected.y * 0.5) * STAGE_H;
-      minX = Math.min(minX, px);
-      maxX = Math.max(maxX, px);
-      minY = Math.min(minY, py);
-      maxY = Math.max(maxY, py);
-    };
-
-    if (useLive && headSamples.length > 0) {
-      for (const sample of headSamples) {
-        if (readVertex(sample.mesh, sample.index, point)) project(point);
-      }
-    } else {
-      const padX = 0.018;
-      const xs = [restSilhouette.minX - padX, restSilhouette.maxX + padX];
-      const ys = [restSilhouette.minY, restSilhouette.maxY];
-      const z = restHeadPos.z + 0.04;
-      for (const x of xs) {
-        for (const y of ys) project(point.set(x, y, z));
-      }
-    }
-
-    if (!Number.isFinite(minX)) return { minX: 150, maxX: 250, minY: 60, maxY: 160 };
-    return { minX, maxX, minY, maxY };
-  }
-
   const nearPoint = new THREE.Vector3();
   const farPoint = new THREE.Vector3();
 
-  /** Converts a stage pixel to a world point at `worldZ`. */
+  /** Converts a mount pixel to a world point at `worldZ`. */
   function unprojectAtZ(
     camera: THREE.PerspectiveCamera,
     px: number,
     py: number,
     worldZ: number,
+    width: number,
+    height: number,
     out: THREE.Vector3,
   ): THREE.Vector3 {
-    const ndcX = (px / STAGE_W) * 2 - 1;
-    const ndcY = 1 - (py / STAGE_H) * 2;
+    const ndcX = (px / width) * 2 - 1;
+    const ndcY = 1 - (py / height) * 2;
     nearPoint.set(ndcX, ndcY, -1).unproject(camera);
     farPoint.set(ndcX, ndcY, 1).unproject(camera);
     const dz = farPoint.z - nearPoint.z;
@@ -460,75 +362,57 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
     return out.copy(nearPoint).lerp(farPoint, t);
   }
 
-  function place(camera: THREE.PerspectiveCamera): void {
+  function place(camera: THREE.PerspectiveCamera, opacity: number): void {
+    const width = Math.max(1, mountWidth());
+    const height = Math.max(1, mountHeight());
     const metrics = metricsFor(kind);
-    const useLive = !reducedMotion && headBone !== null;
-    const silhouette = sampleHeadSilhouettePx(camera, useLive);
 
-    let markZ = restHeadPos.z + 0.09;
-    if (useLive && headBone) {
-      headBone.getWorldPosition(liveHeadPos);
-      markZ = liveHeadPos.z + 0.09;
-    }
+    if (headBone) headBone.getWorldPosition(liveHeadPos);
+    else liveHeadPos.copy(restHeadPos);
 
+    const markZ = liveHeadPos.z + 0.09;
     const distanceToCamera = Math.max(0.2, Math.abs(camera.position.z - markZ));
     const fovRad = THREE.MathUtils.degToRad(camera.fov);
-    const pxPerMeter = STAGE_H / (2 * distanceToCamera * Math.tan(fovRad / 2));
+    const pxPerMeter = height / (2 * distanceToCamera * Math.tan(fovRad / 2));
+
+    projected.copy(liveHeadPos).project(camera);
+    const headPxX = (projected.x * 0.5 + 0.5) * width;
+    const headPxY = (0.5 - projected.y * 0.5) * height;
+    const silhouette = {
+      minX: headPxX - headSilhouette.leftHalfM * pxPerMeter,
+      maxX: headPxX + headSilhouette.rightHalfM * pxPerMeter,
+      minY: headPxY - headSilhouette.topM * pxPerMeter,
+      maxY: headPxY + headSilhouette.bottomM * pxPerMeter,
+    };
 
     const minPlaneMeters = MIN_GLYPH_PX / metrics.glyphFrac / pxPerMeter;
     const basePlaneMeters = Math.max(headHeight * metrics.baseSizeMult, minPlaneMeters);
     const basePlanePx = basePlaneMeters * pxPerMeter;
     const innerHalfPx = basePlanePx * metrics.innerHalfFrac;
-    const outerHalfPx = basePlanePx * metrics.outerHalfFrac;
     const vertHalfPx = basePlanePx * metrics.vertHalfFrac;
 
     const screenRight = (side === "free") === (hand === "right");
     const centerPxX = screenRight
       ? Math.min(
           silhouette.maxX + HEAD_CLEARANCE_PX + innerHalfPx,
-          STAGE_W - WINDOW_MARGIN_PX - outerHalfPx,
+          width - WINDOW_MARGIN_PX - innerHalfPx,
         )
-      : Math.max(silhouette.minX - HEAD_CLEARANCE_PX - innerHalfPx, WINDOW_MARGIN_PX + outerHalfPx);
+      : Math.max(silhouette.minX - HEAD_CLEARANCE_PX - innerHalfPx, WINDOW_MARGIN_PX + innerHalfPx);
 
-    const headHeightPx = Math.max(40, silhouette.maxY - silhouette.minY);
+    const headHeightPx = Math.max(HEAD_MIN_HEIGHT_PX, silhouette.maxY - silhouette.minY);
     const centerPxY = Math.max(
-      54 + vertHalfPx * 0.4,
-      Math.min(silhouette.minY + headHeightPx * 0.24, STAGE_H - WINDOW_MARGIN_PX - vertHalfPx),
+      MARK_TOP_MIN_PX + vertHalfPx * 0.4,
+      Math.min(silhouette.minY + headHeightPx * 0.24, height - WINDOW_MARGIN_PX - vertHalfPx),
     );
 
     const risePx = reducedMotion ? 0 : (1 - opacity) * 8;
-    unprojectAtZ(camera, centerPxX, centerPxY + risePx, markZ, mesh.position);
+    unprojectAtZ(camera, centerPxX, centerPxY + risePx, markZ, width, height, mesh.position);
 
     const scaleFrom = kind === "bulb" ? BULB_SCALE_FROM : QUESTION_SCALE_FROM;
     const scaleMult = reducedMotion ? 1 : scaleFrom + (1 - scaleFrom) * opacity;
     mesh.scale.set(basePlaneMeters * scaleMult, basePlaneMeters * scaleMult, 1);
     mesh.quaternion.copy(camera.quaternion);
     mesh.updateMatrixWorld(true);
-  }
-
-  function computeRestSilhouette(): void {
-    let minX = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-    for (const sample of headSamples) {
-      if (!readVertex(sample.mesh, sample.index, point)) continue;
-      minX = Math.min(minX, point.x);
-      maxX = Math.max(maxX, point.x);
-      minY = Math.min(minY, point.y);
-      maxY = Math.max(maxY, point.y);
-    }
-    if (Number.isFinite(minX)) {
-      restSilhouette = { minX, maxX, minY, maxY };
-    } else {
-      const halfWidth = headHeight * 0.55;
-      restSilhouette = {
-        minX: restHeadPos.x - halfWidth,
-        maxX: restHeadPos.x + halfWidth,
-        minY: restHeadPos.y,
-        maxY: restHeadPos.y + headHeight,
-      };
-    }
   }
 
   const stopThemeWatch = theme.watch(() => {
@@ -538,8 +422,8 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
 
   function clear(): void {
     wanted = false;
-    fade = null;
-    opacity = 0;
+    fadeProgress = 0;
+    fadeTarget = 0;
     rayElapsed = RAYS_DRAW_DUR_S;
     rayProgress = 1;
     material.opacity = 0;
@@ -552,18 +436,15 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
     onVrmLoaded(vrm) {
       headBone = vrm.humanoid?.getNormalizedBoneNode("head") ?? null;
       vrm.scene.updateMatrixWorld(true);
+      if (headBone) headBone.getWorldPosition(restHeadPos);
 
-      const bounds = measureModelBounds(vrm);
-      if (headBone) {
-        headBone.getWorldPosition(restHeadPos);
-      } else if (bounds) {
-        restHeadPos.set(0, bounds.maxY - 0.24, 0);
-      }
+      const measured = measureRest(vrm, headBone ? restHeadPos : null);
+      if (!headBone && measured.model) restHeadPos.set(0, measured.model.maxY - 0.24, 0);
 
-      if (bounds) {
-        const bodyHeight = Math.max(0.9, bounds.maxY - bounds.minY);
+      if (measured.model) {
+        const bodyHeight = Math.max(0.9, measured.model.maxY - measured.model.minY);
         headHeight = THREE.MathUtils.clamp(
-          bounds.maxY - restHeadPos.y,
+          measured.model.maxY - restHeadPos.y,
           bodyHeight * 0.135,
           bodyHeight * 0.195,
         );
@@ -571,35 +452,29 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
         headHeight = DEFAULT_HEAD_HEIGHT_M;
       }
 
-      headSamples = buildHeadSamples(
-        vrm,
-        restHeadPos.y,
-        bounds?.maxY ?? restHeadPos.y + headHeight,
-      );
-      computeRestSilhouette();
+      headSilhouette = measured.head ?? defaultHeadSilhouette(headHeight);
     },
 
     onVrmDisposed() {
       headBone = null;
-      headSamples = [];
       clear();
     },
 
     show(nextKind, nextSide) {
-      const kindChanged = nextKind !== kind;
+      const kindChanged = nextKind !== kind || nextSide !== side;
       kind = nextKind;
       side = nextSide;
       wanted = true;
-      if (opacity <= 0.01 || kindChanged) {
+      if (fadeProgress <= 0.01 || kindChanged) {
         startRays();
         repaint();
       }
-      startFade(1);
+      fadeTarget = 1;
     },
 
     hide() {
       wanted = false;
-      startFade(0);
+      fadeTarget = 0;
     },
 
     setHand(nextHand) {
@@ -611,17 +486,14 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
     },
 
     step(dt, camera) {
-      if (fade) {
-        fade.elapsed += dt;
-        const progress = Math.min(1, fade.elapsed / Math.max(1e-5, fade.dur));
-        opacity = fade.from + (fade.target - fade.from) * surfaceEase(progress);
-        if (progress >= 1) {
-          opacity = fade.target;
-          fade = null;
-        }
+      if (fadeProgress !== fadeTarget) {
+        const duration = fadeTarget === 1 ? ENTER_DUR_S : EXIT_DUR_S;
+        const delta = dt / duration;
+        fadeProgress =
+          fadeTarget === 1 ? Math.min(1, fadeProgress + delta) : Math.max(0, fadeProgress - delta);
       }
 
-      if (kind === "bulb" && wanted && rayProgress < 1) {
+      if (kind === "bulb" && wanted && fadeTarget === 1 && rayProgress < 1) {
         rayElapsed = Math.min(RAYS_DRAW_DUR_S, rayElapsed + dt);
         const nextRay = reducedMotion ? 1 : surfaceEase(rayElapsed / RAYS_DRAW_DUR_S);
         if (nextRay !== rayProgress) {
@@ -630,15 +502,16 @@ export function createReactionMarks(scene: THREE.Scene, theme: ThemeSource): Rea
         }
       }
 
+      const opacity = surfaceEase(fadeProgress);
       material.opacity = opacity;
       mesh.visible = opacity > 0.01;
       if (!mesh.visible) return;
 
-      place(camera);
+      place(camera, opacity);
     },
 
     isAnimating() {
-      return fade !== null || (kind === "bulb" && wanted && rayProgress < 1);
+      return fadeProgress !== fadeTarget || (kind === "bulb" && wanted && rayProgress < 1);
     },
 
     dispose() {

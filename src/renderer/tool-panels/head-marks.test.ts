@@ -9,7 +9,8 @@ import type { ToolPanelPalette } from "./palette";
 import { TOOL_PANELS_LAYER } from "./presentation";
 import type { ThemeSource } from "./theme";
 
-const STAGE_W = 400;
+const MOUNT_W = 400;
+const MOUNT_H = 600;
 
 const TEST_THEME: ThemeSource = {
   readPalette: () => ({ accent: "#d8933c", ringUnderStroke: "#32281f" }) as ToolPanelPalette,
@@ -52,14 +53,21 @@ function makeHarness(): {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   marks: ReactionMarks;
+  head: THREE.Object3D;
 } {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, STAGE_W / 600, 0.1, 20);
+  const camera = new THREE.PerspectiveCamera(30, MOUNT_W / MOUNT_H, 0.1, 20);
   camera.position.set(0, 1.3, 2.5);
   camera.updateMatrixWorld(true);
-  const marks = createReactionMarks(scene, TEST_THEME);
-  marks.onVrmLoaded(makeHeadRig().vrm);
-  return { scene, camera, marks };
+  const marks = createReactionMarks({
+    scene,
+    theme: TEST_THEME,
+    mountWidth: () => MOUNT_W,
+    mountHeight: () => MOUNT_H,
+  });
+  const rig = makeHeadRig();
+  marks.onVrmLoaded(rig.vrm);
+  return { scene, camera, marks, head: rig.head };
 }
 
 function onlyMesh(scene: THREE.Scene): THREE.Mesh {
@@ -76,7 +84,7 @@ function materialOf(mesh: THREE.Mesh): THREE.MeshBasicMaterial {
 }
 
 function screenX(point: THREE.Vector3, camera: THREE.PerspectiveCamera): number {
-  return (point.clone().project(camera).x * 0.5 + 0.5) * STAGE_W;
+  return (point.clone().project(camera).x * 0.5 + 0.5) * MOUNT_W;
 }
 
 describe("createReactionMarks", () => {
@@ -104,18 +112,24 @@ describe("createReactionMarks", () => {
   });
 
   it("show(bulb, free) sits right of the head in screen space with hand right and left of it with hand left", () => {
-    const screenXFor = (hand: "right" | "left"): number => {
+    const screenXFor = (hand: "right" | "left"): { markX: number; headX: number } => {
       const h = makeHarness();
       h.marks.setHand(hand);
       h.marks.show("bulb", "free");
       h.marks.step(0.2, h.camera);
       h.camera.updateMatrixWorld(true);
       h.scene.updateMatrixWorld(true);
-      return screenX(onlyMesh(h.scene).position, h.camera);
+      const headWorld = h.head.getWorldPosition(new THREE.Vector3());
+      return {
+        markX: screenX(onlyMesh(h.scene).position, h.camera),
+        headX: screenX(headWorld, h.camera),
+      };
     };
 
-    expect(screenXFor("right")).toBeGreaterThan(200);
-    expect(screenXFor("left")).toBeLessThan(200);
+    const right = screenXFor("right");
+    expect(right.markX).toBeGreaterThan(right.headX);
+    const left = screenXFor("left");
+    expect(left.markX).toBeLessThan(left.headX);
   });
 
   it("with reduced motion the scale stays 1 while the opacity rises", () => {
