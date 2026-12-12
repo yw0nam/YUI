@@ -1339,3 +1339,37 @@ describe("speech display identity", () => {
     });
   });
 });
+
+describe("createSpeechPlayback — cue-less speech protects an external clip", () => {
+  it("leaves an external clip alone on a cue-less voiced sentence when speech owns no motion", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.playClip();
+
+    expect(h.renderer.events).not.toContain("motion:idle");
+  });
+
+  it("leaves an external clip alone on a voiced cue that carries only an emotion", async () => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.renderer.events).toEqual(["show:curious"]);
+  });
+
+  it("leaves an external clip alone on silentCue with only an emotion", () => {
+    const h = setup();
+    h.sp.silentCue({ emotion_id: "happy" });
+
+    expect(h.renderer.events).not.toContain("motion:idle");
+  });
+
+  it("leaves an external clip alone on speakAside when speech owns no motion", async () => {
+    const h = setup();
+    h.sp.speakAside("Thinking...");
+    await h.startClip();
+
+    expect(h.renderer.events).not.toContain("motion:idle");
+  });
+});
