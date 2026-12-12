@@ -53,6 +53,25 @@ describe("wireStrollInstantReplyCancel", () => {
     expect(walker.cancel).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves the stroll alone when a timer_scheduler idle cue is named like a gesture", () => {
+    const dispatcher = {
+      ...fakeDispatcher("unused"),
+      inFlight: () => ({
+        trigger: {
+          source: "timer_scheduler",
+          event_name: "proactive.dropped",
+          ts: 0,
+          seq_id: 1,
+        } as never,
+        started_at: 0,
+      }),
+    };
+    const walker = { cancel: vi.fn() };
+    wireStrollInstantReplyCancel({ dispatcher, walker });
+    dispatcher.fire(true);
+    expect(walker.cancel).not.toHaveBeenCalled();
+  });
+
   it("leaves the stroll alone when an ordinary turn opens or a turn closes", () => {
     const dispatcher = fakeDispatcher("user.text_submitted");
     const walker = { cancel: vi.fn() };

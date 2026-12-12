@@ -422,6 +422,35 @@ describe("backend_caller — cue context forwarding (trigger.cue)", () => {
     expect(userMsg.content).not.toContain("(I've gone quiet for a while)");
   });
 
+  it.each([
+    "proactive.dropped",
+    "proactive.touch_face",
+  ] as const)("a timer_scheduler idle cue named %s takes the idle marker and the thinking filler", async (eventName) => {
+    script.events = [completedEvent({ speech_text: "" })];
+    turnOutput.hasFiller.mockReturnValue(true);
+    const env: BusEnvelope = {
+      seq_id: 17,
+      source: "timer_scheduler",
+      event_name: eventName,
+      ts: 1_717_000_000_000,
+      payload: {
+        cue_id: eventName.split(".")[1],
+        label: eventName.split(".")[1],
+        context: "ctx",
+        gap_ms: 60_000,
+      },
+    };
+    await caller.call(turnOf(env));
+    const [, request] = script.spy.mock.calls[0];
+    const userMsg = (request.input as Array<{ role: string; content: unknown }>).find(
+      (m) => m.role === "user",
+    )!;
+    expect(userMsg.content).toContain("(I've gone quiet for a while)");
+    expect(userMsg.content).not.toContain("(I just dropped you from mid-air)");
+    expect(userMsg.content).not.toContain("(I just poked you)");
+    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
+  });
+
   it("proactive.tap_bored forwards its cue and drained signals", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const signals = [

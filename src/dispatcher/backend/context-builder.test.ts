@@ -477,6 +477,50 @@ describe("buildClientContext — screen forwarding", () => {
     expect("screen" in client.trigger).toBe(false);
   });
 
+  it("omits screen on a timer_scheduler idle cue named screen_app_switched", () => {
+    const client = buildClientContext(CTX, {
+      seq_id: 3,
+      source: "timer_scheduler",
+      event_name: "proactive.screen_app_switched",
+      ts: 1_717_000_000_000,
+      payload: {
+        cue_id: "screen_app_switched",
+        label: "x",
+        transition: "app_switched",
+        dwell_min: 2,
+      },
+    });
+
+    expect(client.trigger.screen).toBeUndefined();
+  });
+
+  it("omits signals on a timer_scheduler idle cue named tap_bored", () => {
+    const client = buildClientContext(CTX, {
+      seq_id: 4,
+      source: "timer_scheduler",
+      event_name: "proactive.tap_bored",
+      ts: 1_717_000_000_000,
+      payload: {
+        cue_id: "tap_bored",
+        label: "x",
+        signals: [
+          {
+            envelope: {
+              source: "n8n",
+              event_type: "t",
+              delivery: "batched",
+              event_id: "1",
+              occurred_at: 1,
+            },
+            items: [{ k: 1 }],
+          },
+        ],
+      },
+    });
+
+    expect(client.trigger.signals).toBeUndefined();
+  });
+
   it("omits screen when the payload is malformed", () => {
     expect(
       "screen" in
