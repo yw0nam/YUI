@@ -24,14 +24,89 @@ export interface FaceLeases {
   dispose(): void;
 }
 
-export function createFaceLeases(_deps: { crossfade: EmotionCrossfade }): FaceLeases {
-  const noopLease = (): FaceLease => ({ release() {}, releaseAfterHold() {} });
+/** A revealed face or rest takes the same 1000 ms every ease to rest took. */
+const REVEAL_MS = 1000;
+
+interface HeldFace {
+  signal: RenderEmotionSignal;
+  timer: ReturnType<typeof setTimeout> | null;
+  held: boolean;
+}
+
+export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLeases {
+  const { crossfade } = deps;
+  /** Newest last. */
+  const held: HeldFace[] = [];
+  let rest: { id: EmotionId; weight: number } | null = null;
+  let holdMs = 0;
+
+  function showRest(transition_ms: number): void {
+    crossfade.setEmotion(
+      rest
+        ? { id: rest.id, intensity: rest.weight, transition_ms }
+        : { id: "neutral", transition_ms },
+    );
+  }
+
+  function reveal(): void {
+    const top = held.at(-1);
+    if (top) {
+      crossfade.setEmotion({ ...top.signal, transition_ms: REVEAL_MS });
+      return;
+    }
+    showRest(REVEAL_MS);
+  }
+
+  function giveBack(face: HeldFace): void {
+    if (!face.held) return;
+    face.held = false;
+    if (face.timer !== null) {
+      clearTimeout(face.timer);
+      face.timer = null;
+    }
+    const index = held.indexOf(face);
+    if (index < 0) return;
+    const wasTop = index === held.length - 1;
+    held.splice(index, 1);
+    if (wasTop) reveal();
+  }
+
   return {
-    show: noopLease,
-    setRest() {},
-    setHoldMs() {},
-    setRegistry() {},
-    onVrmLoaded() {},
-    dispose() {},
+    show(signal) {
+      const face: HeldFace = { signal, timer: null, held: true };
+      held.push(face);
+      crossfade.setEmotion(signal);
+      return {
+        release: () => giveBack(face),
+        releaseAfterHold: () => {
+          if (!face.held || face.timer !== null) return;
+          face.timer = setTimeout(() => giveBack(face), holdMs);
+        },
+      };
+    },
+    setRest(next) {
+      rest = next ? { id: next.id, weight: Math.min(1, Math.max(0, next.weight)) } : null;
+      if (held.length === 0) reveal();
+    },
+    setHoldMs(ms) {
+      holdMs = ms;
+    },
+    setRegistry(registry) {
+      crossfade.setRegistry(registry);
+      if (held.length === 0 && rest) showRest(REVEAL_MS);
+    },
+    onVrmLoaded() {
+      crossfade.onVrmLoaded();
+      const top = held.at(-1);
+      if (top) crossfade.setEmotion(top.signal);
+      else if (rest) showRest(REVEAL_MS);
+    },
+    dispose() {
+      for (const face of held) {
+        face.held = false;
+        if (face.timer !== null) clearTimeout(face.timer);
+      }
+      held.length = 0;
+    },
   };
 }

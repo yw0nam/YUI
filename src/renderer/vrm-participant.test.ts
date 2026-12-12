@@ -11,6 +11,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import type { PerspectiveCamera } from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { EmotionCrossfade } from "./expression/emotion-crossfade";
+import type { FaceLeases } from "./expression/face-leases";
 import type { CursorGaze } from "./expression/gaze/cursor-gaze";
 import type { MouthLipsync } from "./expression/mouth-lipsync";
 import type { PinController } from "./pin-controller";
@@ -143,14 +144,18 @@ describe("buildVrmParticipants", () => {
     };
     const emotion: EmotionCrossfade = {
       step: vi.fn(),
-      setEmotion: vi.fn(),
-      setRest: vi.fn(),
-      easeToRest: vi.fn(),
-      isAtRest: vi.fn(() => true),
       setRegistry: vi.fn(),
       onVrmLoaded: vi.fn(),
       reset: vi.fn(),
       isFading: vi.fn(() => false),
+    };
+    const faces: FaceLeases = {
+      show: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      setRest: vi.fn(),
+      setHoldMs: vi.fn(),
+      setRegistry: vi.fn(),
+      onVrmLoaded: vi.fn(),
+      dispose: vi.fn(),
     };
     const mouth: MouthLipsync = {
       setOpen: vi.fn(),
@@ -159,7 +164,7 @@ describe("buildVrmParticipants", () => {
       openValue: vi.fn(() => 0),
     };
     const camera = {} as PerspectiveCamera;
-    return { pins, grounding, toolPanels, gaze, emotion, mouth, camera };
+    return { pins, grounding, toolPanels, gaze, emotion, faces, mouth, camera };
   }
 
   it("orders participants pins, grounding, toolPanels, gaze, emotion, mouth — mutation: reversing the array must fail this", () => {
@@ -241,11 +246,11 @@ describe("buildVrmParticipants", () => {
       expect(deps.emotion.step).toHaveBeenCalledExactlyOnceWith(ctx.dt);
     });
 
-    it("onVrmLoaded forwards to emotion.onVrmLoaded (no-arg)", () => {
+    it("onVrmLoaded forwards to the face owner (no-arg)", () => {
       const deps = makeDeps();
       const [, , , , emotionParticipant] = buildVrmParticipants(deps);
       emotionParticipant.onVrmLoaded?.(fakeVrm);
-      expect(deps.emotion.onVrmLoaded).toHaveBeenCalledTimes(1);
+      expect(deps.faces.onVrmLoaded).toHaveBeenCalledTimes(1);
     });
 
     it("onVrmDisposed forwards to emotion.reset — not some other method", () => {
@@ -254,7 +259,7 @@ describe("buildVrmParticipants", () => {
       emotionParticipant.onVrmDisposed?.();
       expect(deps.emotion.reset).toHaveBeenCalledTimes(1);
       expect(deps.emotion.step).not.toHaveBeenCalled();
-      expect(deps.emotion.setEmotion).not.toHaveBeenCalled();
+      expect(deps.faces.onVrmLoaded).not.toHaveBeenCalled();
     });
 
     it("isConverging forwards emotion.isFading's return value — mutation: `() => false` must fail this", () => {

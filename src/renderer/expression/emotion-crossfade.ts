@@ -1,16 +1,17 @@
 /**
- * Emotion crossfade — the stateful VRM-expression apply layer over the pure
+ * Emotion crossfade — the stateful VRM-expression blend layer over the pure
  * ./emotion-resolver math.
  *
- * Owns the in-flight crossfade state, the rest the face falls back to, the resolver,
- * and the per-model has-expression predicate. step() manually lerps target/prev
- * expression weights each frame (no three-vrm built-in interpolation); outside it, the
- * frame gate reads isFading() and the resting face reads isAtRest(). Never touches
- * blink/lookAt/mouth keys (ambient/lipsync own those).
+ * Owns the in-flight crossfade state, the resolver, and the per-model has-expression
+ * predicate. Which face is held, the rest beneath it, and the face hold live in
+ * ./face-leases; this module only blends the current weights toward a signal. step()
+ * manually lerps target/prev expression weights each frame (no three-vrm built-in
+ * interpolation); the frame gate reads isFading(). Never touches blink/lookAt/mouth
+ * keys (ambient/lipsync own those).
  */
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { EmotionId, EmotionRegistry } from "../../contract";
+import type { EmotionRegistry } from "../../contract";
 import {
   createEmotionResolver,
   type EmotionResolver,
@@ -40,26 +41,17 @@ export interface EmotionCrossfade {
    * weights land in this frame's expressionManager.update() (inside vrm.update).
    */
   step(dt: number): void;
-  /** Resolve → retarget from the current blend → start the crossfade. null is a NO-OP. */
-  setEmotion(emotion: RenderEmotionSignal | null): void;
-  /** The expression her face rests on while no cue owns it; null rests on neutral. */
-  setRest(rest: { id: EmotionId; weight: number } | null): void;
-  /** Ease to the rest, or to neutral when nothing rests. */
-  easeToRest(durationMs?: number): void;
-  /** True while the last target was the rest, or nothing was ever set. */
-  isAtRest(): boolean;
+  /** Resolve → retarget from the current blend → start the crossfade. */
+  setEmotion(emotion: RenderEmotionSignal): void;
   /** Inject/replace the registry, then recompute the has-expression predicate + resolver. */
   setRegistry(registry: EmotionRegistry): void;
-  /** VRM load hook — recomputes the per-model predicate + resolver and applies the rest to the new model. */
+  /** VRM load hook — recomputes the per-model predicate + resolver. */
   onVrmLoaded(): void;
   /** Drop the in-flight crossfade (hotswap/dispose) so it can't write to a disposed VRM. */
   reset(): void;
   /** True while a crossfade is in flight — gates the idle frame cap. */
   isFading(): boolean;
 }
-
-/** Slow default ease to the rest (ms) — gentle drift, not the snappy 250ms cue crossfade. */
-const DEFAULT_REST_EASE_MS = 1000;
 
 export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCrossfade {
   const { getVrm, getElapsedMs, log } = deps;
@@ -68,10 +60,6 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
   let emotionResolver: EmotionResolver | undefined;
   /** Expression existence predicate for the current VRM (recomputed on each hotswap). */
   let hasExpressionCache: ((k: string) => boolean) | undefined;
-  /** The expression the face rests on while no cue owns it; null rests on neutral. */
-  let rest: { id: EmotionId; weight: number } | null = null;
-  /** True while the last target was the rest, or nothing was ever set. */
-  let atRest = true;
   /** Every expression this layer left above zero, with its last written weight. */
   const applied = new Map<string, number>();
   /**
@@ -159,9 +147,9 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
    * neither the new target nor the one fading out is zeroed, so a quick retarget chain
    * leaves no orphan at a partial weight.
    */
-  function retarget(resolved: ResolvedEmotion): boolean {
+  function retarget(resolved: ResolvedEmotion): void {
     const em = getVrm()?.expressionManager;
-    if (!em) return false;
+    if (!em) return;
     const now = getElapsedMs();
     const current = emotionXfade;
     const sameKey = current?.targetKey === resolved.vrm_expression;
@@ -186,44 +174,17 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
       curPrevW: prevWeightAtStart,
       curTargetW: startTargetW,
     };
-    return true;
   }
 
   /** setEmotion implementation — resolve → retarget from current blend → start crossfade. */
-  function setEmotion(emotion: RenderEmotionSignal | null): void {
-    // "If no emotion, retain prior expression" — null is a NO-OP.
-    // Only explicit {id:"neutral"} transitions to neutral.
-    if (emotion === null) return;
-
+  function setEmotion(emotion: RenderEmotionSignal): void {
     if (!emotionResolver || !emotionRegistry) {
       log.warn("set_emotion_no_registry");
       return;
     }
 
     try {
-      if (retarget(emotionResolver.resolve(emotion))) atRest = false;
-    } catch (err) {
-      log.error("set_emotion", { error: String(err) });
-    }
-  }
-
-  /** The expression the face falls back to; the next update applies it. */
-  function setRest(next: { id: EmotionId; weight: number } | null): void {
-    rest = next ? { id: next.id, weight: clamp01(next.weight) } : null;
-  }
-
-  /** Ease to the rest's expression at its weight, or to neutral when nothing rests. */
-  function easeToRest(durationMs?: number): void {
-    if (!emotionResolver || !emotionRegistry) {
-      log.warn("set_emotion_no_registry");
-      return;
-    }
-    const transition_ms = Math.max(0, durationMs ?? DEFAULT_REST_EASE_MS);
-    const target: RenderEmotionSignal = rest
-      ? { id: rest.id, intensity: rest.weight, transition_ms }
-      : { id: "neutral", transition_ms };
-    try {
-      if (retarget(emotionResolver.resolve(target))) atRest = true;
+      retarget(emotionResolver.resolve(emotion));
     } catch (err) {
       log.error("set_emotion", { error: String(err) });
     }
@@ -233,29 +194,19 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
     emotionRegistry = registry;
     // Recompute existence predicate for current VRM + regenerate resolver.
     recompute();
-    // A registry that arrives after the model must still reach the rest, or a Mood would sit at neutral.
-    if (atRest && rest) easeToRest();
   }
 
   return {
     step,
     setEmotion,
-    setRest,
-    easeToRest,
-    isAtRest() {
-      return atRest;
-    },
     setRegistry,
     onVrmLoaded() {
       // Recompute only when a registry is present.
       if (emotionRegistry) recompute();
-      // A new model starts blank; a rest must reach it or a Mood would sit at neutral.
-      if (rest && emotionResolver) easeToRest();
     },
     reset() {
       emotionXfade = null;
       applied.clear();
-      atRest = true;
     },
     isFading() {
       if (!emotionXfade) return false;
