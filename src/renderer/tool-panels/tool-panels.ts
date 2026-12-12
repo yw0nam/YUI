@@ -315,6 +315,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
           reducedMotion,
           exiting: fadeState.isExiting(),
           phase,
+          clip: armClip,
+          frame: armFrame,
           heldPanel,
         }),
       );
