@@ -3,7 +3,13 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
-import { buildArmChain, correctArmToTip, fingertipWorld } from "./arm-ik";
+import {
+  armIkWeight,
+  buildArmChain,
+  correctArmToTip,
+  fingertipWorld,
+  planeProjectionWeight,
+} from "./arm-ik";
 
 /** Builds one side's T-pose bone hierarchy from plain THREE.Object3D nodes, the left mirrored along +X. */
 function makeArmRig(side: "right" | "left") {
@@ -50,6 +56,27 @@ function expectReflectedQuaternion(actual: THREE.Quaternion, right: THREE.Quater
   expect(Math.abs(actual.z - expected.z)).toBeLessThanOrEqual(1e-6);
   expect(Math.abs(actual.w - expected.w)).toBeLessThanOrEqual(1e-6);
 }
+
+describe("armIkWeight", () => {
+  it("pins the puzzled loop's opening taps and frees her arm through both head tilts", () => {
+    expect(armIkWeight("tool_puzzled", 15)).toBe(1);
+    expect(armIkWeight("tool_puzzled", 60)).toBe(0);
+    expect(armIkWeight("tool_puzzled", 160)).toBe(0);
+  });
+
+  it("frees her arm through the solved clip's bulb and hands-on-hips beats and pins it at its taps", () => {
+    expect(armIkWeight("tool_solved", 20)).toBe(0);
+    expect(armIkWeight("tool_solved", 90)).toBe(1);
+    expect(armIkWeight("tool_solved", 150)).toBe(0);
+  });
+});
+
+describe("planeProjectionWeight", () => {
+  it("pins the solved clip's fingertip to the panel at its fast tap and lifts it between contacts", () => {
+    expect(planeProjectionWeight("tool_solved", 47)).toBe(1);
+    expect(planeProjectionWeight("tool_solved", 80)).toBe(0);
+  });
+});
 
 describe("correctArmToTip", () => {
   it("puts the fingertip within 1 mm of the target with the elbow on the hint's side", () => {

@@ -3,22 +3,27 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { TOOL_KINDS } from "../../contract";
+import type { RenderEmotionSignal } from "../expression/emotion-resolver";
+import type { FaceLease } from "../expression/face-leases";
 import type { BoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
 import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
 import { type ArmChain, buildHandArmChain } from "./arm-ik";
 import { createPanelFadeState, VISIBLE_ALPHA_THRESHOLD } from "./fade-state";
+import { createReactionMarks } from "./head-marks";
 import type { ToolPanelPalette } from "./palette";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
 import {
   CLIP_FPS,
   type Hand,
+  PUZZLED_FRAMES,
   TAP_FRAMES,
   type ToolClipId,
   type ToolPanelsPresentation,
 } from "./presentation";
+import { createToolReaction } from "./reaction";
 import {
   computeArmRelativePlacement,
   type PanelPlacement,
@@ -39,16 +44,22 @@ export interface ToolPanelsParticipant extends VrmParticipant {
   dispose(): void;
 }
 
-interface ToolPanelsDeps {
+export interface ToolPanelsDeps {
   scene: THREE.Scene;
-  camera: THREE.Camera;
+  camera: THREE.PerspectiveCamera;
   motion: Pick<
     MotionPlayback,
     "playMotion" | "finishMotion" | "onMotionChange" | "current" | "currentTime"
   >;
   addRotation: BoneOffsets["add"];
   setGazeWorldTarget(point: THREE.Vector3 | null): void;
+  /** Her face, for the puzzled reaction's staging; a face anyone else holds wins. */
+  expression: { showIfResting(signal: RenderEmotionSignal): FaceLease | null };
+  mountWidth(): number;
+  mountHeight(): number;
   createArtKit?: (initialWidth: number, initialPalette: ToolPanelPalette) => ToolPanelArtKit;
+  createMarks?: typeof createReactionMarks;
+  random?: () => number;
   theme?: ThemeSource;
 }
 
@@ -61,6 +72,17 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   const fadeState = createPanelFadeState();
   const slotMotion = createSlotMotion();
   const armDriver = createArmDriver();
+  const marks = (deps.createMarks ?? createReactionMarks)({
+    scene,
+    theme,
+    mountWidth: deps.mountWidth,
+    mountHeight: deps.mountHeight,
+  });
+  const reaction = createToolReaction({
+    marks,
+    expression: deps.expression,
+    random: deps.random ?? Math.random,
+  });
 
   let presentation: ToolPanelsPresentation | null = null;
   let currentVrm: VRM | null = null;
@@ -78,6 +100,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   /** Switches to `next`'s chain and placement, tearing down the other hand's ring. */
   function adoptHand(next: Hand): void {
     hand = next;
+    marks.setHand(next);
     placement = buildPlacement();
     fadeState.reset();
     slotMotion.reset(hand);
@@ -89,14 +112,15 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     return currentVrm ? vrmOrigin.copy(currentVrm.scene.position) : vrmOrigin.set(0, 0, 0);
   }
 
-  function currentClipFrame(clip: ToolClipId): number {
-    if (motion.current()?.id !== clip) return 0;
+  function currentClipFrame(clip: ToolClipId): number | null {
+    if (motion.current()?.id !== clip) return null;
     const time = motion.currentTime();
-    if (time === null) return 0;
-    if (clip === "tool_tap") {
-      return (((time * CLIP_FPS) % TAP_FRAMES) + TAP_FRAMES) % TAP_FRAMES;
-    }
-    return time * CLIP_FPS;
+    if (time === null) return null;
+    const frame = time * CLIP_FPS;
+    if (clip === "tool_tap") return ((frame % TAP_FRAMES) + TAP_FRAMES) % TAP_FRAMES;
+    if (clip === "tool_puzzled")
+      return ((frame % PUZZLED_FRAMES) + PUZZLED_FRAMES) % PUZZLED_FRAMES;
+    return frame;
   }
 
   function releaseArmOnCut(fadeMs: number): void {
@@ -192,8 +216,11 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   return {
     setPresentation(next) {
+      const previousHeld = presentation?.held ?? null;
       const wasNone = presentation === null || presentation.kinds.length === 0;
       presentation = next;
+      marks.setReducedMotion(next?.reducedMotion ?? false);
+      if (next === null || next.kinds.length === 0 || next.held !== previousHeld) reaction.cut();
       if (!currentVrm) return;
       if (wasNone && next !== null && next.kinds.length > 0 && next.hand !== hand) {
         adoptHand(next.hand);
@@ -207,6 +234,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       currentVrm = vrm;
       vrm.scene.updateMatrixWorld(true);
       hand = presentation?.hand ?? "right";
+      marks.setHand(hand);
+      marks.onVrmLoaded(vrm);
       chains.right = buildHandArmChain(vrm, "right");
       chains.left = buildHandArmChain(vrm, "left");
       restHipsY =
@@ -226,6 +255,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
     onVrmDisposed() {
       teardownVrm(presentation !== null);
+      marks.onVrmDisposed();
+      reaction.cut();
     },
 
     step(ctx) {
@@ -245,7 +276,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
       const seqState = sequence.state();
       const activeClip = seqState.clip;
-      const clipFrame = activeClip ? currentClipFrame(activeClip) : 0;
+      const clipFrame = activeClip ? (currentClipFrame(activeClip) ?? 0) : 0;
       const origin = readOrigin();
 
       slotMotion.step({
@@ -278,6 +309,29 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       visuals.updateRing(origin, placement.restHipsY, fadeStep.ringAlpha, fadeStep.ringVisible);
       artKit.tick(dt);
 
+      // The loop leaves at a beat end the frame feed crosses, never mid-beat.
+      if (activeClip === "tool_puzzled") {
+        const commands = sequence.advance(currentClipFrame(activeClip));
+        if (commands.length > 0) executeCommands(commands);
+      }
+
+      const postState = sequence.state();
+      const postClip = postState.clip;
+      const postFrame = postClip ? currentClipFrame(postClip) : null;
+      const holding =
+        presentation !== null &&
+        presentation.kinds.length > 0 &&
+        (reducedMotion ? presentation.held !== null : presentation.held === postState.inHand);
+      reaction.step({
+        clip: postClip,
+        frame: postFrame,
+        dt,
+        reducedMotion,
+        puzzle: presentation?.puzzle ?? "none",
+        holding,
+      });
+      marks.step(dt, camera);
+
       const heldKind = slotMotion.activeKind();
       const heldPanel = heldKind ? artKit.byKind(heldKind) : null;
       armDriver.step({
@@ -285,9 +339,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         dt,
         chain: chains[hand],
         reducedMotion,
-        activeClip,
-        clipMatchesCurrent: activeClip !== null && motion.current()?.id === activeClip,
-        clipFrame,
+        activeClip: postClip,
+        clipMatchesCurrent: postClip !== null && motion.current()?.id === postClip,
+        clipFrame: postFrame ?? 0,
         heldPanel,
         artKit,
         addRotation,
@@ -297,7 +351,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         selectPanelGazeTarget({
           reducedMotion,
           exiting: fadeState.isExiting(),
-          phase: sequence.state().phase,
+          phase: postState.phase,
+          clip: postClip,
+          frame: postFrame ?? 0,
           heldPanel,
         }),
       );
@@ -309,13 +365,16 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         slotMotion.isMoving() ||
         armDriver.isReleasing() ||
         sequence.state().clip !== null ||
-        (visuals.artKit()?.isAnimating() ?? false)
+        (visuals.artKit()?.isAnimating() ?? false) ||
+        reaction.isAnimating()
       );
     },
 
     dispose() {
       stopMotionWatch();
+      reaction.cut();
       teardownVrm(false);
+      marks.dispose();
       visuals.dispose();
     },
   };

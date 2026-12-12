@@ -110,6 +110,43 @@ describe("createFaceLeases — the stack", () => {
     expect(lastWeight("happy")).toBe(0);
   });
 
+  it("shows a face only while no face is held", () => {
+    const { faces, setTime, step, lastWeight } = createFixture();
+
+    const own = faces.showIfResting({ id: "happy", transition_ms: 100 });
+    expect(own).not.toBeNull();
+    setTime(100);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(1);
+
+    const blocked = faces.showIfResting({ id: "sad", transition_ms: 100 });
+    expect(blocked).toBeNull();
+    setTime(200);
+    step();
+    expect(lastWeight("sad")).toBeUndefined();
+    expect(lastWeight("happy")).toBeCloseTo(1);
+  });
+
+  it("gives a face back at the pace it is given", () => {
+    const { faces, setTime, step, lastWeight } = createFixture();
+    faces.show({ id: "sad", transition_ms: 100 });
+    setTime(100);
+    step();
+    const happy = faces.show({ id: "happy", transition_ms: 100 });
+    setTime(200);
+    step();
+
+    happy.release(250);
+    setTime(325);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(0.5);
+
+    setTime(450);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(1);
+    expect(lastWeight("happy")).toBe(0);
+  });
+
   it("changes nothing when a face that is not on top is given back", () => {
     const { faces, setTime, step, lastWeight } = createFixture();
     const sad = faces.show({ id: "sad", transition_ms: 100 });

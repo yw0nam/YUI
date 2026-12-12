@@ -1,4 +1,4 @@
-/** Per-frame dominant-hand IK application, cut-release fade-out ramp, and tap-contact ripple detection. */
+/** Per-frame dominant-hand IK application, cut-release fade-out ramp, and clip-contact ripple detection. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
@@ -12,10 +12,35 @@ import {
 } from "./arm-ik";
 import { clamp01, crossedFrame, easeInOut } from "./easing";
 import type { ToolPanelArtKit, ToolPanelHandle } from "./panel-art";
-import { TAP_CONTACT_FRAMES, TAP_FRAMES, type ToolClipId } from "./presentation";
+import {
+  PUZZLED_FRAMES,
+  PUZZLED_POKE_CONTACT_FRAMES,
+  PUZZLED_TAP_CONTACT_FRAMES,
+  SOLVED_FAST_CONTACT_FRAMES,
+  SOLVED_FRAMES,
+  SOLVED_SLOW_CONTACT_FRAMES,
+  TAP_CONTACT_FRAMES,
+  TAP_FRAMES,
+  type ToolClipId,
+} from "./presentation";
 
 /** Minimum weight below which IK and plane-projection offsets are skipped as visually zero. */
 const WEIGHT_EPSILON = 1e-4;
+
+/** Contact frames per clip whose crossing fires one fingertip ripple, with that clip's loop length. */
+const RIPPLE_CONTACTS: Partial<
+  Record<ToolClipId, { readonly contacts: readonly number[]; readonly period: number }>
+> = {
+  tool_tap: { contacts: TAP_CONTACT_FRAMES, period: TAP_FRAMES },
+  tool_puzzled: {
+    contacts: [...PUZZLED_TAP_CONTACT_FRAMES, ...PUZZLED_POKE_CONTACT_FRAMES],
+    period: PUZZLED_FRAMES,
+  },
+  tool_solved: {
+    contacts: [...SOLVED_FAST_CONTACT_FRAMES, ...SOLVED_SLOW_CONTACT_FRAMES],
+    period: SOLVED_FRAMES,
+  },
+};
 
 interface CorrectionSnapshot {
   ikWeight: number;
@@ -55,9 +80,10 @@ export interface ArmDriver {
   }): void;
 }
 
-/** Applies arm IK bone offsets during tool clips and cut-release fades, firing ripples on tap contacts. */
+/** Applies arm IK bone offsets during tool clips and cut-release fades, firing a ripple at each clip contact. */
 export function createArmDriver(): ArmDriver {
   let prevTapFrame = -1;
+  let prevTapClip: ToolClipId | null = null;
   const last = createSnapshot();
   const release = createSnapshot();
   let releaseRemainingS = 0;
@@ -134,10 +160,12 @@ export function createArmDriver(): ArmDriver {
 
     resetTapTracker() {
       prevTapFrame = -1;
+      prevTapClip = null;
     },
 
     reset() {
       prevTapFrame = -1;
+      prevTapClip = null;
       last.ikWeight = 0;
       last.projWeight = 0;
       last.hasPlane = false;
@@ -193,10 +221,15 @@ export function createArmDriver(): ArmDriver {
         applyCorrection(vrm, chain, planePos, planeNorm, ikWeight, projWeight, addRotation);
         recordLast(ikWeight, projWeight, planePos, planeNorm);
 
-        if (activeClip === "tool_tap" && heldPanel) {
+        const ripple = RIPPLE_CONTACTS[activeClip];
+        if (ripple && heldPanel) {
+          if (prevTapClip !== activeClip) {
+            prevTapFrame = -1;
+            prevTapClip = activeClip;
+          }
           if (prevTapFrame >= 0) {
-            for (const contactFrame of TAP_CONTACT_FRAMES) {
-              if (crossedFrame(prevTapFrame, clipFrame, contactFrame, TAP_FRAMES)) {
+            for (const contactFrame of ripple.contacts) {
+              if (crossedFrame(prevTapFrame, clipFrame, contactFrame, ripple.period)) {
                 const tipWorld = fingertipWorld(chain, scratchOffset);
                 const local = heldPanel.group.worldToLocal(tipWorld.clone());
                 artKit.tap(heldPanel.kind, local.x, local.y);
@@ -207,10 +240,12 @@ export function createArmDriver(): ArmDriver {
           return;
         }
         prevTapFrame = -1;
+        prevTapClip = null;
         return;
       }
 
       prevTapFrame = -1;
+      prevTapClip = null;
       if (chain && !reducedMotion && releaseIk > WEIGHT_EPSILON) {
         const planePos = release.hasPlane ? release.planePos : null;
         const planeNorm = release.hasPlane ? release.planeNormal : null;

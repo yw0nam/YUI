@@ -49,6 +49,7 @@ export function wireToolPanels(deps: {
       panels.setHand(hand.get().hand);
     }),
   );
+  register(panels.dispose);
 
   panels.setReducedMotion(prefersReducedMotion());
   if (typeof matchMedia !== "function") return;

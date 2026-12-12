@@ -4,11 +4,20 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
+import type { RenderEmotionSignal } from "../expression/emotion-resolver";
+import type { FaceLease } from "../expression/face-leases";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
 import type { MotionChangeEvent } from "../motion/playback/motion-playback";
+import type { MarkKind, ReactionMarks } from "./head-marks";
 import type { ToolPanelPalette } from "./palette";
 import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
-import { CLIP_FPS, TOOL_PANELS_LAYER, type ToolPanelsPresentation } from "./presentation";
+import {
+  CLIP_FPS,
+  type Hand,
+  type MarkSide,
+  TOOL_PANELS_LAYER,
+  type ToolPanelsPresentation,
+} from "./presentation";
 import type { ThemeSource } from "./theme";
 import { createToolPanelsParticipant } from "./tool-panels";
 
@@ -238,6 +247,57 @@ function makeFakeMotion() {
   };
 }
 
+/** Her face port: records the signals the reaction shows and the reveal pace it gives them back with. */
+function makeFakeExpression() {
+  const signals: RenderEmotionSignal[] = [];
+  const releases: Array<number | undefined> = [];
+  let heldByAnother = false;
+  return {
+    signals,
+    releases,
+    setHeldByAnother(next: boolean): void {
+      heldByAnother = next;
+    },
+    port: {
+      showIfResting(signal: RenderEmotionSignal): FaceLease | null {
+        if (heldByAnother) return null;
+        signals.push({ ...signal });
+        return {
+          release(revealMs?: number) {
+            releases.push(revealMs);
+          },
+          releaseAfterHold() {},
+        };
+      },
+    },
+  };
+}
+
+/** The reaction marks' port: records which mark shows on which side and the hand it was told. */
+function makeFakeMarks() {
+  const shown: Array<{ kind: MarkKind; side: MarkSide }> = [];
+  const hidden: number[] = [];
+  const hands: Hand[] = [];
+  const marks: ReactionMarks = {
+    onVrmLoaded() {},
+    onVrmDisposed() {},
+    show(kind, side) {
+      shown.push({ kind, side });
+    },
+    hide() {
+      hidden.push(1);
+    },
+    setHand(hand) {
+      hands.push(hand);
+    },
+    setReducedMotion() {},
+    step() {},
+    isAnimating: () => false,
+    dispose() {},
+  };
+  return { shown, hidden, hands, factory: () => marks };
+}
+
 function createHarness() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 400 / 600, 0.1, 20);
@@ -245,6 +305,8 @@ function createHarness() {
   const motion = makeFakeMotion();
   const rotations: Array<{ bone: THREE.Object3D; delta: THREE.Quaternion }> = [];
   const gazeTargets: Array<THREE.Vector3 | null> = [];
+  const expression = makeFakeExpression();
+  const marks = makeFakeMarks();
   let kit: ToolPanelArtKit | null = null;
 
   const participant = createToolPanelsParticipant({
@@ -257,10 +319,15 @@ function createHarness() {
     setGazeWorldTarget(point) {
       gazeTargets.push(point ? point.clone() : null);
     },
+    expression: expression.port,
+    mountWidth: () => 400,
+    mountHeight: () => 600,
+    random: () => 0,
     createArtKit(width) {
       kit = makeFakeArtKit(width);
       return kit;
     },
+    createMarks: marks.factory,
     theme: TEST_THEME,
   });
 
@@ -277,6 +344,8 @@ function createHarness() {
     motion,
     rotations,
     gazeTargets,
+    expression,
+    marks,
     rig,
     participant,
     kit: () => kit!,
@@ -305,8 +374,40 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
     failed: [],
     reducedMotion: false,
     hand: "right",
+    puzzle: "none",
     ...overrides,
   };
+}
+
+/** Presents the held kind, finishes the pull, and enters the puzzled loop before its first frame. */
+function reachPuzzledLoop() {
+  const h = createHarness();
+  h.participant.onVrmLoaded(h.rig.vrm);
+  h.participant.setPresentation(present());
+  h.motion.setFrame(26);
+  h.step(0.05);
+  h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+  h.participant.setPresentation(present({ puzzle: "puzzled" }));
+  return h;
+}
+
+/** Steps the loop from f44 to f47, the crossing where her "hm?" face goes on. */
+function crossPuzzledFace(h: ReturnType<typeof createHarness>): void {
+  h.motion.setFrame(44);
+  h.step(0.016);
+  h.motion.setFrame(47);
+  h.step(0.016);
+}
+
+/** Enters the loop, then leaves it at the f46 beat end into the first frame of tool_solved. */
+function reachSolvedClip() {
+  const h = reachPuzzledLoop();
+  h.motion.setFrame(40);
+  h.step(0.016);
+  h.participant.setPresentation(present({ puzzle: "solved" }));
+  h.motion.setFrame(48);
+  h.step(0.016);
+  return h;
 }
 
 describe("createToolPanelsParticipant", () => {
@@ -758,5 +859,238 @@ describe("createToolPanelsParticipant", () => {
       expect(left[i]!.y).toBeCloseTo(right[i]!.y, 3);
       expect(left[i]!.z).toBeCloseTo(right[i]!.z, 3);
     }
+  });
+
+  it("a puzzled tap contact at f15 adds one ripple on the held panel", () => {
+    const h = reachPuzzledLoop();
+
+    h.motion.setFrame(14);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(false);
+
+    h.motion.setFrame(15);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(true);
+    h.participant.dispose();
+  });
+
+  it("a solved tap contact at f47 adds one ripple on the held panel", () => {
+    const h = reachPuzzledLoop();
+    h.participant.setPresentation(present({ puzzle: "solved" }));
+    h.motion.setFrame(44);
+    h.step(0.016);
+
+    // Crossing the beat end f46 starts tool_solved; its own f47 contact comes two frames later.
+    h.motion.setFrame(47);
+    h.step(0.016);
+    expect(h.motion.played.at(-1)?.id).toBe("tool_solved");
+    h.motion.setFrame(46);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(false);
+
+    h.motion.setFrame(47);
+    h.step(0.016);
+    expect(h.kit().isAnimating()).toBe(true);
+    h.participant.dispose();
+  });
+
+  it("her gaze leaves the held panel in the puzzled head tilt and returns to it by f110", () => {
+    const h = reachPuzzledLoop();
+
+    h.motion.setFrame(60);
+    h.step(0.016);
+    expect(h.gazeTargets.at(-1)).toBeNull();
+
+    h.motion.setFrame(110);
+    h.step(0.016);
+    expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
+    h.participant.dispose();
+  });
+
+  it("the question mark shows on the free hand by f70, hides by f100 and shows on the held hand by f160", () => {
+    const h = reachPuzzledLoop();
+
+    h.motion.setFrame(70);
+    h.step(0.016);
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "question", side: "free" });
+
+    const hiddenBefore = h.marks.hidden.length;
+    h.motion.setFrame(100);
+    h.step(0.016);
+    expect(h.marks.hidden.length).toBeGreaterThan(hiddenBefore);
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "question", side: "free" });
+
+    h.motion.setFrame(160);
+    h.step(0.016);
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "question", side: "held" });
+    h.participant.dispose();
+  });
+
+  it("her face at f46 is curious, and tool_solved takes it back with 250", () => {
+    const h = reachPuzzledLoop();
+    crossPuzzledFace(h);
+    expect(h.expression.signals).toEqual([{ id: "curious", intensity: 1, transition_ms: 250 }]);
+
+    h.participant.setPresentation(present({ puzzle: "solved" }));
+    h.motion.setFrame(50);
+    h.step(0.016);
+    h.motion.setFrame(100);
+    h.step(0.016);
+
+    expect(h.motion.played.at(-1)?.id).toBe("tool_solved");
+    expect(h.expression.releases).toEqual([250]);
+    h.participant.dispose();
+  });
+
+  it("at f128 she shows happy at 0.6 and gives it back 1.5 s later at the default pace", () => {
+    const h = reachSolvedClip();
+
+    h.motion.setFrame(128);
+    h.step(0.016);
+    expect(h.expression.signals).toEqual([{ id: "happy", intensity: 0.6, transition_ms: 250 }]);
+    expect(h.expression.releases).toEqual([]);
+
+    h.step(1.4);
+    expect(h.expression.releases).toEqual([]);
+    h.step(0.2);
+    expect(h.expression.releases).toEqual([undefined]);
+    h.participant.dispose();
+  });
+
+  it("the happy hold expires on its own at f173", () => {
+    const h = reachSolvedClip();
+
+    h.motion.setFrame(128);
+    h.step(0.016);
+    expect(h.expression.releases).toEqual([]);
+
+    for (let frame = 129; frame <= 172; frame++) {
+      h.motion.setFrame(frame);
+      h.step(1 / 30);
+    }
+    expect(h.expression.releases).toEqual([]);
+
+    h.motion.setFrame(173);
+    h.step(1 / 30);
+    expect(h.expression.releases).toEqual([undefined]);
+    h.participant.dispose();
+  });
+
+  it("a face someone else holds wins, while the question mark still shows", () => {
+    const h = reachPuzzledLoop();
+    h.expression.setHeldByAnother(true);
+
+    crossPuzzledFace(h);
+    expect(h.expression.signals).toEqual([]);
+
+    h.motion.setFrame(70);
+    h.step(0.016);
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "question", side: "free" });
+
+    h.participant.setPresentation(present({ puzzle: "solved" }));
+    h.motion.setFrame(50);
+    h.step(0.016);
+    h.motion.setFrame(100);
+    h.step(0.016);
+    h.motion.setFrame(130);
+    h.step(0.016);
+
+    expect(h.motion.played.at(-1)?.id).toBe("tool_solved");
+    expect(h.expression.signals).toEqual([]);
+    h.participant.dispose();
+  });
+
+  it("tool_solved at f20 shows the light bulb beside her free hand", () => {
+    const h = reachSolvedClip();
+
+    h.motion.setFrame(20);
+    h.step(0.016);
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "bulb", side: "free" });
+    h.participant.dispose();
+  });
+
+  it("tells the marks the left hand, also when the presentation is set before the model loads", () => {
+    const beforeLoad = createHarness();
+    beforeLoad.participant.setPresentation(present({ hand: "left" }));
+    beforeLoad.participant.onVrmLoaded(beforeLoad.rig.vrm);
+    expect(beforeLoad.marks.hands.at(-1)).toBe("left");
+    beforeLoad.participant.dispose();
+
+    const afterLoad = createHarness();
+    afterLoad.participant.onVrmLoaded(afterLoad.rig.vrm);
+    afterLoad.participant.setPresentation(present({ hand: "left" }));
+    expect(afterLoad.marks.hands.at(-1)).toBe("left");
+    afterLoad.participant.dispose();
+  });
+
+  it("pushing the panel back mid-loop hides the marks and gives the puzzled lease back once with 250", () => {
+    const h = reachPuzzledLoop();
+    crossPuzzledFace(h);
+    expect(h.expression.releases).toEqual([]);
+
+    h.participant.setPresentation(present({ held: null }));
+    h.step(0.016);
+
+    expect(h.marks.hidden.length).toBeGreaterThan(0);
+    expect(h.expression.releases).toEqual([250]);
+    h.participant.dispose();
+  });
+
+  it("a cut during the live happy hold gives that lease back with 250", () => {
+    const h = reachSolvedClip();
+
+    h.motion.setFrame(128);
+    h.step(0.016);
+    expect(h.expression.releases).toEqual([]);
+
+    h.participant.setPresentation(null);
+    h.step(0.016);
+    expect(h.expression.releases).toEqual([250]);
+    h.participant.dispose();
+  });
+
+  it("a held-kind swap mid-loop cuts the reaction", () => {
+    const h = reachPuzzledLoop();
+    crossPuzzledFace(h);
+
+    h.participant.setPresentation(present({ kinds: ["terminal", "web"], held: "web" }));
+    h.step(0.016);
+
+    expect(h.marks.hidden.length).toBeGreaterThan(0);
+    expect(h.expression.releases).toEqual([250]);
+    h.participant.dispose();
+  });
+
+  it("under reduced motion her puzzled face shows at once and the question mark follows the loop clock", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present({ reducedMotion: true, puzzle: "puzzled" }));
+    h.step(0.016);
+
+    expect(h.motion.played).toEqual([]);
+    expect(h.expression.signals).toEqual([{ id: "curious", intensity: 1, transition_ms: 250 }]);
+    expect(h.marks.shown).toEqual([]);
+
+    for (let i = 0; i < 112; i++) h.step(1 / 60);
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "question", side: "free" });
+    h.participant.dispose();
+  });
+
+  it("under reduced motion a solved call shows the light bulb and the happy face", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present({ reducedMotion: true, puzzle: "puzzled" }));
+    h.step(0.016);
+
+    h.participant.setPresentation(present({ reducedMotion: true, puzzle: "solved" }));
+    h.step(1 / 60);
+
+    expect(h.marks.shown.at(-1)).toEqual({ kind: "bulb", side: "free" });
+    expect(h.expression.signals.at(-1)).toEqual({
+      id: "happy",
+      intensity: 0.6,
+      transition_ms: 250,
+    });
+    h.participant.dispose();
   });
 });

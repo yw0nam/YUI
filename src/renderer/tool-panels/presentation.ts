@@ -7,6 +7,9 @@ export type { ToolKind };
 /** The hand she works tool panels with. */
 export type Hand = "right" | "left";
 
+/** Her puzzled reaction at the held kind's panel: puzzled after a failed or 10 s call of it, solved when one then succeeds. */
+export type Puzzle = "none" | "puzzled" | "solved";
+
 /** What the tool panels show; the feature slice decides it and the renderer performs it. */
 export interface ToolPanelsPresentation {
   /** Kinds on the ring, in the order they joined. */
@@ -18,13 +21,15 @@ export interface ToolPanelsPresentation {
   reducedMotion: boolean;
   /** Her dominant hand: the one that pulls, taps and pushes. */
   hand: Hand;
+  /** Her puzzled reaction, which the renderer performs. */
+  puzzle: Puzzle;
 }
 
 /** Three.js layer holding tool panels and the ring line, disabled during alpha hit-test grabs. */
 export const TOOL_PANELS_LAYER = 1;
 
 /** Authored tool-panel clip ids registered in configs/motions.json. */
-export type ToolClipId = "tool_pull" | "tool_tap" | "tool_push";
+export type ToolClipId = "tool_pull" | "tool_tap" | "tool_push" | "tool_puzzled" | "tool_solved";
 
 /** Authored frame rate of the tool-panel clips. */
 export const CLIP_FPS = 30;
@@ -42,3 +47,32 @@ export const PUSH_FRAMES = 42;
 export const PUSH_DRAG_START_FRAME = 7;
 /** Frame of tool_push where the panel detaches to return along the ring. */
 export const PUSH_RELEASE_FRAME = 19;
+/** Puzzled loop length in frames (7.2 s at 30 fps). */
+export const PUZZLED_FRAMES = 216;
+/** Frames where the puzzled loop's beats end; she leaves the loop at the first one she crosses. */
+export const PUZZLED_BEAT_ENDS = [46, 96, 140, 216] as const;
+/** Contact frames of the puzzled loop's opening taps. */
+export const PUZZLED_TAP_CONTACT_FRAMES = [15, 33] as const;
+/** Contact frames of the puzzled loop's five quick fingertip pokes. */
+export const PUZZLED_POKE_CONTACT_FRAMES = [106, 112, 119, 125, 132] as const;
+/** Frame of the puzzled loop where her "hm?" face goes on. */
+export const PUZZLED_FACE_FRAME = 46;
+/** The hand a reaction mark sits on: her free hand or the one holding the panel. */
+export type MarkSide = "free" | "held";
+/** Frames where the question mark shows, and the hand beside which it sits. */
+export const PUZZLED_QUESTION_WINDOWS: readonly { from: number; to: number; side: MarkSide }[] = [
+  { from: 55, to: 94, side: "free" },
+  { from: 148, to: 195, side: "held" },
+];
+/** Solved clip length in frames (6.2 s at 30 fps). */
+export const SOLVED_FRAMES = 186;
+/** Contact frames of tool_solved's fast, sure taps. */
+export const SOLVED_FAST_CONTACT_FRAMES = [47, 53, 59, 65, 71] as const;
+/** Contact frames of tool_solved's three slow, firm taps. */
+export const SOLVED_SLOW_CONTACT_FRAMES = [90, 107, 126] as const;
+/** First frame of tool_solved where the light bulb shows. */
+export const SOLVED_BULB_FROM = 8;
+/** Hides here so its 160 ms fade ends by f38. */
+export const SOLVED_BULB_HIDE = 33;
+/** Frame of tool_solved where her satisfied face goes on. */
+export const SOLVED_FACE_FRAME = 128;
