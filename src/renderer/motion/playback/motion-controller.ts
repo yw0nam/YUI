@@ -3,8 +3,8 @@
  * NO three.js import. No rendering side-effects.
  *
  * Responsibility: registry lookup + variant selection + apply clamp/defaults (resolve), decide
- * play/queue/ignore per interrupt policy (request), return after oneshot ends (finish),
- * hold single-slot queue/current motion state (commit/current).
+ * play/ignore per interrupt policy (request), return after oneshot ends (finish),
+ * hold current motion state (commit/current).
  *
  * Exported surface (contract):
  *   createMotionController(registry, opts?) → MotionController
@@ -70,7 +70,6 @@ export interface ResolvedMotion {
 
 type MotionDecision =
   | { action: "play"; motion: ResolvedMotion }
-  | { action: "queue"; motion: ResolvedMotion }
   | { action: "ignore"; reason: string };
 
 interface MotionControllerOptions {
@@ -96,7 +95,7 @@ export interface MotionController {
   resolve(signal: RenderMotionSignal): ResolvedMotion | null;
 
   /**
-   * Decides whether to play, queue, or ignore an incoming signal given the
+   * Decides whether to play or ignore an incoming signal given the
    * current playback state and interrupt policies.
    * Pass null to request a return to the baseline motion.
    */
@@ -104,13 +103,13 @@ export interface MotionController {
 
   /**
    * Called when a motion finishes (e.g. a oneshot ends).
-   * Returns a decision for what to play next (drain queue or return baseline).
+   * Returns a decision for what to play next (cycle variant, prior stable, or baseline).
    */
   finish(id: string): MotionDecision;
 
   /**
    * Commits a decision, updating the internal state.
-   * Only "play" and "queue" decisions mutate state; "ignore" is a no-op.
+   * Only "play" decisions mutate state; "ignore" is a no-op.
    */
   commit(decision: MotionDecision): void;
 
@@ -204,8 +203,6 @@ export function createMotionController(
   let current: ResolvedMotion | null = null;
   /** Tracks ambient/state motion — return target after oneshot ends. */
   let previousStable: ResolvedMotion | null = null;
-  /** Single-slot queue. */
-  let queued: ResolvedMotion | null = null;
 
   function resolve(signal: RenderMotionSignal): ResolvedMotion | null {
     const entry = registry[signal.id];
@@ -317,17 +314,13 @@ export function createMotionController(
     }
 
     // incoming priority is lower → decide by incoming's interrupt_policy.
-    switch (incoming.interrupt_policy) {
-      case "replace":
-        return { action: "play", motion: incoming };
-      case "queue":
-        return { action: "queue", motion: incoming };
-      default:
-        return {
-          action: "ignore",
-          reason: `"${incoming.id}" (p${incoming.priority}) < current "${current.id}" (p${current.priority}), policy=ignore`,
-        };
+    if (incoming.interrupt_policy === "replace") {
+      return { action: "play", motion: incoming };
     }
+    return {
+      action: "ignore",
+      reason: `"${incoming.id}" (p${incoming.priority}) < current "${current.id}" (p${current.priority}), policy=ignore`,
+    };
   }
 
   function finish(id: string): MotionDecision {
@@ -336,13 +329,6 @@ export function createMotionController(
         action: "ignore",
         reason: `finish("${id}") but current is "${current?.id ?? "none"}"`,
       };
-    }
-
-    // if queue is full, drain it.
-    if (queued) {
-      const next = queued;
-      queued = null;
-      return { action: "play", motion: next };
     }
 
     // if cycle motion (e.g., idle), re-resolve same id and chain a new variant.
@@ -368,8 +354,6 @@ export function createMotionController(
       if (decision.motion.kind === "ambient" || decision.motion.kind === "state") {
         previousStable = decision.motion;
       }
-    } else if (decision.action === "queue") {
-      queued = decision.motion;
     }
     // "ignore" → no-op.
   }
