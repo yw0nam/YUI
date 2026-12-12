@@ -935,8 +935,8 @@ describe("render-turn — hold gate", () => {
   it("drops an unsolicited turn sampled while held across stream and render until forget", () => {
     let held = true;
     pushTurns = createPushTurns({ isHeld: () => held });
-    const admit = vi.spyOn(pushTurns, "admit");
-    const r = turn();
+    const admit = vi.fn((id: string) => pushTurns.admit(id));
+    const r = turn({ pushTurns: { ...pushTurns, admit } });
 
     r.stream(
       speech([{ cues: [{ emotion_id: "happy" }], speech: "One." }], { turn_id: "hermes-1" }),

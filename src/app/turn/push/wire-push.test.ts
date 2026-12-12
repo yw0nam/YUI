@@ -866,6 +866,44 @@ describe("wirePushTransport — tool calls", () => {
     );
     expect(execute).not.toHaveBeenCalled();
   });
+
+  it.each<[string, () => void]>([
+    ["a cut of its turn", () => void pushTurns.cut()],
+    ["a session reset", () => socket.pushReset()],
+  ])("retires a running local-status call on %s", async (_name, act) => {
+    let signal: AbortSignal | undefined;
+    const run: ClientTool = {
+      ...look,
+      name: "yui_run",
+      localStatus: true,
+      panel: "terminal",
+      execute: (_args, s) => {
+        signal = s;
+        return new Promise((resolve) =>
+          s?.addEventListener("abort", () => resolve("cancelled: nothing ran")),
+        );
+      },
+    };
+    pushTurns.opened("7", "user.text_submitted");
+    wire(turnFeed, [run]);
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c1",
+      turn_id: "7",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    await vi.waitFor(() =>
+      expect(toolStatusSink).toHaveBeenCalledWith({ state: "running", tool_id: "yui_run" }),
+    );
+
+    act();
+    await vi.waitFor(() => expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "idle" }));
+
+    await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+    await vi.waitFor(() => expect(socket.sendToolResult).toHaveBeenCalled());
+    expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "idle" });
+  });
 });
 
 describe("wirePushTransport — speech frames", () => {

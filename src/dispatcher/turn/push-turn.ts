@@ -21,9 +21,13 @@ const log = createLogger("push-turn");
 const RECENT_TURN_IDENTITY_LIMIT = 200;
 
 /** Adds an id to a set or map and evicts the oldest past the identity limit, so a turn whose end never comes cannot grow it further. */
-function addTurnId(store: Set<string> | Map<string, string>, id: string, eventName?: string): void {
-  if (store instanceof Map) store.set(id, eventName ?? "");
-  else store.add(id);
+function addTurnId<V = string>(store: Set<string> | Map<string, V>, id: string, value?: V): void {
+  if (store instanceof Map) {
+    if (store.has(id)) store.delete(id);
+    store.set(id, (value ?? "") as V);
+  } else {
+    store.add(id);
+  }
   if (store.size <= RECENT_TURN_IDENTITY_LIMIT) return;
   const oldest = store.keys().next().value;
   if (oldest !== undefined) store.delete(oldest);
@@ -158,16 +162,11 @@ export function createPushTurns(deps: { isHeld?: () => boolean } = {}): PushTurn
       if (eventNames.has(turnId)) return "play";
       const existing = heldByTurn.get(turnId);
       if (existing !== undefined) {
-        heldByTurn.delete(turnId);
-        heldByTurn.set(turnId, existing);
+        addTurnId(heldByTurn, turnId, existing);
         return existing ? "held" : "play";
       }
       const held = Boolean(deps.isHeld?.());
-      heldByTurn.set(turnId, held);
-      if (heldByTurn.size > RECENT_TURN_IDENTITY_LIMIT) {
-        const oldest = heldByTurn.keys().next().value;
-        if (oldest !== undefined) heldByTurn.delete(oldest);
-      }
+      addTurnId(heldByTurn, turnId, held);
       return held ? "held" : "play";
     },
     clearHeld() {
