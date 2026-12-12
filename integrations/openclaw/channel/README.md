@@ -21,7 +21,7 @@ The channel reads `channels.yui`:
 |---|---|---|
 | `port` | `18647` | The port the socket listens on. The client connects to `ws://<host>:<port>/ws` |
 | `host` | `127.0.0.1` | The address the socket binds |
-| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other |
+| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other. A web page outside the YUI app and loopback origins is refused either way |
 
 The account counts as configured once `channels.yui` is set.
 
