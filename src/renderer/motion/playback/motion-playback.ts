@@ -1,4 +1,6 @@
 /** Mixer-driven motion playback: controller decisions, action crossfade, finish → next, idle baseline. */
+// concept-owner: motion-claims
+
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { MotionRegistry } from "../../../contract";
