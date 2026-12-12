@@ -157,4 +157,17 @@ describe("panel state", () => {
       { kinds: ["web"], held: "web", failed: [], reducedMotion: true, hand: "right" },
     ]);
   });
+
+  it("presents her hand when it changes and nothing for the same hand", () => {
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    state.setHand("left");
+    state.setHand("left");
+
+    expect(presented).toEqual([
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "right" },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "left" },
+    ]);
+  });
 });

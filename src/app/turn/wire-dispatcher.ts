@@ -123,6 +123,8 @@ export function wireDispatcher(deps: {
   guardrailsSettings: SettingsStores["guardrailsSettings"];
   /** The device-wide tool panels switch the panel state follows. */
   toolPanelsSettings: SettingsStores["toolPanelsSettings"];
+  /** The character's dominant hand the panel state follows. */
+  dominantHandSettings: SettingsStores["dominantHandSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */

@@ -283,6 +283,7 @@ export async function wireTurnCore(
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
     toolPanelsSettings: settings.toolPanelsSettings,
+    dominantHandSettings: settings.dominantHandSettings,
     activeHours: phase1.activeHours,
     hold: deps.hold,
     oneVoiceSettings: settings.oneVoiceSettings,

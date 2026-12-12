@@ -1,7 +1,7 @@
 /** The tool panels of a turn: which kinds ring, which one she holds, and what renderer and label show. */
 import type { ToolKind, ToolPanel } from "../../../contract";
 import type { Owner, ToolActivity } from "../../../dispatcher/turn/turn-feed";
-import type { ToolPanelsPresentation } from "../../../renderer";
+import type { Hand, ToolPanelsPresentation } from "../../../renderer";
 
 /** Stands in for a call that carries no panel kind. */
 const TERMINAL: ToolKind = "terminal";
@@ -18,6 +18,8 @@ export interface PanelState {
   setStanding(standing: boolean): void;
   setEnabled(enabled: boolean): void;
   setReducedMotion(reducedMotion: boolean): void;
+  /** Her dominant hand, which the renderer adopts when the next ring opens. */
+  setHand(hand: Hand): void;
 }
 
 /** What a call raises: its own kind, or the terminal panel when it names none. */
@@ -131,5 +133,7 @@ export function createPanelState(deps: {
       reducedMotion = next;
       present();
     },
+
+    setHand() {},
   };
 }

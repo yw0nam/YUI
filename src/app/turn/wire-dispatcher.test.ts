@@ -27,6 +27,7 @@ import { createAvatarTools } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
+import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
 import { createAgentSettings } from "../../settings/backend/agent-settings";
 import type { PersistedStorage } from "../../settings/persisted-store";
 import { createFlagSettings } from "../../settings/persisted-store";
@@ -54,6 +55,7 @@ describe("wireDispatcher", () => {
     restSettings = createRestSettings(),
     inputOpen = false,
     onTurnDropped: (env: BusEnvelope, reason: string) => void = vi.fn(),
+    dominantHandSettings = createDominantHandSettings(),
   ) => {
     const registered: Array<() => void> = [];
     const register = vi.fn((teardown: () => void) => {
@@ -162,6 +164,7 @@ describe("wireDispatcher", () => {
         subscribe: vi.fn(() => guardrailsOverrideDisposer),
       } as never,
       toolPanelsSettings,
+      dominantHandSettings,
       activeHours,
       hold: {
         held: () => activeHours.dnd.get().enabled,
@@ -217,6 +220,7 @@ describe("wireDispatcher", () => {
       setToolPanels,
       setToolHidden,
       toolPanelsSettings,
+      dominantHandSettings,
       posture: (next: Posture) => postureChanged?.(next),
       postureUnsubscribe,
     };
@@ -549,6 +553,20 @@ describe("wireDispatcher", () => {
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
   });
 
+  it("draws the panels with her dominant hand and follows a change of it", () => {
+    const dominantHand = createDominantHandSettings();
+    dominantHand.setHand("left");
+    const s = setup(undefined, undefined, undefined, undefined, undefined, dominantHand);
+    s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
+
+    s.dominantHandSettings.setHand("right");
+
+    expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "left" },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "right" },
+    ]);
+  });
+
   it("registers the teardowns in composition order and they run LIFO", () => {
     const s = setup();
 
@@ -560,8 +578,9 @@ describe("wireDispatcher", () => {
       expect.any(Function),
       // the dispatcher's stop
       expect.any(Function),
-      // the tool panels' posture and switch edges
+      // the tool panels' posture, switch and hand edges
       s.postureUnsubscribe,
+      expect.any(Function),
       expect.any(Function),
       // the hold's release edge
       expect.any(Function),
