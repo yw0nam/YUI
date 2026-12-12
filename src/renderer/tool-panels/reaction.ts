@@ -210,7 +210,6 @@ export function createToolReaction(deps: {
       }
       virtualFrame = (virtualFrame + dt * CLIP_FPS) % PUZZLED_FRAMES;
       showQuestion(virtualFrame);
-      tickHappyHold(dt);
       return;
     }
 
