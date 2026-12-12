@@ -23,6 +23,7 @@ export interface PanelState {
   setReducedMotion(reducedMotion: boolean): void;
   /** Her dominant hand, which the renderer adopts when the next ring opens. */
   setHand(hand: Hand): void;
+  dispose(): void;
 }
 
 /** What a call raises: its own kind, or the terminal panel when it names none. */
@@ -185,5 +186,7 @@ export function createPanelState(deps: {
       hand = next;
       present();
     },
+
+    dispose() {},
   };
 }

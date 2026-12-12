@@ -380,6 +380,17 @@ describe("panel state", () => {
     expect(presented.map((p) => p?.puzzle ?? null)).toEqual(["none", "puzzled", "solved"]);
   });
 
+  it("a disposed panel state turns no call puzzled", () => {
+    vi.useFakeTimers();
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    state.dispose();
+    vi.advanceTimersByTime(10_000);
+
+    expect(presented.map((p) => p?.puzzle ?? null)).toEqual(["none"]);
+  });
+
   it("turns none for a new turn of the same kind, never solved", () => {
     const { state, presented } = setup();
 
