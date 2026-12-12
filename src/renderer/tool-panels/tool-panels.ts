@@ -15,6 +15,7 @@ import { selectPanelGazeTarget } from "./panel-gaze";
 import {
   CLIP_FPS,
   type Hand,
+  PUZZLED_FRAMES,
   TAP_FRAMES,
   type ToolClipId,
   type ToolPanelsPresentation,
@@ -69,6 +70,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let placement: PanelPlacement | null = null;
   let restHipsY = DEFAULT_REST_HIPS_Y;
   const vrmOrigin = new THREE.Vector3();
+  // The clip frame of the previous step, −1 when the clip changed or the frame read is null.
+  let previousClip: ToolClipId | null = null;
+  let previousFrame = -1;
 
   function buildPlacement(): PanelPlacement | null {
     const chain = chains[hand];
@@ -89,14 +93,15 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     return currentVrm ? vrmOrigin.copy(currentVrm.scene.position) : vrmOrigin.set(0, 0, 0);
   }
 
-  function currentClipFrame(clip: ToolClipId): number {
-    if (motion.current()?.id !== clip) return 0;
+  function currentClipFrame(clip: ToolClipId): number | null {
+    if (motion.current()?.id !== clip) return null;
     const time = motion.currentTime();
-    if (time === null) return 0;
-    if (clip === "tool_tap") {
-      return (((time * CLIP_FPS) % TAP_FRAMES) + TAP_FRAMES) % TAP_FRAMES;
-    }
-    return time * CLIP_FPS;
+    if (time === null) return null;
+    const frame = time * CLIP_FPS;
+    if (clip === "tool_tap") return ((frame % TAP_FRAMES) + TAP_FRAMES) % TAP_FRAMES;
+    if (clip === "tool_puzzled")
+      return ((frame % PUZZLED_FRAMES) + PUZZLED_FRAMES) % PUZZLED_FRAMES;
+    return frame;
   }
 
   function releaseArmOnCut(fadeMs: number): void {
@@ -178,6 +183,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
+    previousClip = null;
+    previousFrame = -1;
     sequence.reset(keepWaitingForStable);
   }
 
@@ -245,7 +252,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
       const seqState = sequence.state();
       const activeClip = seqState.clip;
-      const clipFrame = activeClip ? currentClipFrame(activeClip) : 0;
+      const clipFrame = activeClip ? (currentClipFrame(activeClip) ?? 0) : 0;
       const origin = readOrigin();
 
       slotMotion.step({
@@ -278,6 +285,19 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       visuals.updateRing(origin, placement.restHipsY, fadeStep.ringAlpha, fadeStep.ringVisible);
       artKit.tick(dt);
 
+      // The loop leaves at a beat end the frame feed crosses, never mid-beat.
+      const frame = activeClip ? currentClipFrame(activeClip) : null;
+      if (activeClip !== previousClip || frame === null) previousFrame = -1;
+      if (activeClip === "tool_puzzled" && frame !== null) {
+        executeCommands(sequence.advance(previousFrame, frame));
+      }
+      previousClip = activeClip;
+      previousFrame = frame ?? -1;
+
+      const afterState = sequence.state();
+      const afterClip = afterState.clip;
+      const afterFrame = afterClip ? (currentClipFrame(afterClip) ?? 0) : 0;
+
       const heldKind = slotMotion.activeKind();
       const heldPanel = heldKind ? artKit.byKind(heldKind) : null;
       armDriver.step({
@@ -285,9 +305,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         dt,
         chain: chains[hand],
         reducedMotion,
-        activeClip,
-        clipMatchesCurrent: activeClip !== null && motion.current()?.id === activeClip,
-        clipFrame,
+        activeClip: afterClip,
+        clipMatchesCurrent: afterClip !== null && motion.current()?.id === afterClip,
+        clipFrame: afterFrame,
         heldPanel,
         artKit,
         addRotation,
@@ -297,7 +317,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         selectPanelGazeTarget({
           reducedMotion,
           exiting: fadeState.isExiting(),
-          phase: sequence.state().phase,
+          phase: afterState.phase,
           heldPanel,
         }),
       );

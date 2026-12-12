@@ -507,5 +507,25 @@
     "priority": 60,
     "interrupt_policy": "ignore",
     "broker_publish": false
+  },
+  "tool_puzzled": {
+    "vrma_path": "/motions/tool_puzzled.vrma",
+    "fade_ms": 200,
+    "grounded": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_solved": {
+    "vrma_path": "/motions/tool_solved.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
   }
 }

@@ -79,6 +79,8 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `tool_pull` | oneshot | no | Pulls a tool panel from her side in front of her. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 1.17s |
 | `tool_tap` | reactive | yes | Loops while she holds a tool panel. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 3.6s |
 | `tool_push` | oneshot | no | Pushes a held tool panel back toward the ring. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 1.4s |
+| `tool_puzzled` | reactive | yes | Puzzled at a tool panel: two taps, a head tilt, quick fingertip pokes, folded arms and a pondering tilt, in beats ending at f46, f96, f140 and f216. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 7.2s |
+| `tool_solved` | oneshot | no | Gets it: a raised finger, five fast taps and three slow, firm taps, then a satisfied pose; ends in the tap pose. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 6.2s |
 
 ### Walk
 
@@ -346,7 +348,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `falling`, `landing` | `broker_publish: false`, the client-owned fall chain |
 | `climb_up`, `climb_up_done`, `climb_down`, `climb_down_landing` | `broker_publish: false`, the client-owned climb chain |
 | `guide` | `broker_publish: false`, the client's point toward her Ask window |
-| `tool_pull`, `tool_tap`, `tool_push` | `broker_publish: false`, client-played tool-panel chain |
+| `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved` | `broker_publish: false`, client-played tool-panel chain |
 | `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
 
 ## Playback settings
@@ -393,7 +395,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap` and `tool_push`.
+The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled` and `tool_solved`.
 
 The clips sink without it because `createVRMAnimationClip` scales only the hips translation to the model and copies the leg rotations as authored. A model whose leg length or sole height differs from the clip's source rig sinks or floats.
 
