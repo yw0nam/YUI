@@ -210,6 +210,32 @@ describe("createFaceLeases — the stack", () => {
   });
 });
 
+describe("createFaceLeases — after dispose", () => {
+  it("gives nothing back and never fires a pending hold", () => {
+    vi.useFakeTimers();
+    const { faces, setTime, step, lastWeight } = createFixture();
+    faces.setHoldMs(4000);
+    const sad = faces.show({ id: "sad", transition_ms: 100 });
+    sad.releaseAfterHold();
+    setTime(100);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(1);
+    const calm = faces.show({ id: "relaxed" });
+
+    faces.dispose();
+    sad.release();
+    sad.releaseAfterHold();
+    calm.releaseAfterHold();
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.advanceTimersByTime(4000);
+    setTime(1200);
+    step();
+    expect(lastWeight("relaxed")).toBeCloseTo(1);
+    expect(lastWeight("neutral")).toBeUndefined();
+  });
+});
+
 describe("createFaceLeases — her rest", () => {
   it("shows the rest at once when no face is held, and waits while one is held", () => {
     const { faces, setTime, step, lastWeight } = createFixture();
