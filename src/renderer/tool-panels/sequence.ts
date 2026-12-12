@@ -24,6 +24,7 @@ export interface ToolPanelSequenceState {
 
 export interface ToolPanelSequence {
   setPresentation(presentation: ToolPanelsPresentation | null): SequenceCommand[];
+  advance(previousFrame: number, frame: number): SequenceCommand[];
   onMotionEvent(event: MotionChangeEvent): SequenceCommand[];
   onClipIgnored(): SequenceCommand[];
   reset(waitForStable?: boolean): void;
@@ -98,6 +99,10 @@ export function createToolPanelSequence(): ToolPanelSequence {
 
       // phase === "tapping"
       if (next.held !== inHand) return startPush(XFADE_CLIP_JOIN_MS);
+      return [];
+    },
+
+    advance() {
       return [];
     },
 
