@@ -281,13 +281,19 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       artKit.tick(dt);
 
       // The loop leaves at a beat end the frame feed crosses, never mid-beat.
+      let phase = seqState.phase;
+      let armClip = activeClip;
+      let armFrame = clipFrame;
       if (activeClip === "tool_puzzled") {
-        executeCommands(sequence.advance(currentClipFrame(activeClip)));
+        const commands = sequence.advance(currentClipFrame(activeClip));
+        if (commands.length > 0) {
+          executeCommands(commands);
+          const state = sequence.state();
+          phase = state.phase;
+          armClip = state.clip;
+          armFrame = armClip ? (currentClipFrame(armClip) ?? 0) : 0;
+        }
       }
-
-      const afterState = sequence.state();
-      const afterClip = afterState.clip;
-      const afterFrame = afterClip ? (currentClipFrame(afterClip) ?? 0) : 0;
 
       const heldKind = slotMotion.activeKind();
       const heldPanel = heldKind ? artKit.byKind(heldKind) : null;
@@ -296,9 +302,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         dt,
         chain: chains[hand],
         reducedMotion,
-        activeClip: afterClip,
-        clipMatchesCurrent: afterClip !== null && motion.current()?.id === afterClip,
-        clipFrame: afterFrame,
+        activeClip: armClip,
+        clipMatchesCurrent: armClip !== null && motion.current()?.id === armClip,
+        clipFrame: armFrame,
         heldPanel,
         artKit,
         addRotation,
@@ -308,7 +314,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         selectPanelGazeTarget({
           reducedMotion,
           exiting: fadeState.isExiting(),
-          phase: afterState.phase,
+          phase,
           heldPanel,
         }),
       );
