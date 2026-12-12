@@ -1,11 +1,15 @@
 // The YUI WebSocket: the hello handshake, then each chat's frames.
 import { createHash, timingSafeEqual } from "node:crypto";
+import type { IncomingMessage } from "node:http";
 import { type WebSocket, WebSocketServer } from "openclaw/plugin-sdk/websocket-runtime";
 import type { Chats } from "./chats.js";
 import { type Frame, inboundFrameCap, MAX_TURN_BYTES } from "./frames.js";
 
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_NO_HELLO = 1008;
+// The Tauri webview origins and loopback http(s) on any port.
+const ALLOWED_ORIGIN =
+  /^(?:tauri:\/\/localhost|https?:\/\/tauri\.localhost|https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?)$/i;
 
 export type SocketOptions = {
   host: string;
@@ -31,9 +35,29 @@ function sameKey(given: unknown, key: string): boolean {
   return timingSafeEqual(digest(typeof given === "string" ? given : ""), digest(key));
 }
 
+// A browser page on another origin could otherwise open the loopback socket.
+function allowedOrigin(req: IncomingMessage): boolean {
+  if (req.headers["sec-websocket-origin"] !== undefined) return false;
+  const origins = req.headersDistinct.origin;
+  return origins === undefined || (origins.length === 1 && ALLOWED_ORIGIN.test(origins[0]));
+}
+
 export async function serveSockets(options: SocketOptions): Promise<{ close: () => Promise<void> }> {
   const { chats, key, log } = options;
-  const server = new WebSocketServer({ host: options.host, port: options.port, path: "/ws", maxPayload: MAX_TURN_BYTES });
+  const server = new WebSocketServer({
+    host: options.host,
+    port: options.port,
+    path: "/ws",
+    maxPayload: MAX_TURN_BYTES,
+    verifyClient: (
+      { req }: { req: IncomingMessage },
+      done: (accepted: boolean, code?: number, message?: string) => void,
+    ) => {
+      if (allowedOrigin(req)) return done(true);
+      log?.warn?.(`yui: refused a socket from origin ${JSON.stringify(req.headers.origin ?? null)}`);
+      done(false, 403, "Forbidden");
+    },
+  });
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);

@@ -29,6 +29,7 @@ from gateway_stub import (
     MessageType,
     ProcessingOutcome,
 )
+from multidict import CIMultiDict
 from push_frames import PLUGIN_VERSION
 from support import FakeConfig, recv, wait_for
 from yui.src.activity import delegations, reasoning, reports, tool_status, usage
@@ -88,6 +89,14 @@ async def adapter():
 @pytest.fixture
 async def client(adapter):
     served = TestClient(TestServer(adapter.build_app()))
+    await served.start_server()
+    yield served
+    await served.close()
+
+
+@pytest.fixture
+async def keyless():
+    served = TestClient(TestServer(YuiAdapter(FakeConfig()).build_app()))
     await served.start_server()
     yield served
     await served.close()
@@ -185,6 +194,60 @@ async def test_a_hello_with_no_chat_id_is_turned_away(client):
     message = await recv_raw(ws)
     assert message.type is aiohttp.WSMsgType.CLOSE
     assert message.data == 4401
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "https://evil.example"},
+        {"Origin": "http://192.168.0.5:1420"},
+        {"Origin": "null"},
+        {"Origin": "http://localhost.:1420"},
+        {"Origin": "http://evil@localhost:1420"},
+        {"Origin": "http://127.0.0.1:1420/path"},
+        CIMultiDict([("Origin", "tauri://localhost"), ("Origin", "https://evil.example")]),
+        {"Sec-WebSocket-Origin": "tauri://localhost"},
+    ],
+    ids=[
+        "another_site",
+        "lan_address",
+        "null",
+        "trailing_dot",
+        "userinfo",
+        "path",
+        "two_origins",
+        "legacy_header",
+    ],
+)
+async def test_a_browser_origin_outside_the_allowlist_is_refused(keyless, headers):
+    with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
+        await keyless.ws_connect("/ws", headers=headers)
+    assert refused.value.status == 403
+
+
+async def test_a_keyed_socket_still_refuses_a_browser_origin_outside_the_allowlist(client):
+    with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
+        await client.ws_connect("/ws", headers={"Origin": "https://evil.example"})
+    assert refused.value.status == 403
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+        "http://127.0.0.1:1420",
+        "http://localhost:5173",
+        "http://[::1]:5173",
+        "TAURI://LOCALHOST",
+    ],
+)
+async def test_a_webview_or_loopback_origin_opens_the_socket(keyless, origin):
+    ws = await keyless.ws_connect("/ws", headers={"Origin": origin})
+    await ws.send_json({"type": "hello", "key": "", "chat_id": CHAT, "vocabulary": VOCABULARY})
+    assert (await recv(ws))["type"] == "ready"
+    await ws.close()
 
 
 def padded(frame: dict, size: int) -> str:

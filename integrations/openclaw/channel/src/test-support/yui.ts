@@ -145,6 +145,29 @@ function connect(port: number, hello: Frame | null): Client {
   };
 }
 
+/** One handshake's outcome: the HTTP status a refused upgrade got, or the first frame's type. */
+export type Handshake = { status: number } | { type: string };
+
+function handshake(
+  port: number,
+  headers: Record<string, string | string[]> | undefined,
+  hello: Frame,
+): Promise<Handshake> {
+  return new Promise((resolve) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, headers ? { headers } : undefined);
+    ws.on("error", () => {});
+    ws.on("unexpected-response", (request: { destroy: () => void }, response: { statusCode?: number }) => {
+      request.destroy();
+      resolve({ status: response.statusCode ?? 0 });
+    });
+    ws.on("open", () => ws.send(JSON.stringify(hello)));
+    ws.on("message", (data: Buffer) => {
+      resolve({ type: JSON.parse(String(data)).type });
+      ws.close();
+    });
+  });
+}
+
 async function freePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -261,6 +284,8 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
       capability: plugin.approvalCapability,
     },
     connect: (hello: Frame | null = HELLO) => connect(port, hello),
+    handshake: (headers?: Record<string, string | string[]>, hello: Frame = HELLO) =>
+      handshake(port, headers, hello),
     /** A connected client whose `ready` has been read. */
     ready: async (hello: Frame = HELLO) => {
       const client = connect(port, hello);

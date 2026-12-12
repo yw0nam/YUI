@@ -146,6 +146,18 @@ The client opens `wss://` (or `ws://`) to `chat_base_url` with the path `/ws`. A
 
 Every frame is one JSON object with a `type` field. The client sends `hello` first, and other frames follow the backend's `ready`. A `hello` without a `ready` inside the wait in the limits table closes the socket and schedules a reconnect.
 
+### Origin
+
+A web page the user opens can reach a loopback listener, so the backend checks the `Origin` header of every `/ws` upgrade, with or without a key. A refused upgrade gets HTTP `403` before the socket opens, and the backend logs a warning with its `Origin` value.
+
+| Upgrade | Answer |
+|---|---|
+| No `Origin` header (a client that is not a browser) | accepted; the `hello` key rule still applies |
+| One `Origin`, matched ignoring ASCII case: `tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`, or `http://` or `https://` with host `localhost`, `127.0.0.1` or `[::1]` and an optional port | accepted |
+| Any other `Origin`, `null`, two `Origin` headers, or a `Sec-WebSocket-Origin` header | `403` |
+
+The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so on a keyless backend the key is what keeps it out.
+
 ### Reconnect
 
 The client reconnects on the delay schedule in the limits table after every close except `4401`. It resets the delay to the first value once a `ready` arrives.
