@@ -183,6 +183,7 @@ describe("streamChat — Responses tool-call round trip", () => {
       order.push("pulled");
       yield itemDone("lookup", "fc_1");
       yield done("resp_1");
+      throw new Error("pulled after response.completed");
     }
 
     createMock

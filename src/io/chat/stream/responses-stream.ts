@@ -100,6 +100,20 @@ function inputItems(input: unknown): ResponseInputItem[] {
   ) as ResponseInputItem[];
 }
 
+/** Encodes executed calls as Responses `function_call_output` items. */
+function outputsOf(
+  executed: ReadonlyArray<{
+    readonly callId: string;
+    readonly result: Parameters<typeof responseToolOutput>[0];
+  }>,
+) {
+  return executed.map((e) => ({
+    type: "function_call_output" as const,
+    call_id: e.callId,
+    output: responseToolOutput(e.result),
+  }));
+}
+
 /**
  * Calls Responses API stream. Official `openai` SDK adapter.
  *
@@ -304,23 +318,13 @@ export async function* streamResponses(
           ? [{ type: "message" as const, role: "assistant" as const, content: roundText }]
           : []),
         ...replay,
-        ...executed.map((e) => ({
-          type: "function_call_output" as const,
-          call_id: e.callId,
-          output: responseToolOutput(e.result),
-        })),
+        ...outputsOf(executed),
       ];
     },
 
     unansweredOutputs(executed) {
       // Calls nobody answered leave the response unchainable until their outputs go with its id.
-      return executed.length > 0
-        ? executed.map((e) => ({
-            type: "function_call_output" as const,
-            call_id: e.callId,
-            output: responseToolOutput(e.result),
-          }))
-        : undefined;
+      return executed.length > 0 ? outputsOf(executed) : undefined;
     },
   }));
 }

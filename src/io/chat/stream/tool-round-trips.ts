@@ -17,7 +17,7 @@ import {
   normalizeExpressIntoEnvelope,
 } from "./stream-helpers";
 
-export interface ExecutedCall<W> {
+interface ExecutedCall<W> {
   readonly callId: string;
   readonly name: string;
   readonly argsJson: string;
@@ -42,7 +42,7 @@ export type WireRoundEvent<W> =
   | { type: "in_band_error"; message: string }
   | { type: "round_end"; responseId: string; emitTurnSpeechDone?: true };
 
-export interface RoundContext {
+interface RoundContext {
   readonly index: number;
   readonly signal?: AbortSignal;
   read<T>(frames: AsyncIterable<T>): AsyncIterable<T>;
