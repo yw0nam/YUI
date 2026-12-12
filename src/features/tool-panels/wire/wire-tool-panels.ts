@@ -1,7 +1,8 @@
-/** Draws what the panel state decides, and feeds it her posture, the switch and reduced motion. */
+/** Draws what the panel state decides, and feeds it her posture, the switch, her hand and reduced motion. */
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
 import type { Renderer } from "../../../renderer";
+import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
 import type { FlagSettingsStore } from "../../../settings/persisted-store";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createPanelState, type PanelState } from "../dispatcher/panel-state";
@@ -20,17 +21,19 @@ export function createToolPanels(deps: {
   });
 }
 
-/** Follows her posture, the Show tool panels switch and the OS reduced-motion preference. */
+/** Follows her posture, the Show tool panels switch, her dominant hand and the OS reduced-motion preference. */
 export function wireToolPanels(deps: {
   panels: PanelState;
   dispatcher: Pick<Dispatcher, "getBodyState" | "onPosture">;
   enabled: Pick<FlagSettingsStore, "get" | "subscribe">;
+  hand: Pick<DominantHandSettingsStore, "get" | "subscribe">;
   register(teardown: () => void): void;
 }): void {
-  const { panels, dispatcher, enabled, register } = deps;
+  const { panels, dispatcher, enabled, hand, register } = deps;
 
   panels.setStanding(dispatcher.getBodyState().posture.state === "standing");
   panels.setEnabled(enabled.get().enabled);
+  panels.setHand(hand.get().hand);
   register(
     dispatcher.onPosture((posture) => {
       panels.setStanding(posture.state === "standing");
@@ -39,6 +42,11 @@ export function wireToolPanels(deps: {
   register(
     enabled.subscribe(() => {
       panels.setEnabled(enabled.get().enabled);
+    }),
+  );
+  register(
+    hand.subscribe(() => {
+      panels.setHand(hand.get().hand);
     }),
   );
 

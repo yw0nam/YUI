@@ -188,6 +188,7 @@ export function wireDispatcher(deps: {
     getCardText,
     guardrailsSettings,
     toolPanelsSettings,
+    dominantHandSettings,
     activeHours,
     hold,
     oneVoiceSettings,
@@ -370,6 +371,7 @@ export function wireDispatcher(deps: {
     panels: toolPanels,
     dispatcher,
     enabled: toolPanelsSettings,
+    hand: dominantHandSettings,
     register,
   });
   // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.

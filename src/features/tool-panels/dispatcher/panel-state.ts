@@ -33,6 +33,7 @@ function same(a: ToolPanelsPresentation | null, b: ToolPanelsPresentation | null
   return (
     a.held === b.held &&
     a.reducedMotion === b.reducedMotion &&
+    a.hand === b.hand &&
     a.kinds.length === b.kinds.length &&
     a.kinds.every((kind, i) => kind === b.kinds[i]) &&
     a.failed.length === b.failed.length &&
@@ -53,11 +54,12 @@ export function createPanelState(deps: {
   let enabled = true;
   let standing = true;
   let reducedMotion = false;
+  let hand: Hand = "right";
   let last: ToolPanelsPresentation | null = null;
 
   function shown(): ToolPanelsPresentation | null {
     if (!enabled || !standing || kinds.length === 0) return null;
-    return { kinds: [...kinds], held, failed: [...failed], reducedMotion, hand: "right" };
+    return { kinds: [...kinds], held, failed: [...failed], reducedMotion, hand };
   }
 
   function present(): void {
@@ -134,6 +136,10 @@ export function createPanelState(deps: {
       present();
     },
 
-    setHand() {},
+    setHand(next) {
+      if (hand === next) return;
+      hand = next;
+      present();
+    },
   };
 }
