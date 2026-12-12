@@ -4,6 +4,9 @@ import type { ToolKind } from "../../contract";
 
 export type { ToolKind };
 
+/** The hand she works tool panels with. */
+export type Hand = "right" | "left";
+
 /** What the tool panels show; the feature slice decides it and the renderer performs it. */
 export interface ToolPanelsPresentation {
   /** Kinds on the ring, in the order they joined. */
@@ -13,6 +16,8 @@ export interface ToolPanelsPresentation {
   /** Kinds whose last call failed. */
   failed: readonly ToolKind[];
   reducedMotion: boolean;
+  /** Her dominant hand: the one that pulls, taps and pushes. */
+  hand: Hand;
 }
 
 /** Three.js layer holding tool panels and the ring line, disabled during alpha hit-test grabs. */

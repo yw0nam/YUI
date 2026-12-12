@@ -273,6 +273,7 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
     held: "terminal",
     failed: [],
     reducedMotion: false,
+    hand: "right",
     ...overrides,
   };
 }

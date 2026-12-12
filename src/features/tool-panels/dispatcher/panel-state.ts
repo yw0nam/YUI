@@ -55,7 +55,7 @@ export function createPanelState(deps: {
 
   function shown(): ToolPanelsPresentation | null {
     if (!enabled || !standing || kinds.length === 0) return null;
-    return { kinds: [...kinds], held, failed: [...failed], reducedMotion };
+    return { kinds: [...kinds], held, failed: [...failed], reducedMotion, hand: "right" };
   }
 
   function present(): void {
