@@ -30,7 +30,6 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
   return {
     kinds: ["terminal"],
     held: "terminal",
-    failed: [],
     reducedMotion: false,
     hand: "right",
     puzzle: "none",

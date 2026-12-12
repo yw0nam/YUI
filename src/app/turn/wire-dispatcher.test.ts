@@ -520,7 +520,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -528,7 +527,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: null,
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -548,7 +546,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -557,7 +554,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -577,7 +573,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -586,7 +581,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -607,7 +601,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "left",
         puzzle: "none",
@@ -615,7 +608,6 @@ describe("wireDispatcher", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",

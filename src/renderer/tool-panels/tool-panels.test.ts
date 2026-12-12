@@ -16,6 +16,7 @@ import {
   type Hand,
   type MarkSide,
   TOOL_PANELS_LAYER,
+  type ToolPanelOutcome,
   type ToolPanelsPresentation,
 } from "./presentation";
 import type { ThemeSource } from "./theme";
@@ -96,12 +97,15 @@ function reflected(q: THREE.Quaternion): THREE.Quaternion {
   return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 }
 
-function makeFakeArtKit(initialWidth: number, onDone: (kind: ToolKind) => void): ToolPanelArtKit {
+function makeFakeArtKit(
+  initialWidth: number,
+  onOutcome: (kind: ToolKind, outcome: ToolPanelOutcome) => void,
+): ToolPanelArtKit {
   const sharedGeometry = new THREE.PlaneGeometry(1, 1);
   interface FakeEntry extends ToolPanelHandle {
     width: number;
     rippleAge: number | null;
-    failed: boolean;
+    outcome: ToolPanelOutcome | null;
     marked: boolean;
   }
   const entries: FakeEntry[] = TOOL_KINDS.map((kind) => {
@@ -118,7 +122,7 @@ function makeFakeArtKit(initialWidth: number, onDone: (kind: ToolKind) => void):
       material,
       width: initialWidth,
       rippleAge: null,
-      failed: false,
+      outcome: null,
       marked: false,
     };
   });
@@ -150,17 +154,17 @@ function makeFakeArtKit(initialWidth: number, onDone: (kind: ToolKind) => void):
     tap(kind) {
       lookup(kind).rippleAge = 0;
     },
-    setFailed(kind, failed) {
-      lookup(kind).failed = failed;
+    markOutcome(kind, outcome) {
+      lookup(kind).outcome = outcome;
+      onOutcome(kind, outcome);
     },
-    markDone: onDone,
     setMarked(kind, marked) {
       lookup(kind).marked = marked;
     },
     clearEffects(kind) {
       const entry = lookup(kind);
       entry.rippleAge = null;
-      entry.failed = false;
+      entry.outcome = null;
       entry.marked = false;
     },
     dispose() {
@@ -311,7 +315,7 @@ function createHarness() {
   const expression = makeFakeExpression();
   const marks = makeFakeMarks();
   let kit: ToolPanelArtKit | null = null;
-  const doneKinds: ToolKind[] = [];
+  const outcomes: Array<[ToolKind, ToolPanelOutcome]> = [];
 
   const participant = createToolPanelsParticipant({
     scene,
@@ -328,7 +332,7 @@ function createHarness() {
     mountHeight: () => 600,
     random: () => 0,
     createArtKit(width) {
-      kit = makeFakeArtKit(width, (kind) => doneKinds.push(kind));
+      kit = makeFakeArtKit(width, (kind, outcome) => outcomes.push([kind, outcome]));
       return kit;
     },
     createMarks: marks.factory,
@@ -353,7 +357,7 @@ function createHarness() {
     rig,
     participant,
     kit: () => kit!,
-    doneKinds,
+    outcomes,
     step,
   };
 }
@@ -376,7 +380,6 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
   return {
     kinds: ["terminal"],
     held: "terminal",
-    failed: [],
     reducedMotion: false,
     hand: "right",
     puzzle: "none",
@@ -676,17 +679,21 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
-  it("forwards a done mark to the art kit once the model is loaded and ignores it before", () => {
+  it("forwards an outcome mark to the art kit once the model is loaded and ignores it before", () => {
     const h = createHarness();
     h.participant.setPresentation(present());
 
-    h.participant.markDone("web");
-    expect(h.doneKinds).toEqual([]);
+    h.participant.markOutcome("web", "failed");
+    expect(h.outcomes).toEqual([]);
 
     h.participant.onVrmLoaded(h.rig.vrm);
-    h.participant.markDone("web");
+    h.participant.markOutcome("web", "failed");
+    h.participant.markOutcome("web", "done");
 
-    expect(h.doneKinds).toEqual(["web"]);
+    expect(h.outcomes).toEqual([
+      ["web", "failed"],
+      ["web", "done"],
+    ]);
     h.participant.dispose();
   });
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Tests for src/renderer/tool-panels/panel-art.ts — what a panel's canvas shows as its ripple and failed mark age. */
+/** Tests for src/renderer/tool-panels/panel-art.ts — what a panel's canvas shows as its ripple and outcome marks age. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ToolPanelPalette } from "./palette";
@@ -24,7 +24,7 @@ function recordingContext(): { ctx: CanvasRenderingContext2D; drawn: Drawn[] } {
       return (...args: unknown[]) => {
         if (prop === "save") saved.push(alpha);
         if (prop === "restore") alpha = saved.pop() ?? 1;
-        drawn.push({ name: prop, args, alpha });
+        drawn.push({ name: prop, args: prop === "stroke" ? [target.lineWidth] : args, alpha });
         return prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
       };
     },
@@ -37,6 +37,7 @@ function recordingContext(): { ctx: CanvasRenderingContext2D; drawn: Drawn[] } {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, drawn };
 }
 
+const MARKED_OUTLINE_WIDTH_PX = 10;
 const FAILED_BADGE_RADIUS_PX = 92;
 const DONE_BADGE_RADIUS_PX = 92;
 /** The second point of the done check, which the failed cross never draws. */
@@ -92,24 +93,6 @@ describe("tool panel art", () => {
     expect(web).toEqual([]);
   });
 
-  it("fades the failed mark in over 140 ms and then leaves the canvas alone", () => {
-    kit.setFailed("web", true);
-
-    expect(badgeAlphas().filter((alpha) => alpha > 0)).toEqual([]);
-
-    kit.tick(0.07);
-    const half = badgeAlphas();
-    expect(half).toHaveLength(1);
-    expect(half[0]).toBeGreaterThan(0);
-    expect(half[0]).toBeLessThan(1);
-
-    kit.tick(0.07);
-    expect(badgeAlphas()).toEqual([1]);
-
-    kit.tick(0.05);
-    expect(web).toEqual([]);
-  });
-
   /** The opacities the done check was drawn at since the last check. */
   function checkAlphas(): number[] {
     const alphas = web
@@ -124,10 +107,8 @@ describe("tool panel art", () => {
     return alphas;
   }
 
-  const markDone = () => kit.markDone("web");
-
   it("fades the done check in over 140 ms, holds 700 ms, fades out over 300 ms, and restarts without dipping to 0", () => {
-    markDone();
+    kit.markOutcome("web", "done");
     web.length = 0;
 
     kit.tick(0.07);
@@ -150,7 +131,7 @@ describe("tool panel art", () => {
     expect(out[0]).toBeLessThan(1);
     expect(out[0]).toBeGreaterThan(0);
 
-    markDone();
+    kit.markOutcome("web", "done");
     const restarted = checkAlphas();
     expect(restarted).toHaveLength(1);
     expect(restarted[0]).toBeGreaterThanOrEqual(out[0] - 1e-6);
@@ -162,8 +143,8 @@ describe("tool panel art", () => {
     expect(kit.isAnimating()).toBe(false);
   });
 
-  it("clears an active done mark when cleared, even with no ripple or failure", () => {
-    markDone();
+  it("clears an active done mark when cleared, even with no ripple", () => {
+    kit.markOutcome("web", "done");
     kit.tick(0.07);
     expect(kit.isAnimating()).toBe(true);
 
@@ -172,35 +153,55 @@ describe("tool panel art", () => {
     expect(kit.isAnimating()).toBe(false);
   });
 
-  it("clears an active done mark when a new call fails, while keeping an earlier failure cross behind a done mark", () => {
-    markDone();
-    kit.tick(0.07);
-    web.length = 0;
-    kit.setFailed("web", true);
-    kit.tick(0.07);
-    expect(checkAlphas()).toEqual([]);
-
-    kit.clearEffects("web");
-    kit.setFailed("web", true);
-    kit.tick(0.14);
+  it("fades the failed outcome in over 140 ms, holds 700 ms, fades out over 300 ms, restarts without dipping, and then leaves the canvas alone", () => {
+    kit.markOutcome("web", "failed");
     web.length = 0;
 
-    markDone();
     kit.tick(0.07);
-    expect(web.some((d) => d.name === "arc" && d.args[2] === FAILED_BADGE_RADIUS_PX)).toBe(true);
-    expect(checkAlphas()).toHaveLength(1);
+    const half = badgeAlphas();
+    expect(half).toHaveLength(1);
+    expect(half[0]).toBeGreaterThan(0);
+    expect(half[0]).toBeLessThan(1);
 
-    kit.setFailed("web", true);
     kit.tick(0.07);
-    expect(checkAlphas()).toEqual([]);
+    expect(badgeAlphas()).toEqual([1]);
+    kit.tick(0.69);
+    expect(badgeAlphas()).toEqual([1]);
 
-    markDone();
-    kit.tick(1.2);
+    kit.tick(0.16);
+    const out = badgeAlphas();
+    expect(out).toHaveLength(1);
+    expect(out[0]).toBeLessThan(1);
+
+    kit.markOutcome("web", "failed");
+    const restarted = badgeAlphas();
+    expect(restarted).toHaveLength(1);
+    expect(restarted[0]).toBeGreaterThanOrEqual(out[0] - 1e-6);
+
+    kit.tick(0.14 + 0.7 + 0.3);
     web.length = 0;
     kit.tick(0.05);
     expect(web).toEqual([]);
+    expect(kit.isAnimating()).toBe(false);
+  });
+
+  it("replaces the active outcome when the opposite arrives and keeps the marked outline during a failed flash", () => {
     kit.setMarked("web", true);
-    expect(web.some((d) => d.name === "arc" && d.args[2] === FAILED_BADGE_RADIUS_PX)).toBe(true);
-    expect(checkAlphas()).toEqual([]);
+    kit.markOutcome("web", "failed");
+    web.length = 0;
+    kit.tick(0.07);
+    expect(web.some((d) => d.name === "stroke" && d.args[0] === MARKED_OUTLINE_WIDTH_PX)).toBe(
+      true,
+    );
+    expect(badgeAlphas()).toHaveLength(1);
+
+    kit.clearEffects("web");
+    kit.markOutcome("web", "done");
+    kit.tick(0.07);
+    web.length = 0;
+    kit.markOutcome("web", "failed");
+    kit.tick(0.07);
+    expect(web.some((d) => d.name === "lineTo" && d.args[0] === DONE_CHECK_ELBOW[0])).toBe(false);
+    expect(badgeAlphas()).toHaveLength(1);
   });
 });

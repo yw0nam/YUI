@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ToolKind } from "../../../contract";
 import type { ToolActivity } from "../../../dispatcher/turn/turn-feed";
-import type { ToolPanelsPresentation } from "../../../renderer";
+import type { ToolPanelOutcome, ToolPanelsPresentation } from "../../../renderer";
 import { createPanelState } from "./panel-state";
 
 function setup(inTurnReactionFree: () => boolean = () => true) {
   const presented: Array<ToolPanelsPresentation | null> = [];
-  const done: ToolKind[] = [];
+  const outcomes: Array<[ToolKind, ToolPanelOutcome]> = [];
   const deps = {
     present: (presentation: ToolPanelsPresentation | null) => presented.push(presentation),
     inTurnReactionFree,
-    markDone: (kind: ToolKind) => done.push(kind),
+    markOutcome: (kind: ToolKind, outcome: ToolPanelOutcome) => outcomes.push([kind, outcome]),
   };
   const state = createPanelState(deps);
-  return { state, presented, done };
+  return { state, presented, outcomes };
 }
 
 const at = (
@@ -40,7 +40,6 @@ describe("panel state", () => {
       {
         kinds: ["terminal"],
         held: "terminal",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -48,7 +47,6 @@ describe("panel state", () => {
       {
         kinds: ["terminal"],
         held: null,
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -66,7 +64,6 @@ describe("panel state", () => {
       {
         kinds: ["files"],
         held: "files",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -87,7 +84,6 @@ describe("panel state", () => {
       {
         kinds: ["terminal"],
         held: "terminal",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -106,7 +102,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -114,7 +109,6 @@ describe("panel state", () => {
       {
         kinds: ["web", "terminal"],
         held: "terminal",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -133,7 +127,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -141,7 +134,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: null,
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -149,45 +141,9 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
-      },
-    ]);
-  });
-
-  it("marks a failed kind until that kind runs again", () => {
-    const { state, presented } = setup();
-
-    state.activity(at("running", "web"));
-    state.activity(at("failed", "web"));
-    state.activity(at("running", "web", "tool:web_fetch"));
-
-    expect(presented).toEqual([
-      {
-        kinds: ["web"],
-        held: "web",
-        failed: [],
-        reducedMotion: false,
-        hand: "right",
-        puzzle: "none",
-      },
-      {
-        kinds: ["web"],
-        held: "web",
-        failed: ["web"],
-        reducedMotion: false,
-        hand: "right",
-        puzzle: "puzzled",
-      },
-      {
-        kinds: ["web"],
-        held: "web",
-        failed: [],
-        reducedMotion: false,
-        hand: "right",
-        puzzle: "puzzled",
       },
     ]);
   });
@@ -203,7 +159,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -211,7 +166,6 @@ describe("panel state", () => {
       {
         kinds: ["terminal"],
         held: "terminal",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -230,7 +184,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -239,7 +192,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -258,7 +210,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -267,7 +218,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -287,7 +237,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -295,7 +244,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: true,
         hand: "right",
         puzzle: "none",
@@ -314,7 +262,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -322,7 +269,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "left",
         puzzle: "none",
@@ -342,7 +288,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
@@ -350,7 +295,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: ["web"],
         reducedMotion: false,
         hand: "right",
         puzzle: "puzzled",
@@ -358,15 +302,6 @@ describe("panel state", () => {
       {
         kinds: ["web"],
         held: "web",
-        failed: [],
-        reducedMotion: false,
-        hand: "right",
-        puzzle: "puzzled",
-      },
-      {
-        kinds: ["web"],
-        held: "web",
-        failed: [],
         reducedMotion: false,
         hand: "right",
         puzzle: "solved",
@@ -396,11 +331,7 @@ describe("panel state", () => {
     state.activity(at("running", "web", "tool:web_fetch"));
     vi.advanceTimersByTime(10_000);
 
-    expect(presented.map((p) => p && { puzzle: p.puzzle, failed: p.failed })).toEqual([
-      { puzzle: "none", failed: [] },
-      { puzzle: "none", failed: ["web"] },
-      { puzzle: "none", failed: [] },
-    ]);
+    expect(presented.map((p) => p?.puzzle)).toEqual(["none"]);
   });
 
   it("a disposed panel state turns no call puzzled", () => {
@@ -452,42 +383,45 @@ describe("panel state", () => {
     ]);
   });
 
-  it("marks each successful completion on both the held panel and a ring panel without clearing an existing failure or marking failures", () => {
-    const { state, presented, done } = setup();
-
-    state.activity(at("running", "web", "id:c1"));
-    state.activity(at("done", "web", "id:c1"));
-    expect(done).toEqual(["web"]);
-
-    state.activity(at("running", "web", "id:c2"));
-    state.activity(at("running", "terminal", "id:c3"));
-    state.activity(at("done", "web", "id:c2"));
-    expect(done).toEqual(["web", "web"]);
-
-    state.activity(at("running", "files", "id:f1"));
-    state.activity(at("running", "files", "id:f2"));
-    state.activity(at("failed", "files", "id:f1"));
-    expect(done).toEqual(["web", "web"]);
-    state.activity(at("done", "files", "id:f2"));
-
-    expect(done).toEqual(["web", "web", "files"]);
-    expect(presented.at(-1)?.failed).toEqual(["files"]);
-  });
-
-  it("reports repeated completions of the same kind and skips completions while panels are hidden", () => {
-    const { state, done } = setup();
+  it("reports each completion of a kind, repeated ones too, and skips them while panels are hidden", () => {
+    const { state, outcomes } = setup();
 
     state.activity(at("running", "web", "id:c1"));
     state.activity(at("done", "web", "id:c1"));
     state.activity(at("running", "web", "id:c2"));
     state.activity(at("done", "web", "id:c2"));
-    expect(done).toEqual(["web", "web"]);
+    expect(outcomes).toEqual([
+      ["web", "done"],
+      ["web", "done"],
+    ]);
 
     state.activity(at("running", "web", "id:c3"));
     state.setStanding(false);
     state.activity(at("done", "web", "id:c3"));
     state.setStanding(true);
 
-    expect(done).toEqual(["web", "web"]);
+    expect(outcomes).toHaveLength(2);
+  });
+
+  it("reports failed and done outcomes ephemerally while panels show, and emits nothing while hidden", () => {
+    const { state, outcomes } = setup();
+
+    state.activity(at("running", "web", "tool:web_search"));
+    state.activity(at("failed", "web", "tool:web_search"));
+    expect(outcomes).toEqual([["web", "failed"]]);
+
+    state.activity(at("running", "web", "tool:web_fetch"));
+    state.activity(at("running", "terminal", "tool:terminal"));
+    state.activity(at("done", "web", "tool:web_fetch"));
+    expect(outcomes).toEqual([
+      ["web", "failed"],
+      ["web", "done"],
+    ]);
+
+    state.setStanding(false);
+    state.activity(at("failed", "terminal", "tool:terminal"));
+    expect(outcomes).toHaveLength(2);
+    state.setStanding(true);
+    expect(outcomes).toHaveLength(2);
   });
 });

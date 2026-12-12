@@ -10,14 +10,15 @@ export type Hand = "right" | "left";
 /** Her puzzled reaction at the held kind's panel: puzzled after a failed or 10 s call of it, solved when one then succeeds. */
 export type Puzzle = "none" | "puzzled" | "solved";
 
+/** How a tool call ended: the mark that flashes on its panel. */
+export type ToolPanelOutcome = "done" | "failed";
+
 /** What the tool panels show; the feature slice decides it and the renderer performs it. */
 export interface ToolPanelsPresentation {
   /** Kinds on the ring, in the order they joined. */
   kinds: readonly ToolKind[];
   /** Kind she works on: in her hand, or marked under reduced motion. */
   held: ToolKind | null;
-  /** Kinds whose last call failed. */
-  failed: readonly ToolKind[];
   reducedMotion: boolean;
   /** Her dominant hand: the one that pulls, taps and pushes. */
   hand: Hand;

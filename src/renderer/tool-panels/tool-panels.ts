@@ -21,6 +21,7 @@ import {
   PUZZLED_FRAMES,
   TAP_FRAMES,
   type ToolClipId,
+  type ToolPanelOutcome,
   type ToolPanelsPresentation,
 } from "./presentation";
 import { createToolReaction } from "./reaction";
@@ -41,8 +42,8 @@ export interface ToolPanelsParticipant extends VrmParticipant {
   onVrmDisposed(): void;
   isConverging(): boolean;
   setPresentation(presentation: ToolPanelsPresentation | null): void;
-  /** Flashes the done mark on this kind's panel; nothing before the model loads. */
-  markDone(kind: ToolKind): void;
+  /** Flashes the done or failed mark on this kind's panel; nothing before the model loads. */
+  markOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
   dispose(): void;
 }
 
@@ -187,9 +188,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
     const artKit = visuals.artKit();
     if (!artKit) return;
-    const failedSet = new Set(next.failed);
     for (const kind of TOOL_KINDS) {
-      artKit.setFailed(kind, failedSet.has(kind));
       artKit.setMarked(kind, next.reducedMotion && next.held === kind);
     }
   }
@@ -217,8 +216,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   });
 
   return {
-    markDone(kind) {
-      visuals.artKit()?.markDone(kind);
+    markOutcome(kind, outcome) {
+      visuals.artKit()?.markOutcome(kind, outcome);
     },
     setPresentation(next) {
       const previousHeld = presentation?.held ?? null;

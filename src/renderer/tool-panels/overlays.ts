@@ -77,7 +77,7 @@ export function drawPanelBaseCard(
   ctx.restore();
 }
 
-/** Draws the steady reduced-motion active outline around a non-failed card. */
+/** Draws the steady reduced-motion active outline around a card. */
 export function drawMarkedOverlay(
   ctx: CanvasRenderingContext2D,
   metrics: PanelCanvasMetrics,

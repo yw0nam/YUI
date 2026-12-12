@@ -16,7 +16,11 @@ import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
 import type { MotionClaim } from "./motion/playback/motion-playback";
 import type { PeekTarget } from "./pin-controller";
-import type { ToolKind, ToolPanelsPresentation } from "./tool-panels/presentation";
+import type {
+  ToolKind,
+  ToolPanelOutcome,
+  ToolPanelsPresentation,
+} from "./tool-panels/presentation";
 
 export type { FaceLease, MotionClaim };
 
@@ -284,8 +288,8 @@ export interface Renderer {
   setGazeCursor(pos: { x: number; y: number } | null): void;
   /** Shows these tool panels, or none. Safe to call at any time, with any presentation. */
   setToolPanels(presentation: ToolPanelsPresentation | null): void;
-  /** Flashes the done mark on this kind's panel. Safe to call at any time. */
-  markToolPanelDone(kind: ToolKind): void;
+  /** Flashes the done or failed mark on this kind's panel. Safe to call at any time. */
+  markToolPanelOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
   /** Stop rAF loop + release GPU resources. */
   dispose(): void;
 }

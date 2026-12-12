@@ -11,9 +11,7 @@ She puts the panel back when she speaks, on every transport, and the ring and pa
 
 Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hides them at once, and standing again in the same turn brings the same ring back.
 
-A failed call dims its kind's panel and draws a cross badge on it. The mark fades in over 140 ms, so it does not flash on, and stays until the next call of that kind starts or the panels leave.
-
-A call that finishes without error draws a centered check badge in the `Ok` tone on its kind's panel, with no dim. It shows on a held panel and on a ring panel alike, and it coexists with a failed cross on the same panel without clearing either. A new failed call of that kind clears the check.
+A failed call flashes a cross badge on its kind's panel and dims the panel. A call that finishes without error flashes a centered check badge in the `Ok` tone, with no dim. Both marks show on a held panel and on a ring panel alike, and neither stays pinned on the ring: the mark fades away and the panel returns to its plain card. A mark of the opposite outcome replaces the one showing. The puzzled loop still tracks failures of the held kind.
 
 One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
 
@@ -45,7 +43,7 @@ A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out o
 
 While exiting, each panel holds its last pose. A tool clip cut by exit or another motion fades her arm out over 300 ms.
 
-The done check fades in over 140 ms, holds 700 ms and fades out over 300 ms. A second completion on the same panel restarts it from its current opacity, so it never dips.
+The failed cross and the done check each fade in over 140 ms, hold 700 ms and fade out over 300 ms. The same outcome arriving again on the panel restarts from its current opacity, so it never dips; the opposite outcome replaces it.
 
 The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fingertip contacts, each showing a 350 ms ripple on the panel that spreads on an ease-out curve: quick off the fingertip and gone before the next contact. The ring turns one revolution in 20 s and keeps turning while she holds a panel.
 

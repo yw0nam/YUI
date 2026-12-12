@@ -62,7 +62,7 @@ export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
 export type { MotionClaim } from "./motion/playback/motion-playback";
-export type { Hand, ToolPanelsPresentation } from "./tool-panels/presentation";
+export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
   FaceLease,
@@ -434,7 +434,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
     },
     setToolPanels: toolPanels.setPresentation,
-    markToolPanelDone: toolPanels.markDone,
+    markToolPanelOutcome: toolPanels.markOutcome,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
