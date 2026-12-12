@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import type { ControlEnvelope, ExpressArgs, UtteranceIdentity } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { FaceLease } from "../../../renderer";
-import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
 import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
@@ -119,13 +118,6 @@ function fakeRenderer() {
       },
       stopMouth: () => {
         state.mouthOpen = 0;
-      },
-      // Removed with the old renderer API: kept so the pre-lease production reaches an assertion.
-      easeEmotionToRest: () => {
-        state.events.push("ease");
-      },
-      setEmotion: (signal: RenderEmotionSignal | null) => {
-        if (signal) state.events.push(`show:${signal.id}`);
       },
       // Routed like routeDirective: an absent emotion holds, an absent motion returns to idle.
       applyDirective: (env: ControlEnvelope): FaceLease | null => {
@@ -310,8 +302,8 @@ describe("createSpeechPlayback — mouth and playback end", () => {
     await h.startClip(true);
 
     expect(h.outcomes).toEqual([
-      { played: true, failed: false },
-      { played: false, failed: false },
+      { played: true, failed: false, boundary: 1 },
+      { played: false, failed: false, boundary: 2 },
     ]);
   });
 });
@@ -343,15 +335,17 @@ describe("createSpeechPlayback — speech's own face", () => {
     await h.startClip();
     expect(h.renderer.events).toEqual(["motion:idle"]);
 
+    await h.finishClip();
     await h.startClip();
     expect(h.renderer.events).toEqual(["motion:idle", "show:happy", "motion:idle"]);
   });
 
   it("gives nothing back on an aside sentence", async () => {
-    const h = setup();
+    const h = setup({ maxInflight: 2 });
     h.sp.setCue({ emotion_id: "happy" });
-    h.sp.onSpeech("Hello.", ID);
+    h.sp.onSpeechDelta("Hello. ", ID);
     await h.startClip();
+    await h.finishClip();
 
     h.sp.speakAside("Aside.");
     await h.startClip();
@@ -365,10 +359,11 @@ describe("createSpeechPlayback — speech's own face", () => {
     ["motion-only", { motion_id: "calm" }],
     ["voice-only", { voice: { tags: ["😊"] } }],
   ])("gives back the previous cue's face on a tracked %s sentence", async (_label, second) => {
-    const h = setup();
+    const h = setup({ maxInflight: 2 });
     h.sp.setCue({ emotion_id: "happy" });
-    h.sp.onSpeech("First.", ID);
+    h.sp.onSpeechDelta("First. ", ID);
     await h.startClip();
+    await h.finishClip();
 
     h.sp.setCue(second);
     h.sp.onSpeech("Second.", ID);
@@ -378,10 +373,11 @@ describe("createSpeechPlayback — speech's own face", () => {
   });
 
   it("gives back the previous lease after showing the new cue's face", async () => {
-    const h = setup();
+    const h = setup({ maxInflight: 2 });
     h.sp.setCue({ emotion_id: "happy" });
-    h.sp.onSpeech("First.", ID);
+    h.sp.onSpeechDelta("First. ", ID);
     await h.startClip();
+    await h.finishClip();
 
     h.sp.setCue({ emotion_id: "sad" });
     h.sp.onSpeech("Second.", ID);
@@ -576,30 +572,24 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
 });
 
 describe("createSpeechPlayback — cues", () => {
-  it.each<
+  it.each<[string, Array<ExpressArgs | null>, TtsSynthCallOptions | undefined, string[], string[]]>(
     [
-      string,
-      Array<ExpressArgs | null>,
-      TtsSynthCallOptions | undefined,
-      string[],
-      string[],
-    ]
-  >([
-    [
-      "a cue",
-      [{ emotion_id: "happy", voice: { tags: ["😊"] } }],
-      { voice: { tags: ["😊"] } },
-      ["show:happy", "motion:idle"],
-      ["happy"],
+      [
+        "a cue",
+        [{ emotion_id: "happy", voice: { tags: ["😊"] } }],
+        { voice: { tags: ["😊"] } },
+        ["show:happy", "motion:idle"],
+        ["happy"],
+      ],
+      [
+        "a null cue after one",
+        [{ emotion_id: "happy", voice: { tags: ["😊"] } }, null],
+        undefined,
+        ["motion:idle"],
+        [],
+      ],
     ],
-    [
-      "a null cue after one",
-      [{ emotion_id: "happy", voice: { tags: ["😊"] } }, null],
-      undefined,
-      ["motion:idle"],
-      [],
-    ],
-  ])("%s set before a sentence reaches its synth request and its clip start, and its face is given back at playback end", async (_label, cues, synthOpts, events, released) => {
+  )("%s set before a sentence reaches its synth request and its clip start, and its face is given back at playback end", async (_label, cues, synthOpts, events, released) => {
     const h = setup();
     for (const cue of cues) h.sp.setCue(cue);
     h.sp.onSpeech("Hello.", ID);
@@ -639,18 +629,8 @@ describe("createSpeechPlayback — cues", () => {
       { events: ["motion:idle"], motion: "idle" },
     ],
     ["absent", null, {}, { events: ["motion:idle"], motion: "idle" }],
-    [
-      "absent while the motion is held",
-      null,
-      { held: true },
-      { events: [], motion: null },
-    ],
-    [
-      "absent during a stroll",
-      null,
-      { strolling: true },
-      { events: [], motion: null },
-    ],
+    ["absent while the motion is held", null, { held: true }, { events: [], motion: null }],
+    ["absent during a stroll", null, { strolling: true }, { events: [], motion: null }],
     [
       "a motion during a stroll",
       { emotion_id: "happy", motion_id: "happy" },
@@ -695,7 +675,7 @@ describe("createSpeechPlayback — cues", () => {
       {
         directives: [{ speech_text: "", motion: { id: "wave" } }],
         motion: "wave",
-        events: ["motion:wave", "show:happy"],
+        events: ["motion:wave", "show:happy", "release:happy"],
       },
     ],
   ])("a voiceless sentence without its own motion keeps the motion an earlier sentence started (%s)", async (_label, secondCue, expected) => {

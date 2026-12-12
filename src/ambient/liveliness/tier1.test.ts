@@ -47,8 +47,7 @@ function makeRenderer(): { renderer: Renderer; getTick: () => BoneOffsetFn } {
       };
     },
     loadVRM: async () => {},
-    applyDirective: () => {},
-    setEmotion: () => {},
+    applyDirective: () => null,
     playMotion: () => {},
     dispose: () => {},
   } as unknown as Renderer;

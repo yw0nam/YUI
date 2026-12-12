@@ -3,7 +3,8 @@
  *
  * Wires three halves together:
  *  - tts-pipeline onAmplitude → renderer.setMouthOpen  (mouth follows TTS volume)
- *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + ease emotion → her rest
+ *  - tts-pipeline onCuePlay → the sentence's face, held by a lease speech gives back
+ *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + speech's face back
  *  - onSpeechDelta/onSpeechEnd → speech-bubble streaming (fade deferred) + drives the pipeline
  *
  * The bubble is held via endSpeech({ defer:true }) and only dwells→fades once playback ends
@@ -20,6 +21,7 @@ import type {
   PlaybackOutcome,
   UtteranceIdentity,
 } from "../../../contract";
+import type { FaceLease } from "../../../renderer";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
@@ -29,9 +31,6 @@ import {
   type TtsPipeline,
   type TtsPipelineOptions,
 } from "./tts-pipeline";
-
-/** Ease duration (ms) to return the expression to her rest after speech ends — slow (no snap). */
-const EMOTION_REVERT_MS = 1000;
 
 /** Two cues as one. A later value wins the field it carries; an empty value never overrides. */
 function mergeCues(base: ExpressArgs | null, next: ExpressArgs): ExpressArgs {
@@ -53,10 +52,9 @@ function directiveOf(cue: ExpressArgs): ControlEnvelope {
 interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
-  /** Slowly eases the previous emotion to her rest (so the expression isn't trapped forever at turn end). */
-  easeEmotionToRest(durationMs?: number): void;
-  applyDirective(env: ControlEnvelope): void;
-  setEmotion(signal: RenderEmotionSignal | null): void;
+  /** Shows the cue's face and returns the lease speech holds until it is given back. */
+  applyDirective(env: ControlEnvelope): FaceLease | null;
+  showFace(signal: RenderEmotionSignal): FaceLease;
   playMotion(motion: { id: string } | null): void;
 }
 
@@ -74,7 +72,7 @@ export interface SpeechPlaybackOptions {
   pipeline: Omit<TtsPipelineOptions, "onAmplitude" | "onPlaybackEnd" | "onCuePlay">;
   /** Pipeline factory injection for tests. */
   createPipeline?: (opts: TtsPipelineOptions) => TtsPipeline;
-  /** Called after stopMouth/finishSpeech/easeEmotionToRest on each playback-end. */
+  /** Called after stopMouth/finishSpeech and giving speech's face back on each playback-end. */
   onPlaybackEnd?: () => void;
   /** A backend utterance opened. Client-side phrases (speakAside) never report. */
   onUtteranceStart?: (identity: UtteranceIdentity) => void;
@@ -110,7 +108,7 @@ export interface SpeechPlayback {
   /**
    * While held (true), null-cue applyCue suppresses playMotion(null) so an externally
    * started looping motion (e.g. thinking) is not reset by cue-less filler sentences.
-   * easeEmotionToRest still fires — only the motion reset is suppressed.
+   * Only the motion reset is suppressed; a parked cue still gives its face back after the hold.
    * Returns whether the release (false) applied a motion of its own, which the caller must keep
    * instead of returning the body to idle.
    */
@@ -136,8 +134,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let heldCue: ExpressArgs | null = null;
   // The latest speechless cue that arrived while the motion was held — applied on release.
   let heldSilentCue: ExpressArgs | null = null;
-  // Real audio reached the speakers during the current utterance; cleared on playback-end/interrupt/abort.
-  let heardAudio = false;
+  // The face the current utterance took, and the pipeline index of the sentence that took it.
+  let speechFace: { lease: FaceLease; index: number } | null = null;
   let muted = false;
   // An identity marks backend speech; client-side phrases carry none.
   // displayIdentity includes muted text; identity excludes it from playback records.
@@ -157,14 +155,33 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     for (const settle of waiters) settle(result);
   }
 
+  /** Shows the new face first, then gives the old one back, so no frame drops to her rest between cues. */
+  function takeSpeechFace(lease: FaceLease, index: number): void {
+    const previous = speechFace;
+    speechFace = { lease, index };
+    previous?.lease.release();
+  }
+
+  function releaseSpeechFace(): void {
+    speechFace?.lease.release();
+    speechFace = null;
+  }
+
   // fires when a sentence begins playback or its synth fails — audio-timed expression seam.
-  function applyCue(cue: ExpressArgs | null, voiced: boolean): void {
+  function applyCue(
+    cue: ExpressArgs | null,
+    voiced: boolean,
+    tracked: boolean,
+    index: number,
+  ): void {
     if (cue?.motion_id || (voiced && cue?.emotion_id)) {
-      renderer.applyDirective(directiveOf(cue));
+      const face = renderer.applyDirective(directiveOf(cue));
+      if (face) takeSpeechFace(face, index);
+      else if (tracked) releaseSpeechFace();
     } else if (cue?.emotion_id) {
-      renderer.setEmotion({ id: cue.emotion_id as EmotionId });
+      takeSpeechFace(renderer.showFace({ id: cue.emotion_id as EmotionId }), index);
     } else {
-      renderer.easeEmotionToRest(EMOTION_REVERT_MS);
+      if (tracked) releaseSpeechFace();
       if (voiced && !motionHeld && !options.isStrolling()) renderer.playMotion(null);
     }
   }
@@ -174,16 +191,16 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       ...options.pipeline,
       onAmplitude: (rms) => {
         // Fires only when real audio plays (synth-failed/TTS-off sentences don't reach here).
-        heardAudio = true;
         renderer.setMouthOpen(rms);
       },
       onCuePlay: applyCue,
       onPlaybackEnd: (outcome) => {
         renderer.stopMouth();
         surfaces.finishSpeech(outcome);
-        // When speech ends, the expression also slowly returns to her rest — so the previous emotion isn't trapped forever.
-        renderer.easeEmotionToRest(EMOTION_REVERT_MS);
-        heardAudio = false;
+        // Only a face taken by a sentence this completion closes belongs to it; a later utterance's stays.
+        if (speechFace !== null && outcome !== undefined && speechFace.index < outcome.boundary) {
+          releaseSpeechFace();
+        }
         const identity = queued.shift()?.identity;
         if (identity) options.onUtteranceEnd?.("complete", undefined, identity);
         options.onPlaybackEnd?.();
@@ -290,7 +307,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     silentCue(cue) {
       // Segments of one frame park together, the way a segment's own cues merge before they arrive.
       if (motionHeld) heldSilentCue = mergeCues(heldSilentCue, cue);
-      else renderer.applyDirective(directiveOf(cue));
+      else renderer.applyDirective(directiveOf(cue))?.releaseAfterHold();
     },
     holdMotion(held) {
       if (held) {
@@ -308,7 +325,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const silent = heldSilentCue;
       heldSilentCue = null;
       if (silent === null) return false;
-      renderer.applyDirective(directiveOf(silent));
+      renderer.applyDirective(directiveOf(silent))?.releaseAfterHold();
       // An empty motion is no motion — directiveOf leaves the channel out for it.
       return Boolean(silent.motion_id);
     },
@@ -327,9 +344,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       // Release the held bubble immediately (not deferred).
       surfaces.endSpeech(undefined, open?.displayIdentity);
       const reported = closeTracked(split);
-      // Also runs as routine pre-turn cleanup when nothing was speaking — only ease if it cut off real audio.
-      if (heardAudio) renderer.easeEmotionToRest(EMOTION_REVERT_MS);
-      heardAudio = false;
+      // The pipeline is rebuilt, so its indices restart; speech's face goes with the cut.
+      releaseSpeechFace();
       muted = opts?.muteCurrentTurn === true;
       mutedReported = muted && reported;
       reportAudioOwed();
@@ -346,9 +362,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       heldSilentCue = null;
       surfaces.endSpeech(undefined, open?.displayIdentity);
       closeTracked(split);
-      // Terminal like onPlaybackEnd — no next turn to re-assert an expression, so always ease.
-      renderer.easeEmotionToRest(EMOTION_REVERT_MS);
-      heardAudio = false;
+      // Terminal like onPlaybackEnd — no next turn to re-assert a face, so give speech's own back.
+      releaseSpeechFace();
       muted = false;
       mutedReported = false;
       reportAudioOwed();
@@ -365,6 +380,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     dispose() {
       pipeline.dispose();
+      releaseSpeechFace();
       drainedCallbacks = [];
       settleAsides("cut");
     },

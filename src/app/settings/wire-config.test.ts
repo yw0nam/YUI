@@ -160,6 +160,7 @@ const RELOAD_CFG = {
     hit_test: { alpha_threshold: 0.4 },
     available: [],
     vrm_url: "/vrms/x.vrm",
+    tap: { touch_emotion_hold_ms: 4000 },
   },
   motions: {
     idle: {

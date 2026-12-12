@@ -144,6 +144,7 @@ describe("buildVrmParticipants", () => {
     };
     const emotion: EmotionCrossfade = {
       step: vi.fn(),
+      setEmotion: vi.fn(),
       setRegistry: vi.fn(),
       onVrmLoaded: vi.fn(),
       reset: vi.fn(),

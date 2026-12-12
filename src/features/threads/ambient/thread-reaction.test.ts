@@ -123,8 +123,6 @@ function setup() {
     listWindows,
     speak,
     lines: () => ({ threads_open: ["Let me open Threads."], threads_raise: ["Here, up front."] }),
-    setEmotion: (signal) => order.push(`emotion:${signal.id}`),
-    easeEmotionToRest: () => order.push("neutral"),
     showFace: (signal) => {
       order.push(`emotion:${signal.id}`);
       return {
@@ -133,7 +131,6 @@ function setup() {
       };
     },
     land,
-    holdMs: () => 4000,
     turn: {
       hold: (id) => turns.push(`hold:${id}`),
       fire: (ids, byUser) => {
@@ -311,9 +308,7 @@ it("away: a count reach waits for her return, a tap does not", async () => {
   h.state.windows = [THREADS];
   h.tap();
   await flush();
-  expect(h.order.at(-3)).toBe("sit");
-  expect(h.order.at(-2)).toBe("emotion:curious");
-  expect(h.order.at(-1)).toBe("hold:curious");
+  expect(h.order.slice(-4)).toEqual(["sit", "emotion:curious", "release:curious", "hold:curious"]);
 });
 
 it("every Thread in the snapshot is held, a Thread gone from it is released, and the switch off releases all", () => {
@@ -365,30 +360,24 @@ it.each([
     "covered by a window in front",
     [OVER, THREADS],
     null,
-    [
-      "line:Here, up front.",
-      "present:-",
-      "sit",
-      "emotion:curious",
-      "hold:curious",
-    ],
+    ["line:Here, up front.", "present:-", "sit", "emotion:curious", "hold:curious"],
     [[]],
   ],
   [
     "open but not listed",
     [],
     null,
-    [
-      "line:Here, up front.",
-      "present:-",
-      "sit",
-      "emotion:curious",
-      "hold:curious",
-    ],
+    ["line:Here, up front.", "present:-", "sit", "emotion:curious", "hold:curious"],
     [[]],
   ],
   ["open and visible", [BESIDE, THREADS], null, ["sit", "emotion:curious", "hold:curious"], []],
-  ["open with her seated on it", [THREADS], { windowNumber: 42 }, ["emotion:curious", "hold:curious"], []],
+  [
+    "open with her seated on it",
+    [THREADS],
+    { windowNumber: 42 },
+    ["emotion:curious", "hold:curious"],
+    [],
+  ],
 ] as const)("%s: a count reach runs only the steps the window state needs", async (_name, windows, seat, expected, presentCalls) => {
   const h = setup();
   h.setThresholds({ count: 2 });
@@ -508,12 +497,12 @@ it("a count reach during DND never starts its run, and runs on the retry once DN
   h.setDnd(false);
   await vi.advanceTimersByTimeAsync(1000);
   expect(h.order).toEqual([
-      "line:Here, up front.",
-      "present:-",
-      "sit",
-      "emotion:curious",
-      "hold:curious",
-    ]);
+    "line:Here, up front.",
+    "present:-",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
 });
 
 it("a tap during DND runs at once and fires the held ids as the user's own turn", async () => {
@@ -555,10 +544,10 @@ it("DND turning on while the run awaits listWindows stops it before speak, and i
   h.setDnd(false);
   await vi.advanceTimersByTimeAsync(1000);
   expect(h.order).toEqual([
-      "line:Here, up front.",
-      "present:-",
-      "sit",
-      "emotion:curious",
-      "hold:curious",
-    ]);
+    "line:Here, up front.",
+    "present:-",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
 });

@@ -66,12 +66,12 @@ function recordingRenderer() {
     motions,
     setMouthOpen: () => {},
     stopMouth: () => {},
-    easeEmotionToRest: () => {},
     applyDirective: (envelope: ControlEnvelope) => {
       directives.push(envelope);
       if (envelope.motion) motions.push({ id: envelope.motion.id });
+      return envelope.emotion ? { release: () => {}, releaseAfterHold: () => {} } : null;
     },
-    setEmotion: () => {},
+    showFace: () => ({ release: () => {}, releaseAfterHold: () => {} }),
     playMotion: (motion: { id: string } | null) => {
       motions.push(motion ? { id: motion.id } : null);
     },

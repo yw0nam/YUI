@@ -20,14 +20,11 @@ function moodOf(overrides: Partial<ActiveMood> = {}): ActiveMood {
   };
 }
 
-function harness(opts: { mood?: ActiveMood; speech?: boolean; atRest?: boolean } = {}) {
+function harness(opts: { mood?: ActiveMood } = {}) {
   let clock = 0;
   let current: ActiveMood | null = opts.mood ?? null;
-  let speech = opts.speech ?? false;
-  let atRest = opts.atRest ?? true;
   const listeners = new Set<() => void>();
   const rests: Array<{ id: string; weight: number } | null> = [];
-  const eases: number[] = [];
   const face = createRestingFace({
     mood: {
       read: (nowMs: number) => (current && nowMs >= current.floor_at ? null : current),
@@ -40,28 +37,15 @@ function harness(opts: { mood?: ActiveMood; speech?: boolean; atRest?: boolean }
       setRestingEmotion: (rest) => {
         rests.push(rest);
       },
-      // Removed with the old renderer API: kept so the pre-change production reaches an assertion.
-      isEmotionAtRest: () => atRest,
-      easeEmotionToRest: () => {
-        eases.push(clock);
-      },
     },
-    hasOutstandingSpeech: () => speech,
     now: () => clock,
   });
   return {
     face,
     rests,
-    eases,
     setMood(next: ActiveMood | null) {
       current = next;
       for (const cb of listeners) cb();
-    },
-    setSpeech(on: boolean) {
-      speech = on;
-    },
-    setAtRest(on: boolean) {
-      atRest = on;
     },
     advance(ms: number) {
       clock += ms;
@@ -82,7 +66,6 @@ it("sets the rest when a Mood is already in force", () => {
   const h = harness({ mood: moodOf() });
 
   expect(h.rests).toEqual([{ id: "happy", weight: 0.35 }]);
-  expect(h.eases).toEqual([]);
 });
 
 it("sets the rest when a Mood arrives", () => {
@@ -91,7 +74,6 @@ it("sets the rest when a Mood arrives", () => {
   h.setMood(moodOf());
 
   expect(h.rests).toEqual([null, { id: "happy", weight: 0.35 }]);
-  expect(h.eases).toEqual([]);
 });
 
 it("clears the rest at the floor crossing and leaves no timer", () => {
@@ -101,7 +83,6 @@ it("clears the rest at the floor crossing and leaves no timer", () => {
   h.advance(60_000);
 
   expect(h.rests.at(-1)).toBeNull();
-  expect(h.eases).toEqual([]);
   expect(vi.getTimerCount()).toBe(0);
 });
 
@@ -111,7 +92,6 @@ it("clears the rest when the Mood switch turns off", () => {
   h.setMood(null);
 
   expect(h.rests.at(-1)).toBeNull();
-  expect(h.eases).toEqual([]);
 });
 
 it("clears the pending timer on dispose", () => {
@@ -136,7 +116,6 @@ it("holds a far floor on one timer and re-arms only once it fires", () => {
   const day = 24 * 60 * 60_000;
   const h = harness({ mood: moodOf({ floor_at: 30 * day }) });
   expect(h.rests).toHaveLength(1);
-  expect(h.eases).toEqual([]);
   expect(vi.getTimerCount()).toBe(1);
 
   vi.advanceTimersByTime(1000);

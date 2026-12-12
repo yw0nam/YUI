@@ -362,7 +362,6 @@ describe("dispatcher — routing (§5.1)", () => {
       addressedChain: createDefaultAddressedChain(),
       logger,
       peekConfig: () => livePeekConfig,
-      tapConfig: () => TAP_CONFIG,
     });
     dispatcher.start();
     livePeekConfig = { ...PEEK_CONFIG, mirror_side: "left" };
@@ -452,7 +451,6 @@ describe("dispatcher — routing (§5.1)", () => {
       bus,
       renderer: renderer as never,
       peekConfig: () => PEEK_CONFIG,
-      tapConfig: () => TAP_CONFIG,
       backendCaller,
       guardrails,
       turnLog,
@@ -631,7 +629,10 @@ describe("dispatcher — tap and pat faces take a lease", () => {
     );
   }
 
-  function pushPatStart(ts = NOW, payload: Record<string, unknown> = { motion_id: "head_pat", emotion_id: "relaxed" }): void {
+  function pushPatStart(
+    ts = NOW,
+    payload: Record<string, unknown> = { motion_id: "head_pat", emotion_id: "relaxed" },
+  ): void {
     bus.push(env({ source: "os_event_watcher", event_name: "user.pat_start", ts, payload }));
   }
 

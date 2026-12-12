@@ -570,38 +570,38 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
         results: Array<"ok" | "skip" | "synth-error">;
         sinkMode: "play" | "noop" | "throw";
       },
-      { played: boolean; failed: boolean },
+      { played: boolean; failed: boolean; boundary: number },
     ]
   >([
     [
       "clip played on sink",
       { text: "Hello.", results: ["ok"], sinkMode: "play" },
-      { played: true, failed: false },
+      { played: true, failed: false, boundary: 1 },
     ],
     [
       "all sentences skipped silently",
       { text: "Hello.", results: ["skip"], sinkMode: "play" },
-      { played: false, failed: false },
+      { played: false, failed: false, boundary: 1 },
     ],
     [
       "all sentences failed synth",
       { text: "Hello.", results: ["synth-error"], sinkMode: "play" },
-      { played: false, failed: true },
+      { played: false, failed: true, boundary: 1 },
     ],
     [
       "one sentence failed synth and another played",
       { text: "First. Second.", results: ["synth-error", "ok"], sinkMode: "play" },
-      { played: true, failed: true },
+      { played: true, failed: true, boundary: 2 },
     ],
     [
       "sink threw during playback",
       { text: "Hello.", results: ["ok"], sinkMode: "throw" },
-      { played: false, failed: true },
+      { played: false, failed: true, boundary: 1 },
     ],
     [
       "no-op sink never started audio",
       { text: "Hello.", results: ["ok"], sinkMode: "noop" },
-      { played: false, failed: false },
+      { played: false, failed: false, boundary: 1 },
     ],
   ])("reports playback outcome on onPlaybackEnd when %s", async (_label, scenario, expected) => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});

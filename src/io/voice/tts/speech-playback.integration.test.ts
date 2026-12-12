@@ -68,9 +68,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
+      applyDirective: vi.fn(() => null),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(),
     };
     const surfaces = {
@@ -122,9 +121,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
+      applyDirective: vi.fn(() => null),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(),
     };
     const surfaces = {
@@ -172,9 +170,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
+      applyDirective: vi.fn(() => null),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(),
     };
     const surfaces = {
@@ -210,9 +207,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
+      applyDirective: vi.fn(() => null),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(),
     };
     const surfaces = {
@@ -230,7 +226,11 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
     await tick();
     await tick();
-    expect(surfaces.finishSpeech).toHaveBeenCalledExactlyOnceWith({ played: true, failed: false });
+    expect(surfaces.finishSpeech).toHaveBeenCalledExactlyOnceWith({
+      played: true,
+      failed: false,
+      boundary: 1,
+    });
     sp.dispose();
 
     delete (globalThis as any).AudioContext;
@@ -252,6 +252,7 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     expect(surfacesNoAudio.finishSpeech).toHaveBeenCalledExactlyOnceWith({
       played: false,
       failed: false,
+      boundary: 1,
     });
     spNoAudio.dispose();
   });
