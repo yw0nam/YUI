@@ -79,6 +79,60 @@ describe("createPushTurns", () => {
   });
 });
 
+describe("admit", () => {
+  it("cuts a stopped turn without sampling the hold", () => {
+    const isHeld = vi.fn(() => true);
+    const turns = createPushTurns({ isHeld });
+    turns.opened("A", "user.text_submitted");
+    turns.cut();
+
+    expect(turns.admit("A")).toBe("cut");
+    expect(isHeld).not.toHaveBeenCalled();
+  });
+
+  it("plays a remembered client-opened turn without sampling the hold", () => {
+    const isHeld = vi.fn(() => true);
+    const turns = createPushTurns({ isHeld });
+    turns.opened("A", "user.text_submitted");
+    turns.ended("A");
+
+    expect(turns.admit("A")).toBe("play");
+    expect(isHeld).not.toHaveBeenCalled();
+  });
+
+  it("sticks an unsolicited turn to its first sample until it ends or the decisions clear", () => {
+    let held = true;
+    const turns = createPushTurns({ isHeld: () => held });
+
+    expect(turns.admit("hermes-1")).toBe("held");
+    held = false;
+    expect(turns.admit("hermes-1")).toBe("held");
+
+    turns.ended("hermes-1");
+    expect(turns.admit("hermes-1")).toBe("play");
+
+    held = true;
+    expect(turns.admit("hermes-2")).toBe("held");
+    turns.clearHeld();
+    held = false;
+    expect(turns.admit("hermes-2")).toBe("play");
+  });
+
+  it("evicts the least recently admitted held decision past 200 turns", () => {
+    let held = true;
+    const turns = createPushTurns({ isHeld: () => held });
+
+    expect(turns.admit("0")).toBe("held");
+    for (let i = 1; i < 200; i++) expect(turns.admit(String(i))).toBe("held");
+    expect(turns.admit("0")).toBe("held");
+    expect(turns.admit("200")).toBe("held");
+
+    held = false;
+    expect(turns.admit("0")).toBe("held");
+    expect(turns.admit("1")).toBe("play");
+  });
+});
+
 describe("onCut", () => {
   it("hears every turn a cut sweeps, once each, before cut() returns", () => {
     const turns = createPushTurns();

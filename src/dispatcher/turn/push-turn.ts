@@ -1,9 +1,11 @@
 /**
- * push-turn — which push turns the user stopped.
+ * push-turn — which push turns the user stopped, and which unsolicited turns a hold drops.
  *
  * A render never interrupts speech, so a frame arriving after the user cut the reply has to be
  * dropped on its turn id instead. The user's action stops everything outstanding: the turn being
  * heard and any whose answer is still on its way. Ids are short strings, the set is per session.
+ * A turn the client did not open is dropped when a hold is active, and its first admission sample
+ * sticks until the turn ends, so a hold that clears mid-turn cannot let the rest of it play.
  *
  * The same events say when a turn stops running, so the call that sent it waits here: a render of
  * the turn keeps the wait alive and carries the hooks, and the turn's `turn_end` or a cut settles
@@ -26,6 +28,9 @@ function addTurnId(store: Set<string> | Map<string, string>, id: string, eventNa
   const oldest = store.keys().next().value;
   if (oldest !== undefined) store.delete(oldest);
 }
+
+/** Whether a frame or local-status tool call of a turn plays, or is dropped. */
+export type PushTurnAdmission = "play" | "cut" | "held";
 
 /** Hooks a wait on a turn runs as its frames arrive. */
 export interface TurnEndHooks {
@@ -51,6 +56,10 @@ export interface PushTurns {
   onCut(listener: (turnId: string) => void): () => void;
   /** Whether a frame belongs to a cut turn. */
   isCut(turnId: string): boolean;
+  /** Whether a frame or local-status tool call of this turn plays, or is dropped as cut or held. */
+  admit(turnId: string): PushTurnAdmission;
+  /** Clears every sticky unsolicited hold decision on session reset, disconnect, or disposal. */
+  clearHeld(): void;
   /** How many stopped ids the client remembers, for the line that reports a frame dropped on one. */
   cutCount(): number;
   /** The backend closed the turn: it leaves the live set; a stopped id stays stopped. */
@@ -75,13 +84,15 @@ interface Waiter {
   rendered: boolean;
 }
 
-export function createPushTurns(): PushTurns {
+export function createPushTurns(deps: { isHeld?: () => boolean } = {}): PushTurns {
   const live = new Set<string>();
   // Client event names survive turn_end because a late reply still plays.
   const eventNames = new Map<string, string>();
   const stopped = new Set<string>();
   // Turns the backend closed: a late tool status must not make one live again.
   const endedIds = new Set<string>();
+  // Unsolicited turns whose first admission sample sticks until the turn ends.
+  const heldByTurn = new Map<string, boolean>();
   const waiting = new Map<string, Waiter>();
   const cutListeners = new Set<(turnId: string) => void>();
 
@@ -127,6 +138,7 @@ export function createPushTurns(): PushTurns {
       for (const turnId of swept) {
         live.delete(turnId);
         addTurnId(stopped, turnId);
+        heldByTurn.delete(turnId);
         settle(turnId, "cut");
         for (const listener of cutListeners) runHook(turnId, () => listener(turnId));
       }
@@ -141,12 +153,33 @@ export function createPushTurns(): PushTurns {
     isCut(turnId) {
       return stopped.has(turnId);
     },
+    admit(turnId) {
+      if (stopped.has(turnId)) return "cut";
+      if (eventNames.has(turnId)) return "play";
+      const existing = heldByTurn.get(turnId);
+      if (existing !== undefined) {
+        heldByTurn.delete(turnId);
+        heldByTurn.set(turnId, existing);
+        return existing ? "held" : "play";
+      }
+      const held = Boolean(deps.isHeld?.());
+      heldByTurn.set(turnId, held);
+      if (heldByTurn.size > RECENT_TURN_IDENTITY_LIMIT) {
+        const oldest = heldByTurn.keys().next().value;
+        if (oldest !== undefined) heldByTurn.delete(oldest);
+      }
+      return held ? "held" : "play";
+    },
+    clearHeld() {
+      heldByTurn.clear();
+    },
     cutCount() {
       return stopped.size;
     },
     ended(turnId) {
       live.delete(turnId);
       addTurnId(endedIds, turnId);
+      heldByTurn.delete(turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);

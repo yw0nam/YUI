@@ -192,11 +192,7 @@ let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
 
-function wire(
-  feed: TurnFeed = turnFeed,
-  tools: readonly ClientTool[] = [],
-  extra: { isHeld?: () => boolean } = {},
-) {
+function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
   return wirePushTransport({
     socket,
     tools: createClientToolRegistry(tools),
@@ -210,7 +206,6 @@ function wire(
     reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
     onUsage,
     log,
-    ...extra,
   });
 }
 
@@ -1370,7 +1365,8 @@ describe("wirePushMode", () => {
 describe("wirePushTransport — hold gate", () => {
   it("drops an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
     let held = true;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushToolStatus({
       type: "tool_status",
@@ -1410,7 +1406,8 @@ describe("wirePushTransport — hold gate", () => {
 
   it("keeps an admitted unsolicited turn playing and settles the feed when a hold starts mid-turn", () => {
     let held = false;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushToolStatus({
       type: "tool_status",
@@ -1435,8 +1432,9 @@ describe("wirePushTransport — hold gate", () => {
   });
 
   it("never drops a client-opened turn while held", () => {
+    pushTurns = createPushTurns({ isHeld: () => true });
     pushTurns.opened("7", "user.text_submitted");
-    wire(turnFeed, [], { isHeld: () => true });
+    wire(turnFeed);
 
     socket.pushToolStatus({
       type: "tool_status",
@@ -1465,7 +1463,8 @@ describe("wirePushTransport — hold gate", () => {
 
   it("drops an unsolicited error frame sampled while held and keeps the turn held when the hold clears", () => {
     let held = true;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushError({ type: "error", turn_id: "hermes-err", message: "provider down" });
     held = false;
@@ -1501,7 +1500,8 @@ describe("wirePushTransport — hold gate", () => {
       },
       waitMs: 2000,
     };
-    wire(turnFeed, [run], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed, [run]);
     socket.pushToolCall({
       type: "tool_call",
       id: "c-held",
@@ -1530,7 +1530,8 @@ describe("wirePushTransport — hold gate", () => {
 
   it("clears held turn decisions on reset and when the socket leaves ready", () => {
     let held = true;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushReasoning({ type: "reasoning", turn_id: "hermes-r1", delta: "Held" });
     held = false;
@@ -1552,5 +1553,94 @@ describe("wirePushTransport — hold gate", () => {
       event_name: "backend",
     });
     expect(records).toHaveLength(2);
+  });
+
+  it("clears held decisions on disposal", () => {
+    let held = true;
+    pushTurns = createPushTurns({ isHeld: () => held });
+    const dispose = wire(turnFeed);
+    socket.pushRender({ ...RENDER, turn_id: "hermes-d1" });
+    expect(turnOutput.delta).not.toHaveBeenCalled();
+
+    dispose();
+    held = false;
+    wire(turnFeed);
+    socket.pushRender({ ...RENDER, turn_id: "hermes-d1" });
+
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-d1",
+      event_name: "backend",
+    });
+  });
+
+  it("keeps a queued local-status call silent when reset aborts it", async () => {
+    let held = true;
+    let finish: ((result: string) => void) | undefined;
+    const blocking: ClientTool = {
+      name: "block",
+      definition: {
+        type: "function",
+        function: {
+          name: "block",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      execute: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      waitMs: 2000,
+    };
+    const run: ClientTool = {
+      name: "yui_run",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_run",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      localStatus: true,
+      panel: "terminal",
+      execute: (_args, _signal, call) => {
+        call?.status?.("look");
+        return Promise.resolve("ok");
+      },
+      waitMs: 2000,
+    };
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed, [blocking, run]);
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-block",
+      turn_id: "hermes-q",
+      name: "block",
+      arguments: {},
+    });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-queued",
+      turn_id: "hermes-q",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    held = false;
+    socket.pushReset();
+    finish?.("done");
+
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-queued",
+        turn_id: "hermes-q",
+        result: "ok",
+      }),
+    );
+    expect(toolStatusSink).not.toHaveBeenCalledWith({ state: "running", tool_id: "look" });
+    expect(toolStatusSink).not.toHaveBeenCalledWith({ state: "done", tool_id: "look" });
+    expect(activities.some((activity) => activity.key === "id:c-queued")).toBe(false);
   });
 });

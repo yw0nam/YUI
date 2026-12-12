@@ -5,7 +5,8 @@
  * duplicates, and runs the rest one at a time in arrival order, each answered with a
  * `tool_result` on the same id and turn id. Each held call carries a signal that abort() aborts.
  * The status label takes its tool state from the backend's `tool_status` frames, except for a tool
- * that shows its own: this consumer reports that tool's running and terminal state by call id.
+ * that shows its own: this consumer reports that tool's running and terminal state by call id,
+ * unless a hold drops the turn.
  */
 
 import type { ToolPanel } from "../../../contract";
@@ -33,6 +34,8 @@ export interface PushToolCallsDeps {
   tools: ClientToolRegistry;
   /** Whether the named turn is one the user stopped. */
   isTurnStopped(turnId: string): boolean;
+  /** Whether a localStatus call on this turn may report its states; checked once when the call starts. */
+  shouldReportStatus?(turnId: string): boolean;
   /** The result sink; false when the frame could not go out. */
   send(frame: ToolResultFrame): boolean;
   /** The bounded execute shared with the request transports. */
@@ -86,11 +89,18 @@ export function createPushToolCalls(deps: PushToolCallsDeps): PushToolCalls {
         return;
       }
       let statusId = frame.name;
-      const reportStatus = (state: "running" | "done" | "failed", id: string): void =>
-        deps.onStatus?.(frame.id, state, id, frame.turn_id, tool.panel);
-      if (tool.localStatus) reportStatus("running", statusId);
+      const showStatus =
+        Boolean(tool.localStatus) &&
+        !signal.aborted &&
+        (deps.shouldReportStatus?.(frame.turn_id) ?? true);
+      const reportStatus = (state: "running" | "done" | "failed", id: string): void => {
+        if (showStatus && !signal.aborted) {
+          deps.onStatus?.(frame.id, state, id, frame.turn_id, tool.panel);
+        }
+      };
+      reportStatus("running", statusId);
       // A tool whose status the backend shows reports nothing: the status label comes from its frames.
-      const report = tool.localStatus
+      const report = showStatus
         ? (id: string) => {
             statusId = id;
             reportStatus("running", id);
@@ -104,7 +114,7 @@ export function createPushToolCalls(deps: PushToolCallsDeps): PushToolCalls {
         frame.turn_id,
         report,
       );
-      if (tool.localStatus) reportStatus(toolFailed(tool, result) ? "failed" : "done", statusId);
+      reportStatus(toolFailed(tool, result) ? "failed" : "done", statusId);
       await answerResult(frame, result);
     } finally {
       held.delete(frame.id);
