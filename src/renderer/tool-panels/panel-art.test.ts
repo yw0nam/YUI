@@ -190,6 +190,11 @@ describe("tool panel art", () => {
     expect(web.some((d) => d.name === "arc" && d.args[2] === FAILED_BADGE_RADIUS_PX)).toBe(true);
     expect(checkAlphas()).toHaveLength(1);
 
+    kit.setFailed("web", true);
+    kit.tick(0.07);
+    expect(checkAlphas()).toEqual([]);
+
+    markDone();
     kit.tick(1.2);
     web.length = 0;
     kit.tick(0.05);

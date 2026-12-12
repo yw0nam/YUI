@@ -241,7 +241,13 @@ export function createToolPanelArtKit(
     },
     setFailed(kind, failed) {
       const panel = lookup(kind);
-      if (panel.failed === failed) return;
+      if (panel.failed === failed) {
+        if (failed && panel.doneAgeS !== null) {
+          panel.doneAgeS = null;
+          repaint(panel);
+        }
+        return;
+      }
       if (failed) panel.doneAgeS = null;
       panel.failed = failed;
       panel.failedProgress = 0;
