@@ -117,10 +117,8 @@ function setup() {
       tapListeners.add(cb);
       return () => tapListeners.delete(cb);
     },
-    isPipelineBusy: () => state.pipelineBusy,
-    hasOutstandingSpeech: () => state.speechOwed,
     isFree: availability.isFree,
-    getExecutor: () => ({ isBusy: () => state.executorBusy, command }),
+    getExecutor: () => ({ command }),
     armedSit: () => state.seat,
     threadsWindow: {
       isOpen: () => state.windowOpen,
