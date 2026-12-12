@@ -47,6 +47,15 @@
     opacity var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur) var(--yui-ease);
 }
+/* For a left-handed character the held tool panel is on screen right, so the chips stand on screen
+   left: 0.5rem inside the window, as far from her midline as on the right, at the same width. */
+.yui-chip-column[data-side="left"] {
+  padding-left: 0.5rem;
+  padding-right: calc(50% + 3rem);
+}
+.yui-chip-column[data-side="left"] > * {
+  max-width: calc(100% - 0.5rem);
+}
 .yui-chip-column .is-capped,
 .yui-chip-column > .yui-sigchips:not(:has(> [data-chip-count]:not(.is-capped))) {
   display: none;

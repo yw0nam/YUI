@@ -21,7 +21,7 @@ While panels show, the status label draws no tool segment and keeps its tool sta
 
 Each character has a dominant hand on Settings › Body, Right by default or Left. It is the hand she pulls, taps and pushes a panel with. A backend cannot read or change it. Her tool clips play mirrored for Left, and the layout is the Right layout reflected left to right: the spot in front of her and the spot at her side are on her left, the ring starts at the mirrored angle, and the terminal and files panels trade sides. The ring turns the same way at the same speed for both hands. Panel art is never mirrored.
 
-A change takes effect when the next ring opens. A ring that is showing keeps the hand it opened with.
+A change takes effect when the next ring opens. A ring that is showing keeps the hand it opened with. For Left the chip column stands on the other side of the window, at the avatar's upper left (`chip-column.md`).
 
 ## Timings
 

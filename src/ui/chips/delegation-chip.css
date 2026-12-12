@@ -155,6 +155,12 @@
     transform var(--yui-dur-fast) var(--yui-ease);
 }
 
+/* On screen left the list hangs from the chip's own left edge, 0.5rem inside the window. */
+.yui-chip-column[data-side="left"] .yui-deleg__list {
+  right: auto;
+  left: 0;
+}
+
 .yui-deleg__list[hidden] {
   display: none;
 }

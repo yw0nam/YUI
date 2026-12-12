@@ -448,7 +448,7 @@ One pill per signal group in the chip column at the avatar's upper right (`featu
 
 ### Chip column
 
-The strip at the avatar's upper right (`surfaces/surfaces.css`) holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip.
+The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip.
 
 - **Spec:** [`docs/agent-guide/design/chip-column.md`](docs/agent-guide/design/chip-column.md)
 - **Surface:** `src/ui/surfaces`

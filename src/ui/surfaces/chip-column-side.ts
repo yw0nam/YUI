@@ -2,9 +2,15 @@
 
 import type { DominantHandSettingsStore } from "../../settings/avatar/dominant-hand-settings";
 
-export function wireChipColumnSide(_deps: {
+export function wireChipColumnSide(deps: {
   column: HTMLElement;
   hand: Pick<DominantHandSettingsStore, "get" | "subscribe">;
 }): () => void {
-  return () => {};
+  const { column, hand } = deps;
+  const sync = (): void => {
+    if (hand.get().hand === "left") column.dataset.side = "left";
+    else delete column.dataset.side;
+  };
+  sync();
+  return hand.subscribe(sync);
 }

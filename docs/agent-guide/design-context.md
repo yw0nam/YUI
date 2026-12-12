@@ -14,7 +14,7 @@ Before any UI/visual work, read [`PRODUCT.md`](../../PRODUCT.md) + [`DESIGN.md`]
 A string or line added to these surfaces is measured in the mock before the spec.
 
 - **Speech bubble:** capped by `--yui-bubble-max-h` (`src/ui/tokens.css`), 34vh or 204 px in a 600 px window. A new line is laid out beside the longest common reply (four lines). Over the cap, the bubble pins to its end and the top fade hides the first line.
-- **Chip column:** starts at `calc(50% + 3.5rem)` (`src/ui/surfaces/surfaces.css`), so a chip label has 144 px in the default 400 px pet window. A label is measured at 12 px; a longer one clips at the window edge.
+- **Chip column:** starts at `calc(50% + 3.5rem)` (`src/ui/surfaces/surfaces.css`), so a chip label has 144 px in the default 400 px pet window. For a left-handed character it starts 8px inside the window's left edge and ends at `calc(50% - 3.5rem)`, the same 144 px. A label is measured at 12 px; a longer one clips at the window edge.
 
 ## Outside references
 
