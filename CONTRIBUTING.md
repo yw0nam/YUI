@@ -108,6 +108,17 @@ Internal modules, names and file layout change freely.
   and record what you had to decide in the docs before implementing.
 - **A feature lives in the shared consumer.** A transport's wiring only maps
   its own frames or stream events onto it.
+- **One owner per shared rule.** When several features act on the same state
+  (her face, the motion she plays, whether she is free to perform, whether a
+  proactive source may fire), the rules about that state live in the module
+  that owns it, behind its interface: who may write it, when a write is
+  released or reverted, what must hold before acting. A feature asks that
+  owner. State that one feature alone acts on keeps its rules inside that
+  feature. The same guard, timer, revert, or check written at a second caller is
+  **shotgun surgery**: the next behaviour change has to find and edit every
+  copy, and copies that drift apart become bugs. Move the existing copy into
+  the owner as the first commit of the change that would add the second one;
+  the move is part of that change's purpose, not a second PR.
 
 ## Reporting issues
 
