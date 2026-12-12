@@ -48,6 +48,8 @@ function same(a: ToolPanelsPresentation | null, b: ToolPanelsPresentation | null
 
 export function createPanelState(deps: {
   present(presentation: ToolPanelsPresentation | null): void;
+  /** Whether she is free for an in-turn reaction; asked as the puzzle would start. */
+  inTurnReactionFree(): boolean;
 }): PanelState {
   let turn: Owner | null = null;
   // The current turn's calls by their feed key, with the kind each raised.
@@ -67,6 +69,10 @@ export function createPanelState(deps: {
 
   function visible(): boolean {
     return enabled && standing;
+  }
+
+  function canPuzzle(): boolean {
+    return visible() && deps.inTurnReactionFree();
   }
 
   function clearTimers(): void {
@@ -120,7 +126,7 @@ export function createPanelState(deps: {
           key,
           setTimeout(() => {
             timers.delete(key);
-            if (calls.get(key) !== held || !visible() || puzzle === "puzzled") return;
+            if (calls.get(key) !== held || !canPuzzle() || puzzle === "puzzled") return;
             puzzle = "puzzled";
             present();
           }, LONG_CALL_MS),
@@ -139,7 +145,7 @@ export function createPanelState(deps: {
       }
       if (activity.state === "failed") {
         if (!failed.includes(raised)) failed.push(raised);
-        if (raised === held && visible()) puzzle = "puzzled";
+        if (raised === held && canPuzzle()) puzzle = "puzzled";
       } else if (raised === held && puzzle === "puzzled") {
         puzzle = "solved";
       }

@@ -5,7 +5,7 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 
 A kind joins the ring on its first call in a turn. The ring keeps the order its kinds joined in.
 
-She pulls the panel of the newest call's kind in front of her and taps it until she speaks, the turn ends, or another kind swaps it. Pauses between calls do not stop the tap. A failure or a 10 s call of the held kind starts the puzzled loop instead. Another kind returns the panel in hand along the ring and pulls the new one.
+She pulls the panel of the newest call's kind in front of her and taps it until she speaks, the turn ends, or another kind swaps it. Pauses between calls do not stop the tap. A failure or a 10 s call of the held kind starts the puzzled loop instead, but only while she is free for an in-turn reaction: not away, not moved by the avatar executor or held by locomotion, and with no speech still owed. Another kind returns the panel in hand along the ring and pulls the new one.
 
 She puts the panel back when she speaks, on every transport, and the ring and panels fade out when the transport's turn ends. No timer puts a panel away.
 
