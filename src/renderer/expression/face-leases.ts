@@ -6,8 +6,8 @@ import type { RenderEmotionSignal } from "./emotion-resolver";
 
 /** One held face. */
 export interface FaceLease {
-  /** Gives the face back now. No-op once given back; a caller replacing its face shows the new one first and then gives the old one back, or her face dips toward the face beneath for a frame. */
-  release(): void;
+  /** Gives the face back now, revealing what is beneath over `revealMs`. No-op once given back; a caller replacing its face shows the new one first and then gives the old one back, or her face dips toward the face beneath for a frame. */
+  release(revealMs?: number): void;
   /** Gives the face back after the face hold; no-op while a hold is pending or once given back. */
   releaseAfterHold(): void;
 }
@@ -15,6 +15,8 @@ export interface FaceLease {
 export interface FaceLeases {
   /** Shows a face on top of the stack and returns the lease that gives it back. */
   show(signal: RenderEmotionSignal): FaceLease;
+  /** Shows the face only while no face is held, so a face someone else holds wins; null when one is held. */
+  showIfResting(signal: RenderEmotionSignal): FaceLease | null;
   /** The face she rests on while none is held; null rests on neutral. */
   setRest(rest: { id: EmotionId; weight: number } | null): void;
   /** How long releaseAfterHold waits before giving the face back. */
@@ -71,19 +73,22 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     if (wasTop) reveal();
   }
 
+  function pushFace(signal: RenderEmotionSignal): FaceLease {
+    const face: HeldFace = { signal, timer: null, held: true };
+    held.push(face);
+    crossfade.setEmotion(signal);
+    return {
+      release: () => giveBack(face),
+      releaseAfterHold: () => {
+        if (!face.held || face.timer !== null) return;
+        face.timer = setTimeout(() => giveBack(face), holdMs);
+      },
+    };
+  }
+
   return {
-    show(signal) {
-      const face: HeldFace = { signal, timer: null, held: true };
-      held.push(face);
-      crossfade.setEmotion(signal);
-      return {
-        release: () => giveBack(face),
-        releaseAfterHold: () => {
-          if (!face.held || face.timer !== null) return;
-          face.timer = setTimeout(() => giveBack(face), holdMs);
-        },
-      };
-    },
+    show: pushFace,
+    showIfResting: pushFace,
     setRest(next) {
       rest = next ? { id: next.id, weight: Math.min(1, Math.max(0, next.weight)) } : null;
       if (held.length === 0) reveal();
