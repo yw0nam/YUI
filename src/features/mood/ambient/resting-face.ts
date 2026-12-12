@@ -11,8 +11,7 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 export interface RestingFaceDeps {
   mood: { read(nowMs: number): ActiveMood | null; subscribe(cb: () => void): () => void };
-  renderer: Pick<Renderer, "setRestingEmotion" | "isEmotionAtRest" | "easeEmotionToRest">;
-  hasOutstandingSpeech(): boolean;
+  renderer: Pick<Renderer, "setRestingEmotion">;
   now?: () => number;
 }
 
@@ -20,7 +19,7 @@ export function createRestingFace(deps: RestingFaceDeps): { dispose(): void } {
   const now = deps.now ?? Date.now;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Reads the Mood now, keeps one timer for its floor crossing, and eases only when no cue owns the face. */
+  /** Reads the Mood now and keeps one timer for its floor crossing. */
   function apply(): void {
     if (timer !== null) clearTimeout(timer);
     const at = now();
@@ -29,9 +28,6 @@ export function createRestingFace(deps: RestingFaceDeps): { dispose(): void } {
     timer = mood
       ? setTimeout(apply, Math.min(Math.max(0, mood.floor_at - at), MAX_TIMEOUT_MS))
       : null;
-    if (!deps.hasOutstandingSpeech() && deps.renderer.isEmotionAtRest()) {
-      deps.renderer.easeEmotionToRest();
-    }
   }
 
   apply();

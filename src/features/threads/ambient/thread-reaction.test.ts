@@ -123,10 +123,14 @@ function setup() {
     listWindows,
     speak,
     lines: () => ({ threads_open: ["Let me open Threads."], threads_raise: ["Here, up front."] }),
-    setEmotion: (signal) => order.push(`emotion:${signal.id}`),
-    easeEmotionToRest: () => order.push("neutral"),
+    showFace: (signal) => {
+      order.push(`emotion:${signal.id}`);
+      return {
+        release: () => order.push(`release:${signal.id}`),
+        releaseAfterHold: () => order.push(`hold:${signal.id}`),
+      };
+    },
     land,
-    holdMs: () => 4000,
     turn: {
       hold: (id) => turns.push(`hold:${id}`),
       fire: (ids, byUser) => {
@@ -191,7 +195,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("count reach with the window closed: speaks the open line, opens the window on the newest counted Thread, sits, lands, shows the expression, then reverts it", async () => {
+it("count reach with the window closed: speaks the open line, opens the window on the newest counted Thread, sits, lands, shows the expression, then gives its lease back after the hold", async () => {
   const h = setup();
   h.land.mockImplementation(async () => {
     h.order.push("land");
@@ -205,11 +209,10 @@ it("count reach with the window closed: speaks the open line, opens the window o
     "sit",
     "land",
     "emotion:curious",
+    "hold:curious",
   ]);
   expect(h.present).toHaveBeenCalledWith(SLOT, { thread: "t2" });
   expect(h.command).toHaveBeenCalledWith({ action: "sit_on_window", app: "YUI" });
-  await vi.advanceTimersByTimeAsync(4000);
-  expect(h.order.at(-1)).toBe("neutral");
 });
 
 it("a Thread entering input-required, completed or failed alone speaks nothing, presents nothing, sits nowhere and fires no turn", async () => {
@@ -235,7 +238,7 @@ it("a tap speaks no line and presents nothing; she sits once the window is open 
   await flush();
   expect(h.speak).not.toHaveBeenCalled();
   expect(h.present).not.toHaveBeenCalled();
-  expect(h.order).toEqual(["sit", "emotion:curious"]);
+  expect(h.order).toEqual(["sit", "emotion:curious", "hold:curious"]);
   expect(h.turns).toEqual(["hold:t1", "hold:t2", "fire:t1", "fire:t2"]);
 });
 
@@ -244,7 +247,13 @@ it("a count reach fires the held ids after the closed-window steps", async () =>
   h.setThresholds({ count: 2 });
   h.push([waiting("t1"), waiting("t2", 2)]);
   await flush();
-  expect(h.order).toEqual(["line:Let me open Threads.", "present:t2", "sit", "emotion:curious"]);
+  expect(h.order).toEqual([
+    "line:Let me open Threads.",
+    "present:t2",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
   expect(h.turns).toEqual(["hold:t1", "hold:t2", "fire:t1", "fire:t2"]);
 });
 
@@ -267,7 +276,13 @@ it("a wait reach presents its own Thread", async () => {
   const h = setup();
   h.push([waiting("t1")]);
   await vi.advanceTimersByTimeAsync(600_000);
-  expect(h.order).toEqual(["line:Let me open Threads.", "present:t1", "sit", "emotion:curious"]);
+  expect(h.order).toEqual([
+    "line:Let me open Threads.",
+    "present:t1",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
   expect(h.present).toHaveBeenCalledWith(SLOT, { thread: "t1" });
 });
 
@@ -281,14 +296,19 @@ it("away: a count reach waits for her return, a tap does not", async () => {
 
   h.setPresent(true);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(h.order).toEqual(["line:Let me open Threads.", "present:t2", "sit", "emotion:curious"]);
+  expect(h.order).toEqual([
+    "line:Let me open Threads.",
+    "present:t2",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
 
   h.setPresent(false);
   h.state.windows = [THREADS];
   h.tap();
   await flush();
-  expect(h.order.at(-2)).toBe("sit");
-  expect(h.order.at(-1)).toBe("emotion:curious");
+  expect(h.order.slice(-4)).toEqual(["sit", "emotion:curious", "release:curious", "hold:curious"]);
 });
 
 it("every Thread in the snapshot is held, a Thread gone from it is released, and the switch off releases all", () => {
@@ -313,14 +333,14 @@ it("a tap whose window is not listed yet retries and sits once it is listed; the
   h.state.windows = [THREADS];
   await vi.advanceTimersByTimeAsync(1000);
   expect(h.command).toHaveBeenCalledTimes(1);
-  expect(h.order).toEqual(["sit", "emotion:curious"]);
+  expect(h.order).toEqual(["sit", "emotion:curious", "hold:curious"]);
 
   h.state.seat = { windowNumber: 42 };
   h.tap();
   h.closeWindow();
   await vi.advanceTimersByTimeAsync(2000);
   expect(h.command).toHaveBeenCalledTimes(1);
-  expect(h.order).toEqual(["sit", "emotion:curious"]);
+  expect(h.order).toEqual(["sit", "emotion:curious", "hold:curious"]);
 });
 
 it("a tap whose window is never listed retries ten times and is then dropped", async () => {
@@ -340,18 +360,24 @@ it.each([
     "covered by a window in front",
     [OVER, THREADS],
     null,
-    ["line:Here, up front.", "present:-", "sit", "emotion:curious"],
+    ["line:Here, up front.", "present:-", "sit", "emotion:curious", "hold:curious"],
     [[]],
   ],
   [
     "open but not listed",
     [],
     null,
-    ["line:Here, up front.", "present:-", "sit", "emotion:curious"],
+    ["line:Here, up front.", "present:-", "sit", "emotion:curious", "hold:curious"],
     [[]],
   ],
-  ["open and visible", [BESIDE, THREADS], null, ["sit", "emotion:curious"], []],
-  ["open with her seated on it", [THREADS], { windowNumber: 42 }, ["emotion:curious"], []],
+  ["open and visible", [BESIDE, THREADS], null, ["sit", "emotion:curious", "hold:curious"], []],
+  [
+    "open with her seated on it",
+    [THREADS],
+    { windowNumber: 42 },
+    ["emotion:curious", "hold:curious"],
+    [],
+  ],
 ] as const)("%s: a count reach runs only the steps the window state needs", async (_name, windows, seat, expected, presentCalls) => {
   const h = setup();
   h.setThresholds({ count: 2 });
@@ -405,7 +431,7 @@ it("a refused sit drops the reaction with no expression and no retry", async () 
   expect(h.turns).toEqual(["hold:t1", "hold:t2"]);
 });
 
-it("skips the expression revert while speech is owed", async () => {
+it("gives the curious face back after its hold while speech is owed", async () => {
   const h = setup();
   h.setThresholds({ count: 2 });
   h.state.windowOpen = true;
@@ -414,7 +440,7 @@ it("skips the expression revert while speech is owed", async () => {
   await flush();
   h.state.speechOwed = true;
   await vi.advanceTimersByTimeAsync(4000);
-  expect(h.order).toEqual(["sit", "emotion:curious"]);
+  expect(h.order).toEqual(["sit", "emotion:curious", "hold:curious"]);
 });
 
 it("the switch turned off mid-run halts it and releases the held turns", async () => {
@@ -430,6 +456,19 @@ it("the switch turned off mid-run halts it and releases the held turns", async (
   await flush();
   expect(h.order).toEqual(["line:Let me open Threads."]);
   expect(h.turns).toEqual(["hold:t1", "hold:t2", "release:t1", "release:t2"]);
+});
+
+it("dispose gives the held face back", async () => {
+  const h = setup();
+  h.state.windows = [THREADS];
+  h.push([waiting("t1")]);
+  h.tap();
+  await flush();
+  expect(h.order).toEqual(["sit", "emotion:curious", "hold:curious"]);
+
+  h.reaction.dispose();
+
+  expect(h.order.at(-1)).toBe("release:curious");
 });
 
 it("dispose clears the timers", async () => {
@@ -457,7 +496,13 @@ it("a count reach during DND never starts its run, and runs on the retry once DN
 
   h.setDnd(false);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(h.order).toEqual(["line:Here, up front.", "present:-", "sit", "emotion:curious"]);
+  expect(h.order).toEqual([
+    "line:Here, up front.",
+    "present:-",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
 });
 
 it("a tap during DND runs at once and fires the held ids as the user's own turn", async () => {
@@ -468,7 +513,7 @@ it("a tap during DND runs at once and fires the held ids as the user's own turn"
   await flush();
   h.tap();
   await flush();
-  expect(h.order).toEqual(["sit", "emotion:curious"]);
+  expect(h.order).toEqual(["sit", "emotion:curious", "hold:curious"]);
   expect(h.fires).toEqual([{ ids: ["t1", "t2"], byUser: true }]);
 });
 
@@ -498,5 +543,11 @@ it("DND turning on while the run awaits listWindows stops it before speak, and i
 
   h.setDnd(false);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(h.order).toEqual(["line:Here, up front.", "present:-", "sit", "emotion:curious"]);
+  expect(h.order).toEqual([
+    "line:Here, up front.",
+    "present:-",
+    "sit",
+    "emotion:curious",
+    "hold:curious",
+  ]);
 });

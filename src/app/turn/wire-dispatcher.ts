@@ -338,7 +338,6 @@ export function wireDispatcher(deps: {
       exit: () => peekRef?.exit() ?? Promise.resolve(),
     },
     peekConfig: () => getConfig().avatar.peek,
-    tapConfig: () => getConfig().avatar.tap,
     turnLog,
     turnGate: createTurnGate({ enabled: () => oneVoiceSettings.get().enabled }),
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),

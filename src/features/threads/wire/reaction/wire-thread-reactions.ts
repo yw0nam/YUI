@@ -26,7 +26,7 @@ export function wireThreadReactions(deps: {
     getAvatarExecutor: ThreadReactionDeps["getExecutor"];
     armedSit: ThreadReactionDeps["armedSit"];
   };
-  renderer: Pick<Renderer, "setEmotion" | "easeEmotionToRest" | "land">;
+  renderer: Pick<Renderer, "showFace" | "land">;
   settings: Pick<
     SettingsStores,
     | "threadReactionsSettings"
@@ -69,10 +69,8 @@ export function wireThreadReactions(deps: {
     listWindows: () => invoke<WindowRect[]>("list_windows"),
     speak: (text) => speechPlayback.speakAsideAndWait(text),
     lines: () => effectiveFillerPool(settings.fillerSettings.get(), deps.config.get().filler),
-    setEmotion: (signal) => renderer.setEmotion(signal),
-    easeEmotionToRest: () => renderer.easeEmotionToRest(),
+    showFace: (signal) => renderer.showFace(signal),
     land: () => renderer.land(),
-    holdMs: () => deps.config.get().avatar.tap.touch_emotion_hold_ms,
     turn: deps.threadTurn,
   });
   return () => {

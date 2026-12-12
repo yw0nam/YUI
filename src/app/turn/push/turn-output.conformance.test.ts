@@ -73,6 +73,7 @@ function recordingSinks() {
     // The completed path renders here; a channel the envelope omits records as undefined.
     applyDirective: vi.fn((envelope: ControlEnvelope) => {
       entries.push({ expression: { emotion: envelope.emotion?.id, motion: envelope.motion?.id } });
+      return null;
     }),
   };
   return { entries, renderer, turnOutput };

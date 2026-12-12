@@ -561,7 +561,6 @@ const realFactories: ConfiguredBootstrapFactories = {
     wireMood({
       mood: activeMood,
       renderer,
-      hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
       register,
     });
     wireSettingsVisit({

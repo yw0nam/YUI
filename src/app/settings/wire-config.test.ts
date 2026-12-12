@@ -160,6 +160,7 @@ const RELOAD_CFG = {
     hit_test: { alpha_threshold: 0.4 },
     available: [],
     vrm_url: "/vrms/x.vrm",
+    tap: { touch_emotion_hold_ms: 4000 },
   },
   motions: {
     idle: {
@@ -192,6 +193,7 @@ describe("wireConfigReload", () => {
         setFraming: vi.fn(() => void calls.push("setFraming")),
         setGaze: vi.fn(() => void calls.push("setGaze")),
         setHitTestThreshold: vi.fn(() => void calls.push("setHitTestThreshold")),
+        setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
       idleMotionSettings: { get: () => ({ disabled: ["/motions/b.vrma"] }) },
@@ -234,6 +236,7 @@ describe("wireConfigReload", () => {
         "avatar",
         [
           "vocabulary.onConfigChange",
+          "setFaceHoldMs",
           "setFraming",
           "setGaze",
           "setHitTestThreshold",

@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
+import type { PeekConfig } from "../config/validators/avatar/types";
 import type { SignalGroup } from "../contract";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
@@ -29,17 +29,6 @@ const PEEK_CONFIG: PeekConfig = {
   side_in_frac: 0.23,
   inset_frac: 0.12,
   mirror_side: "right",
-};
-
-const TAP_CONFIG: TapConfig = {
-  spam_count: 4,
-  spam_window_ms: 3_000,
-  region_radius_frac: 0.18,
-  region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
-  bored_cue: { label: "bored poking", context: "The user is poking repeatedly." },
-  touch_cue_cooldown_ms: 60_000,
-  touch_emotion_hold_ms: 4_000,
-  pat_hold_ms: 300,
 };
 
 const hhmm = (ts: number): string => {
@@ -104,7 +93,6 @@ function make(
       setPerchTarget: vi.fn(),
       setPeekTarget: vi.fn(),
       setMotionMirror: vi.fn(),
-      easeEmotionToRest: vi.fn(),
     } as never,
     backendCaller,
     guardrails: createGuardrails(guardrails, { now: () => Date.now() }),
@@ -113,7 +101,6 @@ function make(
     addressedChain: createDefaultAddressedChain(),
     logger: makeLogger(),
     peekConfig: () => PEEK_CONFIG,
-    tapConfig: () => TAP_CONFIG,
     isDndOn: () => dndOn,
     isPresent: () => present,
     drainSignals,

@@ -51,12 +51,12 @@ function setup() {
     renderer: {
       setMouthOpen: () => {},
       stopMouth: () => {},
-      easeEmotionToRest: () => {},
       applyDirective: (env) => {
         directives.push(env);
         order.push(`cue:${env.emotion?.id ?? env.motion?.id ?? ""}`);
+        return null;
       },
-      setEmotion: () => {},
+      showFace: () => ({ release: () => {}, releaseAfterHold: () => {} }),
       playMotion: () => {},
     },
     surfaces: {

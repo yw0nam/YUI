@@ -19,10 +19,11 @@ export interface TtsPipelineOptions {
   sink?: AudioSink;
   onAmplitude?: (rms: number) => void;
   // Fires once after end() when the last chunk finishes playing (or when there are no chunks to play).
-  onPlaybackEnd?: (outcome?: PlaybackOutcome) => void;
+  onPlaybackEnd?: (outcome?: PlaybackOutcome & { boundary: number }) => void;
   // Fires once when each sentence starts playing (or on synth-failure skip). null = no cue for this sentence.
   // `voiced` is true once the sentence reaches its sink playback attempt, false when its synth failed or was skipped.
-  onCuePlay?: (cue: ExpressArgs | null, voiced: boolean) => void;
+  // `tracked` marks backend speech; `index` is the sentence's submission index.
+  onCuePlay?: (cue: ExpressArgs | null, voiced: boolean, tracked: boolean, index: number) => void;
   // Fires when a sentence's synth rejects for real (TTS_SKIP does not count) — the synth request failed.
   // `tracked` is the sentence's pushTextDelta flag: backend speech, not a client-side phrase.
   onSynthFailure?: (tracked: boolean, error: unknown) => void;
@@ -113,7 +114,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         }
       }
       log.info("playback", { state: "complete", segments: nextToPlay });
-      options.onPlaybackEnd?.({ played, failed: anyFailed });
+      options.onPlaybackEnd?.({ played, failed: anyFailed, boundary });
     }
   }
 
@@ -125,7 +126,12 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         if (failed.has(nextToPlay)) {
           const idx = nextToPlay;
           failed.delete(idx);
-          options.onCuePlay?.(cues.get(idx) ?? null, false);
+          options.onCuePlay?.(
+            cues.get(idx) ?? null,
+            false,
+            entries.get(idx)?.tracked === true,
+            idx,
+          );
           cues.delete(idx);
           nextToPlay++;
           continue;
@@ -142,7 +148,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         nextToPlay++;
         const entry = entries.get(idx);
         if (entry) entry.played = true;
-        options.onCuePlay?.(cues.get(idx) ?? null, true);
+        options.onCuePlay?.(cues.get(idx) ?? null, true, entry?.tracked === true, idx);
         cues.delete(idx);
         try {
           log.debug("playback", { index: idx, state: "start" });
@@ -204,8 +210,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   function submit(sentence: string, tracked: boolean): void {
     const trimmed = sentence.trim();
     if (!trimmed) return;
-    const cue = pendingCue;
-    pendingCue = null;
+    // An aside never takes the backend's pending cue; it waits for the next tracked sentence.
+    const cue = tracked ? pendingCue : null;
+    if (tracked) pendingCue = null;
     // The voice directs the speech, not words to speak — it rides beside the input.
     const opts: TtsSynthCallOptions | undefined =
       cue?.voice !== undefined ? { voice: cue.voice, voice_spec_id: cue.voice_spec_id } : undefined;
