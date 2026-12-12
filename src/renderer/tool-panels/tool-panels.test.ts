@@ -135,7 +135,7 @@ function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
         if (entry.rippleAge > 0.48) entry.rippleAge = null;
       }
     },
-    hasActiveRipple: () => entries.some((e) => e.rippleAge !== null),
+    isAnimating: () => entries.some((e) => e.rippleAge !== null),
     isMarked: (kind) => lookup(kind).marked,
     anyMarked: () => entries.some((e) => e.marked),
     tap(kind) {

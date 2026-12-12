@@ -11,7 +11,7 @@ She puts the panel back when she speaks, on every transport, and the ring and pa
 
 Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hides them at once, and standing again in the same turn brings the same ring back.
 
-A failed call dims its kind's panel and draws a cross badge on it. The mark stays until the next call of that kind starts or the panels leave.
+A failed call dims its kind's panel and draws a cross badge on it. The mark fades in over 140 ms, so it does not flash on, and stays until the next call of that kind starts or the panels leave.
 
 One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
 
@@ -23,13 +23,17 @@ Each character has a dominant hand on Settings › Body, Right by default or Lef
 
 A change takes effect when the next ring opens. A ring that is showing keeps the hand it opened with. For Left the chip column stands on the other side of the window, at the avatar's upper left (`chip-column.md`).
 
+## Ring line
+
+The ring line is drawn lighter than a panel's edge: a 2.2 mm line at 0.62 opacity over a 3.8 mm one at 0.34. It reads as the panels' track and does not cut across her body.
+
 ## Timings
 
 A kind joins in 200 ms, opacity and scale from 0.95 to 1. Everything fades out on the ease-out curve in 200 ms on every way out — turn end, Stop, a lost socket, her leaving the standing posture, or the switch.
 
 While exiting, each panel holds its last pose. A tool clip cut by exit or another motion fades her arm out over 300 ms.
 
-The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fingertip contacts, each showing a 480 ms ripple on the panel. The ring turns one revolution in 20 s and keeps turning while she holds a panel.
+The pull takes 1.17 s and the push 1.4 s. The tap loops for 3.6 s with four fingertip contacts, each showing a 350 ms ripple on the panel that spreads on an ease-out curve: quick off the fingertip and gone before the next contact. The ring turns one revolution in 20 s and keeps turning while she holds a panel.
 
 ## Reduced motion
 
