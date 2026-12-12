@@ -86,7 +86,6 @@ function cycle(at = { x: -48, y: 860 }) {
       getCurrentMotion: () => null,
       getCurrentMotionTime: () => null,
       setPeekTarget: () => true,
-      setMotionMirror: () => {},
       getPerchProbe: () => null,
       getCharacterAnchor: () => ({ x: 100, y: (FEET * frame.height) / 300 }),
       getFrameFit: (_width, height) => ({ feetShare: FEET / 300, scale: height / frame.height }),

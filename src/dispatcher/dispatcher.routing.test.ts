@@ -38,14 +38,14 @@ let bus: EventBus;
 let applyDirective: ReturnType<typeof vi.fn>;
 let setPerchTarget: ReturnType<typeof vi.fn>;
 let setPeekTarget: ReturnType<typeof vi.fn>;
-let setMotionMirror: ReturnType<typeof vi.fn>;
+let playMotion: ReturnType<typeof vi.fn>;
 let getCurrentMotion: ReturnType<typeof vi.fn>;
 let faces: Array<{ release: ReturnType<typeof vi.fn>; releaseAfterHold: ReturnType<typeof vi.fn> }>;
 let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
-  setMotionMirror: typeof setMotionMirror;
+  playMotion: typeof playMotion;
   getCurrentMotion: typeof getCurrentMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -76,7 +76,7 @@ beforeEach(() => {
   });
   setPerchTarget = vi.fn();
   setPeekTarget = vi.fn();
-  setMotionMirror = vi.fn();
+  playMotion = vi.fn(() => null);
   getCurrentMotion = vi.fn(() => null);
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
@@ -84,7 +84,7 @@ beforeEach(() => {
     applyDirective,
     setPerchTarget,
     setPeekTarget,
-    setMotionMirror,
+    playMotion,
     getCurrentMotion,
   };
   callDeferred = [];
@@ -303,7 +303,7 @@ describe("dispatcher — routing (§5.1)", () => {
     expect(arg.motion).toBeNull();
   });
 
-  it("configures a valid peek drop before routing its tier1 directive", async () => {
+  it("configures a valid peek drop, then plays the mirrored peek clip without a directive", async () => {
     dispatcher.start();
     bus.push(
       env({
@@ -315,25 +315,22 @@ describe("dispatcher — routing (§5.1)", () => {
 
     expect(backendCaller.call as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
     expect(setPerchTarget).toHaveBeenCalledWith(null);
-    expect(setMotionMirror).toHaveBeenCalledWith(true);
     expect(setPeekTarget).toHaveBeenCalledWith({ targetXpx: 240 });
     expect(peekEnter).toHaveBeenCalledTimes(1);
-    expect(applyDirective).toHaveBeenLastCalledWith({ speech_text: "", motion: { id: "peek" } });
+    expect(playMotion).toHaveBeenCalledWith({ id: "peek", mirror: true });
+    expect(applyDirective).not.toHaveBeenCalled();
     expect(setPerchTarget.mock.invocationCallOrder[0]).toBeLessThan(
-      setMotionMirror.mock.invocationCallOrder[0],
-    );
-    expect(setMotionMirror.mock.invocationCallOrder[0]).toBeLessThan(
-      setPeekTarget.mock.invocationCallOrder[0],
+      playMotion.mock.invocationCallOrder[0],
     );
     expect(setPeekTarget.mock.invocationCallOrder[0]).toBeLessThan(
-      applyDirective.mock.invocationCallOrder[0],
+      playMotion.mock.invocationCallOrder[0],
     );
 
     bus.push(env({ event_name: "user.peek_exit" }));
     await vi.advanceTimersByTimeAsync(20);
     expect(peekExit).toHaveBeenCalledTimes(1);
     expect(setPeekTarget).toHaveBeenLastCalledWith(null);
-    expect(setMotionMirror).toHaveBeenLastCalledWith(false);
+    expect(playMotion).toHaveBeenCalledTimes(1);
     expect(applyDirective).toHaveBeenLastCalledWith({ speech_text: "", motion: null });
   });
 
@@ -347,7 +344,7 @@ describe("dispatcher — routing (§5.1)", () => {
     );
     await vi.advanceTimersByTimeAsync(20);
 
-    expect(setMotionMirror).toHaveBeenCalledWith(false);
+    expect(playMotion).toHaveBeenCalledWith({ id: "peek", mirror: false });
     expect(setPeekTarget).toHaveBeenCalledWith({ targetXpx: 80 });
   });
 
@@ -376,7 +373,7 @@ describe("dispatcher — routing (§5.1)", () => {
     );
     await vi.advanceTimersByTimeAsync(20);
 
-    expect(setMotionMirror).toHaveBeenCalledWith(true);
+    expect(playMotion).toHaveBeenCalledWith({ id: "peek", mirror: true });
   });
 
   it.each([
@@ -396,7 +393,7 @@ describe("dispatcher — routing (§5.1)", () => {
       expect.objectContaining({ payload }),
     );
     expect(setPerchTarget).not.toHaveBeenCalled();
-    expect(setMotionMirror).not.toHaveBeenCalled();
+    expect(playMotion).not.toHaveBeenCalled();
     expect(setPeekTarget).not.toHaveBeenCalled();
     expect(peekEnter).not.toHaveBeenCalled();
     expect(applyDirective).not.toHaveBeenCalled();
@@ -409,13 +406,13 @@ describe("dispatcher — routing (§5.1)", () => {
     ["user.window_sit_enter", undefined],
     ["user.window_sit_exit", undefined],
     ["user.window_sit_drop", { edge_local_ypx: 30 }],
-  ] as const)("clears the peek target and mirror on %s", async (event_name, payload) => {
+  ] as const)("clears the peek target on %s", async (event_name, payload) => {
     dispatcher.start();
     bus.push(env({ event_name, payload }));
     await vi.advanceTimersByTimeAsync(20);
 
     expect(setPeekTarget).toHaveBeenCalledWith(null);
-    expect(setMotionMirror).toHaveBeenCalledWith(false);
+    expect(playMotion).not.toHaveBeenCalled();
   });
 
   it("clears the peek pin before setting the perch pin on peek-to-sit transition", async () => {
@@ -469,7 +466,8 @@ describe("dispatcher — routing (§5.1)", () => {
     );
     bus.push(env({ event_name: "user.peek_exit", ts: NOW + 1 }));
     await vi.advanceTimersByTimeAsync(40);
-    expect(applyDirective).toHaveBeenCalledTimes(2);
+    expect(playMotion).toHaveBeenCalledWith({ id: "peek", mirror: false });
+    expect(applyDirective).toHaveBeenCalledTimes(1);
   });
 
   it("routes proactive.cowork (tier2) to the backend caller", async () => {

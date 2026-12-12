@@ -36,12 +36,12 @@ let bus: EventBus;
 let applyDirective: ReturnType<typeof vi.fn>;
 let setPerchTarget: ReturnType<typeof vi.fn>;
 let setPeekTarget: ReturnType<typeof vi.fn>;
-let setMotionMirror: ReturnType<typeof vi.fn>;
+let playMotion: ReturnType<typeof vi.fn>;
 let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
-  setMotionMirror: typeof setMotionMirror;
+  playMotion: typeof playMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let peekExit: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -59,14 +59,14 @@ beforeEach(() => {
   applyDirective = vi.fn();
   setPerchTarget = vi.fn();
   setPeekTarget = vi.fn();
-  setMotionMirror = vi.fn();
+  playMotion = vi.fn(() => null);
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
   renderer = {
     applyDirective,
     setPerchTarget,
     setPeekTarget,
-    setMotionMirror,
+    playMotion,
   };
   callDeferred = [];
   backendCaller = makeDeferredBackendCaller(callDeferred);

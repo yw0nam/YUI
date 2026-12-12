@@ -165,7 +165,6 @@ function harness(
     if (target) events.push(`pin ${target.targetXpx}`);
     return opts.pinAccepted ?? true;
   });
-  const setMotionMirror = vi.fn<Renderer["setMotionMirror"]>();
   const setBodyYaw = vi.fn<Renderer["setBodyYaw"]>();
   const vanish = vi.fn(async () => {
     events.push("vanish");
@@ -194,7 +193,6 @@ function harness(
     getCurrentMotionTime: () => motionTime,
     setBodyYaw,
     setPeekTarget,
-    setMotionMirror,
     getPerchProbe: () =>
       opts.charHpx === null
         ? null
@@ -272,7 +270,6 @@ function harness(
     vanish,
     playMotion,
     setPeekTarget,
-    setMotionMirror,
     setBodyYaw,
     pickUp,
     setCurrent: (id: string) => {
@@ -818,7 +815,6 @@ describe("createSettingsVisit", () => {
       easeMs: 900,
       holdsPosture: false,
     });
-    expect(h.setMotionMirror).toHaveBeenCalledWith(false);
     expect(h.playMotion).toHaveBeenLastCalledWith({ id: "peek_in" });
   });
 

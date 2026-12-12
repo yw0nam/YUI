@@ -690,6 +690,19 @@ describe("finish() — idle cycle re-randomizes", () => {
   });
 });
 
+describe("finish() — mirror survives a cycle re-resolve", () => {
+  it("a mirrored cycle motion finishes into a mirrored play decision", () => {
+    const mc = createMotionController(realRegistry, { rng: () => 0, baselineId: "idle" });
+    const idle = mc.resolve({ id: "idle", mirror: true });
+    mc.commit({ action: "play", motion: idle! });
+
+    const decision = mc.finish("idle");
+
+    expect(decision.action).toBe("play");
+    if (decision.action === "play") expect(decision.motion.mirror).toBe(true);
+  });
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // §7  window_sit (state, p55) — interaction with the existing state-machine
 // ─────────────────────────────────────────────────────────────────────────────
@@ -985,6 +998,7 @@ describe("needsRestartOnPoolChange()", () => {
     root_lock_y: false,
     root_keep_xz: false,
     grounded: false,
+    mirror: false,
     ...over,
   });
 
@@ -1047,6 +1061,7 @@ describe("shouldRestartIdle()", () => {
     root_lock_y: false,
     root_keep_xz: false,
     grounded: false,
+    mirror: false,
     ...over,
   });
   const before = ["/motions/calm.vrma"];

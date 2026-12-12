@@ -68,8 +68,12 @@ function makePlayback(
 ) {
   const clips = {
     load: vi.fn(
-      async (path: string): Promise<THREE.AnimationClip | null> =>
-        new THREE.AnimationClip(path, 1, []),
+      async (
+        path: string,
+        _rootLockY?: boolean,
+        _rootKeepXz?: boolean,
+        _mirror?: boolean,
+      ): Promise<THREE.AnimationClip | null> => new THREE.AnimationClip(path, 1, []),
     ),
   };
   if (loadImpl) clips.load.mockImplementation(loadImpl);
@@ -755,5 +759,69 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
     expect(claim).toBeNull();
     expect(replacement).not.toBeNull();
     expect(replacement?.isActive()).toBe(true);
+  });
+
+  it("keeps mirroring a cycle clip when its cycle rotates to the next variant", async () => {
+    const { motion, clips } = await loaded();
+    motion.playMotion({ id: "spin", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    const spinLoads = clips.load.mock.calls.filter(([path]) => path === "/motions/spin.vrma");
+    expect(spinLoads.length).toBeGreaterThanOrEqual(1);
+    expect(spinLoads.at(-1)?.[3]).toBe(true);
+  });
+
+  it("keeps mirroring a held-posture state clip when setRegistry restores baseline", async () => {
+    const { motion, clips } = await loaded(undefined, () => "peeking");
+    motion.playMotion({ id: "thinking", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.setRegistry(claimRegistry);
+    await flush();
+
+    const loads = clips.load.mock.calls.filter(([path]) => path === "/motions/thinking.vrma");
+    expect(loads.length).toBeGreaterThanOrEqual(1);
+    expect(loads.at(-1)?.[3]).toBe(true);
+  });
+
+  it("forwards mirror to a configured fallback clip, never to the idle baseline", async () => {
+    const thinking = await loaded(async (path) =>
+      path === "/motions/thinking.vrma" ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    thinking.motion.playMotion({ id: "thinking", mirror: true });
+    await flush();
+    const freeLoads = thinking.clips.load.mock.calls.filter(
+      ([path]) => path === "/motions/thinking_free.vrma",
+    );
+    expect(freeLoads.at(-1)?.[3]).toBe(true);
+
+    const wave = await loaded(async (path) =>
+      path === WAVE_PATH ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    wave.clips.load.mockClear();
+    wave.motion.playMotion({ id: "wave", mirror: true });
+    await flush();
+    const idleLoads = wave.clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
+    expect(idleLoads.length).toBeGreaterThanOrEqual(1);
+    expect(idleLoads.at(-1)?.[3] ?? false).toBe(false);
+  });
+
+  it("returns to an upright idle baseline when exiting a mirrored state clip", async () => {
+    const { motion, clips } = await loaded();
+    motion.playMotion({ id: "spin", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.playMotion(null);
+    await flush();
+
+    const idleLoads = clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
+    expect(idleLoads.length).toBeGreaterThanOrEqual(1);
+    expect(idleLoads.at(-1)?.[3]).toBe(false);
   });
 });

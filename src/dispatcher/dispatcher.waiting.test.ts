@@ -92,7 +92,7 @@ function make(
       applyDirective: vi.fn(),
       setPerchTarget: vi.fn(),
       setPeekTarget: vi.fn(),
-      setMotionMirror: vi.fn(),
+      playMotion: vi.fn(() => null),
     } as never,
     backendCaller,
     guardrails: createGuardrails(guardrails, { now: () => Date.now() }),

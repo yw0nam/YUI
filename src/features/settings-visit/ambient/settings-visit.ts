@@ -83,7 +83,6 @@ export interface SettingsVisitDeps {
     | "getCurrentMotion"
     | "getCurrentMotionTime"
     | "setPeekTarget"
-    | "setMotionMirror"
     | "getPerchProbe"
     | "getCharacterAnchor"
     | "getFrameFit"

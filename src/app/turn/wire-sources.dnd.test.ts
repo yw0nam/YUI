@@ -224,7 +224,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
         applyDirective: vi.fn(),
         setPerchTarget: vi.fn(),
         setPeekTarget: vi.fn(),
-        setMotionMirror: vi.fn(),
+        playMotion: vi.fn(() => null),
       } as never,
       backendCaller,
       guardrails: createGuardrails(permissiveGuardrailsConfig(), { now: () => Date.now() }),

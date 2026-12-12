@@ -20,7 +20,7 @@ export interface AskPerformanceDeps {
   >;
   /** Her name, the window's label. */
   name(): string;
-  renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion">;
+  renderer: Pick<Renderer, "playMotion" | "releaseKeptMotion">;
   /** Ends an ambient stroll at once, its own turn back to the camera included. */
   cancelStroll(): void;
   filler: Pick<FillerLoop, "pause" | "resume">;
@@ -142,10 +142,8 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     }
     // The stroll stops before she points.
     deps.cancelStroll();
-    // The unmirrored guide points to screen left; its clip reads the mirror as it starts, so the mirror covers it alone.
-    deps.renderer.setMotionMirror(side === "right");
-    deps.renderer.playMotion({ id: "guide", keep: true });
-    deps.renderer.setMotionMirror(false);
+    // The unmirrored guide points to screen left; mirror it per signal when the window sits to screen right.
+    deps.renderer.playMotion({ id: "guide", keep: true, mirror: side === "right" });
     pointing = true;
     if (deps.window.isOpen()) {
       opening = false;

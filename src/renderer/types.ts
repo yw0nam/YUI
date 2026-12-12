@@ -220,8 +220,6 @@ export interface Renderer {
   isPerched(): boolean;
   /** Sets or clears the side-peek pin, easing a clear over `release`; false if a perch refuses. */
   setPeekTarget(target: PeekTarget | null, release?: { easeMs: number }): boolean;
-  /** Select mirrored clips for motions started after this call without restarting playback. */
-  setMotionMirror(on: boolean): void;
   /**
    * Ease the character's root yaw (radians, 0 = camera-facing) to `rad` over `easeMs`.
    * The ambient stroll turns the body toward its travel direction through this.
