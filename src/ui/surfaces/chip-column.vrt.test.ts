@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 /** Three batched signals and, unless left out, two urgent ones; two waiting Threads and one running task. */
-function build({ urgent = true } = {}) {
+function build({ urgent = true, namePlate = false } = {}) {
   let allShown!: () => void;
   const typed = new Promise<void>((resolve) => {
     allShown = resolve;
@@ -43,6 +43,7 @@ function build({ urgent = true } = {}) {
     tool: noTool,
     bubbleDisplay: () => "keep",
     onAllShown: allShown,
+    namePlate,
   });
   const mount = surfaces.chipColumn;
   const collapsed = createDelegationChipSettings();
@@ -383,6 +384,19 @@ it("for a left-handed character every chip keeps its title on screen left, 8px i
   expect(Math.round(document.querySelector(".yui-sigdetails")!.getBoundingClientRect().left)).toBe(
     8,
   );
+});
+
+it("for a left-handed character the column ends 8px above the bubble's name plate, which hangs over the bubble under the chips", async () => {
+  await page.viewport(400, 460);
+  const built = build({ namePlate: true });
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await showBubble(built);
+  await settle();
+  const plateTop = built.surfaces.el.querySelector(".yui-plate")!.getBoundingClientRect().top;
+
+  expect(Math.round(plateTop - columnBottom(built.column))).toBe(8);
 });
 
 it("in a 190x284 window a held-press fold keeps the grouped row's count apart from its dot", async () => {
