@@ -4,11 +4,14 @@ import type { FramingConfig, GazeKnobs } from "../config/validators/avatar/types
 import type { ControlEnvelope, EmotionId, EmotionRegistry, MotionRegistry } from "../contract";
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
+import type { FaceLease } from "./expression/face-leases";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
 import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
 import type { PeekTarget } from "./pin-controller";
 import type { ToolPanelsPresentation } from "./tool-panels/presentation";
+
+export type { FaceLease };
 
 export interface RendererOptions {
   /** Canvas element to mount the VRM render. */
@@ -19,8 +22,8 @@ export interface RendererOptions {
    */
   motionRegistry?: MotionRegistry;
   /**
-   * emotion registry (configs/emotion_registry.json). When injected, setEmotion operates.
-   * If absent, setEmotion warns then no-ops. Can be injected later via setEmotionRegistry.
+   * emotion registry (configs/emotion_registry.json). When injected, a face resolves
+   * through it; if absent, showFace warns then no-ops. Can be injected later via setEmotionRegistry.
    */
   emotionRegistry?: EmotionRegistry;
   /** Fit-to-bounds framing; live path is setFraming. Absent until the config arrives. */
@@ -64,30 +67,23 @@ export interface Renderer {
   /** Adds rotations on top of what the motion wrote each frame, after the mixer and before cursor gaze. */
   onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
-   * Apply render directive per render contract.
-   * emotion → setEmotion (only if present, otherwise hold/no-op), motion → playMotion
-   * (if absent or null, return to idle). Pure routing is handled by ./apply-directive routeDirective.
+   * Apply render directive per render contract and return the lease of the face it showed
+   * (null when the envelope carries no emotion), motion → playMotion (if absent or null,
+   * return to idle). Pure routing is handled by ./apply-directive routeDirective.
    */
-  applyDirective(env: ControlEnvelope): void;
+  applyDirective(env: ControlEnvelope): FaceLease | null;
   /**
-   * emotion → expression GPU crossfade transition.
-   * Operates only when registry is injected and VRM is loaded.
-   * emotion === null is a NO-OP (retains prior expression). Returns to neutral only via explicit {id:"neutral"}.
+   * Show a face on top of her face stack and return the lease that gives it back.
+   * Operates only when registry is injected and VRM is loaded; the newest face shows.
    */
-  setEmotion(emotion: RenderEmotionSignal | null): void;
+  showFace(emotion: RenderEmotionSignal): FaceLease;
   /**
-   * Slowly ease the prior emotion to her rest (on turn's TTS playback end, a tap's hold or a
-   * Thread reaction's): the Mood's emotion at its weight, or neutral when nothing rests.
-   * If durationMs unspecified, uses the slow default.
-   */
-  easeEmotionToRest(durationMs?: number): void;
-  /**
-   * The expression her face rests on while no cue owns it: the Mood's emotion at its resting
-   * weight, or null for neutral. Applied on the next VRM load too.
+   * The expression her face rests on while no face is held: the Mood's emotion at its resting
+   * weight, or null for neutral. Shown at once when no face is held.
    */
   setRestingEmotion(rest: { id: EmotionId; weight: number } | null): void;
-  /** True while the last target was the rest, or nothing was ever set; false after a cue. */
-  isEmotionAtRest(): boolean;
+  /** How long a lease's releaseAfterHold waits before giving its face back. */
+  setFaceHoldMs(ms: number): void;
   /**
    * Inject (or replace) emotion registry. When injected, recomputes hasExpression predicate
    * relative to current VRM and (re)generates EmotionResolver.

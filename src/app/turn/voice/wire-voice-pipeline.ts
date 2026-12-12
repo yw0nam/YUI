@@ -34,12 +34,7 @@ import { createTtsReach, type TtsReach } from "./tts-reach";
 
 type VoiceRenderer = Pick<
   Renderer,
-  | "setMouthOpen"
-  | "stopMouth"
-  | "easeEmotionToRest"
-  | "applyDirective"
-  | "setEmotion"
-  | "playMotion"
+  "setMouthOpen" | "stopMouth" | "applyDirective" | "showFace" | "playMotion"
 >;
 
 type VoiceSurfaces = Pick<Surfaces, "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech">;

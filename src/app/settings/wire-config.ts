@@ -75,6 +75,7 @@ export function wireConfigReload(deps: {
   renderer: Pick<
     Renderer,
     | "setEmotionRegistry"
+    | "setFaceHoldMs"
     | "setIdleVariants"
     | "setMotionRegistry"
     | "setFraming"
@@ -113,6 +114,7 @@ export function wireConfigReload(deps: {
     if (changed.has("hotkeys")) void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
     deps.configured.vocabulary.onConfigChange();
     if (!changed.has("avatar")) return;
+    deps.renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
     deps.renderer.setFraming(cfg.avatar.framing);
     deps.renderer.setGaze(cfg.avatar.gaze);
     deps.renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);

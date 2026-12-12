@@ -8,7 +8,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
+import type { PeekConfig } from "../config/validators/avatar/types";
+import type { ControlEnvelope } from "../contract";
 import type { Logger } from "../logger";
 import type { BackendCaller } from "./backend/backend-caller";
 import { classify, PACED_SOURCES } from "./core/classify";
@@ -33,30 +34,18 @@ const PEEK_CONFIG: PeekConfig = {
   mirror_side: "right",
 };
 
-const TAP_CONFIG: TapConfig = {
-  spam_count: 4,
-  spam_window_ms: 3_000,
-  region_radius_frac: 0.18,
-  region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
-  bored_cue: { label: "bored poking", context: "The user is poking repeatedly." },
-  touch_cue_cooldown_ms: 60_000,
-  touch_emotion_hold_ms: 4_000,
-  pat_hold_ms: 300,
-};
-
 let bus: EventBus;
 let applyDirective: ReturnType<typeof vi.fn>;
 let setPerchTarget: ReturnType<typeof vi.fn>;
 let setPeekTarget: ReturnType<typeof vi.fn>;
 let setMotionMirror: ReturnType<typeof vi.fn>;
-let easeEmotionToRest: ReturnType<typeof vi.fn>;
 let getCurrentMotion: ReturnType<typeof vi.fn>;
+let faces: Array<{ release: ReturnType<typeof vi.fn>; releaseAfterHold: ReturnType<typeof vi.fn> }>;
 let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
   setMotionMirror: typeof setMotionMirror;
-  easeEmotionToRest: typeof easeEmotionToRest;
   getCurrentMotion: typeof getCurrentMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -78,11 +67,16 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   bus = createEventBus();
-  applyDirective = vi.fn();
+  faces = [];
+  applyDirective = vi.fn((envelope: ControlEnvelope) => {
+    if (!envelope.emotion) return null;
+    const face = { release: vi.fn(), releaseAfterHold: vi.fn() };
+    faces.push(face);
+    return face;
+  });
   setPerchTarget = vi.fn();
   setPeekTarget = vi.fn();
   setMotionMirror = vi.fn();
-  easeEmotionToRest = vi.fn();
   getCurrentMotion = vi.fn(() => null);
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
@@ -91,7 +85,6 @@ beforeEach(() => {
     setPerchTarget,
     setPeekTarget,
     setMotionMirror,
-    easeEmotionToRest,
     getCurrentMotion,
   };
   callDeferred = [];
@@ -111,7 +104,6 @@ beforeEach(() => {
     peek: { enter: peekEnter, exit: peekExit },
     logger,
     peekConfig: () => PEEK_CONFIG,
-    tapConfig: () => TAP_CONFIG,
   };
   dispatcher = createDispatcher(deps);
 });
@@ -370,7 +362,6 @@ describe("dispatcher — routing (§5.1)", () => {
       addressedChain: createDefaultAddressedChain(),
       logger,
       peekConfig: () => livePeekConfig,
-      tapConfig: () => TAP_CONFIG,
     });
     dispatcher.start();
     livePeekConfig = { ...PEEK_CONFIG, mirror_side: "left" };
@@ -460,7 +451,6 @@ describe("dispatcher — routing (§5.1)", () => {
       bus,
       renderer: renderer as never,
       peekConfig: () => PEEK_CONFIG,
-      tapConfig: () => TAP_CONFIG,
       backendCaller,
       guardrails,
       turnLog,
@@ -627,7 +617,7 @@ describe("dispatcher — routing (§5.1)", () => {
   });
 });
 
-describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
+describe("dispatcher — tap and pat faces take a lease", () => {
   function pushEmotionTap(ts = NOW): void {
     bus.push(
       env({
@@ -639,99 +629,26 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
     );
   }
 
-  it("eases the tap emotion back to neutral after touch_emotion_hold_ms", async () => {
+  function pushPatStart(
+    ts = NOW,
+    payload: Record<string, unknown> = { motion_id: "head_pat", emotion_id: "relaxed" },
+  ): void {
+    bus.push(env({ source: "os_event_watcher", event_name: "user.pat_start", ts, payload }));
+  }
+
+  function pushPatEnd(ts = NOW): void {
+    bus.push(env({ source: "os_event_watcher", event_name: "user.pat_end", ts }));
+  }
+
+  it("gives a tap's face back after its hold", async () => {
     dispatcher.start();
     pushEmotionTap();
     await vi.advanceTimersByTimeAsync(20);
-    expect(applyDirective).toHaveBeenCalledTimes(1);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
-  });
 
-  it("replaces the pending revert on a second emotion tap instead of stacking", async () => {
-    dispatcher.start();
-    pushEmotionTap();
-    await vi.advanceTimersByTimeAsync(20);
-    pushEmotionTap(NOW + 20);
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
-  });
+    expect(faces).toHaveLength(1);
+    expect(faces[0]!.releaseAfterHold).toHaveBeenCalledTimes(1);
+    expect(faces[0]!.release).not.toHaveBeenCalled();
 
-  it("holds the pat emotion until the release, then eases it back after touch_emotion_hold_ms", async () => {
-    dispatcher.start();
-    bus.push(
-      env({
-        source: "os_event_watcher",
-        event_name: "user.pat_start",
-        payload: { motion_id: "head_pat", emotion_id: "relaxed" },
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-
-    bus.push(
-      env({
-        source: "os_event_watcher",
-        event_name: "user.pat_end",
-        ts: NOW + 1,
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(20);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
-  });
-
-  it("cancels a pending tap revert when a pat starts inside the hold window", async () => {
-    dispatcher.start();
-    pushEmotionTap();
-    await vi.advanceTimersByTimeAsync(20);
-    bus.push(
-      env({
-        source: "os_event_watcher",
-        event_name: "user.pat_start",
-        ts: NOW + 20,
-        payload: { motion_id: "head_pat", emotion_id: "relaxed" },
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-  });
-
-  it("schedules no revert on release when the pat applied no emotion", async () => {
-    dispatcher.start();
-    bus.push(
-      env({
-        source: "os_event_watcher",
-        event_name: "user.pat_start",
-        payload: { motion_id: "head_pat" },
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(20);
-    bus.push(
-      env({
-        source: "os_event_watcher",
-        event_name: "user.pat_end",
-        ts: NOW + 20,
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(applyDirective).toHaveBeenCalledTimes(2);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-  });
-
-  it("schedules no revert for a release that follows no pat", async () => {
-    dispatcher.start();
-    bus.push(env({ source: "os_event_watcher", event_name: "user.pat_end" }));
-    await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-  });
-
-  it("schedules no revert for a motion-only tap_region", async () => {
-    dispatcher.start();
     bus.push(
       env({
         source: "os_event_watcher",
@@ -739,50 +656,65 @@ describe("dispatcher — tap emotion revert (touch_emotion_hold_ms)", () => {
         payload: { motion_id: "embarrassed" },
       }),
     );
-    await vi.advanceTimersByTimeAsync(20 + TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(applyDirective).toHaveBeenCalledTimes(1);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(faces).toHaveLength(1);
   });
 
-  it("stop() clears a pending revert", async () => {
+  it("gives a tap's face back while speech is owed", async () => {
     dispatcher.start();
-    pushEmotionTap();
-    await vi.advanceTimersByTimeAsync(20);
-    dispatcher.stop();
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-  });
-
-  it("skips the revert and does not reschedule when speech is playing at fire time", async () => {
-    dispatcher.start();
-    pushEmotionTap();
-    await vi.advanceTimersByTimeAsync(20);
     setSpeaking(true);
-    expect(turnLog.current()).toBeNull();
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms * 2);
-    expect(easeEmotionToRest).not.toHaveBeenCalled();
-  });
-
-  it("fires while a silent backend call is in flight (regression: speech owed, not !isOver)", async () => {
-    dispatcher.start();
     pushEmotionTap();
     await vi.advanceTimersByTimeAsync(20);
-    // a second, silent backend call is admitted and never settles — the ledger is not over,
-    // but nothing is owed, so the revert must still fire.
-    bus.push(
-      env({
-        source: "os_event_watcher",
-        event_name: "proactive.tap_bored",
-        dnd_override: false,
-        ts: NOW + 1,
-      }),
-    );
-    await vi.advanceTimersByTimeAsync(20);
-    expect(dispatcher.inFlight()).not.toBeNull();
 
-    await vi.advanceTimersByTimeAsync(TAP_CONFIG.touch_emotion_hold_ms);
-    expect(easeEmotionToRest).toHaveBeenCalledTimes(1);
+    expect(faces[0]!.releaseAfterHold).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a pat's face until the release, then gives it back after its hold", async () => {
+    dispatcher.start();
+    pushPatStart();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(faces).toHaveLength(1);
+    expect(faces[0]!.releaseAfterHold).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(faces[0]!.releaseAfterHold).not.toHaveBeenCalled();
+
+    pushPatEnd(NOW + 1);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(faces[0]!.releaseAfterHold).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives a previous pat's face back when a new pat starts", async () => {
+    dispatcher.start();
+    pushPatStart();
+    await vi.advanceTimersByTimeAsync(20);
+    pushPatStart(NOW + 20);
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(faces).toHaveLength(2);
+    expect(faces[0]!.release).toHaveBeenCalledTimes(1);
+    expect(faces[1]!.releaseAfterHold).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, () => void]>([
+    ["a pat whose start applied no emotion", () => pushPatStart(NOW, { motion_id: "head_pat" })],
+    ["a release with no pat before it", () => {}],
+  ])("%s gives nothing back", async (_label, before) => {
+    dispatcher.start();
+    before();
+    pushPatEnd(NOW + 20);
+    await vi.advanceTimersByTimeAsync(8_000);
+
+    expect(faces).toEqual([]);
+  });
+
+  it("gives a held pat face back when the dispatcher stops", async () => {
+    dispatcher.start();
+    pushPatStart();
+    await vi.advanceTimersByTimeAsync(20);
+
+    dispatcher.stop();
+
+    expect(faces[0]!.release).toHaveBeenCalledTimes(1);
   });
 });

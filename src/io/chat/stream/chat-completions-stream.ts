@@ -1,28 +1,44 @@
 /** Chat Completions streaming loop with its tool round trips. */
 import type OpenAI from "openai";
 import type {
-  ChatCompletionChunk,
   ChatCompletionCreateParamsStreaming,
   ChatCompletionMessageParam,
 } from "openai/resources/chat/completions";
 
-import type { ControlEnvelope, EndpointsConfig, ExpressArgs } from "../../../contract";
-import type { ClientToolRegistry, ClientToolResult } from "../tools/client-tools";
+import type { EndpointsConfig } from "../../../contract";
+import type { ClientToolRegistry } from "../tools/client-tools";
 import type { ChatRequest, ChatStreamEvent } from "./chat-client";
-import { type CCMessage, type CCToolCall, createChunkReducer } from "./chat-completions";
-import { ownsCall, runClientCall, shouldAnswer } from "./client-tool-run";
-import {
-  boundarySeparator,
-  errorEventOf,
-  MAX_TOOL_ROUND_TRIPS,
-  normalizeExpressIntoEnvelope,
-} from "./stream-helpers";
+import { type CCMessage, createChunkReducer } from "./chat-completions";
+import { ownsCall } from "./client-tool-run";
 import { completionToolResults } from "./tool-results/chat-completions";
+import { runToolRoundTrips, type WireRoundEvent } from "./tool-round-trips";
 
 /** SDK requires model, but model-less mock/backend omit the field itself — locally relax optional. */
 type CCCreateParams = Omit<ChatCompletionCreateParamsStreaming, "model"> & {
   model?: ChatCompletionCreateParamsStreaming["model"];
 };
+
+/** A call's extra per-call fields ride back on the assistant message of the follow-up request. */
+type CCWire = Record<string, unknown> | undefined;
+
+/** One released tool call on the wire: observed when the backend runs it, run locally when registered. */
+function* callEventOf(
+  tools: ClientToolRegistry,
+  item: { id: string | undefined; name: string; argsJson: string; extras: CCWire },
+): Generator<WireRoundEvent<CCWire>> {
+  // A call the client did not register runs on the backend — observed, never answered.
+  if (!ownsCall(tools, item.name)) {
+    yield { type: "tool_status", status: { state: "done", tool_id: item.name } };
+    return;
+  }
+  yield {
+    type: "client_call",
+    name: item.name,
+    argsJson: item.argsJson,
+    callId: item.id,
+    wire: item.extras,
+  };
+}
 
 /**
  * Calls Chat Completions API stream — `client.chat.completions.create({ stream: true })`.
@@ -30,9 +46,9 @@ type CCCreateParams = Omit<ChatCompletionCreateParamsStreaming, "model"> & {
  * The caller (backend-caller) pre-assembles request.messages via chat-completions.ts
  * buildCCMessages; the registry (`tools`) supplies the tools declared on every request of the
  * turn. Stream chunks are normalized via chat-completions.createChunkReducer and each tool_call is
- * handled when the reducer releases it, on finish_reason or stream end: an express call yields its
- * cue (before any round trip), any other call yields tool_status done, and a call naming a
- * registered tool is executed locally.
+ * handled when the reducer releases it, on finish_reason or stream end: an express call plays its
+ * cue (before any round trip), any other call shows its status, and a call naming a registered tool
+ * is executed locally by the shared round-trip driver (tool-round-trips.ts).
  *
  * Round trip: the assistant tool_calls message (content: the response's spoken text, null when it
  * said none) and one role:"tool" result per call are appended to the in-turn message array and the
@@ -52,57 +68,13 @@ export async function* streamChatCompletions(
   request: ChatRequest,
   tools: ClientToolRegistry,
 ): AsyncGenerator<ChatStreamEvent> {
-  if (request.signal?.aborted) return;
-
-  let speech_text = "";
-  let express: ExpressArgs | undefined;
   let messages: CCMessage[] = request.messages ?? [];
   const toolDefs = tools.definitions();
-  // Calls executed in the response being read — the next request's round-trip payload.
-  let executed: Array<{ call: CCToolCall; result: ClientToolResult; oneWay: boolean }> = [];
-  // Monotonic across the turn: a synthesized id must stay unique in the whole message array.
-  let seq = 0;
-
-  // The reducer flushes each tool_call exactly once (buffers clear on flush), so no dedup here.
-  async function* handleToolCall(item: {
-    id: string | undefined;
-    name: string;
-    argsJson: string;
-    extras: Record<string, unknown> | undefined;
-  }): AsyncGenerator<ChatStreamEvent> {
-    // A call the client did not register runs on the backend — observed, never answered.
-    if (!ownsCall(tools, item.name)) {
-      yield { type: "tool_status", status: { state: "done", tool_id: item.name } };
-      return;
-    }
-    const id = item.id ?? `call_${seq++}`;
-    const outcome = yield* runClientCall(
-      tools,
-      item.name,
-      item.argsJson,
-      request.signal,
-      id,
-      request.turnId,
-    );
-    if (outcome?.cue) express = outcome.cue;
-    if (!outcome?.run) return;
-    executed.push({
-      call: {
-        ...item.extras,
-        id,
-        type: "function",
-        function: { name: item.name, arguments: item.argsJson },
-      },
-      ...outcome.run,
-    });
-  }
-
   // One id per turn: a backend that keys a session on user continues the tool loop; the transcript stays the client's.
   const user = crypto.randomUUID();
 
-  for (let trips = 0; ; ) {
-    let stream: AsyncIterable<ChatCompletionChunk>;
-    try {
+  yield* runToolRoundTrips<CCWire>(tools, request, () => ({
+    async *openRound(ctx) {
       const params: CCCreateParams = {
         ...(config.chat_model ? { model: config.chat_model } : {}),
         // CCMessage (chat-completions.ts) is loose structural type, not discriminated union per role —
@@ -117,51 +89,30 @@ export async function* streamChatCompletions(
         stream_options: { include_usage: true },
       };
       // CCCreateParams allows model omission → narrow-cast to SDK's required-model type at call site.
-      stream = await client.chat.completions.create(params as ChatCompletionCreateParamsStreaming, {
-        signal: request.signal,
-      });
-    } catch (err) {
-      if (!request.signal?.aborted) {
-        yield errorEventOf(err);
-      }
-      return;
-    }
+      const stream = await client.chat.completions.create(
+        params as ChatCompletionCreateParamsStreaming,
+        { signal: ctx.signal },
+      );
 
-    executed = [];
-    // Speech from this response alone — it says whether the model is waiting on results or has
-    // finished the turn.
-    let roundText = "";
-    let roundReasoning = false;
-    const reducer = createChunkReducer();
+      // Later rounds open with a blank line, as Responses separates summary parts.
+      let roundReasoning = false;
+      const reducer = createChunkReducer();
 
-    try {
-      for await (const chunk of stream) {
-        if (request.signal?.aborted) return;
+      for await (const chunk of ctx.read(stream)) {
         for (const item of reducer.feed(chunk)) {
           switch (item.kind) {
             case "text":
-              // Join consecutive responses' speech at the boundary.
-              if (roundText === "") {
-                const sep = boundarySeparator(speech_text, item.text);
-                if (sep !== "") {
-                  speech_text += sep;
-                  yield { type: "speech_delta", text: sep };
-                }
-              }
-              speech_text += item.text;
-              roundText += item.text;
               yield { type: "speech_delta", text: item.text };
               break;
             case "reasoning":
-              // Later rounds open with a blank line, as Responses separates summary parts.
-              if (trips > 0 && !roundReasoning) {
+              if (ctx.index > 0 && !roundReasoning) {
                 roundReasoning = true;
                 yield { type: "reasoning", delta: "\n\n" };
               }
               yield { type: "reasoning", delta: item.text };
               break;
             case "tool_call":
-              yield* handleToolCall(item);
+              yield* callEventOf(tools, item);
               break;
             case "usage":
               yield {
@@ -176,37 +127,36 @@ export async function* streamChatCompletions(
           }
         }
       }
-    } catch (err) {
-      // Abort mid-stream → terminate silently; any other failure surfaces as the error event.
-      if (!request.signal?.aborted) {
-        yield errorEventOf(err);
+      // An abort ends the round before the buffer is drained: nothing the call answers is sent.
+      if (ctx.signal?.aborted) return;
+      // When stream ends without finish_reason (abnormal termination) drain incomplete buffer.
+      for (const item of reducer.finish()) {
+        if (item.kind === "tool_call") yield* callEventOf(tools, item);
       }
-      return;
-    }
-    // When stream ends without finish_reason (abnormal termination) drain incomplete buffer.
-    for (const item of reducer.finish()) {
-      if (item.kind === "tool_call") yield* handleToolCall(item);
-    }
+      if (ctx.signal?.aborted) return;
+      yield { type: "round_end", responseId: "", emitTurnSpeechDone: true };
+    },
 
-    // The model waits on cue-only calls when its response said nothing.
-    if (!shouldAnswer(executed, roundText === "")) break;
-    if (trips >= MAX_TOOL_ROUND_TRIPS) break;
-    trips++;
-    // Starting a fresh request: the caller's idle watchdog measures the wait from here.
-    yield { type: "keepalive" };
-    messages = [
-      ...messages,
-      {
-        role: "assistant",
-        content: roundText === "" ? null : roundText,
-        tool_calls: executed.map((e) => e.call),
-      },
-      ...completionToolResults(executed),
-    ];
-  }
-
-  yield { type: "speech_done", text: speech_text };
-  const envelope: ControlEnvelope = { speech_text };
-  normalizeExpressIntoEnvelope(envelope, express);
-  yield { type: "completed", envelope, responseId: "" };
+    appendRoundTrip({ roundText, executed }) {
+      const mapped = executed.map((e) => ({
+        call: {
+          ...e.wire,
+          id: e.callId,
+          type: "function" as const,
+          function: { name: e.name, arguments: e.argsJson },
+        },
+        result: e.result,
+        oneWay: e.oneWay,
+      }));
+      messages = [
+        ...messages,
+        {
+          role: "assistant",
+          content: roundText === "" ? null : roundText,
+          tool_calls: mapped.map((m) => m.call),
+        },
+        ...completionToolResults(mapped),
+      ];
+    },
+  }));
 }

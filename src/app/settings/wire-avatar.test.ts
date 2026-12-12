@@ -62,12 +62,18 @@ vi.mock("../../io/assets/user-asset-import", async (importOriginal) => ({
   removeOrphanImport,
 }));
 
+import type { AppConfig } from "../../config/load";
 import type { EndpointsConfig } from "../../contract";
 import { createTtsProvider } from "../../io/voice/tts/tts-synth";
 import { createVoiceListRefresh } from "../../io/voice/voices/voice-list-refresh";
 import { createTtsKeySettings } from "../../settings/backend/api-key-settings";
 import type { EndpointOverrides } from "../../settings/backend/endpoints-settings";
-import { createEffectiveEndpoints, wireAvatarSelection, wireSpeakerSelection } from "./wire-avatar";
+import {
+  applyAvatarConfig,
+  createEffectiveEndpoints,
+  wireAvatarSelection,
+  wireSpeakerSelection,
+} from "./wire-avatar";
 
 // The Rust pick stages the clip under the staging folder the flow named.
 const stagedUnder = (stagingId: string) => ({
@@ -1039,5 +1045,44 @@ describe("wireSpeakerSelection — voices belong to the provider that owns them"
 
     expect(speakerSelection.listUser().find((o) => o.id === "mine")?.revision).toBe(2);
     speakerSelection.dispose();
+  });
+});
+
+describe("applyAvatarConfig — face hold", () => {
+  it("sets the face hold from avatar.tap.touch_emotion_hold_ms", () => {
+    const setFaceHoldMs = vi.fn();
+    const cfg = {
+      emotionRegistry: {},
+      motions: { idle: null },
+      avatar: {
+        tap: { touch_emotion_hold_ms: 4321 },
+        framing: {},
+        gaze: {},
+        hit_test: { alpha_threshold: 0.4 },
+        available: [],
+        vrm_url: "/vrms/x.vrm",
+      },
+    } as unknown as AppConfig;
+
+    applyAvatarConfig({
+      cfg,
+      getConfig: () => cfg,
+      renderer: {
+        setEmotionRegistry: vi.fn(),
+        setFaceHoldMs,
+        setIdleVariants: vi.fn(),
+        setMotionRegistry: vi.fn(),
+        setFraming: vi.fn(),
+        setGaze: vi.fn(),
+        setHitTestThreshold: vi.fn(),
+      } as never,
+      idleMotionSettings: { get: () => ({ disabled: [] }), subscribe: () => () => {} },
+      getCloseness: () => "neutral",
+      subscribeCloseness: () => () => {},
+      vrmSelection: { setManifest: vi.fn() },
+      register: () => {},
+    });
+
+    expect(setFaceHoldMs).toHaveBeenCalledExactlyOnceWith(4321);
   });
 });

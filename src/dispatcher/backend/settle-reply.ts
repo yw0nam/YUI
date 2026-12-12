@@ -49,7 +49,7 @@ export function createReplySettler(deps: SettleDeps, log: Logger): ReplySettler 
       });
     } else {
       try {
-        deps.renderer.applyDirective(envelope);
+        deps.renderer.applyDirective(envelope)?.releaseAfterHold();
         log.debug("dispatch_to_renderer", {
           owner: "completed",
           emotion: envelope.emotion ?? null,

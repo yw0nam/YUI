@@ -53,7 +53,7 @@ export type EmotionRegistry = Partial<Record<EmotionId, EmotionRegistryEntry>>;
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type MotionKind = "ambient" | "reactive" | "state" | "oneshot";
-export type InterruptPolicy = "replace" | "queue" | "ignore";
+export type InterruptPolicy = "replace" | "ignore";
 
 /** Normalized form of `ExpressArgs.motion_id` — the registry key is all the wire carries. */
 export interface MotionSignal {

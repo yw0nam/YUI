@@ -1,0 +1,112 @@
+/** Her face owner: a last-wins stack of held faces, the face beneath, and the face hold. */
+
+import type { EmotionId, EmotionRegistry } from "../../contract";
+import type { EmotionCrossfade } from "./emotion-crossfade";
+import type { RenderEmotionSignal } from "./emotion-resolver";
+
+/** One held face. */
+export interface FaceLease {
+  /** Gives the face back now. No-op once given back; a caller replacing its face shows the new one first and then gives the old one back, or her face dips toward the face beneath for a frame. */
+  release(): void;
+  /** Gives the face back after the face hold; no-op while a hold is pending or once given back. */
+  releaseAfterHold(): void;
+}
+
+export interface FaceLeases {
+  /** Shows a face on top of the stack and returns the lease that gives it back. */
+  show(signal: RenderEmotionSignal): FaceLease;
+  /** The face she rests on while none is held; null rests on neutral. */
+  setRest(rest: { id: EmotionId; weight: number } | null): void;
+  /** How long releaseAfterHold waits before giving the face back. */
+  setHoldMs(ms: number): void;
+  setRegistry(registry: EmotionRegistry): void;
+  onVrmLoaded(): void;
+  dispose(): void;
+}
+
+/** A revealed face or rest takes the same 1000 ms every ease to rest took. */
+const REVEAL_MS = 1000;
+
+interface HeldFace {
+  signal: RenderEmotionSignal;
+  timer: ReturnType<typeof setTimeout> | null;
+  held: boolean;
+}
+
+export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLeases {
+  const { crossfade } = deps;
+  /** Newest last. */
+  const held: HeldFace[] = [];
+  let rest: { id: EmotionId; weight: number } | null = null;
+  let holdMs = 0;
+
+  function showRest(transition_ms: number): void {
+    crossfade.setEmotion(
+      rest
+        ? { id: rest.id, intensity: rest.weight, transition_ms }
+        : { id: "neutral", transition_ms },
+    );
+  }
+
+  function reveal(): void {
+    const top = held.at(-1);
+    if (top) {
+      crossfade.setEmotion({ ...top.signal, transition_ms: REVEAL_MS });
+      return;
+    }
+    showRest(REVEAL_MS);
+  }
+
+  function giveBack(face: HeldFace): void {
+    if (!face.held) return;
+    face.held = false;
+    if (face.timer !== null) {
+      clearTimeout(face.timer);
+      face.timer = null;
+    }
+    const index = held.indexOf(face);
+    if (index < 0) return;
+    const wasTop = index === held.length - 1;
+    held.splice(index, 1);
+    if (wasTop) reveal();
+  }
+
+  return {
+    show(signal) {
+      const face: HeldFace = { signal, timer: null, held: true };
+      held.push(face);
+      crossfade.setEmotion(signal);
+      return {
+        release: () => giveBack(face),
+        releaseAfterHold: () => {
+          if (!face.held || face.timer !== null) return;
+          face.timer = setTimeout(() => giveBack(face), holdMs);
+        },
+      };
+    },
+    setRest(next) {
+      rest = next ? { id: next.id, weight: Math.min(1, Math.max(0, next.weight)) } : null;
+      if (held.length === 0) reveal();
+    },
+    setHoldMs(ms) {
+      holdMs = ms;
+    },
+    setRegistry(registry) {
+      crossfade.setRegistry(registry);
+      if (held.length === 0 && rest) showRest(REVEAL_MS);
+    },
+    onVrmLoaded() {
+      crossfade.onVrmLoaded();
+      const top = held.at(-1);
+      if (top) crossfade.setEmotion(top.signal);
+      else if (rest) showRest(REVEAL_MS);
+    },
+    dispose() {
+      for (const face of held) {
+        face.held = false;
+        if (face.timer !== null) clearTimeout(face.timer);
+      }
+      held.length = 0;
+    },
+  };
+}

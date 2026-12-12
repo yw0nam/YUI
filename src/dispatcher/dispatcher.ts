@@ -27,7 +27,7 @@
  * observable: queue() / waiting() / recentDrops(n) / inFlight().
  */
 
-import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
+import type { PeekConfig } from "../config/validators/avatar/types";
 import type { BodyState, Posture, SignalGroup } from "../contract";
 import type { CandidateOutcome, CandidateReason } from "../io/chat/record/turn-record-log";
 import type { Logger, LogLevel } from "../logger";
@@ -75,16 +75,9 @@ export interface DispatcherDeps {
   bus: EventBus;
   renderer: Pick<
     Renderer,
-    | "applyDirective"
-    | "setPerchTarget"
-    | "setPeekTarget"
-    | "setMotionMirror"
-    | "easeEmotionToRest"
-    | "getCurrentMotion"
+    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "setMotionMirror" | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;
-  /** Tap knobs — touch_emotion_hold_ms drives the tap-emotion revert timer. */
-  tapConfig: () => TapConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };
   backendCaller: BackendCaller;
   /** Guardrails — debounce at arrival, the hourly cap at admission (pure). */
@@ -268,9 +261,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   const tier1 = createTier1Render({
     renderer,
     peekConfig: deps.peekConfig,
-    tapConfig: deps.tapConfig,
     peek: deps.peek,
-    hasOutstandingSpeech: deps.hasOutstandingSpeech,
     log,
   });
 

@@ -73,9 +73,8 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
       renderer: {
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
-        easeEmotionToRest: vi.fn(),
-        applyDirective: vi.fn(),
-        setEmotion: vi.fn(),
+        applyDirective: vi.fn(() => null),
+        showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
         playMotion: vi.fn(),
       },
       surfaces: {

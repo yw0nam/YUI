@@ -1,9 +1,9 @@
-/** Tier-1 rendering: local directives, posture ledger, pin targets and the tap-emotion revert, with no backend involved. */
-import type { PeekConfig, TapConfig } from "../../config/validators/avatar/types";
+/** Tier-1 rendering: local directives, posture ledger, pin targets and the tap and pat faces, with no backend involved. */
+import type { PeekConfig } from "../../config/validators/avatar/types";
 import type { BodyState, Posture } from "../../contract";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { Logger } from "../../logger";
-import type { Renderer } from "../../renderer";
+import type { FaceLease, Renderer } from "../../renderer";
 import type { BusEnvelope } from "../core/event-bus";
 import {
   isSeatEntry,
@@ -17,18 +17,10 @@ import {
 export interface Tier1RenderDeps {
   renderer: Pick<
     Renderer,
-    | "applyDirective"
-    | "setPerchTarget"
-    | "setPeekTarget"
-    | "setMotionMirror"
-    | "easeEmotionToRest"
-    | "getCurrentMotion"
+    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "setMotionMirror" | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;
-  /** Tap knobs — touch_emotion_hold_ms drives the tap-emotion revert timer. */
-  tapConfig: () => TapConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };
-  hasOutstandingSpeech: () => boolean;
   log: Logger;
 }
 
@@ -39,17 +31,15 @@ export interface Tier1Render {
   noteAvatarMoved(): void;
   /** Each posture change, wherever it is set; returns an unsubscribe fn. */
   onPosture(listener: (posture: Posture) => void): () => void;
-  /** Clears the pending tap-emotion revert. */
+  /** Gives a held pat face back. */
   dispose(): void;
 }
 
 export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
   const { renderer, log } = deps;
 
-  // Pending tap-emotion revert — replaced per emotion tap, cleared on stop.
-  let emotionRevertTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Whether the pat currently held applied an emotion — only then does its release revert one. */
-  let patEmotionHeld = false;
+  // The face the pat currently holds, given back on release and on teardown.
+  let patFace: FaceLease | null = null;
   // Wall clock, not the frame clock — since keeps running while the window is hidden.
   let bodyState: BodyState = { posture: { state: "standing" }, since: Date.now() };
   const postureListeners = new Set<(posture: Posture) => void>();
@@ -57,26 +47,6 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
   function setPosture(posture: Posture): void {
     bodyState = { posture, since: Date.now() };
     for (const listener of postureListeners) listener(posture);
-  }
-  /**
-   * Ease a locally applied tap emotion back to her rest after the hold —
-   * a silent backend turn never triggers the playback-end revert, so without
-   * this the face would stay on the tap emotion indefinitely.
-   */
-  function scheduleTapEmotionRevert(): void {
-    if (emotionRevertTimer !== null) clearTimeout(emotionRevertTimer);
-    // While speech is playing, the TTS cue path owns the expression; playback end/interrupt/abort each ease it to her rest.
-    emotionRevertTimer = setTimeout(() => {
-      emotionRevertTimer = null;
-      if (deps.hasOutstandingSpeech()) return;
-      renderer.easeEmotionToRest();
-    }, deps.tapConfig().touch_emotion_hold_ms);
-  }
-
-  function clearTapEmotionRevert(): void {
-    if (emotionRevertTimer === null) return;
-    clearTimeout(emotionRevertTimer);
-    emotionRevertTimer = null;
   }
 
   /** tier1 event → renderer.applyDirective (local, backend-independent). */
@@ -106,17 +76,16 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       // The sitter started window_sit; a repeat request would crossfade into another variant.
       if (isSeatEntry(env.event_name) && renderer.getCurrentMotion()?.id === PERCH_MOTION_ID)
         return;
-      renderer.applyDirective(directive);
-      // The pat emotion holds for the whole press — an earlier tap's revert would clip it,
-      // and only the release eases back, and only what the pat itself applied.
+      const face = renderer.applyDirective(directive);
+      // The pat holds its face for the whole press; its release gives it back after the face hold.
       if (env.event_name === "user.pat_start") {
-        clearTapEmotionRevert();
-        patEmotionHeld = directive.emotion !== undefined;
+        patFace?.release();
+        patFace = face;
       } else if (env.event_name === "user.pat_end") {
-        if (patEmotionHeld) scheduleTapEmotionRevert();
-        patEmotionHeld = false;
-      } else if (env.event_name === "user.tap_region" && directive.emotion) {
-        scheduleTapEmotionRevert();
+        patFace?.releaseAfterHold();
+        patFace = null;
+      } else if (env.event_name === "user.tap_region") {
+        face?.releaseAfterHold();
       }
     } catch (err) {
       log.error("tier1.render_error", { error: String(err) });
@@ -237,6 +206,9 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
         postureListeners.delete(listener);
       };
     },
-    dispose: clearTapEmotionRevert,
+    dispose() {
+      patFace?.release();
+      patFace = null;
+    },
   };
 }
