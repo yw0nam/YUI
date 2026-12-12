@@ -113,10 +113,12 @@ Internal modules, names and file layout change freely.
   proactive source may fire), the rules about that state live in the module
   that owns it, behind its interface: who may write it, when a write is
   released or reverted, what must hold before acting. A feature asks that
-  owner. The same guard, timer, revert, or check written at a second caller is
+  owner. State that one feature alone acts on keeps its rules inside that
+  feature. The same guard, timer, revert, or check written at a second caller is
   **shotgun surgery**: the next behaviour change has to find and edit every
   copy, and copies that drift apart become bugs. Move the existing copy into
-  the owner in the same change that would add the second one.
+  the owner as the first commit of the change that would add the second one;
+  the move is part of that change's purpose, not a second PR.
 
 ## Reporting issues
 
