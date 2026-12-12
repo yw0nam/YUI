@@ -214,8 +214,6 @@ export function wireDispatcher(deps: {
     register,
   } = deps;
 
-  // One feed for both transports, so a transport's frames never reach the chip or the
-  // reasoning store without an owner naming the turn they belong to.
   // Bound once the availability owner exists; until then no in-turn reaction starts.
   let availabilityRef: { isInTurnReactionFree(): boolean } | null = null;
   const toolPanels = createToolPanels({
@@ -223,6 +221,8 @@ export function wireDispatcher(deps: {
     label: surfaces,
     inTurnReactionFree: () => availabilityRef?.isInTurnReactionFree() ?? false,
   });
+  // One feed for both transports, so a transport's frames never reach the chip or the
+  // reasoning store without an owner naming the turn they belong to.
   const turnFeed = createTurnFeed({
     onToolStatus: (status) => applyToolStatus(surfaces, status),
     reasoning,
