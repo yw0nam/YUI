@@ -112,6 +112,8 @@ export interface TurnCore {
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
+  /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
+  setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
   /** Starts the dispatcher on the bus. */
   start(): void;
   /** Loads the vocabulary, routes the push socket, and wires the stop button and the submit path. */
@@ -344,6 +346,7 @@ export async function wireTurnCore(
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
+    setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),
     async connect(hooks) {
       const published = wireVocabulary({

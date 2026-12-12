@@ -162,6 +162,8 @@ export function wireDispatcher(deps: {
   toolPanels: PanelState;
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
   setSources(sources: DispatcherSources): void;
+  /** Binds the window's availability owner, built after the dispatcher it reads. */
+  setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
 } {
   const {
     bus,
@@ -212,9 +214,15 @@ export function wireDispatcher(deps: {
     register,
   } = deps;
 
+  // Bound once the availability owner exists; until then no in-turn reaction starts.
+  let availabilityRef: { isInTurnReactionFree(): boolean } | null = null;
+  const toolPanels = createToolPanels({
+    renderer,
+    label: surfaces,
+    inTurnReactionFree: () => availabilityRef?.isInTurnReactionFree() ?? false,
+  });
   // One feed for both transports, so a transport's frames never reach the chip or the
   // reasoning store without an owner naming the turn they belong to.
-  const toolPanels = createToolPanels({ renderer, label: surfaces });
   const turnFeed = createTurnFeed({
     onToolStatus: (status) => applyToolStatus(surfaces, status),
     reasoning,
@@ -394,6 +402,9 @@ export function wireDispatcher(deps: {
     toolPanels,
     setPeek(peek) {
       peekRef = peek;
+    },
+    setAvailability(availability) {
+      availabilityRef = availability;
     },
     setSources(next) {
       sources = next;

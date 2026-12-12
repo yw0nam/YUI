@@ -571,6 +571,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
     });
     core.setStrolling(locomotion.walker);
+    core.setAvailability(availability);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
     wireMood({
