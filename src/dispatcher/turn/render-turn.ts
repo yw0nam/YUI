@@ -12,10 +12,10 @@
  * Where the cue goes depends on the segment. With speech it rides the TTS pipeline, which applies it
  * as the audio starts. Without speech there is no audio to wait for and the pipeline would hold it
  * forever, so it goes out as a silent cue, which renders once no thinking motion holds the body.
- * A silent segment waits on the next playback boundary too whenever speech is still owed, whether
+ * A silent segment waits for the speech queued before it whenever speech is still owed, whether
  * this frame queued it or an earlier one did, so it doesn't override the expression of audio still
- * playing. That boundary is the pipeline's and not the frame's: every waiting cue fires at the next
- * one playback reaches, which for a frame still being synthesised is before its own speech.
+ * playing. A trailing cue therefore lands after its own frame's speech, and a leading one after the
+ * speech an earlier frame queued, however the sentences' synthesis finishes.
  * Firing ≠ judgment holds here too: a silent segment still renders its expression and motion.
  *
  * `speech` frames carry a reply sentence by sentence while the backend still writes it. They open
@@ -146,8 +146,8 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
           log.error("silent_cue.render_error", { error: String(err) });
         }
       };
-      // Speech is still queued on the pipeline — wait for a playback boundary so this cue does
-      // not override the expression of audio that is still playing.
+      // Speech is still queued on the pipeline — wait for the speech queued so far so this cue
+      // does not override the expression of audio that is still playing.
       if (spokeText || queuedBehind) {
         deps.turnOutput.onQueueDrained(applyCue);
       } else {

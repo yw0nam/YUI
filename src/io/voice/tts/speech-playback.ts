@@ -102,7 +102,7 @@ export interface SpeechPlayback {
   hasOutstandingSpeech(): boolean;
   /** Cleanup on abnormal end (error/network drop): dispose the pipeline + release the held bubble immediately. No rebuild, as there's no next turn. */
   abort(): void;
-  /** Registers a one-shot callback for the next playback-end boundary — a caller sequencing its own work behind whatever speech is already queued. */
+  /** Registers a one-shot callback for the boundary of the speech queued so far (the open utterance, else the last queued one; with none, the next boundary) — a caller sequencing its own work behind it. */
   onQueueDrained(callback: () => void): void;
   dispose(): void;
 }
@@ -122,12 +122,18 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let muted = false;
   // An identity marks backend speech; client-side phrases carry none.
   // displayIdentity includes muted text; identity excludes it from playback records.
-  let open: { identity?: UtteranceIdentity; displayIdentity?: UtteranceIdentity } | null = null;
+  // `drained` holds the onQueueDrained callbacks that wait for this utterance's own boundary.
+  type Utterance = {
+    identity?: UtteranceIdentity;
+    displayIdentity?: UtteranceIdentity;
+    drained?: Array<() => void>;
+  };
+  let open: Utterance | null = null;
   // One entry per end() whose playback boundary has not fired yet — mirrors the pipeline's boundary queue.
-  const queued: Array<{ identity?: UtteranceIdentity }> = [];
+  const queued: Utterance[] = [];
   // The current mute window already reported its cut-off backend utterance. Clears with `muted`.
   let mutedReported = false;
-  // Callbacks waiting for the next playback-end boundary — drained and cleared each time it fires.
+  // Callbacks registered with no utterance open or queued — they run at the next playback end.
   let drainedCallbacks: Array<() => void> = [];
   // speakAsideAndWait lines waiting for a playback end with no speech owed — settled "cut" where drainedCallbacks are dropped.
   let asideWaiters: Array<(result: "spoken" | "cut") => void> = [];
@@ -193,11 +199,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         if (speechFace !== null && outcome !== undefined && speechFace.index < outcome.boundary) {
           releaseSpeechFace();
         }
-        const identity = queued.shift()?.identity;
-        if (identity) options.onUtteranceEnd?.("complete", undefined, identity);
+        const ended = queued.shift();
+        if (ended?.identity) options.onUtteranceEnd?.("complete", undefined, ended.identity);
         options.onPlaybackEnd?.();
         reportAudioOwed();
-        const callbacks = drainedCallbacks;
+        const callbacks = [...(ended?.drained ?? []), ...drainedCallbacks];
         drainedCallbacks = [];
         for (const callback of callbacks) callback();
         if (!pipeline.hasOutstandingWork()) settleAsides("spoken");
@@ -368,7 +374,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return pipeline.hasOutstandingWork();
     },
     onQueueDrained(callback) {
-      drainedCallbacks.push(callback);
+      // Waits for the speech queued so far: the open utterance, else the last one queued.
+      const last = open ?? queued.at(-1);
+      if (last) (last.drained ??= []).push(callback);
+      else drainedCallbacks.push(callback);
     },
     dispose() {
       pipeline.dispose();
