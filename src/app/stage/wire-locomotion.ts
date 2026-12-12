@@ -65,6 +65,8 @@ export function wireLocomotion(deps: {
   climbSettings: FlagSettingsStore;
   /** The effective hold: Rest, Step aside, presentation and the lock. */
   hold: { held(): boolean };
+  /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
+  isFree: () => boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "getActive">;
   onStrollEnd: (bodyReleased: boolean) => void;
@@ -258,7 +260,7 @@ export function wireLocomotion(deps: {
     getJumpConfig: () => getConfig().avatar.jump,
     getFallConfig: () => fallConfigFor(getConfig().avatar.fall, fallSettings.get().enabled),
     getMotionKind: (id) => getConfig().motions[id]?.kind,
-    isBusy: () => held() || dispatcher.isPipelineBusy(),
+    isBusy: () => !deps.isFree(),
     walker,
     sitter,
     dropSource: windowSources,
@@ -287,7 +289,7 @@ export function wireLocomotion(deps: {
     getMotionKind: (id) => getConfig().motions[id]?.kind,
     isPeeking: () => peekActive(),
     isDragging: () => drag.isGrabbed() || held(),
-    isBusy: dispatcher.isPipelineBusy,
+    isBusy: () => !deps.isFree(),
     walker,
     faller,
     sitter,
