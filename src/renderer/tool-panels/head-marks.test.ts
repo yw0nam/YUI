@@ -147,4 +147,29 @@ describe("createReactionMarks", () => {
     expect(materialOf(mesh).opacity).toBe(1);
     expect(mesh.scale.x).toBe(scaleWhileFading);
   });
+
+  it("a showing mark fades out before another kind fades in", () => {
+    const h = makeHarness();
+    h.marks.show("question", "free");
+    h.marks.step(0.2, h.camera);
+    const mesh = onlyMesh(h.scene);
+    expect(materialOf(mesh).opacity).toBe(1);
+
+    h.marks.show("bulb", "free");
+    h.marks.step(0.08, h.camera);
+    const falling = materialOf(mesh).opacity;
+    expect(falling).toBeGreaterThan(0);
+    expect(falling).toBeLessThan(1);
+
+    h.marks.step(0.08, h.camera);
+    expect(materialOf(mesh).opacity).toBe(0);
+
+    h.marks.step(0.1, h.camera);
+    const rising = materialOf(mesh).opacity;
+    expect(rising).toBeGreaterThan(0);
+    expect(rising).toBeLessThan(1);
+
+    h.marks.step(0.1, h.camera);
+    expect(materialOf(mesh).opacity).toBe(1);
+  });
 });
