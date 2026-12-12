@@ -80,11 +80,16 @@ export function createIdleTickRunner(deps: IdleTickRunnerDeps): IdleTickRunner {
       reject = rej;
     });
     starting = pending;
-    subscribe(myGen)
-      .then(resolve, reject)
-      .finally(() => {
+    subscribe(myGen).then(
+      () => {
         if (starting === pending) starting = undefined;
-      });
+        resolve();
+      },
+      (err) => {
+        if (starting === pending) starting = undefined;
+        reject(err);
+      },
+    );
     return pending;
   }
 

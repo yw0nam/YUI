@@ -103,4 +103,16 @@ describe("idle_tick_runner — lifecycle", () => {
       ["unlisten_failed", { degrade: true, error: "Error: ipc failed" }],
     ]);
   });
+
+  it("clears the pending start before settling so an immediate retry subscribes again", async () => {
+    const listen = vi.fn(async () => {
+      throw new Error("no tauri");
+    }) as unknown as OsEventListen;
+    const runner = createIdleTickRunner({ listen, log: { debug: vi.fn() }, onTick: () => {} });
+
+    await runner.start();
+    await runner.start();
+
+    expect(listen).toHaveBeenCalledTimes(2);
+  });
 });
