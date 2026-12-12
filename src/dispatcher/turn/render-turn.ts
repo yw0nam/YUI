@@ -146,8 +146,8 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
           log.error("silent_cue.render_error", { error: String(err) });
         }
       };
-      // Speech is still queued on the pipeline — wait for a playback boundary so this cue does
-      // not override the expression of audio that is still playing.
+      // Speech is still queued on the pipeline — wait for the speech queued so far so this cue
+      // does not override the expression of audio that is still playing.
       if (spokeText || queuedBehind) {
         deps.turnOutput.onQueueDrained(applyCue);
       } else {
