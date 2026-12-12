@@ -107,7 +107,7 @@ export function createLegRunner(deps: LegRunnerDeps): LegRunner {
     // A leg can inherit a clip that is already running — the descent picks up the one the
     // hang started — so its travel baseline is where that clip has already got to. A leg
     // that requests its own clip starts from the clip's first key, whenever it lands.
-    const continuing = claim !== null && claim.isActive() && claim.id === spec.motionId;
+    const continuing = claim?.isActive() === true && claim.id === spec.motionId;
     const now = continuing ? renderer.getCurrentMotionTime() : null;
     const travel0 = continuing
       ? now === null

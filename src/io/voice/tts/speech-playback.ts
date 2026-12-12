@@ -87,7 +87,7 @@ export interface SpeechPlayback {
   /** Renders a cue that has no speech of its own, once nothing holds the motion. */
   silentCue(cue: ExpressArgs): void;
   /**
-   * While held (true), null-cue applyCue suppresses playMotion(null) so an externally
+   * While held (true), cue-less applyCue skips releasing speech's motion claim so an externally
    * started looping motion (e.g. thinking) is not reset by cue-less filler sentences.
    * Only the motion reset is suppressed; a parked cue still gives its face back after the hold.
    * Returns whether the release (false) applied a motion of its own, which the caller must keep

@@ -88,11 +88,10 @@ export function createStagePin(deps: {
       const playMs = planned.play_ms;
       planned = null;
       // A state clip is the motion controller's return target once whatever replaced it ends.
-      const returns =
-        claim !== null && claim.isActive() && renderer.getCurrentMotion()?.kind === "state";
+      const returns = claim?.isActive() === true && renderer.getCurrentMotion()?.kind === "state";
       let replaced = false;
       stopWatch = renderer.onTick(() => {
-        const playing = claim !== null && claim.isActive();
+        const playing = claim?.isActive() ?? false;
         if (replaced) {
           if (clip !== null && renderer.getCurrentMotion()?.id === clip) {
             stop();

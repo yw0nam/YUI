@@ -290,8 +290,7 @@ export function createMotionPlayback(deps: {
       const prevId = controller.current()?.id;
       const decision = controller.request(motion);
       controller.commit(decision);
-      // "queue" is stored in slot via commit — drained on finish. "ignore" is no-op.
-      // Neither starts a clip, so the held claim stays.
+      // "ignore" starts no clip, so the held claim stays.
       if (decision.action !== "play") return null;
       const claim = motion === null ? null : mintClaim(decision.motion.id);
       // Set before the start events, so a listener that plays again replaces this claim.
