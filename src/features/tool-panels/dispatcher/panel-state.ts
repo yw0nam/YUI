@@ -1,7 +1,7 @@
 /** The tool panels of a turn: which kinds ring, which one she holds, and what renderer and label show. */
 import type { ToolKind, ToolPanel } from "../../../contract";
 import type { Owner, ToolActivity } from "../../../dispatcher/turn/turn-feed";
-import type { Hand, ToolPanelsPresentation } from "../../../renderer";
+import type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "../../../renderer";
 
 /** Stands in for a call that carries no panel kind. */
 const TERMINAL: ToolKind = "terminal";
@@ -40,9 +40,7 @@ function same(a: ToolPanelsPresentation | null, b: ToolPanelsPresentation | null
     a.hand === b.hand &&
     a.puzzle === b.puzzle &&
     a.kinds.length === b.kinds.length &&
-    a.kinds.every((kind, i) => kind === b.kinds[i]) &&
-    a.failed.length === b.failed.length &&
-    a.failed.every((kind, i) => kind === b.failed[i])
+    a.kinds.every((kind, i) => kind === b.kinds[i])
   );
 }
 
@@ -50,8 +48,8 @@ export function createPanelState(deps: {
   present(presentation: ToolPanelsPresentation | null): void;
   /** Whether she is free for an in-turn reaction; asked as the puzzle would start. */
   inTurnReactionFree(): boolean;
-  /** A call of this kind finished without error while the panels show. */
-  markDone(kind: ToolKind): void;
+  /** A call of this kind ended, done or failed, while the panels show. */
+  markOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
 }): PanelState {
   let turn: Owner | null = null;
   // The current turn's calls by their feed key, with the kind each raised.
@@ -59,7 +57,6 @@ export function createPanelState(deps: {
   // The ring, in the order its kinds joined.
   let kinds: ToolKind[] = [];
   let held: ToolKind | null = null;
-  let failed: ToolKind[] = [];
   let enabled = true;
   let standing = true;
   let reducedMotion = false;
@@ -84,7 +81,7 @@ export function createPanelState(deps: {
 
   function shown(): ToolPanelsPresentation | null {
     if (!visible() || kinds.length === 0) return null;
-    return { kinds: [...kinds], held, failed: [...failed], reducedMotion, hand, puzzle };
+    return { kinds: [...kinds], held, reducedMotion, hand, puzzle };
   }
 
   function present(): void {
@@ -99,7 +96,6 @@ export function createPanelState(deps: {
     calls.clear();
     kinds = [];
     held = null;
-    failed = [];
     puzzle = "none";
     clearTimers();
   }
@@ -121,7 +117,6 @@ export function createPanelState(deps: {
         calls.set(key, kind);
         if (!kinds.includes(kind)) kinds.push(kind);
         held = kind;
-        failed = failed.filter((marked) => marked !== kind);
         const old = timers.get(key);
         if (old !== undefined) clearTimeout(old);
         timers.set(
@@ -146,13 +141,12 @@ export function createPanelState(deps: {
         timers.delete(activity.key);
       }
       if (activity.state === "failed") {
-        if (!failed.includes(raised)) failed.push(raised);
         if (raised === held && canPuzzle()) puzzle = "puzzled";
       } else if (raised === held && puzzle === "puzzled") {
         puzzle = "solved";
       }
       present();
-      if (activity.state === "done" && shown() !== null) deps.markDone(raised);
+      if (shown() !== null) deps.markOutcome(raised, activity.state);
     },
 
     speaking() {
