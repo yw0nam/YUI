@@ -3,9 +3,12 @@ import type { ToolActivity } from "../../../dispatcher/turn/turn-feed";
 import type { ToolPanelsPresentation } from "../../../renderer";
 import { createPanelState } from "./panel-state";
 
-function setup() {
+function setup(inTurnReactionFree: () => boolean = () => true) {
   const presented: Array<ToolPanelsPresentation | null> = [];
-  const state = createPanelState({ present: (presentation) => presented.push(presentation) });
+  const state = createPanelState({
+    present: (presentation) => presented.push(presentation),
+    inTurnReactionFree,
+  });
   return { state, presented };
 }
 
@@ -378,6 +381,22 @@ describe("panel state", () => {
     vi.advanceTimersByTime(1);
     state.activity(at("done", "web"));
     expect(presented.map((p) => p?.puzzle ?? null)).toEqual(["none", "puzzled", "solved"]);
+  });
+
+  it("turns no failed or long call puzzled while she is not free for an in-turn reaction", () => {
+    vi.useFakeTimers();
+    const { state, presented } = setup(() => false);
+
+    state.activity(at("running", "web"));
+    state.activity(at("failed", "web"));
+    state.activity(at("running", "web", "tool:web_fetch"));
+    vi.advanceTimersByTime(10_000);
+
+    expect(presented.map((p) => p && { puzzle: p.puzzle, failed: p.failed })).toEqual([
+      { puzzle: "none", failed: [] },
+      { puzzle: "none", failed: ["web"] },
+      { puzzle: "none", failed: [] },
+    ]);
   });
 
   it("a disposed panel state turns no call puzzled", () => {
