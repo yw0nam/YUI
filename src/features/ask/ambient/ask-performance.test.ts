@@ -49,6 +49,7 @@ function setup(
     posture = "standing",
     strolling = false,
     busy = false,
+    deferredSide = false,
     drag,
   }: {
     unsettled?: boolean;
@@ -57,6 +58,7 @@ function setup(
     posture?: Posture["state"];
     strolling?: boolean;
     busy?: boolean;
+    deferredSide?: boolean;
     drag?: DragState;
   } = {},
 ) {
@@ -65,6 +67,7 @@ function setup(
   const state = { open: false, unsettled, side: "right" as "left" | "right" };
   const shownListeners = new Set<(shown: boolean) => void>();
   let free = !busy;
+  let releaseSide: (() => void) | null = null;
   const deps: AskPerformanceDeps = {
     window: {
       prepare: () => {
@@ -81,10 +84,18 @@ function setup(
       },
       isOpen: () => state.open,
       side: () => state.side,
-      resolveSide: async () => {
-        state.side = side;
-        return side;
-      },
+      resolveSide: deferredSide
+        ? () =>
+            new Promise<"left" | "right">((resolve) => {
+              releaseSide = () => {
+                state.side = side;
+                resolve(side);
+              };
+            })
+        : async () => {
+            state.side = side;
+            return side;
+          },
       onShown: (cb) => {
         shownListeners.add(cb);
         return () => shownListeners.delete(cb);
@@ -139,6 +150,7 @@ function setup(
     setBusy: (next: boolean) => {
       free = !next;
     },
+    resolveSide: () => releaseSide?.(),
     performance: createAskPerformance(deps),
   };
 }
@@ -410,5 +422,20 @@ it("a start that turns busy before the window is shown speaks no aside", async (
   shown(true);
 
   expect(ops.slice(atSend)).toEqual(["tail right"]);
+  performance.dispose();
+});
+
+it("a start that turns busy while the side resolves opens with no point and no aside", async () => {
+  const { ops, shown, setBusy, resolveSide, performance } = setup("right", {
+    deferredSide: true,
+  });
+  performance.cardsChanged([SETTINGS]);
+  setBusy(true);
+  resolveSide();
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(ops).toEqual(["filler pause", "send 1 for Rin"]);
+  shown(true);
+  expect(ops).toEqual(["filler pause", "send 1 for Rin", "tail right"]);
   performance.dispose();
 });
