@@ -12,7 +12,7 @@ import type { PeekConfig } from "../config/validators/avatar/types";
 import type { ControlEnvelope } from "../contract";
 import type { Logger } from "../logger";
 import type { BackendCaller } from "./backend/backend-caller";
-import { classify, PACED_SOURCES } from "./core/classify";
+import { classify, isPaced } from "./core/classify";
 import { createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type Guardrails } from "./core/guardrails";
 import { createDispatcher, type Dispatcher } from "./dispatcher";
@@ -120,7 +120,9 @@ describe("dispatcher — routing (§5.1)", () => {
   });
 
   it("leaves the addressed source unpaced — a held pacer never delays an addressed turn", () => {
-    expect(PACED_SOURCES.addressed_source).toBe(false);
+    expect(isPaced(env({ source: "addressed_source", event_name: "addressed.character" }))).toBe(
+      false,
+    );
   });
 
   it("routes user.text_submitted (tier2) to the backend caller", async () => {

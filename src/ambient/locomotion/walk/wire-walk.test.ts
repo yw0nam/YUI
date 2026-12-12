@@ -1,21 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// wire-walk reaches io/chat/stream/chat-client through dispatcher/backend/backend-caller; keep it mocked.
-const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch }));
-
-const { createWalker, walkerStub } = vi.hoisted(() => {
-  const walkerStub = {
-    start: vi.fn(),
-    stop: vi.fn(),
-    cancel: vi.fn(),
-    isStrolling: vi.fn(() => false),
-    walkTo: vi.fn(async () => "arrived" as const),
-  };
-  return { walkerStub, createWalker: vi.fn((_deps: Record<string, unknown>) => walkerStub) };
-});
-vi.mock("./walker", () => ({ createWalker }));
 vi.mock("@tauri-apps/api/window", () => ({ availableMonitors: vi.fn(async () => []) }));
+
+const walkerStub = {
+  start: vi.fn(),
+  stop: vi.fn(),
+  cancel: vi.fn(),
+  isStrolling: vi.fn(() => false),
+  walkTo: vi.fn(async () => "arrived" as const),
+};
+const createWalker = vi.fn((_deps: Record<string, unknown>) => walkerStub);
 
 import type { Logger } from "../../../logger";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
@@ -33,7 +27,7 @@ describe("wireStrollInstantReplyCancel", () => {
         return unsubscribe;
       }),
       inFlight: () => ({
-        trigger: { source: "tap", event_name: trigger, ts: 0, seq_id: 1 } as never,
+        trigger: { source: "os_event_watcher", event_name: trigger, ts: 0, seq_id: 1 } as never,
         started_at: 0,
       }),
       fire: (busy: boolean) => cb?.(busy),
@@ -51,6 +45,25 @@ describe("wireStrollInstantReplyCancel", () => {
     expect(dispatcher.unsubscribe).toHaveBeenCalledTimes(1);
     dispatcher.fire(true);
     expect(walker.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the stroll alone when a timer_scheduler idle cue is named like a gesture", () => {
+    const dispatcher = {
+      ...fakeDispatcher("unused"),
+      inFlight: () => ({
+        trigger: {
+          source: "timer_scheduler",
+          event_name: "proactive.dropped",
+          ts: 0,
+          seq_id: 1,
+        } as never,
+        started_at: 0,
+      }),
+    };
+    const walker = { cancel: vi.fn() };
+    wireStrollInstantReplyCancel({ dispatcher, walker });
+    dispatcher.fire(true);
+    expect(walker.cancel).not.toHaveBeenCalled();
   });
 
   it("leaves the stroll alone when an ordinary turn opens or a turn closes", () => {
@@ -107,6 +120,7 @@ function startWalker() {
     onStrollEnd: () => {},
     onDescend: () => {},
     log: noopLog,
+    createWalker: createWalker as never,
   });
   return { handle, readRead, ready };
 }

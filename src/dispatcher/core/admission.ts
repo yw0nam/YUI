@@ -1,7 +1,7 @@
 /** Admission — which holds keep a candidate from going out now: do-not-disturb, the proactive gap, absence, the hourly cap. */
 
 import type { Hold } from "../../io/chat/record/turn-record-log";
-import { isDndHeld, PACED_SOURCES, waitsForPresence } from "./classify";
+import { isDndHeld, isPaced, waitsForPresence } from "./classify";
 import type { BusEnvelope } from "./event-bus";
 import type { Guardrails } from "./guardrails";
 import type { ProactivePacer } from "./proactive-pacer";
@@ -26,7 +26,7 @@ export function createAdmission(deps: {
   isPresent?: () => boolean;
 }): Admission {
   const heldByPacer = (env: BusEnvelope): boolean =>
-    PACED_SOURCES[env.source] && deps.pacer?.isHolding() === true;
+    isPaced(env) && deps.pacer?.isHolding() === true;
   const heldByDnd = (env: BusEnvelope): boolean => deps.isDndOn?.() === true && isDndHeld(env);
   const holdsOf = (env: BusEnvelope): Hold[] => {
     const holds: Hold[] = [];

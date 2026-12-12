@@ -31,10 +31,12 @@ import type { ClampedIntSettingsStore } from "../../settings/persisted-store";
 import type { LastTogetherStore } from "../../settings/presence/last-together-settings";
 
 /**
- * tier2 utterance candidate sources: proactive.<id> (idle dramatization) + schedule.<id>
- * (time-of-day greeting) + signals.batch/catchup/urgent/urgent_catchup +
- * time_milestone.first_activity (first present tick of the local day), all over the
- * presence gate.
+ * Wires the tier-2 sources: proactiveSource (idle cues), scheduleSource (time-of-day cues),
+ * signalsSource (batch, catchup, urgent), milestoneSource (the once-a-day first activity),
+ * screenSource (screen transitions), addressedSource and routedUserSource (turns for her),
+ * with drainSignals handing the signals buffers to the milestone turn. Admission gates presence
+ * and the proactive gap centrally; `present_max_idle_ms` only tells a source when the user
+ * counts as present, and the schedule source offers its due cues while the user is away.
  * Created and started; the started refs are returned for interaction-notes and teardown.
  */
 export function wireDispatcherSources(deps: {

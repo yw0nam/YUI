@@ -51,11 +51,11 @@ import {
   sendIdOf,
   type UserTurnSource,
   userTurnSourceOf,
-  type WaitClass,
 } from "./core/classify";
 import type { BusEnvelope, EventBus } from "./core/event-bus";
 import type { Guardrails } from "./core/guardrails";
 import type { ProactivePacer } from "./core/proactive-pacer";
+import type { WaitClass } from "./core/trigger-family";
 import type { TurnGate } from "./core/turn-gate";
 import { createWaitingList, type WaitingEntry } from "./core/waiting-list";
 import {
@@ -88,7 +88,7 @@ export interface DispatcherDeps {
   hasOutstandingSpeech: () => boolean;
   /**
    * Global proactive gap. Every turn start anchors its window; a candidate from a paced source
-   * (see PACED_SOURCES) waits while it holds.
+   * (see FAMILY_RULES) waits while it holds.
    */
   pacer?: Pick<ProactivePacer, "isHolding" | "noteTurnStart">;
   /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait. */

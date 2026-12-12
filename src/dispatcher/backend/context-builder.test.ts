@@ -427,10 +427,14 @@ describe("buildClientContext — cue forwarding", () => {
 describe("buildClientContext — screen forwarding", () => {
   const CTX: InputContext = { env: { timestamp: "2026-07-31T14:22:33+09:00", timezone: "UTC" } };
 
-  function screenEnv(eventName: string, payload: Record<string, unknown>): BusEnvelope {
+  function screenEnv(
+    eventName: string,
+    payload: Record<string, unknown>,
+    source: BusEnvelope["source"] = "screen_watcher",
+  ): BusEnvelope {
     return {
       seq_id: 3,
-      source: "os_event_watcher",
+      source,
       event_name: eventName,
       ts: 1_717_000_000_000,
       payload,
@@ -471,10 +475,58 @@ describe("buildClientContext — screen forwarding", () => {
   it("omits screen on non-screen events carrying a screen-shaped payload", () => {
     const client = buildClientContext(
       CTX,
-      screenEnv("proactive.tap_bored", { transition: "app_switched", dwell_min: 2 }),
+      screenEnv(
+        "proactive.tap_bored",
+        { transition: "app_switched", dwell_min: 2 },
+        "os_event_watcher",
+      ),
     );
 
     expect("screen" in client.trigger).toBe(false);
+  });
+
+  it("omits screen on a timer_scheduler idle cue named screen_app_switched", () => {
+    const client = buildClientContext(CTX, {
+      seq_id: 3,
+      source: "timer_scheduler",
+      event_name: "proactive.screen_app_switched",
+      ts: 1_717_000_000_000,
+      payload: {
+        cue_id: "screen_app_switched",
+        label: "x",
+        transition: "app_switched",
+        dwell_min: 2,
+      },
+    });
+
+    expect(client.trigger.screen).toBeUndefined();
+  });
+
+  it("omits signals on a timer_scheduler idle cue named tap_bored", () => {
+    const client = buildClientContext(CTX, {
+      seq_id: 4,
+      source: "timer_scheduler",
+      event_name: "proactive.tap_bored",
+      ts: 1_717_000_000_000,
+      payload: {
+        cue_id: "tap_bored",
+        label: "x",
+        signals: [
+          {
+            envelope: {
+              source: "n8n",
+              event_type: "t",
+              delivery: "batched",
+              event_id: "1",
+              occurred_at: 1,
+            },
+            items: [{ k: 1 }],
+          },
+        ],
+      },
+    });
+
+    expect(client.trigger.signals).toBeUndefined();
   });
 
   it("omits screen when the payload is malformed", () => {

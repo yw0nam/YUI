@@ -1,7 +1,7 @@
 /** Walker start and teardown, and the instant-reply stroll cancel. */
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind } from "../../../contract";
-import { isInstantReplyTurn } from "../../../dispatcher/backend/backend-caller";
+import { isInstantReplyTurn } from "../../../dispatcher/core/classify";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
@@ -36,6 +36,7 @@ export function wireWalker(deps: {
   onStrollEnd: (bodyReleased: boolean) => void;
   onDescend: (edge: DescentEdge) => void;
   log: Logger;
+  createWalker?: typeof createWalker;
 }): {
   walkTo(toX: number, onAccepted?: () => void, holdClip?: boolean): Promise<"arrived" | "lost">;
   cancel(): void;
@@ -65,7 +66,7 @@ export function wireWalker(deps: {
     const push = (event_name: string): void => {
       bus.push({ source: "timer_scheduler", event_name, ts: Date.now() });
     };
-    walker = createWalker({
+    walker = (deps.createWalker ?? createWalker)({
       renderer,
       footprint: deps.footprint,
       getWindow: deps.travelFrame.getWindow,
@@ -104,7 +105,7 @@ export function wireStrollInstantReplyCancel(deps: {
   walker: { cancel(): void };
 }): () => void {
   return deps.dispatcher.subscribeBusy((busy) => {
-    const trigger = deps.dispatcher.inFlight()?.trigger.event_name;
+    const trigger = deps.dispatcher.inFlight()?.trigger;
     if (busy && trigger !== undefined && isInstantReplyTurn(trigger)) deps.walker.cancel();
   });
 }

@@ -113,11 +113,6 @@
         "text": "vi.mock(\".",
         "count": 1
       },
-      {
-        "file": "src/ambient/locomotion/walk/wire-walk.test.ts",
-        "text": "vi.mock(\".",
-        "count": 2
-      },
       { "file": "src/app/bootstrap-configured.tools.test.ts", "text": "vi.mock(\".", "count": 1 },
       {
         "file": "src/app/cross-window/wire-cross-window.test.ts",

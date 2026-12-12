@@ -2,6 +2,7 @@
 
 import { focusPayloadOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
+import { resolveTriggerFamily, type Tier2TriggerFamily } from "../core/trigger-family";
 
 /** Catalog lookup for the line's fixed phrases; ui's `t` satisfies it. */
 export type Translate = (key: string, vars?: Record<string, string | number>) => string;
@@ -11,28 +12,25 @@ function payloadText(env: BusEnvelope, key: string): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function ownLineOf(env: BusEnvelope, translate: Translate): string | null {
-  const event = env.event_name;
-  if (env.source === "timer_scheduler" && event.startsWith("schedule.")) {
+const none = (): null => null;
+
+const TRIGGER_LINE_BY_FAMILY = {
+  schedule_cue: (env) => {
     const time = payloadText(env, "time");
     const label = payloadText(env, "label");
     return time !== null && label !== null ? `${time} ${label}` : null;
-  }
-  if (env.source === "timer_scheduler" && event.startsWith("proactive.")) {
-    return payloadText(env, "label");
-  }
-  if (event === "time_milestone.first_activity") {
-    return translate("bubble.trigger_first_meeting");
-  }
-  if (env.source === "screen_watcher" && event === "proactive.screen_app_switched") {
+  },
+  idle_cue: (env) => payloadText(env, "label"),
+  first_activity: (_env, translate) => translate("bubble.trigger_first_meeting"),
+  screen_app_switched: (env, translate) => {
     const app = payloadText(env, "app");
     return app !== null ? translate("bubble.trigger_screen", { app }) : null;
-  }
-  if (env.source === "addressed_source" && event.startsWith("addressed.")) {
+  },
+  addressed: (env, translate) => {
     const from = payloadText(env, "name");
     return from !== null ? translate("bubble.trigger_addressed", { name: from }) : null;
-  }
-  if (env.source === "focus_source" && event === "focus.ended") {
+  },
+  focus_ended: (env, translate) => {
     const focus = focusPayloadOf(env);
     if (!focus) return null;
     return focus.ended_early
@@ -41,12 +39,23 @@ function ownLineOf(env: BusEnvelope, translate: Translate): string | null {
           planned: focus.planned_min,
         })
       : translate("bubble.trigger_focus_finished", { planned: focus.planned_min });
-  }
-  return null;
+  },
+  user_turn: none,
+  gesture_reaction: none,
+  screen_long_session: none,
+  signals_timer_batch: none,
+  signals_thread_reaction: none,
+  signals_urgent: none,
+  relation_shift: none,
+} satisfies Record<Tier2TriggerFamily, (env: BusEnvelope, translate: Translate) => string | null>;
+
+function ownLineOf(env: BusEnvelope, translate: Translate): string | null {
+  const family = resolveTriggerFamily(env);
+  return family === null ? null : TRIGGER_LINE_BY_FAMILY[family](env, translate);
 }
 
 export function triggerLineOf(env: BusEnvelope, translate: Translate): string | null {
-  if (env.event_name.startsWith("user.")) return null;
+  if (resolveTriggerFamily(env) === "user_turn") return null;
   const line = ownLineOf(env, translate);
   const raw = env.payload?.waited;
   if (!Array.isArray(raw)) return line;
