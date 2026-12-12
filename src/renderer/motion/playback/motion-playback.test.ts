@@ -810,4 +810,18 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
     expect(idleLoads.length).toBeGreaterThanOrEqual(1);
     expect(idleLoads.at(-1)?.[3] ?? false).toBe(false);
   });
+
+  it("returns to an upright idle baseline when exiting a mirrored state clip", async () => {
+    const { motion, clips } = await loaded();
+    motion.playMotion({ id: "spin", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.playMotion(null);
+    await flush();
+
+    const idleLoads = clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
+    expect(idleLoads.length).toBeGreaterThanOrEqual(1);
+    expect(idleLoads.at(-1)?.[3]).toBe(false);
+  });
 });
