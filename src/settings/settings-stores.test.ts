@@ -59,6 +59,7 @@ describe("createSettingsStores", () => {
       "cameraSettings",
       "gazeSettings",
       "toolPanelsSettings",
+      "dominantHandSettings",
       "climbSettings",
       "fallSettings",
       "hintSettings",
@@ -178,6 +179,30 @@ describe("createSettingsStores", () => {
     const stores = createSettingsStores();
 
     expect(broadcastSyncStores(stores)).toContain(stores.toolPanelsSettings);
+  });
+
+  it("keeps the dominant hand per character and broadcasts it", () => {
+    localStorage.clear();
+    const presets = (active: string) =>
+      JSON.stringify({
+        active,
+        list: [
+          { id: "default", name: "default" },
+          { id: "ab12cd34", name: "Second" },
+        ],
+      });
+    localStorage.setItem("yui.presets", presets("ab12cd34"));
+    createSettingsStores().dominantHandSettings.setHand("left");
+
+    const sameCharacter = createSettingsStores();
+
+    expect(sameCharacter.dominantHandSettings.get()).toEqual({ hand: "left" });
+    expect(broadcastSyncStores(sameCharacter)).toContain(sameCharacter.dominantHandSettings);
+
+    localStorage.setItem("yui.presets", presets("default"));
+
+    expect(createSettingsStores().dominantHandSettings.get()).toEqual({ hand: "right" });
+    localStorage.clear();
   });
 
   it("broadcasts the thread-reactions switch so a settings-window toggle reaches the pet window", () => {

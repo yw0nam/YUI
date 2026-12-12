@@ -17,6 +17,7 @@ import {
 } from "./appearance/text-size-settings";
 import { createThemeSettings, localStorageThemeStorage } from "./appearance/theme-settings";
 import { createCameraSettings, localStorageCameraStorage } from "./avatar/camera-settings";
+import { createDominantHandSettings } from "./avatar/dominant-hand-settings";
 import {
   createExpressMotionSettings,
   localStorageExpressMotionStorage,
@@ -237,6 +238,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const toolPanelsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.tool-panels"),
   });
+  // Per character: the hand she works tool panels with.
+  const dominantHandSettings = createDominantHandSettings({
+    storage: localStorageStore("yui.dominant-hand"),
+  });
   // Ambient window climbing on/off. Default ON. Off takes her off the wall and stops scheduling.
   const climbSettings = createFlagSettings(true, { storage: localStorageStore("yui.climb") });
   // Falling on/off. Default ON. Off leaves a character released mid-air where she was dropped.
@@ -310,6 +315,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     cameraSettings,
     gazeSettings,
     toolPanelsSettings,
+    dominantHandSettings,
     climbSettings,
     fallSettings,
     hintSettings,
@@ -376,6 +382,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",
   toolPanelsSettings: "broadcast",
+  dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",
   hintSettings: "local",
