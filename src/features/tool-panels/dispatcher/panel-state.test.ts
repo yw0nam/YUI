@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ToolActivity } from "../../../dispatcher/turn/turn-feed";
 import type { ToolPanelsPresentation } from "../../../renderer";
 import { createPanelState } from "./panel-state";
@@ -17,6 +17,10 @@ const at = (
 ): ToolActivity => ({ turn, key, state, panel });
 
 describe("panel state", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("rings a call with no kind as the terminal panel until she speaks and the turn ends", () => {
     const { state, presented } = setup();
 
@@ -168,6 +172,80 @@ describe("panel state", () => {
     expect(presented).toEqual([
       { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "right" },
       { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "left" },
+    ]);
+  });
+
+  it("turns puzzled on a failed call of the held kind and solved on a later done call of it", () => {
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    state.activity(at("failed", "web"));
+    state.activity(at("running", "web", "tool:web_fetch"));
+    state.activity(at("done", "web", "tool:web_fetch"));
+
+    expect(presented).toEqual([
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "right", puzzle: "none" },
+      {
+        kinds: ["web"],
+        held: "web",
+        failed: ["web"],
+        reducedMotion: false,
+        hand: "right",
+        puzzle: "puzzled",
+      },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "right", puzzle: "puzzled" },
+      { kinds: ["web"], held: "web", failed: [], reducedMotion: false, hand: "right", puzzle: "solved" },
+    ]);
+  });
+
+  it("turns puzzled when a held call runs 10 s and solved on its next success", () => {
+    vi.useFakeTimers();
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    vi.advanceTimersByTime(9_999);
+    expect(presented.map((p) => p?.puzzle ?? null)).toEqual(["none"]);
+
+    vi.advanceTimersByTime(1);
+    state.activity(at("done", "web"));
+    expect(presented.map((p) => p?.puzzle ?? null)).toEqual(["none", "puzzled", "solved"]);
+  });
+
+  it("turns none for a new turn of the same kind, never solved", () => {
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    state.activity(at("failed", "web"));
+    state.activity(at("running", "web", "tool:web_search", "stream:2"));
+
+    expect(presented.map((p) => p?.puzzle ?? null)).toEqual(["none", "puzzled", "none"]);
+  });
+
+  it("turns none for another kind, speech and leaving her feet, and a hidden failure never puzzles her", () => {
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    state.activity(at("failed", "web"));
+    state.activity(at("running", "terminal", "tool:terminal"));
+    state.activity(at("failed", "terminal", "tool:terminal"));
+    state.speaking();
+    state.activity(at("running", "web", "tool:web_fetch"));
+    state.activity(at("failed", "web", "tool:web_fetch"));
+    state.setStanding(false);
+    state.activity(at("running", "web", "tool:web_fetch_2"));
+    state.activity(at("failed", "web", "tool:web_fetch_2"));
+    state.setStanding(true);
+
+    expect(presented.map((p) => p?.puzzle ?? null)).toEqual([
+      "none",
+      "puzzled",
+      "none",
+      "puzzled",
+      "none",
+      "none",
+      "puzzled",
+      null,
+      "none",
     ]);
   });
 });
