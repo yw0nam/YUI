@@ -2,9 +2,9 @@
  * proactive_pacer — the one quiet gap every proactive source shares.
  *
  * Any backend turn start (user or proactive, spoken or silent) anchors a window; while it is
- * open, proactive fires are held back. Screen consults `isHolding()` at its own gate; idle cues do
- * not consult it, so the dispatcher's routing gate is their only hold; the buffered-inbox source
- * (signals) takes the window as busy and flushes one catchup at the open edge.
+ * open, the dispatcher's admission holds every paced candidate in the waiting list
+ * (`FAMILY_RULES`), and the buffered-inbox source (signals) takes the window as busy through
+ * `paced-pipeline-busy` and flushes one catchup at the open edge.
  *
  * An interval of 0 disables the pacer: nothing is ever held.
  */

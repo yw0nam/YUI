@@ -104,7 +104,7 @@ export function wireStrollInstantReplyCancel(deps: {
   walker: { cancel(): void };
 }): () => void {
   return deps.dispatcher.subscribeBusy((busy) => {
-    const trigger = deps.dispatcher.inFlight()?.trigger.event_name;
+    const trigger = deps.dispatcher.inFlight()?.trigger;
     if (busy && trigger !== undefined && isInstantReplyTurn(trigger)) deps.walker.cancel();
   });
 }

@@ -2,24 +2,26 @@ import { describe, expect, it } from "vitest";
 import type { TriggerMeta } from "../../contract";
 import { backgroundMarker } from "./background-marker";
 
+const addressed = { source: "addressed_source", event_name: "addressed.character" } as const;
+
 describe("backgroundMarker — addressed markers", () => {
   it("names the speaker for addressed.character", () => {
     expect(
-      backgroundMarker("addressed.character", {
+      backgroundMarker(addressed, {
         addressed: { from: "perlica", text: "natsume, you took my chair", ts: 1 },
       } as TriggerMeta),
     ).toBe("(perlica just spoke to you)");
   });
 
   it("falls back to the default marker when the addressed field is absent", () => {
-    expect(backgroundMarker("addressed.character", {} as TriggerMeta)).toBe(
+    expect(backgroundMarker(addressed, {} as TriggerMeta)).toBe(
       "(something just caught your attention)",
     );
   });
 
   it("collapses newlines and clamps a long speaker name to one line", () => {
     const from = `perlica\n\n${"x".repeat(60)}`;
-    const marker = backgroundMarker("addressed.character", {
+    const marker = backgroundMarker(addressed, {
       addressed: { from, text: "natsume, you took my chair", ts: 1 },
     } as TriggerMeta);
     expect(marker).toBe(`(perlica ${"x".repeat(32)} just spoke to you)`);
@@ -29,10 +31,10 @@ describe("backgroundMarker — addressed markers", () => {
 
 describe("backgroundMarker — signals markers", () => {
   it.each([
-    ["signals.urgent", "(something urgent just came in for you)"],
-    ["signals.catchup", "(signals piled up for you)"],
-    ["signals.urgent_catchup", "(urgent things piled up for you)"],
-  ])("%s", (eventName, marker) => {
-    expect(backgroundMarker(eventName, {} as TriggerMeta)).toBe(marker);
+    ["urgent_signal_source", "signals.urgent", "(something urgent just came in for you)"],
+    ["timer_scheduler", "signals.catchup", "(signals piled up for you)"],
+    ["urgent_signal_source", "signals.urgent_catchup", "(urgent things piled up for you)"],
+  ] as const)("%s %s", (source, eventName, marker) => {
+    expect(backgroundMarker({ source, event_name: eventName }, {} as TriggerMeta)).toBe(marker);
   });
 });

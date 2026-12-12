@@ -408,7 +408,7 @@ describe("backend_caller — cue context forwarding (trigger.cue)", () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 16,
-      source: "os_event_watcher",
+      source: "screen_watcher",
       event_name: eventName,
       ts: 1_717_000_000_000,
       payload: { transition: eventName.replace("proactive.screen_", ""), dwell_min: 45 },

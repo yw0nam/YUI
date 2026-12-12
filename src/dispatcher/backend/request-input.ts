@@ -29,7 +29,7 @@ export function buildTurnInput(
   return {
     framedClientContext: frameClientContext(clientContextText),
     userText: ctx.user_text,
-    requestText: ctx.user_text ?? backgroundMarker(env.event_name, clientContext.trigger),
+    requestText: ctx.user_text ?? backgroundMarker(env, clientContext.trigger),
     images: imageDataUrlsOf(ctx),
   };
 }

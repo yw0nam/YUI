@@ -6,8 +6,14 @@
  * Signal groups never enter; they stay in their own buffers.
  */
 
-import { isGestureReaction, type WaitClass, waitClassOf } from "./classify";
 import type { BusEnvelope } from "./event-bus";
+import {
+  FAMILY_RULES,
+  type FamilyRules,
+  resolveTriggerFamily,
+  type WaitClass,
+  type WaitExpiryKind,
+} from "./trigger-family";
 
 export interface WaitingEntry {
   /** Short and stable for the entry's life: `w1`, `w2`, … */
@@ -34,13 +40,18 @@ export interface WaitingList {
 
 const MAX_ENTRIES = 10;
 const MAX_SCREEN = 3;
+/** An envelope no family claims waits in the room with no expiry. */
+const NO_FAMILY: FamilyRules = {
+  paced: false,
+  dndHeld: false,
+  waitsForPresence: true,
+  waitClass: "room",
+  expiry: "none",
+};
 const RANK: Record<WaitClass, number> = { now: 0, scheduled: 1, room: 2 };
 
 const byRank = (a: WaitingEntry, b: WaitingEntry): number =>
   RANK[a.cls] - RANK[b.cls] || a.env.ts - b.env.ts;
-
-const isIdleCue = (env: BusEnvelope): boolean =>
-  env.source === "timer_scheduler" && env.event_name.startsWith("proactive.");
 
 function endOfLocalDay(ts: number): number {
   const d = new Date(ts);
@@ -52,14 +63,27 @@ function endOfLocalDay(ts: number): number {
 const RELATION_SHIFT_MS = 30 * 60_000;
 
 /** The first meeting and addressed lines last their local day; a schedule cue until the `expires_at` its source stamps; a relation shift 30 minutes. */
-function expiresAtOf(env: BusEnvelope): number | undefined {
-  if (env.source === "relation_source") return env.ts + RELATION_SHIFT_MS;
-  if (env.source === "addressed_source" || env.event_name.startsWith("time_milestone.")) {
-    return endOfLocalDay(env.ts);
+function expiresAtOf(env: BusEnvelope, expiry: WaitExpiryKind): number | undefined {
+  switch (expiry) {
+    case "relation_shift":
+      return env.ts + RELATION_SHIFT_MS;
+    case "end_of_day":
+      return endOfLocalDay(env.ts);
+    case "payload_expires_at": {
+      const at = env.payload?.expires_at;
+      return typeof at === "number" ? at : undefined;
+    }
+    case "none":
+      return undefined;
   }
-  const at = env.payload?.expires_at;
-  return env.event_name.startsWith("schedule.") && typeof at === "number" ? at : undefined;
 }
+
+const isIdleCue = (env: BusEnvelope): boolean => resolveTriggerFamily(env) === "idle_cue";
+
+const isScreenReaction = (env: BusEnvelope): boolean => {
+  const f = resolveTriggerFamily(env);
+  return f === "screen_app_switched" || f === "screen_long_session";
+};
 
 export function createWaitingList(): WaitingList {
   let entries: WaitingEntry[] = [];
@@ -74,19 +98,21 @@ export function createWaitingList(): WaitingList {
 
   return {
     add(env) {
-      const cls = waitClassOf(env);
+      const family = resolveTriggerFamily(env);
+      const rules = family === null ? NO_FAMILY : FAMILY_RULES[family];
+      const cls = rules.waitClass;
       const entry: WaitingEntry = {
         id: `w${nextId++}`,
         env,
         cls,
-        expiresAt: expiresAtOf(env),
-        onActivity: cls === "room" || isGestureReaction(env),
+        expiresAt: expiresAtOf(env, rules.expiry),
+        onActivity: cls === "room" || family === "gesture_reaction",
       };
       const evicted = isIdleCue(env)
         ? remove((e) => isIdleCue(e.env) && e.env.payload?.cue_id === env.payload?.cue_id)
         : [];
       entries.push(entry);
-      const screens = entries.filter((e) => e.env.source === "screen_watcher").sort(byRank);
+      const screens = entries.filter((e) => isScreenReaction(e.env)).sort(byRank);
       const oldScreens = new Set(screens.slice(0, -MAX_SCREEN));
       evicted.push(...remove((e) => oldScreens.has(e)));
       while (entries.length > MAX_ENTRIES) {

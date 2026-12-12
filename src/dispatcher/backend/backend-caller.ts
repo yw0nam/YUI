@@ -39,6 +39,8 @@ import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
 import { sendIdOf } from "../core/classify";
+import type { BusEnvelope } from "../core/event-bus";
+import { resolveTriggerFamily } from "../core/trigger-family";
 import type { Turn } from "../turn/turn";
 import { renderClientContext } from "./client-context-text";
 import { buildContext, type ContextProviders, userTextOf } from "./context-builder";
@@ -65,8 +67,13 @@ const INSTANT_REPLY_EVENT_NAMES = new Set([
   "proactive.dropped",
 ]);
 
-export function isInstantReplyTurn(eventName: string): boolean {
-  return eventName.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(eventName);
+export function isInstantReplyTurn(
+  env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
+): boolean {
+  return (
+    resolveTriggerFamily(env) === "gesture_reaction" &&
+    (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
+  );
 }
 
 /**
@@ -196,7 +203,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       }
       // If filler is active, show first line immediately (synchronous start). Don't start if disabled/pool empty,
       // or on an instant reply — a "thinking" bridge before an immediate reaction reads as dissonant.
-      if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env.event_name)) {
+      if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env)) {
         startThinking();
       }
       // B1

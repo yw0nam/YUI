@@ -18,6 +18,7 @@ import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf } from "../../settings/rest/rest-end";
 import { ADDRESSED_EVENT, focusPayloadOf, mentionOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
+import { resolveTriggerFamily, type Tier2TriggerFamily } from "../core/trigger-family";
 
 export interface ContextProviders {
   /** The screenshot block; undefined when the switch is off or the capture failed. */
@@ -103,6 +104,37 @@ export function guideKeyOf(env: BusEnvelope): GuideKey | undefined {
   return isGuideKey(guide) ? guide : undefined;
 }
 
+interface Projection {
+  readonly kind: TriggerMeta["kind"];
+  /** When the envelope's `signals` payload reaches the trigger. */
+  readonly signals: "always" | "tap_bored" | "waited_only";
+  /** The one trigger field this family's payload fills, besides the cue. */
+  readonly field?: "milestone" | "screen" | "addressed" | "relation" | "focus";
+}
+
+const TRIGGER_PROJECTION = {
+  user_turn: { kind: "user", signals: "always" },
+  idle_cue: { kind: "proactive", signals: "waited_only" },
+  schedule_cue: { kind: "schedule", signals: "waited_only" },
+  screen_app_switched: { kind: "proactive", signals: "waited_only", field: "screen" },
+  screen_long_session: { kind: "proactive", signals: "waited_only", field: "screen" },
+  gesture_reaction: { kind: "proactive", signals: "tap_bored" },
+  first_activity: { kind: "milestone", signals: "always", field: "milestone" },
+  signals_timer_batch: { kind: "signals", signals: "always" },
+  signals_thread_reaction: { kind: "signals", signals: "always" },
+  signals_urgent: { kind: "signals", signals: "always" },
+  addressed: { kind: "addressed", signals: "waited_only", field: "addressed" },
+  relation_shift: { kind: "relation", signals: "waited_only", field: "relation" },
+  focus_ended: { kind: "focus", signals: "waited_only", field: "focus" },
+} satisfies Record<Tier2TriggerFamily, Projection>;
+
+function projectionOf(env: BusEnvelope): Projection | undefined {
+  const family = resolveTriggerFamily(env);
+  return family === null ? undefined : TRIGGER_PROJECTION[family];
+}
+
+const fieldOf = (env: BusEnvelope): Projection["field"] => projectionOf(env)?.field;
+
 function cueOf(env: BusEnvelope): TriggerMeta["cue"] | undefined {
   const payload = env.payload;
   return typeof payload?.cue_id === "string" && typeof payload?.label === "string"
@@ -120,9 +152,7 @@ function idleElapsedOf(env: BusEnvelope): number | undefined {
 }
 
 function milestoneOf(env: BusEnvelope): TriggerMeta["milestone"] | undefined {
-  if (!env.event_name.startsWith("time_milestone.")) {
-    return undefined;
-  }
+  if (fieldOf(env) !== "milestone") return undefined;
   const payload = env.payload;
   if (typeof payload?.name !== "string" || typeof payload?.local_time !== "string") {
     return undefined;
@@ -138,15 +168,12 @@ function milestoneOf(env: BusEnvelope): TriggerMeta["milestone"] | undefined {
 }
 
 export function signalsOf(env: BusEnvelope): TriggerMeta["signals"] | undefined {
-  if (
-    !env.event_name.startsWith("signals.") &&
-    !env.event_name.startsWith("time_milestone.") &&
-    !env.event_name.startsWith("user.") &&
-    env.event_name !== "proactive.tap_bored" &&
-    !Array.isArray(env.payload?.waited)
-  ) {
-    return undefined;
-  }
+  const mode = projectionOf(env)?.signals ?? "waited_only";
+  const carries =
+    mode === "always" ||
+    (mode === "tap_bored" && env.event_name === "proactive.tap_bored") ||
+    Array.isArray(env.payload?.waited);
+  if (!carries) return undefined;
   const signals = env.payload?.signals;
   if (!Array.isArray(signals)) return undefined;
   const grouped = signals.every(
@@ -159,7 +186,7 @@ export function signalsOf(env: BusEnvelope): TriggerMeta["signals"] | undefined 
 }
 
 function addressedOf(env: BusEnvelope): TriggerMeta["addressed"] | undefined {
-  if (env.event_name !== ADDRESSED_EVENT) return undefined;
+  if (fieldOf(env) !== "addressed" || env.event_name !== ADDRESSED_EVENT) return undefined;
   const { name, line, user_message } = env.payload ?? {};
   const exchange = exchangeOf(env);
   return typeof name === "string" && typeof line === "string"
@@ -182,7 +209,7 @@ function exchangeOf(env: BusEnvelope): NonNullable<TriggerMeta["addressed"]>["ex
 }
 
 function screenOf(env: BusEnvelope): TriggerMeta["screen"] | undefined {
-  if (!env.event_name.startsWith("proactive.screen_")) return undefined;
+  if (fieldOf(env) !== "screen") return undefined;
   const payload = env.payload;
   if (
     (payload?.transition !== "app_switched" && payload?.transition !== "long_session") ||
@@ -235,20 +262,13 @@ function localIso(ts: number, timeZone: string): string {
   }
 }
 
-function triggerKind(eventName: string): TriggerMeta["kind"] {
-  if (eventName.startsWith("schedule.")) return "schedule";
-  if (eventName.startsWith("proactive.")) return "proactive";
-  if (eventName.startsWith("signals.")) return "signals";
-  if (eventName.startsWith("time_milestone.")) return "milestone";
-  if (eventName.startsWith("addressed.")) return "addressed";
-  if (eventName.startsWith("relation.")) return "relation";
-  if (eventName.startsWith("focus.")) return "focus";
-  return "user";
+function triggerKind(env: BusEnvelope): TriggerMeta["kind"] {
+  return projectionOf(env)?.kind ?? "user";
 }
 
 /** relation.* — the attitudes the shift names, absent unless the payload carries two attitudes and a direction. */
 function relationOf(env: BusEnvelope): TriggerMeta["relation"] | undefined {
-  if (!env.event_name.startsWith("relation.")) return undefined;
+  if (fieldOf(env) !== "relation") return undefined;
   const { from, to, direction } = env.payload ?? {};
   if (!isAttitude(from) || !isAttitude(to) || (direction !== "rose" && direction !== "fell")) {
     return undefined;
@@ -282,7 +302,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const relation = relationOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   return {
-    kind: triggerKind(env.event_name),
+    kind: triggerKind(env),
     at: env.ts,
     ...(cue ? { cue } : {}),
     ...(milestone ? { milestone } : {}),
@@ -319,7 +339,7 @@ export function buildClientContext(
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
-  const focus = focusPayloadOf(env);
+  const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -343,7 +363,7 @@ export function buildClientContext(
     ...(bodyState ? { body_state: bodyState } : {}),
     ...(badEnding ? { previous: badEnding } : {}),
     trigger: {
-      kind: triggerKind(env.event_name),
+      kind: triggerKind(env),
       ...(guide ? { guide } : {}),
       ...(mention ? { mention } : {}),
       ...(cue ? { cue } : {}),
@@ -392,7 +412,7 @@ export async function buildContext(
   const openCharacters = providers.getOpenCharacters?.();
   const threadsWaiting = providers.getThreadsWaiting?.();
   const rest = providers.getRest?.();
-  const userTurn = triggerKind(env.event_name) === "user";
+  const userTurn = triggerKind(env) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;

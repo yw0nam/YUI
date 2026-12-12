@@ -1,7 +1,8 @@
-/** Pure classification of a bus envelope into tier and target, plus the paced-source table. */
+/** Pure classification of a bus envelope into tier and target, and the family-rule predicates. */
 import type { TriggerMeta } from "../../contract";
 import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
 import type { BusEnvelope } from "./event-bus";
+import { FAMILY_RULES, resolveTriggerFamily, type WaitClass } from "./trigger-family";
 
 export type Classification =
   | { tier: 1; target: "tier1" }
@@ -13,31 +14,8 @@ export type Classification =
  * Tap reactions are handled as tier1 local events.
  */
 export function classify(env: BusEnvelope): Classification {
+  if (resolveTriggerFamily(env) !== null) return { tier: 2, target: "backend_caller" };
   const n = env.event_name;
-  if (n === "user.text_submitted" || n === "user.voice_segment_ready") {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("time_milestone.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("proactive.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("schedule.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("addressed.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("signals.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("relation.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
-  if (n.startsWith("focus.")) {
-    return { tier: 2, target: "backend_caller" };
-  }
   if (
     n === "user.drag_start" ||
     n === "user.drag_end" ||
@@ -95,78 +73,41 @@ export function mentionOf(env: Pick<BusEnvelope, "payload">): TriggerMeta["menti
   return m === "character" || m === "everyone" ? m : undefined;
 }
 
-/**
- * Which sources the global proactive gap applies to. Loop cues, schedule and the buffered
- * inbox (signals) all push as timer_scheduler — except the urgent signals instance,
- * whose handle-now delivery a hold must not delay; screen transitions as screen_watcher;
- * gesture cues, typed/spoken input and the once-a-day milestone as os_event_watcher, and a
- * relation shift as relation_source, all pass ungated. Record forces a new source value to
- * answer paced-or-not at compile time.
- */
-export const PACED_SOURCES: Record<BusEnvelope["source"], boolean> = {
-  timer_scheduler: true,
-  screen_watcher: true,
-  os_event_watcher: false,
-  user_input_source: false,
-  urgent_signal_source: false,
-  addressed_source: false,
-  relation_source: false,
-  focus_source: false,
-};
-
-/**
- * Which sources do-not-disturb holds whole. Record forces a new source value to answer
- * held-or-not at compile time. os_event_watcher is partial: only its self-fired milestone and
- * signals prefixes are held (see isDndHeld); its gesture cues pass.
- */
-const DND_HELD_SOURCES: Record<BusEnvelope["source"], boolean> = {
-  timer_scheduler: true,
-  screen_watcher: true,
-  os_event_watcher: false,
-  user_input_source: false,
-  urgent_signal_source: true,
-  addressed_source: false,
-  relation_source: true,
-  focus_source: false,
-};
+/** Whether the proactive gap holds this envelope. */
+export function isPaced(env: BusEnvelope): boolean {
+  const f = resolveTriggerFamily(env);
+  return f !== null && FAMILY_RULES[f].paced;
+}
 
 /** Whether do-not-disturb holds this envelope: every self-fired trigger, never user input or gestures. */
 export function isDndHeld(env: BusEnvelope): boolean {
   if (env.dnd_override === true) return false;
-  if (DND_HELD_SOURCES[env.source]) return true;
-  // os_event_watcher also carries the once-a-day milestone and the Thread turns a reaction fires.
-  return (
-    env.source === "os_event_watcher" &&
-    (env.event_name.startsWith("time_milestone.") || env.event_name.startsWith("signals."))
-  );
+  const f = resolveTriggerFamily(env);
+  return f !== null && FAMILY_RULES[f].dndHeld;
 }
 
 /** A gesture reaction: os_event_watcher's `proactive.*`, the cue a touch or a drag of hers fires. */
 export const isGestureReaction = (env: BusEnvelope): boolean =>
-  env.source === "os_event_watcher" && env.event_name.startsWith("proactive.");
+  resolveTriggerFamily(env) === "gesture_reaction";
 
 /** A grouped-signals turn; it never waits in the list, its groups stay in their buffers. */
-export const isSignalsEvent = (env: BusEnvelope): boolean => env.event_name.startsWith("signals.");
+export const isSignalsEvent = (env: BusEnvelope): boolean => {
+  const f = resolveTriggerFamily(env);
+  return f === "signals_timer_batch" || f === "signals_thread_reaction" || f === "signals_urgent";
+};
 
 /** A self-started candidate: a tier-2 envelope that is not a user turn, a signals event or a Focus end. */
-export const isCandidate = (env: BusEnvelope): boolean =>
-  classify(env).target === "backend_caller" &&
-  userTurnSourceOf(env) === undefined &&
-  !isSignalsEvent(env) &&
-  env.source !== "focus_source";
+export const isCandidate = (env: BusEnvelope): boolean => {
+  const f = resolveTriggerFamily(env);
+  return f !== null && f !== "user_turn" && f !== "focus_ended" && !isSignalsEvent(env);
+};
 
 /** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly. */
-export const waitsForPresence = (env: BusEnvelope): boolean =>
-  env.source !== "addressed_source" && env.source !== "focus_source" && !isGestureReaction(env);
+export const waitsForPresence = (env: BusEnvelope): boolean => {
+  const f = resolveTriggerFamily(env);
+  return f === null || FAMILY_RULES[f].waitsForPresence;
+};
 
-/** Waiting-list rank of a self-started candidate, highest first. */
-export type WaitClass = "now" | "scheduled" | "room";
-
-/**
- * Ranks by producer and event family, never the bare event name: an idle cue id can equal a
- * gesture name, and `proactive.*` is an idle cue from timer_scheduler but a gesture reaction from
- * os_event_watcher.
- */
 export function focusPayloadOf(
   env: Pick<BusEnvelope, "event_name" | "payload">,
 ): TriggerMeta["focus"] | undefined {
@@ -184,17 +125,10 @@ export function focusPayloadOf(
   return { planned_min, elapsed_min, ended_early };
 }
 
+/** Waiting-list rank of a candidate by its family. */
 export function waitClassOf(env: BusEnvelope): WaitClass {
-  if (env.source === "addressed_source" || env.source === "relation_source") {
-    return "now";
-  }
-  if (isGestureReaction(env)) return "now";
-  if (env.source === "os_event_watcher" && env.event_name.startsWith("time_milestone.")) {
-    return "now";
-  }
-  if (env.source === "timer_scheduler" && env.event_name.startsWith("schedule."))
-    return "scheduled";
-  return "room";
+  const f = resolveTriggerFamily(env);
+  return f === null ? "room" : FAMILY_RULES[f].waitClass;
 }
 
 const USER_GESTURES = new Set(["user.tap", "user.tap_region", "user.pat_start", "user.drag_start"]);

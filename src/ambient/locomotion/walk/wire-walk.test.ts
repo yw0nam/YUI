@@ -33,7 +33,7 @@ describe("wireStrollInstantReplyCancel", () => {
         return unsubscribe;
       }),
       inFlight: () => ({
-        trigger: { source: "tap", event_name: trigger, ts: 0, seq_id: 1 } as never,
+        trigger: { source: "os_event_watcher", event_name: trigger, ts: 0, seq_id: 1 } as never,
         started_at: 0,
       }),
       fire: (busy: boolean) => cb?.(busy),

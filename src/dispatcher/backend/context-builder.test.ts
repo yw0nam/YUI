@@ -427,10 +427,14 @@ describe("buildClientContext — cue forwarding", () => {
 describe("buildClientContext — screen forwarding", () => {
   const CTX: InputContext = { env: { timestamp: "2026-07-31T14:22:33+09:00", timezone: "UTC" } };
 
-  function screenEnv(eventName: string, payload: Record<string, unknown>): BusEnvelope {
+  function screenEnv(
+    eventName: string,
+    payload: Record<string, unknown>,
+    source: BusEnvelope["source"] = "screen_watcher",
+  ): BusEnvelope {
     return {
       seq_id: 3,
-      source: "os_event_watcher",
+      source,
       event_name: eventName,
       ts: 1_717_000_000_000,
       payload,
@@ -471,7 +475,11 @@ describe("buildClientContext — screen forwarding", () => {
   it("omits screen on non-screen events carrying a screen-shaped payload", () => {
     const client = buildClientContext(
       CTX,
-      screenEnv("proactive.tap_bored", { transition: "app_switched", dwell_min: 2 }),
+      screenEnv(
+        "proactive.tap_bored",
+        { transition: "app_switched", dwell_min: 2 },
+        "os_event_watcher",
+      ),
     );
 
     expect("screen" in client.trigger).toBe(false);
