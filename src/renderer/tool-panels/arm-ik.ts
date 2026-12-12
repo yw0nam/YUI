@@ -1,9 +1,10 @@
-/** Analytic two-bone right-arm IK correction returning per-frame bone offset deltas. */
+/** Analytic two-bone tool-hand IK correction returning per-frame bone offset deltas. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { clamp01, easeInOut, smoothstep01 } from "./easing";
 import {
+  type Hand,
   PULL_FRONT_FRAME,
   PULL_SIDE_FRAME,
   PUSH_DRAG_START_FRAME,
@@ -33,9 +34,11 @@ export interface ArmBones {
 }
 
 export interface ArmChain {
+  /** The hand this chain works tool panels with. */
+  hand: Hand;
   upper: THREE.Object3D;
   lower: THREE.Object3D;
-  hand: THREE.Object3D;
+  handBone: THREE.Object3D;
   indexIntermediate: THREE.Object3D | null;
   indexDistal: THREE.Object3D | null;
   l1: number;
@@ -79,13 +82,13 @@ export function fingertipWorld(chain: ArmChain, out = new THREE.Vector3()): THRE
     const distal = chain.indexDistal.getWorldPosition(distalPosScratch);
     const prev = chain.indexIntermediate
       ? chain.indexIntermediate.getWorldPosition(proximalPosScratch)
-      : chain.hand.getWorldPosition(proximalPosScratch);
+      : chain.handBone.getWorldPosition(proximalPosScratch);
     const dir = boneDirScratch.copy(distal).sub(prev);
     if (dir.lengthSq() > 1e-10) dir.normalize();
     else dir.copy(chain.restArmDir);
     return out.copy(distal).addScaledVector(dir, DISTAL_TIP_OFFSET_M);
   }
-  const handPos = chain.hand.getWorldPosition(distalPosScratch);
+  const handPos = chain.handBone.getWorldPosition(distalPosScratch);
   const lowerPos = chain.lower.getWorldPosition(proximalPosScratch);
   const dir = boneDirScratch.copy(handPos).sub(lowerPos);
   if (dir.lengthSq() > 1e-10) dir.normalize();
@@ -93,9 +96,9 @@ export function fingertipWorld(chain: ArmChain, out = new THREE.Vector3()): THRE
   return out.copy(handPos).addScaledVector(dir, chain.handLen || FALLBACK_HAND_LEN_M);
 }
 
-/** Captures right-arm rest lengths and anatomical elbow-hinge basis from bones in rest T-pose. */
-export function buildArmChain(bones: ArmBones): ArmChain {
-  const { upper, lower, hand } = bones;
+/** Captures one hand's rest lengths and anatomical elbow-hinge basis from bones in rest T-pose. */
+export function buildArmChain(bones: ArmBones, side: Hand): ArmChain {
+  const { upper, lower, hand: handBone } = bones;
   const indexIntermediate = bones.indexIntermediate ?? null;
   const indexDistal = bones.indexDistal ?? null;
 
@@ -103,7 +106,7 @@ export function buildArmChain(bones: ArmBones): ArmChain {
 
   const upperPos = upper.getWorldPosition(new THREE.Vector3());
   const lowerPos = lower.getWorldPosition(new THREE.Vector3());
-  const handPos = hand.getWorldPosition(new THREE.Vector3());
+  const handPos = handBone.getWorldPosition(new THREE.Vector3());
 
   const l1 = upperPos.distanceTo(lowerPos);
   const l2 = lowerPos.distanceTo(handPos);
@@ -121,6 +124,8 @@ export function buildArmChain(bones: ArmBones): ArmChain {
   const eY = lDirL.clone().normalize();
   const worldUpLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(lowerWorldQInv).normalize();
   const eZ = worldUpLocal.clone().addScaledVector(eY, -worldUpLocal.dot(eY)).normalize();
+  // A rotation axis is a pseudovector: the left arm's hinge points the other way.
+  if (side === "left") eZ.negate();
   const eX = new THREE.Vector3().crossVectors(eY, eZ).normalize();
   eZ.crossVectors(eX, eY).normalize();
 
@@ -136,9 +141,10 @@ export function buildArmChain(bones: ArmBones): ArmChain {
   const rodriguesAlpha = Math.atan2(rodriguesB, rodriguesA);
 
   const chain: ArmChain = {
+    hand: side,
     upper,
     lower,
-    hand,
+    handBone,
     indexIntermediate,
     indexDistal,
     l1,
@@ -163,16 +169,16 @@ export function buildArmChain(bones: ArmBones): ArmChain {
   return chain;
 }
 
-/** Builds the right-arm chain from a loaded VRM's normalized bones; null if any required bone is missing. */
-export function buildRightArmChain(vrm: VRM): ArmChain | null {
-  const upper = vrm.humanoid?.getNormalizedBoneNode("rightUpperArm") ?? null;
-  const lower = vrm.humanoid?.getNormalizedBoneNode("rightLowerArm") ?? null;
-  const hand = vrm.humanoid?.getNormalizedBoneNode("rightHand") ?? null;
-  if (!upper || !lower || !hand) return null;
-  const indexIntermediate = vrm.humanoid?.getNormalizedBoneNode("rightIndexIntermediate") ?? null;
-  const indexDistal = vrm.humanoid?.getNormalizedBoneNode("rightIndexDistal") ?? null;
+/** Builds the `hand` arm chain from a loaded VRM's normalized bones; null if any required bone is missing. */
+export function buildHandArmChain(vrm: VRM, hand: Hand): ArmChain | null {
+  const upper = vrm.humanoid?.getNormalizedBoneNode(`${hand}UpperArm`) ?? null;
+  const lower = vrm.humanoid?.getNormalizedBoneNode(`${hand}LowerArm`) ?? null;
+  const handBone = vrm.humanoid?.getNormalizedBoneNode(`${hand}Hand`) ?? null;
+  if (!upper || !lower || !handBone) return null;
+  const indexIntermediate = vrm.humanoid?.getNormalizedBoneNode(`${hand}IndexIntermediate`) ?? null;
+  const indexDistal = vrm.humanoid?.getNormalizedBoneNode(`${hand}IndexDistal`) ?? null;
   vrm.scene.updateMatrixWorld(true);
-  return buildArmChain({ upper, lower, hand, indexIntermediate, indexDistal });
+  return buildArmChain({ upper, lower, hand: handBone, indexIntermediate, indexDistal }, hand);
 }
 
 function localFromWorldQuaternion(
@@ -204,13 +210,13 @@ export function correctArmToTip(
 
   const shoulderPos = chain.upper.getWorldPosition(new THREE.Vector3());
   const clipElbowPos = chain.lower.getWorldPosition(new THREE.Vector3());
-  const clipWristPos = chain.hand.getWorldPosition(new THREE.Vector3());
+  const clipWristPos = chain.handBone.getWorldPosition(new THREE.Vector3());
   const clipTipPos = fingertipWorld(chain, new THREE.Vector3());
 
   const clipUpperQ = chain.upper.quaternion.clone();
   const clipLowerQ = chain.lower.quaternion.clone();
-  const clipHandQ = chain.hand.quaternion.clone();
-  const clipHandWorldQ = chain.hand.getWorldQuaternion(new THREE.Quaternion());
+  const clipHandQ = chain.handBone.quaternion.clone();
+  const clipHandWorldQ = chain.handBone.getWorldQuaternion(new THREE.Quaternion());
 
   // Preserve forearm pronation/supination twist from the authored clip.
   const qAnatClip = tempQuat
@@ -247,7 +253,7 @@ export function correctArmToTip(
   const pole = clipElbowPos.clone().sub(shoulderPos);
   pole.addScaledVector(dir, -pole.dot(dir));
   if (pole.lengthSq() < 1e-6) {
-    pole.set(-0.25, -0.88, -0.18);
+    pole.set(chain.hand === "left" ? 0.25 : -0.25, -0.88, -0.18);
     pole.addScaledVector(dir, -pole.dot(dir));
   }
   pole.normalize();
@@ -298,7 +304,7 @@ export function correctArmToTip(
   chain.upper.quaternion.copy(solvedUpperQ);
   chain.lower.quaternion.copy(solvedLowerQ);
   chain.upper.updateWorldMatrix(false, true);
-  const solvedHandQ = localFromWorldQuaternion(chain.hand, clipHandWorldQ);
+  const solvedHandQ = localFromWorldQuaternion(chain.handBone, clipHandWorldQ);
   chain.upper.quaternion.copy(clipUpperQ);
   chain.lower.quaternion.copy(clipLowerQ);
   chain.upper.updateWorldMatrix(false, true);

@@ -155,6 +155,19 @@ describe("createMotionPlayback", () => {
   });
 });
 
+describe("createMotionPlayback — per-play mirror", () => {
+  it("loads and plays the mirrored clip when the play signal asks for it", async () => {
+    const { motion, clips, vrm } = makePlayback();
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "wave", mirror: true });
+    await flush();
+
+    expect(clips.load).toHaveBeenLastCalledWith(WAVE_PATH, false, false, true);
+  });
+});
+
 describe("createMotionPlayback — idle pool", () => {
   it("plays a clip of a supplied idle list that the registry variants do not hold", async () => {
     const staged = ["/motions/closer_a.vrma", "/motions/closer_b.vrma"];

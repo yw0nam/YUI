@@ -18,42 +18,73 @@ const TEST_THEME: ThemeSource = {
   toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
 };
 
-function makeVrmRig(): { vrm: VRM; upper: THREE.Object3D; lower: THREE.Object3D } {
+function makeVrmRig(): {
+  vrm: VRM;
+  upper: THREE.Object3D;
+  lower: THREE.Object3D;
+  rightHand: THREE.Object3D;
+  left: { upper: THREE.Object3D; lower: THREE.Object3D; hand: THREE.Object3D };
+} {
   const scene = new THREE.Group();
   const hips = new THREE.Object3D();
   hips.position.set(0, 1.0, 0);
-  const upper = new THREE.Object3D();
-  upper.position.set(-0.12, 1.4, 0);
-  const lower = new THREE.Object3D();
-  lower.position.set(-0.26, 0, 0);
-  const hand = new THREE.Object3D();
-  hand.position.set(-0.24, 0, 0);
-  const indexIntermediate = new THREE.Object3D();
-  indexIntermediate.position.set(-0.07, 0, 0);
-  const indexDistal = new THREE.Object3D();
-  indexDistal.position.set(-0.03, 0, 0);
-
   scene.add(hips);
-  scene.add(upper);
-  upper.add(lower);
-  lower.add(hand);
-  hand.add(indexIntermediate);
-  indexIntermediate.add(indexDistal);
+
+  /** One arm hanging along its side, the left arm mirrored from the right along +X. */
+  function makeArm(side: "right" | "left") {
+    const sign = side === "left" ? 1 : -1;
+    const upper = new THREE.Object3D();
+    upper.position.set(0.12 * sign, 1.4, 0);
+    const lower = new THREE.Object3D();
+    lower.position.set(0.26 * sign, 0, 0);
+    const hand = new THREE.Object3D();
+    hand.position.set(0.24 * sign, 0, 0);
+    const indexIntermediate = new THREE.Object3D();
+    indexIntermediate.position.set(0.07 * sign, 0, 0);
+    const indexDistal = new THREE.Object3D();
+    indexDistal.position.set(0.03 * sign, 0, 0);
+
+    scene.add(upper);
+    upper.add(lower);
+    lower.add(hand);
+    hand.add(indexIntermediate);
+    indexIntermediate.add(indexDistal);
+    return { upper, lower, hand, indexIntermediate, indexDistal };
+  }
+
+  const right = makeArm("right");
+  const left = makeArm("left");
   scene.updateMatrixWorld(true);
 
   const byName: Record<string, THREE.Object3D> = {
     hips,
-    rightUpperArm: upper,
-    rightLowerArm: lower,
-    rightHand: hand,
-    rightIndexIntermediate: indexIntermediate,
-    rightIndexDistal: indexDistal,
+    rightUpperArm: right.upper,
+    rightLowerArm: right.lower,
+    rightHand: right.hand,
+    rightIndexIntermediate: right.indexIntermediate,
+    rightIndexDistal: right.indexDistal,
+    leftUpperArm: left.upper,
+    leftLowerArm: left.lower,
+    leftHand: left.hand,
+    leftIndexIntermediate: left.indexIntermediate,
+    leftIndexDistal: left.indexDistal,
   };
   const vrm = {
     scene,
     humanoid: { getNormalizedBoneNode: (name: string) => byName[name] ?? null },
   } as unknown as VRM;
-  return { vrm, upper, lower };
+  return {
+    vrm,
+    upper: right.upper,
+    lower: right.lower,
+    rightHand: right.hand,
+    left: { upper: left.upper, lower: left.lower, hand: left.hand },
+  };
+}
+
+/** A rotation mirrored across the YZ plane, what a mirrored clip applies to the left arm. */
+function reflected(q: THREE.Quaternion): THREE.Quaternion {
+  return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 }
 
 function makeFakeArtKit(initialWidth: number): ToolPanelArtKit {
@@ -153,7 +184,7 @@ function makeFakeMotion() {
   let current: ResolvedMotion | null = resolvedOf("idle", "ambient");
   let timeS: number | null = 0;
   let ignoreRequests = false;
-  const played: string[] = [];
+  const played: RenderMotionSignal[] = [];
   const finished: Array<{ id: string; fadeMs?: number }> = [];
 
   const emit = (ev: MotionChangeEvent): void => {
@@ -173,7 +204,7 @@ function makeFakeMotion() {
     port: {
       playMotion(signal: RenderMotionSignal | null) {
         if (!signal) return;
-        played.push(signal.id);
+        played.push({ ...signal });
         if (ignoreRequests) return;
         const prev = current?.id;
         const nextKind: ResolvedMotion["kind"] =
@@ -530,12 +561,12 @@ describe("createToolPanelsParticipant", () => {
 
     expect(h.rotations).toEqual([]);
     expect(h.gazeTargets.at(-1)).toBeNull();
-    expect(h.motion.played).toEqual(["tool_pull"]);
+    expect(h.motion.played.map((s) => s.id)).toEqual(["tool_pull"]);
 
     h.motion.setIgnoreRequests(false);
     h.motion.emit({ type: "started", motion: resolvedOf("thinking", "state") });
 
-    expect(h.motion.played).toEqual(["tool_pull", "tool_pull"]);
+    expect(h.motion.played.map((s) => s.id)).toEqual(["tool_pull", "tool_pull"]);
     h.participant.dispose();
   });
 
@@ -558,5 +589,174 @@ describe("createToolPanelsParticipant", () => {
     expect(h.scene.children).toHaveLength(0);
     expect(h.gazeTargets.at(-1)).toBeNull();
     h.participant.dispose();
+  });
+
+  it("plays the three tool clips with the hand's mirror flag", () => {
+    const playedFor = (hand: "right" | "left"): Array<[string, boolean | undefined]> => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(present({ hand }));
+      h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+      h.participant.setPresentation(present({ hand, held: null }));
+      const played = h.motion.played.map((s): [string, boolean | undefined] => [s.id, s.mirror]);
+      h.participant.dispose();
+      return played;
+    };
+
+    expect(playedFor("left")).toEqual([
+      ["tool_pull", true],
+      ["tool_tap", true],
+      ["tool_push", true],
+    ]);
+    expect(playedFor("right")).toEqual([
+      ["tool_pull", false],
+      ["tool_tap", false],
+      ["tool_push", false],
+    ]);
+  });
+
+  it("opens the left ring where the right ring opens, mirrored", () => {
+    const opening = (hand: "right" | "left"): Map<ToolKind, THREE.Vector3> => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(present({ hand, kinds: [...TOOL_KINDS], held: "web" }));
+      h.step(0);
+      const positions = new Map(
+        TOOL_KINDS.map((kind) => [kind, h.kit().byKind(kind).group.position.clone()]),
+      );
+      h.participant.dispose();
+      return positions;
+    };
+
+    const right = opening("right");
+    const left = opening("left");
+
+    for (const kind of TOOL_KINDS) {
+      if (kind === "web") continue;
+      expect(left.get(kind)!.x).toBeCloseTo(-right.get(kind)!.x, 6);
+      expect(left.get(kind)!.y).toBeCloseTo(right.get(kind)!.y, 6);
+      expect(left.get(kind)!.z).toBeCloseTo(right.get(kind)!.z, 6);
+    }
+  });
+
+  it("with the left hand the pulled panel stands where the right-hand panel does, mirrored", () => {
+    const pulledPanel = (hand: "right" | "left"): THREE.Vector3 => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(present({ hand }));
+      h.motion.setFrame(26);
+      h.step(0.05);
+      h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+      h.motion.setFrame(0);
+      h.step(0.016);
+      const position = h.kit().byKind("terminal").group.position.clone();
+      h.participant.dispose();
+      return position;
+    };
+
+    const right = pulledPanel("right");
+    const left = pulledPanel("left");
+
+    expect(left.x).toBeCloseTo(-right.x, 3);
+    expect(left.y).toBeCloseTo(right.y, 3);
+    expect(left.z).toBeCloseTo(right.z, 3);
+  });
+
+  it("with the left hand the arm correction turns the left arm and no right-arm bone", () => {
+    const upperDeltaFor = (hand: "right" | "left"): THREE.Quaternion => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      const pose = {
+        upper: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ")),
+        lower: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ")),
+      };
+      if (hand === "right") {
+        h.rig.upper.quaternion.copy(pose.upper);
+        h.rig.lower.quaternion.copy(pose.lower);
+      } else {
+        h.rig.left.upper.quaternion.copy(reflected(pose.upper));
+        h.rig.left.lower.quaternion.copy(reflected(pose.lower));
+      }
+      h.participant.setPresentation(present({ hand }));
+      h.motion.setFrame(14);
+      h.step(0.05);
+      const bone = hand === "right" ? h.rig.upper : h.rig.left.upper;
+      const entry = h.rotations.find((r) => r.bone === bone);
+      const rightArmTurns = h.rotations.filter(
+        (r) => r.bone === h.rig.upper || r.bone === h.rig.lower || r.bone === h.rig.rightHand,
+      );
+      if (hand === "left") expect(rightArmTurns).toEqual([]);
+      h.participant.dispose();
+      return entry!.delta.clone();
+    };
+
+    const right = upperDeltaFor("right");
+    const left = upperDeltaFor("left");
+    const expected = reflected(right);
+    if (left.dot(expected) < 0) expected.set(-expected.x, -expected.y, -expected.z, -expected.w);
+
+    expect(Math.abs(left.x - expected.x)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs(left.y - expected.y)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs(left.z - expected.z)).toBeLessThanOrEqual(1e-6);
+    expect(Math.abs(left.w - expected.w)).toBeLessThanOrEqual(1e-6);
+  });
+
+  it("keeps the hand in use while a ring shows, and adopts the new hand on the next ring", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present({ hand: "right" }));
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+    const rightFront = h.kit().byKind("terminal").group.position.clone();
+
+    h.participant.setPresentation(present({ hand: "left" }));
+    h.step(0.016);
+    expect(h.kit().byKind("terminal").group.position.distanceTo(rightFront)).toBeLessThan(0.001);
+    expect(h.motion.played).toHaveLength(2);
+
+    h.participant.setPresentation(null);
+    h.step(0.25);
+    h.participant.setPresentation(present({ hand: "left" }));
+
+    const pull = h.motion.played.at(-1)!;
+    expect([pull.id, pull.mirror]).toEqual(["tool_pull", true]);
+
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+    const leftFront = h.kit().byKind("terminal").group.position;
+    expect(leftFront.x).toBeCloseTo(-rightFront.x, 3);
+    expect(leftFront.y).toBeCloseTo(rightFront.y, 3);
+    expect(leftFront.z).toBeCloseTo(rightFront.z, 3);
+    h.participant.dispose();
+  });
+
+  it("under reduced motion the left-hand panels stand at the right-hand positions mirrored, with no clip", () => {
+    const restingPanels = (hand: "right" | "left"): THREE.Vector3[] => {
+      const h = createHarness();
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(
+        present({ kinds: [...TOOL_KINDS], held: "files", reducedMotion: true, hand }),
+      );
+      h.step(0.05);
+      const positions = TOOL_KINDS.map((kind) => h.kit().byKind(kind).group.position.clone());
+      expect(h.motion.played).toEqual([]);
+      h.participant.dispose();
+      return positions;
+    };
+
+    const right = restingPanels("right");
+    const left = restingPanels("left");
+
+    for (let i = 0; i < TOOL_KINDS.length; i++) {
+      expect(left[i]!.x).toBeCloseTo(-right[i]!.x, 3);
+      expect(left[i]!.y).toBeCloseTo(right[i]!.y, 3);
+      expect(left[i]!.z).toBeCloseTo(right[i]!.z, 3);
+    }
   });
 });

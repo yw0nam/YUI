@@ -32,6 +32,8 @@ export interface RenderMotionSignal extends MotionSignal {
   fade_ms?: number;
   /** A oneshot that keeps its last frame, and holds back returns to baseline, until `releaseKeptMotion` or the next motion. */
   keep?: boolean;
+  /** Plays this motion's clip mirrored left-right, whatever the library's mirror flag says. */
+  mirror?: boolean;
 }
 
 export interface ResolvedMotion {
@@ -62,6 +64,8 @@ export interface ResolvedMotion {
   root_keep_xz: boolean;
   /** Keep the lowest sole on the floor while this motion plays. */
   grounded: boolean;
+  /** Play this motion's clip mirrored; absent means the library's mirror flag decides. */
+  mirror?: boolean;
 }
 
 type MotionDecision =
@@ -276,6 +280,7 @@ export function createMotionController(
       root_lock_y: !!entry.root_lock_y,
       root_keep_xz: !!entry.root_keep_xz,
       grounded: !!entry.grounded,
+      mirror: signal.mirror,
     };
   }
 

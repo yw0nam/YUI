@@ -1,4 +1,4 @@
-/** Per-frame right-arm IK application, cut-release fade-out ramp, and tap-contact ripple detection. */
+/** Per-frame dominant-hand IK application, cut-release fade-out ramp, and tap-contact ripple detection. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
@@ -90,7 +90,7 @@ export function createArmDriver(): ArmDriver {
     const deltas = correctArmToTip(chain, targetTip, ikWeight);
     addRotation(chain.upper, deltas.upper);
     addRotation(chain.lower, deltas.lower);
-    addRotation(chain.hand, deltas.hand);
+    addRotation(chain.handBone, deltas.hand);
     chain.upper.updateWorldMatrix(false, true);
   }
 
