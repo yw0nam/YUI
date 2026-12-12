@@ -110,6 +110,23 @@ def is_loopback(host: str) -> bool:
         return False
 
 
+# The Tauri webview and pages served from this machine; a page on any other origin may start a browser.
+ALLOWED_ORIGIN = re.compile(
+    r"^(?:tauri://localhost|https?://tauri\.localhost"
+    r"|https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?)$",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def is_allowed_origin(headers) -> bool:
+    """Whether a browser may open this socket: the Tauri webview, a page served from this machine,
+    or a client that sends no Origin at all — a keyless backend is reachable from any page."""
+    if "Sec-WebSocket-Origin" in headers:
+        return False
+    origins = headers.getall("Origin", [])
+    return not origins or (len(origins) == 1 and ALLOWED_ORIGIN.fullmatch(origins[0]) is not None)
+
+
 def _message_id() -> str:
     return str(int(time.time() * 1000))
 
@@ -271,6 +288,9 @@ class YuiAdapter(BasePlatformAdapter):
 
     async def _serve(self, request: web.Request) -> web.WebSocketResponse:
         """One client connection: the handshake, then turns until it goes away."""
+        if not is_allowed_origin(request.headers):
+            logger.warning("yui: refused a socket from origin %r", request.headers.get("Origin"))
+            raise web.HTTPForbidden()
         self._loop = asyncio.get_running_loop()
         # aiohttp refuses an uncompressed frame at max_msg_size, so the cap sits one over the contract's.
         ws = web.WebSocketResponse(max_msg_size=MAX_TURN_BYTES + 1, heartbeat=30)
