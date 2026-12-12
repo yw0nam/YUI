@@ -76,11 +76,13 @@ does not accept `ask` keeps core's text fallback.
 
 ## Development
 
+The package needs the Node major in [`.nvmrc`](.nvmrc). From the repository root, `scripts/pkg-run.sh` runs a
+command under that Node and installs `node_modules` first when they are missing:
+
 ```bash
-npm ci
-npm run typecheck
-npm test
-npm run lint
+bash scripts/pkg-run.sh integrations/openclaw/channel npm run typecheck
+bash scripts/pkg-run.sh integrations/openclaw/channel npm test
+bash scripts/pkg-run.sh integrations/openclaw/channel npm run lint
 ```
 
 The tests drive the OpenClaw channel plugin's socket with a real WebSocket client against a hand-written fake of

@@ -184,7 +184,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: integrations/openclaw/channel/.nvmrc
           registry-url: https://registry.npmjs.org
 
       # release.sh writes release versions only: the tag's release core must equal the package
