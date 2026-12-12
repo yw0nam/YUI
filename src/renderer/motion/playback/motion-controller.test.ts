@@ -63,13 +63,6 @@ const syntheticRegistry: MotionRegistry = {
     priority: 10,
     interrupt_policy: "ignore",
   },
-  low_queue: {
-    vrma_path: "/motions/low_queue.vrma",
-    kind: "oneshot",
-    loop: false,
-    priority: 10,
-    interrupt_policy: "queue",
-  },
   low_replace: {
     vrma_path: "/motions/low_replace.vrma",
     kind: "oneshot",
@@ -378,15 +371,6 @@ describe("request() — interrupt policy", () => {
     mc.commit(dragDecision);
     const decision = mc.request({ id: "low_ignore" });
     expect(decision.action).toBe("ignore");
-  });
-
-  it("incoming priority < current, incoming.interrupt_policy='queue' → {action:'queue'}", () => {
-    // drag (p80) is current; low_queue (p10, policy=queue) comes in
-    const mc = createMotionController(syntheticRegistry, { rng: () => 0 });
-    const dragDecision = mc.request({ id: "drag" });
-    mc.commit(dragDecision);
-    const decision = mc.request({ id: "low_queue" });
-    expect(decision.action).toBe("queue");
   });
 
   it("incoming priority < current, incoming.interrupt_policy='replace' → {action:'play'}", () => {
@@ -782,30 +766,6 @@ describe("commit() / current()", () => {
     const cur = mc.current();
     expect(cur).not.toBeNull();
     expect(cur!.id).toBe("drag");
-  });
-
-  it("queued decision: commit queue then finish current → queued motion plays (single-slot drain)", () => {
-    // drag (p80) is current; low_queue (p10, queue) is queued.
-    // When drag finishes, low_queue should become current.
-    const mc = createMotionController(syntheticRegistry, { rng: () => 0 });
-
-    // 1. Commit drag as current
-    const dragDecision = mc.request({ id: "drag" });
-    mc.commit(dragDecision);
-
-    // 2. Queue low_queue (priority 10 < 80, policy=queue)
-    const queueDecision = mc.request({ id: "low_queue" });
-    expect(queueDecision.action).toBe("queue");
-    mc.commit(queueDecision);
-
-    // 3. drag finishes → drain: low_queue should play
-    const afterFinish = mc.finish("drag");
-    expect(afterFinish.action).toBe("play");
-    if (afterFinish.action === "play") {
-      expect(afterFinish.motion.id).toBe("low_queue");
-    }
-    mc.commit(afterFinish);
-    expect(mc.current()!.id).toBe("low_queue");
   });
 });
 

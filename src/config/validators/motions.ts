@@ -9,7 +9,7 @@ import { CLOSENESS_OVERRIDES } from "../../contract/types";
 import { assertValid, ConfigError, isObject } from "./shared";
 
 const MOTION_KINDS: readonly MotionKind[] = ["ambient", "reactive", "state", "oneshot"];
-const INTERRUPT_POLICIES: readonly InterruptPolicy[] = ["replace", "queue", "ignore"];
+const INTERRUPT_POLICIES: readonly InterruptPolicy[] = ["replace", "ignore"];
 const VARIANT_POLICIES: readonly NonNullable<MotionRegistryEntry["variant_policy"]>[] = [
   "random",
   "sequential",
