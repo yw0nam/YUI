@@ -37,7 +37,12 @@ function recordingContext(): { ctx: CanvasRenderingContext2D; drawn: Drawn[] } {
   return { ctx: ctx as unknown as CanvasRenderingContext2D, drawn };
 }
 
-const FAILED_BADGE_RADIUS_PX = 64;
+const FAILED_BADGE_RADIUS_PX = 92;
+const DONE_BADGE_RADIUS_PX = 92;
+/** The second point of the done check, which the failed cross never draws. */
+const DONE_CHECK_ELBOW: [number, number] = [375, 269];
+
+type DoneKit = { markDone?: (kind: "web") => void };
 
 describe("tool panel art", () => {
   const recorders = new WeakMap<object, Drawn[]>();
@@ -95,14 +100,104 @@ describe("tool panel art", () => {
     expect(badgeAlphas().filter((alpha) => alpha > 0)).toEqual([]);
 
     kit.tick(0.07);
-    const [half] = badgeAlphas();
-    expect(half).toBeGreaterThan(0);
-    expect(half).toBeLessThan(1);
+    const half = badgeAlphas();
+    expect(half).toHaveLength(1);
+    expect(half[0]).toBeGreaterThan(0);
+    expect(half[0]).toBeLessThan(1);
 
     kit.tick(0.07);
     expect(badgeAlphas()).toEqual([1]);
 
     kit.tick(0.05);
     expect(web).toEqual([]);
+  });
+
+  /** The opacities the done check was drawn at since the last check. */
+  function checkAlphas(): number[] {
+    const alphas = web
+      .filter(
+        (d) =>
+          d.name === "lineTo" &&
+          d.args[0] === DONE_CHECK_ELBOW[0] &&
+          d.args[1] === DONE_CHECK_ELBOW[1],
+      )
+      .map((d) => d.alpha);
+    web.length = 0;
+    return alphas;
+  }
+
+  const markDone = () => (kit as DoneKit).markDone?.("web");
+
+  it("fades the done check in over 140 ms, holds 700 ms, fades out over 300 ms, and restarts without dipping to 0", () => {
+    markDone();
+    web.length = 0;
+
+    kit.tick(0.07);
+    const ringAlphas = web
+      .filter((d) => d.name === "arc" && d.args[2] === DONE_BADGE_RADIUS_PX)
+      .map((d) => d.alpha);
+    expect(ringAlphas).toHaveLength(1);
+    expect(ringAlphas[0]).toBeGreaterThan(0);
+    expect(ringAlphas[0]).toBeLessThan(1);
+    web.length = 0;
+
+    kit.tick(0.07);
+    expect(checkAlphas()).toEqual([1]);
+    kit.tick(0.69);
+    expect(checkAlphas()).toEqual([1]);
+
+    kit.tick(0.16);
+    const out = checkAlphas();
+    expect(out).toHaveLength(1);
+    expect(out[0]).toBeLessThan(1);
+    expect(out[0]).toBeGreaterThan(0);
+
+    markDone();
+    const restarted = checkAlphas();
+    expect(restarted).toHaveLength(1);
+    expect(restarted[0]).toBeGreaterThanOrEqual(out[0] - 1e-6);
+
+    kit.tick(0.14 + 0.7 + 0.3);
+    web.length = 0;
+    kit.tick(0.05);
+    expect(web).toEqual([]);
+    expect(kit.isAnimating()).toBe(false);
+  });
+
+  it("clears an active done mark when cleared, even with no ripple or failure", () => {
+    markDone();
+    kit.tick(0.07);
+    expect(kit.isAnimating()).toBe(true);
+
+    kit.clearEffects("web");
+
+    expect(kit.isAnimating()).toBe(false);
+  });
+
+  it("clears an active done mark when a new call fails, while keeping an earlier failure cross behind a done mark", () => {
+    markDone();
+    kit.tick(0.07);
+    web.length = 0;
+    kit.setFailed("web", true);
+    kit.tick(0.07);
+    expect(checkAlphas()).toEqual([]);
+
+    kit.clearEffects("web");
+    kit.setFailed("web", true);
+    kit.tick(0.14);
+    web.length = 0;
+
+    markDone();
+    kit.tick(0.07);
+    expect(web.some((d) => d.name === "arc" && d.args[2] === FAILED_BADGE_RADIUS_PX)).toBe(true);
+    expect(checkAlphas()).toHaveLength(1);
+
+    kit.tick(1.2);
+    web.length = 0;
+    kit.tick(0.05);
+    expect(web).toEqual([]);
+    kit.setMarked("web", true);
+    expect(web.some((d) => d.name === "arc" && d.args[2] === FAILED_BADGE_RADIUS_PX)).toBe(true);
+    expect(checkAlphas()).toEqual([]);
   });
 });
