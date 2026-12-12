@@ -66,13 +66,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let currentVrm: VRM | null = null;
   let hand: Hand = "right";
   const chains: Record<Hand, ArmChain | null> = { right: null, left: null };
-  let chain: ArmChain | null = null;
   let placement: PanelPlacement | null = null;
   let restHipsY = DEFAULT_REST_HIPS_Y;
   const vrmOrigin = new THREE.Vector3();
 
   function buildPlacement(): PanelPlacement | null {
-    chain = chains[hand];
+    const chain = chains[hand];
     return chain ? computeArmRelativePlacement(chain, restHipsY) : null;
   }
 
@@ -175,7 +174,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     currentVrm = null;
     chains.right = null;
     chains.left = null;
-    chain = null;
     placement = null;
     fadeState.reset();
     slotMotion.reset(hand);
@@ -285,7 +283,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       armDriver.step({
         vrm: ctx.vrm,
         dt,
-        chain,
+        chain: chains[hand],
         reducedMotion,
         activeClip,
         clipMatchesCurrent: activeClip !== null && motion.current()?.id === activeClip,
