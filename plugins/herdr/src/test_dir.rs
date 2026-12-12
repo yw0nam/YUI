@@ -23,10 +23,28 @@ impl TempDir {
     }
 
     /// Writes an executable `/bin/sh` script into the directory.
+    ///
+    /// A child `sh` writes it, so this process never holds a write descriptor of the file for a
+    /// fork on another test thread to inherit, which would make running the script fail with
+    /// ETXTBSY until that fork execs.
     pub fn script(&self, name: &str, body: &str) -> PathBuf {
+        use std::io::Write;
         use std::os::unix::fs::PermissionsExt;
+        use std::process::{Command, Stdio};
         let bin = self.0.join(name);
-        std::fs::write(&bin, body).unwrap();
+        let mut writer = Command::new("sh")
+            .args(["-c", "cat > \"$0\""])
+            .arg(&bin)
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        writer
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(body.as_bytes())
+            .unwrap();
+        assert!(writer.wait().unwrap().success(), "writing {name} failed");
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         bin
     }
