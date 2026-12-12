@@ -326,11 +326,10 @@ jobs:
               - 'integrations/openclaw/channel/**'
               - 'src/contract/push-frames.json'
               - '.github/workflows/ci.yml'
-      # openclaw 2026.11.12 requires Node 24.
       - uses: actions/setup-node@v4
         if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
         with:
-          node-version: 24
+          node-version-file: integrations/openclaw/channel/.nvmrc
           cache: npm
           cache-dependency-path: integrations/openclaw/channel/package-lock.json
       - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'

@@ -26,7 +26,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   threads.html                       # Threads-window Vite entry
   character-menu.html                # Character-menu-window Vite entry
   biome.json                         # Format and lint config (curated rule set)
-  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
+  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
     endpoints.json                   # Chat, STT, and TTS configuration, including per-language default voices and TTS concurrency. The shipped file leaves service URLs and the speaker unset.
     emotion_registry.json            # emotion id -> vrm_expression + fallback
