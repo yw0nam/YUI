@@ -27,6 +27,12 @@ export interface FillerPool {
   ask_allow: string[];
   /** Phrases spoken before an Ask that asks the user to choose. */
   ask_choose: string[];
+  /** Phrases spoken when she breaks off mid-speech to ask for permission. */
+  ask_allow_interject?: string[];
+  /** Phrases spoken when she breaks off mid-speech to ask the user to choose. */
+  ask_choose_interject?: string[];
+  /** Phrases spoken when she returns to the line a break-off interrupted. */
+  resume?: string[];
 }
 
 /** configs/filler.json — TTFT filler phrases + loop timing. */

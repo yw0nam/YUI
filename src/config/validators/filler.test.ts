@@ -231,6 +231,15 @@ describe("validateFiller — pools", () => {
     expectIssue(baseRaw({ pools: { ja: pool } }), "pools.ja.tool must be an object");
   });
 
+  it.each(["ask_allow_interject", "ask_choose_interject", "resume"] as const)(
+    "rejects a missing %s tier — config is ours, tiers must be present",
+    (tier) => {
+      const pool = basePool();
+      delete pool[tier];
+      expectIssue(baseRaw({ pools: { ja: pool } }), `pools.ja.${tier} must be an array`);
+    },
+  );
+
   it("rejects a tool tier that isn't an object", () => {
     expectIssue(
       baseRaw({ pools: { ja: basePool({ tool: ["nope"] }) } }),
