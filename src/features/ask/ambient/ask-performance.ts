@@ -53,6 +53,8 @@ export interface AskPerformanceDeps {
   isStrolling(): boolean;
   /** Whether her body is free, her speech aside (CharacterAvailability.isInTurnBodyFree). */
   isInTurnBodyFree(): boolean;
+  /** Whether she may point and speak now, her speech clear (CharacterAvailability.isInTurnReactionFree). */
+  isInTurnReactionFree(): boolean;
   /** Whether she still owes speech, which a break-off holds. */
   hasOutstandingSpeech(): boolean;
 }

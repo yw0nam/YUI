@@ -74,8 +74,10 @@ function setup(
     say: string[];
     release: Array<string | undefined>;
     held(result: "held" | "cut"): void;
+    cut(): void;
   }> = [];
   let free = !busy;
+  let owed = speechOwed;
   let releaseSide: (() => void) | null = null;
   const breakOff = (): SpeechBreakOff => {
     let settleHeld!: (result: "held" | "cut") => void;
@@ -87,6 +89,7 @@ function setup(
         settleHeld(result);
         if (result === "cut") settleCut();
       },
+      cut: () => settleCut(),
     };
     breaks.push(record);
     return {
@@ -174,7 +177,8 @@ function setup(
     posture: () => posture,
     isStrolling: () => strolling,
     isInTurnBodyFree: () => free,
-    hasOutstandingSpeech: () => speechOwed,
+    isInTurnReactionFree: () => free && !owed,
+    hasOutstandingSpeech: () => owed,
   };
   const settle = (outcome: DropSettle) => {
     state.unsettled = false;
@@ -198,6 +202,9 @@ function setup(
     hold: (result: "held" | "cut") => breaks.at(-1)?.held(result),
     setBusy: (next: boolean) => {
       free = !next;
+    },
+    setSpeechOwed: (next: boolean) => {
+      owed = next;
     },
     resolveSide: () => releaseSide?.(),
     performance: createAskPerformance(deps),
@@ -583,6 +590,36 @@ it("cancels the hold with no point when the card goes before her sentence ends",
 
   expect(unordered(ops.slice(atHold))).toEqual(unordered(["filler resume", "close"]));
   expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
+  performance.dispose();
+});
+
+it("speaks no ask line when her reply starts before the window shows", async () => {
+  const { ops, shown, setSpeechOwed, performance } = setup("right");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  // Her reply starts between the point and the window.
+  setSpeechOwed(true);
+  await vi.advanceTimersByTimeAsync(1100);
+  const atSend = ops.length;
+  shown(true);
+
+  expect(ops.slice(atSend)).toEqual(["tail right"]);
+  performance.dispose();
+});
+
+it("speaks no ask line over the reply that cut the break-off", async () => {
+  const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  hold("held");
+  await vi.advanceTimersByTimeAsync(1100);
+  const atCut = ops.length;
+  // A new turn cuts the hold, and her reply speaks on.
+  breaks[0]?.cut();
+  await vi.advanceTimersByTimeAsync(0);
+  shown(true);
+
+  expect([ops.slice(atCut), breaks.flatMap((one) => one.say)]).toEqual([["tail right"], []]);
   performance.dispose();
 });
 
