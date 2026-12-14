@@ -88,6 +88,8 @@ export interface HitTestController {
   resume(): void;
   /** Hold the window in passthrough while on; off returns to cursor-driven toggling. */
   setPassthrough(on: boolean): void;
+  /** Hold passthrough while `holder` needs it; the returned release is idempotent. */
+  holdPassthrough(holder: string): () => void;
   /** Forwarded to the cursor source, which re-reads the window origin every tick while moving. */
   setMoving(moving: boolean): void;
 }
@@ -129,6 +131,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
       suspend() {},
       resume() {},
       setPassthrough() {},
+      holdPassthrough: () => () => {},
       setMoving() {},
     };
   }
@@ -267,6 +270,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
     suspend,
     resume,
     setPassthrough,
+    holdPassthrough: () => () => {},
     setMoving: (moving) => opts.cursor.setMoving(moving),
   };
 }

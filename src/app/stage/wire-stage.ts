@@ -34,7 +34,7 @@ export function wireGaze(deps: {
   gazeSettings: Pick<FlagSettingsStore, "get" | "subscribe">;
   cursor: Pick<CursorSource, "subscribe">;
   register: (teardown: () => void) => void;
-}): void {
+}): { holdDisabled(holder: string): () => void } {
   const { renderer, gazeSettings, cursor, register } = deps;
   let stopGaze: (() => void) | null = null;
   const applyGazeEnabled = (enabled: boolean): void => {
@@ -50,4 +50,5 @@ export function wireGaze(deps: {
   applyGazeEnabled(gazeSettings.get().enabled);
   register(() => stopGaze?.());
   register(gazeSettings.subscribe((state) => applyGazeEnabled(state.enabled)));
+  return { holdDisabled: () => () => {} };
 }

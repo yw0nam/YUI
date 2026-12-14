@@ -50,6 +50,7 @@ const setupHitTest = (opts: {
     suspend: vi.fn(),
     resume: vi.fn(),
     setPassthrough: vi.fn((on: boolean) => void order.push(`passthrough:${on}`)),
+    holdPassthrough: vi.fn(() => () => {}),
     setMoving: vi.fn(),
   };
   createHitTestController.mockImplementation(() => controller);
@@ -83,7 +84,7 @@ const setupGaze = (initialEnabled: boolean) => {
   const settingsSubscribers = new Set<(state: { enabled: boolean }) => void>();
   let enabled = initialEnabled;
   const teardowns: Array<() => void> = [];
-  wireGaze({
+  const gaze = wireGaze({
     renderer: { setGazeEnabled, setGazeCursor },
     gazeSettings: {
       get: () => ({ enabled }),
@@ -96,6 +97,7 @@ const setupGaze = (initialEnabled: boolean) => {
     register: (teardown) => void teardowns.push(teardown),
   });
   return {
+    gaze,
     listeners: cursor.listeners,
     setGazeEnabled,
     setGazeCursor,
@@ -175,5 +177,54 @@ describe("wireGaze", () => {
     s.teardown();
     expect(s.listeners.size).toBe(0);
     expect(s.settingsSubscribers.size).toBe(0);
+  });
+});
+
+describe("wireGaze — holdDisabled", () => {
+  it("disables gaze and clears the cursor while held, even when the setting is turned on", () => {
+    const s = setupGaze(true);
+    expect(s.listeners.size).toBe(1);
+
+    s.gaze.holdDisabled("entrance");
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.setGazeCursor).toHaveBeenLastCalledWith(null);
+    expect(s.listeners.size).toBe(0);
+
+    // The setting arriving while she is held must not re-enable the gaze.
+    s.setEnabled(true);
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+  });
+
+  it.each([
+    true,
+    false,
+  ])("restores the user's live gaze setting (%s) when the last holder releases", (enabled) => {
+    const s = setupGaze(!enabled);
+    const release = s.gaze.holdDisabled("entrance");
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+
+    s.setEnabled(enabled);
+    expect(s.listeners.size).toBe(0);
+
+    release();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(enabled);
+    expect(s.listeners.size).toBe(enabled ? 1 : 0);
+  });
+
+  it("stays disabled until the last overlapping holder releases, and a repeated release is a no-op", () => {
+    const s = setupGaze(true);
+    const entrance = s.gaze.holdDisabled("entrance");
+    const stepAside = s.gaze.holdDisabled("step-aside");
+
+    entrance();
+    entrance();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+
+    stepAside();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(true);
+    expect(s.listeners.size).toBe(1);
   });
 });
