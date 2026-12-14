@@ -171,7 +171,9 @@ function fakeBubble() {
         identity?: UtteranceIdentity,
         opts?: { aside?: boolean; parks?: "new" | "keep" },
       ) => {
-        records.calls.push(`begin${opts?.aside ? ":aside" : ""}${opts?.parks ? ":parks" : ""}`);
+        records.calls.push(
+          `begin${opts?.aside ? ":aside" : ""}${opts?.parks ? `:${opts.parks}` : ""}`,
+        );
         Object.assign(state, {
           open: true,
           text: "",
@@ -1144,17 +1146,45 @@ describe("createSpeechPlayback — break-off", () => {
       "begin",
       "push:One. Two.",
       "end",
-      "begin:aside:parks",
+      "begin:aside:new",
       "push:잠깐만, 이거부터.",
       "end",
-      "finish:played",
-      "begin:aside:parks",
+      "begin:aside:keep",
       "push:어디까지 말했더라?",
       "end",
-      "finish:played",
       "restore",
       "finish:played",
     ]);
+  });
+
+  it("finishes a break-off's last temporary line once, after it played, not after each line", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.playClip();
+    const turn = h.sp.breakOff();
+    expect(await turn.held).toBe("held");
+
+    let said = turn.say("First.");
+    await h.startLine("First.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+
+    said = turn.say("Second.");
+    await h.startLine("Second.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+    // The interrupted line's own playback end is hers; the break-off's temporary lines add none.
+    const asideStart = h.bubbleCalls.indexOf("begin:aside:new");
+    expect(h.bubbleCalls.slice(asideStart).filter((call) => call.startsWith("finish"))).toEqual([]);
+
+    turn.release(() => "Resume?");
+    await settle();
+
+    expect(h.bubbleCalls.slice(asideStart).filter((call) => call.startsWith("finish"))).toEqual([
+      "finish:played",
+    ]);
+    expect(h.bubbleCalls.at(-1)).toBe("finish:played");
+    expect(h.synth.texts()).toEqual(["One.", "First.", "Second."]);
   });
 
   it("waits to show a reply that arrives while held until the parked line is restored", async () => {
@@ -1175,6 +1205,7 @@ describe("createSpeechPlayback — break-off", () => {
     expect(h.bubbleCalls).not.toContain("push:Next.");
 
     turn.release(() => undefined);
+    await settle();
     expect(h.bubbleCalls.slice(-4)).toEqual(["restore", "begin", "push:Next.", "end"]);
   });
 
@@ -1220,6 +1251,28 @@ describe("createSpeechPlayback — break-off", () => {
 
     expect(h.sink.playing()).toBe(true);
     expect(h.bubbleCalls).not.toContain("restore");
+  });
+
+  it("ends a temporary line on a cut instead of leaving it deferred", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.startClip();
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("Hold on.");
+    await h.startLine("Hold on.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+    // Only the break-off's terminal call may finish the line, and a cut is not one.
+    expect(h.bubble.open).toBe(true);
+    expect(h.bubbleCalls).not.toContain("finish:played");
+
+    h.sp.interrupt();
+
+    expect(h.bubble.open).toBe(false);
+    expect(h.bubbleCalls).not.toContain("finish:played");
   });
 
   it("drops her queued reply's surface calls when a cut lands after the release", async () => {
@@ -1285,7 +1338,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await settle();
 
-    expect(h.bubbleCalls).not.toContain("begin:aside:parks");
+    expect(h.bubbleCalls).not.toContain("begin:aside:new");
     expect(h.synth.texts()).toEqual(["One."]);
     expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
