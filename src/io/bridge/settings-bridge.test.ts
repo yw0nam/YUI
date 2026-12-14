@@ -254,6 +254,24 @@ describe("every channel", () => {
     );
   });
 
+  // A click handler passes its event (#2603); a channel that carries nothing must not send it.
+  it.each(
+    Object.entries(rows).filter(([, row]) => row.args.length === 0 && row.delivered.length === 0),
+  )("sends no payload on %s when called with a click event", (key, row) => {
+    const { sent, sender, samePreset } = windows();
+    const cb = vi.fn();
+    call(samePreset, `on${key}`, cb);
+    const event: Record<string, unknown> = { type: "click" };
+    event.self = event;
+
+    call(sender, `emit${key}`, event);
+
+    expect(
+      sent.mock.calls.map(([name, env]) => [name, (env as { payload: unknown }).payload]),
+    ).toStrictEqual([[row.name, undefined]]);
+    expect(cb.mock.calls).toStrictEqual([[]]);
+  });
+
   it.each([
     ["MouthPreview", undefined, [[null]]],
     ["RelationPreview", { from: "none", to: "warm" }, [[{ from: "none", to: "warm" }]]],
