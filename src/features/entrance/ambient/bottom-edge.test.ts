@@ -30,7 +30,9 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 // A tick listener's context; the fake renderer's own clock is what the entrance reads.
 const NO_TICK_CONTEXT = { dt: 0, elapsed: 0, vrm: null } as unknown as TickContext;
 
-function harness(opts: { normal?: Partial<ScreenRect>; holdFrames?: boolean } = {}) {
+function harness(
+  opts: { normal?: Partial<ScreenRect>; holdFrames?: boolean; peekDuration?: number | null } = {},
+) {
   const events: string[] = [];
   let frame: ScreenRect = { x: 400, y: 100, width: 400, height: 600, ...opts.normal };
   const pendingWrites: Array<() => void> = [];
@@ -95,7 +97,8 @@ function harness(opts: { normal?: Partial<ScreenRect>; holdFrames?: boolean } = 
     },
     getFrameFit: (_width, _height, k) => ({ feetShare: k === 1 ? 0.9 : 0.95, scale: 1 }),
     getCurrentMotionTime: () => playhead,
-    getMotionDuration: (id) => (id === ENTRANCE_PEEK_ID ? 2 : 1),
+    getMotionDuration: (id) =>
+      id === ENTRANCE_PEEK_ID ? (opts.peekDuration === undefined ? 2 : opts.peekDuration) : 1,
   };
 
   const deps: BottomEdgeDeps = {
@@ -308,5 +311,35 @@ describe("createBottomEdgeEntrance", () => {
       "frame 400,100,400,600",
       "refit 400x600",
     ]);
+  });
+
+  it("recovers cleanly when the peek duration is missing", async () => {
+    const h = harness({ peekDuration: null });
+    const playing = h.variant.play(monitor, new AbortController().signal);
+    await flush();
+    h.tick(0.5);
+    await flush();
+    h.end(ENTRANCE_POP_ID, "finished");
+    await playing;
+    expect(h.frame()).toEqual({ x: 400, y: 510, width: 400, height: 600 });
+    expect(h.events).toContain("play entrance_pop");
+  });
+
+  it("waits for the pop clip's ended event rather than ending on a tick", async () => {
+    const h = harness();
+    let settled = false;
+    const playing = h.variant.play(monitor, new AbortController().signal).then(() => {
+      settled = true;
+    });
+    await flush();
+    h.tick(2);
+    await flush();
+    h.tick(5);
+    await flush();
+    expect(settled).toBe(false);
+    expect(h.events).not.toContain("release entrance_pop");
+    h.end(ENTRANCE_POP_ID, "finished");
+    await playing;
+    expect(settled).toBe(true);
   });
 });

@@ -272,4 +272,17 @@ describe("createEntrance", () => {
     expect(h.events).toEqual(["reveal"]);
     expect(h.entrance.isRunning()).toBe(false);
   });
+
+  it("ignores a second start call while active", async () => {
+    const h = harness();
+    const first = h.entrance.start();
+    await flush();
+    await h.entrance.start();
+    expect(h.entrance.isRunning()).toBe(true);
+    expect(h.deps.claimLaunch).toHaveBeenCalledTimes(1);
+    expect(h.deps.variant.play).toHaveBeenCalledTimes(1);
+    h.finishPlay();
+    await first;
+    expect(h.entrance.isRunning()).toBe(false);
+  });
 });

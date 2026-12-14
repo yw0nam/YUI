@@ -107,6 +107,7 @@ function waitForMotionEnd(
   claimOf: () => MotionClaim | null,
   id: string,
   signal: AbortSignal,
+  finishAtDuration: boolean,
   onFirstTime?: () => void,
 ): MotionWait {
   let stop = (): void => {};
@@ -140,8 +141,14 @@ function waitForMotionEnd(
         firstTime();
         firstTime = undefined;
       }
+      if (!finishAtDuration) return;
       const duration = renderer.getMotionDuration(id);
-      if (duration !== null && time >= duration) end();
+      if (duration === null) {
+        log.warn("entrance_duration_missing", { id });
+        end();
+        return;
+      }
+      if (time >= duration) end();
     });
     off.change = renderer.onMotionChange((event) => {
       if (event.type === "ended" && event.id === id) end();
@@ -236,6 +243,7 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
           () => peekClaim,
           ENTRANCE_PEEK_ID,
           signal,
+          true,
           () => deps.revealStage(),
         ).done;
         if (signal.aborted || !peekClaim.isActive()) return;
@@ -250,7 +258,7 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         if (signal.aborted) return;
 
         let popClaim: MotionClaim | null = null;
-        const pop = waitForMotionEnd(renderer, () => popClaim, ENTRANCE_POP_ID, signal);
+        const pop = waitForMotionEnd(renderer, () => popClaim, ENTRANCE_POP_ID, signal, false);
         popClaim = renderer.playMotion({ id: ENTRANCE_POP_ID });
         activeClaim = popClaim;
         renderer.releaseKeptMotion();

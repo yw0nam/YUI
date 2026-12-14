@@ -59,6 +59,7 @@ export interface Entrance {
 export function createEntrance(deps: EntranceDeps): Entrance {
   let reserved = false;
   let running = false;
+  let started = false;
   let disposed = false;
   let controller: AbortController | null = null;
 
@@ -147,7 +148,8 @@ export function createEntrance(deps: EntranceDeps): Entrance {
       if (!disposed) reserved = true;
     },
     async start() {
-      if (disposed) return;
+      if (disposed || started) return;
+      started = true;
       let claimed = false;
       try {
         claimed = await deps.claimLaunch();
