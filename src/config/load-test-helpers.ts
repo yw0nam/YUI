@@ -114,7 +114,7 @@ export function avatarFixture(): AvatarConfig {
     entrance: {
       wide_width_ratio: 1,
       wide_height_ratio: 1,
-      peek_zoom: 2.7,
+      peek_zoom: 2,
       clip_floor_y: 0,
     },
     drag_hold_ms: 5000,

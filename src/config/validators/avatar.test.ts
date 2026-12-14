@@ -1144,7 +1144,7 @@ describe("validateAvatar — entrance", () => {
   });
 
   it("accepts a zero and a negative clip_floor_y", () => {
-    const base = { wide_width_ratio: 1, wide_height_ratio: 1, peek_zoom: 2.7 };
+    const base = { wide_width_ratio: 1, wide_height_ratio: 1, peek_zoom: 2 };
     expect(
       validateAvatar(FILE, avatarWith({ entrance: { ...base, clip_floor_y: 0 } })).entrance,
     ).toEqual({ ...base, clip_floor_y: 0 });
@@ -1477,7 +1477,7 @@ describe("validateAvatar — characterization", () => {
       entrance: {
         wide_width_ratio: 1,
         wide_height_ratio: 1,
-        peek_zoom: 2.7,
+        peek_zoom: 2,
         clip_floor_y: 0,
       },
       drag_hold_ms: 5000,

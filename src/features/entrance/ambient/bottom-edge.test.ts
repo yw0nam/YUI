@@ -14,7 +14,7 @@ import {
 const config: EntranceConfig = {
   wide_width_ratio: 1,
   wide_height_ratio: 1,
-  peek_zoom: 2.7,
+  peek_zoom: 2,
   clip_floor_y: 0,
 };
 
@@ -155,7 +155,7 @@ describe("computeBottomEdgeStaging", () => {
       normal: { x: 400, y: 300, width: 400, height: 600 },
       expected: {
         wideFrame: { x: 0, y: 25, width: 1920, height: 1055 },
-        peekViewWindow: { x: -1632, y: -1509, width: 5185, height: 2849 },
+        peekViewWindow: { x: -1076, y: -844, width: 3840, height: 2110 },
         popViewWindow: { x: 400, y: 485, width: 400, height: 600 },
         landingFrame: { x: 400, y: 510, width: 400, height: 600 },
       },
@@ -170,7 +170,7 @@ describe("computeBottomEdgeStaging", () => {
       normal: { x: -100, y: 50, width: 400, height: 600 },
       expected: {
         wideFrame: { x: 0, y: 0, width: 500, height: 400 },
-        peekViewWindow: { x: -375, y: -500, width: 1250, height: 1000 },
+        peekViewWindow: { x: -250, y: -320, width: 1000, height: 800 },
         popViewWindow: { x: 0, y: -170, width: 400, height: 600 },
         landingFrame: { x: 0, y: -170, width: 400, height: 600 },
       },
@@ -181,7 +181,7 @@ describe("computeBottomEdgeStaging", () => {
       normal: { x: 1700, y: 400, width: 400, height: 600 },
       expected: {
         wideFrame: { x: 0, y: 25, width: 1920, height: 1055 },
-        peekViewWindow: { x: -1632, y: -1509, width: 5185, height: 2849 },
+        peekViewWindow: { x: -844, y: -844, width: 3840, height: 2110 },
         popViewWindow: { x: 1520, y: 485, width: 400, height: 600 },
         landingFrame: { x: 1520, y: 510, width: 400, height: 600 },
       },
@@ -233,7 +233,7 @@ describe("createBottomEdgeEntrance", () => {
       "frame 0,25,1920,1055",
       "refit 1920x1055",
       "framing 1",
-      "view -1632,-1509,5185,2849",
+      "view -1076,-844,3840,2110",
       "play entrance_peek",
       "reveal",
       "framing 0",
@@ -268,7 +268,7 @@ describe("createBottomEdgeEntrance", () => {
       "frame 0,25,1920,1055",
       "refit 1920x1055",
       "framing 1",
-      "view -1632,-1509,5185,2849",
+      "view -1076,-844,3840,2110",
       "play entrance_peek",
       "reveal",
       "floorClip null",
@@ -319,7 +319,7 @@ describe("createBottomEdgeEntrance", () => {
       "frame 0,25,1920,1055",
       "refit 1920x1055",
       "framing 1",
-      "view -1632,-1509,5185,2849",
+      "view -1076,-844,3840,2110",
       "play entrance_peek",
       "floorClip null",
       "releaseKept",
