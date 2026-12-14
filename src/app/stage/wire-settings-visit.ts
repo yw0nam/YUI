@@ -49,11 +49,15 @@ export function wireSettingsVisit(deps: {
   /** The Mood in force, read when a stage spot starts a session. */
   activeMood: { read(nowMs: number): ActiveMood | null };
   register: (teardown: () => void) => void;
+  /** Test injection for the settings visit session controller. */
+  createSettingsVisit?: typeof createSettingsVisit;
+  /** Test injection for the native close listener on the settings window. */
+  onSettingsStageEnded?: typeof onSettingsStageEnded;
 }): void {
   if (!isTauri()) return;
   const { boundId, locomotion, register } = deps;
   const settingsLabel = boundId === null ? "settings" : windowLabel("settings", boundId);
-  const settingsVisit = createSettingsVisit({
+  const settingsVisit = (deps.createSettingsVisit ?? createSettingsVisit)({
     settingsLabel,
     storage: sessionStorage,
     isBusy: () => !deps.availability.canClaimBody() || (deps.isEntranceRunning?.() ?? false),
@@ -79,7 +83,10 @@ export function wireSettingsVisit(deps: {
       }),
     );
     register(
-      await onSettingsStageEnded(settingsLabel, () => void settingsVisit.goHome().catch(failed)),
+      await (deps.onSettingsStageEnded ?? onSettingsStageEnded)(
+        settingsLabel,
+        () => void settingsVisit.goHome().catch(failed),
+      ),
     );
     // A holder that lets go may have kept her from a spot: the newest one applies then.
     register(locomotion.onHoldReleased(() => void settingsVisit.place().catch(failed)));
