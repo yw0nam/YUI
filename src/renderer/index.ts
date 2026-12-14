@@ -61,7 +61,7 @@ export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
-export type { MotionClaim } from "./motion/playback/motion-playback";
+export type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
@@ -349,6 +349,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     playMotion: motion.playMotion,
     releaseKeptMotion: motion.releaseKept,
     endStateMotion: motion.endStateMotion,
+    onMotionChange: motion.onMotionChange,
     getCurrentMotion() {
       const cur = motion.current();
       return cur ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind } : null;
@@ -361,6 +362,10 @@ export function createRenderer(options: RendererOptions): Renderer {
     setEmotionRegistry: faces.setRegistry,
     setFraming: rig.setFraming,
     setViewWindow,
+    setFloorClipY(y) {
+      renderer.clippingPlanes =
+        y === null || !Number.isFinite(y) ? [] : [new THREE.Plane(new THREE.Vector3(0, 1, 0), -y)];
+    },
     setZoom: rig.setZoom,
     setOrbit: rig.setOrbit,
     getCharacterAnchor: probes.getCharacterAnchor,
