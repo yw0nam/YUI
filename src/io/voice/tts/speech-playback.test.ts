@@ -1261,6 +1261,34 @@ describe("createSpeechPlayback — break-off", () => {
     expect(h.bubbleCalls.filter((call) => call === "begin:aside:keep")).toHaveLength(2);
   });
 
+  it("says one resume line when a card revives the break-off during it and leaves with no new line", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+    const said = turn.say("First.");
+    await h.startLine("First.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+
+    turn.release(() => "Where was I?");
+    await h.startLine("Where was I?");
+    // A card arrives while the resume line plays, then leaves before she says anything.
+    expect(h.sp.breakOff()).toBe(turn);
+    let drawn = 0;
+    turn.release(() => {
+      drawn += 1;
+      return "Anyway.";
+    });
+    await h.finishClip();
+    await settle();
+
+    expect([drawn, h.restores()]).toEqual([0, 1]);
+  });
+
   it("drops the interrupted line's parked calls when the break-off has nothing left to say", async () => {
     const h = setup();
     h.sp.onSpeechDelta("One.", ID);
