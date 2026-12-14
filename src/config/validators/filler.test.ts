@@ -16,6 +16,9 @@ function basePool(overrides: Record<string, unknown> = {}): Record<string, unkno
     threads_raise: ["前に出すね。"],
     ask_allow: ["これでいい?"],
     ask_choose: ["どれにする?"],
+    ask_allow_interject: ["あ、これ許可してくれる?"],
+    ask_choose_interject: ["あ、どれにする?"],
+    resume: ["えっと、続きね。"],
     ...overrides,
   };
 }
@@ -94,6 +97,9 @@ describe("validateFiller — happy path", () => {
           threads_raise: [],
           ask_allow: [],
           ask_choose: [],
+          ask_allow_interject: [],
+          ask_choose_interject: [],
+          resume: [],
         }),
       },
     });
@@ -109,6 +115,9 @@ describe("validateFiller — happy path", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
     });
   });
 });
@@ -231,14 +240,15 @@ describe("validateFiller — pools", () => {
     expectIssue(baseRaw({ pools: { ja: pool } }), "pools.ja.tool must be an object");
   });
 
-  it.each(["ask_allow_interject", "ask_choose_interject", "resume"] as const)(
-    "rejects a missing %s tier — config is ours, tiers must be present",
-    (tier) => {
-      const pool = basePool();
-      delete pool[tier];
-      expectIssue(baseRaw({ pools: { ja: pool } }), `pools.ja.${tier} must be an array`);
-    },
-  );
+  it.each([
+    "ask_allow_interject",
+    "ask_choose_interject",
+    "resume",
+  ] as const)("rejects a missing %s tier — config is ours, tiers must be present", (tier) => {
+    const pool = basePool();
+    delete pool[tier];
+    expectIssue(baseRaw({ pools: { ja: pool } }), `pools.ja.${tier} must be an array`);
+  });
 
   it("rejects a tool tier that isn't an object", () => {
     expectIssue(

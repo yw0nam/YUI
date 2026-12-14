@@ -28,6 +28,9 @@ export function emptyFillerPool(): FillerPool {
     threads_raise: [],
     ask_allow: [],
     ask_choose: [],
+    ask_allow_interject: [],
+    ask_choose_interject: [],
+    resume: [],
   };
 }
 
@@ -73,6 +76,9 @@ export function fillerSubmissions(pool: FillerPool): Set<string> {
     ...pool.threads_raise,
     ...pool.ask_allow,
     ...pool.ask_choose,
+    ...pool.ask_allow_interject,
+    ...pool.ask_choose_interject,
+    ...pool.resume,
     ...Object.values(pool.tool).flat(),
   ];
   for (const phrase of phrases) {

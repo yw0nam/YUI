@@ -28,11 +28,11 @@ export interface FillerPool {
   /** Phrases spoken before an Ask that asks the user to choose. */
   ask_choose: string[];
   /** Phrases spoken when she breaks off mid-speech to ask for permission. */
-  ask_allow_interject?: string[];
+  ask_allow_interject: string[];
   /** Phrases spoken when she breaks off mid-speech to ask the user to choose. */
-  ask_choose_interject?: string[];
+  ask_choose_interject: string[];
   /** Phrases spoken when she returns to the line a break-off interrupted. */
-  resume?: string[];
+  resume: string[];
 }
 
 /** configs/filler.json — TTFT filler phrases + loop timing. */
@@ -52,7 +52,7 @@ export interface FillerConfig {
   pools: Partial<Record<FillerLang, FillerPool>>;
 }
 
-/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose). Returns cleaned array or records issues. */
+/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose, ask_allow_interject, ask_choose_interject, resume). Returns cleaned array or records issues. */
 function validateFillerTier(issues: string[], tier: unknown, path: string): string[] {
   if (!Array.isArray(tier)) {
     issues.push(`${path} must be an array (got: ${JSON.stringify(tier)})`);
@@ -176,6 +176,17 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
       );
       const ask_allow = validateFillerTier(issues, entry.ask_allow, `pools.${lang}.ask_allow`);
       const ask_choose = validateFillerTier(issues, entry.ask_choose, `pools.${lang}.ask_choose`);
+      const ask_allow_interject = validateFillerTier(
+        issues,
+        entry.ask_allow_interject,
+        `pools.${lang}.ask_allow_interject`,
+      );
+      const ask_choose_interject = validateFillerTier(
+        issues,
+        entry.ask_choose_interject,
+        `pools.${lang}.ask_choose_interject`,
+      );
+      const resume = validateFillerTier(issues, entry.resume, `pools.${lang}.resume`);
       const tool = validateFillerToolTier(issues, entry.tool, `pools.${lang}.tool`);
       pools[lang] = {
         first,
@@ -188,6 +199,9 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         threads_raise,
         ask_allow,
         ask_choose,
+        ask_allow_interject,
+        ask_choose_interject,
+        resume,
       };
     }
   }

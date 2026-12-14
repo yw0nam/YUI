@@ -210,9 +210,7 @@ describe("fillerSubmissions", () => {
       ask_choose_interject: ["どっちにする?"],
       resume: ["続きね。"],
     });
-    expect(fillerSubmissions(p)).toEqual(
-      new Set(["これ、いい?", "どっちにする?", "続きね。"]),
-    );
+    expect(fillerSubmissions(p)).toEqual(new Set(["これ、いい?", "どっちにする?", "続きね。"]));
   });
 
   it("includes every tool phrase across every tool_id", () => {
