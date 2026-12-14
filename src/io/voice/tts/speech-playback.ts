@@ -64,8 +64,8 @@ export interface SpeechBreakOff {
   readonly cut: Promise<void>;
   /** Speaks one line while held: the bubble parks the interrupted line and shows this one. "spoken" when it played, failed or was skipped; "cut" on interrupt/abort/dispose. Ignored (resolves "cut") unless held. */
   say(line: string): Promise<"spoken" | "cut">;
-  /** Ends the break-off. */
-  release(resumeLine: string | undefined): void;
+  /** Ends the break-off. `resumeLine` is drawn only when she will speak it: a line was said and speech is queued. */
+  release(resumeLine: () => string | undefined): void;
 }
 
 export interface SpeechPlaybackOptions {
@@ -281,7 +281,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     reportAudioOwed();
   }
 
-  function releaseBreakOff(session: BreakSession, resumeLine: string | undefined): void {
+  function releaseBreakOff(session: BreakSession, line: () => string | undefined): void {
     if (onBreak !== session) return;
     if (session.state === "waiting") {
       // Released before the boundary: the hold never happens.
@@ -292,6 +292,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     }
     if (session.state !== "held") return;
     onBreak = null;
+    const resumeLine = line();
     const remains = pipeline.hasQueuedSpeech() || open !== null;
     if (!session.lineSaid || !remains) {
       resumeSpeech();

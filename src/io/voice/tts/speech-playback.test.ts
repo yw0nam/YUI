@@ -497,7 +497,7 @@ describe("createSpeechPlayback — audio owed", () => {
     expect(h.sp.hasOutstandingSpeech()).toBe(true);
     expect(h.owed.at(-1)).toBe(true);
 
-    turn.release(undefined);
+    turn.release(() => undefined);
     await settle();
 
     expect(h.sp.hasOutstandingSpeech()).toBe(false);
@@ -1130,7 +1130,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await said).toBe("spoken");
 
-    turn.release("어디까지 말했더라?");
+    turn.release(() => "어디까지 말했더라?");
     await h.startLine("어디까지 말했더라?");
     await h.finishClip();
     await settle();
@@ -1171,7 +1171,7 @@ describe("createSpeechPlayback — break-off", () => {
     h.sp.onSpeech("Next.", ID);
     expect(h.bubbleCalls).not.toContain("push:Next.");
 
-    turn.release(undefined);
+    turn.release(() => undefined);
     expect(h.bubbleCalls.slice(-4)).toEqual(["restore", "begin", "push:Next.", "end"]);
   });
 
@@ -1188,7 +1188,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await said;
 
-    turn.release("어디까지 말했더라?");
+    turn.release(() => "어디까지 말했더라?");
     await settle();
 
     expect(h.synth.texts()).toEqual(["One.", "잠깐만."]);
@@ -1233,13 +1233,37 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await said;
 
-    turn.release("어디까지 말했더라?");
+    turn.release(() => "어디까지 말했더라?");
     h.sp.onSpeechDelta("Held reply.", ID);
     h.sp.interrupt();
     await settle();
 
     expect(h.bubbleCalls).not.toContain("push:Held reply.");
     expect(h.bubbleCalls).not.toContain("restore");
+  });
+
+  it("draws the resume line only when she will say it", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.startClip();
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("잠깐만.");
+    await h.startLine("잠깐만.");
+    await h.finishClip();
+    await said;
+
+    const drawn: string[] = [];
+    turn.release(() => {
+      drawn.push("resume");
+      return "어디까지 말했더라?";
+    });
+    await settle();
+
+    expect(drawn).toEqual([]);
+    expect(h.synth.texts()).toEqual(["One.", "잠깐만."]);
   });
 
   it("cancels the break-off when released before the boundary", async () => {
@@ -1249,7 +1273,7 @@ describe("createSpeechPlayback — break-off", () => {
 
     const turn = h.sp.breakOff();
     expect(h.sp.hasOutstandingSpeech()).toBe(true);
-    turn.release(undefined);
+    turn.release(() => undefined);
     // The break is over (held settles "cut" below); the sentence playing is what is still owed.
     expect(h.sp.hasOutstandingSpeech()).toBe(true);
     expect(await turn.held).toBe("cut");
