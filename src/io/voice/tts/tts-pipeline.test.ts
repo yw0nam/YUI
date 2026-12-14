@@ -980,6 +980,60 @@ describe("createTtsPipeline — one voice gate", () => {
   });
 });
 
+describe("createTtsPipeline — a hold at a sentence boundary", () => {
+  it("keeps the voice gate while held, and gives it back once the queue idles after the release", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, playedOrder, finish } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const pipe = createTtsPipeline({ synth, sink, gate, maxInflight: 2 });
+
+    pipe.pushTextDelta("First. Second.", true);
+    pipe.end();
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+    grant();
+    await tick();
+    expect(playedOrder).toEqual([0]);
+
+    const hold = pipe.hold();
+    finish();
+    expect(await hold).toBe("held");
+    await tick();
+    expect(playedOrder).toEqual([0]);
+    expect(release).not.toHaveBeenCalled();
+
+    pipe.release();
+    await tick();
+    expect(playedOrder).toEqual([0, 1]);
+    finish();
+    await tick();
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("never gives the gate back on a boundary reached while held, and returns it at once when nothing is left", async () => {
+    const { synth } = deferredSynth();
+    const { sink } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const pipe = createTtsPipeline({ synth, sink, gate });
+
+    const hold = pipe.hold();
+    await tick();
+    expect(acquire).toHaveBeenCalledTimes(1);
+    grant();
+    expect(await hold).toBe("held");
+
+    pipe.end();
+    await tick();
+    expect(release).not.toHaveBeenCalled();
+
+    pipe.release();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+});
+
 // ── #observability: structured logging via injectable logger seam ──────────────
 
 function makeLogger(): Logger {

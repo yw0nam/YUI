@@ -6,7 +6,7 @@
  * state; the utterance, audio-owed and playback-end callbacks record what they report.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ExpressArgs, UtteranceIdentity } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { FaceLease, MotionClaim } from "../../../renderer";
@@ -51,7 +51,7 @@ function fakeSynth() {
 /** Speakers: a clip plays until the test finishes it; stop() cuts it. */
 function fakeSink() {
   let clip: { onAmplitude?: (mouthOpen: number) => void; done: () => void } | null = null;
-  const state = { stops: 0 };
+  const state = { stops: 0, plays: 0 };
   function finish(): void {
     const current = clip;
     clip = null;
@@ -59,6 +59,7 @@ function fakeSink() {
   }
   const sink: AudioSink = {
     play: (_wav, onAmplitude, onStart) => {
+      state.plays++;
       onStart?.();
       return new Promise<void>((done) => {
         clip = { onAmplitude, done };
@@ -147,9 +148,11 @@ function fakeRenderer() {
 /**
  * Speech bubble: `began` is the identity beginSpeech received, `identity` the latest one a
  * push or end carried. `ended` is the stream's end; a deferred end stays open until `finished`.
+ * `records.calls` is every surface call in order, so a test can read what she showed and when.
  */
 function fakeBubble() {
   const outcomes: Array<{ played: boolean; failed: boolean } | undefined> = [];
+  const records = { calls: [] as string[], restores: 0 };
   const state = {
     open: false,
     text: "",
@@ -162,8 +165,10 @@ function fakeBubble() {
   return {
     state,
     outcomes,
+    records,
     surfaces: {
-      beginSpeech: (identity?: UtteranceIdentity, opts?: { aside?: boolean }) => {
+      beginSpeech: (identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }) => {
+        records.calls.push(`begin${opts?.aside ? ":aside" : ""}${opts?.parks ? ":parks" : ""}`);
         Object.assign(state, {
           open: true,
           text: "",
@@ -175,18 +180,25 @@ function fakeBubble() {
         });
       },
       pushSpeech: (delta: string, identity?: UtteranceIdentity) => {
+        records.calls.push(`push:${delta}`);
         state.text += delta;
         state.identity = identity;
       },
       endSpeech: (opts?: { defer?: boolean }, identity?: UtteranceIdentity) => {
+        records.calls.push("end");
         state.ended = true;
         if (!opts?.defer) state.open = false;
         state.identity = identity;
       },
       finishSpeech: (outcome?: { played: boolean; failed: boolean }) => {
+        records.calls.push(`finish:${outcome?.played ? "played" : "silent"}`);
         state.finished = true;
         outcomes.push(outcome);
         state.open = false;
+      },
+      restoreSpeech: () => {
+        records.calls.push("restore");
+        records.restores++;
       },
     },
   };
@@ -226,6 +238,12 @@ function setup(opts: { maxInflight?: number } = {}) {
     synth.requests.find((request) => !request.settled)?.answer(skip);
     await settle();
   }
+  /** Answers the open synth request for `text` and lets its clip start. */
+  async function startLine(text: string, skip = false): Promise<void> {
+    await settle();
+    synth.requests.find((request) => !request.settled && request.text === text)?.answer(skip);
+    await settle();
+  }
   async function finishClip(): Promise<void> {
     sink.finish();
     await settle();
@@ -255,11 +273,14 @@ function setup(opts: { maxInflight?: number } = {}) {
     takeBody: renderer.takeBody,
     renderer: renderer.state,
     bubble: bubble.state,
+    bubbleCalls: bubble.records.calls,
+    restores: () => bubble.records.restores,
     outcomes: bubble.outcomes,
     utterances,
     owed,
     playbackEnds,
     startClip,
+    startLine,
     finishClip,
     playClip,
     playOut,
@@ -1071,6 +1092,187 @@ describe("createSpeechPlayback — speakAsideAndWait", () => {
     const pending = settle().then(() => "pending");
 
     expect(await Promise.race([h.sp.speakAsideAndWait(""), pending])).toBe("spoken");
+  });
+});
+
+describe("createSpeechPlayback — break-off", () => {
+  it("holds at the sentence boundary, says a line, and the resume line restores and plays on", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+    expect(h.sink.state.plays).toBe(1);
+
+    const said = turn.say("잠깐만, 이거부터.");
+    await h.startLine("잠깐만, 이거부터.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+
+    turn.release("어디까지 말했더라?");
+    await h.startLine("어디까지 말했더라?");
+    await h.finishClip();
+    await settle();
+    expect(h.sink.state.plays).toBe(4);
+
+    await h.finishClip();
+    expect(h.bubbleCalls).toEqual([
+      "begin",
+      "push:One. Two.",
+      "end",
+      "begin:aside:parks",
+      "push:잠깐만, 이거부터.",
+      "end",
+      "finish:played",
+      "begin:aside:parks",
+      "push:어디까지 말했더라?",
+      "end",
+      "finish:played",
+      "restore",
+      "finish:played",
+    ]);
+  });
+
+  it("waits to show a reply that arrives while held until the parked line is restored", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    await turn.held;
+
+    const said = turn.say("잠깐만.");
+    await h.startLine("잠깐만.");
+    await h.finishClip();
+    await said;
+
+    h.sp.onSpeech("Next.", ID);
+    expect(h.bubbleCalls).not.toContain("push:Next.");
+
+    turn.release(undefined);
+    expect(h.bubbleCalls.slice(-4)).toEqual(["restore", "begin", "push:Next.", "end"]);
+  });
+
+  it("ends with no resume line and no restore when nothing is queued", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.startClip();
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("잠깐만.");
+    await h.startLine("잠깐만.");
+    await h.finishClip();
+    await said;
+
+    turn.release("어디까지 말했더라?");
+    await settle();
+
+    expect(h.synth.texts()).toEqual(["One.", "잠깐만."]);
+    expect(h.bubbleCalls).not.toContain("restore");
+  });
+
+  it("cuts the line and the hold on interrupt, and the next reply speaks freely", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("잠깐만.");
+    await h.startLine("잠깐만.");
+    h.sp.interrupt();
+
+    expect(await said).toBe("cut");
+    await turn.cut;
+    expect(h.sp.isOnBreak()).toBe(false);
+
+    h.sp.onSpeech("Next.", ID);
+    await h.startLine("Next.");
+
+    expect(h.sink.playing()).toBe(true);
+    expect(h.bubbleCalls).not.toContain("restore");
+  });
+
+  it("drops her queued reply's surface calls when a cut lands after the release", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    await turn.held;
+
+    const said = turn.say("잠깐만.");
+    await h.startLine("잠깐만.");
+    await h.finishClip();
+    await said;
+
+    turn.release("어디까지 말했더라?");
+    h.sp.onSpeechDelta("Held reply.", ID);
+    h.sp.interrupt();
+    await settle();
+
+    expect(h.bubbleCalls).not.toContain("push:Held reply.");
+    expect(h.bubbleCalls).not.toContain("restore");
+  });
+
+  it("cancels the break-off when released before the boundary", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.startClip();
+
+    const turn = h.sp.breakOff();
+    expect(h.sp.isOnBreak()).toBe(true);
+    turn.release(undefined);
+    expect(h.sp.isOnBreak()).toBe(false);
+    expect(await turn.held).toBe("cut");
+    expect(await turn.say("잠깐만.")).toBe("cut");
+
+    await h.finishClip();
+    await settle();
+
+    expect(h.bubbleCalls).not.toContain("begin:aside:parks");
+    expect(h.synth.texts()).toEqual(["One."]);
+  });
+
+  it("keeps an unvoiced line shown for its reading time before the next line may replace it", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.startClip();
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    vi.useFakeTimers();
+    try {
+      // 35 characters read at the bubble's 15 a second: 2334 ms, above the 1500 ms floor.
+      const said = turn.say("Before that, which one do you want?");
+      // The line's synth request leaves in a microtask.
+      await vi.advanceTimersByTimeAsync(0);
+      h.synth.requests.find((request) => !request.settled)?.answer(true);
+      let spoken = false;
+      void said.then(() => {
+        spoken = true;
+      });
+      await vi.advanceTimersByTimeAsync(200);
+      expect(spoken).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(spoken).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(spoken).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
