@@ -14,7 +14,7 @@ import type { FaceLease } from "./expression/face-leases";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
 import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
-import type { MotionClaim } from "./motion/playback/motion-playback";
+import type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 import type { PeekTarget } from "./pin-controller";
 import type {
   ToolKind,
@@ -22,7 +22,7 @@ import type {
   ToolPanelsPresentation,
 } from "./tool-panels/presentation";
 
-export type { FaceLease, MotionClaim };
+export type { FaceLease, MotionChangeEvent, MotionClaim };
 
 export interface RendererOptions {
   /** Canvas element to mount the VRM render. */
@@ -113,6 +113,8 @@ export interface Renderer {
   releaseKeptMotion(): void;
   /** Ends a state motion: back to baseline where it plays, else no longer the return target of a clip covering it. */
   endStateMotion(id: string): void;
+  /** Subscribes to motion start and end events; returns an unsubscribe function. */
+  onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Currently committed motion (variant-resolved) — null before any playback. */
   getCurrentMotion(): { id: string; vrma_path: string; kind: MotionKind } | null;
   /**
@@ -135,6 +137,13 @@ export interface Renderer {
    * while she moves inside the parked canvas.
    */
   setViewWindow(view: { x: number; y: number; width: number; height: number } | null): void;
+  /** Cuts everything below this world y out of the render; null (or a non-finite value) clears the cut. */
+  setFloorClipY(y: number | null): void;
+  /**
+   * While enabled during `entrance_peek`, arm the bottom-edge IK that pins her hands to the
+   * canvas bottom edge; it steps out on its own for "shh" and for a drop. Disabling releases it.
+   */
+  setBottomEdgeGrip(enabled: boolean): void;
   /**
    * Set mouse-wheel zoom multiplier. Factor multiplied by fit distance (>1 ⇒ closer ⇒ larger).
    * Non-finite or identical values are no-ops. Clamping and persistence are caller's responsibility (src/io + main.ts).
@@ -157,6 +166,13 @@ export interface Renderer {
     height: number,
     k: number,
   ): { feetShare: number; scale: number } | null;
+  /**
+   * In a `width` × `height` window at stage framing `k`: how far down the canvas the floor
+   * plane's centre line sits at world height `worldY`, as a share of its height; null with no
+   * VRM or camera. The torso seam probe: `getFrameFit` projects the box corner nearest the
+   * camera, this the mid-plane the entrance cuts its seam along.
+   */
+  getFloorSeamShare(width: number, height: number, k: number, worldY: number): number | null;
   /** Eases her framing from her own (0) to the stage's (1: her height alone, head-on, no zoom); non-finite ignored, others clamped. */
   setStageFraming(k: number): void;
   /**

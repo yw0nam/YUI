@@ -197,6 +197,10 @@ _Avoid_: passthrough, ghost mode, mouse-through
 The per-character setting on Settings › Body, Right (default) or Left, that picks the hand she works tool panels with. A left-handed character plays her tool clips mirrored and lays the panels out reflected left to right.
 _Avoid_: handedness, main hand
 
+**Entrance**:
+At app launch only, the unbound main character appears on screen for the first time by climbing up from the bottom edge of the monitor her window sits on, then landing on the floor line at her horizontal spot. Skipped under `prefers-reduced-motion: reduce`, when suspended, on bound pet windows, and on window reloads or preset switches. Fires no trigger.
+_Avoid_: launch animation, intro, climb-in, peek-in
+
 ### Relations
 
 **Relation**:

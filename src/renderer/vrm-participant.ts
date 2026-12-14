@@ -70,6 +70,8 @@ interface VrmParticipantSubControllers {
   grounding: VrmParticipant;
   /** Places tool panels, applies arm IK bone offsets, and sets the panel gaze target before gaze runs. */
   toolPanels: VrmParticipant;
+  /** Pins both middle fingers to the canvas bottom while the launch entrance grips. */
+  bottomEdgeIk: VrmParticipant;
   gaze: CursorGaze;
   emotion: EmotionCrossfade;
   /** Owns which face is held; its VRM-load hook shows her held face, else the rest. */
@@ -80,14 +82,14 @@ interface VrmParticipantSubControllers {
 }
 
 /**
- * Build the fixed-order VrmParticipant array — pins/grounding/toolPanels/gaze (scene and bones) before
- * emotion/mouth (expression weights): pins.step → grounding.step → toolPanels.step → gaze.step →
- * emotion.step → mouth.step, all before vrm.update. Each sub-controller's methods are closures
+ * Build the fixed-order VrmParticipant array — pins/grounding/toolPanels/bottomEdgeIk/gaze (scene and bones)
+ * before emotion/mouth (expression weights): pins.step → grounding.step → toolPanels.step → bottomEdgeIk.step →
+ * gaze.step → emotion.step → mouth.step, all before vrm.update. Each sub-controller's methods are closures
  * (no `this`), so referencing them unbound (`pins.onVrmLoaded` rather than
  * `(v) => pins.onVrmLoaded(v)`) is safe.
  */
 export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmParticipant[] {
-  const { pins, grounding, toolPanels, gaze, emotion, faces, mouth, camera } = deps;
+  const { pins, grounding, toolPanels, bottomEdgeIk, gaze, emotion, faces, mouth, camera } = deps;
 
   const pinsParticipant: VrmParticipant = {
     onVrmLoaded: pins.onVrmLoaded,
@@ -118,6 +120,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     pinsParticipant,
     grounding,
     toolPanels,
+    bottomEdgeIk,
     gazeParticipant,
     emotionParticipant,
     mouthParticipant,

@@ -858,6 +858,9 @@ const ja: Record<string, string> = {
   "fall.label": "落下",
   "fall.sub": "空中で放すと、下のウィンドウや床まで落ちます。",
   "fall.aria": "落下",
+  "entrance.label": "起動時の登場",
+  "entrance.sub": "アプリ起動時に画面の下端からよじ登って登場します。",
+  "entrance.aria": "起動時の登場",
   "agentNotify.label": "外部シグナル",
   "agentNotify.sub":
     "コーディングエージェントやワークフローなど、このマシンのプログラムがシグナルを送ると話しかけます。",

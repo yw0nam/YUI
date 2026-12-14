@@ -150,6 +150,8 @@ export function wireDispatcher(deps: {
   /** The status label's failed-turn notice, posted when no input is open and cleared as a turn starts. */
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;
   appendTurnRecord: (record: TurnRecord) => void;
+  /** Holds self-fired/proactive turns in waiting while true (launch Entrance). */
+  isDeferringProactive?: CreateDeps["isDeferringProactive"];
   /** Records one line per self-started candidate when it ended. */
   candidates: CandidateRecorder;
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -349,6 +351,7 @@ export function wireDispatcher(deps: {
     turnLog,
     turnGate: createTurnGate({ enabled: () => oneVoiceSettings.get().enabled }),
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),
+    isDeferringProactive: deps.isDeferringProactive,
     pacer,
     isDndOn: () => hold.held(),
     isSuspended: () => hold.suspended(),

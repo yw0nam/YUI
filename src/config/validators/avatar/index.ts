@@ -2,6 +2,7 @@
 import { assertValid, ConfigError, isObject } from "../shared";
 import { validateAvailable } from "./available";
 import { validateClimb } from "./climb";
+import { validateEntrance } from "./entrance";
 import { validateDescend, validateFall } from "./fall";
 import { validateFraming } from "./framing";
 import { validateGaze } from "./gaze";
@@ -16,6 +17,7 @@ import type {
   AvatarOption,
   ClimbConfig,
   DescendConfig,
+  EntranceConfig,
   FallConfig,
   FramingConfig,
   GazeKnobs,
@@ -67,6 +69,7 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
   const climb = validateClimb(raw, ctx);
   const jump = validateJump(raw, ctx);
   const stage = validateStage(raw, ctx);
+  const entrance = validateEntrance(raw, ctx);
   const drag_hold_ms = validateDragHoldMs(raw, ctx);
   const gesture_cues = validateGestureCues(raw, ctx);
   const gaze = validateGaze(raw, ctx);
@@ -85,6 +88,7 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
     climb: climb as ClimbConfig,
     jump: jump as JumpConfig,
     stage: stage as StageConfig,
+    entrance: entrance as EntranceConfig,
     drag_hold_ms: drag_hold_ms as number,
     gesture_cues: gesture_cues as GestureCuesConfig,
     gaze: gaze as GazeKnobs,

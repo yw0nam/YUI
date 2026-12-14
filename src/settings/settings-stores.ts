@@ -246,6 +246,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const climbSettings = createFlagSettings(true, { storage: localStorageStore("yui.climb") });
   // Falling on/off. Default ON. Off leaves a character released mid-air where she was dropped.
   const fallSettings = createFlagSettings(true, { storage: localStorageStore("yui.fall") });
+  // Launch entrance on/off. Default ON. Off skips climbing up from the bottom edge at launch.
+  const entranceSettings = createFlagSettings(true, { storage: localStorageStore("yui.entrance") });
   // First-run onboarding hint — flag shown only once.
   // enabled === onboarding hint already seen.
   const hintSettings = createFlagSettings(false, { storage: localStorageStore("yui.hint") });
@@ -318,6 +320,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     dominantHandSettings,
     climbSettings,
     fallSettings,
+    entranceSettings,
     hintSettings,
     guardrailsSettings,
     idleMotionSettings,
@@ -385,6 +388,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",
+  entranceSettings: "broadcast",
   hintSettings: "local",
   guardrailsSettings: "broadcast",
   idleMotionSettings: "broadcast",

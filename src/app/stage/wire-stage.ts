@@ -14,9 +14,10 @@ export function wireHitTest(deps: {
   cursor: CursorSource;
   getConfig: () => HitTestKnobs;
   passthrough?: boolean;
+  createHitTest?: typeof createHitTestController;
 }): HitTestController {
   const { root, renderer, cursor, getConfig } = deps;
-  const hitTest = createHitTestController({
+  const hitTest = (deps.createHitTest ?? createHitTestController)({
     cursor,
     isOverInteractive: (xClient, yClient, marginPx) =>
       renderer.hitTest(xClient, yClient) ||
@@ -34,7 +35,7 @@ export function wireGaze(deps: {
   gazeSettings: Pick<FlagSettingsStore, "get" | "subscribe">;
   cursor: Pick<CursorSource, "subscribe">;
   register: (teardown: () => void) => void;
-}): void {
+}): { holdDisabled(holder: string): () => void } {
   const { renderer, gazeSettings, cursor, register } = deps;
   let stopGaze: (() => void) | null = null;
   const applyGazeEnabled = (enabled: boolean): void => {
@@ -47,7 +48,34 @@ export function wireGaze(deps: {
       renderer.setGazeCursor(null);
     }
   };
-  applyGazeEnabled(gazeSettings.get().enabled);
-  register(() => stopGaze?.());
-  register(gazeSettings.subscribe((state) => applyGazeEnabled(state.enabled)));
+  let disposed = false;
+  // Every caller that asked for the gaze off; it follows the user's setting only while none does.
+  const disabledHolders = new Set<symbol>();
+  const sync = (): void => {
+    if (disposed) return;
+    applyGazeEnabled(gazeSettings.get().enabled && disabledHolders.size === 0);
+  };
+  sync();
+  register(() => {
+    disposed = true;
+    disabledHolders.clear();
+    stopGaze?.();
+    stopGaze = null;
+  });
+  register(gazeSettings.subscribe(() => sync()));
+  return {
+    holdDisabled(holder: string): () => void {
+      if (disposed) return () => {};
+      const token = Symbol(holder);
+      disabledHolders.add(token);
+      sync();
+      let released = false;
+      return () => {
+        if (released || disposed) return;
+        released = true;
+        disabledHolders.delete(token);
+        sync();
+      };
+    },
+  };
 }

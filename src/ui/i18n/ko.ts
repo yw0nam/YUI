@@ -854,6 +854,9 @@ const ko: Record<string, string> = {
   "fall.label": "떨어지기",
   "fall.sub": "허공에 놓으면 아래 창이나 바닥까지 떨어집니다.",
   "fall.aria": "떨어지기",
+  "entrance.label": "앱 실행 시 등장",
+  "entrance.sub": "앱을 처음 실행할 때 화면 아래쪽 끝에서 올라와 등장합니다.",
+  "entrance.aria": "앱 실행 시 등장",
   "agentNotify.label": "외부 신호",
   "agentNotify.sub":
     "코딩 에이전트, 워크플로, 다른 프로그램이 이 컴퓨터에서 신호를 보내면 말을 걸어요.",

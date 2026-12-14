@@ -231,6 +231,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
+      entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
+        index.ts                     # The pet window's and app's entry: the entrance runner and the bottom-edge variant
+        ambient/                     # Launch gating, holds/abort LIFO teardown, and the bottom-edge canvas/clip/pop sequence
       local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the Permissions section
         index.ts                     # The pet window's and app's entry: the client, the two tools, and the Ask queue port
         ask-window.ts                # The Ask window's entry: the Allow and Deny answer that goes straight to Rust

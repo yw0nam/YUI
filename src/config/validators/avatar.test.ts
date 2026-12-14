@@ -1078,6 +1078,92 @@ describe("validateAvatar — stage", () => {
   });
 });
 
+describe("validateAvatar — entrance", () => {
+  it("rejects a non-object entrance", () => {
+    expectIssue(avatarWith({ entrance: "nope" }), "entrance must be an object");
+  });
+
+  it.each<[string, Record<string, unknown>, string]>([
+    [
+      "a wide_width_ratio of 0",
+      { wide_width_ratio: 0 },
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: 0)",
+    ],
+    [
+      "a negative wide_width_ratio",
+      { wide_width_ratio: -0.5 },
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: -0.5)",
+    ],
+    [
+      "a wide_width_ratio over 1",
+      { wide_width_ratio: 1.5 },
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: 1.5)",
+    ],
+    [
+      "a wide_height_ratio of 0",
+      { wide_height_ratio: 0 },
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: 0)",
+    ],
+    [
+      "a negative wide_height_ratio",
+      { wide_height_ratio: -1 },
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: -1)",
+    ],
+    [
+      "a wide_height_ratio over 1",
+      { wide_height_ratio: 1.2 },
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: 1.2)",
+    ],
+    [
+      "a peek_zoom of 0",
+      { peek_zoom: 0 },
+      "entrance.peek_zoom must be a finite number > 0 (got: 0)",
+    ],
+    [
+      "a negative peek_zoom",
+      { peek_zoom: -1.8 },
+      "entrance.peek_zoom must be a finite number > 0 (got: -1.8)",
+    ],
+    [
+      "a clip_floor_y that is not a number",
+      { clip_floor_y: "0" },
+      'entrance.clip_floor_y must be a finite number (got: "0")',
+    ],
+    [
+      "a NaN clip_floor_y",
+      { clip_floor_y: Number.NaN },
+      "entrance.clip_floor_y must be a finite number (got: null)",
+    ],
+    [
+      "an infinite clip_floor_y",
+      { clip_floor_y: Number.POSITIVE_INFINITY },
+      "entrance.clip_floor_y must be a finite number (got: null)",
+    ],
+  ])("rejects an entrance with %s", (_, entrance, issue) => {
+    expectIssue(avatarWith({ entrance }), issue);
+  });
+
+  it("accepts a zero and a negative clip_floor_y", () => {
+    const base = { wide_width_ratio: 1, wide_height_ratio: 1, peek_zoom: 2 };
+    expect(
+      validateAvatar(FILE, avatarWith({ entrance: { ...base, clip_floor_y: 0 } })).entrance,
+    ).toEqual({ ...base, clip_floor_y: 0 });
+    expect(
+      validateAvatar(FILE, avatarWith({ entrance: { ...base, clip_floor_y: -0.05 } })).entrance,
+    ).toEqual({ ...base, clip_floor_y: -0.05 });
+  });
+
+  it("keeps the entrance knobs the file declares", () => {
+    const entrance = {
+      wide_width_ratio: 0.8,
+      wide_height_ratio: 0.75,
+      peek_zoom: 2.5,
+      clip_floor_y: -0.1,
+    };
+    expect(validateAvatar(FILE, avatarWith({ entrance })).entrance).toEqual(entrance);
+  });
+});
+
 /** Valid vrm_url and an array-valued available, with at least one fault in every section. */
 const BROKEN_EVERYWHERE = {
   vrm_url: "/vrms/x.vrm",
@@ -1158,6 +1244,12 @@ const BROKEN_EVERYWHERE = {
     carry_ms: 0,
     carry_extra_ms: -1,
   },
+  entrance: {
+    wide_width_ratio: 0,
+    wide_height_ratio: -1,
+    peek_zoom: 0,
+    clip_floor_y: "x",
+  },
   drag_hold_ms: 0,
   gesture_cues: {
     drag_held: { label: "" },
@@ -1234,6 +1326,10 @@ describe("validateAvatar — characterization", () => {
       "jump.takeoff_frac must be < jump.land_frac (got: 0.8 >= 0.5)",
       "stage.carry_ms must be a finite number > 0 (got: 0)",
       "stage.carry_extra_ms must be a finite number >= 0 (got: -1)",
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: 0)",
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: -1)",
+      "entrance.peek_zoom must be a finite number > 0 (got: 0)",
+      'entrance.clip_floor_y must be a finite number (got: "x")',
       "drag_hold_ms must be an integer >= 1 (got: 0)",
       "gesture_cues.extra is an unknown key",
       'gesture_cues.drag_held.label must be a non-empty string (got: "")',
@@ -1377,6 +1473,12 @@ describe("validateAvatar — characterization", () => {
         edge_entries: { peek_in: { inset: 0.06 }, peek: { inset: 0.12, play_ms: 11500 } },
         edge_release_ms: 600,
         pickup_hold_ms: 200,
+      },
+      entrance: {
+        wide_width_ratio: 1,
+        wide_height_ratio: 1,
+        peek_zoom: 2,
+        clip_floor_y: 0,
       },
       drag_hold_ms: 5000,
       gesture_cues: {

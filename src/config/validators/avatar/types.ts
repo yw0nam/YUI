@@ -228,6 +228,14 @@ export interface StageConfig {
   pickup_hold_ms: number;
 }
 
+/** Launch bottom-edge Entrance staging knobs. */
+export interface EntranceConfig {
+  wide_width_ratio: number;
+  wide_height_ratio: number;
+  peek_zoom: number;
+  clip_floor_y: number;
+}
+
 /** configs/avatar.json — VRM to load (renderer input). */
 export interface AvatarConfig {
   /** vite dev static-serving path (`/vrms/*.vrm`) or absolute URL. Default selection. */
@@ -256,6 +264,8 @@ export interface AvatarConfig {
   jump: JumpConfig;
   /** Settings-stage travel and staying knobs. */
   stage: StageConfig;
+  /** Launch bottom-edge entrance staging knobs. */
+  entrance: EntranceConfig;
   /** Drag-hold instant-reply threshold (ms) — proactive.drag_held fires once a drag has been held this long. */
   drag_hold_ms: number;
   /** Instant-reply gesture speech cues (drag-hold / window-sit / peek / drop). */

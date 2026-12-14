@@ -160,6 +160,47 @@ describe("createScreenProbes", () => {
     expect(probes.getFrameFit(400, 600, 0)?.feetShare).toBeCloseTo(0.690411, 6);
   });
 
+  it("reads the floor seam share at a chosen world height through the fit camera", () => {
+    const { modelBox, make } = makeFixture();
+    const at = makeCamera();
+    const aspects: number[] = [];
+    const probes = make({
+      cameraAt: (aspect) => {
+        aspects.push(aspect);
+        return at;
+      },
+    });
+    const centerX = (modelBox.min.x + modelBox.max.x) / 2;
+    const projectedShare = (worldY: number): number => {
+      const ndc = new THREE.Vector3(centerX, worldY, 0).project(at);
+      return 1 - (ndc.y * 0.5 + 0.5);
+    };
+
+    const seam = probes.getFloorSeamShare(W, H, 1, 0);
+    expect(seam).not.toBeNull();
+    expect(seam!).toBeCloseTo(projectedShare(0), 9);
+    expect(probes.getFloorSeamShare(W, H, 1, 0.5)).toBeCloseTo(projectedShare(0.5), 9);
+    expect(aspects).toContain(W / H);
+
+    // The fit's feet share projects the box corner nearest the camera (max z), the seam the mid-plane.
+    expect(modelBox.max.z).toBeGreaterThan(0);
+    const fit = probes.getFrameFit(W, H, 1)!;
+    expect(seam!).not.toBeCloseTo(fit.feetShare, 3);
+    expect(seam!).toBeLessThan(fit.feetShare);
+  });
+
+  it("returns null from the floor seam probe with no model box, no fit camera or no world y", () => {
+    const { make, hideBox } = makeFixture();
+    const at = makeCamera();
+    const probes = make({ cameraAt: () => at });
+    expect(probes.getFloorSeamShare(W, H, 1, 0)).not.toBeNull();
+    expect(make().getFloorSeamShare(W, H, 1, 0)).toBeNull(); // no fit camera
+    expect(probes.getFloorSeamShare(W, H, 1, Number.NaN)).toBeNull();
+    expect(probes.getFloorSeamShare(W, H, 1, Number.POSITIVE_INFINITY)).toBeNull();
+    hideBox();
+    expect(probes.getFloorSeamShare(W, H, 1, 0)).toBeNull();
+  });
+
   it("reports a finite positive pixels-per-metre that grows as the model comes closer", () => {
     const { camera, modelBox, make } = makeFixture();
     const probes = make();

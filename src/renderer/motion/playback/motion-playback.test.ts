@@ -1,4 +1,4 @@
-import type { VRM } from "@pixiv/three-vrm";
+import { type VRM, VRMExpression, VRMExpressionManager } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { MotionRegistry } from "../../../contract";
@@ -345,6 +345,64 @@ describe("createMotionPlayback — a motion started mid-crossfade", () => {
     expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
       0.5,
     );
+  });
+});
+
+describe("createMotionPlayback — a hard-cut clip's expression track", () => {
+  const HAPPY_PATH = "/motions/happy.vrma";
+
+  const hardCutRegistry: MotionRegistry = {
+    idle: {
+      vrma_path: IDLE_PATH,
+      kind: "ambient",
+      loop: true,
+      priority: 0,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+      grounded: true,
+    },
+    happy: {
+      vrma_path: HAPPY_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+  };
+
+  /** A VRM whose scene holds the node the mixer binds `VRMExpression_happy.weight` to. */
+  async function loaded() {
+    const expression = new VRMExpression("happy");
+    const expressionManager = new VRMExpressionManager();
+    expressionManager.registerExpression(expression);
+    const clip = new THREE.AnimationClip(HAPPY_PATH, 1, [
+      new THREE.NumberKeyframeTrack("VRMExpression_happy.weight", [0, 1], [0.8, 0.8]),
+    ]);
+    const made = makePlayback(
+      async (path) => (path === HAPPY_PATH ? clip : new THREE.AnimationClip(path, 1, [])),
+      hardCutRegistry,
+    );
+    made.vrm.scene.add(expression);
+    (made.vrm as { expressionManager?: VRMExpressionManager }).expressionManager =
+      expressionManager;
+    made.motion.onVrmLoaded(made.vrm);
+    await flush();
+    return { ...made, expression, expressionManager };
+  }
+
+  it("restores a hard-cut expression to zero, not the weight it held before the clip", async () => {
+    const { motion, expression, expressionManager } = await loaded();
+    expressionManager.setValue("happy", 0.35); // a face the mixer did not author
+
+    motion.playMotion({ id: "happy" });
+    await flush();
+    motion.step({ dt: 1 / 60 });
+    expect(expression.weight).toBeCloseTo(0.8, 5);
+
+    motion.playMotion(null); // hard cut back to the idle baseline
+    await flush();
+    expect(expression.weight).toBe(0);
   });
 });
 

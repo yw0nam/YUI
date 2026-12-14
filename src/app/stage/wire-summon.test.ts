@@ -4,7 +4,23 @@ const mocks = vi.hoisted(() => ({ isTauri: vi.fn(() => false) }));
 
 vi.mock("../../tauri-env", () => ({ isTauri: mocks.isTauri }));
 
-import { showAndFocusFromSummon, wirePeek, wirePeekExitTriggers } from "./wire-summon";
+const shortcut = vi.hoisted(() => ({
+  register: vi.fn<typeof import("@tauri-apps/plugin-global-shortcut").register>(),
+  unregister: vi.fn(async () => {}),
+  unregisterAll: vi.fn(async () => {}),
+}));
+vi.mock("@tauri-apps/plugin-global-shortcut", () => shortcut);
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: vi.fn(() => ({ show: async () => {}, setFocus: async () => {} })),
+}));
+
+import { createLogger } from "../../logger";
+import {
+  showAndFocusFromSummon,
+  wirePeek,
+  wirePeekExitTriggers,
+  wireSummonHotkey,
+} from "./wire-summon";
 
 describe("wirePeek", () => {
   it("returns null and registers nothing outside Tauri", async () => {
@@ -182,5 +198,34 @@ describe("showAndFocusFromSummon", () => {
     });
 
     expect(order).toEqual(["resume", "show", "focus"]);
+  });
+});
+
+describe("wireSummonHotkey", () => {
+  it("ignores the OS accelerator while the input is blocked and summons once it clears", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    const order: string[] = [];
+    let blocked = true;
+    const handle = wireSummonHotkey({
+      accelerator: "CmdOrCtrl+Shift+Y",
+      surfaces: { summonInput: () => void order.push("summon") },
+      bus: { push: vi.fn() } as never,
+      resume: async () => void order.push("resume"),
+      peek: { active: () => false, exit: async () => {} },
+      isInputBlocked: () => blocked,
+      log: createLogger("test"),
+    });
+    await vi.waitFor(() => expect(shortcut.register).toHaveBeenCalledTimes(1));
+    const trigger = shortcut.register.mock.calls[0][1];
+    const press = (): void => trigger({ state: "Pressed", shortcut: "CmdOrCtrl+Shift+Y", id: 1 });
+
+    press();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual([]);
+
+    blocked = false;
+    press();
+    await vi.waitFor(() => expect(order).toEqual(["resume", "summon"]));
+    await handle.dispose();
   });
 });

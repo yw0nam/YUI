@@ -153,6 +153,8 @@ export async function wireTurnCore(
     hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
     /** Reads a Skill command's body from the MCP host. */
     readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
+    /** Holds self-fired/proactive turns in waiting while true (launch Entrance). */
+    isDeferringProactive?: () => boolean;
     register: (dispose: () => void) => void;
     ensureActive: () => void;
   },
@@ -310,6 +312,7 @@ export async function wireTurnCore(
     showVoiceError: voiceErrorDwell.show,
     appendTurnRecord: (record) => appendRecord(record),
     candidates: phase1.candidates,
+    isDeferringProactive: deps.isDeferringProactive,
     t,
     register,
   });

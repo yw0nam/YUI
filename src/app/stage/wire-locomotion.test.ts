@@ -226,6 +226,8 @@ describe("wireLocomotion", () => {
       probe?: PerchProbe;
       config?: AppConfig;
       isFree?: () => boolean;
+      skipInitialPlace?: boolean;
+      fallEnabled?: boolean;
     } = {},
   ) => {
     const position = { ...(opts.position ?? { x: 800, y: 580 }) };
@@ -322,7 +324,8 @@ describe("wireLocomotion", () => {
       } as never,
       hitTest: { setMoving: (moving: boolean) => hitTestMoves.push(moving) },
       peekActive: () => false,
-      fallSettings: { get: () => ({ enabled: true }) } as never,
+      fallSettings: { get: () => ({ enabled: opts.fallEnabled ?? true }) } as never,
+      skipInitialPlace: opts.skipInitialPlace,
       climbSettings: {
         get: () => ({ enabled: true }),
         subscribe: (cb: (state: { enabled: boolean }) => void) => {
@@ -663,6 +666,24 @@ describe("wireLocomotion", () => {
     await vi.waitFor(() => expect(s.motions.at(-1)).toEqual({ id: "falling" }));
     expect(s.hitTestMoves.at(-1)).toBe(true);
     await vi.waitFor(() => expect(s.responses).toHaveLength(1));
+  });
+
+  it("leaves her boot placement to the entrance when skipInitialPlace is set, while an explicit place still lands her", async () => {
+    const s = await setup({
+      skipInitialPlace: true,
+      fallEnabled: false,
+      position: { x: 800, y: 300 },
+    });
+    await s.locomotion.ready;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // The Entrance owns the boot placement, so nothing has moved her yet.
+    expect(s.moves).toEqual([]);
+
+    await s.locomotion.drop({ place: true });
+
+    // An explicit place still lands her with the fall switch off.
+    expect(s.moves).toHaveLength(1);
   });
 
   it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", async () => {

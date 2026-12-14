@@ -342,6 +342,43 @@ describe("createQuickControls — toggles", () => {
     qc.dispose();
   });
 
+  // ── Launch entrance toggle row (Motion tab) ──────────────────────────────
+
+  it("renders the entrance toggle row only when entranceSettings is provided, ON by default", () => {
+    const withoutEntrance = buildQc();
+    withoutEntrance.open();
+    expect(withoutEntrance.el.querySelector(".yui-entrance-switch")).toBeNull();
+    withoutEntrance.dispose();
+
+    const qc = buildQc({ entranceSettings: createFlagSettings(true) });
+    qc.open();
+    const entranceSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-entrance-switch");
+    expect(entranceSwitch).not.toBeNull();
+    expect(entranceSwitch!.getAttribute("aria-checked")).toBe("true");
+    expect(entranceSwitch!.getAttribute("role")).toBe("switch");
+    expect(entranceSwitch!.getAttribute("aria-label")).toBe(t("entrance.aria"));
+
+    const row = entranceSwitch!.closest(".yui-row")!;
+    expect(row.querySelector(".yui-row__label")!.textContent).toContain(t("entrance.label"));
+    qc.dispose();
+  });
+
+  it("clicking the entrance switch toggles entranceSettings.setEnabled and reflects external changes", () => {
+    const entranceSettings = createFlagSettings(true);
+    const qc = buildQc({ entranceSettings });
+    qc.open();
+
+    const entranceSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-entrance-switch")!;
+    entranceSwitch.click();
+    expect(entranceSettings.get().enabled).toBe(false);
+    expect(entranceSwitch.getAttribute("aria-checked")).toBe("false");
+
+    entranceSettings.setEnabled(true);
+    expect(entranceSwitch.getAttribute("aria-checked")).toBe("true");
+
+    qc.dispose();
+  });
+
   // ── TTS voice output toggle ──────────────────────────────────────────────────
 
   it("clicking the TTS switch toggles ttsSettings.setEnabled", () => {
