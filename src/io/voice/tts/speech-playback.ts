@@ -212,7 +212,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
 
   // A break-off: her speech waits at a sentence boundary, one aside line plays, then the queue plays on.
   type BreakSession = {
-    state: "waiting" | "held" | "cut";
+    state: "waiting" | "held" | "ending" | "cut";
     lineSaid: boolean;
     /** The last aside line still playing, so an end that lands mid-line waits for it. */
     lineRun: Promise<PlaybackOutcome | "cut"> | null;
@@ -287,6 +287,12 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     reportAudioOwed();
   }
 
+  // Completes the end that is still running: a revived session stays live, a cut one already cleared.
+  function finishEnd(session: BreakSession): void {
+    if (onBreak === session) onBreak = null;
+    resumeSpeech();
+  }
+
   function releaseBreakOff(session: BreakSession, line: () => string | undefined): void {
     if (onBreak !== session) return;
     if (session.state === "waiting") {
@@ -297,38 +303,43 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return;
     }
     if (session.state !== "held") return;
-    onBreak = null;
+    // The session stays live until its end completes, so a cut or a new card can still reach it.
+    session.state = "ending";
     const remains = pipeline.hasQueuedSpeech() || open !== null;
     const resumeLine = session.lineSaid && remains ? line() : undefined;
     void endBreakOff(session, remains, resumeLine);
   }
 
   // Ends the break-off with one terminal call for its temporary lines, after the last one has played.
+  // A cut or a revive during an await leaves the session not "ending": this end is over.
   async function endBreakOff(
     session: BreakSession,
     remains: boolean,
     resumeLine: string | undefined,
   ): Promise<void> {
     const last = session.lineRun === null ? undefined : await session.lineRun;
-    // A cut during the wait settled the line itself; nothing is left to finish or restore.
-    if (last === "cut" || !session.lineSaid) {
-      resumeSpeech();
+    if (session.state !== "ending") return;
+    if (!session.lineSaid || last === "cut") {
+      finishEnd(session);
       return;
     }
     if (!remains) {
+      // The parked calls belong to the interrupted line, which is not restored.
+      parkedCalls = null;
       surfaces.finishSpeech(last);
-      resumeSpeech();
+      finishEnd(session);
       return;
     }
     if (resumeLine === undefined) {
       surfaces.restoreSpeech();
-      resumeSpeech();
+      finishEnd(session);
       return;
     }
     // The resume line plays without a finish; the interrupted line comes back once it is done.
     const result = await speakLine(resumeLine, "keep");
-    if (result !== "cut" && breakLive) surfaces.restoreSpeech();
-    resumeSpeech();
+    if (session.state !== "ending") return;
+    if (result !== "cut") surfaces.restoreSpeech();
+    finishEnd(session);
   }
 
   function buildPipeline(): TtsPipeline {
@@ -531,7 +542,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return speechOwed();
     },
     breakOff() {
-      if (onBreak) return onBreak.handle;
+      if (onBreak) {
+        // A released break-off is still live until its end completes; a new card resumes it.
+        if (onBreak.state === "ending") onBreak.state = "held";
+        return onBreak.handle;
+      }
       let settleHeld!: (result: "held" | "cut") => void;
       let settleCut!: () => void;
       const session: BreakSession = {
