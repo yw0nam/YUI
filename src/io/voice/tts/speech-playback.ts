@@ -292,12 +292,12 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     }
     if (session.state !== "held") return;
     onBreak = null;
-    const resumeLine = line();
     const remains = pipeline.hasQueuedSpeech() || open !== null;
     if (!session.lineSaid || !remains) {
       resumeSpeech();
       return;
     }
+    const resumeLine = line();
     if (resumeLine === undefined) {
       surfaces.restoreSpeech();
       resumeSpeech();
