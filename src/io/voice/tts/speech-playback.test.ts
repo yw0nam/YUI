@@ -1210,7 +1210,7 @@ describe("createSpeechPlayback — break-off", () => {
 
     expect(await said).toBe("cut");
     await turn.cut;
-    expect(h.sp.isOnBreak()).toBe(false);
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
 
     h.sp.onSpeech("Next.", ID);
     await h.startLine("Next.");
@@ -1248,9 +1248,10 @@ describe("createSpeechPlayback — break-off", () => {
     await h.startClip();
 
     const turn = h.sp.breakOff();
-    expect(h.sp.isOnBreak()).toBe(true);
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
     turn.release(undefined);
-    expect(h.sp.isOnBreak()).toBe(false);
+    // The break is over (held settles "cut" below); the sentence playing is what is still owed.
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
     expect(await turn.held).toBe("cut");
     expect(await turn.say("잠깐만.")).toBe("cut");
 
@@ -1259,6 +1260,7 @@ describe("createSpeechPlayback — break-off", () => {
 
     expect(h.bubbleCalls).not.toContain("begin:aside:parks");
     expect(h.synth.texts()).toEqual(["One."]);
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
 
   it("keeps an unvoiced line shown for its reading time before the next line may replace it", async () => {

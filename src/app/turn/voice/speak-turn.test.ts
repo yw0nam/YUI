@@ -30,7 +30,6 @@ function createFakes() {
       say: () => Promise.resolve("cut"),
       release: () => {},
     })),
-    isOnBreak: vi.fn(() => false),
     abort: vi.fn(),
     dispose: vi.fn(),
     releaseMute: vi.fn(),
@@ -298,16 +297,6 @@ describe("speakTurn", () => {
     state.voice.turnOutput.delta("여기 있어.", { turn_id: "7", event_name: "user.text_submitted" });
     state.voice.turnOutput.end();
     onSpeechActive();
-    expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
-  });
-
-  it("barges in on a break-off with nothing left to play", () => {
-    const state = setup();
-    state.setBargeIn(true);
-    vi.mocked(mocks.speechPlayback.isOnBreak).mockReturnValue(true);
-
-    state.voice.onSpeechActive();
-
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
   });
 

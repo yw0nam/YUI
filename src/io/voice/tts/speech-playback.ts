@@ -87,7 +87,7 @@ export interface SpeechPlaybackOptions {
     split: SpokenSplit | undefined,
     identity: UtteranceIdentity,
   ) => void;
-  /** Reports whether the pipeline still owes audio. Called after every state change that can flip it. */
+  /** Reports whether she is speaking (audio owed or a break-off live). Called after every state change that can flip it. */
   reportAudioOwed?: (owed: boolean) => void;
 }
 
@@ -119,11 +119,9 @@ export interface SpeechPlayback {
   interrupt(opts?: { muteCurrentTurn?: boolean }): void;
   /** Starts a break-off at the next sentence boundary; a second call while one is live returns the live handle. */
   breakOff(): SpeechBreakOff;
-  /** Whether a break-off is live, from breakOff() until its release or cut. */
-  isOnBreak(): boolean;
   /** Ends a barge-in mute window, so the next reply is spoken and not only shown in the bubble. */
   releaseMute(): void;
-  /** Whether audio is still owed — speech the backend started on its own included. */
+  /** Whether she is speaking: audio still owed (speech the backend started on its own included), or a break-off live. */
   hasOutstandingSpeech(): boolean;
   /** Cleanup on abnormal end (error/network drop): dispose the pipeline + release the held bubble immediately. No rebuild, as there's no next turn. */
   abort(): void;
@@ -220,6 +218,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     handle: SpeechBreakOff;
   };
   let onBreak: BreakSession | null = null;
+  // True from breakOff() until its release ends or it is cut: her speech is not done until then.
+  let breakLive = false;
   // Her speech's surface calls wait here while the bubble shows the aside lines.
   let parkedCalls: Array<() => void> | null = null;
   // The voicing of each interjected line, in the order the lines play.
@@ -236,6 +236,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const session = onBreak;
     onBreak = null;
     parkedCalls = null;
+    // A cut ends the break she owed speech for; the caller reports the new state once it settles.
+    breakLive = false;
     if (!session) return;
     session.state = "cut";
     session.settleHeld("cut");
@@ -275,6 +277,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     parkedCalls = null;
     for (const call of calls ?? []) call();
     pipeline.release();
+    breakLive = false;
     reportAudioOwed();
   }
 
@@ -282,11 +285,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     if (onBreak !== session) return;
     if (session.state === "waiting") {
       // Released before the boundary: the hold never happens.
-      onBreak = null;
-      session.state = "cut";
       pipeline.release();
-      session.settleHeld("cut");
-      session.settleCut();
+      cutBreakOff();
+      reportAudioOwed();
       return;
     }
     if (session.state !== "held") return;
@@ -352,9 +353,14 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     return identity !== undefined;
   }
 
+  // Is she speaking: audio owed, or a break-off live until its release ends or it is cut.
+  function speechOwed(): boolean {
+    return breakLive || pipeline.hasOutstandingWork();
+  }
+
   // Single call site for the reporting expression — every state change that can flip it calls this.
   function reportAudioOwed(): void {
-    options.reportAudioOwed?.(pipeline.hasOutstandingWork());
+    options.reportAudioOwed?.(speechOwed());
   }
 
   function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
@@ -500,7 +506,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       mutedReported = false;
     },
     hasOutstandingSpeech() {
-      return pipeline.hasOutstandingWork();
+      return speechOwed();
     },
     breakOff() {
       if (onBreak) return onBreak.handle;
@@ -530,6 +536,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         release: (resumeLine) => releaseBreakOff(session, resumeLine),
       };
       onBreak = session;
+      breakLive = true;
+      reportAudioOwed();
       void pipeline.hold().then((result) => {
         if (onBreak !== session) return;
         if (result === "cut") {
@@ -542,9 +550,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         session.settleHeld("held");
       });
       return session.handle;
-    },
-    isOnBreak() {
-      return onBreak !== null;
     },
     onQueueDrained(callback) {
       // Waits for the speech queued so far: the open utterance, else the last one queued.
