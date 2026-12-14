@@ -1286,6 +1286,63 @@ describe("createSpeechPlayback — break-off", () => {
     expect(h.bubble.open).toBe(false);
   });
 
+  it("runs one end when a break-off is released twice before its last line settles", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.startLine("Two.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("First.");
+    await h.startLine("First.");
+    turn.release(() => undefined);
+    await settle();
+    expect(h.sp.breakOff()).toBe(turn);
+    turn.release(() => undefined);
+    await settle();
+
+    await h.finishClip();
+    await settle();
+
+    expect(await said).toBe("spoken");
+    expect(h.restores()).toBe(1);
+    // The queued sentence plays once the single end resumes the pump.
+    expect(h.sink.playing()).toBe(true);
+  });
+
+  it("keeps a new utterance that arrived after a nothing-remains release", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.playClip();
+    const turn = h.sp.breakOff();
+    expect(await turn.held).toBe("held");
+
+    vi.useFakeTimers();
+    try {
+      // 35 characters read at 15 a second: 2334 ms, above the 1500 ms floor.
+      const said = turn.say("Before that, which one do you want?");
+      await vi.advanceTimersByTimeAsync(0);
+      h.synth.requests.find((request) => !request.settled)?.answer(true);
+      await vi.advanceTimersByTimeAsync(100);
+
+      turn.release(() => undefined);
+      h.sp.onSpeechDelta("Next.", ID);
+
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await said).toBe("spoken");
+      // The end's terminal call and replay run after the line's run settles.
+      await vi.advanceTimersByTimeAsync(0);
+
+      const finishAt = h.bubbleCalls.findLastIndex((call) => call.startsWith("finish:"));
+      expect(finishAt).toBeGreaterThan(-1);
+      expect(h.bubbleCalls.slice(finishAt + 1)).toEqual(["begin", "push:Next."]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("waits to show a reply that arrives while held until the parked line is restored", async () => {
     const h = setup();
     h.sp.onSpeech("One. Two.", ID);
