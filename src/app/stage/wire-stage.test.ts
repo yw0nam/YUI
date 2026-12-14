@@ -220,4 +220,25 @@ describe("wireGaze — holdDisabled", () => {
     expect(s.setGazeEnabled).toHaveBeenLastCalledWith(true);
     expect(s.listeners.size).toBe(1);
   });
+
+  it("keeps gaze disabled across duplicate holder names and ignores release after teardown", () => {
+    const s = setupGaze(true);
+    const first = s.gaze.holdDisabled("entrance");
+    const second = s.gaze.holdDisabled("entrance");
+
+    first();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+
+    second();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(true);
+    expect(s.listeners.size).toBe(1);
+
+    const late = s.gaze.holdDisabled("entrance");
+    s.setGazeEnabled.mockClear();
+    s.teardown();
+    late();
+    expect(s.listeners.size).toBe(0);
+    expect(s.setGazeEnabled).not.toHaveBeenCalled();
+  });
 });

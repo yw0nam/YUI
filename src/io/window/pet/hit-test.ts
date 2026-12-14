@@ -33,7 +33,7 @@ import type { CursorSource, Vec2 } from "./cursor-source";
 const log = createLogger("hit-test");
 
 /** Holder the user's own click-through switch (`setPassthrough`) answers to. */
-const USER_HOLDER = "user";
+const USER_HOLDER = Symbol("user");
 
 export type HitTestState = "capture" | "passthrough";
 
@@ -152,7 +152,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   let suspended = false;
   let passthrough = false;
   // Every caller that asked for passthrough; the window holds it while any of them does.
-  const passthroughHolders = new Set<string>();
+  const passthroughHolders = new Set<symbol>();
   let unsubscribe: (() => void) | null = null;
   let ignoreChain = Promise.resolve();
 
@@ -278,13 +278,14 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   }
 
   function holdPassthrough(holder: string): () => void {
-    passthroughHolders.add(holder);
+    const token = Symbol(holder);
+    passthroughHolders.add(token);
     applyPassthrough(passthroughHolders.size > 0);
     let released = false;
     return () => {
       if (released) return;
       released = true;
-      passthroughHolders.delete(holder);
+      passthroughHolders.delete(token);
       applyPassthrough(passthroughHolders.size > 0);
     };
   }

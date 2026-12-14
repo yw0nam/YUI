@@ -48,23 +48,32 @@ export function wireGaze(deps: {
       renderer.setGazeCursor(null);
     }
   };
+  let disposed = false;
   // Every caller that asked for the gaze off; it follows the user's setting only while none does.
-  const disabledHolders = new Set<string>();
+  const disabledHolders = new Set<symbol>();
   const sync = (): void => {
+    if (disposed) return;
     applyGazeEnabled(gazeSettings.get().enabled && disabledHolders.size === 0);
   };
   sync();
-  register(() => stopGaze?.());
+  register(() => {
+    disposed = true;
+    disabledHolders.clear();
+    stopGaze?.();
+    stopGaze = null;
+  });
   register(gazeSettings.subscribe(() => sync()));
   return {
     holdDisabled(holder: string): () => void {
-      disabledHolders.add(holder);
+      if (disposed) return () => {};
+      const token = Symbol(holder);
+      disabledHolders.add(token);
       sync();
       let released = false;
       return () => {
-        if (released) return;
+        if (released || disposed) return;
         released = true;
-        disabledHolders.delete(holder);
+        disabledHolders.delete(token);
         sync();
       };
     },

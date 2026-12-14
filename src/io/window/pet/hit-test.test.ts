@@ -530,6 +530,37 @@ describe("createHitTestController — holdPassthrough", () => {
     expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true], [false]]);
     s.c.stop();
   });
+
+  it("keeps duplicate holder names independent and ignores stale releases after stop()", async () => {
+    const s = setup({ interactive: () => true });
+    await startSynced(s.c, s.win);
+
+    const first = s.c.holdPassthrough("entrance");
+    const second = s.c.holdPassthrough("entrance");
+    await flushIpc();
+
+    first();
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(0);
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+
+    second();
+    await flushIpc();
+    expect(s.cursor.subscribers).toBe(1);
+
+    const beforeStop = s.c.holdPassthrough("entrance");
+    s.c.stop();
+    await flushIpc();
+    s.win.setIgnoreCursorEvents.mockClear();
+
+    await startSynced(s.c, s.win);
+    s.c.holdPassthrough("entrance");
+    await flushIpc();
+    beforeStop();
+    await flushIpc();
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    s.c.stop();
+  });
 });
 
 // ─── createTauriHitTestWindow — IPC contract ──────────────────────────────────
