@@ -101,7 +101,13 @@ describe("createQuickControls — the Voice tuning section", () => {
       ["1.0"],
       "40",
     ],
-    ["openai", "OpenAI's settings. Each provider keeps its own.", ["Speed"], ["1.0"], null],
+    [
+      "openai",
+      "OpenAI-compatible's settings. Each provider keeps its own.",
+      ["Speed"],
+      ["1.0"],
+      null,
+    ],
   ] as const)("%s shows its own rows with the defaults", (provider, note, labels, values, steps) => {
     const s = build(provider);
     const tuning = s.tuning;
