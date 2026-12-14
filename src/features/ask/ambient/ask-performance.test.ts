@@ -173,7 +173,6 @@ function setup(
     isPeeking: () => peeking,
     posture: () => posture,
     isStrolling: () => strolling,
-    isInTurnReactionFree: () => free,
     isInTurnBodyFree: () => free,
     hasOutstandingSpeech: () => speechOwed,
   };

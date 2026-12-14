@@ -30,7 +30,6 @@ export function wireAskPerformance(deps: {
   walker: { cancel(): void; isStrolling(): boolean };
   getPosture: () => Posture;
   isPeeking: () => boolean;
-  isInTurnReactionFree: () => boolean;
   isInTurnBodyFree: () => boolean;
 }): AskPerformance {
   const { renderer, voice } = deps;
@@ -50,7 +49,6 @@ export function wireAskPerformance(deps: {
     cancelStroll: () => deps.walker.cancel(),
     posture: () => deps.getPosture().state,
     isStrolling: () => deps.walker.isStrolling(),
-    isInTurnReactionFree: deps.isInTurnReactionFree,
     isInTurnBodyFree: deps.isInTurnBodyFree,
     hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
   });

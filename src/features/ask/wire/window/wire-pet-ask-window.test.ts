@@ -17,7 +17,7 @@ it("tells the performance only once attached", () => {
   setLocale("en");
   const setAsks = vi.fn();
   const mount = document.createElement("div");
-  const performance = { cardsChanged: vi.fn() };
+  const performance = { cardsChanged: vi.fn(), windowHidden: vi.fn() };
   const asks = wirePetAskWindow({
     surfaces: { setAsks, askChipSlot: mount },
     bridge: { onOp: () => () => {} },

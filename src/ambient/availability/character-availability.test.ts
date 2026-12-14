@@ -1,4 +1,4 @@
-/** character-availability.test.ts — the four readiness meanings every staging reads, one signal on at a time. */
+/** character-availability.test.ts — the five readiness meanings every staging reads, one signal on at a time. */
 
 import { expect, it } from "vitest";
 import {
@@ -33,6 +33,6 @@ it.each([
   ["locomotion held", "locomotionHeld", [false, true, false, false, true]],
   ["turn in flight", "pipelineBusy", [false, false, true, true, true]],
   ["speech owed", "outstandingSpeech", [false, false, true, false, true]],
-] as const)("%s: the four readiness meanings", (_name, on, expected) => {
+] as const)("%s: the five readiness meanings", (_name, on, expected) => {
   expect(meanings(withSignalOn(on))).toEqual(expected);
 });
