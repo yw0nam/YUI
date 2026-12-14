@@ -393,6 +393,10 @@ _Avoid_: stage rect, dock rect, stage slot
 A line the client speaks in the character's voice outside a turn's utterance: filler, a failure apology, the card's greeting. While the unified chat window shows, an aside goes there with the character's lines; an app notice (the first-run hint, a hotkey failure) stays on the character's own bubble.
 _Avoid_: client line, system line
 
+**Break-off**:
+She pauses her own speech at the end of the sentence playing to say an aside, then picks it up again. An Ask card that arrives while she speaks starts one: her **interjection line** (filler `ask_allow_interject` or `ask_choose_interject`) asks for the answer, and once no card waits her **resume line** (filler `resume`) leads back into the rest of her speech, whose interrupted line her speech bubble shows again. Stop, a new turn or barge-in ends it with no resume line. The voice lock stays hers while she waits.
+_Avoid_: pause, interruption
+
 **Signals**:
 A burst of events from an external producer POSTed to the `/signals` ingress, sent by a YUI-hosted MCP server, or derived from a Thread update, flushed as one turn.
 

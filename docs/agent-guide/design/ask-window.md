@@ -13,6 +13,8 @@ Each card keeps its own draft, ticks and typed keys while the user pages. A sing
 
 On a multi-question Ask the arrow keys step its questions; the pager buttons page cards. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
 
-The transparent webview is created as she starts to point at an Allow card. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
+The transparent webview is created as she starts to point at the card, whatever its kind. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
 
-An Ask opens at once, and so does a request unless she stands or strolls. Her line follows the show. If the cards empty before the point, the early window closes. A failed create leaves the Ask chip available to retry.
+A card opens at once, with no point, unless she stands or strolls. Her line follows the show. If the cards empty before the point, the early window closes. A failed create leaves the Ask chip available to retry, and ends a break-off with no resume line.
+
+A card that arrives while she is speaking starts a break-off: the sentence playing finishes, her speech waits, and the point, the window and her line follow as above, the line drawn from `ask_allow_interject` or `ask_choose_interject`. Her speech bubble shows the line and keeps the interrupted line aside. Once no card waits, or 나중에 hides the window, she lowers her hand; if her speech still has more to say, she says a `resume` line, the interrupted line shows again whole, and the rest plays. Stop, a new turn or the user talking over her ends the break-off with no resume line.
