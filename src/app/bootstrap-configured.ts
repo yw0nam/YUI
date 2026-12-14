@@ -625,6 +625,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       walker: locomotion.walker,
       getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
+      isInTurnReactionFree: availability.isInTurnReactionFree,
       isInTurnBodyFree: availability.isInTurnBodyFree,
     });
     asks.setPerformance(askPerformance);
