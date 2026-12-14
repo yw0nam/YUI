@@ -1,4 +1,4 @@
-/** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
+/** OpenAI-compatible speech servers: POST /v1/audio/speech with voice ids pasted per URL. */
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
@@ -29,9 +29,9 @@ const OPENAI_VOICES = [
 ];
 
 export class OpenAiAdapter extends TtsProviderAdapter {
-  readonly displayName = "OpenAI";
-  readonly defaultUrl = "https://api.openai.com";
-  readonly defaultModel = "gpt-4o-mini-tts";
+  readonly displayName = "OpenAI-compatible";
+  readonly defaultUrl = "";
+  readonly defaultModel = "tts-1";
   readonly paramsSpec: TtsParamsSpec = {
     type: "object",
     properties: {
@@ -83,7 +83,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     } catch {
       return undefined;
     }
-    if (url.origin === this.defaultUrl) return undefined;
+    if (url.origin === "https://api.openai.com") return undefined;
     return trimTrailingSlashes(`${url.origin}${url.pathname}`);
   }
 
