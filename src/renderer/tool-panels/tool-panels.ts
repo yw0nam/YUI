@@ -94,8 +94,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let placement: PanelPlacement | null = null;
   let restHipsY = DEFAULT_REST_HIPS_Y;
   const vrmOrigin = new THREE.Vector3();
-  /** The camera's world position, written per frame for the listener gaze target. */
-  const listenerPoint = new THREE.Vector3();
 
   function buildPlacement(): PanelPlacement | null {
     const chain = chains[hand];
@@ -358,7 +356,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
           reducedMotion,
           exiting: fadeState.isExiting(),
           lookAtListener: presentation?.lookAtListener ?? false,
-          listener: camera.getWorldPosition(listenerPoint),
+          listener: camera.position,
           phase: postState.phase,
           clip: postClip,
           frame: postFrame ?? 0,

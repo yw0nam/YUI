@@ -19,7 +19,7 @@ function createFakes() {
     speakAsideAndWait: vi.fn(),
     setCue: vi.fn(),
     silentCue: vi.fn(),
-    holdMotion: vi.fn(() => false),
+    holdMotion: vi.fn(),
     interrupt: vi.fn<SpeechPlayback["interrupt"]>(() => {
       speech.outstanding = false;
     }),
@@ -109,13 +109,12 @@ describe("speakTurn", () => {
     expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
-  it("keeps the motion released by the hold, instead of returning the body to idle", () => {
+  it("ends the thinking state without playing a motion of its own after a silent cue under the hold", () => {
     const { voice, renderer, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1);
     voice.turnOutput.silentCue({ motion_id: "wave" });
     renderer.playMotion.mockClear();
-    mocks.speechPlayback.holdMotion.mockReturnValueOnce(true);
     voice.turnOutput.thinkingEnd(1);
 
     expect(mocks.speechPlayback.silentCue).toHaveBeenCalledWith({ motion_id: "wave" });
@@ -148,21 +147,17 @@ describe("speakTurn", () => {
     expect(mocks.fillerLoop.start).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the body to a running stroll when thinking starts, and still ends the thinking motion when it ends", () => {
+  it("ends the thinking motion on a thinking end, strolling or not", () => {
     let strolling = true;
-    const { voice, renderer, endStateMotion } = setup({ isStrolling: () => strolling });
+    const { voice, endStateMotion } = setup({ isStrolling: () => strolling });
 
     voice.turnOutput.thinkingStart(1);
-    renderer.playMotion.mockClear();
     voice.turnOutput.thinkingEnd(1);
-    expect(renderer.playMotion).not.toHaveBeenCalledWith(null);
     expect(endStateMotion).toHaveBeenCalledTimes(1);
 
     strolling = false;
     voice.turnOutput.thinkingStart(2);
-    renderer.playMotion.mockClear();
     voice.turnOutput.thinkingEnd(2);
-    expect(renderer.playMotion).not.toHaveBeenCalledWith(null);
     expect(endStateMotion).toHaveBeenCalledTimes(2);
   });
 

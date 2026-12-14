@@ -90,10 +90,8 @@ export interface SpeechPlayback {
    * While held (true), cue-less applyCue skips releasing speech's motion claim so an externally
    * started looping motion (e.g. thinking) is not reset by cue-less filler sentences.
    * Only the motion reset is suppressed; a parked cue still gives its face back after the hold.
-   * Returns whether the release (false) applied a motion of its own, which the caller must keep
-   * instead of returning the body to idle.
    */
-  holdMotion(held: boolean): boolean;
+  holdMotion(held: boolean): void;
   /** Interrupts an in-progress utterance: dispose/rebuild the pipeline + release the held bubble immediately. */
   interrupt(opts?: { muteCurrentTurn?: boolean }): void;
   /** Ends a barge-in mute window, so the next reply is spoken and not only shown in the bubble. */
@@ -314,7 +312,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         heldCue = null;
         // A new hold belongs to a newer turn — the cue parked under the old one is superseded.
         heldSilentCue = null;
-        return false;
+        return;
       }
       motionHeld = false;
       if (heldCue !== null) {
@@ -323,10 +321,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       }
       const silent = heldSilentCue;
       heldSilentCue = null;
-      if (silent === null) return false;
-      applySilentCue(silent);
-      // An empty motion is no motion.
-      return Boolean(silent.motion_id);
+      if (silent !== null) applySilentCue(silent);
     },
     interrupt(opts) {
       stripper.reset();
