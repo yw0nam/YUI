@@ -218,6 +218,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     lineRun: Promise<PlaybackOutcome | "cut"> | null;
     /** The end currently running; a later release replaces it and a revive clears it. */
     end: object | null;
+    /** A resume line is the last thing she said, so a later end restores without another. */
+    resumed: boolean;
     held: Promise<"held" | "cut">;
     cut: Promise<void>;
     settleHeld(result: "held" | "cut"): void;
@@ -310,7 +312,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const end = (session.end = {});
     const parkedAtRelease = parkedCalls?.length ?? 0;
     const remains = pipeline.hasQueuedSpeech() || open !== null;
-    const resumeLine = session.lineSaid && remains ? line() : undefined;
+    const resumeLine = session.lineSaid && remains && !session.resumed ? line() : undefined;
     void endBreakOff(session, end, parkedAtRelease, remains, resumeLine);
   }
 
@@ -344,7 +346,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return;
     }
     // The resume line plays without a finish; the interrupted line comes back once it is done.
-    const result = await speakLine(resumeLine, "keep");
+    const run = speakLine(resumeLine, "keep");
+    session.lineRun = run;
+    session.resumed = true;
+    const result = await run;
     if (!current()) return;
     if (result !== "cut") surfaces.restoreSpeech();
     finishEnd(session);
@@ -565,6 +570,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         lineSaid: false,
         lineRun: null,
         end: null,
+        resumed: false,
         held: new Promise<"held" | "cut">((resolve) => {
           settleHeld = resolve;
         }),
@@ -582,6 +588,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           if (session.state !== "held") return Promise.resolve("cut" as const);
           const parks = session.lineSaid ? "keep" : "new";
           session.lineSaid = true;
+          session.resumed = false;
           const run = speakLine(line, parks);
           session.lineRun = run;
           return run.then((result) => (result === "cut" ? ("cut" as const) : ("spoken" as const)));
