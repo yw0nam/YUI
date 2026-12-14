@@ -40,6 +40,7 @@ import { createLanding } from "./landing";
 import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import { createClipLibrary } from "./motion/clip/clip-library";
 import { createGrounding } from "./motion/grounding/grounding";
+import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
@@ -233,10 +234,17 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
   });
+  const bottomEdgeIk = createBottomEdgeIk({
+    camera,
+    addRotation: boneOffsets.add,
+    getMotionId: () => motion.current()?.id ?? null,
+    getMotionTime: motion.currentTime,
+  });
   const participants = buildVrmParticipants({
     pins,
     grounding,
     toolPanels,
+    bottomEdgeIk,
     gaze,
     emotion,
     faces,
@@ -370,6 +378,8 @@ export function createRenderer(options: RendererOptions): Renderer {
     setOrbit: rig.setOrbit,
     getCharacterAnchor: probes.getCharacterAnchor,
     getFrameFit: probes.getFrameFit,
+    getFloorSeamShare: probes.getFloorSeamShare,
+    setBottomEdgeGrip: bottomEdgeIk.setEnabled,
     setStageFraming: rig.setStageFraming,
     getCharacterWidthPx: probes.getCharacterWidthPx,
     hitTest(x, y) {

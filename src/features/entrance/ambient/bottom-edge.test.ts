@@ -31,7 +31,12 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 const NO_TICK_CONTEXT = { dt: 0, elapsed: 0, vrm: null } as unknown as TickContext;
 
 function harness(
-  opts: { normal?: Partial<ScreenRect>; holdFrames?: boolean; peekDuration?: number | null } = {},
+  opts: {
+    normal?: Partial<ScreenRect>;
+    holdFrames?: boolean;
+    peekDuration?: number | null;
+    floorSeamShare?: number;
+  } = {},
 ) {
   const events: string[] = [];
   let frame: ScreenRect = { x: 400, y: 100, width: 400, height: 600, ...opts.normal };
@@ -95,7 +100,12 @@ function harness(
     setStageFraming: (k) => {
       events.push(`framing ${k}`);
     },
-    getFrameFit: (_width, _height, k) => ({ feetShare: k === 1 ? 0.9 : 0.95, scale: 1 }),
+    // The window fit alone would put her feet at 0.95, so the peek view can only stage from the seam probe.
+    getFrameFit: (_width, _height, _k) => ({ feetShare: normalFeetShare, scale: 1 }),
+    getFloorSeamShare: () => opts.floorSeamShare ?? peekFeetShare,
+    setBottomEdgeGrip: (on) => {
+      events.push(`bottomEdgeGrip ${on}`);
+    },
     getCurrentMotionTime: () => playhead,
     getMotionDuration: (id) =>
       id === ENTRANCE_PEEK_ID ? (opts.peekDuration === undefined ? 2 : opts.peekDuration) : 1,
@@ -143,7 +153,7 @@ function harness(
   };
 }
 
-// Her feet's share of her window's height at this harness's stage framing (1) and her own (0).
+// Her feet's share of her window's height at this harness's stage framing (1), and her own (0).
 const peekFeetShare = 0.9;
 const normalFeetShare = 0.95;
 
@@ -212,6 +222,21 @@ describe("computeBottomEdgeStaging", () => {
       }),
     ).toEqual(expected);
   });
+
+  it("keeps a fractional feet share instead of rounding the seam away", () => {
+    const fractional = 0.8733;
+    const staging = computeBottomEdgeStaging({
+      normal: { x: 400, y: 300, width: 400, height: 600 },
+      monitor,
+      config,
+      peekFeetShare: fractional,
+      normalFeetShare,
+    });
+
+    // 1055 − 0.8733 × 2110: a sub-pixel seam offset a Math.round would have snapped to whole points.
+    expect(staging.peekViewWindow.y).toBe(1055 - fractional * 2110);
+    expect(staging.peekViewWindow.y).not.toBe(Math.round(staging.peekViewWindow.y));
+  });
 });
 
 describe("createBottomEdgeEntrance", () => {
@@ -234,14 +259,17 @@ describe("createBottomEdgeEntrance", () => {
       "refit 1920x1055",
       "framing 1",
       "view -1076,-844,3840,2110",
+      "bottomEdgeGrip true",
       "play entrance_peek",
       "reveal",
+      "bottomEdgeGrip false",
       "framing 0",
       "view 400,485,400,600",
       "play entrance_pop",
       "releaseKept",
       "reveal",
       "floorClip null",
+      "bottomEdgeGrip false",
       "releaseKept",
       "reveal",
       "frame 400,510,400,600",
@@ -269,9 +297,11 @@ describe("createBottomEdgeEntrance", () => {
       "refit 1920x1055",
       "framing 1",
       "view -1076,-844,3840,2110",
+      "bottomEdgeGrip true",
       "play entrance_peek",
       "reveal",
       "floorClip null",
+      "bottomEdgeGrip false",
       "releaseKept",
       "release entrance_peek",
       "reveal",
@@ -298,6 +328,7 @@ describe("createBottomEdgeEntrance", () => {
       "floorClip 0",
       "frame 0,25,1920,1055",
       "floorClip null",
+      "bottomEdgeGrip false",
       "releaseKept",
       "reveal",
       "frame 400,100,400,600",
@@ -320,8 +351,10 @@ describe("createBottomEdgeEntrance", () => {
       "refit 1920x1055",
       "framing 1",
       "view -1076,-844,3840,2110",
+      "bottomEdgeGrip true",
       "play entrance_peek",
       "floorClip null",
+      "bottomEdgeGrip false",
       "releaseKept",
       "reveal",
       "frame 400,100,400,600",

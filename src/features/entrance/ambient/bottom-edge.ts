@@ -43,6 +43,8 @@ export interface BottomEdgeDeps {
     | "setViewWindow"
     | "setStageFraming"
     | "getFrameFit"
+    | "getFloorSeamShare"
+    | "setBottomEdgeGrip"
     | "getCurrentMotionTime"
     | "getMotionDuration"
   >;
@@ -115,7 +117,8 @@ export function computeBottomEdgeStaging(args: {
     wideFrame: { x: wide.x, y: wide.y, width, height },
     peekViewWindow: {
       x: Math.round(peekCenterX - viewWidth / 2),
-      y: Math.round(height - peekFeetShare * viewHeight),
+      // Fractional on purpose: a rounded seam reopens a sub-point gap against the clip plane.
+      y: height - peekFeetShare * viewHeight,
       width: viewWidth,
       height: viewHeight,
     },
@@ -234,7 +237,7 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
       const config = deps.getConfig();
       const wideSize = computeWideSize(normal, monitor.workArea, config);
       const peekFeetShare =
-        renderer.getFrameFit(wideSize.width, wideSize.height, 1)?.feetShare ??
+        renderer.getFloorSeamShare(wideSize.width, wideSize.height, 1, config.clip_floor_y) ??
         DEFAULT_STAGE_FEET_SHARE;
       const normalFeetShare =
         renderer.getFrameFit(normal.width, normal.height, 0)?.feetShare ?? DEFAULT_STAGE_FEET_SHARE;
@@ -267,6 +270,7 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         if (signal.aborted) return;
         renderer.setStageFraming(1);
         renderer.setViewWindow(peekViewWindow);
+        renderer.setBottomEdgeGrip(true);
         const peekClaim = renderer.playMotion({ id: ENTRANCE_PEEK_ID, keep: true });
         activeClaim = peekClaim;
         if (!peekClaim) {
@@ -286,6 +290,7 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         // Every pixel below the seam is clipped out, so switching the camera to the landing spot
         // inside the still-wide canvas hands off seamlessly without shrinking before the jump apex.
         restoreTarget = landingFrame;
+        renderer.setBottomEdgeGrip(false);
         renderer.setStageFraming(0);
         renderer.setViewWindow(popViewWindow);
 
@@ -302,6 +307,7 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         await pop.done;
       } finally {
         renderer.setFloorClipY(null);
+        renderer.setBottomEdgeGrip(false);
         renderer.releaseKeptMotion();
         if (activeClaim?.isActive()) activeClaim.release();
         deps.revealStage();

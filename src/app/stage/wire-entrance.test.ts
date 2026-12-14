@@ -80,6 +80,7 @@ const CONFIG: EntranceConfig = {
 function fakeRenderer(motions: "none" | "hang") {
   const face = { release: vi.fn(), releaseAfterHold: vi.fn() };
   const showFace = vi.fn<Renderer["showFace"]>(() => face);
+  const setBottomEdgeGrip = vi.fn<Renderer["setBottomEdgeGrip"]>(() => {});
   const playMotion = vi.fn<Renderer["playMotion"]>((motion) => {
     if (!motion || motions === "none") return null;
     const claim: MotionClaim = { id: motion.id, isActive: () => true, release: () => true };
@@ -95,16 +96,18 @@ function fakeRenderer(motions: "none" | "hang") {
     setViewWindow: vi.fn(),
     setStageFraming: vi.fn(),
     getFrameFit: vi.fn(() => null),
+    getFloorSeamShare: vi.fn(() => 0.9),
+    setBottomEdgeGrip,
     getCurrentMotionTime: vi.fn(() => 0),
     getMotionDuration: vi.fn(() => 1),
     showFace,
   };
-  return { renderer, face, playMotion };
+  return { renderer, face, playMotion, setBottomEdgeGrip };
 }
 
 function harness(opts: { motions?: "none" | "hang"; claim?: boolean } = {}) {
   const stage = { classList: { remove: vi.fn() } };
-  const { renderer, face, playMotion } = fakeRenderer(opts.motions ?? "hang");
+  const { renderer, face, playMotion, setBottomEdgeGrip } = fakeRenderer(opts.motions ?? "hang");
   const holdCalls: Array<{ holder: string; on: boolean; opts?: HoldOptions }> = [];
   const drops: DropOptions[] = [];
   const pushes: BusEnvelope[] = [];
@@ -188,6 +191,7 @@ function harness(opts: { motions?: "none" | "hang"; claim?: boolean } = {}) {
     renderer,
     face,
     playMotion,
+    setBottomEdgeGrip,
     holdCalls,
     drops,
     pushes,
@@ -249,6 +253,11 @@ describe("wireEntrance", () => {
     expect(s.face.release).toHaveBeenCalledOnce();
     expect(s.passthroughRelease).toHaveBeenCalledOnce();
     expect(s.gazeRelease).toHaveBeenCalledOnce();
+    // The bottom-edge grip arms before the peek plays and is released by the entrance's cleanup.
+    expect(s.setBottomEdgeGrip.mock.calls).toEqual([[true], [false]]);
+    expect(s.setBottomEdgeGrip.mock.invocationCallOrder[0]).toBeLessThan(
+      s.playMotion.mock.invocationCallOrder[0],
+    );
     expect(s.holdCalls.at(-1)).toMatchObject({ holder: "entrance", on: false });
     expect(s.drops).toEqual([{ place: true }]);
   });
