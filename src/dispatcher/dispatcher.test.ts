@@ -933,3 +933,72 @@ describe("dispatcher — turn gate across two windows", () => {
     windowA.stop();
   });
 });
+
+describe("dispatcher — deferring proactive turns", () => {
+  function proactiveEnv(ts = NOW) {
+    return env({
+      source: "os_event_watcher",
+      event_name: "proactive.tap_bored",
+      ts,
+      dnd_override: false,
+    });
+  }
+
+  it("holds proactive turns in waiting while isDeferringProactive is true, then releases them", async () => {
+    let deferring = true;
+    dispatcher.stop();
+    const d = createDispatcher({
+      bus,
+      renderer: renderer as never,
+      backendCaller,
+      guardrails,
+      turnLog,
+      hasOutstandingSpeech: () => speaking,
+      isDeferringProactive: () => deferring,
+      addressedChain: createDefaultAddressedChain(),
+      logger,
+      peekConfig: () => PEEK_CONFIG,
+    });
+    d.start();
+
+    bus.push(proactiveEnv(NOW));
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(backendCaller.call).not.toHaveBeenCalled();
+    expect(d.waiting().map((w) => w.env.event_name)).toEqual(["proactive.tap_bored"]);
+
+    deferring = false;
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(vi.mocked(backendCaller.call).mock.calls.map(([t]) => t.trigger.event_name)).toEqual([
+      "proactive.tap_bored",
+    ]);
+    expect(d.waiting()).toEqual([]);
+    d.stop();
+  });
+
+  it("still admits user turns immediately while isDeferringProactive is true", async () => {
+    dispatcher.stop();
+    const d = createDispatcher({
+      bus,
+      renderer: renderer as never,
+      backendCaller,
+      guardrails,
+      turnLog,
+      hasOutstandingSpeech: () => speaking,
+      isDeferringProactive: () => true,
+      addressedChain: createDefaultAddressedChain(),
+      logger,
+      peekConfig: () => PEEK_CONFIG,
+    });
+    d.start();
+
+    bus.push(userEnv("hello"));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(vi.mocked(backendCaller.call).mock.calls.map(([t]) => t.trigger.event_name)).toEqual([
+      "user.text_submitted",
+    ]);
+    d.stop();
+  });
+});

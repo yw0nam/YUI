@@ -86,6 +86,8 @@ export interface DispatcherDeps {
   turnLog: TurnLog;
   /** Whether the speech pipeline still owes audio — speech the backend started on its own included. */
   hasOutstandingSpeech: () => boolean;
+  /** Whether self-fired turns should hold in the waiting queue while another sequence owns the stage (launch Entrance); user-initiated turns bypass it. */
+  isDeferringProactive?: () => boolean;
   /**
    * Global proactive gap. Every turn start anchors its window; a candidate from a paced source
    * (see FAMILY_RULES) waits while it holds.
@@ -515,9 +517,12 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       });
   }
 
-  /** No call in flight (or the finishing one handing its slot over), running, no speech owed. */
+  /** No call in flight (or the finishing one handing its slot over), running, no speech owed, and not deferring proactive turns. */
   const slotFree = (replacing = false): boolean =>
-    (!inFlight || replacing) && state === "running" && !deps.hasOutstandingSpeech();
+    (!inFlight || replacing) &&
+    state === "running" &&
+    !deps.hasOutstandingSpeech() &&
+    deps.isDeferringProactive?.() !== true;
 
   /**
    * Sends what may go out now as one turn (see planRelease). Groups alone leave only on the edge

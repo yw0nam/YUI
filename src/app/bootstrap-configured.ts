@@ -407,6 +407,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       stage?.classList.add("is-entrance-hidden");
       register(() => stage?.classList.remove("is-entrance-hidden"));
     }
+    let entrance: Entrance | null = null;
     const core = await wireTurnCore(cfg, phase1, {
       onTurnDropped: userTurnDone.onTurnDropped,
       getCardText: card.getCardText,
@@ -427,6 +428,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         get: () => settings.sttSettings.get().enabled,
         set: settings.sttSettings.setEnabled,
       },
+      isDeferringProactive: () => (entrance ? entrance.isRunning() : willAttemptEntrance),
       register,
       ensureActive,
     });
@@ -599,7 +601,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       register,
     });
-    const entrance: Entrance | null = willAttemptEntrance
+    entrance = willAttemptEntrance
       ? wireEntrance({
           stage,
           renderer,
