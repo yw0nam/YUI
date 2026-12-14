@@ -86,6 +86,7 @@ export function createSurfacesRouter({
   let parkSide: ParkSide | null = null;
   const sideFor = (side: ParkSide) =>
     side === "stream" ? stream : side === "remote" ? remote : local;
+  // The one routing rule for a line: a chat line goes to the unified stream while it shows, else her side by the mode.
   const routeOf = (chat: boolean): ParkSide =>
     shown.get() && chat ? "stream" : getMode() === "popped" ? "remote" : "local";
 
@@ -174,7 +175,7 @@ export function createSurfacesRouter({
 
     beginSpeech(...args) {
       chatLine = args[0] !== undefined || args[1]?.aside === true || args[1]?.parks !== undefined;
-      lineSide = shown.get() && chatLine ? "stream" : "pet";
+      lineSide = routeOf(chatLine) === "stream" ? "stream" : "pet";
       if (args[1]?.parks === "new") parkSide = routeOf(chatLine);
       line().beginSpeech(...args);
     },

@@ -481,19 +481,11 @@ export function createSpeechBubble(
     dismissed = false;
     clearLine();
     speechRaw = snapshot.raw;
-    if (snapshot.voiceHidden) {
-      voiceOnly.beginLine({
-        alwaysShow: false,
-        mode: readDisplay(),
-        voiceAvailable: isVoiceAvailable(),
-      });
-    } else {
-      voiceOnly.beginLine({
-        alwaysShow: true,
-        mode: readDisplay(),
-        voiceAvailable: isVoiceAvailable(),
-      });
-    }
+    voiceOnly.beginLine({
+      alwaysShow: !snapshot.voiceHidden,
+      mode: readDisplay(),
+      voiceAvailable: isVoiceAvailable(),
+    });
     const rendered = markdown.update(snapshot.raw, !snapshot.finished);
     typer.begin();
     typer.received(rendered);
