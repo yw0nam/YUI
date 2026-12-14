@@ -12,8 +12,9 @@
  *   (src/io/window/pet/cursor-source.ts) delivers the window-local cursor, and
  *   debounce_samples consecutive interactive samples → ignore=false, CAPTURE.
  *   A null sample (cursor unavailable, document hidden) returns to CAPTURE at once.
- * - Passthrough hold (`setPassthrough(true)`): stops toggling (including `suspend`)
- *   and holds `ignore=true` until cleared, while leaving the shared cursor source running.
+ * - Passthrough hold (`setPassthrough(true)`, `holdPassthrough(holder)`): stops toggling
+ *   (including `suspend`) and holds `ignore=true` until the last holder releases, while leaving
+ *   the shared cursor source running.
  *
  * Hysteresis: leaving CAPTURE rejects only when the cursor is outside the box
  * OUTSET by hysteresis_margin_px (within-margin counts as still interactive);
@@ -30,6 +31,9 @@ import { isTauri } from "../../../tauri-env";
 import type { CursorSource, Vec2 } from "./cursor-source";
 
 const log = createLogger("hit-test");
+
+/** Holder the user's own click-through switch (`setPassthrough`) answers to. */
+const USER_HOLDER = Symbol("user");
 
 export type HitTestState = "capture" | "passthrough";
 
@@ -86,8 +90,10 @@ export interface HitTestController {
   suspend(): void;
   /** Resume normal toggling. */
   resume(): void;
-  /** Hold the window in passthrough while on; off returns to cursor-driven toggling. */
+  /** The user's click-through switch: hold passthrough while on, release it when off. */
   setPassthrough(on: boolean): void;
+  /** Hold passthrough while `holder` needs it; the returned release is idempotent. */
+  holdPassthrough(holder: string): () => void;
   /** Forwarded to the cursor source, which re-reads the window origin every tick while moving. */
   setMoving(moving: boolean): void;
 }
@@ -129,6 +135,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
       suspend() {},
       resume() {},
       setPassthrough() {},
+      holdPassthrough: () => () => {},
       setMoving() {},
     };
   }
@@ -144,6 +151,8 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   let running = false;
   let suspended = false;
   let passthrough = false;
+  // Every caller that asked for passthrough; the window holds it while any of them does.
+  const passthroughHolders = new Set<symbol>();
   let unsubscribe: (() => void) | null = null;
   let ignoreChain = Promise.resolve();
 
@@ -222,6 +231,7 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   function stop(): void {
     running = false;
     passthrough = false;
+    passthroughHolders.clear();
     release();
     moveTarget.removeEventListener("pointermove", onPointerMove);
     // Leave the window interactive so teardown never strands click-through on.
@@ -241,6 +251,12 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
   }
 
   function setPassthrough(on: boolean): void {
+    if (on) passthroughHolders.add(USER_HOLDER);
+    else passthroughHolders.delete(USER_HOLDER);
+    applyPassthrough(passthroughHolders.size > 0);
+  }
+
+  function applyPassthrough(on: boolean): void {
     if (passthrough === on) return;
     passthrough = on;
     if (!running) return;
@@ -261,12 +277,26 @@ export function createHitTestController(opts: HitTestOptions): HitTestController
     if (state !== "passthrough") release();
   }
 
+  function holdPassthrough(holder: string): () => void {
+    const token = Symbol(holder);
+    passthroughHolders.add(token);
+    applyPassthrough(passthroughHolders.size > 0);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      passthroughHolders.delete(token);
+      applyPassthrough(passthroughHolders.size > 0);
+    };
+  }
+
   return {
     start,
     stop,
     suspend,
     resume,
     setPassthrough,
+    holdPassthrough,
     setMoving: (moving) => opts.cursor.setMoving(moving),
   };
 }

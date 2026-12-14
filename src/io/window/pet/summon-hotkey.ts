@@ -23,6 +23,8 @@ interface SummonHotkeyDeps {
   /** Bring the window forward + focus (including activating the app from the background). */
   focusWindow(): Promise<void>;
   summonInput(): void;
+  /** Something else owns her attention right now (an entrance walk, a fall): stay quiet. */
+  isBlocked?(): boolean;
   /** The accelerator failed to register after every retry (OS/another app holds it). */
   onRegisterFailed?(accelerator: string): void;
 }
@@ -68,6 +70,7 @@ export function createSummonHotkey(deps: SummonHotkeyDeps): SummonHotkey {
 
   function onTrigger(event: { state: string }): void {
     if (event.state !== "Pressed") return;
+    if (deps.isBlocked?.()) return;
     if (inFlight) return;
     inFlight = true;
     // Even re-firing from another app always brings the window forward; summonInput is idempotent.

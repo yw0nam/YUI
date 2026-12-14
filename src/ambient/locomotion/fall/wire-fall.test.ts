@@ -31,7 +31,9 @@ const TARGET: WindowRect = {
   threadsWindow: false,
 };
 
-async function wire(opts: { isEnabled?: () => boolean; ready?: Promise<void> } = {}) {
+async function wire(
+  opts: { isEnabled?: () => boolean; ready?: Promise<void>; skipInitialPlace?: boolean } = {},
+) {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   createFaller.mockClear();
   fallerDrop.mockClear();
@@ -51,10 +53,12 @@ async function wire(opts: { isEnabled?: () => boolean; ready?: Promise<void> } =
     setHitTestMoving: () => {},
     onWindowLand,
     log: noopLog,
+    ...(opts.skipInitialPlace !== undefined ? { skipInitialPlace: opts.skipInitialPlace } : {}),
   });
   if (!opts.ready) {
     await vi.waitFor(() => expect(createFaller).toHaveBeenCalled());
-    await vi.waitFor(() => expect(fallerDrop).toHaveBeenCalledWith({ place: true }));
+    if (!opts.skipInitialPlace)
+      await vi.waitFor(() => expect(fallerDrop).toHaveBeenCalledWith({ place: true }));
   }
   return {
     get deps() {
@@ -106,6 +110,49 @@ describe("wireFaller — fall toggle", () => {
     fallerDrop.mockClear();
     await handle.drop();
     expect(fallerDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe("wireFaller — placement", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // The entrance walk owns the floor placement, so the loop must not also drop her at boot.
+  it("skips the boot placement when the caller places her itself", async () => {
+    await wire({ skipInitialPlace: true });
+
+    expect(createFaller).toHaveBeenCalledTimes(1);
+    expect(fallerDrop).not.toHaveBeenCalled();
+  });
+
+  it("places on demand even while the fall switch is off", async () => {
+    const { handle } = await wire({ isEnabled: () => false });
+    fallerDrop.mockClear();
+
+    await handle.drop({ place: true });
+
+    expect(fallerDrop).toHaveBeenCalledWith({ place: true });
+  });
+
+  it("places on demand that arrives before the loop is ready, once it is", async () => {
+    let ready!: () => void;
+    const { handle } = await wire({
+      isEnabled: () => false,
+      skipInitialPlace: true,
+      ready: new Promise<void>((resolve) => (ready = resolve)),
+    });
+
+    let placed = false;
+    const dropping = handle.drop({ place: true }).then(() => {
+      placed = true;
+    });
+    await Promise.resolve();
+    expect(placed).toBe(false);
+
+    ready();
+    await dropping;
+    expect(fallerDrop.mock.calls).toEqual([[{ place: true }]]);
   });
 });
 

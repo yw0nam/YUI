@@ -109,6 +109,8 @@ export function wireSummonHotkey(deps: {
   resume: () => Promise<void>;
   peek: { active(): boolean; exit(): Promise<void> };
   accelerator: string;
+  /** Something else owns her attention right now (an entrance walk, a fall): stay quiet. */
+  isInputBlocked?: () => boolean;
   /** The accelerator failed to register after every retry (OS/another app holds it). */
   onRegisterFailed?: (accelerator: string) => void;
   log: Logger;
@@ -143,6 +145,7 @@ export function wireSummonHotkey(deps: {
         await showAndFocusFromSummon({ win: getCurrentWindow(), resume: deps.resume, peek, bus });
       },
       summonInput: () => surfaces.summonInput(),
+      isBlocked: deps.isInputBlocked,
       ...(deps.onRegisterFailed ? { onRegisterFailed: deps.onRegisterFailed } : {}),
     });
     if (disposed) return void summonHotkey.dispose();

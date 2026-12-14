@@ -1,16 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-
-// The wiring reaches isOverInteractive only as a factory option — mock the factory to capture the
-// options it is created with and to stand in for the controller.
-const { createHitTestController } = vi.hoisted(() => ({
-  createHitTestController:
-    vi.fn<typeof import("../../io/window/pet/hit-test").createHitTestController>(),
-}));
-
-vi.mock("../../io/window/pet/hit-test", () => ({ createHitTestController }));
-
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
+import type { createHitTestController, HitTestController } from "../../io/window/pet/hit-test";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../../ui/surfaces/interactive-overlay";
 import { wireGaze, wireHitTest } from "./wire-stage";
 
@@ -44,15 +35,16 @@ const setupHitTest = (opts: {
   passthrough?: boolean;
 }) => {
   const order: string[] = [];
-  const controller = {
+  const controller: HitTestController = {
     start: vi.fn(() => void order.push("start")),
     stop: vi.fn(),
     suspend: vi.fn(),
     resume: vi.fn(),
     setPassthrough: vi.fn((on: boolean) => void order.push(`passthrough:${on}`)),
+    holdPassthrough: vi.fn(() => () => {}),
     setMoving: vi.fn(),
   };
-  createHitTestController.mockImplementation(() => controller);
+  const createHitTest = vi.fn<typeof createHitTestController>(() => controller);
   const cursor = fakeCursor();
   const querySelectorAll = vi.fn((selector: string) =>
     (opts.overlays?.[selector] ?? []).map(
@@ -64,6 +56,7 @@ const setupHitTest = (opts: {
     renderer: { hitTest: opts.hit ?? (() => false) },
     cursor,
     getConfig: knobs,
+    createHitTest,
     ...(opts.passthrough !== undefined ? { passthrough: opts.passthrough } : {}),
   });
   return {
@@ -72,7 +65,8 @@ const setupHitTest = (opts: {
     order,
     cursor,
     querySelectorAll,
-    isOverInteractive: createHitTestController.mock.calls[0][0].isOverInteractive,
+    createHitTest,
+    isOverInteractive: createHitTest.mock.calls[0][0].isOverInteractive,
   };
 };
 
@@ -83,7 +77,7 @@ const setupGaze = (initialEnabled: boolean) => {
   const settingsSubscribers = new Set<(state: { enabled: boolean }) => void>();
   let enabled = initialEnabled;
   const teardowns: Array<() => void> = [];
-  wireGaze({
+  const gaze = wireGaze({
     renderer: { setGazeEnabled, setGazeCursor },
     gazeSettings: {
       get: () => ({ enabled }),
@@ -96,6 +90,7 @@ const setupGaze = (initialEnabled: boolean) => {
     register: (teardown) => void teardowns.push(teardown),
   });
   return {
+    gaze,
     listeners: cursor.listeners,
     setGazeEnabled,
     setGazeCursor,
@@ -142,7 +137,7 @@ describe("wireHitTest", () => {
     const s = setupHitTest({});
     expect(s.controller.start).toHaveBeenCalledTimes(1);
     expect(s.hitTest).toBe(s.controller);
-    const opts = createHitTestController.mock.calls[0][0];
+    const opts = s.createHitTest.mock.calls[0][0];
     expect(opts.moveTarget).toBe(window);
     expect(opts.cursor).toBe(s.cursor);
   });
@@ -175,5 +170,75 @@ describe("wireGaze", () => {
     s.teardown();
     expect(s.listeners.size).toBe(0);
     expect(s.settingsSubscribers.size).toBe(0);
+  });
+});
+
+describe("wireGaze — holdDisabled", () => {
+  it("disables gaze and clears the cursor while held, even when the setting is turned on", () => {
+    const s = setupGaze(true);
+    expect(s.listeners.size).toBe(1);
+
+    s.gaze.holdDisabled("entrance");
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.setGazeCursor).toHaveBeenLastCalledWith(null);
+    expect(s.listeners.size).toBe(0);
+
+    // The setting arriving while she is held must not re-enable the gaze.
+    s.setEnabled(true);
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+  });
+
+  it.each([
+    true,
+    false,
+  ])("restores the user's live gaze setting (%s) when the last holder releases", (enabled) => {
+    const s = setupGaze(!enabled);
+    const release = s.gaze.holdDisabled("entrance");
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+
+    s.setEnabled(enabled);
+    expect(s.listeners.size).toBe(0);
+
+    release();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(enabled);
+    expect(s.listeners.size).toBe(enabled ? 1 : 0);
+  });
+
+  it("stays disabled until the last overlapping holder releases, and a repeated release is a no-op", () => {
+    const s = setupGaze(true);
+    const entrance = s.gaze.holdDisabled("entrance");
+    const stepAside = s.gaze.holdDisabled("step-aside");
+
+    entrance();
+    entrance();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+
+    stepAside();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(true);
+    expect(s.listeners.size).toBe(1);
+  });
+
+  it("keeps gaze disabled across duplicate holder names and ignores release after teardown", () => {
+    const s = setupGaze(true);
+    const first = s.gaze.holdDisabled("entrance");
+    const second = s.gaze.holdDisabled("entrance");
+
+    first();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(false);
+    expect(s.listeners.size).toBe(0);
+
+    second();
+    expect(s.setGazeEnabled).toHaveBeenLastCalledWith(true);
+    expect(s.listeners.size).toBe(1);
+
+    const late = s.gaze.holdDisabled("entrance");
+    s.setGazeEnabled.mockClear();
+    s.teardown();
+    late();
+    expect(s.listeners.size).toBe(0);
+    expect(s.setGazeEnabled).not.toHaveBeenCalled();
   });
 });
