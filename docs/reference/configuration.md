@@ -262,6 +262,14 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 - `entry_sets` names each Entry set's `emotions` and entry `clips`. `plain` is required and takes any emotion no entry set lists.
 - `edge_entries` pins an entry clip's hips `inset` × her height beyond her window's right edge. An optional `play_ms` returns her to idle at that play time, and the pin eases back over `edge_release_ms`.
 
+### Entrance
+
+`entrance` in `configs/avatar.json` stages her launch entrance from the window's bottom edge.
+
+- `wide_width_ratio` and `wide_height_ratio` give the wide staging frame's size, as multiples of her fitted size.
+- `peek_zoom` scales her for the peek.
+- `clip_floor_y` is the clip floor's vertical offset; the shipped `0` keeps it at the window's bottom edge.
+
 ## Hotkeys
 
 `configs/hotkeys.json` holds one key.
