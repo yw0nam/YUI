@@ -485,6 +485,24 @@ describe("createSpeechPlayback — audio owed", () => {
     expect(h.sp.hasOutstandingSpeech()).toBe(false);
     expect(h.owed.at(-1)).toBe(false);
   });
+
+  it("reports owed while a break-off holds her with nothing queued, and none once it releases", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.playClip();
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
+
+    const turn = h.sp.breakOff();
+    expect(await turn.held).toBe("held");
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
+    expect(h.owed.at(-1)).toBe(true);
+
+    turn.release(undefined);
+    await settle();
+
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
+    expect(h.owed.at(-1)).toBe(false);
+  });
 });
 
 describe("createSpeechPlayback — dispose", () => {
