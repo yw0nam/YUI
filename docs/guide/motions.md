@@ -81,6 +81,8 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `tool_push` | oneshot | no | Pushes a held tool panel back toward the ring. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 1.4s |
 | `tool_puzzled` | reactive | yes | Puzzled at a tool panel: two taps, a head tilt, quick fingertip pokes, folded arms and a pondering tilt, in beats ending at f46, f96, f140 and f216. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 7.2s |
 | `tool_solved` | oneshot | no | Gets it: a raised finger, five fast taps and three slow, firm taps, then a satisfied pose; ends in the tap pose. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 6.2s |
+| `entrance_peek` | oneshot | no | Launch Entrance part 1: both hands grip the bottom edge, she pulls up, sighs, winks, and slips back fully below `Y = 0`; head and neck pose carry gaze (no `lookAt` track). `grounded: false`, `root_lock_y: false`, `root_keep_xz: false`, `fade_ms: 0`, `broker_publish: false`. Carries VRM preset expression tracks (`blink`, `blinkRight`, `ee`, `happy`, `ih`, `oh`, `ou`, `relaxed`). | Authored (YUI) | 5.5s |
+| `entrance_pop` | oneshot | no | Launch Entrance part 2: starts from the same hidden pose below `Y = 0` as `entrance_peek`'s end, hops vertically onto `Y = 0`, waves, and settles upright. `grounded: false`, `root_lock_y: false`, `root_keep_xz: false`, `fade_ms: 0`, `broker_publish: false`. Carries VRM preset expression tracks (`blink`, `ee`, `happy`, `oh`). | Authored (YUI) | 3.2s |
 
 ### Walk
 
@@ -349,6 +351,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `climb_up`, `climb_up_done`, `climb_down`, `climb_down_landing` | `broker_publish: false`, the client-owned climb chain |
 | `guide` | `broker_publish: false`, the client's point toward her Ask window |
 | `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved` | `broker_publish: false`, client-played tool-panel chain |
+| `entrance_peek`, `entrance_pop` | `broker_publish: false`, client-played launch Entrance clips |
 | `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
 
 ## Playback settings

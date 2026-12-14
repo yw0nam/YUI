@@ -527,5 +527,29 @@
     "priority": 60,
     "interrupt_policy": "ignore",
     "broker_publish": false
+  },
+  "entrance_peek": {
+    "vrma_path": "/motions/entrance_peek.vrma",
+    "grounded": false,
+    "root_lock_y": false,
+    "root_keep_xz": false,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 78,
+    "interrupt_policy": "replace",
+    "fade_ms": 0,
+    "broker_publish": false
+  },
+  "entrance_pop": {
+    "vrma_path": "/motions/entrance_pop.vrma",
+    "grounded": false,
+    "root_lock_y": false,
+    "root_keep_xz": false,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 78,
+    "interrupt_policy": "replace",
+    "fade_ms": 0,
+    "broker_publish": false
   }
 }

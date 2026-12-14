@@ -427,4 +427,66 @@ describe("configs/motions.json and its clips", () => {
     }
     expect(discrepancies).toEqual([]);
   });
+
+  it("registers entrance_peek and entrance_pop with launch framing flags and keeps them off the agent vocabulary", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    for (const id of ["entrance_peek", "entrance_pop"] as const) {
+      expect(m[id], `${id} entry`).toEqual({
+        vrma_path: `/motions/${id}.vrma`,
+        grounded: false,
+        root_lock_y: false,
+        root_keep_xz: false,
+        kind: "oneshot",
+        loop: false,
+        priority: 78,
+        interrupt_policy: "replace",
+        fade_ms: 0,
+        broker_publish: false,
+      });
+      expect(vocabulary, id).not.toContain(id);
+    }
+  });
+
+  it("ships entrance_peek.vrma and entrance_pop.vrma with VRM 1.0 preset-only expressions and no lookAt track", () => {
+    const vrm1Presets = new Set([
+      "happy",
+      "angry",
+      "sad",
+      "relaxed",
+      "surprised",
+      "aa",
+      "ih",
+      "ou",
+      "ee",
+      "oh",
+      "blink",
+      "blinkLeft",
+      "blinkRight",
+      "lookUp",
+      "lookDown",
+      "lookLeft",
+      "lookRight",
+      "neutral",
+    ]);
+    for (const fileName of ["entrance_peek.vrma", "entrance_pop.vrma"]) {
+      const filePath = resolve(process.cwd(), "public/motions", fileName);
+      expect(existsSync(filePath), `${fileName} exists under public/motions/`).toBe(true);
+      const buf = readFileSync(filePath);
+      expect(buf.toString("ascii", 0, 4), `${fileName} GLB magic`).toBe("glTF");
+      const jsonLen = buf.readUInt32LE(12);
+      expect(buf.toString("ascii", 16, 20), `${fileName} JSON chunk`).toBe("JSON");
+      const gltf = JSON.parse(buf.toString("utf-8", 20, 20 + jsonLen));
+      const vrma = gltf.extensions?.VRMC_vrm_animation;
+      expect(vrma, `${fileName} VRMC_vrm_animation`).toBeDefined();
+      expect(vrma.lookAt, `${fileName} lookAt`).toBeUndefined();
+      expect(Object.keys(vrma.expressions?.custom ?? {}), `${fileName} custom expressions`).toEqual(
+        [],
+      );
+      const presetKeys = Object.keys(vrma.expressions?.preset ?? {});
+      expect(presetKeys.length, `${fileName} preset expressions`).toBeGreaterThan(0);
+      for (const key of presetKeys) {
+        expect(vrm1Presets.has(key), `${fileName} preset ${key}`).toBe(true);
+      }
+    }
+  });
 });
