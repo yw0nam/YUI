@@ -103,7 +103,11 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
 
   function onSpeechActive(): void {
     deps.onSpeechActive?.();
-    if (deps.bargeInEnabled() && speechPlayback.hasOutstandingSpeech()) {
+    // A held break-off owes no audio with nothing queued, but the barge-in still cuts it.
+    if (
+      deps.bargeInEnabled() &&
+      (speechPlayback.hasOutstandingSpeech() || speechPlayback.isOnBreak())
+    ) {
       deps.onBargeIn?.();
       speechPlayback.interrupt({ muteCurrentTurn: true });
       // The interrupted utterance can no longer report completion, and the user is talking, so this window's filler is over.

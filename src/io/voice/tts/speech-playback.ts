@@ -12,6 +12,9 @@
  * text/all-failed), the pipeline fires onPlaybackEnd, so the bubble is never trapped forever.
  *
  * interrupt() disposes the current pipeline and builds a new one, releasing any held bubble immediately (non-defer).
+ *
+ * A break-off parks the pipeline at a sentence boundary, plays one client line in the bubble, and
+ * then resumes the queue; a resume line restores the interrupted line before it plays on.
  */
 
 import type { EmotionId, ExpressArgs, PlaybackOutcome, UtteranceIdentity } from "../../../contract";
@@ -33,6 +36,10 @@ function mergeCues(base: ExpressArgs | null, next: ExpressArgs): ExpressArgs {
   if (next.motion_id) merged.motion_id = next.motion_id;
   return merged;
 }
+
+/** An unvoiced line keeps its reading time at the bubble's 15 characters a second, with this floor for short lines. */
+const UNVOICED_LINE_MIN_MS = 1500;
+const UNVOICED_CHARS_PER_SEC = 15;
 
 interface PlaybackRenderer {
   setMouthOpen(value: number): void;
@@ -65,7 +72,10 @@ export interface SpeechPlaybackOptions {
   renderer: PlaybackRenderer;
   surfaces: PlaybackSurfaces;
   /** Base options injected when building the pipeline (synth, sink, …). onAmplitude/onPlaybackEnd/onIdle are overridden here. */
-  pipeline: Omit<TtsPipelineOptions, "onAmplitude" | "onPlaybackEnd" | "onCuePlay" | "onIdle">;
+  pipeline: Omit<
+    TtsPipelineOptions,
+    "onAmplitude" | "onPlaybackEnd" | "onCuePlay" | "onIdle" | "onInterjectEnd"
+  >;
   /** Pipeline factory injection for tests. */
   createPipeline?: (opts: TtsPipelineOptions) => TtsPipeline;
   /** Called after stopMouth/finishSpeech and giving speech's face back on each playback-end. */
@@ -199,6 +209,105 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     if (cue.motion_id) cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
   }
 
+  // A break-off: her speech waits at a sentence boundary, one aside line plays, then the queue plays on.
+  type BreakSession = {
+    state: "waiting" | "held" | "cut";
+    lineSaid: boolean;
+    held: Promise<"held" | "cut">;
+    cut: Promise<void>;
+    settleHeld(result: "held" | "cut"): void;
+    settleCut(): void;
+    handle: SpeechBreakOff;
+  };
+  let onBreak: BreakSession | null = null;
+  // Her speech's surface calls wait here while the bubble shows the aside lines.
+  let parkedCalls: Array<() => void> | null = null;
+  // The voicing of each interjected line, in the order the lines play.
+  const interjectOutcomes: PlaybackOutcome[] = [];
+
+  // The bubble shows one line at a time: a reply's calls wait while a break-off holds the bubble.
+  function emit(call: () => void): void {
+    if (parkedCalls) parkedCalls.push(call);
+    else call();
+  }
+
+  // Ends the live break-off where it stands: no resume line, and the parked calls are dropped.
+  function cutBreakOff(): void {
+    const session = onBreak;
+    onBreak = null;
+    parkedCalls = null;
+    if (!session) return;
+    session.state = "cut";
+    session.settleHeld("cut");
+    session.settleCut();
+  }
+
+  // Speaks one aside line while held: the bubble parks the interrupted line and shows this one.
+  async function speakLine(line: string): Promise<"spoken" | "cut"> {
+    const began = Date.now();
+    surfaces.beginSpeech(undefined, { aside: true, parks: true });
+    const shown = stripper.push(line);
+    const spoken = links.push(shown) + links.flush();
+    stripper.flush();
+    surfaces.pushSpeech(shown);
+    surfaces.endSpeech({ defer: true });
+    const pending = pipeline.interject(spoken);
+    reportAudioOwed();
+    const result = await pending;
+    renderer.stopMouth();
+    if (result === "cut") return "cut";
+    const outcome = interjectOutcomes.shift() ?? { played: false, failed: false };
+    surfaces.finishSpeech(outcome);
+    reportAudioOwed();
+    // An unvoiced line keeps its reading time, so the next line or the restore cannot erase it unread.
+    const reading = Math.max(
+      UNVOICED_LINE_MIN_MS,
+      Math.ceil((line.length * 1000) / UNVOICED_CHARS_PER_SEC),
+    );
+    const left = reading - (Date.now() - began);
+    if (!outcome.played && left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+    return "spoken";
+  }
+
+  // Replays her speech's surface calls, then lets the rest of the queue play on.
+  function resumeSpeech(): void {
+    const calls = parkedCalls;
+    parkedCalls = null;
+    for (const call of calls ?? []) call();
+    pipeline.release();
+    reportAudioOwed();
+  }
+
+  function releaseBreakOff(session: BreakSession, resumeLine: string | undefined): void {
+    if (onBreak !== session) return;
+    if (session.state === "waiting") {
+      // Released before the boundary: the hold never happens.
+      onBreak = null;
+      session.state = "cut";
+      pipeline.release();
+      session.settleHeld("cut");
+      session.settleCut();
+      return;
+    }
+    if (session.state !== "held") return;
+    onBreak = null;
+    const remains = pipeline.hasQueuedSpeech() || open !== null;
+    if (!session.lineSaid || !remains) {
+      resumeSpeech();
+      return;
+    }
+    if (resumeLine === undefined) {
+      surfaces.restoreSpeech?.();
+      resumeSpeech();
+      return;
+    }
+    // The resume line plays first; the interrupted line comes back once it is done.
+    void speakLine(resumeLine).then((result) => {
+      if (result === "spoken") surfaces.restoreSpeech?.();
+      resumeSpeech();
+    });
+  }
+
   function buildPipeline(): TtsPipeline {
     return factory({
       ...options.pipeline,
@@ -208,9 +317,12 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       },
       onCuePlay: applyCue,
       onIdle: reportAudioOwed,
+      onInterjectEnd: (outcome) => {
+        interjectOutcomes.push(outcome);
+      },
       onPlaybackEnd: (outcome) => {
         renderer.stopMouth();
-        surfaces.finishSpeech(outcome);
+        emit(() => surfaces.finishSpeech(outcome));
         // Only a face taken by a sentence this completion closes belongs to it; a later utterance's stays.
         if (speechFace !== null && outcome !== undefined && speechFace.index < outcome.boundary) {
           releaseSpeechFace();
@@ -248,7 +360,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
     const clean = stripper.push(text);
     if (open === null) {
-      surfaces.beginSpeech(identity, aside ? { aside } : undefined);
+      emit(() => surfaces.beginSpeech(identity, aside ? { aside } : undefined));
       // A muted remainder still shows in the bubble, and stays out of the record.
       open = {
         identity: !muted && identity ? { ...identity } : undefined,
@@ -264,7 +376,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         options.onUtteranceEnd?.("interrupted", undefined, snapshot);
       }
     }
-    surfaces.pushSpeech(clean, open.displayIdentity);
+    const display = open.displayIdentity;
+    emit(() => surfaces.pushSpeech(clean, display));
     if (!muted) pipeline.pushTextDelta(links.push(clean), identity !== undefined);
     reportAudioOwed();
   }
@@ -279,7 +392,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     // flush held-back emoji carry (discards it — it's all emoji).
     stripper.flush();
     // Keep the bubble until playback ends — onPlaybackEnd releases it via finishSpeech.
-    surfaces.endSpeech({ defer: true }, open.displayIdentity);
+    const display = open.displayIdentity;
+    emit(() => surfaces.endSpeech({ defer: true }, display));
     // Queued before end(), which fires the boundary inline when nothing was submitted.
     queued.push(open);
     open = null;
@@ -341,6 +455,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       if (silent !== null) applySilentCue(silent);
     },
     interrupt(opts) {
+      cutBreakOff();
       stripper.reset();
       links.reset();
       // Read before the dispose below — a disposed pipeline reports nothing.
@@ -362,6 +477,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       reportAudioOwed();
     },
     abort() {
+      cutBreakOff();
       stripper.reset();
       links.reset();
       const split = pipeline.spokenSplit();
@@ -387,15 +503,48 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return pipeline.hasOutstandingWork();
     },
     breakOff() {
-      return {
-        held: Promise.resolve("cut" as const),
-        cut: Promise.resolve(),
-        say: () => Promise.resolve("cut" as const),
-        release: () => {},
+      if (onBreak) return onBreak.handle;
+      let settleHeld!: (result: "held" | "cut") => void;
+      let settleCut!: () => void;
+      const session: BreakSession = {
+        state: "waiting",
+        lineSaid: false,
+        held: new Promise<"held" | "cut">((resolve) => {
+          settleHeld = resolve;
+        }),
+        cut: new Promise<void>((resolve) => {
+          settleCut = resolve;
+        }),
+        settleHeld: (result) => settleHeld(result),
+        settleCut: () => settleCut(),
+        handle: undefined as unknown as SpeechBreakOff,
       };
+      session.handle = {
+        held: session.held,
+        cut: session.cut,
+        say: (line) => {
+          if (session.state !== "held") return Promise.resolve("cut" as const);
+          session.lineSaid = true;
+          return speakLine(line);
+        },
+        release: (resumeLine) => releaseBreakOff(session, resumeLine),
+      };
+      onBreak = session;
+      void pipeline.hold().then((result) => {
+        if (onBreak !== session) return;
+        if (result === "cut") {
+          cutBreakOff();
+          return;
+        }
+        renderer.stopMouth();
+        session.state = "held";
+        parkedCalls = [];
+        session.settleHeld("held");
+      });
+      return session.handle;
     },
     isOnBreak() {
-      return false;
+      return onBreak !== null;
     },
     onQueueDrained(callback) {
       // Waits for the speech queued so far: the open utterance, else the last one queued.
@@ -404,6 +553,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       else drainedCallbacks.push(callback);
     },
     dispose() {
+      cutBreakOff();
       pipeline.dispose();
       releaseSpeechFace();
       drainedCallbacks = [];
