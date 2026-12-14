@@ -5,7 +5,7 @@
  * tts-pipeline runs unmocked: a real rejection reaches the subscriber once, a silent skip never.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const state = { serverErrors: false };
@@ -29,16 +29,12 @@ const mocks = vi.hoisted(() => {
     createWebAudioSink: vi.fn<
       typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
     >(() => sink),
-    selectFetch: vi.fn<typeof import("../../../io/chat/stream/chat-client").selectFetch>(
-      async () => fetchImpl,
-    ),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
@@ -111,9 +107,14 @@ function setup(over: { ttsEnabled?: () => boolean } = {}): VoicePipeline {
 }
 
 describe("wireVoicePipeline synth-failure listeners", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
     mocks.state.serverErrors = false;
+    vi.unstubAllGlobals();
   });
 
   it("a real synth rejection calls the subscribed listener once per failed sentence", async () => {

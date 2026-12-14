@@ -28,14 +28,12 @@ const mocks = vi.hoisted(() => {
     sink,
     fetchImpl,
     createWebAudioSink: vi.fn(() => sink),
-    selectFetch: vi.fn(async () => fetchImpl),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import type { FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
@@ -134,11 +132,13 @@ async function warm(voice: VoicePipeline, text: string, segments: number): Promi
 describe("filler scheduling after a synth failure with a warm cache", () => {
   beforeEach(() => {
     mocks.state.serverDown = false;
+    vi.stubGlobal("fetch", mocks.fetchImpl);
   });
 
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
     mocks.state.serverDown = false;
+    vi.unstubAllGlobals();
   });
 
   it("keeps playing cached filler for the rest of the window with no further synth attempts", async () => {

@@ -143,36 +143,6 @@
       },
       { "file": "src/app/turn/push/push-stores.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/turn-core.test.ts", "text": "vi.mock(\".", "count": 6 },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-cache.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-degraded.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-failure.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.list-retry.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.speak-failure.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.synth-failure.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
       { "file": "src/app/turn/voice/wire-voice.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/wire-dispatcher.test.ts", "text": "vi.mock(\".", "count": 4 },
       { "file": "src/app/turn/wire-sources.same-tick.test.ts", "text": "vi.mock(\".", "count": 1 },

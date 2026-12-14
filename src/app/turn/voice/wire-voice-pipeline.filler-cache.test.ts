@@ -6,7 +6,7 @@
  * the speech path therefore breaks this test instead of silently disabling the cache.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
@@ -24,20 +24,28 @@ const mocks = vi.hoisted(() => {
     sink,
     fetchImpl,
     createWebAudioSink: vi.fn(() => sink),
-    selectFetch: vi.fn(async () => fetchImpl),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import type { FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
+
+// The pipeline takes the global fetch in browser/vitest, so one stub covers the synth and the
+// voice list alike.
+beforeEach(() => {
+  vi.stubGlobal("fetch", mocks.fetchImpl);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // Custom pool phrases as a user writes them: emoji around the text and a sentence break inside it.
 const HESITATE = "🥺少し…⏸️考えさせて。";
