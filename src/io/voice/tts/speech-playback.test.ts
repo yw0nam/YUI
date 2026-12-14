@@ -167,7 +167,10 @@ function fakeBubble() {
     outcomes,
     records,
     surfaces: {
-      beginSpeech: (identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }) => {
+      beginSpeech: (
+        identity?: UtteranceIdentity,
+        opts?: { aside?: boolean; parks?: "new" | "keep" },
+      ) => {
         records.calls.push(`begin${opts?.aside ? ":aside" : ""}${opts?.parks ? ":parks" : ""}`);
         Object.assign(state, {
           open: true,

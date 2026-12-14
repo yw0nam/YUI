@@ -22,7 +22,10 @@ import { createVoiceOnlyVisibility } from "./voice-only";
 
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
   /** Append a streaming delta. */
@@ -399,19 +402,20 @@ export function createSpeechBubble(
 
   function beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: boolean },
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
   ): void {
-    if (opts?.parks === true) {
-      if (parked === null && speechRaw !== "") {
-        parked = {
-          raw: speechRaw,
-          deferred,
-          finished: !streaming,
-          voiced,
-          voiceHidden: voiceOnly.isHidden(),
-        };
-      }
-    } else {
+    if (opts?.parks === "new") {
+      parked =
+        speechRaw !== ""
+          ? {
+              raw: speechRaw,
+              deferred,
+              finished: !streaming,
+              voiced,
+              voiceHidden: voiceOnly.isHidden(),
+            }
+          : null;
+    } else if (opts?.parks !== "keep") {
       parked = null;
     }
     const alwaysShow =
@@ -477,19 +481,11 @@ export function createSpeechBubble(
     dismissed = false;
     clearLine();
     speechRaw = snapshot.raw;
-    if (snapshot.voiceHidden) {
-      voiceOnly.beginLine({
-        alwaysShow: false,
-        mode: readDisplay(),
-        voiceAvailable: isVoiceAvailable(),
-      });
-    } else {
-      voiceOnly.beginLine({
-        alwaysShow: true,
-        mode: readDisplay(),
-        voiceAvailable: isVoiceAvailable(),
-      });
-    }
+    voiceOnly.beginLine({
+      alwaysShow: !snapshot.voiceHidden,
+      mode: readDisplay(),
+      voiceAvailable: isVoiceAvailable(),
+    });
     const rendered = markdown.update(snapshot.raw, !snapshot.finished);
     typer.begin();
     typer.received(rendered);

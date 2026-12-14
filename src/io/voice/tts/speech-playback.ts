@@ -49,7 +49,10 @@ interface PlaybackRenderer {
 }
 
 interface PlaybackSurfaces {
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
@@ -245,9 +248,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   }
 
   // Speaks one aside line while held: the bubble parks the interrupted line and shows this one.
-  async function speakLine(line: string): Promise<"spoken" | "cut"> {
+  // "new" parks the line showing now, replacing an earlier break-off's park; "keep" shows this one over that park.
+  async function speakLine(line: string, parks: "new" | "keep"): Promise<"spoken" | "cut"> {
     const began = Date.now();
-    surfaces.beginSpeech(undefined, { aside: true, parks: true });
+    surfaces.beginSpeech(undefined, { aside: true, parks });
     const shown = stripper.push(line);
     const spoken = links.push(shown) + links.flush();
     stripper.flush();
@@ -304,7 +308,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return;
     }
     // The resume line plays first; the interrupted line comes back once it is done.
-    void speakLine(resumeLine).then((result) => {
+    void speakLine(resumeLine, "keep").then((result) => {
       if (result === "spoken") surfaces.restoreSpeech();
       resumeSpeech();
     });
@@ -531,8 +535,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         cut: session.cut,
         say: (line) => {
           if (session.state !== "held") return Promise.resolve("cut" as const);
+          const parks = session.lineSaid ? "keep" : "new";
           session.lineSaid = true;
-          return speakLine(line);
+          return speakLine(line, parks);
         },
         release: (resumeLine) => releaseBreakOff(session, resumeLine),
       };
