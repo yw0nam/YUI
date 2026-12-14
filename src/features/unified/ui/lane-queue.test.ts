@@ -163,31 +163,52 @@ describe("createLaneQueue", () => {
 
   it("keeps the box through a resume line until its restored line finishes", () => {
     const { lanes, drawn } = setup();
+    lanes.accept("perlica", { op: "begin", aside: true, parks: "new" });
+    lanes.accept("perlica", { op: "push", delta: "Wait." });
+    lanes.accept("perlica", { op: "end", defer: true });
     lanes.accept("perlica", { op: "begin", aside: true, parks: "keep" });
     lanes.accept("perlica", { op: "push", delta: "Where was I?" });
     lanes.accept("perlica", { op: "end", defer: true });
+    lanes.accept("perlica", { op: "restore" });
     lanes.accept("natsume", { op: "begin" });
     lanes.accept("natsume", { op: "push", delta: "Yo." });
 
-    lanes.accept("perlica", { op: "finish" });
-    lanes.allShown();
     expect(lanes.speaker()).toBe("perlica");
 
-    lanes.accept("perlica", { op: "restore" });
     lanes.accept("perlica", { op: "end", defer: true });
     lanes.accept("perlica", { op: "finish" });
 
+    expect(lanes.speaker()).toBe("natsume");
     expect(drawn).toEqual([
+      "begin",
+      "push:Wait.",
+      "end",
       "begin",
       "push:Where was I?",
       "end",
-      "finish",
       "restore",
       "end",
       "finish",
       "begin",
       "push:Yo.",
     ]);
+  });
+
+  it("hands the box on after a break-off's last line finishes with no restore", () => {
+    const { lanes } = setup();
+    lanes.accept("perlica", { op: "begin", aside: true, parks: "new" });
+    lanes.accept("perlica", { op: "push", delta: "Wait." });
+    lanes.accept("perlica", { op: "end", defer: true });
+    lanes.accept("perlica", { op: "begin", aside: true, parks: "keep" });
+    lanes.accept("perlica", { op: "push", delta: "One more thing." });
+    lanes.accept("perlica", { op: "end", defer: true });
+    lanes.accept("natsume", { op: "begin" });
+    lanes.allShown();
+
+    expect(lanes.speaker()).toBe("perlica");
+
+    lanes.accept("perlica", { op: "finish" });
+
     expect(lanes.speaker()).toBe("natsume");
   });
 
