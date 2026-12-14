@@ -169,6 +169,14 @@ export function createSpeechBubble(
   let showFrame: number | null = null;
   // Whether speech actions show; cleared with the slot.
   let actionsShown = false;
+  // The line a parking beginSpeech set aside for restoreSpeech.
+  let parked: {
+    raw: string;
+    deferred: boolean;
+    finished: boolean;
+    voiced: boolean;
+    voiceHidden: boolean;
+  } | null = null;
 
   const recede = compact
     ? createBubbleRecede({ bubbleEl, fallbackMs: recedeFallbackMs, onSettle: finishRecede })
@@ -389,7 +397,23 @@ export function createSpeechBubble(
     bubbleText.replaceChildren();
   }
 
-  function beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void {
+  function beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: boolean },
+  ): void {
+    if (opts?.parks === true) {
+      if (parked === null && speechRaw !== "") {
+        parked = {
+          raw: speechRaw,
+          deferred,
+          finished: !streaming,
+          voiced,
+          voiceHidden: voiceOnly.isHidden(),
+        };
+      }
+    } else {
+      parked = null;
+    }
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
     const suppress = voiceOnly.beginLine({
@@ -436,7 +460,57 @@ export function createSpeechBubble(
     notifyShown(true);
   }
 
-  function restoreSpeech(): void {}
+  function restoreSpeech(): void {
+    if (parked === null) return;
+    const snapshot = parked;
+    parked = null;
+    clearDwell();
+    dwellArmed = false;
+    cancelFade?.();
+    cancelFade = null;
+    recede?.reset();
+    speechActive = true;
+    streaming = !snapshot.finished;
+    typing = false;
+    deferred = snapshot.deferred;
+    voiced = snapshot.voiced;
+    dismissed = false;
+    clearLine();
+    speechRaw = snapshot.raw;
+    if (snapshot.voiceHidden) {
+      voiceOnly.beginLine({
+        alwaysShow: false,
+        mode: readDisplay(),
+        voiceAvailable: isVoiceAvailable(),
+      });
+    } else {
+      voiceOnly.beginLine({
+        alwaysShow: true,
+        mode: readDisplay(),
+        voiceAvailable: isVoiceAvailable(),
+      });
+    }
+    const rendered = markdown.update(snapshot.raw, !snapshot.finished);
+    typer.begin();
+    typer.received(rendered);
+    typer.flush();
+    revealed = rendered.length;
+    lastRenderAt = Number.NEGATIVE_INFINITY;
+    lastParseAt = Number.NEGATIVE_INFINITY;
+    bubbleSr.textContent = markdown.announcement();
+    bubbleEl.classList.remove("is-streaming", "is-typing");
+    renderSpeech();
+    if (voiceOnly.isHidden()) {
+      enterVoiceHiddenSurface();
+      return;
+    }
+    bubbleEl.hidden = false;
+    bubbleEl.classList.add("is-visible");
+    showNextFrame();
+    notifyShown(true);
+    scrollBubbleToEnd(true);
+    if (!deferred) settleIntoDwell();
+  }
 
   function reveal(opts?: { clearSpeech?: boolean }): void {
     clearDwell();
@@ -571,6 +645,7 @@ export function createSpeechBubble(
   function hideSpeech(): void {
     clearDwell();
     dwellArmed = false;
+    parked = null;
     speechActive = false;
     streaming = false;
     voiceOnly.reset();

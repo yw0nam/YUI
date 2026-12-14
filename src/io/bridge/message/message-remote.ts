@@ -221,11 +221,13 @@ export function createRemoteSurfaces(
     onCommand(cb) {
       commandHandlers.push(cb);
     },
-    beginSpeech() {
+    beginSpeech(identity, opts) {
       speechActionClicks = [];
-      sender.methods.beginSpeech();
+      sender.methods.beginSpeech(identity, opts);
     },
-    restoreSpeech() {},
+    restoreSpeech() {
+      sender.methods.restoreSpeech();
+    },
     hideSpeech() {
       speechActionClicks = [];
       sender.methods.hideSpeech();

@@ -15,7 +15,6 @@ import {
   type RemoteSurfaces,
 } from "../../io/bridge/message/message-remote";
 import type { MessageSurfaceOp, surfaceOps } from "../../io/bridge/message/surface-ops";
-import { focusWindow } from "../../io/window/geometry/companion-column";
 import { createSurfaces, type DraftSurfaces } from "../../ui/surfaces/surfaces";
 import { noTool } from "../../ui/surfaces/test-helpers";
 import { wireMessageSurfaceOps } from "./wire-message-surface-ops";
@@ -24,7 +23,6 @@ const { log } = vi.hoisted(() => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock("../../logger", () => ({ createLogger: () => log }));
-vi.mock("../../io/window/geometry/companion-column", () => ({ focusWindow: vi.fn() }));
 
 const LIMITS = guardrailsFixture().attachments;
 const COMMANDS = [{ name: "status", description: "Info", args: "" }];
@@ -110,12 +108,12 @@ function setup() {
     }),
   } as unknown as DraftSurfaces;
   const name = { set: vi.fn(record("name.set")) };
-  vi.mocked(focusWindow).mockImplementation(async (window) => {
+  const focus = vi.fn(async () => {
     await Promise.resolve();
-    received.push(["focusWindow", [window]]);
+    received.push(["focusWindow", ["message"]]);
   });
   const plate = { setWaiting: vi.fn(record("plate.setWaiting")) };
-  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name });
+  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name, focus });
   sent.length = 0;
   return { sent, received, remote, petBridge, fake };
 }

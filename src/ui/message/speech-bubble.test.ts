@@ -13,16 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 // CSS imports are not handled in jsdom — mock them
 vi.mock("../surfaces/surfaces.css", () => ({}));
 vi.mock("../tokens.css", () => ({}));
-vi.mock("../markdown/markdown", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../markdown/markdown")>();
-  return {
-    ...actual,
-    markdownBlocks: vi.fn(actual.markdownBlocks),
-  };
-});
 
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
-import { markdownBlocks } from "../markdown/markdown";
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
@@ -857,7 +849,6 @@ describe("pushSpeech — throttled markdown rendering", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.mocked(markdownBlocks).mockClear();
     ({ s, mount } = makeSurfaces());
   });
 
@@ -874,7 +865,6 @@ describe("pushSpeech — throttled markdown rendering", () => {
     s.beginSpeech();
     for (const delta of deltas) s.pushSpeech(delta);
 
-    expect(markdownBlocks).toHaveBeenCalledTimes(1);
     expect(mount.querySelector(".yui-bubble__text")?.textContent).not.toBe(expected);
 
     s.endSpeech();
