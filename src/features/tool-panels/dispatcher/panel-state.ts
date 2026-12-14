@@ -39,6 +39,7 @@ function same(a: ToolPanelsPresentation | null, b: ToolPanelsPresentation | null
     a.reducedMotion === b.reducedMotion &&
     a.hand === b.hand &&
     a.puzzle === b.puzzle &&
+    a.lookAtListener === b.lookAtListener &&
     a.kinds.length === b.kinds.length &&
     a.kinds.every((kind, i) => kind === b.kinds[i])
   );
@@ -62,6 +63,10 @@ export function createPanelState(deps: {
   let reducedMotion = false;
   let hand: Hand = "right";
   let puzzle: ToolPanelsPresentation["puzzle"] = "none";
+  // Whether the playback layer still owes speech: she looks at the user and the ring waits for it.
+  let owed = false;
+  // The turn ended while speech was owed, so the ring goes when that speech ends.
+  let ending = false;
   // The long-call timer of each running call, by its feed key.
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let last: ToolPanelsPresentation | null = null;
@@ -81,7 +86,7 @@ export function createPanelState(deps: {
 
   function shown(): ToolPanelsPresentation | null {
     if (!visible() || kinds.length === 0) return null;
-    return { kinds: [...kinds], held, reducedMotion, hand, puzzle, lookAtListener: false };
+    return { kinds: [...kinds], held, reducedMotion, hand, puzzle, lookAtListener: owed };
   }
 
   function present(): void {
@@ -93,6 +98,7 @@ export function createPanelState(deps: {
 
   function startTurn(owner: Owner | null): void {
     turn = owner;
+    ending = false;
     calls.clear();
     kinds = [];
     held = null;
@@ -149,15 +155,28 @@ export function createPanelState(deps: {
       if (shown() !== null) deps.markOutcome(raised, activity.state);
     },
 
-    speechOwed() {
-      puzzle = "none";
-      if (held === null) return;
-      held = null;
+    speechOwed(next) {
+      if (next === owed) return;
+      owed = next;
+      if (owed) puzzle = "none";
+      // The turn already ended: its ring waits for this speech and goes with it.
+      if (!owed && ending) {
+        endTurn();
+        return;
+      }
       present();
     },
 
     turnOver(owner) {
-      if (owner === turn) endTurn();
+      if (owner !== turn) return;
+      if (!owed) {
+        endTurn();
+        return;
+      }
+      held = null;
+      puzzle = "none";
+      ending = true;
+      present();
     },
 
     sourceLost(source) {

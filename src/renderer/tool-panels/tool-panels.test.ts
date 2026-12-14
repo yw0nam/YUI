@@ -939,22 +939,26 @@ describe("createToolPanelsParticipant", () => {
     h.participant.onVrmLoaded(h.rig.vrm);
     const camera = new THREE.Vector3(0, 1.3, 2.5);
 
-    h.participant.setPresentation(present({ lookAtListener: true }));
+    h.participant.setPresentation(present());
     h.motion.setFrame(26);
     h.step(0.05);
     h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
     h.motion.setFrame(26);
     h.step(0.05);
     expect(h.motion.played.at(-1)?.id).toBe("tool_tap");
-    expect(h.gazeTargets.at(-1)).toEqual(camera);
+    expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
 
-    h.participant.setPresentation(present({ held: null, lookAtListener: true }));
+    h.participant.setPresentation(present({ lookAtListener: true }));
     h.step(0.05);
     expect(h.gazeTargets.at(-1)).toEqual(camera);
 
     h.participant.setPresentation(present({ lookAtListener: false }));
     h.step(0.05);
     expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
+
+    h.participant.setPresentation(present({ held: null, lookAtListener: true }));
+    h.step(0.05);
+    expect(h.gazeTargets.at(-1)).toEqual(camera);
 
     h.participant.setPresentation(present({ reducedMotion: true, lookAtListener: true }));
     h.step(0.05);

@@ -51,8 +51,8 @@ interface PlaybackSurfaces {
 export interface SpeechPlaybackOptions {
   renderer: PlaybackRenderer;
   surfaces: PlaybackSurfaces;
-  /** Base options injected when building the pipeline (synth, sink, …). onAmplitude/onPlaybackEnd are overridden here. */
-  pipeline: Omit<TtsPipelineOptions, "onAmplitude" | "onPlaybackEnd" | "onCuePlay">;
+  /** Base options injected when building the pipeline (synth, sink, …). onAmplitude/onPlaybackEnd/onIdle are overridden here. */
+  pipeline: Omit<TtsPipelineOptions, "onAmplitude" | "onPlaybackEnd" | "onCuePlay" | "onIdle">;
   /** Pipeline factory injection for tests. */
   createPipeline?: (opts: TtsPipelineOptions) => TtsPipeline;
   /** Called after stopMouth/finishSpeech and giving speech's face back on each playback-end. */
@@ -192,6 +192,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         renderer.setMouthOpen(rms);
       },
       onCuePlay: applyCue,
+      onIdle: reportAudioOwed,
       onPlaybackEnd: (outcome) => {
         renderer.stopMouth();
         surfaces.finishSpeech(outcome);

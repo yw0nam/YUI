@@ -20,6 +20,8 @@ export interface TtsPipelineOptions {
   onAmplitude?: (rms: number) => void;
   // Fires once after end() when the last chunk finishes playing (or when there are no chunks to play).
   onPlaybackEnd?: (outcome?: PlaybackOutcome & { boundary: number }) => void;
+  // The pump went idle: every sentence submitted so far has played or failed.
+  onIdle?: () => void;
   // Fires once when each sentence starts playing (or on synth-failure skip). null = no cue for this sentence.
   // `voiced` is true once the sentence reaches its sink playback attempt, false when its synth failed or was skipped.
   // `tracked` marks backend speech; `index` is the sentence's submission index.
@@ -179,6 +181,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       }
     } finally {
       pumping = false;
+      if (!disposed) options.onIdle?.();
     }
     maybeFireComplete();
   }

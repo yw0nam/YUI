@@ -21,7 +21,7 @@ function inWindows(frame: number, windows: readonly (readonly [number, number])[
   return windows.some(([from, to]) => frame >= from && frame < to);
 }
 
-/** Returns the held panel's world centre while she looks at it, else null. */
+/** Returns the user while her speech is owed, else the held panel's world centre while she looks at it, else null. */
 export function selectPanelGazeTarget(opts: {
   reducedMotion: boolean;
   exiting: boolean;
@@ -32,7 +32,9 @@ export function selectPanelGazeTarget(opts: {
   frame: number;
   heldPanel: ToolPanelHandle | null;
 }): THREE.Vector3 | null {
-  if (opts.reducedMotion || opts.exiting || !opts.heldPanel?.group.visible) return null;
+  if (opts.reducedMotion || opts.exiting) return null;
+  if (opts.lookAtListener) return opts.listener;
+  if (!opts.heldPanel?.group.visible) return null;
   if (opts.phase === "pulling" || opts.phase === "tapping") {
     return opts.heldPanel.group.position;
   }
