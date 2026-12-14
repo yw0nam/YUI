@@ -22,8 +22,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     },
   };
 
-  protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {
-    if (model !== undefined && /^tts-1(-|$)/.test(model)) return null;
+  protected voiceSchema(): VoiceSchema | null {
     return {
       type: "object",
       properties: {
