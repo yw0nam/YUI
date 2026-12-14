@@ -777,8 +777,13 @@ describe("TtsProviderAdapter.voiceSpec", () => {
     expect(first?.id).toBe(second?.id);
   });
 
-  it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
-    expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
+  it.each([
+    "tts-1",
+    "tts-1-hd",
+  ])("OpenAI-compatible declares the instructions schema for %s", (model) => {
+    expect(Object.keys(TTS_ADAPTERS.openai.voiceSpec({ model })?.schema.properties ?? {})).toEqual([
+      "instructions",
+    ]);
   });
 
   // docs/guide/tts-emotion/irodori.md is the human page for the same tags the adapter declares.
