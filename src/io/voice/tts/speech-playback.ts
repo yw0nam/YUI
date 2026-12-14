@@ -214,8 +214,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   type BreakSession = {
     state: "waiting" | "held" | "cut";
     lineSaid: boolean;
-    /** The last aside line's settled voicing; its terminal finish waits for the break-off's end. */
-    lineOutcome: PlaybackOutcome | null;
     /** The last aside line still playing, so an end that lands mid-line waits for it. */
     lineRun: Promise<PlaybackOutcome | "cut"> | null;
     held: Promise<"held" | "cut">;
@@ -318,7 +316,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return;
     }
     if (!remains) {
-      surfaces.finishSpeech(last ?? session.lineOutcome ?? undefined);
+      surfaces.finishSpeech(last);
       resumeSpeech();
       return;
     }
@@ -539,7 +537,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const session: BreakSession = {
         state: "waiting",
         lineSaid: false,
-        lineOutcome: null,
         lineRun: null,
         held: new Promise<"held" | "cut">((resolve) => {
           settleHeld = resolve;
@@ -558,10 +555,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           if (session.state !== "held") return Promise.resolve("cut" as const);
           const parks = session.lineSaid ? "keep" : "new";
           session.lineSaid = true;
-          const run = speakLine(line, parks).then((result) => {
-            if (result !== "cut") session.lineOutcome = result;
-            return result;
-          });
+          const run = speakLine(line, parks);
           session.lineRun = run;
           return run.then((result) => (result === "cut" ? ("cut" as const) : ("spoken" as const)));
         },

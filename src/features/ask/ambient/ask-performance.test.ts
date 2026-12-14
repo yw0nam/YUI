@@ -103,10 +103,8 @@ function setup(
         record.say.push(line);
         return Promise.resolve("spoken" as const);
       },
-      release: (line) => {
-        // The playback says the resume line only after a line was said.
-        record.release.push(record.say.length > 0 ? line() : undefined);
-      },
+      // Records the resume line Ask offers; whether it is said is the playback's call.
+      release: (line) => record.release.push(line()),
     };
   };
   const deps: AskPerformanceDeps = {
@@ -590,7 +588,7 @@ it("cancels the hold with no point when the card goes before her sentence ends",
   performance.cardsChanged([]);
 
   expect(unordered(ops.slice(atHold))).toEqual(unordered(["filler resume", "close"]));
-  expect(breaks.map((one) => one.release)).toEqual([[undefined]]);
+  expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
   performance.dispose();
 });
 
@@ -624,7 +622,7 @@ it("speaks no ask line over the reply that cut the break-off", async () => {
   performance.dispose();
 });
 
-it("releases the hold with no resume line when the window fails to open", async () => {
+it("releases the hold when the window fails to open", async () => {
   const { ops, failOpen, breaks, hold, performance } = setup("right", { speechOwed: true });
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(0);
@@ -635,7 +633,7 @@ it("releases the hold with no resume line when the window fails to open", async 
 
   expect([ops.slice(atFail), breaks.map((one) => one.release)]).toEqual([
     ["tail right"],
-    [[undefined]],
+    [["Where was I? Ah."]],
   ]);
   performance.dispose();
 });
