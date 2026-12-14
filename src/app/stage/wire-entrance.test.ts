@@ -8,6 +8,7 @@ import type { MotionClaim, Renderer } from "../../renderer";
 import {
   claimEntranceLaunch,
   ENTRANCE_LAUNCH_KEY,
+  shouldAttemptEntrance,
   type WireEntranceDeps,
   wireEntrance,
 } from "./wire-entrance";
@@ -59,6 +60,23 @@ describe("claimEntranceLaunch", () => {
     expect(setItem).not.toHaveBeenCalled();
 
     expect(await claimEntranceLaunch({ storage, readAppStartedAt: async () => 7 })).toBe(true);
+  });
+});
+
+describe("shouldAttemptEntrance", () => {
+  const base = { claimed: true, enabled: true, reducedMotion: false, suspended: false };
+
+  it("attempts on a claimed boot with the setting on and nothing blocking it", () => {
+    expect(shouldAttemptEntrance(base)).toBe(true);
+  });
+
+  it.each([
+    ["the launch token belongs to another boot", { claimed: false }],
+    ["launch entrance is off", { enabled: false }],
+    ["reduced motion is on", { reducedMotion: true }],
+    ["she is suspended", { suspended: true }],
+  ])("skips when %s", (_label, override) => {
+    expect(shouldAttemptEntrance({ ...base, ...override })).toBe(false);
   });
 });
 

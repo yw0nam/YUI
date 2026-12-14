@@ -91,7 +91,7 @@ import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
-import { claimEntranceLaunch, wireEntrance } from "./stage/wire-entrance";
+import { claimEntranceLaunch, shouldAttemptEntrance, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
@@ -244,6 +244,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       gazeSettings,
       climbSettings,
       fallSettings,
+      entranceSettings,
       hintSettings,
       lastTogetherSettings,
     } = settings;
@@ -391,12 +392,17 @@ const realFactories: ConfiguredBootstrapFactories = {
       emit: phase1.emitUserTurnDone,
       onTurnClosed: addressed.onTurnClosed,
     });
-    // Consume the process launch token even when reduced motion or suspension skips Entrance;
+    // Consume the process launch token even when settings, reduced motion, or suspension skips Entrance;
     // reload/preset-switch re-creations in the same app process must stay on their spot.
     const entranceClaimed =
       isTauri() && phase1.bound !== true ? await claimEntranceLaunch() : false;
     ensureActive();
-    const willAttemptEntrance = entranceClaimed && !prefersReducedMotion() && !hold.suspended();
+    const willAttemptEntrance = shouldAttemptEntrance({
+      claimed: entranceClaimed,
+      enabled: entranceSettings?.get().enabled ?? true,
+      reducedMotion: prefersReducedMotion(),
+      suspended: hold.suspended(),
+    });
     if (willAttemptEntrance) {
       stage?.classList.add("is-entrance-hidden");
       register(() => stage?.classList.remove("is-entrance-hidden"));

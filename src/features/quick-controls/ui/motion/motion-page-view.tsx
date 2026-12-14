@@ -70,6 +70,17 @@ export function MotionPageView({ ports, preview, log, windows }: MotionPageViewP
               log={log}
             />
           ) : null}
+          {ports.entrance ? (
+            <StoreSwitchRow
+              className="yui-entrance-switch"
+              labelKey="entrance.label"
+              subKey="entrance.sub"
+              ariaKey="entrance.aria"
+              store={ports.entrance}
+              logKey="entrance_toggle"
+              log={log}
+            />
+          ) : null}
           <StoreSwitchRow
             className="yui-idle-throttle-switch"
             labelKey="perf.idle_label"

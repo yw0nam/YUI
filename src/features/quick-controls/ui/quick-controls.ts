@@ -289,6 +289,8 @@ interface QuickControlsOptions {
   climbSettings?: FlagSettingsStore;
   /** Falling on/off store. If absent, that toggle row won't render. */
   fallSettings?: FlagSettingsStore;
+  /** Launch entrance on/off store. If absent, that toggle row won't render. */
+  entranceSettings?: FlagSettingsStore;
   /** Agent notification on/off store. If absent, that toggle row won't render. */
   agentNotifySettings?: AgentNotifySettingsStore;
   /** Thread turns level store. With agentNotifySettings, renders the Thread turns row under Threads. */
@@ -451,6 +453,7 @@ export function createQuickControls({
   dominantHandSettings,
   climbSettings,
   fallSettings,
+  entranceSettings,
   agentNotifySettings,
   threadTurnsSettings,
   threadReactionsSettings,
@@ -613,6 +616,7 @@ export function createQuickControls({
     toolPanelsSettings,
     climbSettings,
     fallSettings,
+    entranceSettings,
     idleThrottleSettings,
     stepAsidePresentationsSettings,
     windows,

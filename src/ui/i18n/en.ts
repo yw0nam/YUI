@@ -847,6 +847,9 @@ const en: Record<string, string> = {
   "fall.label": "Falling",
   "fall.sub": "Released in mid-air, she falls to the window or floor below.",
   "fall.aria": "Falling",
+  "entrance.label": "Launch entrance",
+  "entrance.sub": "Climbs up from the bottom edge of the screen when the app launches.",
+  "entrance.aria": "Launch entrance",
   "agentNotify.label": "External signals",
   "agentNotify.sub":
     "Speaks up when a coding agent, a workflow, or another program on your machine sends a signal.",

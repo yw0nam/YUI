@@ -75,6 +75,16 @@ export async function claimEntranceLaunch(opts?: {
   return true;
 }
 
+/** Whether the launch Entrance should run on this boot, once its per-process launch token has been claimed. */
+export function shouldAttemptEntrance(opts: {
+  claimed: boolean;
+  enabled: boolean;
+  reducedMotion: boolean;
+  suspended: boolean;
+}): boolean {
+  return opts.claimed && opts.enabled && !opts.reducedMotion && !opts.suspended;
+}
+
 export function wireEntrance(deps: WireEntranceDeps): Entrance {
   const revealStage = (): void => deps.stage.classList.remove("is-entrance-hidden");
   const variant = createBottomEdgeEntrance({
