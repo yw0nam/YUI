@@ -50,6 +50,14 @@ export interface TtsPipeline {
   dispose(): void;
   /** True whenever the pipeline still owes audio playback (submitted-not-played, or a chunk mid-play). */
   hasOutstandingWork(): boolean;
+  /** True while submitted sentences wait to play or the segmenter still holds text. */
+  hasQueuedSpeech(): boolean;
+  /** Starts a hold at the next sentence boundary, keeping the voice gate; at most one at a time. */
+  hold(): Promise<"held" | "cut">;
+  /** Speaks one line outside the sentence queue while held; "cut" when not held or disposed. */
+  interject(text: string): Promise<"spoken" | "cut">;
+  /** Ends the hold and resumes the pump. */
+  release(): void;
   /** The tracked text split at what playback reached. Read it before dispose(); after, both halves are empty. */
   spokenSplit(): SpokenSplit;
 }
@@ -241,6 +249,20 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     hasOutstandingWork() {
       return !disposed && (submitted > nextToPlay || pumping);
     },
+
+    hasQueuedSpeech() {
+      return false;
+    },
+
+    hold() {
+      return Promise.resolve("cut" as const);
+    },
+
+    interject() {
+      return Promise.resolve("cut" as const);
+    },
+
+    release() {},
 
     pushTextDelta(token, tracked) {
       if (disposed) return;

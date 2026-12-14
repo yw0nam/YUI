@@ -42,10 +42,23 @@ interface PlaybackRenderer {
 }
 
 interface PlaybackSurfaces {
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
+  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. */
+  restoreSpeech?(): void;
+}
+
+export interface SpeechBreakOff {
+  /** "held" once the sentence playing has ended and her speech waits; "cut" when Stop, a new turn, barge-in, abort or dispose came first, or release() ran before the hold. */
+  readonly held: Promise<"held" | "cut">;
+  /** Resolved whenever the handle is cut, before or after "held". */
+  readonly cut: Promise<void>;
+  /** Speaks one line while held: the bubble parks the interrupted line and shows this one. "spoken" when it played, failed or was skipped; "cut" on interrupt/abort/dispose. Ignored (resolves "cut") unless held. */
+  say(line: string): Promise<"spoken" | "cut">;
+  /** Ends the break-off. */
+  release(resumeLine: string | undefined): void;
 }
 
 export interface SpeechPlaybackOptions {
@@ -94,6 +107,10 @@ export interface SpeechPlayback {
   holdMotion(held: boolean): void;
   /** Interrupts an in-progress utterance: dispose/rebuild the pipeline + release the held bubble immediately. */
   interrupt(opts?: { muteCurrentTurn?: boolean }): void;
+  /** Starts a break-off at the next sentence boundary; a second call while one is live returns the live handle. */
+  breakOff(): SpeechBreakOff;
+  /** Whether a break-off is live, from breakOff() until its release or cut. */
+  isOnBreak(): boolean;
   /** Ends a barge-in mute window, so the next reply is spoken and not only shown in the bubble. */
   releaseMute(): void;
   /** Whether audio is still owed — speech the backend started on its own included. */
@@ -368,6 +385,17 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     hasOutstandingSpeech() {
       return pipeline.hasOutstandingWork();
+    },
+    breakOff() {
+      return {
+        held: Promise.resolve("cut" as const),
+        cut: Promise.resolve(),
+        say: () => Promise.resolve("cut" as const),
+        release: () => {},
+      };
+    },
+    isOnBreak() {
+      return false;
     },
     onQueueDrained(callback) {
       // Waits for the speech queued so far: the open utterance, else the last one queued.
