@@ -432,6 +432,9 @@ function goodFillerPool(overrides: Record<string, unknown> = {}): Record<string,
     threads_raise: ["前に出すね。"],
     ask_allow: ["これでいい?"],
     ask_choose: ["どれにする?"],
+    ask_allow_interject: ["あ、これ許可してくれる?"],
+    ask_choose_interject: ["あ、どれにする?"],
+    resume: ["えっと、続きね。"],
     ...overrides,
   };
 }
@@ -540,6 +543,9 @@ describe("loadConfig — filler (accept)", () => {
           threads_raise: [],
           ask_allow: [],
           ask_choose: [],
+          ask_allow_interject: [],
+          ask_choose_interject: [],
+          resume: [],
         }),
       },
     };
@@ -555,6 +561,9 @@ describe("loadConfig — filler (accept)", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
     });
   });
 });

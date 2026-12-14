@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * filler-section.test.tsx — the thinking-filler section of the Voice page: language segment,
- * the eight pool textareas, and the store→DOM redraw.
+ * the eleven pool textareas, and the store→DOM redraw.
  */
 
 import { fireEvent } from "@testing-library/react";
@@ -33,6 +33,9 @@ const TEXTAREAS = [
   "threads-raise",
   "ask-allow",
   "ask-choose",
+  "ask-allow-interject",
+  "ask-choose-interject",
+  "resume",
   "tool",
 ] as const;
 
@@ -87,6 +90,9 @@ const EN_POOL = {
   threads_raise: ["Bringing it up"],
   ask_allow: ["Can you allow this?"],
   ask_choose: ["Which one?"],
+  ask_allow_interject: ["Oh, allow this first?"],
+  ask_choose_interject: ["Oh, which one?"],
+  resume: ["Now, where was I..."],
   tool: { web_search: ["searching"], _default: ["checking..."] },
 };
 const EN_VALUES = [
@@ -99,6 +105,9 @@ const EN_VALUES = [
   "Bringing it up",
   "Can you allow this?",
   "Which one?",
+  "Oh, allow this first?",
+  "Oh, which one?",
+  "Now, where was I...",
   "checking...\nweb_search = searching",
 ];
 
@@ -172,6 +181,9 @@ describe("the thinking-filler section", () => {
         threads_raise: [],
         ask_allow: [],
         ask_choose: [],
+        ask_allow_interject: [],
+        ask_choose_interject: [],
+        resume: [],
         tool: { _default: ["checking..."], terminal: ["running it"] },
       },
     });
