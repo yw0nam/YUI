@@ -30,6 +30,8 @@ export function wireFaller(deps: {
   setHitTestMoving: (moving: boolean) => void;
   /** She came down on a foreign window top — the perch loop takes it from there. */
   onWindowLand: (target: WindowRect) => void;
+  /** The caller places her itself at boot (the entrance walk), so the loop must not. */
+  skipInitialPlace?: boolean;
   log: Logger;
   createFaller?: typeof createFaller;
 }): {
@@ -40,9 +42,65 @@ export function wireFaller(deps: {
   const { bus, renderer, log } = deps;
   let faller: Faller | null = null;
   let disposed = false;
+  const ready = isTauri()
+    ? (async () => {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await deps.travelFrame.ready;
+        if (disposed) return;
+        const createdFaller = (deps.createFaller ?? createFaller)({
+          renderer,
+          getWindow: deps.travelFrame.getWindow,
+          footprint: deps.footprint,
+          listMonitors: listScreenMonitors,
+          listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,
+          getConfig: deps.getFallConfig,
+          getFloorTolerancePx: deps.getFloorTolerancePx,
+          onStart: () => deps.setHitTestMoving(true),
+          onEnd: () => deps.setHitTestMoving(false),
+          onLand: ({ heightPx, surface, fell }) => {
+            const target = surface.kind === "window" ? surface.target : null;
+            // A snap is a placement rather than a fall: it hands the seat over and says nothing.
+            if (fell) {
+              bus.push({
+                source: "os_event_watcher",
+                event_name: "user.fall_land",
+                ts: Date.now(),
+                payload: {
+                  height_px: Math.round(heightPx),
+                  landed_on: surface.kind,
+                  app: target?.ownerName ?? null,
+                  window_title: target?.name ?? null,
+                },
+              });
+            }
+            if (target) deps.onWindowLand(target);
+          },
+          onCue: (heightPx: number, byUser: boolean) => {
+            const cue = deps.getGestureCues().dropped;
+            bus.push({
+              source: "os_event_watcher",
+              event_name: "proactive.dropped",
+              ts: Date.now(),
+              payload: {
+                cue_id: "dropped",
+                label: cue.label,
+                ...(cue.context !== undefined ? { context: cue.context } : {}),
+                height_px: Math.round(heightPx),
+                by_user: byUser,
+              },
+            });
+          },
+        });
+        faller = createdFaller;
+        // Placement is not a user-controlled fall; boot applied the saved position before this.
+        if (!deps.skipInitialPlace) await createdFaller.drop({ place: true });
+      })().catch((err) => log.warn("faller_start_failed", { degrade: true, error: String(err) }))
+    : Promise.resolve();
   const handle = {
     drop: async (opts?: DropOptions) => {
-      if (deps.isEnabled()) await faller?.drop(opts);
+      // A drop that arrives before the loop is built is placed once it is, never dropped.
+      if (!faller) await ready;
+      if (opts?.place || deps.isEnabled()) await faller?.drop(opts);
     },
     cancel: () => faller?.cancel(),
     dispose: () => {
@@ -50,58 +108,5 @@ export function wireFaller(deps: {
       faller?.stop();
     },
   };
-  if (!isTauri()) return handle;
-  void (async () => {
-    const { invoke } = await import("@tauri-apps/api/core");
-    await deps.travelFrame.ready;
-    if (disposed) return;
-    const createdFaller = (deps.createFaller ?? createFaller)({
-      renderer,
-      getWindow: deps.travelFrame.getWindow,
-      footprint: deps.footprint,
-      listMonitors: listScreenMonitors,
-      listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,
-      getConfig: deps.getFallConfig,
-      getFloorTolerancePx: deps.getFloorTolerancePx,
-      onStart: () => deps.setHitTestMoving(true),
-      onEnd: () => deps.setHitTestMoving(false),
-      onLand: ({ heightPx, surface, fell }) => {
-        const target = surface.kind === "window" ? surface.target : null;
-        // A snap is a placement rather than a fall: it hands the seat over and says nothing.
-        if (fell) {
-          bus.push({
-            source: "os_event_watcher",
-            event_name: "user.fall_land",
-            ts: Date.now(),
-            payload: {
-              height_px: Math.round(heightPx),
-              landed_on: surface.kind,
-              app: target?.ownerName ?? null,
-              window_title: target?.name ?? null,
-            },
-          });
-        }
-        if (target) deps.onWindowLand(target);
-      },
-      onCue: (heightPx: number, byUser: boolean) => {
-        const cue = deps.getGestureCues().dropped;
-        bus.push({
-          source: "os_event_watcher",
-          event_name: "proactive.dropped",
-          ts: Date.now(),
-          payload: {
-            cue_id: "dropped",
-            label: cue.label,
-            ...(cue.context !== undefined ? { context: cue.context } : {}),
-            height_px: Math.round(heightPx),
-            by_user: byUser,
-          },
-        });
-      },
-    });
-    faller = createdFaller;
-    // Placement is not a user-controlled fall; boot applied the saved position before this.
-    await createdFaller.drop({ place: true });
-  })().catch((err) => log.warn("faller_start_failed", { degrade: true, error: String(err) }));
   return handle;
 }

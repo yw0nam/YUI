@@ -1,16 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-
-// The wiring reaches isOverInteractive only as a factory option — mock the factory to capture the
-// options it is created with and to stand in for the controller.
-const { createHitTestController } = vi.hoisted(() => ({
-  createHitTestController:
-    vi.fn<typeof import("../../io/window/pet/hit-test").createHitTestController>(),
-}));
-
-vi.mock("../../io/window/pet/hit-test", () => ({ createHitTestController }));
-
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
+import type { createHitTestController, HitTestController } from "../../io/window/pet/hit-test";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../../ui/surfaces/interactive-overlay";
 import { wireGaze, wireHitTest } from "./wire-stage";
 
@@ -44,7 +35,7 @@ const setupHitTest = (opts: {
   passthrough?: boolean;
 }) => {
   const order: string[] = [];
-  const controller = {
+  const controller: HitTestController = {
     start: vi.fn(() => void order.push("start")),
     stop: vi.fn(),
     suspend: vi.fn(),
@@ -53,7 +44,7 @@ const setupHitTest = (opts: {
     holdPassthrough: vi.fn(() => () => {}),
     setMoving: vi.fn(),
   };
-  createHitTestController.mockImplementation(() => controller);
+  const createHitTest = vi.fn<typeof createHitTestController>(() => controller);
   const cursor = fakeCursor();
   const querySelectorAll = vi.fn((selector: string) =>
     (opts.overlays?.[selector] ?? []).map(
@@ -65,6 +56,7 @@ const setupHitTest = (opts: {
     renderer: { hitTest: opts.hit ?? (() => false) },
     cursor,
     getConfig: knobs,
+    createHitTest,
     ...(opts.passthrough !== undefined ? { passthrough: opts.passthrough } : {}),
   });
   return {
@@ -73,7 +65,8 @@ const setupHitTest = (opts: {
     order,
     cursor,
     querySelectorAll,
-    isOverInteractive: createHitTestController.mock.calls[0][0].isOverInteractive,
+    createHitTest,
+    isOverInteractive: createHitTest.mock.calls[0][0].isOverInteractive,
   };
 };
 
@@ -144,7 +137,7 @@ describe("wireHitTest", () => {
     const s = setupHitTest({});
     expect(s.controller.start).toHaveBeenCalledTimes(1);
     expect(s.hitTest).toBe(s.controller);
-    const opts = createHitTestController.mock.calls[0][0];
+    const opts = s.createHitTest.mock.calls[0][0];
     expect(opts.moveTarget).toBe(window);
     expect(opts.cursor).toBe(s.cursor);
   });

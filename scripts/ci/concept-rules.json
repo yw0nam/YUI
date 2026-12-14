@@ -135,7 +135,6 @@
       { "file": "src/app/stage/stage-renderer.test.ts", "text": "vi.mock(\".", "count": 3 },
       { "file": "src/app/stage/wire-gestures.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/stage/wire-settings-visit.test.ts", "text": "vi.mock(\".", "count": 2 },
-      { "file": "src/app/stage/wire-stage.test.ts", "text": "vi.mock(\".", "count": 1 },
       {
         "file": "src/app/stage/wire-window-sources.host-loss.test.ts",
         "text": "vi.mock(\".",

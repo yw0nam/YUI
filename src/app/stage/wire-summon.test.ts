@@ -217,13 +217,14 @@ describe("wireSummonHotkey", () => {
     });
     await vi.waitFor(() => expect(shortcut.register).toHaveBeenCalledTimes(1));
     const trigger = shortcut.register.mock.calls[0][1];
+    const press = (): void => trigger({ state: "Pressed", shortcut: "CmdOrCtrl+Shift+Y", id: 1 });
 
-    trigger({ state: "Pressed" });
+    press();
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(order).toEqual([]);
 
     blocked = false;
-    trigger({ state: "Pressed" });
+    press();
     await vi.waitFor(() => expect(order).toEqual(["resume", "summon"]));
     await handle.dispose();
   });

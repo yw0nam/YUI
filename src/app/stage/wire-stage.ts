@@ -14,9 +14,10 @@ export function wireHitTest(deps: {
   cursor: CursorSource;
   getConfig: () => HitTestKnobs;
   passthrough?: boolean;
+  createHitTest?: typeof createHitTestController;
 }): HitTestController {
   const { root, renderer, cursor, getConfig } = deps;
-  const hitTest = createHitTestController({
+  const hitTest = (deps.createHitTest ?? createHitTestController)({
     cursor,
     isOverInteractive: (xClient, yClient, marginPx) =>
       renderer.hitTest(xClient, yClient) ||
@@ -47,8 +48,25 @@ export function wireGaze(deps: {
       renderer.setGazeCursor(null);
     }
   };
-  applyGazeEnabled(gazeSettings.get().enabled);
+  // Every caller that asked for the gaze off; it follows the user's setting only while none does.
+  const disabledHolders = new Set<string>();
+  const sync = (): void => {
+    applyGazeEnabled(gazeSettings.get().enabled && disabledHolders.size === 0);
+  };
+  sync();
   register(() => stopGaze?.());
-  register(gazeSettings.subscribe((state) => applyGazeEnabled(state.enabled)));
-  return { holdDisabled: () => () => {} };
+  register(gazeSettings.subscribe(() => sync()));
+  return {
+    holdDisabled(holder: string): () => void {
+      disabledHolders.add(holder);
+      sync();
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        disabledHolders.delete(holder);
+        sync();
+      };
+    },
+  };
 }
