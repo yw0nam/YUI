@@ -46,6 +46,7 @@ const RECEIVER_METHODS = [
   "setCommands",
   "showCommandReply",
   "beginSpeech",
+  "restoreSpeech",
   "pushSpeech",
   "endSpeech",
   "finishSpeech",
@@ -177,7 +178,22 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       received: [["setBusy", [true]]],
     },
   ],
-  begin: [{ send: (r) => r.beginSpeech(), wire: { op: "begin" }, received: [["beginSpeech", []]] }],
+  begin: [
+    { send: (r) => r.beginSpeech(), wire: { op: "begin" }, received: [["beginSpeech", []]] },
+    {
+      title: "begin a break-off line",
+      send: (r) => r.beginSpeech(undefined, { aside: true, parks: true }),
+      wire: { op: "begin", aside: true, parks: true },
+      received: [["beginSpeech", [undefined, { aside: true, parks: true }]]],
+    },
+  ],
+  restore: [
+    {
+      send: (r) => r.restoreSpeech(),
+      wire: { op: "restore" },
+      received: [["restoreSpeech", []]],
+    },
+  ],
   push: [
     {
       send: (r) => r.pushSpeech("hello"),

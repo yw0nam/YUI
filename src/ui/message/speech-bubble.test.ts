@@ -564,6 +564,69 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
   });
 });
 
+describe("break-off — the bubble parks the interrupted line and restores it", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    ({ s, mount } = makeSurfaces());
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const text = () => mount.querySelector(".yui-bubble__text")?.textContent;
+  const bubble = () => mount.querySelector(".yui-bubble") as HTMLElement;
+
+  it("restores the parked line whole after the interjection and the resume line", () => {
+    s.beginSpeech();
+    s.pushSpeech("The interrupted line.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.pushSpeech("Where was I?");
+    s.endSpeech();
+    expect(text()).toBe("Where was I?");
+
+    s.restoreSpeech();
+    expect(text()).toBe("The interrupted line.");
+
+    // A non-parking begin drops the park, so the later restore leaves the new line as it is.
+    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.pushSpeech("One moment again.");
+    s.endSpeech();
+    s.beginSpeech();
+    s.pushSpeech("The next line.");
+    s.endSpeech();
+    s.restoreSpeech();
+    expect(text()).toBe("The next line.");
+  });
+
+  it("keeps a restored line held until its deferred playback finishes", () => {
+    s.beginSpeech();
+    s.pushSpeech("Spoken line.");
+    s.endSpeech({ defer: true });
+    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+
+    s.restoreSpeech();
+    expect(text()).toBe("Spoken line.");
+    vi.advanceTimersByTime(15000);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.finishSpeech();
+    vi.advanceTimersByTime(5000);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+  });
+});
+
 describe("speech actions — in-place buttons under the speech text", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;

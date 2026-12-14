@@ -22,7 +22,9 @@ import { createVoiceOnlyVisibility } from "./voice-only";
 
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
+  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
+  restoreSpeech(): void;
   /** Append a streaming delta. */
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   /**
@@ -387,7 +389,7 @@ export function createSpeechBubble(
     bubbleText.replaceChildren();
   }
 
-  function beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void {
+  function beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void {
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
     const suppress = voiceOnly.beginLine({
@@ -433,6 +435,8 @@ export function createSpeechBubble(
     showNextFrame();
     notifyShown(true);
   }
+
+  function restoreSpeech(): void {}
 
   function reveal(opts?: { clearSpeech?: boolean }): void {
     clearDwell();
@@ -785,6 +789,7 @@ export function createSpeechBubble(
 
   return {
     beginSpeech,
+    restoreSpeech,
     pushSpeech,
     endSpeech,
     finishSpeech,

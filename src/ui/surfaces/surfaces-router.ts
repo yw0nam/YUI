@@ -35,6 +35,7 @@ interface SurfacesRouterOptions {
 type SpeechSide = Pick<
   Surfaces,
   | "beginSpeech"
+  | "restoreSpeech"
   | "pushSpeech"
   | "endSpeech"
   | "finishSpeech"
@@ -48,7 +49,7 @@ type SpeechSide = Pick<
 
 type LineSide = Pick<
   Surfaces,
-  "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "hideSpeech"
+  "beginSpeech" | "restoreSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "hideSpeech"
 >;
 
 export function createSurfacesRouter({
@@ -71,6 +72,7 @@ export function createSurfacesRouter({
   let commandSide: Pick<Surfaces, "showCommandReply"> | undefined;
   const noLine: LineSide = {
     beginSpeech() {},
+    restoreSpeech() {},
     pushSpeech() {},
     endSpeech() {},
     finishSpeech() {},
@@ -165,6 +167,7 @@ export function createSurfacesRouter({
       line().beginSpeech(...args);
     },
     pushSpeech: (...args) => line().pushSpeech(...args),
+    restoreSpeech() {},
     endSpeech: (...args) => line().endSpeech(...args),
     finishSpeech: (...args) => line().finishSpeech(...args),
     hideSpeech: () => line().hideSpeech(),
