@@ -11,6 +11,7 @@ interface SpeakTurnDeps {
   fillerLoop: FillerLoop;
   getPools: () => FillerPool;
   playMotion: (motion: { id: string; loop?: boolean } | null) => void;
+  endStateMotion: (id: string) => void;
   isStrolling: () => boolean;
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;

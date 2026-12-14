@@ -54,6 +54,8 @@ export interface MotionPlayback extends VrmParticipant {
   onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a clip covering it. */
+  endStateMotion(id: string): void;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -393,6 +395,7 @@ export function createMotionPlayback(deps: {
       };
     },
     releaseKept: () => kept.release(() => playMotion(null)),
+    endStateMotion() {},
     current() {
       return controller?.current() ?? null;
     },

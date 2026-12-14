@@ -50,12 +50,14 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
   let pools: FillerPool = fillerPool({ first: ["first"], repeat: ["repeat"] });
   let bargeIn = false;
   const renderer = { playMotion: vi.fn() };
+  const endStateMotion = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
   const voice = createSpeakTurn({
     ...mocks,
     getPools: () => pools,
     playMotion: renderer.playMotion,
+    endStateMotion,
     isStrolling: over.isStrolling ?? (() => false),
     bargeInEnabled: () => bargeIn,
     onBargeIn,
@@ -64,6 +66,7 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
   return {
     voice,
     renderer,
+    endStateMotion,
     onBargeIn,
     onSpeechActive,
     setPools: (next: FillerPool) => {
@@ -77,7 +80,7 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
 
 describe("speakTurn", () => {
   it("A's late thinkingEnd(idA) does not tear down B's thinking once B's thinkingStart(idB) has begun", () => {
-    const { voice, renderer } = setup();
+    const { voice, renderer, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1); // A starts
     voice.turnOutput.thinkingStart(2); // B starts before A's late end arrives
@@ -87,26 +90,27 @@ describe("speakTurn", () => {
     expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalled();
     expect(mocks.fillerLoop.stop).not.toHaveBeenCalled();
     expect(renderer.playMotion).not.toHaveBeenCalled();
+    expect(endStateMotion).not.toHaveBeenCalled();
 
     voice.turnOutput.thinkingEnd(2); // B's own end
     expect(mocks.speechPlayback.holdMotion).toHaveBeenCalledWith(false);
     expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
-  it("a turn's own thinkingEnd tears down its hold, filler and motion", () => {
-    const { voice, renderer } = setup();
+  it("a turn's own thinkingEnd tears down its hold, the filler and the thinking motion", () => {
+    const { voice, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1);
     voice.turnOutput.thinkingEnd(1);
 
     expect(mocks.speechPlayback.holdMotion).toHaveBeenCalledWith(false);
     expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
   it("keeps the motion released by the hold, instead of returning the body to idle", () => {
-    const { voice, renderer } = setup();
+    const { voice, renderer, endStateMotion } = setup();
 
     voice.turnOutput.thinkingStart(1);
     voice.turnOutput.silentCue({ motion_id: "wave" });
@@ -116,6 +120,7 @@ describe("speakTurn", () => {
 
     expect(mocks.speechPlayback.silentCue).toHaveBeenCalledWith({ motion_id: "wave" });
     expect(renderer.playMotion).not.toHaveBeenCalled();
+    expect(endStateMotion).toHaveBeenCalledWith("thinking");
   });
 
   it("holds motion before starting the thinking motion and filler", () => {
@@ -143,20 +148,22 @@ describe("speakTurn", () => {
     expect(mocks.fillerLoop.start).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the body to a running stroll when thinking ends, and returns to idle once the stroll is gone", () => {
+  it("leaves the body to a running stroll when thinking starts, and still ends the thinking motion when it ends", () => {
     let strolling = true;
-    const { voice, renderer } = setup({ isStrolling: () => strolling });
+    const { voice, renderer, endStateMotion } = setup({ isStrolling: () => strolling });
 
     voice.turnOutput.thinkingStart(1);
     renderer.playMotion.mockClear();
     voice.turnOutput.thinkingEnd(1);
     expect(renderer.playMotion).not.toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledTimes(1);
 
     strolling = false;
     voice.turnOutput.thinkingStart(2);
     renderer.playMotion.mockClear();
     voice.turnOutput.thinkingEnd(2);
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
+    expect(renderer.playMotion).not.toHaveBeenCalledWith(null);
+    expect(endStateMotion).toHaveBeenCalledTimes(2);
   });
 
   it("replays the thinking clip when the stroll ends while the turn is still thinking", () => {

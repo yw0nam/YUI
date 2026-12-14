@@ -259,6 +259,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
     onSpeech: deps.onSpeech,
+    endStateMotion: () => {},
   });
 
   async function createSttEngine(): Promise<SttVad> {
