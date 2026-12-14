@@ -79,8 +79,8 @@ export interface Renderer {
   onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
    * Apply render directive per render contract and return the lease of the face it showed
-   * (null when the envelope carries no emotion), motion → playMotion (if absent or null,
-   * return to idle). Pure routing is handled by ./apply-directive routeDirective.
+   * (null when the envelope carries no emotion), motion → playMotion (null returns to idle,
+   * absent leaves the current motion). Pure routing is handled by ./apply-directive routeDirective.
    */
   applyDirective(env: ControlEnvelope): FaceLease | null;
   /**

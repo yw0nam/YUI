@@ -1031,7 +1031,7 @@ She returns to the newest face still held beneath, else her rest (the Mood in fo
 
 The sentence is spoken normally, with no voice direction and no new expression cue. A reply sentence with no emotion also gives back the previous sentence's cue face, revealing the face still held beneath, else her rest.
 
-When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are.
+When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
 
 A speechless cue's face is given back after the face hold (`avatar.tap.touch_emotion_hold_ms`, 4000 by default). Use no `generate_express` call when the sentence needs no expression.
 
