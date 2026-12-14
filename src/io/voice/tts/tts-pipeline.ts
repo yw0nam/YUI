@@ -156,8 +156,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       holdAbort = controller;
       await gate.acquire(controller.signal);
       if (holdAbort === controller) holdAbort = null;
-      if (disposed || controller.signal.aborted) {
-        // release() cancelled the hold; a grant that landed anyway goes back.
+      // A wait release() or dispose() cancelled never took the gate: only a grant this call took goes back.
+      if (controller.signal.aborted) return;
+      if (disposed) {
         gate.release();
         return;
       }
