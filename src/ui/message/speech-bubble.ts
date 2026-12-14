@@ -404,17 +404,18 @@ export function createSpeechBubble(
     identity?: UtteranceIdentity,
     opts?: { aside?: boolean; parks?: "new" | "keep" },
   ): void {
-    if (opts?.parks !== undefined) {
-      if (parked === null && speechRaw !== "") {
-        parked = {
-          raw: speechRaw,
-          deferred,
-          finished: !streaming,
-          voiced,
-          voiceHidden: voiceOnly.isHidden(),
-        };
-      }
-    } else {
+    if (opts?.parks === "new") {
+      parked =
+        speechRaw !== ""
+          ? {
+              raw: speechRaw,
+              deferred,
+              finished: !streaming,
+              voiced,
+              voiceHidden: voiceOnly.isHidden(),
+            }
+          : null;
+    } else if (opts?.parks !== "keep") {
       parked = null;
     }
     const alwaysShow =
