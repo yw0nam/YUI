@@ -28,6 +28,7 @@ vi.mock("../../io/window/pet/window-dock", () => ({
   }),
 }));
 
+import { createSettingsVisit } from "../../features/settings-visit/ambient/settings-visit";
 import { onSettingsStageEnded } from "../../io/window/pet/window-dock";
 import { wireSettingsVisit } from "./wire-settings-visit";
 
@@ -54,7 +55,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function wire(boundId: string | null, listening: Promise<void> = Promise.resolve()) {
+async function wire(
+  boundId: string | null,
+  listening: Promise<void> = Promise.resolve(),
+  isEntranceRunning: () => boolean = () => false,
+) {
   wireSettingsVisit({
     boundId,
     onSettingsStage: (cb) => {
@@ -80,6 +85,7 @@ async function wire(boundId: string | null, listening: Promise<void> = Promise.r
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,
     activeMood: { read: () => null },
+    isEntranceRunning,
     register: (teardown) => teardowns.push(teardown),
   });
   await vi.waitFor(() => expect(onStage).toBeTypeOf("function"));
@@ -155,4 +161,12 @@ it("places her on the newest spot once another holder, such as the Character men
   released();
 
   expect(mocks.settingsVisit.place).toHaveBeenCalledOnce();
+});
+
+it("counts a running launch entrance as busy until it ends", async () => {
+  await wire(null, Promise.resolve(), () => true);
+  expect(vi.mocked(createSettingsVisit).mock.calls.at(-1)?.[0].isBusy()).toBe(true);
+
+  await wire(null, Promise.resolve(), () => false);
+  expect(vi.mocked(createSettingsVisit).mock.calls.at(-1)?.[0].isBusy()).toBe(false);
 });
