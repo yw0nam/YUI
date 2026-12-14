@@ -65,6 +65,11 @@ body {
   transition-duration: var(--yui-dur-fast);
 }
 
+/* Launch entrance: hides the stage until the first entrance_peek frame renders. */
+.yui-stage.is-entrance-hidden {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yui-stage {
     transition: opacity var(--yui-dur) var(--yui-ease);
