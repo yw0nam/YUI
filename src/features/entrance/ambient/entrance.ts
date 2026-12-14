@@ -5,8 +5,15 @@
  */
 
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
-import type { ScreenMonitor, ScreenWindow } from "../../../io/window/geometry/screen-geometry";
+import {
+  monitorAtLogical,
+  type ScreenMonitor,
+  type ScreenWindow,
+} from "../../../io/window/geometry/screen-geometry";
+import { createLogger } from "../../../logger";
 import type { FaceLease } from "../../../renderer";
+
+const log = createLogger("entrance");
 
 /** One way the launch entrance plays out on her window. */
 export interface EntranceVariant {
@@ -49,11 +56,152 @@ export interface Entrance {
   dispose(): void;
 }
 
-export function createEntrance(_deps: EntranceDeps): Entrance {
+export function createEntrance(deps: EntranceDeps): Entrance {
+  let reserved = false;
+  let running = false;
+  let disposed = false;
+  let controller: AbortController | null = null;
+
+  /** Reveals her canvas and lets go of the reservation without an entrance. */
+  const skip = (): void => {
+    reserved = false;
+    running = false;
+    deps.revealStage();
+  };
+
+  /** Holds her for one entrance, then puts her on the floor before anything else may take her. */
+  async function run(monitor: ScreenMonitor): Promise<void> {
+    const active = new AbortController();
+    controller = active;
+    const { signal } = active;
+    running = true;
+    reserved = false;
+    let settleRun!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      settleRun = resolve;
+    });
+    /** Stops the entrance and settles once she is on the floor and every hold is given back. */
+    const abortRun = (): Promise<void> => {
+      if (!signal.aborted) active.abort();
+      return settled;
+    };
+    // Undo steps run newest first: a safety reveal, the subscriptions, her climb and face, then the holds.
+    const undo: Array<() => void> = [];
+
+    try {
+      deps.holdLocomotion("entrance", true, {
+        keepsGeometry: true,
+        pausesKeepOnScreen: true,
+        onAbort: () => abortRun(),
+      });
+      undo.push(deps.holdPassthrough("entrance"));
+      undo.push(deps.holdGazeDisabled("entrance"));
+      const face = deps.holdNeutralFace();
+      undo.push(() => face.release());
+      deps.pushClimbStart();
+      undo.push(() => deps.pushClimbEnd());
+      undo.push(
+        deps.subscribeSuspended((suspended) => {
+          if (suspended) void abortRun();
+        }),
+      );
+      undo.push(
+        deps.subscribeTurnStart(() => {
+          void abortRun();
+        }),
+      );
+      undo.push(() => deps.revealStage());
+
+      if (!signal.aborted && !disposed) {
+        try {
+          await deps.variant.play(monitor, signal);
+        } catch (err) {
+          log.warn("entrance_variant_failed", { error: String(err) });
+        }
+      }
+    } finally {
+      for (let step = undo.pop(); step; step = undo.pop()) {
+        try {
+          step();
+        } catch (err) {
+          log.warn("entrance_teardown_failed", { error: String(err) });
+        }
+      }
+      try {
+        // The entrance keeps her geometry until she stands on the floor.
+        if (!disposed) await deps.placeOnFloor();
+      } catch (err) {
+        log.warn("entrance_floor_failed", { error: String(err) });
+      } finally {
+        deps.holdLocomotion("entrance", false);
+      }
+      running = false;
+      reserved = false;
+      controller = null;
+      settleRun();
+    }
+  }
+
   return {
-    reserve() {},
-    async start() {},
-    isRunning: () => false,
-    dispose() {},
+    reserve() {
+      if (!disposed) reserved = true;
+    },
+    async start() {
+      if (disposed) return;
+      let claimed = false;
+      try {
+        claimed = await deps.claimLaunch();
+      } catch (err) {
+        log.warn("entrance_claim_failed", { error: String(err) });
+      }
+      if (!claimed || disposed) {
+        skip();
+        return;
+      }
+      if (deps.reducedMotion() || deps.isSuspended()) {
+        reserved = false;
+        deps.revealStage();
+        try {
+          await deps.placeOnFloor();
+        } catch (err) {
+          log.warn("entrance_floor_failed", { error: String(err) });
+        }
+        running = false;
+        return;
+      }
+      let monitor: ScreenMonitor | null = null;
+      try {
+        const [frame, monitors] = await Promise.all([
+          deps.screenWindow().frame(),
+          deps.listMonitors(),
+        ]);
+        monitor =
+          monitorAtLogical(monitors, frame.x + frame.width / 2, frame.y + frame.height / 2) ??
+          monitors[0] ??
+          null;
+      } catch (err) {
+        log.warn("entrance_monitor_failed", { error: String(err) });
+      }
+      if (disposed) {
+        skip();
+        return;
+      }
+      if (!monitor) {
+        skip();
+        try {
+          await deps.placeOnFloor();
+        } catch (err) {
+          log.warn("entrance_floor_failed", { error: String(err) });
+        }
+        return;
+      }
+      await run(monitor);
+    },
+    isRunning: () => !disposed && (reserved || running),
+    dispose() {
+      disposed = true;
+      reserved = false;
+      controller?.abort();
+    },
   };
 }
