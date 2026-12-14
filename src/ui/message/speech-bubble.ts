@@ -22,7 +22,10 @@ import { createVoiceOnlyVisibility } from "./voice-only";
 
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
   /** Append a streaming delta. */
@@ -399,9 +402,9 @@ export function createSpeechBubble(
 
   function beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: boolean },
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
   ): void {
-    if (opts?.parks === true) {
+    if (opts?.parks !== undefined) {
       if (parked === null && speechRaw !== "") {
         parked = {
           raw: speechRaw,

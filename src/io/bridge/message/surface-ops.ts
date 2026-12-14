@@ -69,14 +69,14 @@ export const surfaceOps = {
   begin: entry(
     "beginSpeech",
     (_, opts) =>
-      opts?.parks === true
-        ? { aside: opts.aside === true, parks: true }
+      opts?.parks !== undefined
+        ? { aside: opts.aside === true, parks: opts.parks }
         : opts?.aside === true
           ? { aside: true }
           : {},
     (p, s) =>
-      "parks" in p && p.parks === true
-        ? s.beginSpeech(undefined, { aside: p.aside === true, parks: true })
+      "parks" in p
+        ? s.beginSpeech(undefined, { aside: p.aside === true, parks: p.parks })
         : "aside" in p && p.aside === true
           ? s.beginSpeech(undefined, { aside: true })
           : s.beginSpeech(),

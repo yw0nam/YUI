@@ -173,9 +173,9 @@ export function createSurfacesRouter({
     },
 
     beginSpeech(...args) {
-      chatLine = args[0] !== undefined || args[1]?.aside === true || args[1]?.parks === true;
+      chatLine = args[0] !== undefined || args[1]?.aside === true || args[1]?.parks !== undefined;
       lineSide = shown.get() && chatLine ? "stream" : "pet";
-      if (args[1]?.parks === true) parkSide = routeOf(chatLine);
+      if (args[1]?.parks !== undefined) parkSide = routeOf(chatLine);
       line().beginSpeech(...args);
     },
     restoreSpeech() {

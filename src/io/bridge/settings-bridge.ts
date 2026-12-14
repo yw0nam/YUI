@@ -427,7 +427,7 @@ function isStreamOp(v: unknown): v is MessageSurfaceOp {
       );
     }
     case "begin":
-      return isOptional(o.aside, isBool) && isOptional(o.parks, isBool);
+      return isOptional(o.aside, isBool) && isOptional(o.parks, (v) => v === "new" || v === "keep");
     case "push":
       return isString(o.delta);
     case "end":

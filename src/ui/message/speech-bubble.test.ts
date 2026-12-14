@@ -578,10 +578,10 @@ describe("break-off — the bubble parks the interrupted line and restores it", 
     s.beginSpeech();
     s.pushSpeech("The interrupted line.");
     s.endSpeech();
-    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
     s.pushSpeech("One moment.");
     s.endSpeech();
-    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.beginSpeech(undefined, { aside: true, parks: "keep" });
     s.pushSpeech("Where was I?");
     s.endSpeech();
     expect(text()).toBe("Where was I?");
@@ -590,7 +590,7 @@ describe("break-off — the bubble parks the interrupted line and restores it", 
     expect(text()).toBe("The interrupted line.");
 
     // A non-parking begin drops the park, so the later restore leaves the new line as it is.
-    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
     s.pushSpeech("One moment again.");
     s.endSpeech();
     s.beginSpeech();
@@ -600,11 +600,28 @@ describe("break-off — the bubble parks the interrupted line and restores it", 
     expect(text()).toBe("The next line.");
   });
 
+  it("parks the line showing when a new break-off starts over an old park", () => {
+    s.beginSpeech();
+    s.pushSpeech("The first interrupted line.");
+    s.endSpeech();
+    // The first break-off ends with nothing queued, so no restore runs and its park stays.
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("Actually, this one.");
+    s.endSpeech();
+
+    s.restoreSpeech();
+
+    expect(text()).toBe("One moment.");
+  });
+
   it("keeps a restored line held until its deferred playback finishes", () => {
     s.beginSpeech();
     s.pushSpeech("Spoken line.");
     s.endSpeech({ defer: true });
-    s.beginSpeech(undefined, { aside: true, parks: true });
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
     s.pushSpeech("One moment.");
     s.endSpeech();
 

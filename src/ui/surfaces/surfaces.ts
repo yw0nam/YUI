@@ -63,7 +63,10 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
    * Reveal the bubble (empty) + caret ON. Called before streaming starts.
    * An aside is a client phrase spoken in the character's voice (filler, a failure apology), routed like the character's lines.
    */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
   /** Append a streaming delta. */

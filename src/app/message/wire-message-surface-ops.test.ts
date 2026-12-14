@@ -180,9 +180,9 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
     { send: (r) => r.beginSpeech(), wire: { op: "begin" }, received: [["beginSpeech", []]] },
     {
       title: "begin a break-off line",
-      send: (r) => r.beginSpeech(undefined, { aside: true, parks: true }),
-      wire: { op: "begin", aside: true, parks: true },
-      received: [["beginSpeech", [undefined, { aside: true, parks: true }]]],
+      send: (r) => r.beginSpeech(undefined, { aside: true, parks: "new" }),
+      wire: { op: "begin", aside: true, parks: "new" },
+      received: [["beginSpeech", [undefined, { aside: true, parks: "new" }]]],
     },
   ],
   restore: [

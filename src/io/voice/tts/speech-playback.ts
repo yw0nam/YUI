@@ -49,7 +49,10 @@ interface PlaybackRenderer {
 }
 
 interface PlaybackSurfaces {
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
@@ -245,7 +248,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   // Speaks one aside line while held: the bubble parks the interrupted line and shows this one.
   async function speakLine(line: string): Promise<"spoken" | "cut"> {
     const began = Date.now();
-    surfaces.beginSpeech(undefined, { aside: true, parks: true });
+    surfaces.beginSpeech(undefined, { aside: true, parks: "new" });
     const shown = stripper.push(line);
     const spoken = links.push(shown) + links.flush();
     stripper.flush();
