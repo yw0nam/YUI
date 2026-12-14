@@ -104,7 +104,8 @@ function setup(
         return Promise.resolve("spoken" as const);
       },
       release: (line) => {
-        record.release.push(line());
+        // The playback says the resume line only after a line was said.
+        record.release.push(record.say.length > 0 ? line() : undefined);
       },
     };
   };
@@ -589,7 +590,7 @@ it("cancels the hold with no point when the card goes before her sentence ends",
   performance.cardsChanged([]);
 
   expect(unordered(ops.slice(atHold))).toEqual(unordered(["filler resume", "close"]));
-  expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
+  expect(breaks.map((one) => one.release)).toEqual([[undefined]]);
   performance.dispose();
 });
 
@@ -623,6 +624,22 @@ it("speaks no ask line over the reply that cut the break-off", async () => {
   performance.dispose();
 });
 
+it("releases the hold with no resume line when the window fails to open", async () => {
+  const { ops, failOpen, breaks, hold, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  hold("held");
+  await vi.advanceTimersByTimeAsync(1100);
+  const atFail = ops.length;
+  failOpen();
+
+  expect([ops.slice(atFail), breaks.map((one) => one.release)]).toEqual([
+    ["tail right"],
+    [[undefined]],
+  ]);
+  performance.dispose();
+});
+
 it("releases the point and the break-off once when the user hides the window", async () => {
   const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
   performance.cardsChanged([SETTINGS]);
@@ -632,10 +649,13 @@ it("releases the point and the break-off once when the user hides the window", a
   shown(true);
   const beforeHide = ops.length;
 
+  // The real window reports it no longer shows before the hide reaches her performance.
+  shown(false);
   performance.windowHidden();
   performance.cardsChanged([]);
 
   expect(ops.slice(beforeHide)).toEqual([
+    "tail right",
     "let go of the kept motion",
     "resume thinking",
     "filler resume",

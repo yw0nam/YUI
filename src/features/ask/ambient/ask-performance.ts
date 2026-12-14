@@ -116,9 +116,14 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     return bags[tier].draw(deps.lines()[tier]);
   }
 
+  /** A live break-off holds her speech already, so only her body has to be free; otherwise her speech must be clear too. */
+  function readyNow(): boolean {
+    return breakOff !== null ? deps.isInTurnBodyFree() : deps.isInTurnReactionFree();
+  }
+
   function sayWhenShown(): void {
     if (!shown || !pendingLine) return;
-    if (!deps.isInTurnBodyFree()) {
+    if (!readyNow()) {
       bailOutForBusy(false);
       return;
     }
@@ -152,14 +157,14 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   async function perform(token: number, rested?: DropSettle): Promise<void> {
     const card = frames.find(answerable);
     if (!card) return;
-    if (!deps.isInTurnBodyFree()) {
+    if (!readyNow()) {
       bailOutForBusy(true);
       return;
     }
     const allow = card.type !== "ask";
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
-    if (!deps.isInTurnBodyFree()) {
+    if (!readyNow()) {
       bailOutForBusy(true);
       return;
     }
@@ -256,6 +261,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     const token = ++run;
     fillerPaused = true;
     deps.filler.pause();
+    // Speech still owed is what a break-off is for, so only her body has to be free here.
     if (!deps.isInTurnBodyFree()) {
       bailOutForBusy(false);
       return;
