@@ -16,12 +16,15 @@ export function wireMessageSurfaceOps({
   surfaces,
   plate,
   name,
+  focus = () => focusWindow("message"),
 }: {
   bridge: MessageBridge;
   surfaces: DraftSurfaces;
   /** Shows that a card waits in her Ask window. */
   plate: Pick<MessagePlate, "setWaiting">;
   name: Pick<MirroredName, "set">;
+  /** Takes OS focus for this window before its input opens. */
+  focus?: () => Promise<void>;
 }): void {
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));
   const port: SurfacePort = {
@@ -29,7 +32,7 @@ export function wireMessageSurfaceOps({
     ...createMessageInputPort({
       surfaces,
       // A document focus in an unfocused webview leaves the keystrokes with the pet window.
-      focus: () => focusWindow("message"),
+      focus,
       emitDraft: (id, draft) =>
         bridge.emitControl({ op: "input-draft", id, ...(draft ? { draft } : {}) }),
     }),

@@ -61,7 +61,9 @@ export interface RemoteSurfaces {
   showCommandReply(reply: CommandReplyState): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
   onCommandReplyClose(cb: () => void): void;
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
+  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean; parks?: boolean }): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
+  restoreSpeech(): void;
   pushSpeech(delta: string): void;
   endSpeech(opts?: { defer?: boolean }): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
@@ -219,9 +221,12 @@ export function createRemoteSurfaces(
     onCommand(cb) {
       commandHandlers.push(cb);
     },
-    beginSpeech() {
+    beginSpeech(identity, opts) {
       speechActionClicks = [];
-      sender.methods.beginSpeech();
+      sender.methods.beginSpeech(identity, opts);
+    },
+    restoreSpeech() {
+      sender.methods.restoreSpeech();
     },
     hideSpeech() {
       speechActionClicks = [];

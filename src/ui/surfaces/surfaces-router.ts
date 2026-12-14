@@ -35,6 +35,7 @@ interface SurfacesRouterOptions {
 type SpeechSide = Pick<
   Surfaces,
   | "beginSpeech"
+  | "restoreSpeech"
   | "pushSpeech"
   | "endSpeech"
   | "finishSpeech"
@@ -48,7 +49,7 @@ type SpeechSide = Pick<
 
 type LineSide = Pick<
   Surfaces,
-  "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "hideSpeech"
+  "beginSpeech" | "restoreSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "hideSpeech"
 >;
 
 export function createSurfacesRouter({
@@ -71,6 +72,7 @@ export function createSurfacesRouter({
   let commandSide: Pick<Surfaces, "showCommandReply"> | undefined;
   const noLine: LineSide = {
     beginSpeech() {},
+    restoreSpeech() {},
     pushSpeech() {},
     endSpeech() {},
     finishSpeech() {},
@@ -79,6 +81,13 @@ export function createSurfacesRouter({
   const line = (): LineSide =>
     lineSide === "stream" ? stream : lineSide === "pet" ? speech() : noLine;
   const quote = (): SpeechSide => (shown.get() ? stream : speech());
+  // The concrete side a parking begin drew on, kept apart from the line's side so restore reaches the same box.
+  type ParkSide = "local" | "remote" | "stream";
+  let parkSide: ParkSide | null = null;
+  const sideFor = (side: ParkSide) =>
+    side === "stream" ? stream : side === "remote" ? remote : local;
+  const routeOf = (chat: boolean): ParkSide =>
+    shown.get() && chat ? "stream" : getMode() === "popped" ? "remote" : "local";
 
   const submitHandlers: GatedSubmitHandler[] = [];
   const submitGate = createSubmitGateRunner();
@@ -118,6 +127,8 @@ export function createSurfacesRouter({
   let lastMode = getMode();
   const unsubscribeMode = subscribeMode((mode) => {
     if (mode === lastMode) return;
+    // A break-off's parked line stays on the side it began on; leaving that side drops the restore.
+    parkSide = null;
     lastMode = mode;
     // The unified window takes over the input, so nothing is carried across.
     if (shown.get()) return;
@@ -137,6 +148,8 @@ export function createSurfacesRouter({
     remote.handOverInput(awaitedInputDraftId);
   });
   const unsubscribeShown = shown.subscribe((on) => {
+    // The unified window takes the line over, so a parked pet line has no box to come back to.
+    parkSide = null;
     if (!on) return;
     // A chat line already under way on the character's bubble shows from its next line, in the unified window.
     if (lineSide === "pet" && chatLine) lineSide = "none";
@@ -160,9 +173,16 @@ export function createSurfacesRouter({
     },
 
     beginSpeech(...args) {
-      chatLine = args[0] !== undefined || args[1]?.aside === true;
+      chatLine = args[0] !== undefined || args[1]?.aside === true || args[1]?.parks === true;
       lineSide = shown.get() && chatLine ? "stream" : "pet";
+      if (args[1]?.parks === true) parkSide = routeOf(chatLine);
       line().beginSpeech(...args);
+    },
+    restoreSpeech() {
+      if (parkSide === null) return;
+      if (routeOf(true) !== parkSide) return;
+      sideFor(parkSide).restoreSpeech();
+      parkSide = null;
     },
     pushSpeech: (...args) => line().pushSpeech(...args),
     endSpeech: (...args) => line().endSpeech(...args),
