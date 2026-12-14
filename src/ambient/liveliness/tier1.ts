@@ -1,9 +1,9 @@
 /**
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
- * Always on, **backend-independent** (no network). Via the renderer.onBoneOffsets(rAF) hook, every
- * frame it adds bone (head/spine/chest) rotations on top of what the motion wrote after the mixer, and
- * sets the blink expression, just before vrm.update.
+ * Always on, **backend-independent** (no network). It uses two renderer hooks: `onTick`, before the mixer,
+ * sets the blink expression (a clip's expression track then wins over it); `onBoneOffsets`, after the mixer,
+ * adds bone (head/spine/chest) rotations on top of what the motion wrote. Both run just before vrm.update.
  *
  * Cue table:
  *  - blink         : random 3~6s, 150ms pulse
@@ -17,17 +17,17 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import { Euler, type Object3D, Quaternion } from "three";
-import { type BoneOffsetFn, downPitchSign, type Renderer } from "../../renderer";
+import { type BoneOffsetFn, downPitchSign, type Renderer, type TickFn } from "../../renderer";
 import * as cues from "./cues";
 
 type AmbientCue = "blink" | "idle_sway" | "breath" | "look_around" | "idle_returned";
 
 export interface Tier1Engine {
-  /** Register the renderer.onBoneOffsets hook + start periodic cues. */
+  /** Register the renderer hooks (blink on onTick, bones on onBoneOffsets) + start periodic cues. */
   start(): void;
   /** Trigger a one-shot cue (idle_returned). */
   trigger(cue: AmbientCue): void;
-  /** Unregister the hook + stop. */
+  /** Unregister both hooks + stop. */
   stop(): void;
 }
 
@@ -70,7 +70,8 @@ export function prefersReducedMotion(): boolean {
 }
 
 export function createTier1Engine(renderer: Renderer): Tier1Engine {
-  let unsub: (() => void) | null = null;
+  let unsubTick: (() => void) | null = null;
+  let unsubBones: (() => void) | null = null;
   let started = false;
 
   // Per-VRM cache
@@ -125,18 +126,22 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     return { head, pitchSign: downPitchSign(vrm), spine, chest, blinkNames };
   }
 
-  const tick: BoneOffsetFn = (ctx, add) => {
-    const { vrm, dt, elapsed } = ctx;
-    const tMs = elapsed * 1000;
-
-    // Hot-swap handling: re-resolve capabilities when vrm changes.
+  /** The live VRM's caps, re-resolved only when the model is hot-swapped. */
+  function capsFor(vrm: VRM): Caps {
     if (vrm !== capsVrm) {
       capsVrm = vrm;
       caps = resolveCaps(vrm);
     }
-    const c = caps!;
+    return caps!;
+  }
 
-    // ── blink (kept even under reduced-motion — blinking is not vestibular stimulation) ──
+  /** Pre-mixer: the blink expression, so a clip's own expression track still wins over it. */
+  const blinkTick: TickFn = (ctx) => {
+    const { vrm } = ctx;
+    const tMs = ctx.elapsed * 1000;
+    const c = capsFor(vrm);
+
+    // kept even under reduced-motion — blinking is not vestibular stimulation
     nextBlinkAtMs ??= tMs + cues.nextBlinkDelay();
     if (blinkStartMs === null && tMs >= nextBlinkAtMs) {
       blinkStartMs = tMs;
@@ -150,14 +155,19 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
         nextBlinkAtMs = tMs + cues.nextBlinkDelay();
       }
     }
-    if (vrm.expressionManager && c.blinkNames.length > 0) {
-      for (const name of c.blinkNames) {
-        vrm.expressionManager.setValue(name, blinkW);
-      }
+    if (vrm.expressionManager) {
+      for (const name of c.blinkNames) vrm.expressionManager.setValue(name, blinkW);
     }
+  };
+
+  /** Post-mixer: ambient bone turns on top of what the motion wrote. */
+  const tick: BoneOffsetFn = (ctx, add) => {
+    const { dt, elapsed } = ctx;
 
     // reduced-motion: keep only blink; the bones stay as the motion wrote them.
     if (reduce) return;
+    const c = capsFor(ctx.vrm);
+    const tMs = elapsed * 1000;
 
     // ── idle_sway ──
     const sway = cues.swayOffsets(elapsed);
@@ -221,7 +231,8 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       } catch {
         /* matchMedia unavailable (tests, etc.) — ignore */
       }
-      unsub = renderer.onBoneOffsets(tick);
+      unsubTick = renderer.onTick(blinkTick);
+      unsubBones = renderer.onBoneOffsets(tick);
     },
     trigger(cue) {
       // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).
@@ -230,9 +241,13 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     },
     stop() {
       started = false;
-      if (unsub) {
-        unsub();
-        unsub = null;
+      if (unsubTick) {
+        unsubTick();
+        unsubTick = null;
+      }
+      if (unsubBones) {
+        unsubBones();
+        unsubBones = null;
       }
       if (mql) {
         mql.removeEventListener("change", onReduceChange);

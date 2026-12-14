@@ -238,7 +238,16 @@ export function createMotionPlayback(deps: {
           other.stop();
         }
       }
-      if (fade > 0) action.fadeIn(fade);
+      if (fade > 0) {
+        action.fadeIn(fade);
+      } else {
+        // A hard cut drops every binding's useCount to 0, so play() saves the weights it finds as the
+        // state stop() restores later. Zero the clip's own expression tracks first, so that state is neutral.
+        for (const track of clip.tracks) {
+          const written = /^VRMExpression_(.+)\.weight$/.exec(track.name);
+          if (written) vrm?.expressionManager?.setValue(written[1], 0);
+        }
+      }
       action.play();
       currentAction = action;
       currentActionId = motion.id;
