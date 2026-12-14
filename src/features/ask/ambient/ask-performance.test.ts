@@ -7,6 +7,7 @@ import type { DropSettle } from "../../../dispatcher/sources/gesture/window-drop
 import type { AskFrame } from "../../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../../io/chat/tools/run/plugin-request-frame";
 import type { SettingsRequestFrame } from "../../../io/chat/tools/run/settings-request-frame";
+import type { SpeechBreakOff } from "../../../io/voice/tts/speech-playback";
 import { type AskPerformanceDeps, createAskPerformance } from "./ask-performance";
 
 const SETTINGS: SettingsRequestFrame = {
@@ -50,6 +51,7 @@ function setup(
     strolling = false,
     busy = false,
     deferredSide = false,
+    speechOwed = false,
     drag,
   }: {
     unsettled?: boolean;
@@ -59,6 +61,7 @@ function setup(
     strolling?: boolean;
     busy?: boolean;
     deferredSide?: boolean;
+    speechOwed?: boolean;
     drag?: DragState;
   } = {},
 ) {
@@ -66,8 +69,42 @@ function setup(
   const settles = new Set<(outcome: DropSettle) => void>();
   const state = { open: false, unsettled, side: "right" as "left" | "right" };
   const shownListeners = new Set<(shown: boolean) => void>();
+  /** Each break-off she asked for, in order, as her deps record it. */
+  const breaks: Array<{
+    say: string[];
+    release: Array<string | undefined>;
+    held(result: "held" | "cut"): void;
+  }> = [];
   let free = !busy;
   let releaseSide: (() => void) | null = null;
+  const breakOff = (): SpeechBreakOff => {
+    let settleHeld!: (result: "held" | "cut") => void;
+    let settleCut!: () => void;
+    const record = {
+      say: [] as string[],
+      release: [] as Array<string | undefined>,
+      held: (result: "held" | "cut") => {
+        settleHeld(result);
+        if (result === "cut") settleCut();
+      },
+    };
+    breaks.push(record);
+    return {
+      held: new Promise<"held" | "cut">((resolve) => {
+        settleHeld = resolve;
+      }),
+      cut: new Promise<void>((resolve) => {
+        settleCut = resolve;
+      }),
+      say: (line) => {
+        record.say.push(line);
+        return Promise.resolve("spoken" as const);
+      },
+      release: (resumeLine) => {
+        record.release.push(resumeLine);
+      },
+    };
+  };
   const deps: AskPerformanceDeps = {
     window: {
       prepare: () => {
@@ -115,8 +152,14 @@ function setup(
       resume: () => ops.push("filler resume"),
     },
     resumeThinking: () => ops.push("resume thinking"),
-    speech: { speakAside: (text) => ops.push(`say ${text}`) },
-    lines: () => ({ ask_allow: ["Can you allow this?"], ask_choose: ["Which one?"] }),
+    speech: { speakAside: (text) => ops.push(`say ${text}`), breakOff },
+    lines: () => ({
+      ask_allow: ["Can you allow this?"],
+      ask_choose: ["Which one?"],
+      ask_allow_interject: ["Back to this one?"],
+      ask_choose_interject: ["Which one first?"],
+      resume: ["Where was I? Ah."],
+    }),
     leanTail: (to) => ops.push(`tail ${to}`),
     // A real drag state when given; else a fake one the case settles itself.
     isDropUnsettled: drag ? drag.isUnsettled : () => state.unsettled,
@@ -131,6 +174,8 @@ function setup(
     posture: () => posture,
     isStrolling: () => strolling,
     isInTurnReactionFree: () => free,
+    isInTurnBodyFree: () => free,
+    hasOutstandingSpeech: () => speechOwed,
   };
   const settle = (outcome: DropSettle) => {
     state.unsettled = false;
@@ -146,9 +191,12 @@ function setup(
   };
   return {
     ops,
+    breaks,
     settle,
     shown,
     failOpen,
+    /** Her speech reaches the next sentence boundary (held) or is cut. */
+    hold: (result: "held" | "cut") => breaks.at(-1)?.held(result),
     setBusy: (next: boolean) => {
       free = !next;
     },
@@ -204,8 +252,32 @@ it.each([
   performance.dispose();
 });
 
+it("points at an Ask card as at a request, then says its choose line once the window shows", async () => {
+  const { ops, shown, performance } = setup("right");
+  performance.cardsChanged([ASK]);
+  await vi.advanceTimersByTimeAsync(0);
+  const atPoint = [...ops];
+  await vi.advanceTimersByTimeAsync(1100);
+  const atSend = ops.slice(atPoint.length);
+  shown(true);
+
+  expect([
+    unordered(atPoint),
+    atSend,
+    unordered(ops.slice(atPoint.length + atSend.length)),
+  ]).toEqual([
+    unordered(["filler pause", "end the stroll", GUIDE_MIRRORED, "prepare"]),
+    ["send 1 for Rin"],
+    unordered(["tail right", "say Which one?"]),
+  ]);
+  expect(inOrder(atPoint, ["end the stroll", GUIDE_MIRRORED])).toEqual([
+    "end the stroll",
+    GUIDE_MIRRORED,
+  ]);
+  performance.dispose();
+});
+
 it.each([
-  ["an Ask", ASK, {}, "Which one?"],
   ["a request while she sits on a window", SETTINGS, { perched: true }, "Can you allow this?"],
   ["a request while she peeks", SETTINGS, { peeking: true }, "Can you allow this?"],
   ["a request while she climbs", SETTINGS, { posture: "climbing" }, "Can you allow this?"],
@@ -434,5 +506,105 @@ it("a start that turns busy while the side resolves opens with no point and no a
   expect(ops).toEqual(["filler pause", "send 1 for Rin"]);
   shown(true);
   expect(ops).toEqual(["filler pause", "send 1 for Rin", "tail right"]);
+  performance.dispose();
+});
+
+it("waits for the sentence she speaks to end before she points at the card and asks through the break-off", async () => {
+  const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  const atHold = [...ops];
+  hold("held");
+  await vi.advanceTimersByTimeAsync(1099);
+  const beforeSend = ops.length;
+  await vi.advanceTimersByTimeAsync(1);
+  const atSend = ops.slice(beforeSend);
+  shown(true);
+
+  expect({
+    atHold,
+    afterHold: unordered(ops.slice(atHold.length, beforeSend)),
+    atSend,
+    afterShow: unordered(ops.slice(beforeSend + atSend.length)),
+    said: breaks.flatMap((one) => one.say),
+  }).toEqual({
+    atHold: ["filler pause"],
+    afterHold: unordered(["end the stroll", GUIDE_MIRRORED, "prepare"]),
+    atSend: ["send 1 for Rin"],
+    afterShow: unordered(["tail right"]),
+    said: ["Back to this one?"],
+  });
+  expect(inOrder(ops, ["end the stroll", GUIDE_MIRRORED])).toEqual([
+    "end the stroll",
+    GUIDE_MIRRORED,
+  ]);
+  performance.dispose();
+});
+
+it("says one resume line and lets go once the last card leaves a broken-off performance", async () => {
+  const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  hold("held");
+  await vi.advanceTimersByTimeAsync(1100);
+  shown(true);
+  const beforeEmpty = ops.length;
+  performance.cardsChanged([]);
+
+  expect(unordered(ops.slice(beforeEmpty))).toEqual(
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
+  );
+  expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
+  performance.dispose();
+});
+
+it("opens the window with no point and no line when her speech is cut before it holds", async () => {
+  const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  hold("cut");
+  await vi.advanceTimersByTimeAsync(5000);
+  const beforeShow = [...ops];
+  shown(true);
+
+  expect([beforeShow, ops.slice(beforeShow.length), breaks.flatMap((one) => one.say)]).toEqual([
+    ["filler pause", "send 1 for Rin"],
+    ["tail right"],
+    [],
+  ]);
+  performance.dispose();
+});
+
+it("cancels the hold with no point when the card goes before her sentence ends", async () => {
+  const { ops, breaks, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  const atHold = ops.length;
+  performance.cardsChanged([]);
+
+  expect(unordered(ops.slice(atHold))).toEqual(unordered(["filler resume", "close"]));
+  expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
+  performance.dispose();
+});
+
+it("releases the point and the break-off once when the user hides the window", async () => {
+  const { ops, shown, breaks, hold, performance } = setup("right", { speechOwed: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+  hold("held");
+  await vi.advanceTimersByTimeAsync(1100);
+  shown(true);
+  const beforeHide = ops.length;
+
+  performance.windowHidden();
+  performance.cardsChanged([]);
+
+  expect(ops.slice(beforeHide)).toEqual([
+    "let go of the kept motion",
+    "resume thinking",
+    "filler resume",
+    "close",
+  ]);
+  expect(breaks.map((one) => one.release)).toEqual([["Where was I? Ah."]]);
   performance.dispose();
 });

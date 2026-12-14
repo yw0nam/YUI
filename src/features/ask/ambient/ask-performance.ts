@@ -27,8 +27,11 @@ export interface AskPerformanceDeps {
   /** Gives the body back to the thinking loop while her turn is still thinking. */
   resumeThinking(): void;
   /** Speaks her line; the kept guide holds the body through it. */
-  speech: Pick<SpeechPlayback, "speakAside">;
-  lines(): Pick<FillerPool, "ask_allow" | "ask_choose">;
+  speech: Pick<SpeechPlayback, "speakAside" | "breakOff">;
+  lines(): Pick<
+    FillerPool,
+    "ask_allow" | "ask_choose" | "ask_allow_interject" | "ask_choose_interject" | "resume"
+  >;
   /** Leans her speech bubble's tail toward the side of her the window sits on, or back right. */
   leanTail(side: "left" | "right"): void;
   /** True from the user's drag of her window until its drop settles. */
@@ -43,11 +46,17 @@ export interface AskPerformanceDeps {
   isStrolling(): boolean;
   /** Whether she may point and speak now (CharacterAvailability.isInTurnReactionFree). */
   isInTurnReactionFree(): boolean;
+  /** Whether her body is free, her speech aside (CharacterAvailability.isInTurnBodyFree). */
+  isInTurnBodyFree(): boolean;
+  /** Whether her speech is still owed. */
+  hasOutstandingSpeech(): boolean;
 }
 
 export interface AskPerformance {
   /** The open cards, oldest first, after every change. */
   cardsChanged(frames: AskWindowFrame[]): void;
+  /** The user hid the Ask window (나중에). */
+  windowHidden(): void;
   dispose(): void;
 }
 
@@ -212,6 +221,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       // A prepared window holds back its cards until the point.
       if (openTimer === undefined && (deps.window.isOpen() || (waiting && !opening))) send();
     },
+    windowHidden() {},
     dispose() {
       disposed = true;
       stopWaiting();

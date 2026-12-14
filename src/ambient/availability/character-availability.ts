@@ -11,6 +11,8 @@ export interface AvailabilitySignals {
 export interface CharacterAvailability {
   isFree(): boolean;
   isConversationFree(): boolean;
+  /** Her body is free, her speech aside. */
+  isInTurnBodyFree(): boolean;
   isInTurnReactionFree(): boolean;
   canClaimBody(): boolean;
 }
@@ -24,6 +26,7 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
       !signals.pipelineBusy() &&
       !signals.outstandingSpeech(),
     isConversationFree: () => !signals.pipelineBusy() && !signals.outstandingSpeech(),
+    isInTurnBodyFree: () => false,
     isInTurnReactionFree: () =>
       !signals.away() &&
       !signals.executorBusy() &&

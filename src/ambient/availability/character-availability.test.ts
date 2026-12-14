@@ -21,17 +21,18 @@ const withSignalOn = (on: Signal | null): CharacterAvailability =>
 const meanings = (a: CharacterAvailability): boolean[] => [
   a.isFree(),
   a.isConversationFree(),
+  a.isInTurnBodyFree(),
   a.isInTurnReactionFree(),
   a.canClaimBody(),
 ];
 
 it.each([
-  ["no signal", null, [true, true, true, true]],
-  ["away", "away", [false, true, false, false]],
-  ["executor busy", "executorBusy", [false, true, false, false]],
-  ["locomotion held", "locomotionHeld", [false, true, false, true]],
-  ["turn in flight", "pipelineBusy", [false, false, true, true]],
-  ["speech owed", "outstandingSpeech", [false, false, false, true]],
+  ["no signal", null, [true, true, true, true, true]],
+  ["away", "away", [false, true, false, false, false]],
+  ["executor busy", "executorBusy", [false, true, false, false, false]],
+  ["locomotion held", "locomotionHeld", [false, true, false, false, true]],
+  ["turn in flight", "pipelineBusy", [false, false, true, true, true]],
+  ["speech owed", "outstandingSpeech", [false, false, true, false, true]],
 ] as const)("%s: the four readiness meanings", (_name, on, expected) => {
   expect(meanings(withSignalOn(on))).toEqual(expected);
 });
