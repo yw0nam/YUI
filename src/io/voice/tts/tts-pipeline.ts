@@ -50,7 +50,7 @@ export interface TtsPipeline {
   setCue(cue: ExpressArgs | null): void;
   end(): void;
   dispose(): void;
-  /** True whenever the pipeline still owes audio playback (submitted-not-played, or a chunk mid-play). */
+  /** True while a clip plays, submitted sentences wait to play, or an interjected line is owed. */
   hasOutstandingWork(): boolean;
   /** True while submitted sentences wait to play or the segmenter still holds text. */
   hasQueuedSpeech(): boolean;
