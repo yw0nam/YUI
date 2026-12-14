@@ -25,7 +25,7 @@ export const ENTRANCE_POP_ID = "entrance_pop";
 const DEFAULT_STAGE_FEET_SHARE = 1 / 1.1 / 2 + 0.5;
 
 /** Caps peek view height relative to canvas width so spread arms never clip on tall screens. */
-const PEEK_MAX_HEIGHT_PER_WIDTH = 1.25;
+const PEEK_MAX_HEIGHT_PER_WIDTH = 2;
 /** Half-width (as a fraction of peek view height) kept inside the wide canvas on each side. */
 const PEEK_HALF_SPAN_PER_VIEW_HEIGHT = 0.4;
 
