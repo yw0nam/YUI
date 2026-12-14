@@ -81,6 +81,8 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `tool_push` | oneshot | no | Pushes a held tool panel back toward the ring. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 1.4s |
 | `tool_puzzled` | reactive | yes | Puzzled at a tool panel: two taps, a head tilt, quick fingertip pokes, folded arms and a pondering tilt, in beats ending at f46, f96, f140 and f216. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 7.2s |
 | `tool_solved` | oneshot | no | Gets it: a raised finger, five fast taps and three slow, firm taps, then a satisfied pose; ends in the tap pose. Priority 60, `interrupt_policy: ignore`, `broker_publish: false`. Plays mirrored for a left-handed character. | Authored (YUI) | 6.2s |
+| `entrance_peek` | oneshot | no | Launch Entrance part 1: both hands grip the bottom edge, she pulls up, sighs, winks, and slips back below `Y = 0` (`P_HIDDEN`). `grounded: false`, `root_lock_y: false`, `root_keep_xz: false`, `fade_ms: 0`, `broker_publish: false`. Carries VRM preset expression tracks only (`blink`, `blinkRight`, `ee`, `happy`, `ih`, `oh`, `ou`, `relaxed`). | Authored (YUI) | 5.5s |
+| `entrance_pop` | oneshot | no | Launch Entrance part 2: starts from the same `P_HIDDEN` pose (`0.000 mm` seam with `entrance_peek`), hops vertically onto the floor line (`Y = 0`), waves, and settles upright. `grounded: false`, `root_lock_y: false`, `root_keep_xz: false`, `fade_ms: 0`, `broker_publish: false`. Carries VRM preset expression tracks only (`blink`, `ee`, `happy`, `oh`). | Authored (YUI) | 3.2s |
 
 ### Walk
 
