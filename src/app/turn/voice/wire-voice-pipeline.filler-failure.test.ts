@@ -60,6 +60,7 @@ function setup(): VoicePipeline {
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
     },
     surfaces: {
       beginSpeech: vi.fn(),

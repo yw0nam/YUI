@@ -32,7 +32,10 @@ import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
 import { createTtsReach, type TtsReach } from "./tts-reach";
 
-type VoiceRenderer = Pick<Renderer, "setMouthOpen" | "stopMouth" | "showFace" | "playMotion">;
+type VoiceRenderer = Pick<
+  Renderer,
+  "setMouthOpen" | "stopMouth" | "showFace" | "playMotion" | "endStateMotion"
+>;
 
 type VoiceSurfaces = Pick<Surfaces, "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech">;
 
@@ -259,7 +262,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
     onSpeech: deps.onSpeech,
-    endStateMotion: () => {},
+    endStateMotion: (id) => deps.renderer.endStateMotion(id),
   });
 
   async function createSttEngine(): Promise<SttVad> {

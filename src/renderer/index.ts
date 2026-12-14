@@ -348,6 +348,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     playMotion: motion.playMotion,
     releaseKeptMotion: motion.releaseKept,
+    endStateMotion: motion.endStateMotion,
     getCurrentMotion() {
       const cur = motion.current();
       return cur ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind } : null;

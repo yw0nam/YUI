@@ -319,6 +319,20 @@ export function createMotionPlayback(deps: {
     completeMotion(id, fadeMs);
   }
 
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a covering clip. */
+  function endStateMotion(id: string): void {
+    if (!controller) return;
+    const fallback = motionRegistry?.[id]?.fallback;
+    const ids = fallback === undefined ? [id] : [id, fallback];
+    const currentId = controller.current()?.id;
+    if (currentId !== undefined && ids.includes(currentId)) {
+      playMotion(null);
+      return;
+    }
+    // A covering clip hands the body to its own return target when it ends, never back to this state.
+    for (const each of ids) controller.invalidatePool(each);
+  }
+
   function setRegistry(registry: MotionRegistry): void {
     motionRegistry = registry;
     controller = newMotionController(registry);
@@ -395,7 +409,7 @@ export function createMotionPlayback(deps: {
       };
     },
     releaseKept: () => kept.release(() => playMotion(null)),
-    endStateMotion() {},
+    endStateMotion,
     current() {
       return controller?.current() ?? null;
     },

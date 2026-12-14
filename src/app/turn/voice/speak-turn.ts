@@ -52,11 +52,11 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   function onThinkingEnd(turnId: number): void {
     if (turnId !== thinkingTurnId) return;
     thinkingTurnId = null;
-    // A cue parked under the hold applies here; its motion is the one to keep.
-    const applied = speechPlayback.holdMotion(false);
+    // A cue parked under the hold applies here; the motion it plays is the one to keep.
+    speechPlayback.holdMotion(false);
     fillerLoop.stop();
-    // thinking is loop:true — without an explicit return to idle it spins forever and pollutes previousStable.
-    if (!applied && !deps.isStrolling()) deps.playMotion(null);
+    // A clip covering thinking keeps playing and hands over to baseline when it ends.
+    deps.endStateMotion("thinking");
   }
 
   const turnOutput: TurnOutput = {
