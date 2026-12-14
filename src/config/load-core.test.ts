@@ -34,7 +34,7 @@ describe("loadConfig — happy path", () => {
     // emotion_tts_prefix is removed — AppConfig must not contain this key.
     expect("emotionTtsPrefix" in cfg).toBe(false);
     expect(Object.keys(cfg.motions)).toEqual(["idle", "drag", "sit"]);
-    expect(cfg.motions.sit.interrupt_policy).toBe("queue");
+    expect(cfg.motions.sit.interrupt_policy).toBe("ignore");
   });
 });
 
@@ -228,6 +228,21 @@ describe("loadConfig — validation failures throw ConfigError", () => {
       }),
       "motions.json",
     );
+  });
+
+  it("motions: fails when interrupt_policy is the removed queue value", async () => {
+    const p = loadWith(CONFIG_FILES.motions, {
+      idle: {
+        vrma_path: "assets/motions/idle.vrma",
+        kind: "ambient",
+        loop: true,
+        priority: 0,
+        interrupt_policy: "queue",
+      },
+    });
+    await expectConfigError(p, "motions.json");
+    const err = (await p.catch((e) => e)) as ConfigError;
+    expect(err.issues).toEqual(["idle.interrupt_policy must be one of replace|ignore"]);
   });
 
   it("motions: fails when vrma_path does not end in .vrma", async () => {

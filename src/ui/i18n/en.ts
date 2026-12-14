@@ -55,6 +55,8 @@ const en: Record<string, string> = {
   "voice.synth_failed_action": "Couldn't speak this reply · Open voice settings",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "Voice server not connected · Reconnect",
+  "voice.unreachable_message": "Voice server not connected",
+  "voice.unreachable_reconnect": "Reconnect",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "Voice tuning",
@@ -152,8 +154,13 @@ const en: Record<string, string> = {
   "status.focus_left": "Focus · {n} min left",
   "status.quiet_until": "Quiet · until {time}",
   "status.quiet": "Quiet",
-  "status.click_through": "Click-through",
-  "status.click_through_long_hint": "Click-through · Off in tray",
+  "status.click_through": "Click-through · Off in tray",
+  "status.failure_icon": "Something went wrong",
+  "status.notice_icon": "Notice",
+  "status.allow_all_on": "All commands on",
+  "status.allow_all_off": "Turn off",
+  "status.allow_all_off_err": "Could not turn off. All commands is still on.",
+  "status.allow_all_try_again": "Try again",
 
   // cue-list internal labels
   "cue.time_aria": "Time",
@@ -206,7 +213,6 @@ const en: Record<string, string> = {
   "character_menu.more_items": "More…",
   "character_menu.voice_none": "None",
   "character_menu.threads_waiting": "Threads, {n} waiting",
-  "character_menu.bubble": "Keep bubble",
   "character_menu.unified": "Unified chat",
   "character_menu.reset": "Reset chat",
   "character_menu.turn_off": "Turn off",
@@ -598,6 +604,12 @@ const en: Record<string, string> = {
   "vrm.swapping": "Switching…",
   "vrm.swap_error": "Could not load this model. Reverted to the previous one.",
 
+  // dominant hand (tool panels)
+  "hand.label": "Dominant hand",
+  "hand.sub": "She works on tool panels with this hand.",
+  "hand.right": "Right",
+  "hand.left": "Left",
+
   // speaker section
   "speaker.group_aria": "Speaker",
   "speaker.consent_id": "Consent recording ID",
@@ -683,9 +695,15 @@ const en: Record<string, string> = {
   "voice_input.silence_aria": "Silence threshold",
   "voice_input.bargein_label": "Barge-in",
   "voice_input.bargein_aria": "Barge-in (character stops when you speak)",
-  "bubble_persist.label": "Keep bubble until dismissed",
-  "bubble_persist.sub": "The speech bubble stays on screen until you close it",
-  "bubble_persist.aria": "Keep speech bubble until dismissed",
+  "bubble_display.label": "Bubble display",
+  "bubble_display.recede": "Recede",
+  "bubble_display.recede_sub":
+    "Holds after she speaks, then settles out of view; Backlog stays as the way back.",
+  "bubble_display.keep": "Keep until dismissed",
+  "bubble_display.keep_sub": "Stays at full opacity until you dismiss it.",
+  "bubble_display.voice_only": "Voice only",
+  "bubble_display.voice_only_sub":
+    "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
   "message_window.label": "Separate message window",
   "message_window.sub": "Speech and typing live in a window you can drag anywhere",
   "message_window.aria": "Separate message window",
@@ -820,6 +838,9 @@ const en: Record<string, string> = {
   "gaze.label": "Follow cursor",
   "gaze.sub": "The character turns its eyes and head to follow your mouse cursor.",
   "gaze.aria": "Follow cursor",
+  "toolPanels.label": "Show tool panels",
+  "toolPanels.sub": "While she uses tools, panels circle her and she works on them.",
+  "toolPanels.aria": "Show tool panels",
   "climb.label": "Window climbing",
   "climb.sub": "Climbs up and sits on other windows now and then (in development).",
   "climb.aria": "Window climbing",
@@ -924,6 +945,15 @@ const en: Record<string, string> = {
   "start.connect_agent": "Connect it",
   "start.by_hand": "Set it by hand",
   "start.agent_change": "Change",
+  "release.notice": "{name} is on another release",
+  "release.notice_host": "The backend is on another release",
+  "release.notice_action": "Open Connection",
+  "release.line": "{name}'s side is from {theirs}. This app is {mine}.",
+  "release.line_host": "The backend's side is from {theirs}. This app is {mine}.",
+  "release.next": "Paste the prompt to your agent to set its side to {mine}.",
+  "release.next_newer": "Update YUI to {theirs}, or paste the prompt to set its side to {mine}.",
+  "release.next_host": "Install its side from YUI {mine}.",
+  "release.done": "{name}'s side is on {mine} now.",
   "start.voice_server_title": "Voice server",
   "start.voice_server_note": "She answers in text until a voice server is set.",
   "start.voice_wait_brain": "She will speak once her brain is connected.",
@@ -1339,6 +1369,17 @@ const en: Record<string, string> = {
   "local_access.ask.allow_session": "Allow this command here for this session",
   "local_access.ask.allow_session_note":
     "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+  "local_access.ask.allow_all_open": "Allow every command until I quit…",
+  "local_access.allow_all.title": "Allow all commands for {name}?",
+  "local_access.allow_all.risk":
+    "Every command {name} runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
+  "local_access.allow_all.scope":
+    "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
+  "local_access.allow_all.also_runs": "Also runs now",
+  "local_access.allow_all.cancel": "Cancel",
+  "local_access.allow_all.confirm": "Allow until I quit YUI",
+  "local_access.allow_all.expired":
+    "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
   "local_access.ask.cwd": "in {folder}",
   "local_access.ask.note_hint_exec":
     "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",
@@ -1354,9 +1395,14 @@ const en: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "Read (dropped)",
   "local_access.perms.scope_read_write": "Read & edit, subfolders included",
   "local_access.perms.command_sub": "{preset} · this exact command in {folder}",
+  "local_access.perms.allow_all_label": "All commands",
+  "local_access.perms.allow_all_sub":
+    "Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file",
   "local_access.perms.empty":
     "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
+  "local_access.perms.err_take_back_allow_all":
+    "Could not take back access. All commands is still on for {preset}. Try again, or quit YUI to clear it.",
 
   // system tray
   "tray.step_aside": "Step aside",

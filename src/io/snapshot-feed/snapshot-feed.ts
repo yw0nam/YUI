@@ -18,6 +18,16 @@ export interface SnapshotFeed<T> {
 export function createSnapshotFeed<T extends { revision: number }>(
   event: string,
   command: string,
+): SnapshotFeed<T>;
+export function createSnapshotFeed<T extends { revision: number }, E>(
+  event: string,
+  command: string,
+  mapEvent: (payload: E) => T,
+): SnapshotFeed<T>;
+export function createSnapshotFeed<T extends { revision: number }, E>(
+  event: string,
+  command: string,
+  mapEvent?: (payload: E) => T,
 ): SnapshotFeed<T> {
   let latest: T | null = null;
   const listeners = new Set<(snapshot: T) => void>();
@@ -38,7 +48,10 @@ export function createSnapshotFeed<T extends { revision: number }>(
   };
 
   if (isTauri()) {
-    void listen<T>(event, (e) => keep(e.payload)).then(
+    const subscribed = mapEvent
+      ? listen<E>(event, (e) => keep(mapEvent(e.payload)))
+      : listen<T>(event, (e) => keep(e.payload));
+    void subscribed.then(
       (stop) => {
         if (disposed) stop();
         else unlisten = stop;

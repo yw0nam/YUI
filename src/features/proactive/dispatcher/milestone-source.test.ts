@@ -140,6 +140,29 @@ describe("milestone_source — first present tick of the day", () => {
   });
 });
 
+describe("milestone_source — corrupt fired-day load", () => {
+  it("drops a non-string stored entry when it saves the day's mark", async () => {
+    const { bus } = fakeBus();
+    const { listen, emit } = fakeListen();
+    const { storage, save } = fakeFiredStorage({ corrupt: 123 as unknown as string });
+    const src = createMilestoneSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      lastTogether: fakeLastTogether().store,
+      isEnabled: () => true,
+      drainSignals: () => [],
+      firedStorage: storage,
+      listen,
+      now: () => at(2026, 5, 15, 8, 12),
+    });
+    await src.start();
+
+    emit(idleTick(500));
+
+    expect(save).toHaveBeenCalledWith({ first_activity: "2026-5-15" });
+  });
+});
+
 describe("milestone_source — once-per-day mark", () => {
   it("a second present tick the same day fires nothing and drains nothing", async () => {
     const { bus, pushed } = fakeBus();

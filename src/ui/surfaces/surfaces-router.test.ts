@@ -96,6 +96,7 @@ function makeLocal(): DraftSurfaces & SideFake {
     settleQuote: record("settleQuote"),
     clearQuote: record("clearQuote"),
     showTool: record("showTool"),
+    setToolHidden: record("setToolHidden"),
     finishTool: record("finishTool"),
     hideTool: record("hideTool"),
     summonInput: record("summonInput"),
@@ -336,6 +337,18 @@ describe("createSurfacesRouter", () => {
     { op: "endSpeech", args: [{ defer: true }], mode: "popped", side: "remote" },
     { op: "finishSpeech", args: [], mode: "docked", side: "local" },
     { op: "finishSpeech", args: [], mode: "popped", side: "remote" },
+    {
+      op: "finishSpeech",
+      args: [{ played: true, failed: false }],
+      mode: "docked",
+      side: "local",
+    },
+    {
+      op: "finishSpeech",
+      args: [{ played: false, failed: true }],
+      mode: "popped",
+      side: "remote",
+    },
     { op: "hideSpeech", args: [], mode: "docked", side: "local" },
     { op: "hideSpeech", args: [], mode: "popped", side: "remote" },
     {

@@ -3,7 +3,7 @@
  * synths run concurrently, but playback stays in submission order even if responses arrive out of order.
  */
 
-import type { ExpressArgs } from "../../../contract";
+import type { ExpressArgs, PlaybackOutcome } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import { type AudioSink, createWebAudioSink } from "./audio-player";
@@ -19,10 +19,11 @@ export interface TtsPipelineOptions {
   sink?: AudioSink;
   onAmplitude?: (rms: number) => void;
   // Fires once after end() when the last chunk finishes playing (or when there are no chunks to play).
-  onPlaybackEnd?: () => void;
+  onPlaybackEnd?: (outcome?: PlaybackOutcome & { boundary: number }) => void;
   // Fires once when each sentence starts playing (or on synth-failure skip). null = no cue for this sentence.
   // `voiced` is true once the sentence reaches its sink playback attempt, false when its synth failed or was skipped.
-  onCuePlay?: (cue: ExpressArgs | null, voiced: boolean) => void;
+  // `tracked` marks backend speech; `index` is the sentence's submission index.
+  onCuePlay?: (cue: ExpressArgs | null, voiced: boolean, tracked: boolean, index: number) => void;
   // Fires when a sentence's synth rejects for real (TTS_SKIP does not count) — the synth request failed.
   // `tracked` is the sentence's pushTextDelta flag: backend speech, not a client-side phrase.
   onSynthFailure?: (tracked: boolean, error: unknown) => void;
@@ -73,7 +74,10 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
 
   const results = new Map<number, ArrayBuffer>();
   // One entry per submitted sentence, in index order, until its completion boundary fires.
-  const entries = new Map<number, { text: string; tracked: boolean; played: boolean }>();
+  const entries = new Map<
+    number,
+    { text: string; tracked: boolean; played: boolean; started: boolean; failed: boolean }
+  >();
   // The flag of the most recent push — it owns whatever is still sitting in the segmenter.
   let tailTracked = false;
   const failed = new Set<number>();
@@ -86,24 +90,36 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   let held = false;
   // Submitted-count boundaries queued by end() calls not yet fully played. A new turn's
   // pushTextDelta can submit more segments before an earlier turn's boundary is reached,
-  // so boundaries are tracked independently — each fires onPlaybackEnd exactly once, in order.
+  // so boundaries are tracked independently — each fires onPlaybackEnd once, in order, as reached.
   const pendingCompletions: number[] = [];
 
-  // Once playback catches up to a queued boundary (no chunk still playing), fire onPlaybackEnd
-  // for it. While a chunk is playing this isn't called — pump is awaiting sink.play.
-  function maybeFireComplete(): void {
-    if (disposed || pumping) return;
+  // Fires every boundary the playhead has reached; the gate goes back only on the asking call.
+  function fireBoundaries(releaseGate: boolean): void {
     while (pendingCompletions.length > 0 && nextToPlay >= pendingCompletions[0]) {
       const boundary = pendingCompletions.shift()!;
-      if (held) {
+      if (releaseGate && held) {
         gate?.release();
         held = false;
       }
       // A finished utterance is reported complete, so it is no longer what a later interrupt cut.
-      for (const index of entries.keys()) if (index < boundary) entries.delete(index);
+      let played = false;
+      let anyFailed = false;
+      for (const [index, entry] of entries) {
+        if (index < boundary) {
+          if (entry.started) played = true;
+          if (entry.failed) anyFailed = true;
+          entries.delete(index);
+        }
+      }
       log.info("playback", { state: "complete", segments: nextToPlay });
-      options.onPlaybackEnd?.();
+      options.onPlaybackEnd?.({ played, failed: anyFailed, boundary });
     }
+  }
+
+  // Idle pump: a boundary reached now has nothing left to play before it, so the gate goes back.
+  function maybeFireComplete(): void {
+    if (disposed || pumping) return;
+    fireBoundaries(true);
   }
 
   async function pump(): Promise<void> {
@@ -112,15 +128,26 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     try {
       while (!disposed) {
         if (failed.has(nextToPlay)) {
+          // A finished utterance's boundary is reached: fire it before this sentence's cue.
+          fireBoundaries(false);
+          if (disposed) break;
           const idx = nextToPlay;
           failed.delete(idx);
-          options.onCuePlay?.(cues.get(idx) ?? null, false);
+          options.onCuePlay?.(
+            cues.get(idx) ?? null,
+            false,
+            entries.get(idx)?.tracked === true,
+            idx,
+          );
           cues.delete(idx);
           nextToPlay++;
           continue;
         }
         const wav = results.get(nextToPlay);
         if (wav === undefined) break;
+        // Same boundary rule on the playback path; the gate stays held across the two utterances.
+        fireBoundaries(false);
+        if (disposed) break;
         if (gate && !held) {
           await gate.acquire(abort.signal);
           if (disposed) break;
@@ -131,7 +158,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         nextToPlay++;
         const entry = entries.get(idx);
         if (entry) entry.played = true;
-        options.onCuePlay?.(cues.get(idx) ?? null, true);
+        options.onCuePlay?.(cues.get(idx) ?? null, true, entry?.tracked === true, idx);
         cues.delete(idx);
         try {
           log.debug("playback", { index: idx, state: "start" });
@@ -140,10 +167,13 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             if (v > peak) peak = v;
             options.onAmplitude?.(v);
           };
-          await sink.play(wav, onAmp);
+          await sink.play(wav, onAmp, () => {
+            if (entry) entry.started = true;
+          });
           log.debug("playback", { index: idx, state: "end", peak_mouth: peak });
         } catch (err) {
           if (disposed) break;
+          if (entry) entry.failed = true;
           log.error("playback", { index: idx, error: String(err) });
         }
       }
@@ -174,8 +204,10 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             log.debug("synth", { index, skip: true });
           } else {
             log.error("synth", { index, error: String(err) });
+            const entry = entries.get(index);
+            if (entry) entry.failed = true;
             // Before pump, so a listener that suppresses rescheduling wins over this index's onPlaybackEnd.
-            options.onSynthFailure?.(entries.get(index)?.tracked === true, err);
+            options.onSynthFailure?.(entry?.tracked === true, err);
           }
           failed.add(index);
           drainSynth();
@@ -188,14 +220,15 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   function submit(sentence: string, tracked: boolean): void {
     const trimmed = sentence.trim();
     if (!trimmed) return;
-    const cue = pendingCue;
-    pendingCue = null;
+    // An aside never takes the backend's pending cue; it waits for the next tracked sentence.
+    const cue = tracked ? pendingCue : null;
+    if (tracked) pendingCue = null;
     // The voice directs the speech, not words to speak — it rides beside the input.
     const opts: TtsSynthCallOptions | undefined =
       cue?.voice !== undefined ? { voice: cue.voice, voice_spec_id: cue.voice_spec_id } : undefined;
     const index = submitted++;
     cues.set(index, cue);
-    entries.set(index, { text: trimmed, tracked, played: false });
+    entries.set(index, { text: trimmed, tracked, played: false, started: false, failed: false });
     log.debug("synth", { index, chars: trimmed.length });
     pending.push({ index, input: trimmed, opts });
     drainSynth();

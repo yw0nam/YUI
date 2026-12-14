@@ -35,8 +35,8 @@ gates=(
 )
 # Like CI's `rust` path filter: clippy and test build the crate only when the branch touches it.
 base="$(git merge-base origin/main HEAD)"
-if ! git diff --quiet "$base" -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' .github/workflows/ci.yml ||
-  [ -n "$(git ls-files --others --exclude-standard -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Cargo.toml')" ]; then
+if ! git diff --quiet "$base" -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' plugins/catalog.json .github/workflows/ci.yml ||
+  [ -n "$(git ls-files --others --exclude-standard -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Cargo.toml' plugins/catalog.json)" ]; then
   gates+=(
     "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings"
     "cargo test --manifest-path src-tauri/Cargo.toml --locked"

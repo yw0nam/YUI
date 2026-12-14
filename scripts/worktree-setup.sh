@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Links gitignored runtime assets (VRM, purchased motions, a local .claude/), copies .env.local
+# Links gitignored runtime assets (VRM, purchased motions, a local .claude/ and .agents/), copies .env.local
 # from the main checkout, and installs node_modules from the lockfile. Idempotent; missing sources are
 # skipped with a warning. Run it after `git worktree add`:
 #   bash scripts/worktree-setup.sh <worktree-path> [main-checkout-path]
@@ -71,9 +71,12 @@ if [ -d "$MAIN/public/purchased_motions" ]; then
   done
 fi
 
-# Local-only Claude Code setup; an existing real .claude/ directory is left in place.
+# Local-only Claude Code and external-agent (.agents/) setup; an existing real directory is left in place.
 if [ -d "$MAIN/.claude" ] && { [ ! -e "$WT/.claude" ] || [ -L "$WT/.claude" ]; }; then
   link_asset "$MAIN/.claude" "$WT/.claude"
+fi
+if [ -d "$MAIN/.agents" ] && { [ ! -e "$WT/.agents" ] || [ -L "$WT/.agents" ]; }; then
+  link_asset "$MAIN/.agents" "$WT/.agents"
 fi
 
 if [ -f "$MAIN/.env.local" ]; then

@@ -122,11 +122,7 @@ const ADD_THEN_CALL = `${ADD.replace("return ", "const added = ")}; return [adde
 const ALLOW: PluginDecision = { secrets: { NOTES_KEY: "sk-live-123" } };
 
 function run(host: McpHost, request: RequestPlugin, code: string) {
-  return runNamespace(
-    "plugins",
-    createPluginsApi({ host, presetId: () => "p1", request }).methods,
-    code,
-  );
+  return runNamespace("plugins", createPluginsApi({ host, request }).methods, code);
 }
 
 afterEach(() => {
@@ -145,11 +141,10 @@ describe("yui.plugins.add", () => {
       result: "running: 2 tools (search_notes, read_note)",
     });
     expect(host.agentPut).toHaveBeenCalledTimes(1);
-    const [spec, secrets, presetId, approval, deadlineMs] = vi.mocked(host.agentPut).mock.calls[0]!;
-    expect([spec, secrets, presetId, approval]).toEqual([
+    const [spec, secrets, approval, deadlineMs] = vi.mocked(host.agentPut).mock.calls[0]!;
+    expect([spec, secrets, approval]).toEqual([
       SPEC,
       { NOTES_KEY: "sk-live-123" },
-      "p1",
       { id: "notes", generation: null },
     ]);
     expect(deadlineMs).toBeGreaterThan(44_000);
@@ -217,7 +212,7 @@ describe("yui.plugins.add", () => {
       },
       expected_generation: 3,
     });
-    expect(vi.mocked(host.agentPut).mock.calls[0]![3]).toEqual({ id: "notes", generation: 3 });
+    expect(vi.mocked(host.agentPut).mock.calls[0]![2]).toEqual({ id: "notes", generation: 3 });
   });
 
   it("answers a failed server with its phase, reason and the log tail, and shows the reason on the card", async () => {

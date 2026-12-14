@@ -436,3 +436,78 @@ it("focuses the active head title when an exec request becomes current and route
   w.click(runOnce);
   expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("ex1", "once");
 });
+
+it("lists other waiting exec commands in the allow-all warning, consumes Escape until confirm settles, and shows warning expiry", async () => {
+  setLocale("en");
+  const exec1: AskWindowFrame = {
+    type: "local_access_request",
+    request_id: "ex1",
+    name: "Yui",
+    kind: "exec",
+    folder_path: "~/Desktop/app",
+    target_path: "",
+    command: "pnpm vitest run --project unit",
+    expires_at: 60_000,
+  };
+  const exec2: AskWindowFrame = {
+    type: "local_access_request",
+    request_id: "ex2",
+    name: "Yui",
+    kind: "exec",
+    folder_path: "~/Desktop/other",
+    target_path: "",
+    command: "pnpm build",
+    expires_at: 60_000,
+  };
+  const folder: AskWindowFrame = {
+    type: "local_access_request",
+    request_id: "f1",
+    name: "Yui",
+    kind: "folder_read",
+    folder_path: "~/Desktop/docs",
+    target_path: "~/Desktop/docs/notes.md",
+    expires_at: 60_000,
+  };
+  const w = build([exec1, exec2, folder]);
+
+  const openLink = w.button("Allow every command until I quit…");
+  expect(openLink).not.toBeNull();
+  w.click(openLink);
+
+  expect(w.screen.getByRole("alertdialog")).not.toBeNull();
+  expect(w.mount.textContent).toContain("Also runs now");
+  expect(w.mount.textContent).toContain("pnpm build");
+  expect(w.mount.textContent).toContain("in ~/Desktop/other");
+  expect(w.button("Later")?.hidden).toBe(false);
+  expect(w.timer()).not.toBeNull();
+
+  // Escape closes the warning and returns focus to the Row 3 link without calling Later.
+  w.key("Escape");
+  expect(w.later).not.toHaveBeenCalled();
+  expect(w.screen.queryByRole("alertdialog")).toBeNull();
+  expect(document.activeElement).toBe(w.button("Allow every command until I quit…"));
+
+  // While confirm is in flight, Escape does nothing and does not send Later.
+  let rejectConfirm!: (err: Error) => void;
+  w.localAccessAnswers.mockImplementationOnce(
+    () =>
+      new Promise<void>((_, reject) => {
+        rejectConfirm = reject;
+      }),
+  );
+  w.click(w.button("Allow every command until I quit…"));
+  w.click(w.button("Allow until I quit YUI"));
+  w.key("Escape");
+  expect(w.later).not.toHaveBeenCalled();
+  expect(w.screen.queryByRole("alertdialog")).not.toBeNull();
+
+  await act(async () => {
+    rejectConfirm(new Error("ipc failed"));
+  });
+
+  // Expiry while the warning shows displays the warning-specific expired message.
+  w.set([{ ...exec1, phase: "expired", expires_at: undefined }, exec2, folder]);
+  expect(w.screen.getByRole("status").textContent).toBe(
+    "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
+  );
+});

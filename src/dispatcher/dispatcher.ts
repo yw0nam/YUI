@@ -27,9 +27,9 @@
  * observable: queue() / waiting() / recentDrops(n) / inFlight().
  */
 
-import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
+import type { PeekConfig } from "../config/validators/avatar/types";
 import type { BodyState, Posture, SignalGroup } from "../contract";
-import { buildPacerSkipRecord, type PacerSkipRecord } from "../io/chat/record/turn-record-log";
+import type { CandidateOutcome, CandidateReason } from "../io/chat/record/turn-record-log";
 import type { Logger, LogLevel } from "../logger";
 import { createLogger } from "../logger";
 import type { Renderer } from "../renderer";
@@ -39,6 +39,7 @@ import type {
   TurnFailure,
   TurnOutcome,
 } from "./backend/backend-caller";
+import type { CandidateRecorder } from "./backend/candidate-recorder";
 import { userTextOf } from "./backend/context-builder";
 import { type AddressedChain, stampExchangeUsed } from "./core/addressed-chain";
 import { createAdmission } from "./core/admission";
@@ -50,11 +51,11 @@ import {
   sendIdOf,
   type UserTurnSource,
   userTurnSourceOf,
-  type WaitClass,
 } from "./core/classify";
 import type { BusEnvelope, EventBus } from "./core/event-bus";
 import type { Guardrails } from "./core/guardrails";
 import type { ProactivePacer } from "./core/proactive-pacer";
+import type { WaitClass } from "./core/trigger-family";
 import type { TurnGate } from "./core/turn-gate";
 import { createWaitingList, type WaitingEntry } from "./core/waiting-list";
 import {
@@ -74,16 +75,9 @@ export interface DispatcherDeps {
   bus: EventBus;
   renderer: Pick<
     Renderer,
-    | "applyDirective"
-    | "setPerchTarget"
-    | "setPeekTarget"
-    | "setMotionMirror"
-    | "easeEmotionToRest"
-    | "getCurrentMotion"
+    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "playMotion" | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;
-  /** Tap knobs — touch_emotion_hold_ms drives the tap-emotion revert timer. */
-  tapConfig: () => TapConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };
   backendCaller: BackendCaller;
   /** Guardrails — debounce at arrival, the hourly cap at admission (pure). */
@@ -94,10 +88,10 @@ export interface DispatcherDeps {
   hasOutstandingSpeech: () => boolean;
   /**
    * Global proactive gap. Every turn start anchors its window; a candidate from a paced source
-   * (see PACED_SOURCES) waits while it holds.
+   * (see FAMILY_RULES) waits while it holds.
    */
   pacer?: Pick<ProactivePacer, "isHolding" | "noteTurnStart">;
-  /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait. */
+  /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait, and drops a fall she started herself. */
   isDndOn?: () => boolean;
   /** Whether she is suspended (away or locked): a queued Focus end waits for her return. */
   isSuspended?: () => boolean;
@@ -111,8 +105,8 @@ export interface DispatcherDeps {
   restoreSignals?: (env: BusEnvelope) => void;
   /** A turn ended ok, reported with its trigger envelope. */
   onTurnSpoken?: (env: BusEnvelope) => void;
-  /** Skip-record JSONL sink — best-effort disk log of the candidates the pacer held back. */
-  appendSkipRecord?: (record: PacerSkipRecord) => void;
+  /** Candidate-record sink — one line per self-started candidate when it ended. */
+  candidates?: CandidateRecorder;
   /**
    * Report a backend call failure of a user-initiated turn (user.text_submitted /
    * user.voice_segment_ready) along with its source (which trigger it was) —
@@ -214,6 +208,8 @@ export interface Dispatcher {
   getBodyState(): BodyState;
   /** The avatar relocated on its own initiative (move_to) — restamps posture to standing/now. */
   noteAvatarMoved(): void;
+  /** A posture change, from any place that sets it; returns an unsubscribe fn. */
+  onPosture(listener: (posture: Posture) => void): () => void;
   /** Abort the in-progress call (client-only) and end the on-activity waiting entries, as any user activity does. Does not sweep the bus or touch tier1. `keepWaiting` leaves the Focus queue and the waiting list in place and puts back only a turn that has not spoken. */
   cancel(opts?: { keepWaiting?: boolean }): void;
   /** Subscribe to busy (= in-flight presence) transitions. Runs only at the idle⟷busy boundary; returns an unsubscribe fn. */
@@ -265,9 +261,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   const tier1 = createTier1Render({
     renderer,
     peekConfig: deps.peekConfig,
-    tapConfig: deps.tapConfig,
     peek: deps.peek,
-    hasOutstandingSpeech: deps.hasOutstandingSpeech,
     log,
   });
 
@@ -358,17 +352,19 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     restoreGroups(groups);
     const { entry, evicted } = list.add(waiting);
     log.info("waiting_add", { id: entry.id, event_name: env.event_name, cls: entry.cls });
-    for (const e of evicted) recordDrop(e.env, "waiting_evicted");
-    if (!admission.heldByPacer(env)) return;
-    try {
-      deps.appendSkipRecord?.(buildPacerSkipRecord({ ts: env.ts, event_name: env.event_name }));
-    } catch (err) {
-      log.debug("skip_record_append_failed", { error: String(err) });
+    // Record the arrival holds first: the new entry may be the one this add evicts.
+    deps.candidates?.held(entry.id, admission.holdsOf(env));
+    for (const e of evicted) {
+      deps.candidates?.end(e.env, "dropped", "waiting_evicted", e.id);
+      recordDrop(e.env, "waiting_evicted");
     }
   }
 
   function expireOnActivity(): void {
-    for (const e of list.expireOnActivity()) recordDrop(e.env, "waiting_expired");
+    for (const e of list.expireOnActivity()) {
+      deps.candidates?.end(e.env, "expired", "activity", e.id);
+      recordDrop(e.env, "waiting_expired");
+    }
   }
 
   /** Backend call success: reset the consecutive-failure counter + return immediately if degraded. */
@@ -409,6 +405,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       else if (userTurnSourceOf(env)) recordDrop(env, "superseded_by_user");
       else if (env.source === "focus_source") focusQueue.push(env);
       else if (isSignalsEvent(env)) deps.restoreSignals?.(env);
+      else if (admission.droppedByDnd(env)) continue;
       else enterList(env);
     }
     for (const t of tier1Leftover) tier1.render(t);
@@ -433,6 +430,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       userText: userTextOf(env),
     };
     deps.onTurnAdmitted?.(turn);
+    // Ending the members empties the in-flight list, so a later cancel or takeover finds none.
+    const endMembers = (outcome: CandidateOutcome, reason?: CandidateReason): void => {
+      for (const m of members) deps.candidates?.end(m.env, outcome, reason, m.id);
+      members.length = 0;
+    };
     // Server-side HTTP error detail, kept per call so a superseded turn's late detail
     // can never bleed into the next one.
     let errorDetail: TurnErrorDetail | undefined;
@@ -463,9 +465,19 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         if (outcome === "ok") {
           noteCallSuccess();
           deps.onTurnSpoken?.(env);
+          if (!abort.signal.aborted) {
+            endMembers(deps.turnLog.didSpeakText() ? "spoken" : "silent");
+          }
           return;
         }
-        if (outcome === "superseded_by_user") return;
+        if (outcome === "superseded_by_user") {
+          // A barge-in cuts a push turn without aborting: the user stopped it.
+          if (!abort.signal.aborted) {
+            const spoke = deps.turnLog.didSpeakText();
+            endMembers(spoke ? "spoken" : "dropped", spoke ? undefined : "stopped");
+          }
+          return;
+        }
         if (outcome === "dnd") {
           if (focus) focusQueue.unshift(focus);
           list.putBack(members);
@@ -480,6 +492,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         if (outcome !== "skill_too_large") noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.(outcome, source, errorDetail);
+        if (!abort.signal.aborted) endMembers("dropped", outcome);
       })
       .catch((err) => {
         if (openTurn?.id === turn.id) openTurn.outcome = "network_drop";
@@ -490,6 +503,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.("network_drop", source, errorDetail);
+        if (!abort.signal.aborted) endMembers("dropped", "network_drop");
       })
       .finally(() => {
         // Only while this call is still the current in-flight (an abort may have replaced it).
@@ -512,7 +526,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
    */
   function release(replacing = false): boolean {
     const now = Date.now();
-    for (const e of list.expire(now)) recordDrop(e.env, "waiting_expired");
+    for (const e of list.expire(now)) {
+      deps.candidates?.end(e.env, "expired", "time", e.id);
+      recordDrop(e.env, "waiting_expired");
+    }
     const dndOn = deps.isDndOn?.() === true;
     if (
       focusQueue.length === 0 &&
@@ -540,7 +557,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       drainUrgent: deps.drainUrgentSignals,
       now,
     });
-    for (const e of plan.overCap) recordDrop(e.env, "addressed_cap");
+    for (const e of plan.overCap) {
+      deps.candidates?.end(e.env, "dropped", "addressed_cap", e.id);
+      recordDrop(e.env, "addressed_cap");
+    }
+    for (const e of list.snapshot()) deps.candidates?.held(e.id, admission.holdsOf(e.env));
     if (!plan.trigger) return false;
     if (nextFocus) focusQueue.shift();
     log.info("waiting_release", {
@@ -568,18 +589,22 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       return;
     }
     if (classified.target === "backend_caller") {
+      if (admission.droppedByDnd(env)) return;
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
       if (state === "degraded" && env.dnd_override !== true) {
+        deps.candidates?.end(env, "dropped", "degraded_drop");
         recordDrop(env, "degraded_drop");
         return;
       }
       if (isAddressedEvent(env) && !deps.addressedChain.canAdmit()) {
+        deps.candidates?.end(env, "dropped", "addressed_cap");
         recordDrop(env, "addressed_cap");
         return;
       }
       const verdict = guardrails.arrive(env);
       if (!verdict.pass) {
+        deps.candidates?.end(env, "dropped", verdict.reason);
         recordDrop(env, verdict.reason);
         return;
       }
@@ -658,7 +683,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       return list.snapshot().map(({ id, env, cls }) => ({ id, env, cls }));
     },
     withdrawWaiting(matches) {
-      for (const { env } of list.take((entry) => matches(entry.env))) {
+      for (const { id, env } of list.take((entry) => matches(entry.env))) {
+        deps.candidates?.end(env, "expired", "withdrawn", id);
         recordDrop(env, "waiting_expired");
       }
     },
@@ -677,6 +703,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     noteAvatarMoved() {
       tier1.noteAvatarMoved();
     },
+    onPosture(listener) {
+      return tier1.onPosture(listener);
+    },
     cancel(opts: { keepWaiting?: boolean } = {}) {
       // client-only abort: the turn's groups go back; its members return only while unspoken with keepWaiting.
       if (inFlight) {
@@ -686,10 +715,20 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           reason: "superseded_by_user",
         });
         inFlight.abort.abort();
+        const spoke = deps.turnLog.didSpeakText();
         // A turn that already spoke ends here; only unspoken work waits for her return.
-        if (opts.keepWaiting === true && !deps.turnLog.didSpeakText()) {
+        if (opts.keepWaiting === true && !spoke) {
           list.putBack(inFlight.members);
           if (inFlight.focus) focusQueue.unshift(inFlight.focus);
+        } else {
+          for (const m of inFlight.members) {
+            deps.candidates?.end(
+              m.env,
+              spoke ? "spoken" : "dropped",
+              spoke ? undefined : "stopped",
+              m.id,
+            );
+          }
         }
         setInFlight(null);
       }

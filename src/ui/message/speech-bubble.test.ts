@@ -21,6 +21,7 @@ vi.mock("../markdown/markdown", async (importOriginal) => {
   };
 });
 
+import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { markdownBlocks } from "../markdown/markdown";
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
@@ -31,6 +32,10 @@ const BOX_SELECTOR = `${BUBBLE} .yui-bubble__box`;
 const SPEECH_ACTION_SELECTOR = `${BUBBLE} .yui-bubble__speech-action button`;
 const BACKLOG_TOGGLE_SELECTOR = `${BUBBLE} .yui-bubble__backlog-toggle:not([hidden])`;
 const BACKLOG_PANEL_SELECTOR = `${BUBBLE} .yui-bubble__backlog:not([hidden])`;
+const RECEDED_BACKLOG_TOGGLE_SELECTOR =
+  ".yui-bubble.is-receded:not([data-cmd-aside]) .yui-bubble__backlog-toggle:not([hidden])";
+const RECEDED_BACKLOG_PANEL_SELECTOR =
+  ".yui-bubble.is-receded:not([data-cmd-aside]) .yui-bubble__backlog:not([hidden])";
 
 // The edge buttons, the box, the speech action button and the backlog take OS pointer events; markdown links do not.
 describe("hit-test registration", () => {
@@ -43,6 +48,8 @@ describe("hit-test registration", () => {
       SPEECH_ACTION_SELECTOR,
       BACKLOG_TOGGLE_SELECTOR,
       BACKLOG_PANEL_SELECTOR,
+      RECEDED_BACKLOG_TOGGLE_SELECTOR,
+      RECEDED_BACKLOG_PANEL_SELECTOR,
     ]);
   });
 });
@@ -920,22 +927,33 @@ describe("close button — dismiss the bubble by hand", () => {
   });
 });
 
-describe("keep bubble until dismissed", () => {
+describe("bubbleDisplay — keep until dismissed and live mode changes", () => {
   const DWELL = 5000;
   let mount: HTMLElement;
-  let keep: boolean;
+  let mode: BubbleDisplay;
+  let listeners: Set<() => void>;
   let s: ReturnType<typeof createSurfaces>;
+
+  function setMode(next: BubbleDisplay): void {
+    mode = next;
+    for (const cb of [...listeners]) cb();
+  }
 
   beforeEach(() => {
     vi.useFakeTimers();
     mount = document.createElement("div");
     document.body.appendChild(mount);
-    keep = true;
+    mode = "keep";
+    listeners = new Set();
     s = createSurfaces({
       tool: noTool,
       mount,
       dwellMs: DWELL,
-      keepBubbleUntilDismissed: () => keep,
+      bubbleDisplay: () => mode,
+      subscribeBubbleDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
     });
   });
 
@@ -1004,11 +1022,34 @@ describe("keep bubble until dismissed", () => {
   });
 
   it("falls back to the dwell fade when off", () => {
-    keep = false;
+    setMode("recede");
     s.beginSpeech();
     s.pushSpeech("Transient.");
     s.endSpeech();
 
+    vi.advanceTimersByTime(DWELL + 100);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+  });
+
+  it("switching keep off releases a held bubble into dwell, and switching keep on cancels an armed dwell", () => {
+    s.beginSpeech();
+    s.pushSpeech("Live switch.");
+    s.endSpeech();
+    expect(bubble().classList.contains("is-held")).toBe(true);
+
+    setMode("recede");
+    expect(bubble().classList.contains("is-held")).toBe(false);
+
+    vi.advanceTimersByTime(DWELL / 2);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("keep");
+    expect(bubble().classList.contains("is-held")).toBe(true);
+
+    vi.advanceTimersByTime(DWELL * 2);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("recede");
     vi.advanceTimersByTime(DWELL + 100);
     expect(bubble().classList.contains("is-visible")).toBe(false);
   });
@@ -1222,5 +1263,667 @@ describe("backlog — holds the bubble while open", () => {
     s.hideSpeech();
     expect(panel().hidden).toBe(true);
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("backlog — receded Backlog pill in compact (character-window) variant", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  const DWELL = 1000;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      compact: true,
+      backlog: { read: () => [{ who: "You", text: "Hi" }] },
+    });
+    s.beginSpeech();
+    s.pushSpeech("Hello!");
+    s.endSpeech();
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
+  const toggle = () => mount.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!;
+  const panel = () => mount.querySelector<HTMLElement>(".yui-bubble__backlog")!;
+
+  const hitTargets = () =>
+    INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...mount.querySelectorAll(sel)]).filter((el) =>
+      el.closest(".yui-bubble"),
+    );
+
+  it("keeps the Backlog pill visible and targetable alone after recede, while dismiss hides it outright", () => {
+    vi.advanceTimersByTime(DWELL + 900);
+
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      toggleHidden: toggle().hidden,
+      targets: hitTargets().map((el) => el.className),
+    }).toEqual({
+      hidden: false,
+      visible: false,
+      receded: true,
+      toggleHidden: false,
+      targets: ["yui-bubble__backlog-toggle"],
+    });
+
+    // A dismiss leaves no pill behind.
+    s.beginSpeech();
+    s.pushSpeech("Bye.");
+    s.endSpeech();
+    mount.querySelector<HTMLButtonElement>(".yui-bubble__close")!.click();
+    vi.advanceTimersByTime(400);
+    expect({
+      hidden: bubble().hidden,
+      receded: bubble().classList.contains("is-receded"),
+      targets: hitTargets(),
+    }).toEqual({ hidden: true, receded: false, targets: [] });
+  });
+
+  it.each([
+    "pointer",
+    "focus",
+  ] as const)("%s on the receded Backlog pill restores the recent reply and leaving re-arms recede", (how) => {
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerenter"));
+    } else {
+      toggle().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    }
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      restored: bubble().classList.contains("is-restored"),
+      text: mount.querySelector(".yui-bubble__text")?.textContent,
+    }).toEqual({ visible: true, receded: false, restored: true, text: "Hello!" });
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerleave"));
+    } else {
+      toggle().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    }
+    vi.advanceTimersByTime(DWELL + 900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+  });
+
+  it("opens and closes the backlog panel from the receded pill, returning to pill-only state, and resets on beginSpeech", () => {
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+
+    // Direct click while receded: panel opens with only pill + panel hit-testable.
+    toggle().click();
+    expect({
+      panelHidden: panel().hidden,
+      receded: bubble().classList.contains("is-receded"),
+      targets: hitTargets().map((el) => el.className),
+    }).toEqual({
+      panelHidden: false,
+      receded: true,
+      targets: ["yui-bubble__backlog-toggle", "yui-bubble__backlog"],
+    });
+
+    // Closing returns to pill-only state.
+    toggle().click();
+    expect({
+      panelHidden: panel().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ panelHidden: true, visible: false, receded: true });
+
+    // Restoring via hover, then opening and closing the panel, also returns to pill-only state.
+    bubble().dispatchEvent(new Event("pointerenter"));
+    toggle().click();
+    expect(panel().hidden).toBe(false);
+    toggle().click();
+    expect({
+      panelHidden: panel().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ panelHidden: true, visible: false, receded: true });
+
+    // Next beginSpeech resets to the normal bubble and closes any open panel.
+    toggle().click();
+    expect(panel().hidden).toBe(false);
+    s.beginSpeech();
+    s.pushSpeech("Fresh line.");
+    s.endSpeech();
+    expect({
+      panelHidden: panel().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      text: mount.querySelector(".yui-bubble__text")?.textContent,
+    }).toEqual({ panelHidden: true, visible: true, receded: false, text: "Fresh line." });
+  });
+
+  it("ignores a late or repeated endSpeech once the bubble has receded", () => {
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+
+    s.endSpeech();
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      receding: bubble().classList.contains("is-receding"),
+    }).toEqual({ visible: false, receded: true, receding: false });
+
+    // Dwell must not re-arm and kick off a fresh recede.
+    vi.advanceTimersByTime(DWELL + 900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      receding: bubble().classList.contains("is-receding"),
+    }).toEqual({ visible: false, receded: true, receding: false });
+  });
+});
+
+describe("recede — system-timed exit and mid-fade recovery", () => {
+  const DWELL = 5000;
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({ tool: noTool, mount, dwellMs: DWELL, compact: true });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
+  const tools = () => mount.querySelector<HTMLElement>(".yui-bubble__tools")!;
+  const closeBtn = () => mount.querySelector<HTMLButtonElement>(".yui-bubble__close")!;
+
+  function dispatchOpacityEnd(target: HTMLElement, bubbles = false): void {
+    const e = new Event("transitionend", { bubbles }) as TransitionEvent & {
+      propertyName: string;
+    };
+    Object.defineProperty(e, "propertyName", { value: "opacity", configurable: true });
+    target.dispatchEvent(e);
+  }
+
+  it("enters is-receding after dwell while keeping hit-testing live, ignores descendant transitionend, and hides once recede finishes", () => {
+    s.beginSpeech();
+    s.pushSpeech("Short.");
+    s.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: true, receding: true, hidden: false });
+
+    // A bubbling opacity transitionend from a child (e.g. edge tools) must not cut the 700ms recede short.
+    dispatchOpacityEnd(tools(), true);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: true, receding: true, hidden: false });
+
+    vi.advanceTimersByTime(900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: false, receding: false, hidden: true });
+  });
+
+  it.each([
+    "pointer",
+    "focus",
+  ] as const)("%s entering mid-recede cancels the recede and leaving re-arms the dwell", (how) => {
+    s.beginSpeech();
+    s.pushSpeech("Catch me.");
+    s.endSpeech();
+
+    vi.advanceTimersByTime(DWELL + 300);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerenter"));
+    } else {
+      closeBtn().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    }
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      restored: bubble().classList.contains("is-restored"),
+    }).toEqual({ visible: true, receding: false, restored: true });
+
+    vi.advanceTimersByTime(DWELL * 2);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: true, receding: false, hidden: false });
+
+    if (how === "pointer") {
+      bubble().dispatchEvent(new Event("pointerleave"));
+    } else {
+      closeBtn().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    }
+    vi.advanceTimersByTime(DWELL - 1);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    dispatchOpacityEnd(bubble());
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      hidden: bubble().hidden,
+    }).toEqual({ visible: false, hidden: true });
+  });
+
+  it("dismiss hides immediately with is-dismissing instead of receding", () => {
+    s.beginSpeech();
+    s.pushSpeech("Close now.");
+    s.endSpeech();
+
+    closeBtn().click();
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receding: bubble().classList.contains("is-receding"),
+      dismissing: bubble().classList.contains("is-dismissing"),
+    }).toEqual({ visible: false, receding: false, dismissing: true });
+
+    vi.advanceTimersByTime(400);
+    expect({
+      hidden: bubble().hidden,
+      dismissing: bubble().classList.contains("is-dismissing"),
+    }).toEqual({ hidden: true, dismissing: false });
+  });
+
+  it("holds an unvoiced 150-char line for 10s (chars / 15) and a voiced 150-char line for 5s", () => {
+    const line150 = "a".repeat(150);
+
+    // Unvoiced: holds max(5s, 150/15 s) = 10s after finishSpeech({ played: false, failed: false }).
+    s.beginSpeech();
+    s.pushSpeech(line150);
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: false, failed: false });
+
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(4999);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    // Voiced: holds dwell (5s) regardless of length.
+    s.beginSpeech();
+    s.pushSpeech(line150);
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+
+    vi.advanceTimersByTime(DWELL - 1);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("measures rendered text length, not markdown syntax or URLs, for unvoiced reading time", () => {
+    // Bold 150-char rendered text holds 10s; a short link with a 150-char URL holds only 5s.
+    s.beginSpeech();
+    s.pushSpeech(`**${"b".repeat(150)}**`);
+    s.endSpeech();
+    vi.advanceTimersByTime(9999);
+    expect(bubble().classList.contains("is-receding")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+
+    s.beginSpeech();
+    s.pushSpeech(`See [here](https://example.com/${"x".repeat(150)}).`);
+    s.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("hides a message-window bubble directly at dwell without recede, dismiss class, hover-catch, or receded pill", () => {
+    const msgMount = document.createElement("div");
+    document.body.appendChild(msgMount);
+    const msg = createSurfaces({
+      tool: noTool,
+      mount: msgMount,
+      dwellMs: DWELL,
+      backlog: { read: () => [{ who: "You", text: "Earlier" }] },
+    });
+    msg.el.classList.add("yui-ui--message");
+    const msgBubble = msgMount.querySelector<HTMLElement>(".yui-bubble")!;
+
+    msg.beginSpeech();
+    msg.pushSpeech("Message window reply.");
+    msg.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+    expect({
+      visible: msgBubble.classList.contains("is-visible"),
+      receding: msgBubble.classList.contains("is-receding"),
+      dismissing: msgBubble.classList.contains("is-dismissing"),
+    }).toEqual({ visible: false, receding: false, dismissing: false });
+
+    // Hovering mid-fade does not catch a message-window hide, and settling leaves no Backlog pill.
+    msgBubble.dispatchEvent(new Event("pointerenter"));
+    vi.advanceTimersByTime(400);
+    expect({
+      hidden: msgBubble.hidden,
+      receded: msgBubble.classList.contains("is-receded"),
+      restored: msgBubble.classList.contains("is-restored"),
+    }).toEqual({ hidden: true, receded: false, restored: false });
+
+    msg.dispose();
+    msgMount.remove();
+  });
+});
+
+describe("Voice only mode (character window)", () => {
+  const DWELL = 5000;
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  const GREETING = { turn_id: "greeting:1", event_name: "greeting" };
+  let mount: HTMLElement;
+  let mode: BubbleDisplay;
+  let voiceOk: boolean;
+  let backlogLines: Array<{ who: string; text: string }>;
+  let listeners: Set<() => void>;
+  let s: ReturnType<typeof createSurfaces>;
+
+  function setMode(next: BubbleDisplay): void {
+    mode = next;
+    for (const cb of [...listeners]) cb();
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    mode = "voice_only";
+    voiceOk = true;
+    backlogLines = [{ who: "You", text: "Earlier" }];
+    listeners = new Set();
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      compact: true,
+      bubbleDisplay: () => mode,
+      subscribeBubbleDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      voiceAvailable: () => voiceOk,
+      backlog: { read: () => backlogLines },
+    });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const bubble = () => mount.querySelector<HTMLElement>(".yui-bubble")!;
+  const text = () => mount.querySelector<HTMLElement>(".yui-bubble__text")!.textContent ?? "";
+  const sr = () => mount.querySelector<HTMLElement>(".yui-bubble__sr")!.textContent ?? "";
+  const toggle = () => mount.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!;
+
+  it("hides a reply and its user quote while speaking, keeps the Backlog pill targetable, and restores on pill hover", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+    expect(bubble().classList.contains("is-receded")).toBe(true);
+    expect(toggle().hidden).toBe(false);
+
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Doing ");
+    s.pushSpeech("great!");
+    s.endSpeech({ defer: true });
+    s.settleQuote();
+    s.finishSpeech({ played: true, failed: false });
+
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+      toggleHidden: toggle().hidden,
+      text: text(),
+      sr: sr(),
+    }).toEqual({
+      visible: false,
+      receded: true,
+      toggleHidden: false,
+      text: "Doing great!",
+      sr: "Doing great!",
+    });
+
+    bubble().dispatchEvent(new Event("pointerenter"));
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      restored: bubble().classList.contains("is-restored"),
+      text: text(),
+    }).toEqual({ visible: true, restored: true, text: "Doing great!" });
+
+    bubble().dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+  });
+
+  it.each([
+    ["unvoiced", { played: false, failed: false }],
+    ["failed", { played: true, failed: true }],
+  ] as const)("reveals a Voice only reply at finishSpeech when %s", (_kind, outcome) => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Fallback line.");
+    s.endSpeech({ defer: true });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    s.finishSpeech(outcome);
+    vi.advanceTimersByTime(20);
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      text: text(),
+    }).toEqual({ hidden: false, visible: true, text: "Fallback line." });
+
+    vi.advanceTimersByTime(DWELL);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("reveals in Voice only when no voice is available", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Hidden while voice works.");
+    s.endSpeech({ defer: true });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    voiceOk = false;
+    s.beginSpeech(REPLY);
+    s.pushSpeech("No voice here.");
+    s.endSpeech();
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+    }).toEqual({ hidden: false, visible: true });
+  });
+
+  it("reveals in Voice only when showSpeechActions runs", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Check this.");
+    s.endSpeech({ defer: true });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    s.showSpeechActions([{ label: "Reconnect", onClick: () => {} }]);
+    vi.advanceTimersByTime(20);
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+      held: bubble().classList.contains("is-held"),
+    }).toEqual({ hidden: false, visible: true, held: true });
+  });
+
+  it("reveals in Voice only when the reply renders a link", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Checking… ");
+    vi.advanceTimersByTime(50);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    s.pushSpeech("See [the guide](https://example.com).");
+    vi.advanceTimersByTime(50);
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+    }).toEqual({ hidden: false, visible: true });
+  });
+
+  it("always shows asides, greetings and app notices in Voice only", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Hidden reply.");
+    s.endSpeech({ defer: true });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    s.beginSpeech(undefined, { aside: true });
+    s.pushSpeech("Thinking…");
+    s.endSpeech();
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.beginSpeech(GREETING);
+    s.pushSpeech("Welcome back!");
+    s.endSpeech();
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.beginSpeech();
+    s.pushSpeech("Hotkey failed.");
+    s.endSpeech();
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+  });
+
+  it("hides mid-line when switching into Voice only and shows text so far when switching out", () => {
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("First half");
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+
+    s.pushSpeech(" and second.");
+    setMode("recede");
+    vi.advanceTimersByTime(20);
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      text: text(),
+    }).toEqual({ visible: true, text: "First half and second." });
+  });
+
+  it("does not hide a settled dwelling line when switching into Voice only", () => {
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Settled reply.");
+    s.endSpeech();
+    vi.advanceTimersByTime(DWELL / 2);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: true, receded: false });
+
+    vi.advanceTimersByTime(DWELL / 2);
+    expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("does not hide a line already revealed by Voice only fallback on mode switch, and resets that guard on the next line", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Unvoiced fallback.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: false, failed: false });
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    // Switching out and back to Voice only must not hide an already-revealed fallback line.
+    setMode("recede");
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: true, receded: false });
+
+    // The next line resets the reveal guard: a voiced line stays hidden and mid-line switch hides it.
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Next voiced line.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Mid-line switch after reset.");
+    vi.advanceTimersByTime(20);
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: false, receded: true });
+  });
+
+  it("treats voice_only as recede in a non-compact bubble while hiding it in compact", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Hidden in character window.");
+    s.endSpeech({ defer: true });
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    const msgMount = document.createElement("div");
+    document.body.appendChild(msgMount);
+    const msg = createSurfaces({
+      tool: noTool,
+      mount: msgMount,
+      dwellMs: DWELL,
+      bubbleDisplay: () => "voice_only",
+      voiceAvailable: () => true,
+    });
+    const msgBubble = msgMount.querySelector<HTMLElement>(".yui-bubble")!;
+
+    msg.beginSpeech(REPLY);
+    msg.pushSpeech("Always shown in message window.");
+    msg.endSpeech();
+    expect(msgBubble.classList.contains("is-visible")).toBe(true);
+
+    vi.advanceTimersByTime(DWELL);
+    expect(msgBubble.classList.contains("is-visible")).toBe(false);
+
+    msg.dispose();
+    msgMount.remove();
   });
 });

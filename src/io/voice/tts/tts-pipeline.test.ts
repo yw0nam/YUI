@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
-import { createTtsPipeline } from "./tts-pipeline";
+import { createTtsPipeline, TTS_SKIP } from "./tts-pipeline";
 import { createTtsProvider } from "./tts-synth";
 import type { VoiceGate } from "./voice-gate";
 
@@ -526,6 +526,44 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     errSpy.mockRestore();
   });
 
+  it("completes a queued utterance when its own audio ends, before the next one's first cue", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const events: string[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      maxInflight: 2,
+      onCuePlay: (cue) => events.push(`cue ${cue?.emotion_id}`),
+      onPlaybackEnd: (outcome) => events.push(`end ${outcome?.boundary}`),
+    });
+
+    pipe.setCue({ emotion_id: "happy" });
+    pipe.pushTextDelta("First.", true);
+    pipe.end();
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+    expect(events).toEqual(["cue happy"]);
+
+    // The second utterance is synthesized while the first one still plays.
+    pipe.setCue({ emotion_id: "angry" });
+    pipe.pushTextDelta("Second.", true);
+    pipe.end();
+    await tick();
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+    expect(events).toEqual(["cue happy"]);
+
+    finish(); // the first utterance's audio ends
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry"]);
+
+    finish(); // the second utterance's audio ends
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry", "end 2"]);
+  });
+
   it("fires turn N's onPlaybackEnd exactly once when turn N+1's first delta arrives while N's last chunk is still playing", async () => {
     const { synth, resolvers } = deferredSynth();
     const { sink, playedOrder, finish } = recordingSink();
@@ -560,6 +598,75 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     finish();
     await tick();
     expect(onPlaybackEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it.each<
+    [
+      string,
+      {
+        text: string;
+        results: Array<"ok" | "skip" | "synth-error">;
+        sinkMode: "play" | "noop" | "throw";
+      },
+      { played: boolean; failed: boolean; boundary: number },
+    ]
+  >([
+    [
+      "clip played on sink",
+      { text: "Hello.", results: ["ok"], sinkMode: "play" },
+      { played: true, failed: false, boundary: 1 },
+    ],
+    [
+      "all sentences skipped silently",
+      { text: "Hello.", results: ["skip"], sinkMode: "play" },
+      { played: false, failed: false, boundary: 1 },
+    ],
+    [
+      "all sentences failed synth",
+      { text: "Hello.", results: ["synth-error"], sinkMode: "play" },
+      { played: false, failed: true, boundary: 1 },
+    ],
+    [
+      "one sentence failed synth and another played",
+      { text: "First. Second.", results: ["synth-error", "ok"], sinkMode: "play" },
+      { played: true, failed: true, boundary: 2 },
+    ],
+    [
+      "sink threw during playback",
+      { text: "Hello.", results: ["ok"], sinkMode: "throw" },
+      { played: false, failed: true, boundary: 1 },
+    ],
+    [
+      "no-op sink never started audio",
+      { text: "Hello.", results: ["ok"], sinkMode: "noop" },
+      { played: false, failed: false, boundary: 1 },
+    ],
+  ])("reports playback outcome on onPlaybackEnd when %s", async (_label, scenario, expected) => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { synth, resolvers } = deferredSynth();
+    const sink: AudioSink = {
+      async play(_wav, _onAmp, onStart) {
+        if (scenario.sinkMode === "throw") throw new Error("decode failed");
+        if (scenario.sinkMode === "play") onStart?.();
+      },
+      stop: vi.fn(),
+    };
+    const onPlaybackEnd = vi.fn();
+    const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd, maxInflight: 3 });
+
+    pipe.pushTextDelta(scenario.text, true);
+    pipe.end();
+    await tick();
+    scenario.results.forEach((outcome, i) => {
+      if (outcome === "ok") resolvers[i]!.resolve(bufFor(i));
+      else if (outcome === "skip") resolvers[i]!.reject(TTS_SKIP);
+      else resolvers[i]!.reject(new Error("synth error"));
+    });
+    await tick();
+    await tick();
+
+    expect(onPlaybackEnd).toHaveBeenCalledExactlyOnceWith(expected);
+    errSpy.mockRestore();
   });
 });
 
@@ -780,6 +887,54 @@ describe("createTtsPipeline — one voice gate", () => {
     expect(acquire).toHaveBeenCalledTimes(1);
     expect(release).toHaveBeenCalledTimes(1);
     expect(releasedBeforeEnd).toEqual([1]);
+  });
+
+  it("holds one acquisition across back-to-back utterances and releases it after the second completion", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const events: string[] = [];
+    const releasesAtEnd: number[] = [];
+    const pipe = createTtsPipeline({
+      synth,
+      sink,
+      gate,
+      maxInflight: 2,
+      onCuePlay: (cue) => events.push(`cue ${cue?.emotion_id}`),
+      onPlaybackEnd: (outcome) => {
+        events.push(`end ${outcome?.boundary}`);
+        releasesAtEnd.push(release.mock.calls.length);
+      },
+    });
+
+    pipe.setCue({ emotion_id: "happy" });
+    pipe.pushTextDelta("First.", true);
+    pipe.end();
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+    grant(); // the gate opens for the first utterance
+    await tick();
+
+    pipe.setCue({ emotion_id: "angry" });
+    pipe.pushTextDelta("Second.", true);
+    pipe.end();
+    await tick();
+    resolvers[1].resolve(bufFor(1));
+    await tick();
+
+    finish(); // the first utterance completes and the second starts on the same hold
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry"]);
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+
+    finish();
+    await tick();
+    expect(events).toEqual(["cue happy", "end 1", "cue angry", "end 2"]);
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(releasesAtEnd).toEqual([0, 1]);
   });
 
   it("dispose while waiting never plays and calls no release", async () => {
@@ -1022,8 +1177,6 @@ describe("createTtsPipeline — observability logging seam", () => {
 });
 
 // ── #tts-skip: when synth rejects with the TTS_SKIP sentinel, it's a clean skip with no error log ──
-
-import { TTS_SKIP } from "./tts-pipeline";
 
 describe("createTtsPipeline — TTS_SKIP sentinel (silent skip)", () => {
   it("a synth that rejects with TTS_SKIP fires onCuePlay, fires onPlaybackEnd, does NOT call logger.error", async () => {

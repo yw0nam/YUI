@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MotionKind } from "../../contract";
-import type { RenderMotionSignal } from "../../renderer";
+import type { MotionClaim, RenderMotionSignal } from "../../renderer";
 import { type ClipLeg, createLegRunner } from "./clip-leg";
 
 /** Source clip lengths the renderer reports once the clips are cached. */
@@ -17,6 +17,13 @@ const MOTION_KINDS: Record<string, MotionKind> = {
   drag: "reactive",
 };
 
+/** The renderer's committed-motion read: the clip and its registry kind. */
+function motionOf(current: { id: string; vrma_path: string } | null) {
+  return current
+    ? { ...current, kind: MOTION_KINDS[current.id] ?? ("oneshot" as MotionKind) }
+    : null;
+}
+
 function makeHarness() {
   const cached = new Set<string>();
   let clipT = 0;
@@ -25,6 +32,8 @@ function makeHarness() {
     vrma_path: "/motions/calm.vrma",
   };
   const motions: Array<RenderMotionSignal | null> = [];
+  /** The claim of the clip a `playMotion` started; anything else taking the body drops it. */
+  let claim: MotionClaim | null = null;
   const positions: Array<{ x: number; y: number }> = [];
   const win = {
     moveTo: vi.fn(async (x: number, y: number) => {
@@ -38,8 +47,24 @@ function makeHarness() {
         if (m) cached.add(m.id);
         current = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
         clipT = 0;
+        if (!m) {
+          claim = null;
+          return null;
+        }
+        const own: MotionClaim = {
+          id: m.id,
+          isActive: () => claim === own,
+          release: () => {
+            if (claim !== own) return false;
+            claim = null;
+            current = null;
+            return true;
+          },
+        };
+        claim = own;
+        return own;
       },
-      getCurrentMotion: () => current,
+      getCurrentMotion: () => motionOf(current),
       getCurrentMotionTime: () => (current ? clipT : null),
       getMotionDuration: (id) => (cached.has(id) ? (MOTION_S[id] ?? null) : null),
       getMotionTravelY: (id) => (cached.has(id) ? (MOTION_TRAVEL_M[id] ?? 0) : null),
@@ -49,7 +74,6 @@ function makeHarness() {
         return total * Math.min(Math.max(t, 0) / (MOTION_S[id] ?? 1), 1);
       },
     },
-    currentMotionKind: () => (current ? (MOTION_KINDS[current.id] ?? null) : null),
   });
   /** One frame: the clip's own clock runs, a finished oneshot hands the body back. */
   const frame = async (dt = 0.1): Promise<void> => {
@@ -58,7 +82,10 @@ function makeHarness() {
       const duration = MOTION_S[current.id];
       if (duration && clipT >= duration) {
         if (MOTION_LOOPS.has(current.id)) clipT -= duration;
-        else current = { id: "idle", vrma_path: "/motions/calm.vrma" };
+        else {
+          current = { id: "idle", vrma_path: "/motions/calm.vrma" };
+          claim = null;
+        }
       }
     }
     runner.step(dt);
@@ -76,6 +103,7 @@ function makeHarness() {
     runFrames,
     setCurrent: (id: string | null) => {
       current = id ? { id, vrma_path: `/motions/${id}.vrma` } : null;
+      claim = null;
     },
     clipT: () => clipT,
   };
@@ -193,14 +221,13 @@ describe("createLegRunner — clip-paced window legs", () => {
     h.setCurrent("drag");
     const runner = createLegRunner({
       renderer: {
-        playMotion: () => {},
-        getCurrentMotion: () => ({ id: "drag", vrma_path: "/motions/drag.vrma" }),
+        playMotion: () => null,
+        getCurrentMotion: () => motionOf({ id: "drag", vrma_path: "/motions/drag.vrma" }),
         getCurrentMotionTime: () => 0,
         getMotionDuration: () => null,
         getMotionTravelY: () => null,
         getMotionTravelAt: () => null,
       },
-      currentMotionKind: () => "reactive",
     });
     expect(await runner.run(leg(h, { toY: 850 }))).toBe("lost");
   });

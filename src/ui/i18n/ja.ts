@@ -54,6 +54,8 @@ const ja: Record<string, string> = {
   "voice.synth_failed_action": "この返事を話せませんでした · 音声設定を開く",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "音声サーバーにつながっていません · 再接続",
+  "voice.unreachable_message": "音声サーバーにつながっていません",
+  "voice.unreachable_reconnect": "再接続",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "声の調整",
@@ -152,8 +154,13 @@ const ja: Record<string, string> = {
   "status.focus_left": "集中 · 残り{n}分",
   "status.quiet_until": "静か · {time}まで",
   "status.quiet": "静か",
-  "status.click_through": "クリック透過",
-  "status.click_through_long_hint": "クリック透過 · トレイでオフ",
+  "status.click_through": "クリック透過 · トレイでオフ",
+  "status.failure_icon": "問題が起きました",
+  "status.notice_icon": "お知らせ",
+  "status.allow_all_on": "全コマンドオン",
+  "status.allow_all_off": "オフにする",
+  "status.allow_all_off_err": "オフにできませんでした。全コマンド許可はオンのままです。",
+  "status.allow_all_try_again": "再試行",
 
   // cue-list internal labels
   "cue.time_aria": "時刻",
@@ -206,7 +213,6 @@ const ja: Record<string, string> = {
   "character_menu.more_items": "もっと…",
   "character_menu.voice_none": "なし",
   "character_menu.threads_waiting": "スレッド、{n}件待ち",
-  "character_menu.bubble": "吹き出し保持",
   "character_menu.unified": "統合チャット",
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",
@@ -601,6 +607,12 @@ const ja: Record<string, string> = {
   "vrm.swapping": "切り替え中…",
   "vrm.swap_error": "このモデルを読み込めませんでした。前のモデルに戻しました。",
 
+  // dominant hand (tool panels)
+  "hand.label": "利き手",
+  "hand.sub": "この手でツールパネルを操作します。",
+  "hand.right": "右手",
+  "hand.left": "左手",
+
   // speaker section
   "speaker.group_aria": "話者",
   "speaker.consent_id": "同意録音の ID",
@@ -686,9 +698,14 @@ const ja: Record<string, string> = {
   "voice_input.silence_aria": "無音のしきい値",
   "voice_input.bargein_label": "割り込み",
   "voice_input.bargein_aria": "割り込み（話すとキャラが止まる）",
-  "bubble_persist.label": "閉じるまで吹き出しを表示",
-  "bubble_persist.sub": "自分で閉じるまで吹き出しが消えません",
-  "bubble_persist.aria": "閉じるまで吹き出しを表示",
+  "bubble_display.label": "吹き出しの表示",
+  "bubble_display.recede": "自動で退く",
+  "bubble_display.recede_sub": "話し終わってからそっと退きます。バックログから戻せます。",
+  "bubble_display.keep": "閉じるまで表示",
+  "bubble_display.keep_sub": "自分で閉じるまで吹き出しを表示したままにします。",
+  "bubble_display.voice_only": "声のみ",
+  "bubble_display.voice_only_sub":
+    "話している間は返事を隠し、音声が失敗したときやリンク・操作があるときに表示します。",
   "message_window.label": "メッセージウィンドウを分離",
   "message_window.sub": "吹き出しと入力欄を自由に置ける別ウィンドウに移します",
   "message_window.aria": "メッセージウィンドウを分離",
@@ -823,6 +840,9 @@ const ja: Record<string, string> = {
   "gaze.label": "カーソルを追う",
   "gaze.sub": "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
   "gaze.aria": "カーソルを追う",
+  "toolPanels.label": "ツールパネルを表示",
+  "toolPanels.sub": "ツールを使う間、キャラクターの周りをパネルが巡り、手元で操作します。",
+  "toolPanels.aria": "ツールパネルを表示",
   "climb.label": "ウィンドウ登り",
   "climb.sub": "ときどき他のウィンドウをよじ登って座ります。(開発中の機能)",
   "climb.aria": "ウィンドウ登り",
@@ -930,6 +950,16 @@ const ja: Record<string, string> = {
   "start.connect_agent": "つなぐ",
   "start.by_hand": "手動で設定",
   "start.agent_change": "変更",
+  "release.notice": "{name} のリリースが違います",
+  "release.notice_host": "バックエンドのリリースが違います",
+  "release.notice_action": "接続を開く",
+  "release.line": "{name} 側は {theirs} のものです。このアプリは {mine} です。",
+  "release.line_host": "バックエンド側は {theirs} のものです。このアプリは {mine} です。",
+  "release.next": "エージェントにプロンプトを貼り付けて、その側を {mine} に合わせてください。",
+  "release.next_newer":
+    "YUI を {theirs} に更新するか、プロンプトを貼り付けてその側を {mine} に合わせてください。",
+  "release.next_host": "YUI {mine} から、その側をインストールしてください。",
+  "release.done": "{name} 側が {mine} になりました。",
   "start.voice_server_title": "音声サーバー",
   "start.voice_server_note": "音声サーバーを設定するまで、テキストで返事します。",
   "start.voice_wait_brain": "頭脳を接続すると話し始めます。",
@@ -1349,6 +1379,17 @@ const ja: Record<string, string> = {
   "local_access.ask.allow_session": "このセッション中、このフォルダでこのコマンドを許可",
   "local_access.ask.allow_session_note":
     "YUIを終了するまで、このフォルダでまったく同じコマンドを確認なしで再実行します。",
+  "local_access.ask.allow_all_open": "終了まですべてのコマンドを許可…",
+  "local_access.allow_all.title": "{name}のすべてのコマンドを許可しますか？",
+  "local_access.allow_all.risk":
+    "{name}が実行するすべてのコマンドを、どのフォルダでも確認なしであなたのアカウント権限で動かします。ファイルの削除やネットワークへのデータ送信も含まれます。",
+  "local_access.allow_all.scope":
+    "ファイルツールは引き続きフォルダごとに確認しますが、シェルコマンドはあなたのアカウントでできるすべての操作を行えます。ステータス表示や設定 › 権限からいつでもオフにできます。",
+  "local_access.allow_all.also_runs": "今すぐ実行",
+  "local_access.allow_all.cancel": "キャンセル",
+  "local_access.allow_all.confirm": "YUIを終了するまで許可",
+  "local_access.allow_all.expired":
+    "時間切れになりました。全コマンド許可はオンにならず、コマンドも実行されませんでした。もう一度実行したい場合は、あらためて頼んでください。",
   "local_access.ask.cwd": "{folder}で",
   "local_access.ask.note_hint_exec": "拒否時のみ送信されます。Enterで拒否、Shift+Enterで改行",
   "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
@@ -1363,9 +1404,14 @@ const ja: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.scope_read_write": "読み取り・編集（サブフォルダを含む）",
   "local_access.perms.command_sub": "{preset} · {folder}でまったく同じコマンドのみ",
+  "local_access.perms.allow_all_label": "すべてのコマンド",
+  "local_access.perms.allow_all_sub":
+    "どのフォルダでもあなたの権限ですべてのコマンドを実行 · ファイルツールは引き続き確認しますが、コマンドはあらゆるファイルにアクセスできます",
   "local_access.perms.empty":
     "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
+  "local_access.perms.err_take_back_allow_all":
+    "アクセスを取り消せませんでした。{preset}の全コマンド許可はまだオンです。もう一度試すか、YUIを終了して解除してください。",
 
   // system tray
   "tray.step_aside": "席を外す",

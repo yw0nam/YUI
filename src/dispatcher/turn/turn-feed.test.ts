@@ -5,16 +5,28 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { ToolStatus } from "../../contract";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
-import { createTurnFeed } from "./turn-feed";
+import { createTurnFeed, type ToolActivity } from "./turn-feed";
 
 let sink: Mock<(status: ToolStatus) => void>;
 let store: ReturnType<typeof createReasoningStore>;
+let activities: ToolActivity[];
+let turnsOver: string[];
+let sourcesLost: string[];
 let feed: ReturnType<typeof createTurnFeed>;
 
 beforeEach(() => {
   sink = vi.fn();
   store = createReasoningStore();
-  feed = createTurnFeed({ onToolStatus: sink, reasoning: store });
+  activities = [];
+  turnsOver = [];
+  sourcesLost = [];
+  feed = createTurnFeed({
+    onToolStatus: sink,
+    reasoning: store,
+    onToolActivity: (activity) => activities.push(activity),
+    onTurnOver: (owner) => turnsOver.push(owner),
+    onSourceLost: (source) => sourcesLost.push(source),
+  });
 });
 
 describe("turnFeed — tool slot", () => {
@@ -31,6 +43,46 @@ describe("turnFeed — tool slot", () => {
     feed.ended("push:turn:b");
     expect(sink).toHaveBeenLastCalledWith({ state: "idle" });
     expect(sink).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("turnFeed — tool activity", () => {
+  it("hears every running, done and failed before the slot check, so a late done still shows", () => {
+    feed.toolStatus("push:turn:a", "running", "t1");
+    feed.toolStatus("push:turn:b", "running", "t2");
+    feed.toolStatus("push:turn:a", "done", "t1");
+
+    expect(activities).toEqual([
+      { turn: "push:turn:a", key: "tool:t1", state: "running" },
+      { turn: "push:turn:b", key: "tool:t2", state: "running" },
+      { turn: "push:turn:a", key: "tool:t1", state: "done" },
+    ]);
+    expect(sink).toHaveBeenLastCalledWith({ state: "running", tool_id: "t2" });
+  });
+
+  it("takes the turn, the key and the panel from the call", () => {
+    feed.toolStatus("push:turn:7", "idle", undefined);
+    feed.toolStatus("push:call:c1", "running", "look", {
+      id: "c1",
+      panel: "files",
+      turn: "push:turn:7",
+    });
+    feed.toolStatus("push:turn:7", "failed", "web_search", { id: "c9", panel: "web" });
+
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "id:c1", state: "running", panel: "files" },
+      { turn: "push:turn:7", key: "id:c9", state: "failed", panel: "web" },
+    ]);
+  });
+
+  it("hears the turn over and the source lost whoever holds the slot", () => {
+    feed.ended("stream:1");
+    feed.ended("stream:2");
+    feed.sourceLost("push");
+    feed.sourceLost("stream");
+
+    expect(turnsOver).toEqual(["stream:1", "stream:2"]);
+    expect(sourcesLost).toEqual(["push", "stream"]);
   });
 });
 

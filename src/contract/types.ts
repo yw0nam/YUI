@@ -58,7 +58,7 @@ export type EmotionRegistry = Partial<Record<EmotionId, EmotionRegistryEntry>>;
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type MotionKind = "ambient" | "reactive" | "state" | "oneshot";
-export type InterruptPolicy = "replace" | "queue" | "ignore";
+export type InterruptPolicy = "replace" | "ignore";
 
 /** Normalized form of `ExpressArgs.motion_id` — the registry key is all the wire carries. */
 export interface MotionSignal {
@@ -164,11 +164,24 @@ export interface Usage {
   total_tokens: number;
 }
 
+/** The kinds of tool panel a call raises, in the order the client knows them. */
+export const TOOL_KINDS = ["web", "terminal", "files"] as const;
+
+/** What a tool panel stands for. */
+export type ToolKind = (typeof TOOL_KINDS)[number];
+
+/** The tool panel a call raises: a kind, or "none" for her own acts. */
+export type ToolPanel = ToolKind | "none";
+
 /** Derived from client observation of function_call items from the backend's native tools (not express). */
 export interface ToolStatus {
   state: "idle" | "running" | "done" | "failed" | "error";
   /** function_call name. */
   tool_id?: string;
+  /** The call this state belongs to, when the source names one. */
+  call_id?: string;
+  /** The tool panel of a client-run tool: its kind, or "none" for her own acts. */
+  panel?: ToolPanel;
 }
 
 /**
@@ -491,6 +504,12 @@ export const BACKEND_EVENT_NAME = "backend";
 export interface UtteranceIdentity {
   turn_id: string;
   event_name: string;
+}
+
+/** Whether a finished line played audio on the sink and whether any clip failed to synth or play. */
+export interface PlaybackOutcome {
+  played: boolean;
+  failed: boolean;
 }
 
 /** The last turn that tried to speak, as the client remembers it. */

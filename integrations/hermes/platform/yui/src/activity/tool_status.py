@@ -10,20 +10,44 @@ from ..turns import session
 
 logger = logging.getLogger(__name__)
 
-_sink: Callable[[str, str, str], None] | None = None
+# Which tool panel a hermes tool's calls raise, for the tools the client does not declare itself.
+_KINDS = {
+    "web_search": "web",
+    "web_extract": "web",
+    "terminal": "terminal",
+    "execute_code": "terminal",
+    "process_manage": "terminal",
+    "read_terminal": "terminal",
+    "close_terminal": "terminal",
+    "read_file": "files",
+    "write_file": "files",
+    "patch": "files",
+    "search_files": "files",
+}
+
+_sink: Callable[[str, str, str, str | None, str | None], None] | None = None
 
 
-def set_sink(callback: Callable[[str, str, str], None] | None) -> None:
+def set_sink(callback: Callable[[str, str, str, str | None, str | None], None] | None) -> None:
     """Who to hand a tool state to; the adapter frames it onto its loop."""
     global _sink
     _sink = callback
 
 
+def _kind(tool_name: str) -> str | None:
+    """The tool panel the name raises, or none for a tool without one."""
+    return "web" if tool_name.startswith("browser_") else _KINDS.get(tool_name)
+
+
 def on_pre_tool_call(
-    tool_name: object = None, task_id: object = None, session_id: object = None, **_kwargs: object
+    tool_name: object = None,
+    task_id: object = None,
+    session_id: object = None,
+    tool_call_id: object = None,
+    **_kwargs: object,
 ) -> None:
     """A tool call starts. The gateway awaits a dict to alter the call, so nothing is returned."""
-    _report("running", tool_name, task_id, session_id)
+    _report("running", tool_name, task_id, session_id, tool_call_id)
 
 
 def on_post_tool_call(
@@ -32,6 +56,7 @@ def on_post_tool_call(
     session_id: object = None,
     result: object = None,
     status: object = None,
+    tool_call_id: object = None,
     **_kwargs: object,
 ) -> None:
     """A tool call came back."""
@@ -40,6 +65,7 @@ def on_post_tool_call(
         tool_name,
         task_id,
         session_id,
+        tool_call_id,
     )
 
 
@@ -53,7 +79,7 @@ def _failed(tool_name: object, result: object, status: object) -> bool:
     return False
 
 
-def _report(state: str, tool_name: object, task_id: object, session_id: object) -> None:
+def _report(state: str, tool_name: object, task_id: object, session_id: object, tool_call_id: object) -> None:
     """One call's state to the sink, when the call is work a YUI turn's agent is waiting on."""
     name = str(tool_name or "")
     task = str(task_id or "")
@@ -65,7 +91,8 @@ def _report(state: str, tool_name: object, task_id: object, session_id: object) 
     sink = _sink
     if not chat_id or sink is None:
         return
+    call_id = tool_call_id if isinstance(tool_call_id, str) and tool_call_id else None
     try:
-        sink(chat_id, state, name)
+        sink(chat_id, state, name, call_id, _kind(name))
     except Exception:
         logger.debug("yui: tool status sink failed", exc_info=True)

@@ -1,5 +1,6 @@
 /** Held-posture suppression and baseline rules. */
 import type { MotionKind, MotionSignal } from "../../../contract";
+import type { RenderMotionSignal } from "./motion-controller";
 
 /** A held posture ignores idle returns and non-state motion requests. */
 export function suppressWhileHeld(
@@ -13,8 +14,8 @@ export function suppressWhileHeld(
 /** A held posture restores its last state motion instead of the ambient baseline. */
 export function baselineWhileHeld(
   held: boolean,
-  lastStateId: string | null,
+  lastState: RenderMotionSignal | null,
   baseline: string,
-): string {
-  return held && lastStateId ? lastStateId : baseline;
+): RenderMotionSignal {
+  return held && lastState ? lastState : { id: baseline };
 }

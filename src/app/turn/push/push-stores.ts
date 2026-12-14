@@ -63,6 +63,7 @@ export function createPushStores(deps: {
     getKey: deps.getChatKey,
     vocabulary: () => pushVocabularyOf(publishedVocabulary?.()),
     tools: () => windowTools.map((tool) => tool.definition),
+    version: () => __APP_VERSION__,
   });
   deps.register(pushSocket.dispose);
   deps.register(chatIdSettings.dispose);

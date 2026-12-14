@@ -60,6 +60,10 @@ mod terminal;
 #[cfg(desktop)]
 mod local_access;
 
+// The preset each character window's tool calls act for.
+#[cfg(desktop)]
+mod caller_preset;
+
 // Loopback HTTP ingress — receives signals, re-emits as Tauri events.
 mod agent_ingress;
 mod threads;
@@ -86,6 +90,9 @@ mod every_space;
 // A pet window's native child link to its settings window (macOS).
 #[cfg(desktop)]
 mod window_dock;
+
+// The label policy every app window is created under.
+mod window_create;
 
 // App log sink, timezone and line format.
 mod app_log;

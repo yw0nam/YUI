@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "../../../styles.css";
 import "./settings-window.css";
+import { createBubbleDisplaySettings } from "../../../settings/appearance/bubble-display-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
 import { defaultQcArgs } from "./test-helpers";
@@ -67,4 +68,26 @@ it("keeps No agent yet and Option C post-connect within the 507px narrow panel w
 
   expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
   expect(qc.el.scrollWidth).toBeLessThanOrEqual(qc.el.clientWidth);
+});
+
+it("lays out the Listening page Bubble display radio group cleanly at 400x600 without overflow", async () => {
+  await page.viewport(400, 600);
+  const bubbleDisplaySettings = createBubbleDisplaySettings();
+  qc = createQuickControls({
+    ...defaultQcArgs(document.querySelector<HTMLElement>("#app")!),
+    bubbleDisplaySettings,
+  });
+  qc.open({ page: "listening" });
+  await document.fonts.ready;
+
+  const panel = qc.el.querySelector<HTMLElement>("#yui-panel-listening")!;
+  const group = panel.querySelector<HTMLElement>('.yui-bubble-display [role="radiogroup"]')!;
+  const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  expect(radios).toHaveLength(3);
+  expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+  for (const radio of radios) {
+    const rect = radio.getBoundingClientRect();
+    expect(rect.width).toBeGreaterThan(200);
+    expect(rect.height).toBeGreaterThan(40);
+  }
 });

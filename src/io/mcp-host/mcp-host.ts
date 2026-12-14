@@ -129,7 +129,7 @@ export interface McpHost {
   /** The newest snapshot seen; null until the first arrives and always outside Tauri. */
   snapshot(): PluginHostSnapshot | null;
   /** Rejects with the host's string (unknown tool, timeout, cancel, server error). */
-  call(callId: string, name: string, args: unknown, presetId: string): Promise<PluginToolResult>;
+  call(callId: string, name: string, args: unknown): Promise<PluginToolResult>;
   cancel(callId: string): Promise<void>;
   /** The skill's SKILL.md body, or a sibling's for `<skill>/<file>.md`; with `pluginId`, that plugin's skill, also one another plugin's skill of the same name hides. Rejects `unknown plugin skill: …`, `invalid skill file: …` or `unknown skill file: …`. */
   skill(name: string, pluginId?: string): Promise<string>;
@@ -144,7 +144,6 @@ export interface McpHost {
   agentPut(
     spec: AgentSpec,
     secrets: Record<string, string>,
-    presetId: string,
     approval: AgentApproval,
     deadlineMs: number,
   ): Promise<AgentOutcome>;
@@ -219,8 +218,8 @@ export function createMcpHost(): McpHost & { dispose(): void } {
 
   return {
     snapshot: () => latest,
-    call: (callId, name, args, presetId) =>
-      invoke<PluginToolResult>("plugin_host_call", { callId, name, arguments: args, presetId }),
+    call: (callId, name, args) =>
+      invoke<PluginToolResult>("plugin_host_call", { callId, name, arguments: args }),
     cancel: (callId) => invoke<void>("plugin_host_cancel", { callId }),
     skill: (name, pluginId) => invoke<string>("plugin_host_skill", { name, pluginId }),
     subscribe: (listener) => {
@@ -232,11 +231,10 @@ export function createMcpHost(): McpHost & { dispose(): void } {
     readSnapshot,
     agentPreview: (spec) => invoke<AgentPreview>("plugin_host_agent_preview", { spec }),
     agentToken: (pluginId) => invoke<AgentApproval>("plugin_host_agent_token", { pluginId }),
-    agentPut: (spec, secrets, presetId, approval, deadlineMs) =>
+    agentPut: (spec, secrets, approval, deadlineMs) =>
       invoke<AgentOutcome>("plugin_host_agent_put", {
         spec,
         secrets,
-        presetId,
         approval,
         deadlineMs,
       }),

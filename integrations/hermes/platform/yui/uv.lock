@@ -922,7 +922,7 @@ wheels = [
 
 [[package]]
 name = "yui-hermes-platform"
-version = "0.1.0"
+version = "0.8.1"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohttp" },
@@ -936,7 +936,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "aiohttp", specifier = ">=3.12" }]
+requires-dist = [{ name = "aiohttp", specifier = ">=3.12,<4" }]
 
 [package.metadata.requires-dev]
 dev = [

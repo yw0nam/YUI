@@ -21,11 +21,13 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from aiohttp import WSMsgType, web
 from gateway.config import Platform
+from gateway.platforms._shared import get_scoped_secret
 from gateway.platforms.base import BasePlatformAdapter, ExecApprovalPrompt, SendResult
 from gateway.platforms.base_exec_approval import approval_timeout_seconds
 from gateway.platforms.event import MessageEvent, MessageType, ProcessingOutcome
@@ -53,6 +55,10 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8646
 WS_PATH = "/ws"
 SOURCE = "hermes"
+# The plugin's release, the `version:` line of the manifest two folders above this one.
+VERSION = re.search(
+    r"^version: (.+)$", (Path(__file__).parents[2] / "plugin.yaml").read_text(encoding="utf-8"), re.MULTILINE
+).group(1)
 
 # The gateway marks its mid-turn sends; everything else it sends is reply text to speak.
 INTERIM_MARKERS = ("expect_edits", "_interim_send")
@@ -102,6 +108,22 @@ def is_loopback(host: str) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+# The Tauri webview origins and loopback http(s) on any port.
+ALLOWED_ORIGIN = re.compile(
+    r"^(?:tauri://localhost|https?://tauri\.localhost"
+    r"|https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?)$",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def is_allowed_origin(headers) -> bool:
+    """Whether this upgrade may open the socket: the Tauri webview, a loopback page, or no Origin."""
+    if "Sec-WebSocket-Origin" in headers:
+        return False
+    origins = headers.getall("Origin", [])
+    return not origins or (len(origins) == 1 and ALLOWED_ORIGIN.fullmatch(origins[0]) is not None)
 
 
 def _message_id() -> str:
@@ -164,7 +186,7 @@ class YuiAdapter(BasePlatformAdapter):
             logger.warning("yui: config has no gateway_restart_notification; restart pings stay on")
         self.host = str(extra.get("host") or DEFAULT_HOST)
         self.port = int(extra.get("port") or DEFAULT_PORT)
-        self._key = str(extra.get("key") or os.getenv("YUI_PLATFORM_KEY") or "")
+        self._key = str(extra.get("key") or get_scoped_secret("YUI_PLATFORM_KEY") or "")
         self._sockets: dict[str, web.WebSocketResponse] = {}
         # The frame types each chat's client last said it reads beyond the base set.
         self._accepts: dict[str, frozenset[str]] = {}
@@ -265,6 +287,9 @@ class YuiAdapter(BasePlatformAdapter):
 
     async def _serve(self, request: web.Request) -> web.WebSocketResponse:
         """One client connection: the handshake, then turns until it goes away."""
+        if not is_allowed_origin(request.headers):
+            logger.warning("yui: refused a socket from origin %r", request.headers.get("Origin"))
+            raise web.HTTPForbidden()
         self._loop = asyncio.get_running_loop()
         # aiohttp refuses an uncompressed frame at max_msg_size, so the cap sits one over the contract's.
         ws = web.WebSocketResponse(max_msg_size=MAX_TURN_BYTES + 1, heartbeat=30)
@@ -318,6 +343,9 @@ class YuiAdapter(BasePlatformAdapter):
         self._publish_vocabulary(chat_id, frame.get("vocabulary"))
         state.set_client_tools(chat_id, frame.get("tools"))
         registry.declare(state.client_tools(chat_id), chat_id)
+        theirs = frame.get("version")
+        if isinstance(theirs, str) and theirs != VERSION:
+            logger.warning("yui: client is on release %s, this plugin is %s", theirs, VERSION)
         accepts = frame.get("accepts")
         listed = isinstance(accepts, list) and all(isinstance(name, str) for name in accepts)
         self._accepts[chat_id] = frozenset(accepts) if listed else frozenset()
@@ -327,6 +355,7 @@ class YuiAdapter(BasePlatformAdapter):
                 "type": "ready",
                 "chat_id": chat_id,
                 "max_turn_bytes": MAX_TURN_BYTES,
+                "version": VERSION,
                 **self._commands.ready(chat_id),
             },
         )
@@ -760,28 +789,38 @@ class YuiAdapter(BasePlatformAdapter):
 
     # -- tool status --------------------------------------------------------------------------
 
-    def push_tool_status(self, chat_id: str, tool_state: str, tool_name: str) -> None:
+    def push_tool_status(
+        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+    ) -> None:
         """Called from the tool hooks, which run on a hook worker thread, not this loop."""
         loop = self._loop
         if loop is None or not state.is_connected(chat_id):
             return
         with contextlib.suppress(RuntimeError):
-            loop.call_soon_threadsafe(self._collect_tool_status, chat_id, tool_state, tool_name)
+            loop.call_soon_threadsafe(
+                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind
+            )
 
-    def _collect_tool_status(self, chat_id: str, tool_state: str, tool_name: str) -> None:
-        task = asyncio.create_task(self._send_tool_status(chat_id, tool_state, tool_name))
+    def _collect_tool_status(
+        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+    ) -> None:
+        task = asyncio.create_task(self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind))
         self._sends.add(task)
         task.add_done_callback(self._sends.discard)
 
-    async def _send_tool_status(self, chat_id: str, tool_state: str, tool_name: str) -> None:
+    async def _send_tool_status(
+        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+    ) -> None:
         """A call on a chat that holds no turn is not a YUI turn's; never held, never retried."""
         turn = state.turn_id(chat_id)
         if turn is None:
             return
-        await self._send_frame(
-            chat_id,
-            {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name},
-        )
+        frame = {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name}
+        if call_id:
+            frame["call_id"] = call_id
+        if kind:
+            frame["kind"] = kind
+        await self._send_frame(chat_id, frame)
 
     # -- replies ------------------------------------------------------------------------------
 

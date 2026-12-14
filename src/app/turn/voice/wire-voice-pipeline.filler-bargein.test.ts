@@ -66,10 +66,8 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
     renderer: {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
-      playMotion: vi.fn(),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      playMotion: vi.fn(() => null),
     },
     surfaces: {
       beginSpeech: vi.fn(),

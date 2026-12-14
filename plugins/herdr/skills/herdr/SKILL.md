@@ -19,7 +19,7 @@ A herdr signal names one pane by `machine` and `pane`; pane ids repeat across ma
 3. Done when `herdr_agents` shows the pane `working`, `idle` or `done`. When the UI needs typed text that keys cannot give, the pane stays `blocked`: tell the user it is waiting on them.
 
 ## Prompting
-After `herdr_prompt`, the pane's next `done` or `blocked` arrives as a herdr signal.
+After `herdr_prompt`, the pane's next `done` or `blocked` arrives as a herdr signal once the pane has stayed in it for 30 s. A state the user ends sooner at the terminal sends nothing, so read the pane or call `herdr_agents` instead of waiting for it.
 
 ## Reading
 The newest output sits at the bottom of the read. When the reply is not in view, read again with more `lines`.

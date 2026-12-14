@@ -25,8 +25,9 @@ public/purchased_motions/*
 resources/vrma/
 .env
 
-# Local-only Claude Code setup: a directory in the main checkout, a symlink in worktrees
+# Local-only Claude Code and external-agent (.agents) setup: a directory in the main checkout, a symlink in worktrees
 /.claude
+/.agents
 
 # any-subagent session logs and frozen specs; never committed
 .any-subagent/

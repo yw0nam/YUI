@@ -89,3 +89,147 @@
   font-size: var(--yui-fs-body);
   overflow-wrap: anywhere;
 }
+
+/* Row 3 quiet link on exec cards opening the in-place allow-all warning step. */
+.yui-local-card__allow-all-row {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.yui-local-card__allow-all-link {
+  padding: 2px;
+  border: 0;
+  border-radius: var(--yui-radius-link);
+  background: none;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-danger-soft);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-local-card__allow-all-link:hover:not(:disabled) {
+    color: var(--yui-danger);
+    text-decoration-color: var(--yui-danger);
+  }
+}
+
+.yui-local-card__allow-all-link:focus-visible {
+  outline: none;
+  color: var(--yui-danger);
+  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+}
+
+.yui-local-card__allow-all-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* In-place allow-all warning step: 140 ms opacity fade only, instant under reduced motion. */
+.yui-allow-all-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
+}
+
+.yui-allow-all-warn__title {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.yui-allow-all-warn__risk {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.yui-allow-all-warn__scope {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.yui-allow-all-warn__pending {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+}
+
+.yui-allow-all-warn__pending-lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+
+.yui-allow-all-warn__pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yui-allow-all-warn__pending-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.yui-local-card__danger {
+  border-color: var(--yui-danger);
+  background: var(--yui-danger);
+  color: var(--yui-panel-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-local-card__danger:hover:not(:disabled) {
+    background: var(--yui-danger);
+    opacity: 0.9;
+  }
+}
+
+.yui-allow-all-warn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.yui-allow-all-warn__actions .yui-settings-card__button {
+  white-space: normal;
+  padding-block: 5px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-allow-all-warn {
+    animation: none;
+  }
+}

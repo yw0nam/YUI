@@ -42,6 +42,8 @@ interface BacklogOptions extends BacklogSource {
 }
 
 export interface Backlog {
+  /** Updates toggle visibility from the current session's lines and returns whether any exist. */
+  syncToggle(): boolean;
   dispose(): void;
 }
 
@@ -59,6 +61,12 @@ export function createBacklog({ mount, read, bubble }: BacklogOptions): Backlog 
     name: "backlog",
   });
   const list = panel.querySelector<HTMLElement>(".yui-bubble__backlog-list")!;
+
+  function syncToggle(): boolean {
+    const has = read().length > 0;
+    toggle.hidden = !has;
+    return has;
+  }
 
   function applyLabels(): void {
     const open = draw.get().open;
@@ -79,7 +87,7 @@ export function createBacklog({ mount, read, bubble }: BacklogOptions): Backlog 
   toggle.addEventListener("click", onToggle);
   // The toggle shows only while the session has lines.
   const unsubscribeBubble = bubble.onShown((shown) => {
-    if (shown) toggle.hidden = read().length === 0;
+    if (shown) syncToggle();
     else setOpen(false);
   });
   // Surfaces aren't remounted on locale change, so the labels are (re)applied here.
@@ -90,6 +98,7 @@ export function createBacklog({ mount, read, bubble }: BacklogOptions): Backlog 
   });
 
   return {
+    syncToggle,
     dispose() {
       unsubscribeBubble();
       unsubscribeLocale();

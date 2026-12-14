@@ -22,7 +22,6 @@ const STATE = {
   rest: null,
   clickThrough: false,
   listen: false,
-  bubble: false,
   unified: false,
   bodies: [
     { id: "yui", label: "Yui" },
@@ -76,7 +75,6 @@ function wired() {
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
-    bubble: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),

@@ -4,7 +4,7 @@ import { avatarFixture } from "../../config/load-test-helpers";
 import type { WindowRect } from "../../contract";
 import { createFootprintReader } from "../../io/window/geometry/footprint";
 import { initDrag } from "../../io/window/pet/gesture/window-drag";
-import type { Renderer } from "../../renderer";
+import type { MotionClaim, Renderer } from "../../renderer";
 
 // Tauri is the only boundary faked here: the pet window, the event channels, the IPC
 // commands and the DPI values. Every YUI collaborator runs for real — the window sources,
@@ -83,6 +83,59 @@ const config = {
   },
 } as unknown as AppConfig;
 
+/** Locomotion timers pinned so one loop fires while the others stay quiet. */
+function quietConfig(
+  over: { walkIntervalMs?: number; climbIntervalMs?: number; perchDwellMs?: number } = {},
+): AppConfig {
+  const walkMs = over.walkIntervalMs ?? 10_000_000;
+  return {
+    ...config,
+    avatar: {
+      ...config.avatar,
+      walk: { ...config.avatar.walk, interval_min_ms: walkMs, interval_max_ms: walkMs },
+      climb: {
+        ...config.avatar.climb,
+        interval_min_ms: over.climbIntervalMs ?? 90_000,
+        interval_max_ms: over.climbIntervalMs ?? 90_000,
+      },
+      perch_walk: {
+        ...config.avatar.perch_walk,
+        ...(over.perchDwellMs === undefined
+          ? {}
+          : { dwell_min_ms: over.perchDwellMs, dwell_max_ms: over.perchDwellMs }),
+      },
+      fall: { ...config.avatar.fall, step_off_probability: 0 },
+      jump: { ...config.avatar.jump, probability: 0 },
+    },
+  };
+}
+
+/** A window top wide enough to land on and then stroll along. */
+const PERCH_HOST: WindowRect = {
+  x: 800,
+  y: 950,
+  width: 400,
+  height: 200,
+  name: "Editor",
+  ownerName: "Editor",
+  pid: 7,
+  windowNumber: 7,
+  threadsWindow: false,
+};
+
+/** A window wall the floor climber can approach from her feet at x 1000. */
+const CLIMB_WALL: WindowRect = {
+  x: 800,
+  y: 600,
+  width: 300,
+  height: 500,
+  name: "Chat",
+  ownerName: "Chat",
+  pid: 9,
+  windowNumber: 9,
+  threadsWindow: false,
+};
+
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
 
 type PerchProbe = { seatPx: { x: number; y: number }; charHpx: number };
@@ -91,7 +144,12 @@ function createRenderer(probe: PerchProbe | null = null) {
   const ticks: Array<(ctx: { dt: number; elapsed: number }) => void> = [];
   const motions: Array<{ id: string; fade_ms?: number } | null> = [];
   const viewWindows: Array<{ x: number; y: number; width: number; height: number } | null> = [];
-  let current: { id: string } | null = { id: "idle" };
+  let current: { id: string; vrma_path: string; kind: "ambient" | "reactive" } = {
+    id: "idle",
+    vrma_path: "",
+    kind: "ambient",
+  };
+  let claim: MotionClaim | null = null;
 
   return {
     ticks,
@@ -104,15 +162,35 @@ function createRenderer(probe: PerchProbe | null = null) {
         if (index >= 0) ticks.splice(index, 1);
       };
     },
-    playMotion(motion: { id: string; fade_ms?: number } | null) {
+    playMotion(motion: { id: string; fade_ms?: number } | null): MotionClaim | null {
       motions.push(motion);
       // A hand-back lands on the ambient idle clip the renderer holds by default.
-      current = motion === null ? { id: "idle" } : { id: motion.id };
+      if (motion === null) {
+        current = { id: "idle", vrma_path: "", kind: "ambient" };
+        claim = null;
+        return null;
+      }
+      current = { id: motion.id, vrma_path: "", kind: "reactive" };
+      const own: MotionClaim = {
+        id: motion.id,
+        isActive: () => claim === own,
+        release: () => {
+          if (claim !== own) return false;
+          motions.push(null);
+          current = { id: "idle", vrma_path: "", kind: "ambient" };
+          claim = null;
+          return true;
+        },
+      };
+      claim = own;
+      return own;
     },
     getCurrentMotion: () => current,
     getCharacterAnchor: () => ({ x: 200, y: 500 }),
     getPxPerMetre: () => 100,
+    getHandAnchors: () => null,
     isPerched: () => false,
+    setPerchTarget: () => {},
     setBodyYaw: () => {},
     getMotionDuration: () => 1,
     getPerchProbe: () => probe,
@@ -142,7 +220,13 @@ describe("wireLocomotion", () => {
   });
 
   const setup = async (
-    opts: { position?: { x: number; y: number }; windows?: WindowRect[]; probe?: PerchProbe } = {},
+    opts: {
+      position?: { x: number; y: number };
+      windows?: WindowRect[];
+      probe?: PerchProbe;
+      config?: AppConfig;
+      isFree?: () => boolean;
+    } = {},
   ) => {
     const position = { ...(opts.position ?? { x: 800, y: 580 }) };
     const windows = opts.windows ?? [];
@@ -228,7 +312,7 @@ describe("wireLocomotion", () => {
         renderer: renderer as unknown as Renderer,
         contentOrigin: async () => ({ ...position }),
       }),
-      getConfig: () => config,
+      getConfig: () => opts.config ?? config,
       dispatcher: {
         getPosture: () => "standing",
         noteAvatarMoved: () => {},
@@ -246,7 +330,7 @@ describe("wireLocomotion", () => {
           return () => climbSubscribers.delete(cb);
         },
       } as never,
-      hold: { held: () => false },
+      isFree: opts.isFree ?? (() => true),
       agentNotifySettings: { get: () => ({ enabled: false, port: 8770 }) } as never,
       vrmSelection: { getActive: () => ({ id: "test", url: "/vrms/test.vrm" }) } as never,
       onStrollEnd: (bodyReleased: boolean) => strollEnds.push(bodyReleased),
@@ -362,6 +446,33 @@ describe("wireLocomotion", () => {
     };
   };
 
+  type Harness = Awaited<ReturnType<typeof setup>>;
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+  const perchWalkStarts = (s: Harness): number =>
+    s.pushes.filter((e) => e.event_name === "avatar.walk_start").length;
+  const climbStarts = (s: Harness): number =>
+    s.pushes.filter((e) => e.event_name === "avatar.climb_start").length;
+  const pumpTicks = async (s: Harness, from: number, seconds: number): Promise<number> => {
+    let t = from;
+    for (let i = 0; i < Math.round(seconds * 10); i += 1) {
+      t = Number((t + 0.1).toFixed(3));
+      s.tick(t, 0.1);
+      await settle();
+    }
+    return t;
+  };
+  const armPerch = async (s: Harness): Promise<number> => {
+    await s.locomotion.drop({ landOnSeam: true });
+    let t = 0;
+    for (let i = 0; i < 40 && s.locomotion.armedSit() === null; i += 1) {
+      t = Number((t + 0.25).toFixed(3));
+      s.tick(t, 0.25);
+      await settle();
+    }
+    await vi.waitFor(() => expect(s.locomotion.armedSit()?.windowNumber).toBe(7));
+    return t;
+  };
+
   it("holds her still: a running stroll ends and no new one starts until released", async () => {
     const s = await setup();
     const walkStarts = () => s.pushes.filter((e) => e.event_name === "avatar.walk_start").length;
@@ -459,6 +570,44 @@ describe("wireLocomotion", () => {
         charHpx: 400,
       }),
     );
+  });
+
+  it("a perched stroll waits while she is not free, and starts once she is", async () => {
+    let free = false;
+    const s = await setup({
+      position: { x: 800, y: 400 },
+      windows: [PERCH_HOST],
+      config: quietConfig({ perchDwellMs: 1000 }),
+      isFree: () => free,
+    });
+    const armedAt = await armPerch(s);
+    const startsBeforeDwell = perchWalkStarts(s);
+
+    s.tick(armedAt + 1);
+    await pumpTicks(s, armedAt + 1, 2);
+    expect(perchWalkStarts(s)).toBe(startsBeforeDwell);
+
+    free = true;
+    await pumpTicks(s, armedAt + 3, 3);
+    expect(perchWalkStarts(s)).toBe(startsBeforeDwell + 1);
+  });
+
+  it("a climb waits while she is not free, and starts once she is", async () => {
+    let free = false;
+    const s = await setup({
+      windows: [CLIMB_WALL],
+      config: quietConfig({ climbIntervalMs: 90_000 }),
+      isFree: () => free,
+    });
+
+    s.tick(0);
+    s.tick(91);
+    await pumpTicks(s, 91, 1);
+    expect(climbStarts(s)).toBe(0);
+
+    free = true;
+    s.tick(182);
+    await vi.waitFor(() => expect(climbStarts(s)).toBe(1));
   });
 
   it("gives her window back once an agent move's holds let go and its travel unparked, before the move", async () => {

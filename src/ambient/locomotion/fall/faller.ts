@@ -19,7 +19,7 @@
  */
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { WindowRect } from "../../../contract";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import { PERCH_POLL_MS, uncoveredSpan } from "../../../io/window/geometry/perch";
 import {
@@ -30,7 +30,7 @@ import {
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
-import type { Renderer } from "../../../renderer";
+import type { MotionClaim, Renderer } from "../../../renderer";
 import { prefersReducedMotion } from "../../liveliness/tier1";
 import { MAX_STEP_DT_S } from "../walk/walker";
 
@@ -142,8 +142,6 @@ export interface FallerDeps {
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Where she is on screen, in screen points. */
   footprint: ReadFootprint;
-  /** Registry kind of the committed motion. null when nothing is playing. */
-  currentMotionKind(): MotionKind | null;
   listMonitors(): Promise<ScreenMonitor[]>;
   /** Foreign windows, front-to-back — re-read on the poll cadence while she descends. */
   listWindows(): Promise<WindowRect[]>;
@@ -248,6 +246,8 @@ interface Fall {
   sinceReadS: number;
   /** A stack read is out; the next cadence tick leaves it alone. */
   reading: boolean;
+  /** The fall clip she holds, or null while the pickup clip still holds the body. */
+  claim: MotionClaim | null;
   /** Resolves the drop call when this fall leaves the frame loop. */
   settle: () => void;
 }
@@ -322,8 +322,9 @@ export function createFaller(deps: FallerDeps): Faller {
 
   /** End the descent short of the floor. Leaves the clip alone when something else took it. */
   function endFall(): void {
+    const claim = fall?.claim ?? null;
     if (!clear()) return;
-    if (renderer.getCurrentMotion()?.id === FALL_MOTION_ID) renderer.playMotion(null);
+    claim?.release();
     deps.onEnd();
   }
 
@@ -367,11 +368,9 @@ export function createFaller(deps: FallerDeps): Faller {
   function step(dt: number): void {
     const s = fall;
     if (!s) return;
-    if (
-      renderer.getCurrentMotion()?.id !== FALL_MOTION_ID &&
-      deps.currentMotionKind() === "ambient"
-    ) {
-      renderer.playMotion({ id: FALL_MOTION_ID });
+    if (!s.claim?.isActive() && renderer.getCurrentMotion()?.kind === "ambient") {
+      const reclaimed = renderer.playMotion({ id: FALL_MOTION_ID });
+      if (reclaimed) s.claim = reclaimed;
     }
     refreshSurface(s, dt);
     const next = stepFall(s, Math.min(dt, MAX_STEP_DT_S), s.cfg);
@@ -462,7 +461,7 @@ export function createFaller(deps: FallerDeps): Faller {
     }
     // The pickup clip may still hold the body this early after the release; the descent
     // starts anyway and step() takes the clip once the body is back on the baseline.
-    renderer.playMotion({ id: FALL_MOTION_ID });
+    const claim = renderer.playMotion({ id: FALL_MOTION_ID });
     fall = {
       x: frame.x,
       y: frame.y,
@@ -479,6 +478,7 @@ export function createFaller(deps: FallerDeps): Faller {
       byUser: opts.byUser ?? false,
       sinceReadS: 0,
       reading: false,
+      claim,
       settle,
       cfg,
     };

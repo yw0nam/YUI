@@ -9,7 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
+import type { PeekConfig } from "../config/validators/avatar/types";
 import { fakeLocks } from "../io/locks/fake-lock-manager";
 import type { Logger } from "../logger";
 import { t } from "../ui/i18n";
@@ -38,30 +38,17 @@ const PEEK_CONFIG: PeekConfig = {
   mirror_side: "right",
 };
 
-const TAP_CONFIG: TapConfig = {
-  spam_count: 4,
-  spam_window_ms: 3_000,
-  region_radius_frac: 0.18,
-  region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
-  bored_cue: { label: "bored poking", context: "The user is poking repeatedly." },
-  touch_cue_cooldown_ms: 60_000,
-  touch_emotion_hold_ms: 4_000,
-  pat_hold_ms: 300,
-};
-
 let bus: EventBus;
 let applyDirective: ReturnType<typeof vi.fn>;
 let setPerchTarget: ReturnType<typeof vi.fn>;
 let setPeekTarget: ReturnType<typeof vi.fn>;
-let setMotionMirror: ReturnType<typeof vi.fn>;
-let easeEmotionToRest: ReturnType<typeof vi.fn>;
+let playMotion: ReturnType<typeof vi.fn>;
 let getCurrentMotion: ReturnType<typeof vi.fn>;
 let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
-  setMotionMirror: typeof setMotionMirror;
-  easeEmotionToRest: typeof easeEmotionToRest;
+  playMotion: typeof playMotion;
   getCurrentMotion: typeof getCurrentMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -93,8 +80,7 @@ beforeEach(() => {
   applyDirective = vi.fn();
   setPerchTarget = vi.fn();
   setPeekTarget = vi.fn();
-  setMotionMirror = vi.fn();
-  easeEmotionToRest = vi.fn();
+  playMotion = vi.fn(() => null);
   getCurrentMotion = vi.fn(() => null);
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
@@ -102,8 +88,7 @@ beforeEach(() => {
     applyDirective,
     setPerchTarget,
     setPeekTarget,
-    setMotionMirror,
-    easeEmotionToRest,
+    playMotion,
     getCurrentMotion,
   };
   callDeferred = [];
@@ -125,7 +110,6 @@ beforeEach(() => {
     peek: { enter: peekEnter, exit: peekExit },
     logger,
     peekConfig: () => PEEK_CONFIG,
-    tapConfig: () => TAP_CONFIG,
     onTurnAdmitted: (turn: Turn) => onAdmitted(turn),
     onTurnFailed: (turn: Turn, reason: TurnFailure) => onFailed(turn, reason),
   };
@@ -309,6 +293,29 @@ describe("dispatcher — posture", () => {
     // a different perch is a change
     await pushPostureEvent("user.window_sit_drop", { ...perch, window_title: "Grocery list" });
     expect(dispatcher.getBodyState()?.since).toBeGreaterThan(first);
+  });
+
+  it("announces each posture change, and not a re-affirmed one", async () => {
+    dispatcher.start();
+    const seen = vi.fn();
+    dispatcher.onPosture(seen);
+
+    await pushPostureEvent("user.drag_start");
+    await pushPostureEvent("user.drag_start");
+    await pushPostureEvent("user.drag_end");
+
+    expect(seen.mock.calls).toEqual([[{ state: "dragging" }], [{ state: "standing" }]]);
+  });
+
+  it("announces standing when the avatar moved on its own", async () => {
+    dispatcher.start();
+    const seen = vi.fn();
+    dispatcher.onPosture(seen);
+
+    await pushPostureEvent("user.window_sit_enter");
+    dispatcher.noteAvatarMoved();
+
+    expect(seen.mock.calls).toEqual([[{ state: "sitting" }], [{ state: "standing" }]]);
   });
 
   it("leaves body state untouched on tier1 events that carry no posture", async () => {
@@ -810,7 +817,6 @@ describe("dispatcher — turn gate", () => {
       addressedChain: createDefaultAddressedChain(),
       logger,
       peekConfig: () => PEEK_CONFIG,
-      tapConfig: () => TAP_CONFIG,
       turnGate,
     });
     called = () =>
@@ -892,7 +898,6 @@ describe("dispatcher — turn gate across two windows", () => {
       addressedChain: createDefaultAddressedChain(),
       logger,
       peekConfig: () => PEEK_CONFIG,
-      tapConfig: () => TAP_CONFIG,
       turnGate: createTurnGate({ enabled: () => true, locks, logger }),
     });
     const proactive = (ts: number) =>

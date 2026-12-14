@@ -25,12 +25,11 @@ const text = helpText(label, rows);
 /** The namespace blocks merged so far, in help()'s order. */
 const declarations = [
   createGuideApi().declaration,
-  createTerminalApi({ presetId: () => null, invoke: async () => "" }).declaration,
-  createPluginsApi({ host: {} as McpHost, presetId: () => "", request: {} as RequestPlugin })
-    .declaration,
+  createTerminalApi({ invoke: async () => "" }).declaration,
+  createPluginsApi({ host: {} as McpHost, request: {} as RequestPlugin }).declaration,
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
-  createWaitingApi({ waiting: () => [] }).declaration,
+  createWaitingApi({ waiting: () => [], ended: async () => [] }).declaration,
 ];
 /** The main window's help() text, whose size the budget pins. */
 const main = helpText(label, rows, declarations);
@@ -176,7 +175,11 @@ describe("helpText", () => {
         type: "0.9 | 1 | 1.125 | 1.25 | 1.4",
         comment: "L(textsize.label) [global, direct]",
       },
-      { path: "bubble.keep", type: "boolean", comment: "L(bubble_persist.label) [global, direct]" },
+      {
+        path: "bubble.display",
+        type: '"recede" | "keep" | "voice_only"',
+        comment: "L(bubble_display.label) [global, direct]",
+      },
       { path: "body.gaze", type: "boolean", comment: "L(gaze.label) [global, direct]" },
       { path: "body.climb", type: "boolean", comment: "L(climb.label) [global, direct]" },
       { path: "body.fall", type: "boolean", comment: "L(fall.label) [global, direct]" },
@@ -358,7 +361,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules in 11,208 bytes, under 11,264", () => {
+  it("declares the yui API and nine rules in 11,451 bytes, under 11,456", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -379,6 +382,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(11264);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(11456);
   });
 });

@@ -361,8 +361,8 @@ describe("createPushToolCalls — local status", () => {
     await flush();
 
     expect(onStatus.mock.calls).toEqual([
-      ["c1", "running", "yui_run"],
-      ["c1", "failed", "yui_run"],
+      ["c1", "running", "yui_run", "t", undefined],
+      ["c1", "failed", "yui_run", "t", undefined],
     ]);
   });
 
@@ -394,15 +394,15 @@ describe("createPushToolCalls — local status", () => {
     await flush();
 
     expect(onStatus.mock.calls).toEqual([
-      ["c1", "running", "yui_run"],
-      ["c1", "running", "look"],
+      ["c1", "running", "yui_run", "t", undefined],
+      ["c1", "running", "look", "t", undefined],
     ]);
 
     gate.open("ok");
     await vi.waitFor(() => expect(h.sent).toHaveLength(1));
     gate.report("threads");
 
-    expect(onStatus.mock.calls.slice(2)).toEqual([["c1", "done", "look"]]);
+    expect(onStatus.mock.calls.slice(2)).toEqual([["c1", "done", "look", "t", undefined]]);
   });
 
   it("hands no report of a tool whose status the backend shows to onStatus", async () => {

@@ -88,6 +88,7 @@ function wireWithDnd(
         return true;
       },
     } as never,
+    candidates: { held: vi.fn(), end: vi.fn() },
     presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
     proactiveSettings: { get: () => ({ enabled: false, entries: [] }) },
     scheduleSettings: { get: () => scheduleSettings },
@@ -223,8 +224,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
         applyDirective: vi.fn(),
         setPerchTarget: vi.fn(),
         setPeekTarget: vi.fn(),
-        setMotionMirror: vi.fn(),
-        easeEmotionToRest: vi.fn(),
+        playMotion: vi.fn(() => null),
       } as never,
       backendCaller,
       guardrails: createGuardrails(permissiveGuardrailsConfig(), { now: () => Date.now() }),
@@ -238,16 +238,6 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
         inset_frac: 0.12,
         mirror_side: "right",
       }),
-      tapConfig: () => ({
-        spam_count: 4,
-        spam_window_ms: 3_000,
-        region_radius_frac: 0.18,
-        region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
-        bored_cue: { label: "bored", context: "ctx" },
-        touch_cue_cooldown_ms: 60_000,
-        touch_emotion_hold_ms: 4_000,
-        pat_hold_ms: 300,
-      }),
       isDndOn: () => activeHours.dnd.get().enabled,
       isPresent: () => true,
       drainSignals: () => (activeHours.dnd.get().enabled ? [] : (signalsRef?.drain() ?? [])),
@@ -259,6 +249,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
     const stopFocus = wireFocusEnded({ bound: !mainWindow, activeHours, bus });
     const sources = wireDispatcherSources({
       bus,
+      candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
       proactiveSettings: { get: () => ({ enabled: false, entries: [] }) },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },

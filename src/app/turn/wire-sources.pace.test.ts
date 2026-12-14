@@ -74,6 +74,7 @@ function wireWithPaceFactor(paceFactor: () => number) {
         return true;
       },
     } as never,
+    candidates: { held: vi.fn(), end: vi.fn() },
     presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
     proactiveSettings: { get: () => ({ enabled: true, entries: [cue] }) },
     scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },

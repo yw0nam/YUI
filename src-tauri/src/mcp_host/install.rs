@@ -285,19 +285,22 @@ mod tests {
         server.put(&path, zip);
     }
 
-    /// Serves `yui-test` `version` as a community plugin from the repo `owner/yui-test`.
-    fn publish_community(server: &TestServer, version: &str) {
+    /// Serves `yui-test` `version` as a community plugin from the repo `owner/yui-test`, its
+    /// folder at `path` when given.
+    fn publish_community(server: &TestServer, version: &str, path: Option<&str>) {
         let zip = plugin_zip("yui-test", version, None);
         let asset = format!("yui-test-{version}-test-platform.zip");
         let release = format!("/owner/yui-test/releases/download/v{version}");
         server.put(
             "/catalog.json",
             json!({"schema": 1, "official": [], "community": [
-                {"id": "yui-test", "repo": "owner/yui-test", "platforms": ["test-platform"]}]})
+                {"id": "yui-test", "repo": "owner/yui-test", "path": path,
+                    "platforms": ["test-platform"]}]})
             .to_string(),
         );
+        let folder = path.map(|p| format!("{p}/")).unwrap_or_default();
         server.put(
-            "/owner/yui-test/HEAD/.claude-plugin/plugin.json",
+            &format!("/owner/yui-test/HEAD/{folder}.claude-plugin/plugin.json"),
             json!({"name": "yui-test", "version": version}).to_string(),
         );
         server.put(
@@ -443,12 +446,12 @@ mod tests {
         require_python();
         let (app_data, server) = (temp_dir(), TestServer::start());
         let (host, _) = host_with(&app_data, server.config());
-        publish_community(&server, "0.1.0");
+        publish_community(&server, "0.1.0", None);
         host.install("yui-test").await.unwrap();
         host.enable("yui-test").await.unwrap();
         assert_eq!(only(&host).servers[0].status, Status::Running);
 
-        publish_community(&server, "0.1.1");
+        publish_community(&server, "0.1.1", None);
         host.install("yui-test").await.unwrap();
         let entry = only(&host);
         assert_eq!(
@@ -460,6 +463,41 @@ mod tests {
             ),
             (Source::Community, true, false, Status::Stopped)
         );
+    }
+
+    #[tokio::test]
+    async fn a_community_plugin_in_a_repo_subfolder_installs_from_the_catalog() {
+        let (app_data, server) = (temp_dir(), TestServer::start());
+        let (host, _) = host_with(&app_data, server.config());
+        publish_community(&server, "0.1.0", Some("plugin"));
+
+        let listed = host.catalog().await.unwrap();
+        let entry = &listed[0];
+        assert_eq!(
+            (
+                entry.id.as_str(),
+                entry.version.as_deref(),
+                entry.error.as_deref()
+            ),
+            ("yui-test", Some("0.1.0"), None)
+        );
+
+        host.install("yui-test").await.unwrap();
+        assert_eq!(
+            only(&host).path,
+            app_data.join("plugins/installed/yui-test/0.1.0")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_community_plugin_path_outside_the_repo_is_refused() {
+        let (app_data, server) = (temp_dir(), TestServer::start());
+        let (host, _) = host_with(&app_data, server.config());
+        publish_community(&server, "0.1.0", Some("../other"));
+
+        let error = host.install("yui-test").await.unwrap_err();
+        assert!(error.contains("invalid plugin path"), "{error}");
+        assert_eq!(*server.requests.lock().unwrap(), ["/catalog.json"]);
     }
 
     #[tokio::test]

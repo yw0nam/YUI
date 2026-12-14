@@ -8,6 +8,10 @@
  */
 
 import {
+  createBubbleDisplaySettings,
+  localStorageBubbleDisplayStorage,
+} from "../settings/appearance/bubble-display-settings";
+import {
   createTextSizeSettings,
   localStorageTextSizeStorage,
 } from "../settings/appearance/text-size-settings";
@@ -44,7 +48,6 @@ import {
   createMessageWindowSettings,
   localStorageMessageWindowStorage,
 } from "../settings/panels/message-window-settings";
-import { createFlagSettings, localStorageStore } from "../settings/persisted-store";
 import { presetEntryFor } from "../settings/preset/active-preset";
 import { isTauri } from "../tauri-env";
 import { createDelegationChip } from "../ui/chips/delegation-chip";
@@ -75,8 +78,8 @@ async function bootstrap(): Promise<void> {
   const messageWindowSettings = createMessageWindowSettings({
     storage: localStorageMessageWindowStorage(),
   });
-  const bubblePersistSettings = createFlagSettings(false, {
-    storage: localStorageStore("yui.bubble-persist"),
+  const bubbleDisplaySettings = createBubbleDisplaySettings({
+    storage: localStorageBubbleDisplayStorage(),
   });
   const themeSettings = createThemeSettings({ storage: localStorageThemeStorage() });
   disposers.register(() => themeSettings.dispose());
@@ -106,7 +109,8 @@ async function bootstrap(): Promise<void> {
     mount: app,
     // Tool tells stay with the character; this window draws none.
     tool: { showTool() {}, finishTool() {}, hideTool() {} },
-    keepBubbleUntilDismissed: () => bubblePersistSettings.get().enabled,
+    bubbleDisplay: () => bubbleDisplaySettings.get().mode,
+    subscribeBubbleDisplay: bubbleDisplaySettings.subscribe,
     onInputOpenChange: (open) => bridge.emitControl({ op: "input-open", open }),
     reasoning,
     backlog: transcriptBacklog(
@@ -170,7 +174,7 @@ async function bootstrap(): Promise<void> {
     reloadLocale();
     themeSettings.reloadFromStorage();
     textSizeSettings.reloadFromStorage();
-    bubblePersistSettings.reloadFromStorage();
+    bubbleDisplaySettings.reloadFromStorage();
     pushSocket.refresh();
     delegations.refresh();
     reasoning.refresh();
@@ -180,7 +184,7 @@ async function bootstrap(): Promise<void> {
 
   // The bag drains LIFO, so these register in the reverse of the order they run.
   disposers.register(disposePresetSwitch);
-  disposers.register(() => bubblePersistSettings.dispose());
+  disposers.register(() => bubbleDisplaySettings.dispose());
   disposers.register(() => messageWindowSettings.dispose());
   disposers.register(() => settingsBridge.dispose());
   disposers.register(() => bridge.dispose());

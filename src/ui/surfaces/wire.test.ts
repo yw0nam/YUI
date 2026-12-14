@@ -80,7 +80,11 @@ function setup(mode: MessageWindowMode, bound = false) {
     characterName,
     mount: {} as HTMLElement,
     tool: { showTool: vi.fn(), finishTool: vi.fn(), hideTool: vi.fn() },
-    bubblePersistSettings: { get: () => ({ enabled: false }) },
+    bubbleDisplaySettings: {
+      get: () => ({ mode: "recede" as const }),
+      subscribe: () => () => {},
+    },
+    voiceAvailable: () => true,
     messageWindowSettings,
     shown: { get: () => false, subscribe: () => () => {} },
     register,
@@ -119,6 +123,11 @@ describe("wireMessageSurfaces", () => {
     const { result } = setup("popped");
 
     expect(result.getMode()).toBe("docked");
+  });
+
+  it("builds the character window's local surfaces in the compact variant", () => {
+    setup("docked");
+    expect(createSurfaces).toHaveBeenCalledWith(expect.objectContaining({ compact: true }));
   });
 
   it("returns the local, remote, and routed surfaces it built", () => {

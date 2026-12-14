@@ -42,13 +42,17 @@ import {
 } from "../app/turn/push/delegation-chip-mount";
 import { createPushStores, publishPushStores } from "../app/turn/push/push-stores";
 import { wirePushMode } from "../app/turn/push/wire-push";
+import { wireReleaseNotice } from "../app/turn/push/wire-release-notice";
 import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
+import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
+import { createAllCommandsWire } from "../features/local-access";
 import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
+import { appendRecord } from "../io/chat/record/turn-record-log";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
@@ -57,6 +61,7 @@ import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
+import { chatPresetOf } from "../settings/backend/chat-provider-presets";
 import {
   createClickThroughSettings,
   localStorageClickThroughStorage,
@@ -72,6 +77,7 @@ import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
 import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
 import { attachChipColumn } from "../ui/surfaces/chip-column";
+import { wireChipColumnSide } from "../ui/surfaces/chip-column-side";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { wireMessageSurfaces } from "../ui/surfaces/wire";
 
@@ -153,6 +159,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(() => voiceInputStatus.dispose());
   const turnNotice = createTurnNotice();
   register(turnNotice.dispose);
+  const releaseNotice = createTurnNotice();
+  register(releaseNotice.dispose);
+  const allCommands = isTauri() ? createAllCommandsWire(presetIdForWindow()) : undefined;
+  if (allCommands) register(allCommands.dispose);
   // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
   const statusLabel = createStatusLabel({
     mount: root,
@@ -160,10 +170,14 @@ async function bootstrap(): Promise<BootstrapHandle> {
     screenSettings: settingsStores.screenSettings,
     voice: voiceInputStatus,
     rest: activeHours,
+    onEndRest: () => settingsStores.restSettings.end(),
+    onToggleVoice: () => voiceInputStatus.set("idle"),
+    allCommands,
     clickThrough: clickThroughSettings,
     onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
+    info: releaseNotice,
   });
   register(() => statusLabel.dispose());
 
@@ -195,6 +209,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
     boundId,
     agentSettings: settingsStores.agentSettings,
   });
+  // Replies show until the voice pipeline is configured (intended).
+  let readVoiceAvailable: () => boolean = () => false;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,
     settingsBridge: windowBridge,
@@ -202,7 +218,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
     characterName,
     mount: root,
     tool: statusLabel,
-    bubblePersistSettings: settingsStores.bubblePersistSettings,
+    bubbleDisplaySettings: settingsStores.bubbleDisplaySettings,
+    voiceAvailable: () => readVoiceAvailable(),
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
     register,
@@ -267,9 +284,16 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // The bus and input source come first: the settings panel submits its help requests through them.
   // The bus is safe to create before config load: it only queues until the dispatcher starts popping.
   let restoreSignals: ((env: BusEnvelope) => void) | null = null;
+  const candidates = createCandidateRecorder({
+    append: appendRecord,
+    presetId: presetIdForWindow(),
+    now: Date.now,
+  });
   const bus = createEventBus({
     onDrop: (env, reason) => {
       log.info("drop", { event_name: env.event_name, reason });
+      // The other three reasons may carry an envelope that is not well-formed.
+      if (reason === "capacity_overflow") candidates.end(env, "dropped", "bus_overflow");
       restoreSignals?.(env);
     },
   });
@@ -322,9 +346,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
       surfaces,
       settings: settingsStores,
       activeHours,
+      startAllCommands: allCommands?.start,
       clickThroughSettings,
       conversation: conversationStores,
       bus,
+      candidates,
       userInput,
       voiceInputStatus,
       screenCapturer,
@@ -368,6 +394,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       isDisposed,
     });
     restoreSignals = configured.restoreSignals;
+    readVoiceAvailable = configured.voice.voiceAvailable;
     register(configured.dispose);
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);
@@ -393,7 +420,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         threadsWindow,
         slotRect: threadsChip.slotRect,
         chipTaps: threadsChip.onTap,
-        dispatcher: configured.dispatcher,
+        availability: configured.availability,
         speechPlayback: configured.voice.speechPlayback,
         locomotion: configured.locomotion,
         renderer,
@@ -419,10 +446,27 @@ async function bootstrap(): Promise<BootstrapHandle> {
         chatKeySettings: settingsStores.chatKeySettings,
       }),
     );
+    if (!bound) {
+      register(
+        wireReleaseNotice({
+          socket: push.pushSocket,
+          appVersion: () => __APP_VERSION__,
+          presetName: (baseUrl) => chatPresetOf("push", baseUrl)?.name,
+          notice: releaseNotice,
+          openConnection: () => openSettings("conn"),
+        }),
+      );
+    }
     register(
       attachChipColumn(surfaces.el, {
         statusLabel: statusLabel.el,
         onWindowBlur: listenCurrentWindowBlur,
+      }),
+    );
+    register(
+      wireChipColumnSide({
+        column: surfaces.chipColumn,
+        hand: settingsStores.dominantHandSettings,
       }),
     );
     if (import.meta.env.DEV) {

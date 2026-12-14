@@ -188,10 +188,8 @@ function setup(over: SetupOptions = {}) {
   const renderer = {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
-    easeEmotionToRest: vi.fn(),
-    applyDirective: vi.fn(),
-    setEmotion: vi.fn(),
-    playMotion: vi.fn(),
+    showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+    playMotion: vi.fn(() => null),
   };
   const surfaces = {
     beginSpeech: vi.fn(),
@@ -315,6 +313,32 @@ describe("wireVoicePipeline", () => {
     expect(synthCalls()).toHaveLength(1);
   });
 
+  it("reports voiceAvailable from TTS enabled, URL presence, and server reach", async () => {
+    const state = setup();
+    expect(typeof state.voice.voiceAvailable).toBe("function");
+    expect(state.voice.voiceAvailable()).toBe(true);
+
+    state.setTtsEnabled(false);
+    expect(state.voice.voiceAvailable()).toBe(false);
+    state.setTtsEnabled(true);
+
+    state.setEndpoints(endpoints({ tts_base_url: "" }));
+    expect(state.voice.voiceAvailable()).toBe(false);
+    state.setEndpoints(endpoints());
+    expect(state.voice.voiceAvailable()).toBe(true);
+
+    // Network failure marks the TTS server unreachable until reconnect or a later ok reach.
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    expect(state.voice.voiceAvailable()).toBe(false);
+
+    mocks.fetchImpl.mockImplementation(async () => okResponse());
+    expect(await state.voice.reconnectTts()).toBe(true);
+    expect(state.voice.voiceAvailable()).toBe(true);
+  });
+
   // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
   // for the very conditions (toggle off, no server, no voice) that are not failures.
   it.each([
@@ -390,11 +414,8 @@ describe("wireVoicePipeline", () => {
     const body = JSON.parse(synthCalls()[0][1].body as string);
     expect(body.irodori).toEqual({ num_steps: 40 });
     expect(plays()).toBe(1);
-    expect(state.renderer.applyDirective).toHaveBeenCalledWith({
-      speech_text: "",
-      emotion: { id: "happy" },
-      motion: { id: "wave" },
-    });
+    expect(state.renderer.showFace).toHaveBeenCalledWith({ id: "happy" });
+    expect(state.renderer.playMotion).toHaveBeenCalledWith({ id: "wave" });
 
     state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
     state.voice.turnOutput.speak("again.", IDENTITY);

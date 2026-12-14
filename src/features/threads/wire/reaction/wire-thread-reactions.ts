@@ -1,9 +1,9 @@
-/** Main only: Thread reactions read the window's Threads client, the Threads window, the chip's taps, presence, speech, the turn pipeline and the stage, and hold or fire the snapshot Threads' buffered turns; a window without a Threads client wires nothing. */
+/** Main only: Thread reactions read the window's Threads client, the Threads window, the chip's taps, presence, the availability owner, the stage and the seat, and hold or fire the snapshot Threads' buffered turns; a window without a Threads client wires nothing. */
 
 import { invoke } from "@tauri-apps/api/core";
+import type { CharacterAvailability } from "../../../../ambient/availability/character-availability";
 import type { ConfigStore } from "../../../../config/store";
 import type { ScreenRect, WindowRect } from "../../../../contract";
-import type { Dispatcher } from "../../../../dispatcher/dispatcher";
 import { createPresence } from "../../../../io/presence/presence";
 import type { ThreadsClient } from "../../../../io/threads/threads-client";
 import { effectiveFillerPool } from "../../../../io/voice/filler/filler-pool";
@@ -20,13 +20,14 @@ export function wireThreadReactions(deps: {
   slotRect: (() => ScreenRect) | null;
   /** The chip's tap subscription; a no-op without a chip. */
   chipTaps: (cb: () => void) => () => void;
-  dispatcher: Pick<Dispatcher, "isPipelineBusy">;
-  speechPlayback: Pick<SpeechPlayback, "hasOutstandingSpeech" | "speakAsideAndWait">;
+  /** Whether she is free for a staging of her own. */
+  availability: Pick<CharacterAvailability, "isFree">;
+  speechPlayback: Pick<SpeechPlayback, "speakAsideAndWait">;
   locomotion: {
     getAvatarExecutor: ThreadReactionDeps["getExecutor"];
     armedSit: ThreadReactionDeps["armedSit"];
   };
-  renderer: Pick<Renderer, "setEmotion" | "easeEmotionToRest" | "land">;
+  renderer: Pick<Renderer, "showFace" | "land">;
   settings: Pick<
     SettingsStores,
     | "threadReactionsSettings"
@@ -60,8 +61,7 @@ export function wireThreadReactions(deps: {
     isPresent: () => presence.isPresent(),
     isDndOn: () => deps.hold.held(),
     chipTaps,
-    isPipelineBusy: deps.dispatcher.isPipelineBusy,
-    hasOutstandingSpeech: () => speechPlayback.hasOutstandingSpeech(),
+    isFree: deps.availability.isFree,
     getExecutor: locomotion.getAvatarExecutor,
     armedSit: locomotion.armedSit,
     threadsWindow,
@@ -69,10 +69,8 @@ export function wireThreadReactions(deps: {
     listWindows: () => invoke<WindowRect[]>("list_windows"),
     speak: (text) => speechPlayback.speakAsideAndWait(text),
     lines: () => effectiveFillerPool(settings.fillerSettings.get(), deps.config.get().filler),
-    setEmotion: (signal) => renderer.setEmotion(signal),
-    easeEmotionToRest: () => renderer.easeEmotionToRest(),
+    showFace: (signal) => renderer.showFace(signal),
     land: () => renderer.land(),
-    holdMs: () => deps.config.get().avatar.tap.touch_emotion_hold_ms,
     turn: deps.threadTurn,
   });
   return () => {

@@ -4,6 +4,8 @@
  */
 export type {
   ActivateDroppedResult,
+  AllCommandsRow,
+  AllCommandsState,
   AttachedFile,
   CommandAccessRow,
   DroppedItem,
@@ -52,6 +54,7 @@ export type {
   MotionRegistry,
   MotionRegistryEntry,
   MotionSignal,
+  PlaybackOutcome,
   Posture,
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,
@@ -75,6 +78,8 @@ export type {
   Thread,
   ThreadEntry,
   ThreadsSnapshot,
+  ToolKind,
+  ToolPanel,
   ToolStatus,
   // Dispatcher-layer metadata
   TriggerMeta,
@@ -88,4 +93,4 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME, MOOD_EMOTIONS } from "./types";
+export { BACKEND_EVENT_NAME, MOOD_EMOTIONS, TOOL_KINDS } from "./types";

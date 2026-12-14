@@ -5,6 +5,7 @@ import { createLocalAccessTools, type LocalAccessToolsDeps } from "../../feature
 import { createPluginsApi } from "../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../features/threads";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
+import type { CandidateRecord } from "../../io/chat/record/turn-record-log";
 import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
 import { createAvatarTools, createLookApi } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
@@ -21,7 +22,7 @@ import type { ThreadsClient } from "../../io/threads/threads-client";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
 import type { MoodStore } from "../../settings/mood/mood-store";
-import { type PresetEntry, presetIdForWindow } from "../../settings/preset/active-preset";
+import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
 
@@ -96,15 +97,27 @@ export function createPetWindowTools(deps: {
   if (!isTauri()) return { tools: [rate, mood, address], setLocomotion() {}, setWaiting() {} };
   const namespaces = {
     guide: createGuideApi(),
-    terminal: createTerminalApi({ presetId: presetIdForWindow, invoke }),
+    terminal: createTerminalApi({ invoke }),
     plugins: createPluginsApi({
       host: deps.mcpHost,
-      presetId: presetIdForWindow,
       request: deps.requestPlugin,
     }),
     ...(deps.bound ? {} : { look: createLookApi(getExecutor) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
-    waiting: createWaitingApi({ waiting: () => waitingRows?.() ?? [] }),
+    waiting: createWaitingApi({
+      waiting: () => waitingRows?.() ?? [],
+      ended: async (sinceMs) => {
+        const lines = await invoke<string[]>("read_candidate_records", { sinceMs });
+        return lines.flatMap((line) => {
+          try {
+            return [JSON.parse(line) as CandidateRecord];
+          } catch {
+            // A half-written last line fails to parse and is left out.
+            return [];
+          }
+        });
+      },
+    }),
   };
   const tools = [
     rate,

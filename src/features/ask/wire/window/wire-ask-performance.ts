@@ -16,7 +16,7 @@ import {
 export function wireAskPerformance(deps: {
   window: AskPerformanceDeps["window"];
   name: () => string;
-  renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion" | "isPerched">;
+  renderer: Pick<Renderer, "playMotion" | "releaseKeptMotion" | "isPerched">;
   voice: {
     filler: AskPerformanceDeps["filler"];
     resumeThinking(): void;
@@ -29,6 +29,7 @@ export function wireAskPerformance(deps: {
   walker: { cancel(): void; isStrolling(): boolean };
   getPosture: () => Posture;
   isPeeking: () => boolean;
+  isInTurnReactionFree: () => boolean;
 }): AskPerformance {
   const { renderer, voice } = deps;
   return createAskPerformance({
@@ -47,5 +48,6 @@ export function wireAskPerformance(deps: {
     cancelStroll: () => deps.walker.cancel(),
     posture: () => deps.getPosture().state,
     isStrolling: () => deps.walker.isStrolling(),
+    isInTurnReactionFree: deps.isInTurnReactionFree,
   });
 }

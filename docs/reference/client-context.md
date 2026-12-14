@@ -1023,13 +1023,17 @@ The last example loses the timing. Use separate cues when different parts of the
 
 ### Do expression cues persist across sentences?
 
-No. Call `generate_express` for every sentence that should have an expression cue. After the motion loop finishes, her expression returns to her rest (the Mood in force at a low weight, else neutral) and her motion to idle. So when several sentences should keep the same happy expression or motion, call `generate_express` again for each sentence.
+No. Call `generate_express` for every sentence that should have an expression cue. Her face returns at the next reply sentence with no emotion, at playback end, and on interrupt or abort, and her motion returns to idle.
+
+She returns to the newest face still held beneath, else her rest (the Mood in force at a low weight, else neutral). So when several sentences should keep the same expression or motion, call `generate_express` again for each sentence.
 
 ### What happens when text is streamed without `generate_express`?
 
-The sentence is spoken normally, with no voice direction and idle or neutral presentation.
+The sentence is spoken normally, with no voice direction and no new expression cue. A reply sentence with no emotion also gives back the previous sentence's cue face, revealing the face still held beneath, else her rest.
 
-When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are. Use no `generate_express` call when the sentence should stay neutral.
+When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are.
+
+A speechless cue's face is given back after the face hold (`avatar.tap.touch_emotion_hold_ms`, 4000 by default). Use no `generate_express` call when the sentence needs no expression.
 
 ### When should `generate_express` be called?
 
@@ -1045,7 +1049,7 @@ Take the values from the tool's declared schema, whose `enum`s list the valid id
 - Do not rely on memorized value lists.
 - The valid set can change.
 - `voice` follows the provider's voice schema, so its properties, bounds and allowed values are all in the schema.
-- Only `generate_express` changes facial expression, body motion, or voice direction.
+- The backend sets her face only through `generate_express`. Taps, pats, Thread reactions and the Mood also set her face.
 
 ### What does `generate_express({})` mean?
 

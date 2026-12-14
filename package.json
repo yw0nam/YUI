@@ -2,7 +2,7 @@
   "name": "yui",
   "description": "AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -24,7 +24,9 @@
     "map:fmt": "node scripts/architecture-map-fmt.mjs",
     "css:check": "node scripts/ci/css-selectors.mjs",
     "rules:check": "node scripts/ci/concept-rules.mjs",
+    "rules:check:pr": "node scripts/ci/concept-rules.mjs origin/main",
     "slices:check": "node scripts/ci/feature-slices.mjs",
+    "slices:check:pr": "node scripts/ci/feature-slices.mjs origin/main",
     "logger:check": "node scripts/ci/logger-namespace.mjs",
     "commands:check": "node scripts/ci/command-paths.mjs",
     "timers:check": "node scripts/ci/detached-timers.mjs",

@@ -1,4 +1,8 @@
 /** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
+import {
+  type CharacterAvailability,
+  createCharacterAvailability,
+} from "../ambient/availability/character-availability";
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { AppConfig } from "../config/load";
@@ -24,6 +28,7 @@ import {
   createDropCue,
   createPetLocalAccessClient,
   execEndMessage,
+  type PetLocalAccessClient,
   wirePetFileDrop,
 } from "../features/local-access";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
@@ -43,6 +48,7 @@ import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
 import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
+import { bindMainPreset } from "../io/bridge/inbox/preset-ids";
 import type {
   CharacterAddressed,
   SettingsBridge,
@@ -138,6 +144,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   emitUserTurnDone(event: UserTurnDone): void;
   /** What the Character menu reaches outside this window's stores. */
   menuHost: CharacterMenuHost;
+  /** Starts the pet window's Allow all commands snapshot feed once preset binding is ready. */
+  startAllCommands?: (client: PetLocalAccessClient) => void;
   /** This window's per-label Click-through flag. */
   clickThroughSettings: ClickThroughSettings;
   /** This window's side of the Character menu window's channel. */
@@ -182,6 +190,8 @@ export interface ConfiguredBootstrapHandles {
   hold: EffectiveHold;
   /** The Mood in force, which picks the idle pool on a config reload. */
   mood: ActiveMoodReader;
+  /** The four readiness meanings every staging this window runs reads. */
+  availability: CharacterAvailability;
   dispose(): void;
 }
 
@@ -308,6 +318,12 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(asks.dispose);
     const localAccess = createPetLocalAccessClient();
+    // Main's tool commands act for the preset it binds here; a refused bind leaves them answering the refusal.
+    if (isTauri() && phase1.bound !== true) {
+      const bindError = await bindMainPreset(presetIdForWindow());
+      if (bindError !== null) log.warn("caller_preset.bind_failed", { error: bindError });
+    }
+    phase1.startAllCommands?.(localAccess);
     const activeMood = createActiveMood({
       store: phase1.conversation.moodStore,
       enabled: () => settings.moodSwitch.get().enabled,
@@ -345,7 +361,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       }),
       localAccess: {
         client: localAccess,
-        presetId: presetIdForWindow,
         asks,
         characterName: phase1.menuHost.name,
         onOsPermissionDenied: () => {
@@ -475,6 +490,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       submitUser: core.submitUser,
       selfPresetId: presetIdForWindow(),
       onSignalArrival: signalChips.onArrival,
+      candidates: phase1.candidates,
     });
     core.setSources({ signals: signalsSource, schedule: scheduleSource });
     petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));
@@ -537,7 +553,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       peekActive: () => peekState?.active() ?? false,
       fallSettings,
       climbSettings,
-      hold,
+      // The perch and climb loops start behind async imports, so this reads the const below.
+      isFree: () => availability.isFree(),
       agentNotifySettings,
       vrmSelection,
       onStrollEnd: (bodyReleased) => {
@@ -548,13 +565,20 @@ const realFactories: ConfiguredBootstrapFactories = {
       log,
     });
     petTools.setLocomotion(locomotion);
+    const availability = createCharacterAvailability({
+      away: hold.away,
+      executorBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
+      locomotionHeld: locomotion.held,
+      pipelineBusy: dispatcher.isPipelineBusy,
+      outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+    });
     core.setStrolling(locomotion.walker);
+    core.setAvailability(availability);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
     wireMood({
       mood: activeMood,
       renderer,
-      hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
       register,
     });
     wireSettingsVisit({
@@ -567,11 +591,10 @@ const realFactories: ConfiguredBootstrapFactories = {
         active: () => peekState?.active() ?? false,
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
-      away: hold.away,
+      availability,
       renderer,
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
-      getMotionKind: (id) => config.get().motions[id]?.kind,
       activeMood,
       register,
     });
@@ -605,6 +628,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       walker: locomotion.walker,
       getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
+      isInTurnReactionFree: availability.isInTurnReactionFree,
     });
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
@@ -713,7 +737,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           pushSocket: phase1.pushSocket,
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
-          clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
+          clearLocalAccess: () => localAccess.clearCaller(),
         }),
       }),
     );
@@ -725,7 +749,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         onUtteranceEnd: voice.onUtteranceEnd,
         greetLocal: greeting.greetLocal,
         transcript: phase1.conversation.chatHistoryStore,
-        isBusy: dispatcher.isPipelineBusy,
+        isBusy: () => !availability.isConversationFree(),
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
@@ -746,6 +770,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         onUtteranceEnd: voice.onUtteranceEnd,
         reconnect: voice.reconnectTts,
         surfaces,
+        turnNotice: phase1.turnNotice,
         isUnifiedShown: () => phase1.unifiedShown.get(),
         t,
       }).dispose,
@@ -767,6 +792,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       chipFold: signalChips.collapsed,
       hold,
       mood: activeMood,
+      availability,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),

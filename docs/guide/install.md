@@ -46,6 +46,8 @@ Ask first: does the user already run **OpenClaw** or **Hermes Agent**? That agen
 - Tell the user to restart the gateway when asked, run the command the page shows in their own terminal, and paste the key into the page. Never run that command or ask for the key yourself.
 - To preconfigure the checkout instead, set `chat_api` to `push` and `chat_base_url` to the plugin's WebSocket base: `http://127.0.0.1:18647` for OpenClaw, `http://127.0.0.1:8646` for Hermes Agent.
 
+Deprecated: the Ollama and LM Studio presets are removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). A backend typed by hand on `chat_completions` stays.
+
 When the user runs no agent, probe the two local provider presets with a short timeout:
 
 ```bash
@@ -65,7 +67,7 @@ Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them l
 
 Otherwise, collect what the user has. Every URL starts with `http://` or `https://`. The config validator rejects anything else at launch, and the window shows an error card that names the file and the key.
 
-When the user has no backend of their own, offer the Google Gemini free tier as the light starter path: chat, plus expressions and YUI's tools, without an agent's memory or background work.
+When the user has no backend of their own, offer the Google Gemini free tier as the light starter path: chat, plus expressions and YUI's tools, without an agent's memory or background work. The free Gemini key is deprecated and removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)).
 
 - The user makes a key at https://aistudio.google.com/apikey.
 - Set `chat_base_url` to `https://generativelanguage.googleapis.com/v1beta/openai`, `chat_model` to `models/gemini-3.5-flash-lite`, and the key to `VITE_YUI_CHAT_KEY`.
@@ -82,7 +84,7 @@ When the user has no backend of their own, offer the Google Gemini free tier as 
 - Chat URL: in `chat_completions` and `responses` modes, the URL is the API root including `/v1` (`http://localhost:8643/v1`). In `push` mode, it is the WebSocket base without `/v1` (`http://localhost:8646`).
 - Chat protocol: pick it by who keeps the conversation history.
   - `push`: the backend agent keeps the history and can speak first through the [push transport](../reference/push-transport.md), as OpenClaw and Hermes Agent do. One persistent WebSocket carries both directions.
-  - `responses`: the server keeps the history. Use it for a backend agent on the Responses API.
+  - `responses`: deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). The server keeps the history; use `push` for a backend agent.
   - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint. This is the shipped `configs/endpoints.json` default.
 - For Qwen3-TTS Base, see [Add a Qwen3-TTS reference voice](voice.md#add-a-qwen3-tts-reference-voice).
 - TTS: `tts_provider` is `irodori`, `openai`, `fish`, or `qwen3-tts`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.

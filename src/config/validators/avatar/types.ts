@@ -28,7 +28,7 @@ export interface TapConfig {
   };
   /** Cooldown (ms) shared by all touch speech candidates. */
   touch_cue_cooldown_ms: number;
-  /** Hold (ms) before a region-tap emotion eases back to neutral. */
+  /** The face hold (ms): how long a tap, pat, Thread reaction or speechless cue face stays before it is given back. */
   touch_emotion_hold_ms: number;
   /** Press duration (ms) on the head region before a tap becomes a pat. */
   pat_hold_ms: number;

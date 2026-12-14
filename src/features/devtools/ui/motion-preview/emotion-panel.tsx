@@ -1,7 +1,8 @@
-/** The Emotion section: the emotion rows, intensity and transition, then → neutral and hold. */
+/** The Emotion section: the emotion rows, intensity and transition, then → neutral. */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { EmotionId } from "../../../../contract";
+import type { FaceLease, RenderEmotionSignal } from "../../../../renderer";
 import type { MotionPreview } from "./motion-preview";
 import { PreviewRow } from "./preview-row";
 import { RailSliderRow } from "./rail-row";
@@ -32,6 +33,15 @@ export function EmotionPanel({
 }) {
   const [intensity, setIntensity] = useState(1);
   const [transition, setTransition] = useState(250);
+  const face = useRef<FaceLease | null>(null);
+
+  /** Shows the face on top, then gives back the one it replaced. */
+  function show(signal: RenderEmotionSignal): void {
+    if (!preview) return;
+    const previous = face.current;
+    face.current = preview.renderer.showFace(signal);
+    previous?.release();
+  }
 
   return (
     <>
@@ -46,7 +56,7 @@ export function EmotionPanel({
                   name={id}
                   playing={active === id}
                   onPlay={() => {
-                    preview.renderer.setEmotion({ id, intensity, transition_ms: transition });
+                    show({ id, intensity, transition_ms: transition });
                     onActive(id);
                   }}
                 >
@@ -80,20 +90,11 @@ export function EmotionPanel({
           type="button"
           className="yui-pill yui-pill--ok"
           onClick={() => {
-            if (!preview) return;
-            preview.renderer.setEmotion({ id: "neutral" });
+            show({ id: "neutral" });
             onActive("neutral");
           }}
         >
           → neutral
-        </button>
-        {/* null holds the current expression, so the lit row stays. */}
-        <button
-          type="button"
-          className="yui-pill"
-          onClick={() => preview?.renderer.setEmotion(null)}
-        >
-          hold (null)
         </button>
       </div>
     </>

@@ -14,7 +14,7 @@ import { createDevtoolsShell } from "../shell";
 
 const rendererStub = {
   playMotion: vi.fn(),
-  setEmotion: vi.fn(),
+  showFace: vi.fn(),
   getCurrentMotion: vi.fn<() => { id: string; vrma_path: string } | null>(() => null),
   setPerchTarget: vi.fn(),
   getPerchProbe: vi.fn(),
@@ -168,13 +168,19 @@ describe("mountMotionPreview", () => {
 
     // Renderer methods are looked up at call time, and the live slider values are read per click.
     const playMotion = vi.fn();
-    const setEmotion = vi.fn();
+    const firstFace = { release: vi.fn(), releaseAfterHold: vi.fn() };
+    const nextFace = { release: vi.fn(), releaseAfterHold: vi.fn() };
+    const showFace = vi.fn().mockReturnValueOnce(firstFace).mockReturnValueOnce(nextFace);
     rendererStub.playMotion = playMotion;
-    rendererStub.setEmotion = setEmotion;
+    rendererStub.showFace = showFace;
     fireEvent.click(onlyButtonIn(/^wave/));
     expect(playMotion).toHaveBeenCalledWith({ id: "wave", loop: true, speed: 1.5, fade_ms: 340 });
     fireEvent.click(onlyButtonIn(/^happy/));
-    expect(setEmotion).toHaveBeenCalledWith({ id: "happy", intensity: 0.5, transition_ms: 400 });
+    expect(showFace).toHaveBeenCalledWith({ id: "happy", intensity: 0.5, transition_ms: 400 });
+    expect(firstFace.release).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "→ neutral" }));
+    expect(showFace).toHaveBeenLastCalledWith({ id: "neutral" });
+    expect(firstFace.release).toHaveBeenCalledTimes(1);
 
     // The frame loop reads the renderer once per frame and re-arms; it stops before the renderer is disposed.
     act(() => runFrames());
@@ -202,7 +208,7 @@ describe("mountMotionPreview", () => {
       fade_ms: 200,
     });
     fireEvent.click(onlyButtonIn(/^happy/));
-    expect(rendererStub.setEmotion).toHaveBeenCalledWith({
+    expect(rendererStub.showFace).toHaveBeenCalledWith({
       id: "happy",
       intensity: 1,
       transition_ms: 250,

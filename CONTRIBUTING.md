@@ -29,11 +29,12 @@ repo; the backend agent, TTS and STT are separate and optional: see
 ## What to send
 
 - **A fix** (a bug, a typo, a doc correction): open the PR directly.
-- **A feature, or anything the user sees change**: agree it on an issue first.
-  Issues labelled [`help wanted`](https://github.com/yw0nam/YUI/labels/help%20wanted)
-  are open to contributors, and ideas start in
-  [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas). For a UI
-  change, the issue says how it should look; a sketch helps.
+- **A feature, or anything the user sees change**: start it in
+  [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas); once it
+  is agreed there, a maintainer opens the issue you build from. Issues labelled
+  [`help wanted`](https://github.com/yw0nam/YUI/labels/help%20wanted) are
+  already agreed and open to contributors. For a UI change, the issue says how
+  it should look; a sketch helps.
 
 To claim an issue, comment `/take` on it: the `Take` workflow assigns it to
 you (on a `ready-for-agent` issue it also removes that label). Open the PR
@@ -107,11 +108,23 @@ Internal modules, names and file layout change freely.
   and record what you had to decide in the docs before implementing.
 - **A feature lives in the shared consumer.** A transport's wiring only maps
   its own frames or stream events onto it.
+- **One owner per shared rule.** When several features act on the same state
+  (her face, the motion she plays, whether she is free to perform, whether a
+  proactive source may fire), the rules about that state live in the module
+  that owns it, behind its interface: who may write it, when a write is
+  released or reverted, what must hold before acting. A feature asks that
+  owner. State that one feature alone acts on keeps its rules inside that
+  feature. The same guard, timer, revert, or check written at a second caller is
+  **shotgun surgery**: the next behaviour change has to find and edit every
+  copy, and copies that drift apart become bugs. Move the existing copy into
+  the owner as the first commit of the change that would add the second one;
+  the move is part of that change's purpose, not a second PR.
 
 ## Reporting issues
 
-Open an issue from the matching template: **bug**, **feature / task**, or
-**spike** (`.github/ISSUE_TEMPLATE/`).
+Report a bug from the **bug** template. The **feature / task** and **spike**
+templates (`.github/ISSUE_TEMPLATE/`) are for agreed work; a feature idea goes
+to [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas) first.
 
 ## Plugins
 
@@ -124,6 +137,8 @@ read [Contribute a plugin](docs/guide/contribute-a-plugin.md).
 To add a TTS provider, read [Add a TTS provider](docs/guide/add-a-tts-provider.md).
 
 ## Finding your way
+
+To add a motion, read [Add a motion](docs/guide/add-a-motion.md).
 
 Why is the code the way it is? Start with `git blame <file>`; when blame lands
 on a move or refactor commit, find where the token first appeared with

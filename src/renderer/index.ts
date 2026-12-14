@@ -6,8 +6,8 @@
  *  - Load VRM via VRMLoaderPlugin, optimize with VRMUtils, transparent background (pet window).
  *  - Re-call loadVRM = hotswap (deepDispose old model, then replace).
  *
- * applyDirective: routes ControlEnvelope emotion/motion channels to setEmotion/
- *   playMotion. Pure dispatch is ./apply-directive.
+ * applyDirective: routes ControlEnvelope emotion/motion channels to showFace/
+ *   playMotion. Pure dispatch is ./apply-directive; the face it shows comes back as a lease.
  *
  * three-vrm 3.x official path (GLTFLoader.register(VRMLoaderPlugin) → gltf.userData.vrm,
  *   VRMUtils.removeUnnecessaryVertices/combineSkeletons/combineMorphs, deepDispose).
@@ -17,14 +17,14 @@ import { type VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { VRMAnimationLoaderPlugin } from "@pixiv/three-vrm-animation";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { EmotionId, EmotionRegistry, MotionRegistry } from "../contract";
+import type { MotionRegistry } from "../contract";
 import { createLogger } from "../logger";
 import { routeDirective } from "./apply-directive";
 import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
 import { createCameraRig } from "./camera/rig";
 import type { ViewWindow } from "./camera/view-window";
 import { createEmotionCrossfade, type EmotionCrossfade } from "./expression/emotion-crossfade";
-import type { RenderEmotionSignal } from "./expression/emotion-resolver";
+import { createFaceLeases } from "./expression/face-leases";
 import { type CursorGaze, createCursorGaze } from "./expression/gaze/cursor-gaze";
 import {
   createMouthLipsync,
@@ -43,6 +43,8 @@ import { createGrounding } from "./motion/grounding/grounding";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
+import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
 import { prepareVrm, readVrmMetaName } from "./vrm-loading";
 import { buildVrmParticipants, notifyVrmDisposed, notifyVrmLoaded } from "./vrm-participant";
@@ -59,8 +61,11 @@ export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
+export type { MotionClaim } from "./motion/playback/motion-playback";
+export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
+  FaceLease,
   Renderer,
   RendererOptions,
   TickContext,
@@ -86,6 +91,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   // Placeholder pose held until the configured framing arrives and a model box exists;
   // rig.fit then overrides position and fov from that box.
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+  camera.layers.enable(TOOL_PANELS_LAYER);
   camera.position.set(0, 1.3, 1.6);
   camera.lookAt(new THREE.Vector3(0, 1.3, 0));
 
@@ -153,6 +159,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
     threshold: options.hitTestThreshold ?? null,
+    excludeLayers: [TOOL_PANELS_LAYER],
     log,
   });
 
@@ -200,6 +207,8 @@ export function createRenderer(options: RendererOptions): Renderer {
     registry: options.emotionRegistry,
     log,
   });
+  // Owns which face is held, the rest beneath it, and the face hold; the crossfade blends.
+  const faces = createFaceLeases({ crossfade: emotion });
 
   // ── VrmParticipant unification ──────────────────────────────────────────
   // pins/grounding/gaze/emotion/mouth share the same per-frame lifecycle (adopt on load,
@@ -214,7 +223,26 @@ export function createRenderer(options: RendererOptions): Renderer {
     perchOffsetY: () => pins.perchOffsetY(),
     log,
   });
-  const participants = buildVrmParticipants({ pins, grounding, gaze, emotion, mouth, camera });
+  const toolPanels = createToolPanelsParticipant({
+    scene,
+    camera,
+    motion,
+    addRotation: boneOffsets.add,
+    setGazeWorldTarget: gaze.setWorldTarget,
+    expression: { showIfResting: faces.showIfResting },
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+  });
+  const participants = buildVrmParticipants({
+    pins,
+    grounding,
+    toolPanels,
+    gaze,
+    emotion,
+    faces,
+    mouth,
+    camera,
+  });
 
   const frameLoop: FrameLoop = createFrameLoop({
     participants,
@@ -287,25 +315,6 @@ export function createRenderer(options: RendererOptions): Renderer {
     return { metaName: readVrmMetaName(vrm) };
   }
 
-  /** setEmotion — delegate to emotion crossfade (stable reference for routeDirective). */
-  function setEmotion(signal: RenderEmotionSignal | null): void {
-    emotion.setEmotion(signal);
-  }
-
-  /** Slowly ease prior emotion back to her rest via the crossfade (on TTS end). */
-  function easeEmotionToRest(durationMs?: number): void {
-    emotion.easeToRest(durationMs);
-  }
-
-  /** The expression her face rests on while no cue owns it. */
-  function setRestingEmotion(rest: { id: EmotionId; weight: number } | null): void {
-    emotion.setRest(rest);
-  }
-
-  function setEmotionRegistry(registry: EmotionRegistry): void {
-    emotion.setRegistry(registry);
-  }
-
   function setViewWindow(next: ViewWindow | null): void {
     rig.setViewWindow(next);
     resize();
@@ -326,15 +335,11 @@ export function createRenderer(options: RendererOptions): Renderer {
       };
     },
     applyDirective(env) {
-      // route emotion/motion into setEmotion/playMotion per render rules.
-      routeDirective(env, { setEmotion, playMotion: motion.playMotion });
+      return routeDirective(env, { showFace: faces.show, playMotion: motion.playMotion });
     },
-    setEmotion,
-    setRestingEmotion,
-    isEmotionAtRest() {
-      return emotion.isAtRest();
-    },
-    easeEmotionToRest,
+    showFace: faces.show,
+    setRestingEmotion: faces.setRest,
+    setFaceHoldMs: faces.setHoldMs,
     setMouthOpen(value) {
       mouth.setOpen(value);
     },
@@ -345,14 +350,14 @@ export function createRenderer(options: RendererOptions): Renderer {
     releaseKeptMotion: motion.releaseKept,
     getCurrentMotion() {
       const cur = motion.current();
-      return cur ? { id: cur.id, vrma_path: cur.vrma_path } : null;
+      return cur ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind } : null;
     },
     setMotionRegistry(registry) {
       motionRegistry = registry;
       motion.setRegistry(registry);
     },
     setIdleVariants: motion.setIdleVariants,
-    setEmotionRegistry,
+    setEmotionRegistry: faces.setRegistry,
     setFraming: rig.setFraming,
     setViewWindow,
     setZoom: rig.setZoom,
@@ -401,9 +406,6 @@ export function createRenderer(options: RendererOptions): Renderer {
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
     },
-    setMotionMirror(on) {
-      clips.setMirror(on);
-    },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);
     },
@@ -431,11 +433,15 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGazeCursor(pos) {
       gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
     },
+    setToolPanels: toolPanels.setPresentation,
+    markToolPanelOutcome: toolPanels.markOutcome,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
       ro.disconnect();
+      faces.dispose();
       disposeCurrent();
+      toolPanels.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
       renderer.domElement.remove();

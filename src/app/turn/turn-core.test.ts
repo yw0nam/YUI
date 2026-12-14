@@ -29,6 +29,7 @@ vi.mock("./voice/wire-voice", async (importOriginal) => {
           onSynthFailure: () => () => {},
           onTtsReach: () => () => {},
           reconnectTts: async () => true,
+          voiceAvailable: () => true,
           createSttEngine: createSttEngine as unknown as TurnVoice["voice"]["createSttEngine"],
           dispose: () => {},
           onUtteranceStart: () => () => {},
@@ -55,7 +56,7 @@ vi.mock("./vocabulary/wire-vocabulary", () => ({
   }),
 }));
 vi.mock("./wire-dispatcher", () => ({
-  wireDispatcher: () => ({ dispatcher, setPeek: () => {} }),
+  wireDispatcher: () => ({ dispatcher, toolPanels: { speaking() {} }, setPeek: () => {} }),
 }));
 vi.mock("../settings/wire-avatar", () => ({ applyAvatarConfig: () => {} }));
 vi.mock("./push/playback", () => ({ wirePlayback: () => () => {} }));

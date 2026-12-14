@@ -10,6 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import type { Logger } from "../../../../logger";
+import {
+  type BubbleDisplaySettingsStore,
+  createBubbleDisplaySettings,
+} from "../../../../settings/appearance/bubble-display-settings";
 import { createSttKeySettings } from "../../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import {
@@ -40,11 +44,13 @@ function build({
   checkSttServer,
   getEndpoints,
   getSttServerDefaults,
+  bubbleDisplaySettings,
 }: {
   showVoiceInput?: boolean;
   checkSttServer?: () => Promise<ServerCheck | null>;
   getEndpoints?: () => EndpointsConfig | null;
   getSttServerDefaults?: () => SttServerOverrides | undefined;
+  bubbleDisplaySettings?: BubbleDisplaySettingsStore;
 } = {}) {
   const voiceStatus = createVoiceInputStatus();
   const vad = createVadSettings({ storage: { load: () => null, save: () => {} } });
@@ -65,6 +71,7 @@ function build({
       readingsSettings: createReadingsSettings({
         storage: { load: () => ({ text: "" }), save: () => {} },
       }),
+      bubbleDisplaySettings,
       log,
     }),
   );
@@ -370,5 +377,21 @@ describe("createQuickControls — silence slider", () => {
 
     expect(vad.get().silenceMs).toBe(2000);
     act(() => qc.dispose());
+  });
+});
+
+describe("createListeningPage — bubble display radio group", () => {
+  it("choosing a Bubble display mode updates the store and logs bubble_display_change", () => {
+    const bubbleDisplaySettings = createBubbleDisplaySettings();
+    const { page, log } = build({ bubbleDisplaySettings });
+
+    const voiceOnly = page.el.querySelector<HTMLButtonElement>(
+      '.yui-bubble-display [role="radio"][data-mode="voice_only"]',
+    );
+    expect(voiceOnly).not.toBeNull();
+    act(() => voiceOnly!.click());
+
+    expect(bubbleDisplaySettings.get().mode).toBe("voice_only");
+    expect(log.info).toHaveBeenCalledWith("bubble_display_change", { mode: "voice_only" });
   });
 });

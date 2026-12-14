@@ -238,7 +238,7 @@ describe("user quote — the user's message on the bubble's first line", () => {
   });
 
   it("keep-until-dismissed holds a quote-alone bubble", () => {
-    build({ keepBubbleUntilDismissed: () => true });
+    build({ bubbleDisplay: () => "keep" });
     s.quoteUser({ text: "hi", via: "text", images: 0 });
 
     s.settleQuote();

@@ -125,7 +125,7 @@ export function createUnifiedView(deps: {
     tool: { showTool() {}, finishTool() {}, hideTool() {} },
     namePlate: true,
     startDragging: deps.startDragging,
-    keepBubbleUntilDismissed: () => false,
+    bubbleDisplay: () => "recede",
     backlog: { read: () => backlogLines(rows(), nameOf, displayCast()) },
     onAllShown: () => lanes.allShown(),
     onShown: (shown) => lanes.boxShown(shown),

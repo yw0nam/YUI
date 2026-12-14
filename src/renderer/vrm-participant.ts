@@ -1,6 +1,6 @@
 /**
  * VrmParticipant — the shared per-frame lifecycle every VRM-bound sub-controller
- * (perch/peek pins, sole grounding, cursor gaze, emotion crossfade, mouth lipsync) implements, so
+ * (perch/peek pins, sole grounding, cursor gaze, her face, mouth lipsync) implements, so
  * animate()/loadVRM/disposeCurrent/the frame gate hand-sequence one fixed-order
  * array instead of mismatched vocabularies (onVrmLoaded/onVrmDisposed/reset;
  * step; isConverging/isFading/openValue).
@@ -13,6 +13,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import type { PerspectiveCamera } from "three";
 import type { EmotionCrossfade } from "./expression/emotion-crossfade";
+import type { FaceLeases } from "./expression/face-leases";
 import type { CursorGaze } from "./expression/gaze/cursor-gaze";
 import type { MouthLipsync } from "./expression/mouth-lipsync";
 import { isMouthConverging } from "./frame-gate";
@@ -67,22 +68,26 @@ interface VrmParticipantSubControllers {
   pins: PinController;
   /** Writes vrm.scene.position.y from the perch offset pins have just updated. */
   grounding: VrmParticipant;
+  /** Places tool panels, applies arm IK bone offsets, and sets the panel gaze target before gaze runs. */
+  toolPanels: VrmParticipant;
   gaze: CursorGaze;
   emotion: EmotionCrossfade;
+  /** Owns which face is held; its VRM-load hook shows her held face, else the rest. */
+  faces: Pick<FaceLeases, "onVrmLoaded">;
   mouth: MouthLipsync;
   /** Not a participant itself — pins.step needs it and it's stable for the renderer's lifetime. */
   camera: PerspectiveCamera;
 }
 
 /**
- * Build the fixed-order VrmParticipant array — pins/grounding/gaze (scene and bones) before
- * emotion/mouth (expression weights): pins.step → grounding.step → gaze.step →
+ * Build the fixed-order VrmParticipant array — pins/grounding/toolPanels/gaze (scene and bones) before
+ * emotion/mouth (expression weights): pins.step → grounding.step → toolPanels.step → gaze.step →
  * emotion.step → mouth.step, all before vrm.update. Each sub-controller's methods are closures
  * (no `this`), so referencing them unbound (`pins.onVrmLoaded` rather than
  * `(v) => pins.onVrmLoaded(v)`) is safe.
  */
 export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmParticipant[] {
-  const { pins, grounding, gaze, emotion, mouth, camera } = deps;
+  const { pins, grounding, toolPanels, gaze, emotion, faces, mouth, camera } = deps;
 
   const pinsParticipant: VrmParticipant = {
     onVrmLoaded: pins.onVrmLoaded,
@@ -97,7 +102,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     isConverging: gaze.isConverging,
   };
   const emotionParticipant: VrmParticipant = {
-    onVrmLoaded: emotion.onVrmLoaded,
+    onVrmLoaded: faces.onVrmLoaded,
     onVrmDisposed: emotion.reset,
     step: (ctx) => emotion.step(ctx.dt),
     isConverging: emotion.isFading,
@@ -109,5 +114,12 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     isConverging: () => isMouthConverging(mouth.openValue()),
   };
 
-  return [pinsParticipant, grounding, gazeParticipant, emotionParticipant, mouthParticipant];
+  return [
+    pinsParticipant,
+    grounding,
+    toolPanels,
+    gazeParticipant,
+    emotionParticipant,
+    mouthParticipant,
+  ];
 }

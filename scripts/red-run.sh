@@ -80,7 +80,7 @@ export default class {
   onTestRunEnd(modules) {
     const rows = [];
     for (const m of modules) {
-      const file = relative(process.cwd(), m.moduleId);
+      const file = relative(process.env.RED_RUN_ROOT ?? process.cwd(), m.moduleId);
       const e = m.errors()[0];
       if (e) rows.push(["harness", file, "(whole file)", line(e)]);
       for (const t of m.children.allTests()) {
@@ -105,9 +105,26 @@ old_titles() {
 # One line per case the run reports: kind<TAB>file<TAB>title<TAB>first error line. A failure of a whole
 # file (collection) has the title "(whole file)". kind: pass, red (a failed assertion) or harness (any other failure).
 results=""
+# A file inside a package with its own package.json runs with that package's vitest under its Node
+# (this checkout's scripts/pkg-run.sh); the root's config does not reach it.
+pkg_of() {
+  local d
+  d="$(dirname "$1")"
+  while [ "$d" != . ] && [ ! -f "$wt/$d/package.json" ]; do d="$(dirname "$d")"; done
+  printf '%s\n' "$d"
+}
 if [ -n "$ts" ]; then
   : > "$wt/.red-run.tsv"
-  (cd "$wt" && RED_RUN_OUT="$wt/.red-run.tsv" ./node_modules/.bin/vitest run $ts --reporter="$wt/.red-run-reporter.mjs" >/dev/null 2>&1)
+  real_wt="$(cd "$wt" && pwd -P)"
+  for pkg in $(for f in $ts; do pkg_of "$f"; done | sort -u); do
+    pfiles="$(for f in $ts; do [ "$(pkg_of "$f")" = "$pkg" ] && printf '%s ' "${f#"$pkg"/}"; done)"
+    # shellcheck disable=SC2206 # one argument per file
+    run=(./node_modules/.bin/vitest run $pfiles --reporter="$wt/.red-run-reporter.mjs")
+    [ "$pkg" = . ] || run=(bash "$root/scripts/pkg-run.sh" "$pkg" "${run[@]}")
+    err="$(cd "$wt" && RED_RUN_OUT="$wt/.red-run.tsv" RED_RUN_ROOT="$real_wt" "${run[@]}" 2>&1 >/dev/null)"
+    # A package whose Node or node_modules could not be set up ran no case; say why.
+    printf '%s\n' "$err" | grep '^pkg-run:' | sed 's/^/red-run: /' || true
+  done
   results="$(cat "$wt/.red-run.tsv")"
 fi
 for f in $py; do

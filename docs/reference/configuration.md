@@ -25,7 +25,7 @@ On a chat turn that answers "Not connected yet", the **Connect** button opens **
 
 | Key | Shipped default | Purpose |
 | --- | --- | --- |
-| `chat_api` | `chat_completions` | Chat protocol: `chat_completions`, `responses`, or `push`. Without the key, `responses` applies. |
+| `chat_api` | `chat_completions` | Chat protocol: `chat_completions`, `responses`, or `push`. `responses` is deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499). Without the key, `responses` applies. |
 | `chat_base_url` | unset | API root or WebSocket base. See the list below the table. |
 | `chat_model` | unset | Model ID sent to the backend |
 | `chat_model_context_window` | `200000` | Token window: what Responses mode displays, and the length the client-side transcript is trimmed to in Chat Completions mode |
@@ -36,7 +36,7 @@ The meaning of `chat_base_url` depends on the mode:
 - `chat_completions` and `responses` modes: the API root, including `/v1`. The client appends `/chat/completions` or `/responses`.
 - `push` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
 
-In the Connection page's chat section, a provider preset (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent) sets the endpoint. Each preset fills in:
+In the Connection page's chat section, a provider preset (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent) sets the endpoint. The OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Each preset fills in:
 
 - Each preset autofills `chat_base_url`. The agent presets fill their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
 - Google Gemini also fills `chat_model`.
@@ -71,6 +71,8 @@ A model that stops on its cue calls without speaking gets the tool results back 
 See [CC mode transport](../reference/client-context.md#cc-mode-transport-chat-completions) and [Tool-call round trip](../reference/client-tools.md#tool-call-round-trip).
 
 ### Responses (Option B)
+
+Deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Chat Completions and push stay.
 
 Any backend that serves the OpenAI Responses API (`/v1/responses`).
 

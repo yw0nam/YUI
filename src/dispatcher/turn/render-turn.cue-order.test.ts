@@ -6,9 +6,9 @@
  * playback boundary and not an answer a stub defines.
  *
  * A frame no longer interrupts the one before it, so a cue waiting on the queue survives the next
- * frame. The boundary that releases it is the pipeline's, not the frame's: every waiting cue fires
- * at the next boundary playback reaches, which for a frame still being synthesised is before its
- * own speech. That is the ordering this file pins down.
+ * frame. The boundary that releases it is the one of the speech queued when the cue arrived: a
+ * trailing cue lands after its own frame's speech, a leading one after the speech already queued.
+ * That is the ordering this file pins down.
  */
 
 import { describe, expect, it, vi } from "vitest";
@@ -51,13 +51,18 @@ function setup() {
     renderer: {
       setMouthOpen: () => {},
       stopMouth: () => {},
-      easeEmotionToRest: () => {},
-      applyDirective: (env) => {
-        directives.push(env);
-        order.push(`cue:${env.emotion?.id ?? env.motion?.id ?? ""}`);
+      showFace: (signal) => {
+        directives.push({ speech_text: "", emotion: { id: signal.id } });
+        order.push(`cue:${signal.id}`);
+        return { release: () => {}, releaseAfterHold: () => {} };
       },
-      setEmotion: () => {},
-      playMotion: () => {},
+      playMotion: (motion) => {
+        if (motion) {
+          directives.push({ speech_text: "", motion: { id: motion.id } });
+          order.push(`cue:${motion.id}`);
+        }
+        return null;
+      },
     },
     surfaces: {
       beginSpeech: () => {},
@@ -67,7 +72,6 @@ function setup() {
     },
     // Both sentences reach the synth at once, so the test alone decides which is ready first.
     pipeline: { synth: synth.synth, sink, maxInflight: () => 5 },
-    isStrolling: () => false,
   });
 
   const turnOutput: TurnOutput = {
@@ -103,7 +107,7 @@ function frame(segments: RenderFrame["segments"], turnId: string): RenderFrame {
 }
 
 describe("render_turn — a cue waiting behind queued speech", () => {
-  it("fires both frames' trailing cues at the first boundary, so B's lands before B speaks", async () => {
+  it("fires each frame's trailing cue after its own frame's speech, even while B is still being synthesised", async () => {
     const { order, directives, renderTurn, deliver, inputs } = setup();
 
     renderTurn.render(
@@ -119,15 +123,14 @@ describe("render_turn — a cue waiting behind queued speech", () => {
 
     // A's sentence is ready first; B's is still being synthesised when A's boundary is reached.
     deliver(0);
+    await vi.waitFor(() => expect(order).toContain("cue:sad"));
+    deliver(1);
     await vi.waitFor(() => expect(order).toContain("cue:happy"));
 
-    expect(order).toEqual(["play:0", "cue:sad", "cue:happy"]);
-
-    deliver(1);
-    await vi.waitFor(() => expect(order).toContain("play:1"));
+    expect(order).toEqual(["play:0", "cue:sad", "play:1", "cue:happy"]);
   });
 
-  it("fires both trailing cues after both sentences when both are ready to play", async () => {
+  it("fires each frame's trailing cue after its own frame's speech when B's sentence is ready first", async () => {
     const { order, directives, renderTurn, deliver } = setup();
 
     renderTurn.render(
@@ -137,12 +140,12 @@ describe("render_turn — a cue waiting behind queued speech", () => {
       frame([{ speech: "Bye." }, { cues: [{ emotion_id: "happy" }], speech: "[SILENT]" }], "b"),
     );
 
-    // B's sentence is ready first, so playback runs straight through both before any boundary.
+    // B's sentence is already ready; A's cue lands as A's audio ends, B's only once B has spoken.
     deliver(1);
     deliver(0);
     await vi.waitFor(() => expect(order).toContain("cue:happy"));
 
-    expect(order).toEqual(["play:0", "play:1", "cue:sad", "cue:happy"]);
+    expect(order).toEqual(["play:0", "cue:sad", "play:1", "cue:happy"]);
     expect(directives).toEqual([
       { speech_text: "", emotion: { id: "sad" } },
       { speech_text: "", emotion: { id: "happy" } },

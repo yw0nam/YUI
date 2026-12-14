@@ -1,4 +1,6 @@
 /** Mixer-driven motion playback: controller decisions, action crossfade, finish → next, idle baseline. */
+// concept-owner: motion-claims
+
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { MotionRegistry } from "../../../contract";
@@ -23,13 +25,33 @@ import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
 /** Ambient baseline pool id — the only pool whose variants the user selects. */
 const IDLE_POOL_ID = "idle";
 
+export type MotionChangeEvent =
+  | { type: "started"; motion: ResolvedMotion }
+  | { type: "ended"; id: string; reason: "finished" | "replaced" };
+
+/**
+ * A caller's hold on the clip one `playMotion` started. It is active until anything else
+ * replaces, ends or returns that clip; releasing it returns to baseline only while active.
+ */
+export interface MotionClaim {
+  readonly id: string;
+  isActive(): boolean;
+  /** Returns to baseline if this claim still holds the clip; true when it did. */
+  release(): boolean;
+}
+
 export interface MotionPlayback extends VrmParticipant {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
   step(ctx: { dt: number }): void;
   /** True while a non-baseline motion clip is actively playing. */
   isConverging(): boolean;
-  playMotion(motion: RenderMotionSignal | null): void;
+  /** Starts `motion` (null returns to baseline); the claim, or null when nothing started. */
+  playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
+  /** Ends `id` as a oneshot ends; no-op unless `id` is current. */
+  finishMotion(id: string, fadeMs?: number): void;
+  /** Subscribes to motion start and end events; returns an unsubscribe function. */
+  onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
   current(): ResolvedMotion | null;
@@ -69,19 +91,63 @@ export function createMotionPlayback(deps: {
   /** Currently playing AnimationAction (prev in crossfade). */
   let currentAction: THREE.AnimationAction | undefined;
   let currentActionId: string | undefined;
-  let lastStateMotionId: string | null = null;
+  let lastStateMotion: RenderMotionSignal | null = null;
   /** mixer "finished" event → AnimationAction → motion id reverse lookup. */
   const actionToId = new Map<THREE.AnimationAction, string>();
   /** Whether each started action plays a grounded motion. */
   const actionGrounded = new Map<THREE.AnimationAction, boolean>();
   /** Clips cloned so a new motion never reuses an action still on screen, keyed by the base clip's uuid. */
   const xfadeClones = new Map<string, THREE.AnimationClip[]>();
+  /** Subscribers notified when a motion starts or ends. */
+  const changeListeners = new Set<(event: MotionChangeEvent) => void>();
   /** An action still held in the pose, including one that has not drawn a frame yet. */
   const drawn = (action: THREE.AnimationAction): boolean => action.enabled && action.isScheduled();
   const motionStartGeneration = createMotionStartGeneration();
   /** Scheduler for dwell (settling frame hold) before cycle motion variant swap — startMotion is cancel chokepoint. */
   const cycleDwell = createCycleDwell();
   const kept = createKeptMotion();
+  /** The claim of the clip a `playMotion` started and nothing has replaced since. */
+  let activeClaim: MotionClaim | null = null;
+
+  function mintClaim(id: string): MotionClaim {
+    const claim: MotionClaim = {
+      id,
+      isActive: () => activeClaim === claim,
+      release() {
+        if (activeClaim !== claim) return false;
+        activeClaim = null;
+        playMotion(null);
+        return true;
+      },
+    };
+    return claim;
+  }
+
+  function emitMotionChange(event: MotionChangeEvent): void {
+    for (const listener of [...changeListeners]) {
+      try {
+        listener(event);
+      } catch (err) {
+        log.error("motion_change_listener_error", { error: String(err) });
+      }
+    }
+  }
+
+  /** Completes `id` via controller.finish, notifies listeners, and plays the next motion unless replaced. */
+  function completeMotion(id: string, fadeMs?: number): void {
+    if (!controller) return;
+    const decision = controller.finish(id);
+    controller.commit(decision);
+    if (decision.action !== "play") return;
+    // A cycle rotation keeps its clip; any other finish hands the body to something else.
+    if (decision.motion.id !== id) activeClaim = null;
+    const next = fadeMs !== undefined ? { ...decision.motion, fade_ms: fadeMs } : decision.motion;
+    emitMotionChange({ type: "ended", id, reason: "finished" });
+    if (controller.current() !== decision.motion) return;
+    kept.start(next.id, false);
+    void startMotion(next);
+    emitMotionChange({ type: "started", motion: next });
+  }
 
   /** mixer "finished" handler (oneshot end → controller.finish → return playback). */
   const onMixerFinished = (e: { action: THREE.AnimationAction }): void => {
@@ -92,14 +158,7 @@ export function createMotionPlayback(deps: {
       // if cycle motion, hold settling final frame for cycle_dwell_ms then swap.
       const isCycle = controller.current()?.cycle ?? false;
       const dwell = motionRegistry?.[id]?.cycle_dwell_ms;
-      const swap = (): void => {
-        const decision = controller!.finish(id);
-        controller!.commit(decision);
-        if (decision.action === "play") {
-          kept.start(decision.motion.id, false);
-          void startMotion(decision.motion);
-        }
-      };
+      const swap = (): void => completeMotion(id);
       if (kept.park(id, swap)) return;
       cycleDwell.onFinish(isCycle, dwell, swap);
     } catch (err) {
@@ -114,12 +173,17 @@ export function createMotionPlayback(deps: {
     cycleDwell.cancel();
     if (!vrm || !mixer) return;
     try {
-      let clip = await deps.clips.load(motion.vrma_path, motion.root_lock_y, motion.root_keep_xz);
+      let clip = await deps.clips.load(
+        motion.vrma_path,
+        motion.root_lock_y,
+        motion.root_keep_xz,
+        motion.mirror,
+      );
       if (!motionStartGeneration.isCurrent(startToken)) return;
       if (!clip) {
         // Real load failure (clip missing/invalid for the live VRM) → play the fallback chain.
         // A hotswap/teardown drop (no vrm / no mixer) just returns silently.
-        if (vrm && mixer) recoverFailedMotion(motion.id, canFallback);
+        if (vrm && mixer) recoverFailedMotion(motion.id, canFallback, motion.mirror);
         return;
       }
       if (!mixer) return;
@@ -176,40 +240,44 @@ export function createMotionPlayback(deps: {
       action.play();
       currentAction = action;
       currentActionId = motion.id;
-      if (motion.kind === "state") lastStateMotionId = motion.id;
+      if (motion.kind === "state") lastStateMotion = { id: motion.id, mirror: motion.mirror };
     } catch (err) {
       log.error("start_motion", { error: String(err) });
       // Loader threw for the live VRM → play the fallback chain. Drops (hotswap/teardown) return silently.
       if (motionStartGeneration.isCurrent(startToken) && vrm && mixer) {
-        recoverFailedMotion(motion.id, canFallback);
+        recoverFailedMotion(motion.id, canFallback, motion.mirror);
       }
     }
   }
 
   /** Recovers a failed clip: its motion's fallback once, else idle. */
-  function recoverFailedMotion(failedId: string, canFallback: boolean): void {
+  function recoverFailedMotion(failedId: string, canFallback: boolean, mirror: boolean): void {
     if (!controller) return;
     const fallbackId = canFallback ? motionRegistry?.[failedId]?.fallback : undefined;
     log.warn("motion_fallback", { failed_id: failedId, fallback_id: fallbackId ?? null });
-    const next = resolveFallback(controller, failedId, fallbackId);
-    if (next) void startMotion(next, false);
+    const next = resolveFallback(controller, failedId, fallbackId, mirror);
+    if (!(fallbackId !== undefined && next?.id === fallbackId)) activeClaim = null;
+    emitMotionChange({ type: "ended", id: failedId, reason: "replaced" });
+    if (!next || controller.current() !== next) return;
+    void startMotion(next, false);
+    emitMotionChange({ type: "started", motion: next });
   }
 
   /** If registry exists, lay down baseline so ambient always plays. */
   function playIdleBaseline(): void {
     if (!controller) return;
     const held = deps.heldPosture() !== null;
-    playMotion({ id: baselineWhileHeld(held, lastStateMotionId, controller.baseline()) });
+    playMotion(baselineWhileHeld(held, lastStateMotion, controller.baseline()));
   }
 
   /** playMotion implementation — request → (play/queue/ignore) → commit + actual playback. */
-  function playMotion(motion: RenderMotionSignal | null): void {
+  function playMotion(motion: RenderMotionSignal | null): MotionClaim | null {
     if (!controller) {
       log.warn("play_motion_no_registry");
-      return;
+      return null;
     }
-    if (!vrm || !mixer) return; // Playback not possible if VRM not loaded.
-    if (motion === null && kept.deferReturn()) return;
+    if (!vrm || !mixer) return null; // Playback not possible if VRM not loaded.
+    if (motion === null && kept.deferReturn()) return null;
     const posture = deps.heldPosture();
     if (suppressWhileHeld(motion, posture !== null, (id) => motionRegistry?.[id]?.kind)) {
       if (motion) {
@@ -218,25 +286,41 @@ export function createMotionPlayback(deps: {
           posture,
         });
       }
-      return;
+      return null;
     }
     try {
+      const prevId = controller.current()?.id;
       const decision = controller.request(motion);
       controller.commit(decision);
-      if (decision.action === "play") {
-        kept.start(decision.motion.id, motion?.keep === true);
-        void startMotion(decision.motion);
-      }
-      // "queue" is stored in slot via commit — drained on finish.
-      // "ignore" is no-op.
+      // "ignore" starts no clip, so the held claim stays.
+      if (decision.action !== "play") return null;
+      const claim = motion === null ? null : mintClaim(decision.motion.id);
+      // Set before the start events, so a listener that plays again replaces this claim.
+      activeClaim = claim;
+      kept.start(decision.motion.id, motion?.keep === true);
+      void startMotion(decision.motion);
+      if (prevId !== undefined) emitMotionChange({ type: "ended", id: prevId, reason: "replaced" });
+      emitMotionChange({ type: "started", motion: decision.motion });
+      return claim !== null && activeClaim === claim ? claim : null;
     } catch (err) {
       log.error("play_motion", { error: String(err) });
+      return null;
     }
+  }
+
+  /** Ends `id` the way a oneshot ends, returning to queue, cycle or last stable motion; no-op unless current. */
+  function finishMotion(id: string, fadeMs?: number): void {
+    if (!controller || !vrm || !mixer) return;
+    if (controller.current()?.id !== id) return;
+    // Clear any pending mixer finish for this action so it cannot fire a second time during fade-out.
+    if (currentAction && actionToId.get(currentAction) === id) actionToId.delete(currentAction);
+    completeMotion(id, fadeMs);
   }
 
   function setRegistry(registry: MotionRegistry): void {
     motionRegistry = registry;
     controller = newMotionController(registry);
+    activeClaim = null;
     // If VRM is already loaded, immediately start idle baseline.
     if (vrm && mixer) playIdleBaseline();
   }
@@ -284,6 +368,7 @@ export function createMotionPlayback(deps: {
       // (Clips are VRM-specific so idle baseline must be replayed on next VRM anyway.)
       if (motionRegistry) controller = newMotionController(motionRegistry);
       vrm = undefined;
+      activeClaim = null;
     },
     step(ctx) {
       if (mixer) {
@@ -300,6 +385,13 @@ export function createMotionPlayback(deps: {
       return id != null && id !== controller?.baseline();
     },
     playMotion,
+    finishMotion,
+    onMotionChange(listener) {
+      changeListeners.add(listener);
+      return () => {
+        changeListeners.delete(listener);
+      };
+    },
     releaseKept: () => kept.release(() => playMotion(null)),
     current() {
       return controller?.current() ?? null;

@@ -49,7 +49,7 @@ describe("createSettingsStores", () => {
       "activeHoursSettings",
       "basePaceSettings",
       "readingsSettings",
-      "bubblePersistSettings",
+      "bubbleDisplaySettings",
       "messageWindowSettings",
       "endpointsSettings",
       "chatKeySettings",
@@ -58,6 +58,8 @@ describe("createSettingsStores", () => {
       "ttsKeySettings",
       "cameraSettings",
       "gazeSettings",
+      "toolPanelsSettings",
+      "dominantHandSettings",
       "climbSettings",
       "fallSettings",
       "hintSettings",
@@ -84,11 +86,11 @@ describe("createSettingsStores", () => {
     ["ttsSettings", "yui.tts", true, false],
     ["sttSettings", "yui.stt", false, true],
     ["gazeSettings", "yui.gaze", true, false],
+    ["toolPanelsSettings", "yui.tool-panels", true, false],
     ["climbSettings", "yui.climb", true, false],
     ["fallSettings", "yui.fall", true, false],
     ["hintSettings", "yui.hint", false, true],
     ["idleThrottleSettings", "yui.idle-throttle", true, false],
-    ["bubblePersistSettings", "yui.bubble-persist", false, true],
     ["presenceSettings", "yui.presence", 180000, 200000],
     ["proactiveGapSettings", "yui.proactive-pacer-gap", 600000, 0],
     ["relationsSwitch", "yui.relations-enabled", true, false],
@@ -173,6 +175,36 @@ describe("createSettingsStores", () => {
     expect(broadcastSyncStores(stores)).toContain(stores.unifiedChatSwitch);
   });
 
+  it("broadcasts the tool panels switch so a settings-window toggle reaches the pet window", () => {
+    const stores = createSettingsStores();
+
+    expect(broadcastSyncStores(stores)).toContain(stores.toolPanelsSettings);
+  });
+
+  it("keeps the dominant hand per character and broadcasts it", () => {
+    localStorage.clear();
+    const presets = (active: string) =>
+      JSON.stringify({
+        active,
+        list: [
+          { id: "default", name: "default" },
+          { id: "ab12cd34", name: "Second" },
+        ],
+      });
+    localStorage.setItem("yui.presets", presets("ab12cd34"));
+    createSettingsStores().dominantHandSettings.setHand("left");
+
+    const sameCharacter = createSettingsStores();
+
+    expect(sameCharacter.dominantHandSettings.get()).toEqual({ hand: "left" });
+    expect(broadcastSyncStores(sameCharacter)).toContain(sameCharacter.dominantHandSettings);
+
+    localStorage.setItem("yui.presets", presets("default"));
+
+    expect(createSettingsStores().dominantHandSettings.get()).toEqual({ hand: "right" });
+    localStorage.clear();
+  });
+
   it("broadcasts the thread-reactions switch so a settings-window toggle reaches the pet window", () => {
     const stores = createSettingsStores();
 
@@ -199,6 +231,19 @@ describe("createSettingsStores", () => {
 
     expect(broadcastSyncStores(stores)).toContain(stores.textSizeSettings);
     expect(localStorage.getItem("yui.text-size")).toBe(JSON.stringify({ scale: 1.25 }));
+    localStorage.clear();
+  });
+
+  it("broadcasts the bubble display mode and persists it under yui.bubble-display", () => {
+    localStorage.clear();
+    const stores = createSettingsStores();
+
+    expect(Object.keys(stores)).toContain("bubbleDisplaySettings");
+    expect(stores.bubbleDisplaySettings.get()).toEqual({ mode: "recede" });
+    stores.bubbleDisplaySettings.setMode("voice_only");
+
+    expect(broadcastSyncStores(stores)).toContain(stores.bubbleDisplaySettings);
+    expect(localStorage.getItem("yui.bubble-display")).toBe(JSON.stringify({ mode: "voice_only" }));
     localStorage.clear();
   });
 

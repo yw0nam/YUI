@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 /**
- * body-page.test.tsx — the Body page: the VRM list and the view reset render, and its refresh
- * and the stores redraw them.
+ * body-page.test.tsx — the Body page: the VRM list, the dominant hand row and the view reset render,
+ * and its refresh and the stores redraw them.
  */
+import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDominantHandSettings } from "../../../../settings/avatar/dominant-hand-settings";
 import { createRelationsStore } from "../../../../settings/relations/relations-store";
 import { createRelationsSwitch } from "../../../../settings/relations/relations-switch";
 import { setLocale, t } from "../../../../ui/i18n";
@@ -94,6 +96,25 @@ describe("createBodyPage", () => {
     const second = build({ vrmSelection: spy });
     act(() => second.tab.unmount());
     expect(unsubscribed).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets the dominant hand from its segment and reflects the store", () => {
+    const dominantHand = createDominantHandSettings({
+      storage: { load: () => null, save: () => {} },
+    });
+    const { tab } = build({ dominantHand });
+    const group = tab.el.querySelector<HTMLElement>(
+      '[role="radiogroup"][aria-label="Dominant hand"]',
+    );
+
+    expect(group).not.toBeNull();
+    const radio = (name: string) => within(group!).getByRole("radio", { name });
+    expect(radio("Right").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(radio("Left"));
+    expect(radio("Left").getAttribute("aria-checked")).toBe("true");
+    expect(radio("Right").getAttribute("aria-checked")).toBe("false");
+    expect(dominantHand.get()).toEqual({ hand: "left" });
+    dominantHand.dispose();
   });
 
   it("takes a pointer press on a relations slider", () => {

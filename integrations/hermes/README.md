@@ -4,9 +4,9 @@
 
 ## Setup
 
-The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config, and keeps the gateway's key, or creates one when the gateway has none.
+The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config with `hermes yui setup`, and keeps the gateway's key, or creates one when the gateway has none.
 
-The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes config get --raw platforms.yui.extra.key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
+The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes yui key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
 
 To set it by hand instead, set `"chat_api": "push"` in `configs/endpoints.json`, or pick **Hermes Agent** in the settings panel's chat provider dropdown. `chat_base_url` is the plugin's WebSocket base: the client opens `<chat_base_url>/ws` and identifies itself with the key and a per-installation `chat_id`. The frames, the reconnect schedule and the size limits are in [docs/reference/push-transport.md](../../docs/reference/push-transport.md).
 
@@ -25,11 +25,14 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 
 - Push install: the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) installs the plugin with `hermes plugins install`, pinned to the commit of the YUI release tag that matches the app, into the Hermes home of the chosen profile, enables it, writes the platform config, and asks the user to restart the gateway. The key is the gateway's: the skill keeps an existing one, creates one only when there is none, and never prints it.
 - `platform_toolsets.yui` gives the platform every enabled MCP server until it names some, and naming servers there restricts it to them (`no_mcp` gives it none), as the plugin's [Enable](platform/yui/docs/install.md#enable) section describes. The list must include `skills` for the model to read any skill.
+- Persona: [build an agent profile](../../skills/yui-profile-build/SKILL.md) from a character card, then follow [Place an agent profile on Hermes](persona/place.md) to put `SOUL.md`, the character's tastes skill and the shared YUI skills on a Hermes profile.
 - Create a Hermes profile, add `docs/reference/client-context.md` to that profile's context, and instruct it to remember the contract.
 - Two client presets that talk to two personas need one Hermes profile, one port, and one key per persona; each preset's chat server URL and key point at its own profile.
 - The [daily briefing skill](../../skills/yui-daily-briefing/SKILL.md) reads `SKILL_DIR`, `YUI_BRIEFING_SPOOL`, and `YUI_BRIEFING_LINK` from the environment its shell commands run in. On Hermes, set them in the profile's `.env` and list the three names under `terminal.env_passthrough` in the profile's `config.yaml`.
 
 ## Responses mode (api-server)
+
+Deprecated: the Responses route is removed from YUI in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Push is the route for Hermes Agent.
 
 Responses mode is the call-per-turn route: set `"chat_api": "responses"` and `chat_base_url` to the Hermes api-server, `http://localhost:8643` by default. The api-server key is its `API_SERVER_KEY` environment variable, sent as `Authorization: Bearer` from the chat key (a settings override, else `VITE_YUI_CHAT_KEY` in `.env.local`). A local Hermes runs unauthenticated by default, so an empty key is normal and sends no header.
 

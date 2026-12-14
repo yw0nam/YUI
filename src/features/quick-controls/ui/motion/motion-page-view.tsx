@@ -37,6 +37,17 @@ export function MotionPageView({ ports, preview, log, windows }: MotionPageViewP
               log={log}
             />
           ) : null}
+          {ports.toolPanels ? (
+            <StoreSwitchRow
+              className="yui-tool-panels-switch"
+              labelKey="toolPanels.label"
+              subKey="toolPanels.sub"
+              ariaKey="toolPanels.aria"
+              store={ports.toolPanels}
+              logKey="tool_panels_toggle"
+              log={log}
+            />
+          ) : null}
           {ports.climb ? (
             <StoreSwitchRow
               className="yui-climb-switch"

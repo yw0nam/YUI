@@ -7,7 +7,7 @@
  */
 
 import { joinUrl } from "../../../config/server-url";
-import type { VoiceSchema } from "../../../contract";
+import { TOOL_KINDS, type VoiceSchema } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
@@ -69,7 +69,7 @@ export type PushSocketState =
   | { kind: "disconnected" }
   | { kind: "connecting" }
   /** `base_url` is the chat address the socket opened on. */
-  | { kind: "ready"; chat_id: string; base_url: string }
+  | { kind: "ready"; chat_id: string; base_url: string; backend_version?: string }
   | { kind: "reconnecting"; delay_ms: number }
   | { kind: "failed"; code: number };
 
@@ -84,6 +84,8 @@ export interface PushSocketDeps {
   vocabulary: () => PushVocabulary;
   /** The tools the client declares on this connection; sent in `hello` as `tools` when non-empty. */
   tools: () => ClientToolDefinition[];
+  /** The app's release, sent in `hello`. */
+  version: () => string;
   WebSocketImpl?: typeof WebSocket;
   logger?: Logger;
 }
@@ -290,7 +292,13 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
         // The vocabulary and tools may have moved while the handshake was in flight; hello carried the old ones.
         syncVocabulary();
         syncTools();
-        setState({ kind: "ready", chat_id: chatId, base_url: baseUrl });
+        const named = (frame as unknown as ReadyFrame).version;
+        setState({
+          kind: "ready",
+          chat_id: chatId,
+          base_url: baseUrl,
+          ...(typeof named === "string" && named !== "" ? { backend_version: named } : {}),
+        });
         return;
       }
       case "command_reply": {
@@ -356,11 +364,15 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
               ? "state"
               : typeof frame.tool_id !== "string"
                 ? "tool_id"
-                : null;
+                : frame.call_id !== undefined && typeof frame.call_id !== "string"
+                  ? "call_id"
+                  : null;
         if (field !== null) {
           log.warn("frame_malformed", { type: "tool_status", field });
           return;
         }
+        if (frame.kind !== undefined && !(TOOL_KINDS as readonly unknown[]).includes(frame.kind))
+          delete frame.kind;
         dispatch(toolStatusSubs, frame as unknown as ToolStatusFrame);
         return;
       }
@@ -490,6 +502,7 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
       sentVocabulary = JSON.stringify(vocabulary);
       const hello: Record<string, unknown> = {
         type: "hello",
+        version: deps.version(),
         key: key ?? "",
         chat_id: deps.chatId(),
         accepts: ACCEPTED_FRAMES,

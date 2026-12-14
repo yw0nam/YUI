@@ -58,7 +58,7 @@ describe("afterFadeOut", () => {
 
   it("accepts a longer fallback for a caller whose own transition outlasts the default", () => {
     const settle = vi.fn();
-    afterFadeOut(el, settle, 900);
+    afterFadeOut(el, settle, { fallbackMs: 900 });
 
     vi.advanceTimersByTime(899);
     expect(settle).not.toHaveBeenCalled();
@@ -101,5 +101,22 @@ describe("afterFadeOut", () => {
     cancel();
     transitionEnd(el);
     expect(settle).not.toHaveBeenCalled();
+  });
+
+  it("ignores descendant opacity transitionend when selfOnly is set", () => {
+    const child = document.createElement("span");
+    el.append(child);
+    const settle = vi.fn();
+    afterFadeOut(el, settle, { fallbackMs: 900, selfOnly: true });
+
+    const childEnd = new Event("transitionend", { bubbles: true }) as Event & {
+      propertyName: string;
+    };
+    childEnd.propertyName = "opacity";
+    child.dispatchEvent(childEnd);
+    expect(settle).not.toHaveBeenCalled();
+
+    transitionEnd(el);
+    expect(settle).toHaveBeenCalledTimes(1);
   });
 });

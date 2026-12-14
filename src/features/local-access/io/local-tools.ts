@@ -43,8 +43,6 @@ export interface LocalAccessToolsDeps {
     | "wait"
     | "cancel"
   >;
-  /** The active preset, read on every call: main follows the active preset. */
-  presetId: () => string;
   /** The pet window's Ask queue where pending folder requests appear. */
   asks: LocalAccessAsksPort;
   /** The character's name shown in the Ask card's title. */
@@ -122,7 +120,6 @@ function execEndedFrom(text: string): ExecEnd | null {
 
 export function createLocalAccessTools({
   client,
-  presetId,
   asks,
   characterName,
   onOsPermissionDenied,
@@ -240,21 +237,15 @@ export function createLocalAccessTools({
   }
 
   async function run(
-    call: (preset: string) => Promise<LocalOpResponse>,
+    call: () => Promise<LocalOpResponse>,
     signal?: AbortSignal,
-    once?: (preset: string, request: LocalAccessRequest) => Promise<LocalOpResponse>,
+    once?: (request: LocalAccessRequest) => Promise<LocalOpResponse>,
   ): Promise<ClientToolResult> {
     if (signal?.aborted) return TURN_STOPPED;
-    const preset = presetId();
     try {
-      const response = await call(preset);
+      const response = await call();
       if (response.status === "needs_access") {
-        return await askAndRetry(
-          response.request,
-          () => call(preset),
-          once ? (request) => once(preset, request) : undefined,
-          signal,
-        );
+        return await askAndRetry(response.request, call, once, signal);
       }
       return result(response);
     } catch (error) {
@@ -276,11 +267,11 @@ export function createLocalAccessTools({
         ["path"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: (args, signal) =>
         run(
-          (preset) =>
+          () =>
             client.readFile(
-              preset,
               stringArg(args, "path"),
               numberArg(args, "offset"),
               numberArg(args, "limit"),
@@ -302,11 +293,11 @@ export function createLocalAccessTools({
         ["path", "query"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: (args, signal) =>
         run(
-          (preset) =>
+          () =>
             client.searchFiles(
-              preset,
               stringArg(args, "path"),
               stringArg(args, "query"),
               booleanArg(args, "regex"),
@@ -327,13 +318,11 @@ export function createLocalAccessTools({
         ["path", "content"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: async (args, signal) => {
         const checked = requiredStrings(args, ["path", "content"]);
         if (typeof checked === "string") return checked;
-        return run(
-          (preset) => client.writeFile(preset, checked.path, checked.content, whyArg(args)),
-          signal,
-        );
+        return run(() => client.writeFile(checked.path, checked.content, whyArg(args)), signal);
       },
     },
     {
@@ -349,18 +338,12 @@ export function createLocalAccessTools({
         ["path", "old_string", "new_string"],
       ),
       waitMs: TOOL_WAIT_MS,
+      panel: "files",
       execute: async (args, signal) => {
         const checked = requiredStrings(args, ["path", "old_string", "new_string"]);
         if (typeof checked === "string") return checked;
         return run(
-          (preset) =>
-            client.editFile(
-              preset,
-              checked.path,
-              checked.old_string,
-              checked.new_string,
-              whyArg(args),
-            ),
+          () => client.editFile(checked.path, checked.old_string, checked.new_string, whyArg(args)),
           signal,
         );
       },
@@ -378,6 +361,7 @@ export function createLocalAccessTools({
         ["command", "cwd"],
       ),
       waitMs: EXEC_WAIT_MS,
+      panel: "terminal",
       execute: async (args, signal) => {
         const checked = requiredStrings(args, ["command", "cwd"]);
         if (typeof checked === "string") return checked;
@@ -386,14 +370,13 @@ export function createLocalAccessTools({
         }
         if (signal?.aborted) return TURN_STOPPED;
         const callId = crypto.randomUUID();
-        const runCommand = (preset: string, once?: string): Promise<LocalOpResponse> => {
+        const runCommand = (once?: string): Promise<LocalOpResponse> => {
           const onAbort = (): void => {
             void client.cancelExec(callId).catch(() => {});
           };
           signal?.addEventListener("abort", onAbort, { once: true });
           return client
             .exec(
-              preset,
               callId,
               checked.command,
               checked.cwd,
@@ -404,9 +387,9 @@ export function createLocalAccessTools({
             .finally(() => signal?.removeEventListener("abort", onAbort));
         };
         const out = await run(
-          (preset) => runCommand(preset),
+          () => runCommand(),
           signal,
-          (preset, request) => runCommand(preset, request.id),
+          (request) => runCommand(request.id),
         );
         if (out === "error: command cancelled" && signal?.aborted) {
           onExecEnded({ kind: "stopped" });

@@ -72,10 +72,14 @@ export function wireTurnVoice(deps: {
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
+  /** Whether an active hold drops unsolicited push playback. */
+  isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
   submitVoice: (text: string) => void;
   /** A sustained user utterance began. */
   onVoiceTurnStart?: () => void;
+  /** Accepted speech text, on every transport: she puts a held tool panel back. */
+  onSpeech?: () => void;
   /** Puts a failed turn's attached Threads back on the chat input; main's window only. */
   restoreThreads?: (threads: AttachedThread[]) => void;
   register: (teardown: () => void) => void;
@@ -133,7 +137,7 @@ export function wireTurnVoice(deps: {
   register(quotedTurn.dispose);
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
-  const pushTurns = createPushTurns();
+  const pushTurns = createPushTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
   const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
   const voice = wireVoicePipeline({
@@ -170,6 +174,7 @@ export function wireTurnVoice(deps: {
       for (const cb of utteranceEndListeners) cb(identity);
     },
     onBargeIn: () => pushTurns.cut(),
+    onSpeech: deps.onSpeech,
     onSpeechActive: deps.onVoiceTurnStart,
   });
   register(voice.dispose);

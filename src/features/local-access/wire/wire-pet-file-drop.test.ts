@@ -61,9 +61,9 @@ describe("wirePetFileDrop", () => {
   let reset: (presetId: string) => void;
   let shown: (shown: boolean) => void;
   let shownNow: boolean;
-  let takeDropped: ReturnType<typeof vi.fn<(presetId: string) => Promise<DroppedItem[]>>>;
+  let takeDropped: ReturnType<typeof vi.fn<() => Promise<DroppedItem[]>>>;
   let activateDropped: ReturnType<
-    typeof vi.fn<(presetId: string, tokens: string[]) => Promise<ActivateDroppedResult>>
+    typeof vi.fn<(tokens: string[]) => Promise<ActivateDroppedResult>>
   >;
   let discardDropped: ReturnType<typeof vi.fn<(tokens: string[]) => Promise<void>>>;
   let setFilePills: ReturnType<typeof vi.fn<(items: DroppedItem[]) => void>>;
@@ -155,7 +155,7 @@ describe("wirePetFileDrop", () => {
     await flush();
 
     expect(hide).toHaveBeenCalled();
-    expect(takeDropped).toHaveBeenCalledWith("default");
+    expect(takeDropped).toHaveBeenCalledWith();
     expect(setFilePills).toHaveBeenLastCalledWith([NOTES, REPORT]);
     expect(summonInput).toHaveBeenCalled();
   });
@@ -256,7 +256,7 @@ describe("wirePetFileDrop", () => {
     activateDropped.mockReturnValueOnce(activation.promise);
     const sending = gate!();
     expect(setFilePills).toHaveBeenLastCalledWith([]);
-    expect(activateDropped).toHaveBeenCalledWith("default", ["t1", "t2"]);
+    expect(activateDropped).toHaveBeenCalledWith(["t1", "t2"]);
 
     takeDropped.mockResolvedValueOnce([SHOT]);
     emit({ type: "drop", paths: [] });

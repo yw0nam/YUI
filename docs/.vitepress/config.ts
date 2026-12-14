@@ -48,10 +48,12 @@ const EXTEND: DocGroup = {
   text: 'Extend',
   items: [
     { text: 'Write a plugin', link: '/guide/write-a-plugin' },
+    { text: 'Write a backend', link: '/guide/write-a-backend' },
     { text: 'Contribute a plugin', link: '/guide/contribute-a-plugin' },
     { text: 'Add a TTS provider', link: '/guide/add-a-tts-provider' },
     { text: 'Send signals from a producer', link: '/guide/signals-producer' },
     { text: 'Motions', link: '/guide/motions' },
+    { text: 'Add a motion', link: '/guide/add-a-motion' },
     {
       text: 'Voice direction',
       link: '/guide/tts-emotion/',
@@ -103,6 +105,7 @@ const LONG_READ = [
   'guide/cards.md',
   'guide/plugins.md',
   'guide/write-a-plugin.md',
+  'guide/write-a-backend.md',
   'guide/contribute-a-plugin.md',
   'guide/signals-producer.md',
   'guide/whats-new.md',

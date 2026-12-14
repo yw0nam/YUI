@@ -26,6 +26,90 @@ The work takes four steps:
 3. [Declare tools and skills](#tools-and-skills)
 4. [Test it locally](#test-locally)
 
+## Smallest plugin
+
+This plugin has one server and one tool, `greet`. Copy the three files into a folder named `hello-plugin/`. The server follows the [stdio fixture the host tests use](https://github.com/yw0nam/YUI/tree/main/src-tauri/fixtures/mcp-test-plugin), with the stdlib only. It needs `python3` on the server's PATH ([Servers](#servers)). Where `python3` is not on the PATH, use `python`.
+
+**`.claude-plugin/plugin.json`**
+
+```json
+{
+  "name": "hello-plugin",
+  "version": "0.1.0",
+  "description": "Greets a name the character is given."
+}
+```
+
+**`.mcp.json`**
+
+```json
+{
+  "mcpServers": {
+    "hello-plugin": {
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server.py"]
+    }
+  }
+}
+```
+
+**`server.py`**
+
+```python
+"""A smallest YUI plugin server: newline-delimited JSON-RPC over stdio, stdlib only."""
+
+import json
+import sys
+
+TOOLS = [
+    {
+        "name": "greet",
+        "description": "Returns a greeting for a name.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}},
+            "required": ["name"],
+        },
+        "_meta": {"io.github.yw0nam.yui/summary": "Greet someone by name."},
+    }
+]
+
+
+def send(message):
+    sys.stdout.write(json.dumps(message) + "\n")
+    sys.stdout.flush()
+
+
+for line in sys.stdin:
+    message = json.loads(line)
+    method = message.get("method")
+    request_id = message.get("id")
+    if method == "initialize":
+        send({
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "hello-plugin", "version": "0.1.0"},
+            },
+        })
+    elif method == "tools/list":
+        send({"jsonrpc": "2.0", "id": request_id, "result": {"tools": TOOLS}})
+    elif method == "tools/call":
+        arguments = message.get("params", {}).get("arguments", {})
+        text = f"Hello, {arguments.get('name', 'there')}!"
+        send({
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "result": {"content": [{"type": "text", "text": text}], "isError": False},
+        })
+    elif request_id is not None:
+        send({"jsonrpc": "2.0", "id": request_id, "error": {"code": -32601, "message": "method not found"}})
+```
+
+The `_meta` summary is the line the `yui_run` description lists for `greet` ([Tools and skills](#tools-and-skills)). The server writes only protocol messages to stdout, as [Servers](#servers) requires.
+
 ## Layout
 
 `bin/` holds a built server, though a server written in another language can sit wherever its `command` points.
@@ -172,7 +256,7 @@ A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <
 ## Test locally
 
 1. Run the app (`pnpm tauri dev`, or a release build).
-2. Open **Plugins**.
+2. Right-click the character, choose **Settings**, and open **Plugins**.
 3. Choose **Add from folder…**.
 4. Turn the plugin on, then choose **Allow** once.
 
@@ -183,6 +267,8 @@ A change to `plugin.json`, `.mcp.json` or a skill's frontmatter needs the plugin
 **Retry** and **Restart** start the server process again from the `.mcp.json` entry read at turn-on, so they pick up rebuilt server code but not a manifest change.
 
 While a server is running, neither button appears.
+
+To list a server's tools without YUI, run the MCP Inspector in its CLI mode: `npx @modelcontextprotocol/inspector --cli <server command> --method tools/list`, for example `npx @modelcontextprotocol/inspector --cli python3 /path/to/hello-plugin/server.py --method tools/list`. Without `--cli` the Inspector opens its web page.
 
 ## Tips
 

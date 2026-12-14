@@ -21,6 +21,7 @@ describe("resolveStorageKey", () => {
     ["yui.vrm", "yui.ab12cd34.vrm"],
     ["yui.filler", "yui.ab12cd34.filler"],
     ["yui.tts-params", "yui.ab12cd34.tts-params"],
+    ["yui.dominant-hand", "yui.ab12cd34.dominant-hand"],
     ["yui.camera", "yui.ab12cd34.camera"],
     ["yui.relations", "yui.ab12cd34.relations"],
     ["yui.greeting-pending", "yui.ab12cd34.greeting-pending"],
@@ -49,5 +50,9 @@ describe("resolveStorageKey", () => {
 
   it("lists yui.active-hours among the preset keys a new preset does not copy", () => {
     expect(PRESET_COPIED_KEYS).not.toContain("yui.active-hours");
+  });
+
+  it("lists the dominant hand among the keys a new preset copies", () => {
+    expect(PRESET_COPIED_KEYS).toContain("yui.dominant-hand");
   });
 });

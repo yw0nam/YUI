@@ -25,6 +25,10 @@ _Avoid_: server, LLM (as a component name)
 The service a preset's chat connection talks to: an agent, over the push transport or the Responses API, or an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
 _Avoid_: server, LLM (for the connection's target)
 
+**Agent profile**:
+A backend agent's own home for one persona: a Hermes profile, or an OpenClaw agent with its workspace. It holds the persona file `SOUL.md`, the character's tastes skill and the shared YUI skills.
+_Avoid_: profile (alone, for a Preset, a Card or an agent profile)
+
 **Push transport**:
 The transport `chat_api: "push"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/push-transport.md`.
 _Avoid_: socket mode, streaming API
@@ -63,7 +67,7 @@ The gate a trigger passes on arrival and before it takes a turn's slot: a deboun
 _Avoid_: filter, policy, throttle
 
 **Do-not-disturb**:
-The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, the dropped cue of a fall she started herself, and signals, urgent ones included. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started push turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb: they never write it.
+The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, and signals, urgent ones included. The dropped cue of a fall she started herself is dropped rather than held: it never waits and never goes out once it is off. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started push turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb: they never write it.
 _Avoid_: quiet mode, mute
 
 **Rest**:
@@ -81,6 +85,10 @@ _Avoid_: focus mode, pomodoro, session
 **Waiting list**:
 The dispatcher's one ranked list of self-started candidates that cannot speak now, because do-not-disturb, Step aside, the screen lock, the proactive gap, absence, a running turn or the rate limit holds them. Entries rank by class (now, scheduled, room), then by age, and at most 10 wait. Each expires by its own rule: a first meeting or addressed line at the end of its day, a schedule cue after its grace window, an idle or screen reaction on the user's next activity. At a free slot the admissible entries go out together. Signal groups wait in their own buffers, not in this list.
 _Avoid_: queue, backlog, pending list
+
+**Candidate record**:
+The one line a pet window writes to the turn-record file for each self-started candidate when it ends: when it ended, its kind and label, its due time, the holds that kept it waiting (`dnd`, `gap`, `away`, `cap`), and its outcome (`spoken`, `silent`, `expired`, `dropped`), with a reason when it expired or was dropped. A detector the user turned off writes no line, and a candidate still waiting when the app quits writes none. `yui.waiting.ended` reads them.
+_Avoid_: skip record
 
 **Waited turn**:
 The turn a free slot sends for several waiting entries (the bundle): its trigger is the top-ranked entry, and the others ride with it as waited items, with the buffered signal groups. When the user speaks first, the entries that do not expire on activity ride on the user's turn. A waited turn counts once against the rate limit.
@@ -184,6 +192,10 @@ _Avoid_: hide, minimize, away mode, pause
 **Click-through**:
 Her window ignores the mouse, so clicks reach the app behind her. It is kept per character window across a restart. The Character menu's Click-through item turns it on or off for that window, and the tray's Click-through check does so for every window: a click on the check sets each character window to the check's new state. The check is on while any character window has Click-through on. While it is on, the status label shows "Click-through". The mouse cannot reach her, so the way to type is the summon hotkey (CmdOrCtrl+Shift+Y by default, set in `configs/hotkeys.json`): it shows and focuses her window, then you type. The local `/` key works only while her window already has focus.
 _Avoid_: passthrough, ghost mode, mouse-through
+
+**Dominant hand**:
+The per-character setting on Settings › Body, Right (default) or Left, that picks the hand she works tool panels with. A left-handed character plays her tool clips mirrored and lays the panels out reflected left to right.
+_Avoid_: handedness, main hand
 
 ### Relations
 
@@ -308,6 +320,10 @@ _Avoid_: write access, full access
 One preset's session right to run one exact command in one folder without the Ask. The user's Allow this command here for this session answer on the command Ask card gives it; a later call matches only the exact command and canonical folder, with no prefix, regex or shell parsing. Take back, Take back all, Start fresh or quitting the app ends it, and Settings › Permissions lists it under Local files and commands.
 _Avoid_: exec grant, command permission
 
+**All commands**:
+One preset's session right to run any `yui_exec` command in any folder without the Ask, held in Rust memory only and never stored. It turns on only from the command Ask card behind its warning step (releasing that preset's other waiting `yui_exec` Asks), while other characters still ask and file tools still ask per folder. Turn off on her status label, Take back or Take back all in Settings › Permissions, Start fresh or quitting YUI ends it; Turn off and Take back leave any running command running and make the next call ask again.
+_Avoid_: YOLO mode, unrestricted shell, auto-approve all
+
 **Run once**:
 The command Ask card's answer that runs the held command once and stores nothing. It is bound to that request and redeemed only by the tool's retry.
 
@@ -325,8 +341,20 @@ _Avoid_: upload, attachment (for the readable item)
 A floating piece of chrome the character speaks or listens through (speech bubble, status label, text input) that appears only when it has something to show, then recedes.
 _Avoid_: widget, overlay, panel
 
+**Tool panel**:
+One of the stylized 3D panels in her scene that stand for a kind of tool call: a web page (`web`), a terminal (`terminal`) or a file explorer (`files`). They orbit her waist while a turn uses tools, and she pulls the newest kind's panel in front, taps it while she holds it, turns puzzled when a call fails or runs long, and puts it back when she speaks. A tool panel is not a Surface.
+_Avoid_: tool window, tool card
+
+**Puzzled reaction**:
+The staging at a tool panel when a call of the held kind fails or runs 10 s: she loops through two taps, a head tilt, quick fingertip pokes and folded arms, with a question mark beside her head in the tilt beats and her face picked between curious and thinking. When the next call of that kind succeeds she leaves at the end of the beat she is in, through a solved clip, with a light bulb beside her head and a satisfied face. It is client staging of the tool state, and an Express cue wins; a left-handed character plays it mirrored.
+_Avoid_: confused loop, error reaction, thinking loop
+
+**Bubble display**:
+The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble with three modes: **Recede** (default: holds after speech, then recedes to the Backlog pill), **Keep until dismissed** (holds until closed), and **Voice only** (hides the character window's reply bubble while voice speaks aloud, revealing it when no voice is available, audio fails or never plays, or the reply carries an action or link; the message and unified windows treat Voice only as Recede).
+_Avoid_: bubble persist, keep bubble, silent bubble
+
 **Status label**:
-The small rounded strip at the top of the character window whose icons and short text show that screen watch is on (a still eye icon), that the screen is being captured, that she is listening, which tool the backend runs, or that she is resting. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
+The small rounded strip at the top of the character window whose icons and short text show that screen watch is on (a still eye icon), that the screen is being captured, that she is listening, which tool the backend runs, or that she is resting. Its tool segment yields while tool panels show, and keeps its state to return the moment they leave. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
 _Avoid_: status bar, tell bar, status pill
 
 **Unified chat window**:
@@ -480,7 +508,7 @@ _Avoid_: voice step
 The text Copy prompt puts on the clipboard for the user's agent. It names the agent's setup skill at the app's version, and for Hermes Agent it also carries the port.
 
 **First conversation**:
-The flow after the Connection page connects, by any path: the pet window performs the Greeting where the preset has one, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says, skipped while a turn runs.
+The flow after the Connection page connects, by any path: the pet window performs the Greeting where the preset has one, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says. Connect and Replay do nothing while a turn or speech is live.
 _Avoid_: onboarding, wizard
 
 **Task space**:

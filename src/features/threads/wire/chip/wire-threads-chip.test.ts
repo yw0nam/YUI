@@ -6,15 +6,22 @@ import type { TerminalSnapshot, ThreadsSnapshot } from "../../../../contract";
 import type { ThreadsClient } from "../../../../io/threads/threads-client";
 
 vi.mock("../../ui/chip/threads-chip.css", () => ({}));
+const h = vi.hoisted(() => {
+  const windows = new Set<string>();
+  return {
+    windows,
+    invoke: vi.fn(async (command: string, args?: { options?: { label?: string } }) => {
+      const label = args?.options?.label;
+      if (command === "create_app_window" && label) windows.add(label);
+    }),
+  };
+});
+vi.mock("@tauri-apps/api/core", () => ({ invoke: h.invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: Object.assign(
-    vi.fn(
-      class {
-        once = vi.fn();
-      },
-    ),
-    { getByLabel: async () => null },
-  ),
+  WebviewWindow: {
+    getByLabel: async (label: string) =>
+      h.windows.has(label) ? { once: async () => () => {}, destroy: async () => {} } : null,
+  },
 }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
@@ -105,6 +112,7 @@ beforeEach(() => {
   document.body.innerHTML = "";
   closed.clear();
   ready.clear();
+  h.windows.clear();
 });
 
 const wirings: (() => void)[] = [];

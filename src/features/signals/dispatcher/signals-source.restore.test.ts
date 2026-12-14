@@ -53,7 +53,6 @@ it("restores signals after a failed milestone turn is dropped", async () => {
   const dispatcher = createDispatcher({
     bus,
     peekConfig: () => avatarFixture().peek,
-    tapConfig: () => avatarFixture().tap,
     pacer,
     backendCaller: { call },
     guardrails: createGuardrails(permissiveGuardrailsConfig()),
@@ -134,7 +133,6 @@ it("sends the batched groups with the turn that takes the free slot, and keeps t
   const dispatcher = createDispatcher({
     bus,
     peekConfig: () => avatarFixture().peek,
-    tapConfig: () => avatarFixture().tap,
     pacer,
     backendCaller: { call },
     guardrails: createGuardrails(permissiveGuardrailsConfig()),

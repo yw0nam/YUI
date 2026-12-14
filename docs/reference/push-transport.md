@@ -146,6 +146,18 @@ The client opens `wss://` (or `ws://`) to `chat_base_url` with the path `/ws`. A
 
 Every frame is one JSON object with a `type` field. The client sends `hello` first, and other frames follow the backend's `ready`. A `hello` without a `ready` inside the wait in the limits table closes the socket and schedules a reconnect.
 
+### Origin
+
+A web page the user opens can reach a loopback listener, so the backend checks the `Origin` header of every `/ws` upgrade, with or without a key. A refused upgrade gets HTTP `403` before the socket opens, and the backend logs a warning with its `Origin` value.
+
+| Upgrade | Answer |
+|---|---|
+| No `Origin` header (a client that is not a browser) | accepted; the `hello` key rule still applies |
+| One `Origin`, matched ignoring ASCII case: `tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`, or `http://` or `https://` with host `localhost`, `127.0.0.1` or `[::1]` and an optional port | accepted |
+| Any other `Origin`, `null`, two `Origin` headers, or a `Sec-WebSocket-Origin` header | `403` |
+
+The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so on a keyless backend the key is what keeps it out.
+
 ### Reconnect
 
 The client reconnects on the delay schedule in the limits table after every close except `4401`. It resets the delay to the first value once a `ready` arrives.
@@ -163,6 +175,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 ```json
 {
   "type": "hello",
+  "version": "0.8.2",
   "key": "<chat API key>",
   "chat_id": "yui-3f9a2c1d",
   "accepts": ["error", "ask", "ask_end", "command_reply"],
@@ -206,6 +219,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 
 | Field | Value |
 |---|---|
+| `version` | The app's release, such as `0.8.2`. Optional |
 | `key` | The chat API key. It travels in this frame because the browser WebSocket API carries only the URL |
 | `chat_id` | The conversation the backend keeps state under. Generated once per installation, stored in settings, and reused on every connection |
 | `accepts` | The frame types the client reads beyond the base set ([what it covers](#what-accepts-covers)) |
@@ -235,8 +249,10 @@ A backend that does not read `accepts` sends no `error` frame and renders its fa
 ### `ready` (backend → client)
 
 ```json
-{ "type": "ready", "chat_id": "yui-3f9a2c1d" }
+{ "type": "ready", "chat_id": "yui-3f9a2c1d", "version": "0.8.2" }
 ```
+
+The frame may carry `version`, the release of the backend's integration. A backend that is not released with YUI leaves it out. The client compares it with its own release and keeps the connection either way; a difference shows on the status label and the Connection page. A backend logs a `hello.version` that differs from its own.
 
 The frame may carry `max_turn_bytes`, a positive integer naming the largest `turn` frame the backend accepts, in UTF-8 bytes. Its presence also says the backend accepts `images` on a `turn`.
 
@@ -428,9 +444,9 @@ A turn with cues and no speech is one `render` whose single segment carries the 
 
 #### Cue timing
 
-A cue on a silent segment renders as it arrives when nothing is playing. When speech is still owed, it renders at the next playback boundary.
+A cue on a silent segment renders as it arrives when nothing is playing. When speech is still owed, it renders once the speech queued before it has played.
 
-Every cue waiting on a boundary fires at the first boundary that playback reaches. A cue belonging to a reply still being synthesised therefore lands before that reply's speech.
+A cue after a segment's speech lands when that speech ends. A cue before any speech of its frame lands when the speech of earlier frames ends. Speech of a later frame never holds it back, and a later frame's cue never lands before that frame's own speech.
 
 A cue that arrives while the character plays the thinking motion of another running turn lands when that motion ends.
 
@@ -443,15 +459,17 @@ A `render` plays after the speech already queued, in the order the frames arrive
 3. The stop button.
 4. The user starts speaking, with barge-in on, while the unified chat window shows and a character has a turn running.
 
-The `render`, `speech` and `tool_status` frames still to come for a turn stopped that way are dropped for the newest 200 stopped turns. Its `turn_end` does not lift the stop; the frames stay dropped while the id is among those 200.
+The `render`, `speech`, `tool_status`, `reasoning`, and `error` frames still to come for a turn stopped that way are dropped for the newest 200 stopped turns, and its `tool_call` frames are answered `error: turn stopped`. Its `turn_end` does not lift the stop; those rules hold while the id is among those 200.
 
 #### Unsolicited turns during a hold
 
-When a hold is active (Rest, Focus, or an Active hours `off` span shown as Quiet), the client drops `render`, `speech`, `tool_status`, and `reasoning` for a `turn_id` not among the newest 200 client-opened turns.
+When a hold is active (Rest, Focus, an Active hours `off` span shown as Quiet, Step aside, presentation mode, or the screen lock), the client drops `render`, `speech`, `tool_status`, `reasoning`, and `error` for a `turn_id` not among the newest 200 client-opened turns.
 
-The hold is sampled on the turn's first arriving frame of those four and sticks until `turn_end`, `reset`, or the socket leaving `ready`.
+A `tool_call` on a held unsolicited turn still runs and answers `tool_result`, while suppressing local tool status (`yui_run`) on the status label and tool panels.
 
-`turn_end` still closes the turn, passes `usage` to the readout, and clears the decision, so an unsolicited frame arriving after `turn_end` samples the hold afresh.
+The hold is sampled on the turn's first admission check (one of those five frames or a local-status tool call start) and kept in a 200-entry least-recently-used table, refreshed per check, until `turn_end`, `reset`, leaving `ready`, or disposal.
+
+`turn_end` still closes the turn, clears the decision, and passes `usage` when present to the readout. An evicted id, or an unsolicited frame arriving after `turn_end`, samples the hold afresh.
 
 The Push wire carries no `hold` frame and stays connected during holds. Internal backend scheduler jobs run the model call before outbound delivery, so local playback suppression does not prevent backend spend.
 
@@ -517,7 +535,7 @@ The frame goes out once per turn, after its last `render`. A turn with no `rende
 - A turn whose text the backend takes into a turn already running on the same chat ends when that turn ends.
 - A turn may get its `turn_end` before any of its renders. A `render` naming a turn the client has already closed still plays, unless an active hold drops it as an unsolicited turn.
 - A turn that fails gets its `turn_end` after its `error` frame; after the backend's failure line renders, when the client did not list `error` in `accepts`; or before the next turn's frames, when the backend has no failure text.
-- A `turn_end` for a turn the client does not hold still passes its `usage` to the readout.
+- A `turn_end` always closes the turn, clears its held decision, ends its feed state, and passes `usage` when present to the readout, even when the turn was stopped, held, or unknown.
 
 ### `error` (backend → client)
 
@@ -536,24 +554,37 @@ A turn that gets an `error` frame ends as failed on its `turn_end`. The client s
 
 A turn the user typed shows it in the input's error line while the input is open, and in the status label's notice once the input has closed. A turn the user spoke shows it in the status label.
 
-The frame counts as a frame of the turn for the frame wait. An `error` frame for a turn the client did not send shows nothing. An `error` frame for a turn the user stopped is dropped.
+The frame counts as a frame of the turn for the frame wait. An `error` frame for a turn the user stopped or a held unsolicited turn is dropped. An `error` frame for any other turn the client did not send shows nothing.
 
 ### `tool_status` (backend → client)
 
 ```json
-{ "type": "tool_status", "turn_id": "1789365854947", "state": "running", "tool_id": "read_file" }
+{
+  "type": "tool_status",
+  "turn_id": "1789365854947",
+  "state": "running",
+  "tool_id": "read_file",
+  "call_id": "c-1a2b3c",
+  "kind": "files"
+}
 ```
 
 | Field | Value |
 |---|---|
 | `state` | `"running"` when the tool call starts, `"done"` when it returns, `"failed"` when it failed |
 | `tool_id` | The tool name as the backend knows it |
+| `call_id` | Optional. The call this state belongs to: opaque, unique within the turn |
+| `kind` | Optional. The tool panel the call raises: `"web"`, `"terminal"` or `"files"` |
 
 The backend sends `tool_status` while the turn runs, once per state change of a tool call. A failed call carries `"failed"` in place of `"done"`.
 
+With `call_id`, a `done` or `failed` matches its `running` by `call_id`; without it, the client matches by `tool_id`, so two overlapping calls of one tool need the call id.
+
+`kind` names the tool panel the call raises. The backend maps its own tool names onto `"web"`, `"terminal"` and `"files"`. A call with no kind, or with a kind the client does not know, shows as the terminal panel; a tool the client declared takes its panel from that declaration. The frame carries no query, URL, command or output.
+
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn or the tool panels show, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
 A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status label as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
@@ -597,8 +628,8 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 3. A `tool_call` whose `id` repeats one queued or running is dropped with a log line: an answer would resolve the original call's waiter.
 4. A result whose frame would pass its size limit is answered `error: result too large`. A result the client cannot send (the socket is not ready) is logged and dropped.
 5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line: no `tool_result`, and the backend's wait answers it.
-6. The status label takes its tool state from the backend's `tool_status` frames; the client emits none of its own for these calls.
-   - `yui_run` is the exception: the client runs it itself and shows its running and terminal state locally, labelled by the last namespace its script started, or the plugin tool a `yui.plugins.call` names. A backend `tool_status` naming it leaves the label alone but still counts for the frame wait.
+6. The status label takes its tool state from the backend's `tool_status` frames, and shows it unless the tool panels show; the client emits none of its own for these calls.
+   - `yui_run` runs locally and shows its own state (by script namespace or `yui.plugins.call` tool) unless the turn is stopped or held; a backend `tool_status` naming it only counts for the frame wait.
 
 #### Image results
 
@@ -635,9 +666,9 @@ The backend's reasoning as it is written, sent while the turn is running.
 
 Frames are coalesced, so one carries however much arrived in the window. They are best effort. A backend under load drops them, and a turn may carry none at all.
 
-The `render` frame's `reasoning` field is where the text arrives whole, from a frame that plays. A `render` dropped for a stopped turn abandons the reasoning still streaming for that turn. Text that an earlier render already finished stays.
+The `render` frame's `reasoning` field is where the text arrives whole, from a frame that plays. A `render` dropped for a stopped or held turn abandons any reasoning still streaming for that turn. Text that an earlier render already finished stays.
 
-A `reasoning` frame of a turn the user stopped is dropped like the turn's other frames. The turn's `turn_end` ends reasoning still showing.
+A `reasoning` frame of a stopped or held turn is dropped like the turn's other frames. The turn's `turn_end` ends reasoning still showing.
 
 While one turn's reasoning is streaming, the `reasoning` of a `render` that belongs to another turn is not shown.
 
@@ -846,13 +877,13 @@ After the first `render`, both carry `stage: push_turn_end`, and the turn counts
 
 A `turn_end` writes `push.turn_end` to the app log with `turn_id`.
 
-An `error` frame writes `push.error` with `turn_id` and `message`. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
+An `error` frame writes `push.error` with `turn_id` and `message`. One dropped for a stopped or held turn logs `push.error` at debug level with `dropped: "cut_turn"` (and `stopped_count`) or `dropped: "held"` instead.
 
 A turn that ends on its `turn_end` after an `error` frame writes no `network_drop` line. A `stop` that went out writes `push.stop` with the number of turns it named.
 
 ### Tool and frame records
 
-A `tool_status` frame writes `push.tool_status` with `turn_id`, `state` and `tool_id`. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
+A `tool_status` frame writes `push.tool_status` with `turn_id`, `state` and `tool_id`, and with `call_id` and `kind` when the frame carries them. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
 
 A `tool_status` or `reasoning` frame dropped for a held unsolicited turn writes `push.tool_status` (without `state`) or `push.reasoning` to the app log at debug level with `dropped: "held"`.
 

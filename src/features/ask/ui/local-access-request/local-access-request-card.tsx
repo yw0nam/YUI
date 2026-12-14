@@ -2,7 +2,15 @@
 
 import "../settings-request/settings-request-card.css";
 import "./local-access-request-card.css";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type Ref,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import type { LocalAccessDecision, LocalAccessRequestFrame } from "../../../../contract";
 import { oneLine } from "../../../../io/chat/one-line";
@@ -16,6 +24,17 @@ export type LocalAccessAnswerPort = (
   decision: LocalAccessDecision,
   note?: string,
 ) => Promise<void> | void;
+
+export interface AlsoRunCommand {
+  request_id: string;
+  command: string;
+  folder_path: string;
+}
+
+export interface LocalAccessRequestCardHandle {
+  /** Consumes Escape while the allow-all warning shows; returns true when handled. */
+  onEscape(): boolean;
+}
 
 /** The request's title for the Ask window's head. */
 export const localAccessRequestTitle = (frame: LocalAccessRequestFrame): string =>
@@ -31,6 +50,8 @@ export const localAccessRequestTitle = (frame: LocalAccessRequestFrame): string 
 export interface LocalAccessRequestCardProps {
   frame: LocalAccessRequestFrame;
   answer: LocalAccessAnswerPort;
+  alsoRuns?: readonly AlsoRunCommand[];
+  handle?: Ref<LocalAccessRequestCardHandle>;
 }
 
 function targetDisplay(folderPath: string, targetPath: string): string | null {
@@ -43,12 +64,22 @@ function targetDisplay(folderPath: string, targetPath: string): string | null {
   return targetPath;
 }
 
-export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCardProps) {
+export function LocalAccessRequestCard({
+  frame,
+  answer,
+  alsoRuns,
+  handle,
+}: LocalAccessRequestCardProps) {
   const hintId = useId();
   const scopeNoteId = useId();
+  const warnTitleId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
+  const [warning, setWarning] = useState(false);
   const [pending, setPending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const cancelBtn = useRef<HTMLButtonElement>(null);
+  const allowAllOpen = useRef<HTMLButtonElement>(null);
+  const pendingFocus = useRef(false);
   const busy = useRef(false);
   const mounted = useRef(true);
   const isExec = frame.kind === "exec";
@@ -61,6 +92,33 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return;
+    pendingFocus.current = false;
+    if (warning) cancelBtn.current?.focus({ preventScroll: true });
+    else allowAllOpen.current?.focus({ preventScroll: true });
+  }, [warning]);
+
+  function openWarning(): void {
+    if (busy.current) return;
+    pendingFocus.current = true;
+    setWarning(true);
+  }
+
+  function closeWarning(): void {
+    if (busy.current) return;
+    pendingFocus.current = true;
+    setWarning(false);
+  }
+
+  useImperativeHandle(handle, () => ({
+    onEscape(): boolean {
+      if (!isExec || !warning || frame.phase === "expired") return false;
+      if (!busy.current) closeWarning();
+      return true;
+    },
+  }));
+
   if (frame.phase === "expired") {
     return (
       <section
@@ -69,7 +127,13 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
         aria-label={ariaLabel}
       >
         <p className="yui-local-card__result" role="status">
-          {t(isExec ? "local_access.ask.expired_exec" : "local_access.ask.expired")}
+          {t(
+            isExec
+              ? warning
+                ? "local_access.allow_all.expired"
+                : "local_access.ask.expired_exec"
+              : "local_access.ask.expired",
+          )}
         </p>
       </section>
     );
@@ -95,6 +159,64 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
       busy.current = false;
       setPending(false);
     });
+  }
+
+  if (isExec && warning) {
+    return (
+      <section
+        className="yui-ask-card yui-settings-card yui-allow-all-warn"
+        role="alertdialog"
+        aria-labelledby={warnTitleId}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || e.metaKey || e.ctrlKey || e.altKey) return;
+          e.preventDefault();
+          e.nativeEvent.stopPropagation();
+          closeWarning();
+        }}
+      >
+        <h3 id={warnTitleId} className="yui-allow-all-warn__title">
+          {t("local_access.allow_all.title", { name })}
+        </h3>
+        <p className="yui-allow-all-warn__risk">{t("local_access.allow_all.risk", { name })}</p>
+        <p className="yui-allow-all-warn__scope">{t("local_access.allow_all.scope")}</p>
+        {alsoRuns && alsoRuns.length > 0 && (
+          <div className="yui-allow-all-warn__pending">
+            <span className="yui-allow-all-warn__pending-lbl">
+              {t("local_access.allow_all.also_runs")}
+            </span>
+            <ul className="yui-allow-all-warn__pending-list">
+              {alsoRuns.map((item) => (
+                <li key={item.request_id} className="yui-allow-all-warn__pending-item">
+                  <code className="yui-local-card__command">{item.command}</code>
+                  <span className="yui-local-card__cwd">
+                    {t("local_access.ask.cwd", { folder: item.folder_path })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="yui-allow-all-warn__actions">
+          <button
+            ref={cancelBtn}
+            type="button"
+            className="yui-settings-card__button"
+            disabled={pending}
+            onClick={closeWarning}
+          >
+            {t("local_access.allow_all.cancel")}
+          </button>
+          <button
+            type="button"
+            className="yui-settings-card__button yui-local-card__danger"
+            disabled={pending}
+            onClick={() => emit("allow_all")}
+          >
+            {t("local_access.allow_all.confirm")}
+          </button>
+        </div>
+      </section>
+    );
   }
 
   function grow(el: HTMLTextAreaElement): void {
@@ -211,6 +333,17 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
             <p id={scopeNoteId} className="yui-local-card__scope-note">
               {t("local_access.ask.allow_session_note")}
             </p>
+            <div className="yui-local-card__allow-all-row">
+              <button
+                ref={allowAllOpen}
+                type="button"
+                className="yui-local-card__allow-all-link"
+                disabled={pending}
+                onClick={openWarning}
+              >
+                {t("local_access.ask.allow_all_open")}
+              </button>
+            </div>
           </>
         )}
       </div>

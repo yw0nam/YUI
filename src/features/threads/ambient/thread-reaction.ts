@@ -10,6 +10,7 @@ import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import { overlaps } from "../../../io/window/geometry/screen-geometry";
 import type { ThreadsWindowController } from "../../../io/window/openers/threads-window";
 import { createLogger } from "../../../logger";
+import type { FaceLease } from "../../../renderer";
 import { createReactionThresholds } from "./reaction-thresholds";
 
 const log = createLogger("thread-reaction");
@@ -32,10 +33,10 @@ export interface ThreadReactionDeps {
   isDndOn(): boolean;
   /** Subscribes to Threads-chip taps; the chip has already opened the window, so a tap plays no line. */
   chipTaps(cb: () => void): () => void;
-  isPipelineBusy(): boolean;
-  hasOutstandingSpeech(): boolean;
+  /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
+  isFree(): boolean;
   /** Null until the stage created it. */
-  getExecutor(): Pick<AvatarExecutor, "isBusy" | "command"> | null;
+  getExecutor(): Pick<AvatarExecutor, "command"> | null;
   /** The window she is seated on, or null. */
   armedSit(): { windowNumber: number } | null;
   threadsWindow: Pick<ThreadsWindowController, "isOpen" | "present" | "onShown">;
@@ -46,12 +47,9 @@ export interface ThreadReactionDeps {
   /** Speaks a client-side line; "cut" when other speech took over. */
   speak(text: string): Promise<"spoken" | "cut">;
   lines(): Pick<FillerPool, "threads_open" | "threads_raise">;
-  setEmotion(signal: { id: EmotionId }): void;
+  showFace(signal: { id: EmotionId }): FaceLease;
   /** Her landing bounce after a sit; resolves when it ends. */
   land(): Promise<void>;
-  easeEmotionToRest(): void;
-  /** How long the expression holds before it eases back to her rest. */
-  holdMs(): number;
   /** The snapshot Threads' buffered turns: held while the switch is on, fired together when a reaction finishes, released when their Thread leaves or the switch goes off. */
   turn: {
     hold(threadId: string): void;
@@ -95,7 +93,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
   let running = false;
   let disposed = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
-  let revertTimer: ReturnType<typeof setTimeout> | null = null;
+  let face: FaceLease | null = null;
   // Rejects the running run's current wait.
   let halt: (() => void) | null = null;
   // Set when the Threads window closes under the running tap.
@@ -106,13 +104,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
   const enabled = (): boolean => deps.enabled.get().enabled;
 
   function isFree(): boolean {
-    const executor = deps.getExecutor();
-    return (
-      executor !== null &&
-      !executor.isBusy() &&
-      !deps.isPipelineBusy() &&
-      !deps.hasOutstandingSpeech()
-    );
+    return deps.getExecutor() !== null && deps.isFree();
   }
 
   function clearRetry(): void {
@@ -240,13 +232,10 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
 
   function express(fields: Record<string, unknown>): void {
     log.debug("reaction_expression", fields);
-    deps.setEmotion({ id: "curious" });
-    if (revertTimer !== null) clearTimeout(revertTimer);
-    // While speech plays, its cues own the expression and its end eases it to her rest.
-    revertTimer = setTimeout(() => {
-      revertTimer = null;
-      if (!deps.hasOutstandingSpeech()) deps.easeEmotionToRest();
-    }, deps.holdMs());
+    const next = deps.showFace({ id: "curious" });
+    face?.release();
+    face = next;
+    face.releaseAfterHold();
   }
 
   async function perform(
@@ -361,7 +350,8 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
       offThresholds();
       thresholds.dispose();
       stop();
-      if (revertTimer !== null) clearTimeout(revertTimer);
+      face?.release();
+      face = null;
     },
   };
 }

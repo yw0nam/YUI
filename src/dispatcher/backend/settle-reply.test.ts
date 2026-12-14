@@ -21,11 +21,22 @@ function makeOutput(calls: string[]): TurnOutput {
   });
 }
 
+/** A face lease a test can inspect. */
+function recordingFace() {
+  return { release: vi.fn(), releaseAfterHold: vi.fn() };
+}
+
 describe("createReplySettler", () => {
   it("runs render, cue, speak, reportSpokeText in order and returns the reported value", () => {
     const calls: string[] = [];
+    const face = recordingFace();
     const deps: SettleDeps = {
-      renderer: { applyDirective: () => calls.push("render") },
+      renderer: {
+        applyDirective: () => {
+          calls.push("render");
+          return face;
+        },
+      },
       turnOutput: makeOutput(calls),
       reportSpokeText: (_turnId, spoke) => calls.push(`report:${spoke}`),
     };
@@ -43,6 +54,30 @@ describe("createReplySettler", () => {
     });
     expect(calls).toEqual(["render", "cue", "speak", "report:true"]);
     expect(spoke).toBe(true);
+  });
+
+  it("gives a completed directive's face back after its hold", () => {
+    const face = recordingFace();
+    const deps: SettleDeps = {
+      renderer: { applyDirective: () => face },
+      turnOutput: makeOutput([]),
+      reportSpokeText: () => {},
+    };
+    const envelope: ControlEnvelope = {
+      emotion: { id: "happy" },
+      speech_text: "hello",
+    };
+
+    createReplySettler(deps, makeLog()).settle({
+      turnId: 1,
+      envelope,
+      streamedAny: false,
+      cueStreamed: false,
+      getEventName: () => "user.text",
+    });
+
+    expect(face.releaseAfterHold).toHaveBeenCalledTimes(1);
+    expect(face.release).not.toHaveBeenCalled();
   });
 
   it("catches a renderer throw and keeps settling, but lets a throw outside the try propagate", () => {
@@ -75,7 +110,7 @@ describe("createReplySettler", () => {
     expect(calls).toEqual(["speak", "report:true"]);
 
     const failing: SettleDeps = {
-      renderer: { applyDirective: () => {} },
+      renderer: { applyDirective: () => null },
       turnOutput: outputOf({
         cue: () => {},
         end: () => {},
@@ -99,6 +134,7 @@ describe("createReplySettler", () => {
           deps.turnOutput = makeOutput(second);
           deps.reportSpokeText = (_turnId, spoke) => second.push(`report:${spoke}`);
           eventName = "after";
+          return null;
         },
       },
       turnOutput: makeOutput(first),

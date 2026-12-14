@@ -278,6 +278,12 @@
   animation: yui-sigchip-in var(--yui-dur-fast) var(--yui-ease);
 }
 
+/* On screen left the sheet hangs from the window's left edge. */
+.yui-chip-column[data-side="left"] .yui-sigdetails {
+  right: auto;
+  left: 0.5rem;
+}
+
 .yui-sigdetails__head {
   display: flex;
   align-items: center;

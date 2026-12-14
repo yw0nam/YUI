@@ -37,13 +37,16 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () =>
     new Proxy({ setTheme: h.setTheme }, { get: (t, k) => (t as never)[k] ?? (async () => {}) }),
 }));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: class {
-    static getByLabel = async () => null;
-    constructor(label: string, opts: { url?: string }) {
-      h.created.push({ label, url: opts.url });
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (command: string, args: { options?: { label?: string; url?: string } }) => {
+    if (command === "create_app_window" && args.options?.label) {
+      h.created.push({ label: args.options.label, url: args.options.url });
     }
-    once() {}
+  },
+}));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: {
+    getByLabel: async () => (h.created.length ? { once() {} } : null),
   },
 }));
 
@@ -128,5 +131,38 @@ it("reloads when another window switches the preset", async () => {
   await settings.emitPresetChanged({ active: "aaaa0001" });
 
   await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+  settings.dispose();
+});
+
+it("ends Rest early from the status label's End now action", async () => {
+  localStorage.setItem("yui.dnd", JSON.stringify({ choice: "until_off", startedAt: Date.now() }));
+  await bootToErrorCard();
+
+  const restBtn = document.querySelector<HTMLButtonElement>('[data-status-btn="rest"]');
+  expect(restBtn).not.toBeNull();
+  restBtn!.click();
+  const endBtn = document.querySelector<HTMLButtonElement>(
+    ".yui-status__detail .yui-status__action",
+  );
+  expect(endBtn?.textContent).toBe("End now");
+  endBtn!.click();
+
+  expect(JSON.parse(localStorage.getItem("yui.dnd") ?? "null")).toEqual({});
+});
+
+it("toggles voice input off from the status label's voice button", async () => {
+  await bootToErrorCard();
+  const settings = createSettingsBridge(undefined, { windowKind: "settings" });
+  const states: string[] = [];
+  settings.onVoiceState((s) => states.push(s.state));
+
+  await settings.emitVoiceSet(true);
+  await vi.waitFor(() => expect(states).toContain("listening"));
+
+  const voiceBtn = document.querySelector<HTMLButtonElement>(".yui-status__voice");
+  expect(voiceBtn).not.toBeNull();
+  voiceBtn!.click();
+
+  await vi.waitFor(() => expect(states.at(-1)).toBe("idle"));
   settings.dispose();
 });

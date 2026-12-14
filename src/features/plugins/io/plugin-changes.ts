@@ -105,15 +105,10 @@ function refused(settle: (outcome: PluginOutcome) => void, error: unknown): stri
   return text;
 }
 
-export function createPluginChanges({
-  host,
-  presetId,
-  request,
-}: {
-  host: McpHost;
-  presetId: () => string;
-  request: RequestPlugin;
-}): { add: YuiMethod; remove: YuiMethod } {
+export function createPluginChanges({ host, request }: { host: McpHost; request: RequestPlugin }): {
+  add: YuiMethod;
+  remove: YuiMethod;
+} {
   const add: YuiMethod = async (signal, value) => {
     const spec = specOf(value);
     let preview: Awaited<ReturnType<McpHost["agentPreview"]>>;
@@ -134,7 +129,7 @@ export function createPluginChanges({
     if (typeof decision === "string") return NOT_ALLOWED[decision];
     let outcome: AgentOutcome;
     try {
-      outcome = await host.agentPut(spec, decision.secrets, presetId(), approval, DEADLINE_MS);
+      outcome = await host.agentPut(spec, decision.secrets, approval, DEADLINE_MS);
     } catch (error) {
       return refused(settle, error);
     }

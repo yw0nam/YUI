@@ -206,7 +206,17 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
     },
   ],
   finish: [
-    { send: (r) => r.finishSpeech(), wire: { op: "finish" }, received: [["finishSpeech", []]] },
+    {
+      send: (r) => r.finishSpeech(),
+      wire: { op: "finish" },
+      received: [["finishSpeech", [undefined]]],
+    },
+    {
+      title: "finish with playback outcome",
+      send: (r) => r.finishSpeech({ played: true, failed: false }),
+      wire: { op: "finish", played: true, failed: false },
+      received: [["finishSpeech", [{ played: true, failed: false }]]],
+    },
   ],
   hide: [{ send: (r) => r.hideSpeech(), wire: { op: "hide" }, received: [["hideSpeech", []]] }],
   "summon-input": [

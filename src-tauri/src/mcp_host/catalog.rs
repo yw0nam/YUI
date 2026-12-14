@@ -70,13 +70,13 @@ struct Schema {
 }
 
 #[derive(Deserialize)]
-struct Catalog {
+pub(crate) struct Catalog {
     official: Vec<Official>,
     community: Vec<Community>,
 }
 
 #[derive(Deserialize)]
-struct Official {
+pub(crate) struct Official {
     id: String,
     version: String,
     summary: String,
@@ -91,10 +91,13 @@ struct Asset {
 }
 
 #[derive(Deserialize)]
-struct Community {
+pub(crate) struct Community {
     id: String,
     /// `<owner>/<name>` on GitHub.
     repo: String,
+    /// Repo-relative folder holding the plugin; absent = repo root.
+    #[serde(default)]
+    path: Option<String>,
     platforms: Vec<String>,
 }
 
@@ -119,10 +122,11 @@ pub async fn list(client: &reqwest::Client, config: &Config) -> Result<Vec<Catal
         .map(|c| {
             let (client, raw) = (client.clone(), config.raw.clone());
             tokio::spawn(async move {
-                let (version, summary, error) = match plugin_json(&client, &raw, &c.repo).await {
-                    Ok((version, summary)) => (Some(version), summary, None),
-                    Err(e) => (None, None, Some(e)),
-                };
+                let (version, summary, error) =
+                    match plugin_json(&client, &raw, &c.repo, c.path.as_deref()).await {
+                        Ok((version, summary)) => (Some(version), summary, None),
+                        Err(e) => (None, None, Some(e)),
+                    };
                 CatalogEntry {
                     id: c.id,
                     source: Source::Community,
@@ -185,7 +189,13 @@ pub async fn resolve(
         .platform
         .filter(|p| community.platforms.iter().any(|q| q == p))
         .ok_or_else(no_build)?;
-    let (version, _) = plugin_json(client, &config.raw, &community.repo).await?;
+    let (version, _) = plugin_json(
+        client,
+        &config.raw,
+        &community.repo,
+        community.path.as_deref(),
+    )
+    .await?;
     let asset = format!("{id}-{version}-{platform}.zip");
     let release = format!(
         "{}/{}/releases/download/v{version}",
@@ -219,29 +229,48 @@ async fn fetch(client: &reqwest::Client, config: &Config) -> Result<Catalog, Str
     let bytes = get(client, &config.catalog_url)
         .await
         .map_err(unavailable)?;
-    let schema: Schema = serde_json::from_slice(&bytes).map_err(unavailable)?;
+    parse(&bytes)
+}
+
+/// The catalog `bytes` hold; a schema other than 1 is refused.
+pub(crate) fn parse(bytes: &[u8]) -> Result<Catalog, String> {
+    let schema: Schema = serde_json::from_slice(bytes).map_err(unavailable)?;
     if schema.schema != 1 {
         return Err(format!(
             "unsupported plugin catalog schema: {}",
             schema.schema
         ));
     }
-    serde_json::from_slice(&bytes).map_err(unavailable)
+    serde_json::from_slice(bytes).map_err(unavailable)
 }
 
 fn unavailable(e: impl std::fmt::Display) -> String {
     format!("plugin catalog unavailable: {e}")
 }
 
-/// The version and description in the default branch's `.claude-plugin/plugin.json`.
+/// The version and description in the default branch's `plugin.json`, at the repo root or `path`.
 async fn plugin_json(
     client: &reqwest::Client,
     raw: &str,
     repo: &str,
+    path: Option<&str>,
 ) -> Result<(String, Option<String>), String> {
+    if let Some(path) = path {
+        // The path is joined into a URL, so a `..` segment would reach another repo.
+        let valid = path.split('/').all(|segment| {
+            !matches!(segment, "" | "." | "..")
+                && segment
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        });
+        if !valid {
+            return Err(format!("invalid plugin path: {path}"));
+        }
+    }
     let valid_repo = repo.split_once('/').is_some_and(|(owner, name)| {
         [owner, name].iter().all(|part| {
-            !part.is_empty()
+            !matches!(*part, "." | "..")
+                && !part.is_empty()
                 && part
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
@@ -250,7 +279,8 @@ async fn plugin_json(
     if !valid_repo {
         return Err(format!("invalid plugin repo: {repo}"));
     }
-    let url = format!("{raw}/{repo}/HEAD/.claude-plugin/plugin.json");
+    let folder = path.map(|path| format!("{path}/")).unwrap_or_default();
+    let url = format!("{raw}/{repo}/HEAD/{folder}.claude-plugin/plugin.json");
     let plugin: PluginJson = serde_json::from_slice(&download(client, &url).await?)
         .map_err(|e| format!("{url}: {e}"))?;
     let version = plugin
@@ -276,4 +306,51 @@ fn check_version(version: &str) -> Result<(), String> {
 async fn get(client: &reqwest::Client, url: &str) -> reqwest::Result<Vec<u8>> {
     let response = client.get(url).send().await?.error_for_status()?;
     Ok(response.bytes().await?.to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_checked_in_catalog_parses() {
+        let catalog = parse(include_bytes!("../../../plugins/catalog.json"))
+            .expect("plugins/catalog.json parses");
+
+        let ids: Vec<&str> = catalog
+            .official
+            .iter()
+            .map(|official| official.id.as_str())
+            .chain(catalog.community.iter().map(|entry| entry.id.as_str()))
+            .collect();
+        let invalid: Vec<&str> = ids
+            .iter()
+            .copied()
+            .filter(|id| !manifest::valid_id(id))
+            .collect();
+        assert!(
+            invalid.is_empty(),
+            "ids the install path refuses: {invalid:?}"
+        );
+
+        let mut all = ids.clone();
+        all.sort_unstable();
+        let repeated: Vec<&str> = all
+            .windows(2)
+            .filter(|pair| pair[0] == pair[1])
+            .map(|pair| pair[0])
+            .collect();
+        assert!(repeated.is_empty(), "ids listed twice: {repeated:?}");
+
+        let unordered: Vec<(&str, &str)> = catalog
+            .community
+            .windows(2)
+            .filter(|pair| pair[0].id > pair[1].id)
+            .map(|pair| (pair[0].id.as_str(), pair[1].id.as_str()))
+            .collect();
+        assert!(
+            unordered.is_empty(),
+            "community out of id order: {unordered:?}"
+        );
+    }
 }

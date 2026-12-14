@@ -57,7 +57,6 @@ function windowTools(bound = false, relationsEnabled = false) {
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
-      presetId: () => "default",
       asks: { put: vi.fn(), remove: vi.fn() },
       characterName: () => "Yui",
       onOsPermissionDenied: vi.fn(),
@@ -105,6 +104,32 @@ describe("builtin-client-tools.json", () => {
       "yui_edit_file",
       "yui_exec",
     ]);
+  });
+
+  it("names every client tool's panel", () => {
+    const express = createGenerateExpressTool({
+      emotionIds: [],
+      motionIds: [],
+      voice: null,
+    });
+    const panels = new Map(
+      [...windowTools(false), ...windowTools(true), express].map((tool) => [tool.name, tool.panel]),
+    );
+
+    expect(Object.fromEntries(panels)).toEqual({
+      generate_express: "none",
+      rate_relation: "none",
+      set_mood: "none",
+      address_character: "none",
+      body_action: "none",
+      yui_look_screen: "none",
+      yui_run: undefined,
+      yui_read_file: "files",
+      yui_search_files: "files",
+      yui_write_file: "files",
+      yui_edit_file: "files",
+      yui_exec: "terminal",
+    });
   });
 
   it("gives the main window the look and threads blocks in help() and a bound window neither", async () => {

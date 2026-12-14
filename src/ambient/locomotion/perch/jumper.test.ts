@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { JumpConfig, PerchWalkConfig } from "../../../config/validators/avatar/types";
 import type { WindowRect } from "../../../contract";
-import type { TickContext, TickFn } from "../../../renderer";
+import type { MotionClaim, TickContext, TickFn } from "../../../renderer";
 import { createJumper, type JumperDeps, type JumpPlan, jumpArc, pickJumpTarget } from "./jumper";
 
 const CFG: JumpConfig = {
@@ -216,9 +216,17 @@ function makeJumper(
   const onTakeoff = vi.fn();
   const setBodyYaw = vi.fn();
   const preloadMotion = vi.fn(async () => {});
-  const playMotion = vi.fn((motion: { id: string } | null) => {
-    if (over.accepted === false) return;
-    playing = motion?.id ?? null;
+  let claim: MotionClaim | null = null;
+  const playMotion = vi.fn((motion: { id: string } | null): MotionClaim | null => {
+    if (over.accepted === false || !motion) return null;
+    playing = motion.id;
+    const own: MotionClaim = {
+      id: motion.id,
+      isActive: () => claim === own,
+      release: () => false,
+    };
+    claim = own;
+    return own;
   });
   const deps: JumperDeps = {
     renderer: {
@@ -231,7 +239,6 @@ function makeJumper(
       preloadMotion,
       playMotion,
       setBodyYaw,
-      getCurrentMotion: () => (playing ? { id: playing } : null),
       getCurrentMotionTime: () => (over.clipTime === null || !playing ? null : clipT),
       getMotionDuration: () =>
         over.duration === undefined
@@ -262,6 +269,7 @@ function makeJumper(
   /** Something else takes the body — an emote, the thinking hold, a pat. */
   const steal = () => {
     playing = "thinking";
+    claim = null;
   };
   return { jumper, frame, positions, playMotion, preloadMotion, onTakeoff, setBodyYaw, steal };
 }

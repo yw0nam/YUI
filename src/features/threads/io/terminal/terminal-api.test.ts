@@ -8,15 +8,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function fakeApi(result = "ok") {
   const invoke = vi.fn<TerminalInvoke>(async () => result);
-  const { methods } = createTerminalApi({ presetId: () => "yui", invoke });
+  const { methods } = createTerminalApi({ invoke });
   return { invoke, methods, signal: new AbortController().signal };
 }
 
 it.each([
-  ["open", [{ cwd: "/tmp" }], ["terminal_tool_open", { presetId: "yui", cwd: "/tmp" }]],
+  ["open", [{ cwd: "/tmp" }], ["terminal_tool_open", { cwd: "/tmp" }]],
   ["list", [], ["terminal_tool_list"]],
-  ["close", ["t1"], ["terminal_tool_close", { presetId: "yui", id: "t1" }]],
-] as const)("%s invokes its command with the window's preset", async (name, args, call) => {
+  ["close", ["t1"], ["terminal_tool_close", { id: "t1" }]],
+] as const)("%s invokes its command", async (name, args, call) => {
   const { invoke, methods, signal } = fakeApi("done");
 
   await expect(
@@ -27,7 +27,7 @@ it.each([
 });
 
 describe("read", () => {
-  it("reads with a fresh call id, the window's preset, the terminal id and lines", async () => {
+  it("reads with a fresh call id, the terminal id and lines", async () => {
     const { invoke, methods, signal } = fakeApi("screen text");
 
     await expect(methods.read(signal, "t1", { lines: 50 })).resolves.toBe("screen text");
@@ -36,7 +36,6 @@ describe("read", () => {
     expect(callId).toMatch(UUID);
     expect(invoke).toHaveBeenCalledWith("terminal_tool_read", {
       callId,
-      presetId: "yui",
       id: "t1",
       lines: 50,
     });
@@ -52,7 +51,7 @@ describe("read", () => {
         abort.signal.addEventListener("abort", () => resolve("error: turn stopped")),
       );
     });
-    const { methods } = createTerminalApi({ presetId: () => "yui", invoke });
+    const { methods } = createTerminalApi({ invoke });
 
     const running = methods.read(abort.signal, "t1");
     await vi.waitFor(() =>
@@ -85,7 +84,6 @@ it("write passes the terminal id, text and enter with a fresh call id", async ()
   expect(callId).toMatch(UUID);
   expect(invoke).toHaveBeenCalledWith("terminal_tool_write", {
     callId,
-    presetId: "yui",
     id: "t1",
     text: "ls",
     enter: false,
@@ -96,7 +94,7 @@ it("returns the message of a rejected invoke as an error value", async () => {
   const invoke = vi.fn<TerminalInvoke>(async () => {
     throw "x";
   });
-  const { methods } = createTerminalApi({ presetId: () => "yui", invoke });
+  const { methods } = createTerminalApi({ invoke });
 
   await expect(methods.list(new AbortController().signal)).resolves.toBe("error: x");
   await expect(methods.read(new AbortController().signal, "t1")).resolves.toBe("error: x");
@@ -137,7 +135,6 @@ describe("arguments through the sandbox", () => {
     expect(run).toMatchObject({ status: "completed", result: "screen" });
     expect(invoke).toHaveBeenCalledWith("terminal_tool_read", {
       callId: expect.stringMatching(UUID),
-      presetId: "yui",
       id: "t",
       lines: undefined,
     });
@@ -145,10 +142,7 @@ describe("arguments through the sandbox", () => {
 });
 
 it("declares the terminal namespace's five methods", () => {
-  const { declaration } = createTerminalApi({
-    presetId: () => "yui",
-    invoke: vi.fn<TerminalInvoke>(),
-  });
+  const { declaration } = createTerminalApi({ invoke: vi.fn<TerminalInvoke>() });
 
   for (const method of ["open", "list", "read", "write", "close"]) {
     expect(declaration).toContain(`${method}(`);

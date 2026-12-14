@@ -7,6 +7,7 @@
 import { createElement, createRef, type ReactNode } from "react";
 import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
 import type { BasePaceSettingsStore } from "../../../settings/active-hours/base-pace-settings";
+import type { BubbleDisplaySettingsStore } from "../../../settings/appearance/bubble-display-settings";
 import type { createTextSizeSettings } from "../../../settings/appearance/text-size-settings";
 import type { createThemeSettings } from "../../../settings/appearance/theme-settings";
 import type { ThreadReactionThresholdsSettingsStore } from "../../../settings/threads/thread-reaction-thresholds-settings";
@@ -39,6 +40,7 @@ import type {
 import type { ScreenSourceProvider } from "../../../io/window/capture/screen-source-provider";
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
+import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
 import type { ExpressMotionSettingsStore } from "../../../settings/avatar/express-motion-settings";
 import type {
   IdleMotionSettingsStore,
@@ -279,6 +281,10 @@ interface QuickControlsOptions {
   oneVoiceSettings?: FlagSettingsStore;
   /** Cursor gaze (eye contact) on/off store. If absent, that toggle row won't render. */
   gazeSettings?: FlagSettingsStore;
+  /** Tool panels on/off store. If absent, that toggle row won't render. */
+  toolPanelsSettings?: FlagSettingsStore;
+  /** The hand she works tool panels with. If absent, the Body page's dominant hand row won't render. */
+  dominantHandSettings?: DominantHandSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
   climbSettings?: FlagSettingsStore;
   /** Falling on/off store. If absent, that toggle row won't render. */
@@ -291,8 +297,8 @@ interface QuickControlsOptions {
   threadReactionsSettings?: FlagSettingsStore;
   /** Reaction thresholds store. With threadReactionsSettings, renders the Reaction thresholds rows under Threads. */
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
-  /** "Keep bubble until dismissed" on/off store. If absent, that toggle row won't render. */
-  bubblePersistSettings?: FlagSettingsStore;
+  /** Bubble display mode store. If absent, the radio group won't render. */
+  bubbleDisplaySettings?: BubbleDisplaySettingsStore;
   /** Docked/popped message-window mode store. If absent, that toggle row won't render. */
   messageWindowSettings?: MessageWindowSettingsStore;
   /** Away detection store. If absent, presence row in Reactions tab won't render. */
@@ -441,13 +447,15 @@ export function createQuickControls({
   ttsSettings,
   oneVoiceSettings,
   gazeSettings,
+  toolPanelsSettings,
+  dominantHandSettings,
   climbSettings,
   fallSettings,
   agentNotifySettings,
   threadTurnsSettings,
   threadReactionsSettings,
   threadReactionThresholdsSettings,
-  bubblePersistSettings,
+  bubbleDisplaySettings,
   messageWindowSettings,
   presenceSettings,
   proactiveGapSettings,
@@ -577,13 +585,14 @@ export function createQuickControls({
       })
     : null;
 
-  // ── Body page (VRM list · relations rows · view reset) ──
+  // ── Body page (VRM list · dominant hand · relations rows · view reset) ──
   const bodyPage = createBodyPage({
     vrmSelection,
     swapVrm,
     importVrm,
     removeUserVrm,
     log,
+    dominantHand: dominantHandSettings,
     onResetView: onResetViewpoint,
     relations:
       relationsStore && relationsSwitch && presetRegistry
@@ -601,6 +610,7 @@ export function createQuickControls({
   // ── Motion page (mouth gain · idle and express motions · motion switch rows) ──
   const motionPage = createMotionPage({
     gazeSettings,
+    toolPanelsSettings,
     climbSettings,
     fallSettings,
     idleThrottleSettings,
@@ -702,7 +712,7 @@ export function createQuickControls({
     getEndpoints,
     checkSttServer,
     readingsSettings,
-    bubblePersistSettings,
+    bubbleDisplaySettings,
     log,
   });
 

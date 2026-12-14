@@ -147,7 +147,6 @@ export interface MenuState {
   rest: RestState | null;
   clickThrough: boolean;
   listen: boolean;
-  bubble: boolean;
   unified: boolean;
   bodies: readonly { id: string; label: string }[];
   body: string;
@@ -162,7 +161,7 @@ export interface MenuState {
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
 export type CharacterMenuAction =
-  | { action: "talk" | "clickThrough" | "listen" | "bubble" | "unified"; value: boolean }
+  | { action: "talk" | "clickThrough" | "listen" | "unified"; value: boolean }
   | { action: "rest"; value: RestChoice | "end" }
   | { action: "body" | "voice"; value: string }
   | { action: "pace"; value: BasePace }
@@ -249,9 +248,8 @@ function menuState(v: unknown): MenuState | undefined {
   const bodies = menuOptions(s.bodies);
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
-  const { talk, clickThrough, listen, bubble, unified, body, voice, pace, waiting, attitude } = s;
-  if (rest === undefined || ![talk, clickThrough, listen, bubble, unified].every(isBool))
-    return undefined;
+  const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
+  if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
@@ -260,7 +258,6 @@ function menuState(v: unknown): MenuState | undefined {
     rest,
     clickThrough,
     listen,
-    bubble,
     unified,
     bodies,
     body,
@@ -294,7 +291,6 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   stepAside: (v) => v === undefined,
   clickThrough: isBool,
   listen: isBool,
-  bubble: isBool,
   unified: isBool,
   body: isString,
   voice: isString,

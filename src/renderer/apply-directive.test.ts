@@ -2,21 +2,22 @@
  * apply-directive.test.ts — render rules + hold-on-null semantics for Renderer.applyDirective.
  *
  * These tests ARE the source of truth for the render rules + hold-on-null semantics that
- * applyDirective must obey when routing a ControlEnvelope into setEmotion / playMotion:
- *  - render rule 1: emotion present → expression transition; ABSENT → hold previous.
+ * applyDirective must obey when routing a ControlEnvelope into showFace / playMotion:
+ *  - render rule 1: emotion present → showFace (and its lease out); ABSENT → hold previous.
  *  - render rule 2: motion present → registry lookup + play; ABSENT or null → idle.
- *  - hold-on-null: `emotion === null` OR absent → NO-OP (hold previous); only explicit
- *    `{id:"neutral"}` transitions to neutral. `setEmotion(null)` is itself a NO-OP hold.
+ *  - hold-on-null: `emotion === null` OR absent → no showFace call, null result; only an
+ *    explicit `{id:"neutral"}` transitions to neutral.
  *
  * `speech_text` / `rich_content` are NOT this routing layer's
  * concern (other tracks) — routeDirective must touch only the emotion + motion render channels.
  *
- * Pure routing: no real VRM / GPU. setEmotion & playMotion are vi.fn() spies.
+ * Pure routing: no real VRM / GPU. showFace & playMotion are vi.fn() spies.
  */
 
 import { describe, expect, it, vi } from "vitest";
 import type { ControlEnvelope, EmotionSignal, MotionSignal } from "../contract";
 import { routeDirective } from "./apply-directive";
+import type { FaceLease } from "./expression/face-leases";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -24,10 +25,12 @@ import { routeDirective } from "./apply-directive";
 
 /** Build a spy pair + a route() bound to them. */
 function makeHarness() {
-  const setEmotion = vi.fn<(e: EmotionSignal | null) => void>();
+  const lease: FaceLease = { release: vi.fn(), releaseAfterHold: vi.fn() };
+  const showFace = vi.fn<(e: EmotionSignal) => FaceLease>(() => lease);
   const playMotion = vi.fn<(m: MotionSignal | null) => void>();
-  const route = (env: ControlEnvelope): void => routeDirective(env, { setEmotion, playMotion });
-  return { setEmotion, playMotion, route };
+  const route = (env: ControlEnvelope): FaceLease | null =>
+    routeDirective(env, { showFace, playMotion });
+  return { lease, showFace, playMotion, route };
 }
 
 /** Minimal envelope — speech_text is required by the type but irrelevant to routing. */
@@ -44,41 +47,39 @@ const WAVE: MotionSignal = { id: "happy" };
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("routeDirective — emotion channel", () => {
-  it("emotion present (non-null) → setEmotion called with the exact signal", () => {
-    const { setEmotion, route } = makeHarness();
-    route(env({ emotion: HAPPY }));
-    expect(setEmotion).toHaveBeenCalledTimes(1);
-    expect(setEmotion).toHaveBeenCalledWith(HAPPY);
+  it("emotion present (non-null) → showFace called with the exact signal, and its lease returned", () => {
+    const { lease, showFace, route } = makeHarness();
+    const face = route(env({ emotion: HAPPY }));
+    expect(showFace).toHaveBeenCalledTimes(1);
+    expect(showFace).toHaveBeenCalledWith(HAPPY);
+    expect(face).toBe(lease);
   });
 
   it("explicit {id:'neutral'} → forwarded verbatim (only this transitions to neutral)", () => {
-    const { setEmotion, route } = makeHarness();
+    const { showFace, route } = makeHarness();
     route(env({ emotion: NEUTRAL }));
-    expect(setEmotion).toHaveBeenCalledWith(NEUTRAL);
+    expect(showFace).toHaveBeenCalledWith(NEUTRAL);
   });
 
-  it("emotion ABSENT → hold previous: setEmotion is NOT called", () => {
+  it("emotion ABSENT → hold previous: showFace is NOT called and the result is null", () => {
     // §1 line 84: absent → NO-OP hold. Cleanest hold = no expression change at all.
-    const { setEmotion, route } = makeHarness();
-    route(env({ motion: WAVE }));
-    expect(setEmotion).not.toHaveBeenCalled();
+    const { showFace, route } = makeHarness();
+    expect(route(env({ motion: WAVE }))).toBeNull();
+    expect(showFace).not.toHaveBeenCalled();
   });
 
-  it("emotion present-but-null → hold: routed as setEmotion(null) NO-OP, never a non-null id", () => {
+  it("emotion present-but-null → hold: showFace is NOT called and the result is null", () => {
     // §1 line 84: null → NO-OP hold, same observable behavior as absent.
-    const { setEmotion, route } = makeHarness();
-    route(env({ emotion: null }));
-    // Either skipped or called with null — but MUST NOT be called with any non-null signal.
-    for (const call of setEmotion.mock.calls) {
-      expect(call[0]).toBeNull();
-    }
+    const { showFace, route } = makeHarness();
+    expect(route(env({ emotion: null }))).toBeNull();
+    expect(showFace).not.toHaveBeenCalled();
   });
 
   it("unregistered / unknown emotion id is forwarded untouched (resolver owns fallback, not routing)", () => {
-    const { setEmotion, route } = makeHarness();
+    const { showFace, route } = makeHarness();
     const weird = { id: "made_up_emotion" } as unknown as EmotionSignal;
     route(env({ emotion: weird }));
-    expect(setEmotion).toHaveBeenCalledWith(weird);
+    expect(showFace).toHaveBeenCalledWith(weird);
   });
 });
 
@@ -116,32 +117,32 @@ describe("routeDirective — motion channel", () => {
 
 describe("routeDirective — combined", () => {
   it("both present → both channels fire with their signals", () => {
-    const { setEmotion, playMotion, route } = makeHarness();
+    const { showFace, playMotion, route } = makeHarness();
     route(env({ emotion: HAPPY, motion: WAVE }));
-    expect(setEmotion).toHaveBeenCalledWith(HAPPY);
+    expect(showFace).toHaveBeenCalledWith(HAPPY);
     expect(playMotion).toHaveBeenCalledWith(WAVE);
   });
 
-  it("neither present → hold expression (no setEmotion) + idle (playMotion null)", () => {
-    const { setEmotion, playMotion, route } = makeHarness();
+  it("neither present → hold expression (no showFace) + idle (playMotion null)", () => {
+    const { showFace, playMotion, route } = makeHarness();
     route(env({}));
-    expect(setEmotion).not.toHaveBeenCalled();
+    expect(showFace).not.toHaveBeenCalled();
     expect(playMotion).toHaveBeenCalledTimes(1);
     expect(playMotion).toHaveBeenCalledWith(null);
   });
 
-  it("emotion only → setEmotion fires, motion returns to idle", () => {
-    const { setEmotion, playMotion, route } = makeHarness();
+  it("emotion only → showFace fires, motion returns to idle", () => {
+    const { showFace, playMotion, route } = makeHarness();
     route(env({ emotion: HAPPY }));
-    expect(setEmotion).toHaveBeenCalledWith(HAPPY);
+    expect(showFace).toHaveBeenCalledWith(HAPPY);
     expect(playMotion).toHaveBeenCalledWith(null);
   });
 
-  it("motion only → playMotion fires, expression held (no setEmotion)", () => {
-    const { setEmotion, playMotion, route } = makeHarness();
+  it("motion only → playMotion fires, expression held (no showFace)", () => {
+    const { showFace, playMotion, route } = makeHarness();
     route(env({ motion: WAVE }));
     expect(playMotion).toHaveBeenCalledWith(WAVE);
-    expect(setEmotion).not.toHaveBeenCalled();
+    expect(showFace).not.toHaveBeenCalled();
   });
 });
 
@@ -151,7 +152,7 @@ describe("routeDirective — combined", () => {
 
 describe("routeDirective — ignores non-render fields", () => {
   it("speech_text does not affect routing", () => {
-    const { setEmotion, playMotion, route } = makeHarness();
+    const { showFace, playMotion, route } = makeHarness();
     route(
       env({
         speech_text: "hello there",
@@ -160,8 +161,8 @@ describe("routeDirective — ignores non-render fields", () => {
       }),
     );
     // Only the render channels are driven, and only by emotion/motion.
-    expect(setEmotion).toHaveBeenCalledTimes(1);
-    expect(setEmotion).toHaveBeenCalledWith(HAPPY);
+    expect(showFace).toHaveBeenCalledTimes(1);
+    expect(showFace).toHaveBeenCalledWith(HAPPY);
     expect(playMotion).toHaveBeenCalledTimes(1);
     expect(playMotion).toHaveBeenCalledWith(WAVE);
   });

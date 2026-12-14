@@ -32,15 +32,7 @@ import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
 import { createTtsReach, type TtsReach } from "./tts-reach";
 
-type VoiceRenderer = Pick<
-  Renderer,
-  | "setMouthOpen"
-  | "stopMouth"
-  | "easeEmotionToRest"
-  | "applyDirective"
-  | "setEmotion"
-  | "playMotion"
->;
+type VoiceRenderer = Pick<Renderer, "setMouthOpen" | "stopMouth" | "showFace" | "playMotion">;
 
 type VoiceSurfaces = Pick<Surfaces, "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech">;
 
@@ -83,6 +75,8 @@ interface VoicePipelineDeps {
   onBargeIn?: () => void;
   /** A sustained user utterance began, barge-in or not. */
   onSpeechActive?: () => void;
+  /** Accepted speech text, on every transport. */
+  onSpeech?: () => void;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
 }
@@ -100,6 +94,8 @@ export interface VoicePipeline {
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
   reconnectTts(): Promise<boolean>;
+  /** True when TTS is on, a TTS URL is configured, and the server is not marked unreachable. */
+  voiceAvailable(): boolean;
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
@@ -214,7 +210,6 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
-    isStrolling: deps.isStrolling,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
     reportAudioOwed: (owed) => deps.turnLog.setAudioOwed(owed),
     onUtteranceStart: (identity) => {
@@ -263,6 +258,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     bargeInEnabled: () => deps.vadSettings.get().bargeIn,
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
+    onSpeech: deps.onSpeech,
   });
 
   async function createSttEngine(): Promise<SttVad> {
@@ -291,6 +287,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,
+    voiceAvailable: () => deps.ttsSettings.get().enabled && hasTtsUrl() && reach.isReachable(),
     dispose() {
       fillerLoop?.stop();
       speechPlayback.dispose();

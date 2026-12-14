@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import { setLocale } from "../../../../ui/i18n";
-import { buildConnectionPage, fakePushPort } from "../test-helpers";
+import { buildConnectionPage, fakePushPort, stubClipboard } from "../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -16,6 +16,14 @@ const OC_URL = "http://127.0.0.1:18647";
 const HM_URL = "http://127.0.0.1:8646";
 const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
 const READY_OC: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };
+const readyAt = (backend_version?: string, base_url = HM_URL): PushSocketState => ({
+  kind: "ready",
+  chat_id: "yui-1",
+  base_url,
+  ...(backend_version === undefined ? {} : { backend_version }),
+});
+const SKILL =
+  "https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md";
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
 
 const pages: { unmount(): void }[] = [];
@@ -196,5 +204,107 @@ describe("createConnectionPage — connected", () => {
     const choice = s.el.querySelector(".yui-setup__choice")!;
     const row = s.el.querySelector(".yui-connected__group")!;
     expect(choice.compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  describe("the release row", () => {
+    /** The connected group's row labels and sub-lines, the Change row's included. */
+    const group = (s: ReturnType<typeof setup>) => ({
+      labels: s.text(".yui-connected__group .yui-row__label"),
+      subs: s.text(".yui-connected__group .yui-row__sub"),
+    });
+
+    it("names the two releases and copies the setup prompt at the app's release, then follows the copy", async () => {
+      const clip = stubClipboard();
+      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+
+      expect(group(s)).toEqual({
+        labels: ["Hermes Agent", "Hermes Agent's side is from 9.9.8. This app is 9.9.9."],
+        subs: ["127.0.0.1:8646", "Paste the prompt to your agent to set its side to 9.9.9."],
+      });
+      expect(s.text(".yui-chat-status__text")).toEqual(["Connected · yui-1"]);
+      s.click("Copy prompt");
+      await s.settle();
+
+      expect(clip.writes).toHaveLength(1);
+      expect(clip.writes[0]).toContain(SKILL);
+      expect(s.text(".yui-connected__group .yui-pill")).toEqual(["Copied"]);
+      expect(group(s).subs[1]).toBe("Paste it to your agent, then answer what it asks.");
+    });
+
+    it("shows the clipboard's refused text beside the row", async () => {
+      const clip = stubClipboard();
+      clip.refuse();
+      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+
+      s.click("Copy prompt");
+      await s.settle();
+
+      expect(s.text(".yui-connected__group .yui-agent__copy-text")).toEqual([
+        expect.stringContaining(SKILL),
+      ]);
+    });
+
+    it("names updating YUI first when the backend's side is the newer one", () => {
+      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.10"));
+
+      expect(group(s).subs[1]).toBe(
+        "Update YUI to 9.9.10, or paste the prompt to set its side to 9.9.9.",
+      );
+    });
+
+    it("names the backend by its role, with no button, when no preset names its address", () => {
+      const other = "http://127.0.0.1:9100";
+      const s = setup({ url: other, api: "push", key: "k-1" }, undefined, readyAt("9.9.8", other));
+
+      expect(group(s)).toEqual({
+        labels: ["127.0.0.1:9100", "The backend's side is from 9.9.8. This app is 9.9.9."],
+        subs: ["127.0.0.1:9100", "Install its side from YUI 9.9.9."],
+      });
+      expect(s.text(".yui-connected__group .yui-pill")).toEqual([]);
+    });
+
+    it("goes away when the connection is no longer push, whatever the push state holds", () => {
+      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      expect(group(s).labels).toHaveLength(2);
+
+      act(() =>
+        s.endpointsSettings.set({
+          chat_base_url: "http://127.0.0.1:18789/v1",
+          chat_api: "responses",
+          chat_model: "m",
+        }),
+      );
+
+      expect(group(s).labels).toEqual(["127.0.0.1:18789"]);
+    });
+
+    it.each([
+      ["9.9.9"],
+      [undefined],
+    ])("goes away when a later ready names %s, and the done line follows only a named release", (named) => {
+      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      expect(group(s).labels).toHaveLength(2);
+
+      s.port.emit(readyAt(named));
+
+      expect(group(s).labels).toEqual(["Hermes Agent"]);
+      expect(s.text(".yui-connected__done")).toEqual(
+        named === undefined ? [] : ["Hermes Agent's side is on 9.9.9 now."],
+      );
+    });
+
+    it("shows the done line beside the status line when the socket comes back on the app's release after the page was entered", async () => {
+      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      s.entered();
+      await s.settle();
+      expect(group(s).labels).toHaveLength(2);
+
+      s.port.emit({ kind: "reconnecting", delay_ms: 1000 });
+      s.port.emit(readyAt("9.9.9"));
+
+      expect(s.text(".yui-connected__done")).toEqual(["Hermes Agent's side is on 9.9.9 now."]);
+      expect(s.text(".yui-chat-status__text")).toEqual(["Connected · yui-1"]);
+      expect(group(s).labels).toEqual(["Hermes Agent"]);
+    });
   });
 });

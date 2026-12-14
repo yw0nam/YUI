@@ -166,7 +166,7 @@ export function createSurfacesRouter({
     },
     pushSpeech: (...args) => line().pushSpeech(...args),
     endSpeech: (...args) => line().endSpeech(...args),
-    finishSpeech: () => line().finishSpeech(),
+    finishSpeech: (...args) => line().finishSpeech(...args),
     hideSpeech: () => line().hideSpeech(),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
@@ -180,6 +180,7 @@ export function createSurfacesRouter({
     showTool: local.showTool,
     finishTool: local.finishTool,
     hideTool: local.hideTool,
+    setToolHidden: local.setToolHidden,
 
     // The unified composer is always open, so it takes the summons, the errors and a failed send; there is nothing to dismiss.
     summonInput: () => (shown.get() ? stream : input()).summonInput(),

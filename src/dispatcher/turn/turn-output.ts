@@ -29,9 +29,9 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
  * - `releaseMute()` ends a barge-in mute window; a reply accepted afterwards is spoken again.
  * - `hasOutstandingSpeech()` answers whether audio is still owed, speech the backend started on
  *   its own included.
- * - `onQueueDrained(callback)` registers a one-shot callback for the next point the pipeline has
- *   nothing left queued to play — the seam a caller uses to sequence its own work behind whatever
- *   speech is already playing.
+ * - `onQueueDrained(callback)` registers a one-shot callback for the end of the speech queued so
+ *   far, the open utterance included — the seam a caller uses to sequence its own work behind it.
+ *   Speech queued after the registration does not hold it back.
  */
 export interface TurnOutput {
   interrupt(): void;

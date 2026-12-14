@@ -19,6 +19,7 @@ const CFG = {
     },
   },
   avatar: {
+    tap: {},
     framing: {},
     gaze: {},
     hit_test: { alpha_threshold: 0.5 },
@@ -62,6 +63,7 @@ function harness() {
     setEmotionRegistry: () => {},
     setIdleVariants,
     setMotionRegistry: () => {},
+    setFaceHoldMs: () => {},
     setFraming: () => {},
     setGaze: () => {},
     setHitTestThreshold: () => {},

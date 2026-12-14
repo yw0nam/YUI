@@ -8,7 +8,11 @@ import { PRE_SPEECH_TIMEOUT_MS } from "../../../dispatcher/backend/idle-watchdog
 import { makeTurnOutput, userEnv } from "../../../dispatcher/test-helpers";
 import { createPushTurns } from "../../../dispatcher/turn/push-turn";
 import { createTurnLog, type TurnLog } from "../../../dispatcher/turn/turn";
-import { createTurnFeed, type TurnFeed } from "../../../dispatcher/turn/turn-feed";
+import {
+  createTurnFeed,
+  type ToolActivity,
+  type TurnFeed,
+} from "../../../dispatcher/turn/turn-feed";
 import { createDelegationsStore } from "../../../io/bridge/delegations/delegations-store";
 import { createReasoningStore } from "../../../io/bridge/reasoning/reasoning-store";
 import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
@@ -182,15 +186,13 @@ let records: unknown[];
 let transcript: ChatHistoryEntry[];
 let log: ReturnType<typeof fakeLog>;
 let toolStatusSink: Mock<(status: ToolStatus) => void>;
+let activities: ToolActivity[];
+let turnsOver: string[];
 let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
 
-function wire(
-  feed: TurnFeed = turnFeed,
-  tools: readonly ClientTool[] = [],
-  extra: { isHeld?: () => boolean } = {},
-) {
+function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
   return wirePushTransport({
     socket,
     tools: createClientToolRegistry(tools),
@@ -204,7 +206,6 @@ function wire(
     reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
     onUsage,
     log,
-    ...extra,
   });
 }
 
@@ -219,7 +220,14 @@ beforeEach(() => {
   transcript = [];
   log = fakeLog();
   toolStatusSink = vi.fn();
-  turnFeed = createTurnFeed({ onToolStatus: toolStatusSink, reasoning });
+  activities = [];
+  turnsOver = [];
+  turnFeed = createTurnFeed({
+    onToolStatus: toolStatusSink,
+    reasoning,
+    onToolActivity: (activity) => activities.push(activity),
+    onTurnOver: (owner) => turnsOver.push(owner),
+  });
   turnLog = createTurnLog();
   onUsage = vi.fn();
 });
@@ -447,6 +455,59 @@ describe("wirePushTransport", () => {
     });
 
     expect(toolStatusSink).toHaveBeenCalledWith({ state: "done", tool_id: "read_file" });
+  });
+
+  it("hands a frame's call_id and kind to the feed", () => {
+    wire();
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      state: "running",
+      tool_id: "web_search",
+      call_id: "c-9",
+      kind: "web",
+    });
+
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "id:c-9", state: "running", panel: "web" },
+    ]);
+  });
+
+  it("takes a declared tool's panel from its record", () => {
+    const readFile: ClientTool = {
+      name: "yui_read_file",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_read_file",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      execute: async () => "file",
+      waitMs: 2000,
+      panel: "files",
+    };
+    wire(turnFeed, [readFile]);
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      state: "running",
+      tool_id: "yui_read_file",
+      kind: "web",
+    });
+
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "tool:yui_read_file", state: "running", panel: "files" },
+    ]);
+  });
+
+  it("ends a cut turn's owner in the feed", () => {
+    wire();
+    pushTurns.opened("7", "user.text_submitted");
+    pushTurns.cut();
+
+    expect(turnsOver).toEqual(["push:turn:7"]);
   });
 
   it("flows one idle to the chip when a turn ends with its tool still running", () => {
@@ -688,6 +749,31 @@ describe("wirePushTransport — tool calls", () => {
     );
   });
 
+  it("a client-run call reports under its turn with its call id", async () => {
+    let finish: ((result: string) => void) | undefined;
+    const run: ClientTool = {
+      ...look,
+      name: "yui_run",
+      localStatus: true,
+      execute: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    };
+    wire(turnFeed, [run]);
+    socket.pushToolCall({ ...frame("c1", "7"), name: "yui_run", arguments: { code: "return 1" } });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+
+    expect(activities).toEqual([{ turn: "push:turn:7", key: "id:c1", state: "running" }]);
+
+    finish?.("ok");
+    await vi.waitFor(() => expect(socket.sendToolResult).toHaveBeenCalled());
+    expect(activities).toEqual([
+      { turn: "push:turn:7", key: "id:c1", state: "running" },
+      { turn: "push:turn:7", key: "id:c1", state: "done" },
+    ]);
+  });
+
   it("a client-run call's terminal state leaves a newer running chip alone", async () => {
     let finish: ((result: string) => void) | undefined;
     const pluginCall: ClientTool = {
@@ -779,6 +865,44 @@ describe("wirePushTransport — tool calls", () => {
       }),
     );
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, () => void]>([
+    ["a cut of its turn", () => void pushTurns.cut()],
+    ["a session reset", () => socket.pushReset()],
+  ])("retires a running local-status call on %s", async (_name, act) => {
+    let signal: AbortSignal | undefined;
+    const run: ClientTool = {
+      ...look,
+      name: "yui_run",
+      localStatus: true,
+      panel: "terminal",
+      execute: (_args, s) => {
+        signal = s;
+        return new Promise((resolve) =>
+          s?.addEventListener("abort", () => resolve("cancelled: nothing ran")),
+        );
+      },
+    };
+    pushTurns.opened("7", "user.text_submitted");
+    wire(turnFeed, [run]);
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c1",
+      turn_id: "7",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    await vi.waitFor(() =>
+      expect(toolStatusSink).toHaveBeenCalledWith({ state: "running", tool_id: "yui_run" }),
+    );
+
+    act();
+    await vi.waitFor(() => expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "idle" }));
+
+    await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+    await vi.waitFor(() => expect(socket.sendToolResult).toHaveBeenCalled());
+    expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "idle" });
   });
 });
 
@@ -1279,7 +1403,8 @@ describe("wirePushMode", () => {
 describe("wirePushTransport — hold gate", () => {
   it("drops an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
     let held = true;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushToolStatus({
       type: "tool_status",
@@ -1319,7 +1444,8 @@ describe("wirePushTransport — hold gate", () => {
 
   it("keeps an admitted unsolicited turn playing and settles the feed when a hold starts mid-turn", () => {
     let held = false;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushToolStatus({
       type: "tool_status",
@@ -1344,8 +1470,9 @@ describe("wirePushTransport — hold gate", () => {
   });
 
   it("never drops a client-opened turn while held", () => {
+    pushTurns = createPushTurns({ isHeld: () => true });
     pushTurns.opened("7", "user.text_submitted");
-    wire(turnFeed, [], { isHeld: () => true });
+    wire(turnFeed);
 
     socket.pushToolStatus({
       type: "tool_status",
@@ -1372,9 +1499,77 @@ describe("wirePushTransport — hold gate", () => {
     expect(records).toHaveLength(1);
   });
 
+  it("drops an unsolicited error frame sampled while held and keeps the turn held when the hold clears", () => {
+    let held = true;
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
+
+    socket.pushError({ type: "error", turn_id: "hermes-err", message: "provider down" });
+    held = false;
+    socket.pushRender({ ...RENDER, turn_id: "hermes-err" });
+
+    expect(log.info).not.toHaveBeenCalledWith("push.error", expect.anything());
+    expect(turnOutput.delta).not.toHaveBeenCalled();
+    expect(records).toEqual([]);
+  });
+
+  it("runs a held unsolicited local-status tool_call and sends tool_result without lighting the status label or tool panels", async () => {
+    let held = true;
+    let finish: ((result: string) => void) | undefined;
+    let report: (id: string) => void = () => {};
+    const run: ClientTool = {
+      name: "yui_run",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_run",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      localStatus: true,
+      panel: "terminal",
+      execute: (_args, _signal, call) => {
+        report = (id) => call?.status?.(id);
+        report("look");
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      },
+      waitMs: 2000,
+    };
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed, [run]);
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-held",
+      turn_id: "hermes-tool",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+
+    held = false;
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-tool" });
+    report("threads");
+    finish?.("ok");
+
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-held",
+        turn_id: "hermes-tool",
+        result: "ok",
+      }),
+    );
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(activities).toEqual([]);
+  });
+
   it("clears held turn decisions on reset and when the socket leaves ready", () => {
     let held = true;
-    wire(turnFeed, [], { isHeld: () => held });
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed);
 
     socket.pushReasoning({ type: "reasoning", turn_id: "hermes-r1", delta: "Held" });
     held = false;
@@ -1396,5 +1591,94 @@ describe("wirePushTransport — hold gate", () => {
       event_name: "backend",
     });
     expect(records).toHaveLength(2);
+  });
+
+  it("clears held decisions on disposal", () => {
+    let held = true;
+    pushTurns = createPushTurns({ isHeld: () => held });
+    const dispose = wire(turnFeed);
+    socket.pushRender({ ...RENDER, turn_id: "hermes-d1" });
+    expect(turnOutput.delta).not.toHaveBeenCalled();
+
+    dispose();
+    held = false;
+    wire(turnFeed);
+    socket.pushRender({ ...RENDER, turn_id: "hermes-d1" });
+
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-d1",
+      event_name: "backend",
+    });
+  });
+
+  it("keeps a queued local-status call silent when reset aborts it", async () => {
+    let held = true;
+    let finish: ((result: string) => void) | undefined;
+    const blocking: ClientTool = {
+      name: "block",
+      definition: {
+        type: "function",
+        function: {
+          name: "block",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      execute: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      waitMs: 2000,
+    };
+    const run: ClientTool = {
+      name: "yui_run",
+      definition: {
+        type: "function",
+        function: {
+          name: "yui_run",
+          description: "dummy",
+          parameters: { type: "object", properties: {}, additionalProperties: false },
+        },
+      },
+      localStatus: true,
+      panel: "terminal",
+      execute: (_args, _signal, call) => {
+        call?.status?.("look");
+        return Promise.resolve("ok");
+      },
+      waitMs: 2000,
+    };
+    pushTurns = createPushTurns({ isHeld: () => held });
+    wire(turnFeed, [blocking, run]);
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-block",
+      turn_id: "hermes-q",
+      name: "block",
+      arguments: {},
+    });
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+    socket.pushToolCall({
+      type: "tool_call",
+      id: "c-queued",
+      turn_id: "hermes-q",
+      name: "yui_run",
+      arguments: { code: "return 1" },
+    });
+    held = false;
+    socket.pushReset();
+    finish?.("done");
+
+    await vi.waitFor(() =>
+      expect(socket.sendToolResult).toHaveBeenCalledWith({
+        type: "tool_result",
+        id: "c-queued",
+        turn_id: "hermes-q",
+        result: "ok",
+      }),
+    );
+    expect(toolStatusSink).not.toHaveBeenCalledWith({ state: "running", tool_id: "look" });
+    expect(toolStatusSink).not.toHaveBeenCalledWith({ state: "done", tool_id: "look" });
+    expect(activities.some((activity) => activity.key === "id:c-queued")).toBe(false);
   });
 });

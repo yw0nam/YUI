@@ -51,7 +51,6 @@ async function wire() {
     getPerchWalkConfig: () => ({}) as never,
     getJumpConfig: () => ({}) as never,
     getFallConfig: () => ({}) as never,
-    getMotionKind: () => undefined,
     isBusy: () => false,
     walker: { walkTo: async () => "arrived" as const, cancel: () => {} },
     sitter: {} as never,

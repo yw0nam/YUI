@@ -55,7 +55,6 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
   ),
   back: icon('<path d="M14.5 6.5 9 12l5.5 5.5"/>'),
   threads: { attrs: GLYPH_ATTRS, paths: THREADS_PATHS },
-  bubble: icon('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="m9 10.8 2 2 4-4"/>'),
   unified: icon(
     '<path d="M3.8 5h9.7v7H8l-3 2.5V12H3.8z"/><path d="M16.5 9h3.7v7H19v2.5L16 16h-5.5v-1.8"/>',
   ),

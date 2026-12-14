@@ -3,6 +3,7 @@ import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET } from "../../config/secrets";
 import type { EndpointsConfig, Usage } from "../../contract";
 import { createBackendCaller } from "../../dispatcher/backend/backend-caller";
+import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
 import { createAddressedChain } from "../../dispatcher/core/addressed-chain";
@@ -21,11 +22,12 @@ import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { EffectiveHold } from "../../features/step-aside";
+import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
 import type { PushSocket } from "../../io/chat/push/push-socket";
-import type { PacerSkipRecord, TurnRecord } from "../../io/chat/record/turn-record-log";
+import type { TurnRecord } from "../../io/chat/record/turn-record-log";
 import {
   type ClientTool,
   createClientToolRegistry,
@@ -88,6 +90,7 @@ export function wireDispatcher(deps: {
     | "showTool"
     | "finishTool"
     | "hideTool"
+    | "setToolHidden"
     | "setBusy"
     | "showInputError"
     | "isInputOpen"
@@ -118,6 +121,10 @@ export function wireDispatcher(deps: {
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
+  /** The device-wide tool panels switch the panel state follows. */
+  toolPanelsSettings: SettingsStores["toolPanelsSettings"];
+  /** The character's dominant hand the panel state follows. */
+  dominantHandSettings: SettingsStores["dominantHandSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
@@ -142,7 +149,9 @@ export function wireDispatcher(deps: {
   showVoiceError: (reason: string, message?: string) => void;
   /** The status label's failed-turn notice, posted when no input is open and cleared as a turn starts. */
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;
-  appendTurnRecord: (record: TurnRecord | PacerSkipRecord) => void;
+  appendTurnRecord: (record: TurnRecord) => void;
+  /** Records one line per self-started candidate when it ended. */
+  candidates: CandidateRecorder;
   t: (key: string, vars?: Record<string, string | number>) => string;
   register: (teardown: () => void) => void;
 }): {
@@ -150,8 +159,11 @@ export function wireDispatcher(deps: {
   guardrails: Guardrails;
   pacer: ProactivePacer;
   turnFeed: TurnFeed;
+  toolPanels: PanelState;
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
   setSources(sources: DispatcherSources): void;
+  /** Binds the window's availability owner, built after the dispatcher it reads. */
+  setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
 } {
   const {
     bus,
@@ -177,6 +189,8 @@ export function wireDispatcher(deps: {
     moodSwitch,
     getCardText,
     guardrailsSettings,
+    toolPanelsSettings,
+    dominantHandSettings,
     activeHours,
     hold,
     oneVoiceSettings,
@@ -195,15 +209,26 @@ export function wireDispatcher(deps: {
     showVoiceError,
     turnNotice,
     appendTurnRecord,
+    candidates,
     t,
     register,
   } = deps;
 
+  // Bound once the availability owner exists; until then no in-turn reaction starts.
+  let availabilityRef: { isInTurnReactionFree(): boolean } | null = null;
+  const toolPanels = createToolPanels({
+    renderer,
+    label: surfaces,
+    inTurnReactionFree: () => availabilityRef?.isInTurnReactionFree() ?? false,
+  });
   // One feed for both transports, so a transport's frames never reach the chip or the
   // reasoning store without an owner naming the turn they belong to.
   const turnFeed = createTurnFeed({
     onToolStatus: (status) => applyToolStatus(surfaces, status),
     reasoning,
+    onToolActivity: toolPanels.activity,
+    onTurnOver: toolPanels.turnOver,
+    onSourceLost: toolPanels.sourceLost,
   });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
@@ -321,7 +346,6 @@ export function wireDispatcher(deps: {
       exit: () => peekRef?.exit() ?? Promise.resolve(),
     },
     peekConfig: () => getConfig().avatar.peek,
-    tapConfig: () => getConfig().avatar.tap,
     turnLog,
     turnGate: createTurnGate({ enabled: () => oneVoiceSettings.get().enabled }),
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),
@@ -333,7 +357,7 @@ export function wireDispatcher(deps: {
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
     restoreSignals: (env) => sources?.signals.restore(env),
     onTurnSpoken: (env) => sources?.schedule.markSpoken(env),
-    appendSkipRecord: appendTurnRecord,
+    candidates,
     onTurnAdmitted: quotedTurn.admitted,
     onTurnDropped: (env, reason) => {
       sources?.signals.restore(env);
@@ -350,6 +374,13 @@ export function wireDispatcher(deps: {
     },
   });
   register(() => dispatcher.stop());
+  wireToolPanels({
+    panels: toolPanels,
+    dispatcher,
+    enabled: toolPanelsSettings,
+    hand: dominantHandSettings,
+    register,
+  });
   // The end of a hold is a release edge: a Focus that ended while she was suspended speaks then.
   register(
     hold.subscribe(() => {
@@ -368,8 +399,12 @@ export function wireDispatcher(deps: {
     guardrails,
     pacer,
     turnFeed,
+    toolPanels,
     setPeek(peek) {
       peekRef = peek;
+    },
+    setAvailability(availability) {
+      availabilityRef = availability;
     },
     setSources(next) {
       sources = next;

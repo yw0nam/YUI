@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import entry from "./index.js";
 import {
@@ -12,6 +13,7 @@ import {
   toolNamed,
   turn,
   until,
+  VERSION,
   type Yui,
 } from "./test-support/yui.js";
 
@@ -49,6 +51,45 @@ type DropRow = {
 /** The call's answer, or "unanswered" when none comes within a second. */
 const answered = (result: Promise<unknown> | undefined) =>
   Promise.race([result, new Promise((resolve) => setTimeout(() => resolve("unanswered"), 1000))]);
+
+type OriginRow = {
+  /** The handshake, as the row's title names it. */
+  title: string;
+  headers: Record<string, string | string[]>;
+  /** A keyed socket's key, which its hello also carries. */
+  key?: string;
+};
+
+/** What a browser or a client puts on the upgrade, refused by the allowlist. */
+const REFUSED: OriginRow[] = [
+  { title: "https://evil.example", headers: { Origin: "https://evil.example" } },
+  { title: "http://192.168.0.5:1420", headers: { Origin: "http://192.168.0.5:1420" } },
+  { title: "null", headers: { Origin: "null" } },
+  { title: "http://localhost.:1420", headers: { Origin: "http://localhost.:1420" } },
+  { title: "http://evil@localhost:1420", headers: { Origin: "http://evil@localhost:1420" } },
+  { title: "http://127.0.0.1:1420/path", headers: { Origin: "http://127.0.0.1:1420/path" } },
+  {
+    title: "https://evil.example on a keyed socket with the right key",
+    headers: { Origin: "https://evil.example" },
+    key: "right",
+  },
+  { title: "two Origin values", headers: { Origin: ["tauri://localhost", "https://evil.example"] } },
+  {
+    title: "the legacy Sec-WebSocket-Origin header",
+    headers: { "Sec-WebSocket-Origin": "tauri://localhost" },
+  },
+];
+
+/** What the Tauri webview and a loopback dev page put on the upgrade, allowed. */
+const ALLOWED: OriginRow[] = [
+  { title: "tauri://localhost", headers: { Origin: "tauri://localhost" } },
+  { title: "http://tauri.localhost", headers: { Origin: "http://tauri.localhost" } },
+  { title: "https://tauri.localhost", headers: { Origin: "https://tauri.localhost" } },
+  { title: "http://127.0.0.1:1420", headers: { Origin: "http://127.0.0.1:1420" } },
+  { title: "http://localhost:5173", headers: { Origin: "http://localhost:5173" } },
+  { title: "http://[::1]:5173", headers: { Origin: "http://[::1]:5173" } },
+  { title: "TAURI://LOCALHOST", headers: { Origin: "TAURI://LOCALHOST" } },
+];
 
 describe("the YUI socket", () => {
   it("drops a text-only tool_result frame over 256 KiB before it answers a pending call", async () => {
@@ -102,6 +143,20 @@ describe("the YUI socket", () => {
     expect(await client.take(1)).toEqual([READY]);
   });
 
+  it("names the release of the app in ready", async () => {
+    yui = await startYui();
+    const client = yui.connect();
+    const root = JSON.parse(readFileSync(new URL("../../../../package.json", import.meta.url), "utf8"));
+    expect((await client.take(1))[0]?.version).toBe(root.version);
+  });
+
+  it("answers a hello from another release with ready and warns once with both releases", async () => {
+    yui = await startYui();
+    const client = yui.connect({ ...HELLO, version: "0.0.1" });
+    expect(await client.take(1)).toEqual([READY]);
+    expect(yui.warns).toEqual([`yui: client is on release 0.0.1, this channel is ${VERSION}`]);
+  });
+
   it("accepts a turn frame over 256 KiB", async () => {
     yui = await startYui();
     const client = await yui.ready();
@@ -131,6 +186,16 @@ describe("the YUI socket", () => {
     const client = yui.connect(null);
     await client.send(turn("1"));
     expect(await client.closed).toBe(1008);
+  });
+
+  it.each(REFUSED)("refuses a handshake from $title", async ({ headers, key }) => {
+    yui = await startYui(key ? { key } : {});
+    expect(await yui.handshake(headers, { ...HELLO, ...(key ? { key } : {}) })).toEqual({ status: 403 });
+  });
+
+  it.each(ALLOWED)("answers ready to a handshake from $title", async ({ headers }) => {
+    yui = await startYui();
+    expect(await yui.handshake(headers)).toEqual({ type: "ready" });
   });
 
   it("refuses to serve a host beyond loopback without a key", async () => {

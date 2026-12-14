@@ -8,11 +8,13 @@ import { createSignalChipsModel } from "../../features/signals/ui/signal-chips-m
 import { createThreadsChip } from "../../features/threads/ui/chip/threads-chip";
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { PushSocketState } from "../../io/chat/push/push-socket";
+import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
 import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
 import { createDelegationChip } from "../chips/delegation-chip";
 import { shiftOf } from "../chips/fit-sheet";
 import { setLocale } from "../i18n";
 import { attachChipColumn } from "./chip-column";
+import { wireChipColumnSide } from "./chip-column-side";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "./interactive-overlay";
 import { createSurfaces } from "./surfaces";
 import { noTool } from "./test-helpers";
@@ -31,7 +33,7 @@ afterEach(() => {
 });
 
 /** Three batched signals and, unless left out, two urgent ones; two waiting Threads and one running task. */
-function build({ urgent = true } = {}) {
+function build({ urgent = true, namePlate = false } = {}) {
   let allShown!: () => void;
   const typed = new Promise<void>((resolve) => {
     allShown = resolve;
@@ -39,8 +41,9 @@ function build({ urgent = true } = {}) {
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
-    keepBubbleUntilDismissed: () => true,
+    bubbleDisplay: () => "keep",
     onAllShown: allShown,
+    namePlate,
   });
   const mount = surfaces.chipColumn;
   const collapsed = createDelegationChipSettings();
@@ -140,6 +143,8 @@ const chipTargets = (column: HTMLElement): Element[] =>
   );
 
 it("sits at its place with nothing under it, and ends 8px above a bubble at its cap", async () => {
+  // The character window's capped bubble reaches the column only in a window shorter than 400x600.
+  await page.viewport(400, 460);
   const built = build();
   const { surfaces, column } = built;
   await settle();
@@ -155,8 +160,8 @@ it("sits at its place with nothing under it, and ends 8px above a bubble at its 
   });
 });
 
-it("in a 190x284 window over a bubble at its cap folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
-  await page.viewport(190, 284);
+it("in a 190x244 window over a bubble at its cap folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
+  await page.viewport(190, 244);
   const built = build();
   const { column, threads } = built;
   await showBubble(built);
@@ -348,6 +353,52 @@ it("in a 400x600 window every chip keeps its title", async () => {
   });
 });
 
+it("for a left-handed character every chip keeps its title on screen left, 8px inside the window and 56px clear of her midline, and the sheet and the task list open 8px inside the window's left edge", async () => {
+  const built = build();
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await settle();
+
+  const boxes = shown(built.column).map((el) => el.getBoundingClientRect());
+  expect({
+    ...looks(built.column),
+    left: Math.min(...boxes.map((box) => box.left)),
+    inside: boxes.every((box) => box.right <= 144),
+  }).toEqual({
+    urgent: [true, true, true, true],
+    grouped: [true, true, true, true, null],
+    threads: [true, true, "2"],
+    task: [true, true, null],
+    left: 8,
+    inside: true,
+  });
+
+  built.column.querySelector<HTMLElement>(".yui-deleg__chip")!.click();
+  await settle();
+  expect(
+    Math.round(built.column.querySelector(".yui-deleg__list")!.getBoundingClientRect().left),
+  ).toBe(8);
+
+  await openSheet(built, { label: "build failed" });
+  expect(Math.round(document.querySelector(".yui-sigdetails")!.getBoundingClientRect().left)).toBe(
+    8,
+  );
+});
+
+it("for a left-handed character the column ends 8px above the bubble's name plate, which hangs over the bubble under the chips", async () => {
+  await page.viewport(400, 460);
+  const built = build({ namePlate: true });
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await showBubble(built);
+  await settle();
+  const plateTop = built.surfaces.el.querySelector(".yui-plate")!.getBoundingClientRect().top;
+
+  expect(Math.round(plateTop - columnBottom(built.column))).toBe(8);
+});
+
 it("in a 190x284 window a held-press fold keeps the grouped row's count apart from its dot", async () => {
   await page.viewport(190, 284);
   const { column, collapsed } = build();
@@ -474,6 +525,8 @@ it("a lifted details sheet opened over a bubble stays inside the window when the
 });
 
 it("a details sheet holds still while the column slides down as the bubble hides", async () => {
+  // The character window's capped bubble reaches the column only in a window shorter than 400x600.
+  await page.viewport(400, 460);
   const built = build();
   await showBubble(built);
   await settle();
@@ -489,5 +542,5 @@ it("a details sheet holds still while the column slides down as the bubble hides
   const { column } = built;
   const sliding = shiftOf(getComputedStyle(column).transform) !== shiftOf(column.style.transform);
 
-  expect({ sliding, ...sheetEdges() }).toEqual({ sliding: true, top: 8, bottom: 592 });
+  expect({ sliding, ...sheetEdges() }).toEqual({ sliding: true, top: 8, bottom: 452 });
 });

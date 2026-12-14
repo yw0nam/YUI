@@ -76,7 +76,7 @@ function setup(over: Partial<Parameters<typeof createScreenSource>[0]> = {}) {
   const { bus, pushed } = fakeBus();
   const { listen, emit, unlisten } = fakeListen();
   const noteInteraction = vi.fn();
-  const appendSkipRecord = vi.fn();
+  const onRefused = vi.fn();
   let t = 0;
   const src = createScreenSource({
     bus,
@@ -86,7 +86,7 @@ function setup(over: Partial<Parameters<typeof createScreenSource>[0]> = {}) {
     noteInteraction,
     listen,
     now: () => t,
-    appendSkipRecord,
+    onRefused,
     ...over,
   });
   return {
@@ -94,7 +94,7 @@ function setup(over: Partial<Parameters<typeof createScreenSource>[0]> = {}) {
     pushed,
     unlisten,
     noteInteraction,
-    appendSkipRecord,
+    onRefused,
     at(ms: number, payload: OsEventPayload) {
       t = ms;
       emit(payload);
@@ -213,8 +213,8 @@ describe("screen_source — long_session", () => {
 
     s.at(45 * MIN, tick("Cursor"));
     expect(s.pushed).toHaveLength(1);
-    // The accepted fire itself never appends a skip record.
-    expect(s.appendSkipRecord).not.toHaveBeenCalled();
+    // The accepted fire itself never reaches the refuser.
+    expect(s.onRefused).not.toHaveBeenCalled();
     expect(s.pushed[0]).toMatchObject({
       event_name: "proactive.screen_long_session",
       payload: { transition: "long_session", dwell_min: 45 },
@@ -275,51 +275,49 @@ describe("screen_source — suppression", () => {
   });
 });
 
-describe("screen_source — skip records", () => {
-  it("appends a skip record with reason=disabled and the transition kind", async () => {
-    const s = setup({ isEnabled: () => false });
-    await s.src.start();
+describe("screen_source — refused fires", () => {
+  it("hands a not_present fire's envelope to onRefused, and refuses nothing while disabled", async () => {
+    const away = setup();
+    await away.src.start();
 
-    s.at(0, tick("Cursor"));
-    s.at(45 * MIN, tick("Cursor"));
+    away.at(0, tick("Cursor"));
+    away.at(10 * MIN, tick("Slack"));
+    away.at(10 * MIN + 90_000, tick("Slack", AWAY));
 
-    expect(s.pushed).toHaveLength(0);
-    expect(s.appendSkipRecord).toHaveBeenCalledOnce();
-    expect(s.appendSkipRecord).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "skip",
-        source: "screen",
-        reason: "disabled",
-        transition: "long_session",
-      }),
-    );
+    expect(away.pushed).toHaveLength(0);
+    expect(away.onRefused).toHaveBeenCalledOnce();
+    expect(away.onRefused).toHaveBeenCalledWith({
+      source: "screen_watcher",
+      event_name: "proactive.screen_app_switched",
+      ts: 10 * MIN + 90_000,
+      payload: {
+        transition: "app_switched",
+        app: "Slack",
+        dwell_min: 2,
+        from_app: "Cursor",
+        from_dwell_min: 10,
+      },
+    });
+
+    const off = setup({ isEnabled: () => false });
+    await off.src.start();
+    off.at(0, tick("Cursor"));
+    off.at(45 * MIN, tick("Cursor"));
+    expect(off.onRefused).not.toHaveBeenCalled();
   });
 
-  it("appends a skip record with reason=not_present when the settling tick lands while away", async () => {
-    const s = setup();
+  it("swallows a throwing onRefused and keeps ticking", async () => {
+    const onRefused = vi.fn(() => {
+      throw new Error("disk full");
+    });
+    const s = setup({ onRefused });
     await s.src.start();
 
     s.at(0, tick("Cursor"));
     s.at(10 * MIN, tick("Slack"));
-    s.at(10 * MIN + 90_000, tick("Slack", AWAY));
+    expect(() => s.at(10 * MIN + 90_000, tick("Slack", AWAY))).not.toThrow();
 
-    expect(s.pushed).toHaveLength(0);
-    expect(s.appendSkipRecord).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: "not_present", transition: "app_switched" }),
-    );
-  });
-
-  it("a throwing appendSkipRecord is swallowed — the source keeps ticking without throwing", async () => {
-    const s = setup({
-      isEnabled: () => false,
-      appendSkipRecord: vi.fn(() => {
-        throw new Error("disk full");
-      }),
-    });
-    await s.src.start();
-
-    expect(() => s.at(0, tick("Cursor"))).not.toThrow();
-    expect(() => s.at(45 * MIN, tick("Cursor"))).not.toThrow();
+    expect(onRefused).toHaveBeenCalledOnce();
   });
 });
 

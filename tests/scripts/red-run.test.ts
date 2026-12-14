@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -183,6 +191,32 @@ dev = ["pytest"]
     );
     const { status, out } = redRun(repo, commit);
     expect(out).toContain("2 red, 0 harness, 0 passes, 0 unmatched");
+    expect(status).toBe(0);
+  });
+
+  it("runs a test file of a package with its own package.json in that package, by its repo path", () => {
+    const pkgRun = readFileSync(join(ROOT, "scripts/pkg-run.sh"), "utf8");
+    const { repo, commit } = testCommit(
+      {
+        "pkg/red.test.ts": `import { expect, it } from "vitest";
+import { one } from "./one";
+it("is two in the package", () => expect(one()).toBe(2));
+`,
+      },
+      {
+        // The root vitest leaves the package out, as the repo's root config leaves integrations/ out.
+        "vitest.config.ts": `export default { test: { include: ["*.test.ts"] } };\n`,
+        "pkg/package.json": "{}\n",
+        "pkg/.nvmrc": `${process.versions.node.split(".")[0]}\n`,
+        "pkg/one.ts": "export const one = () => 1;\n",
+        "scripts/pkg-run.sh": pkgRun,
+        "scripts/worktree-setup.sh": `ln -s "${ROOT}/node_modules" "$1/node_modules"\nln -s "${ROOT}/node_modules" "$1/pkg/node_modules"\n`,
+      },
+    );
+    const { status, out } = redRun(repo, commit);
+    expect(out).toMatch(
+      /^ {2}red {6}is two in the package {2}\[pkg\/red\.test\.ts\] {2}AssertionError/m,
+    );
     expect(status).toBe(0);
   });
 

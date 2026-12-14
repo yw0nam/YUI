@@ -219,7 +219,7 @@ export function goodFixture(): Record<string, unknown> {
         kind: "state",
         loop: true,
         priority: 50,
-        interrupt_policy: "queue",
+        interrupt_policy: "ignore",
       },
     },
     "guardrails.json": guardrailsFixture(),

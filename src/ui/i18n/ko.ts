@@ -54,6 +54,8 @@ const ko: Record<string, string> = {
   "voice.synth_failed_action": "이 답변을 말하지 못했어요 · 음성 설정 열기",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "음성 서버에 연결되지 않았어요 · 다시 연결",
+  "voice.unreachable_message": "음성 서버에 연결되지 않았어요",
+  "voice.unreachable_reconnect": "다시 연결",
 
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "목소리 조정",
@@ -151,8 +153,13 @@ const ko: Record<string, string> = {
   "status.focus_left": "집중 · {n}분 남음",
   "status.quiet_until": "조용히 · {time}까지",
   "status.quiet": "조용히",
-  "status.click_through": "마우스 투과",
-  "status.click_through_long_hint": "마우스 투과 · 트레이에서 끄기",
+  "status.click_through": "마우스 투과 · 트레이에서 끄기",
+  "status.failure_icon": "문제가 생겼어요",
+  "status.notice_icon": "알림",
+  "status.allow_all_on": "모든 명령 켜짐",
+  "status.allow_all_off": "끄기",
+  "status.allow_all_off_err": "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
+  "status.allow_all_try_again": "다시 시도",
 
   // cue-list internal labels
   "cue.time_aria": "시각",
@@ -205,7 +212,6 @@ const ko: Record<string, string> = {
   "character_menu.more_items": "더 보기…",
   "character_menu.voice_none": "없음",
   "character_menu.threads_waiting": "스레드, {n}개 대기 중",
-  "character_menu.bubble": "말풍선 유지",
   "character_menu.unified": "통합 채팅창",
   "character_menu.reset": "대화 초기화",
   "character_menu.turn_off": "끄기",
@@ -598,6 +604,12 @@ const ko: Record<string, string> = {
   "vrm.swapping": "바꾸는 중…",
   "vrm.swap_error": "이 모델을 불러오지 못했어요. 이전 모델로 되돌렸어요.",
 
+  // dominant hand (tool panels)
+  "hand.label": "주로 쓰는 손",
+  "hand.sub": "이 손으로 도구 패널을 다뤄요.",
+  "hand.right": "오른손",
+  "hand.left": "왼손",
+
   // speaker section
   "speaker.group_aria": "화자",
   "speaker.consent_id": "동의 녹음 ID",
@@ -681,9 +693,15 @@ const ko: Record<string, string> = {
   "voice_input.silence_aria": "침묵 기준",
   "voice_input.bargein_label": "말 끊기",
   "voice_input.bargein_aria": "말 끊기 (내가 말하면 캐릭터가 멈춤)",
-  "bubble_persist.label": "닫을 때까지 말풍선 유지",
-  "bubble_persist.sub": "직접 닫을 때까지 말풍선이 사라지지 않아요",
-  "bubble_persist.aria": "닫을 때까지 말풍선 유지",
+  "bubble_display.label": "말풍선 표시",
+  "bubble_display.recede": "자동으로 물러나기",
+  "bubble_display.recede_sub":
+    "말이 끝난 뒤 잠시 머물다 부드럽게 물러나요. 이전 대화에서 다시 볼 수 있어요.",
+  "bubble_display.keep": "닫을 때까지 유지",
+  "bubble_display.keep_sub": "직접 닫을 때까지 말풍선을 그대로 유지해요.",
+  "bubble_display.voice_only": "목소리만",
+  "bubble_display.voice_only_sub":
+    "말하는 동안 답장을 숨기고, 음성이 실패하거나 링크·작업이 있을 때만 표시해요.",
   "message_window.label": "메시지 창 분리",
   "message_window.sub": "말풍선과 입력창을 원하는 자리에 두는 창으로 옮깁니다",
   "message_window.aria": "메시지 창 분리",
@@ -818,6 +836,9 @@ const ko: Record<string, string> = {
   "gaze.label": "커서 따라보기",
   "gaze.sub": "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
   "gaze.aria": "커서 따라보기",
+  "toolPanels.label": "도구 패널 표시",
+  "toolPanels.sub": "도구를 쓰는 동안 캐릭터 둘레에 패널이 돌고, 앞에 꺼내 조작합니다.",
+  "toolPanels.aria": "도구 패널 표시",
   "climb.label": "창 오르기",
   "climb.sub": "가끔 다른 창을 타고 올라가 앉습니다. (개발 중 기능)",
   "climb.aria": "창 오르기",
@@ -920,6 +941,16 @@ const ko: Record<string, string> = {
   "start.connect_agent": "연결하기",
   "start.by_hand": "직접 설정",
   "start.agent_change": "바꾸기",
+  "release.notice": "{name}의 릴리스가 달라요",
+  "release.notice_host": "백엔드의 릴리스가 달라요",
+  "release.notice_action": "연결 열기",
+  "release.line": "{name} 쪽은 {theirs} 버전입니다. 이 앱은 {mine}입니다.",
+  "release.line_host": "백엔드 쪽은 {theirs} 버전입니다. 이 앱은 {mine}입니다.",
+  "release.next": "에이전트에게 프롬프트를 붙여 넣어 그쪽 버전을 {mine}에 맞춰 주세요.",
+  "release.next_newer":
+    "YUI를 {theirs} 버전으로 업데이트하거나, 프롬프트를 붙여 넣어 그쪽 버전을 {mine}에 맞춰 주세요.",
+  "release.next_host": "YUI {mine} 릴리스에서 그쪽을 설치해 주세요.",
+  "release.done": "{name} 쪽이 이제 {mine} 버전입니다.",
   "start.voice_server_title": "음성 서버",
   "start.voice_server_note": "음성 서버를 정하기 전까지는 글로 대답합니다.",
   "start.voice_wait_brain": "두뇌를 연결하면 말하기 시작합니다.",
@@ -1328,6 +1359,17 @@ const ko: Record<string, string> = {
   "local_access.ask.allow_session": "이번 세션 동안 이 폴더에서 이 명령 허용",
   "local_access.ask.allow_session_note":
     "YUI를 종료할 때까지 이 폴더에서 똑같은 명령을 다시 묻지 않고 실행해요.",
+  "local_access.ask.allow_all_open": "종료할 때까지 모든 명령 허용…",
+  "local_access.allow_all.title": "{name}의 모든 명령을 허용할까요?",
+  "local_access.allow_all.risk":
+    "{name}이(가) 요청하는 모든 명령을 어느 폴더에서나 묻지 않고 내 계정 권한으로 실행해요. 파일 삭제나 네트워크로 데이터 전송도 포함돼요.",
+  "local_access.allow_all.scope":
+    "파일 도구는 폴더마다 계속 묻지만, 셸 명령은 내 계정으로 할 수 있는 모든 작업을 할 수 있어요. 상태 표시나 설정 › 권한에서 언제든 끌 수 있어요.",
+  "local_access.allow_all.also_runs": "지금 함께 실행",
+  "local_access.allow_all.cancel": "취소",
+  "local_access.allow_all.confirm": "YUI를 종료할 때까지 허용",
+  "local_access.allow_all.expired":
+    "시간이 지났어요. 모든 명령 허용은 켜지지 않았고 명령도 실행되지 않았어요. 계속 실행하려면 다시 요청해 주세요.",
   "local_access.ask.cwd": "{folder}에서",
   "local_access.ask.note_hint_exec": "거부할 때만 전달돼요. Enter로 거부, Shift+Enter로 줄 바꿈",
   "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
@@ -1342,9 +1384,14 @@ const ko: Record<string, string> = {
   "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
   "local_access.perms.scope_read_write": "읽기 및 편집, 하위 폴더 포함",
   "local_access.perms.command_sub": "{preset} · {folder}에서 똑같은 명령만",
+  "local_access.perms.allow_all_label": "모든 명령 허용",
+  "local_access.perms.allow_all_sub":
+    "어느 폴더에서나 내 계정 권한으로 모든 명령 실행 · 파일 도구는 계속 묻지만, 명령은 모든 파일에 접근할 수 있어요",
   "local_access.perms.empty":
     "아직 허용된 폴더나 명령이 없어요. 요청할 때 허용하거나 캐릭터 창에 파일을 놓아 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
+  "local_access.perms.err_take_back_allow_all":
+    "접근을 거두지 못했어요. {preset}의 모든 명령 허용이 아직 켜져 있어요. 다시 시도하거나 YUI를 종료해 해제하세요.",
 
   // system tray
   "tray.step_aside": "자리 비우기",

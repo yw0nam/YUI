@@ -77,7 +77,7 @@ describe("createConnectionPage — the socket path", () => {
     document.body.innerHTML = "";
   });
 
-  it("picking Hermes Agent shows the prompt row with its skill page and the key row with the --raw command", () => {
+  it("picking Hermes Agent shows the prompt row with its skill page and the key row with the key command", () => {
     const s = build();
 
     s.pick("Hermes Agent");
@@ -87,9 +87,7 @@ describe("createConnectionPage — the socket path", () => {
       "Let your agent set up its side",
       "Paste the key",
     ]);
-    expect(s.text(".yui-agent__cmd code")).toEqual([
-      "hermes config get --raw platforms.yui.extra.key",
-    ]);
+    expect(s.text(".yui-agent__cmd code")).toEqual(["hermes yui key"]);
     const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;
     expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${SKILL}`);
   });

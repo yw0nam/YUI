@@ -73,10 +73,8 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
       renderer: {
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
-        easeEmotionToRest: vi.fn(),
-        applyDirective: vi.fn(),
-        setEmotion: vi.fn(),
-        playMotion: vi.fn(),
+        showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+        playMotion: vi.fn(() => null),
       },
       surfaces: {
         beginSpeech: vi.fn(),
@@ -85,7 +83,6 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         finishSpeech: vi.fn(),
       },
       pipeline: { synth: deferred.synth, sink: recorder.sink, maxInflight: () => 5 },
-      isStrolling: () => false,
     });
 
     // Same literal shape wire-voice-pipeline.ts builds — order-tracking wraps each member.

@@ -84,5 +84,6 @@ export function createRateRelationTool(deps: {
     },
     waitMs: 2000,
     switch: { id: "relations", on: enabled },
+    panel: "none",
   };
 }

@@ -9,22 +9,16 @@ const REST_WEIGHT = 0.35;
 
 export interface RestingFaceDeps {
   mood: ActiveMoodReader;
-  renderer: Pick<Renderer, "setRestingEmotion" | "isEmotionAtRest" | "easeEmotionToRest">;
-  hasOutstandingSpeech(): boolean;
+  renderer: Pick<Renderer, "setRestingEmotion">;
   now?: () => number;
 }
 
 export function createRestingFace(deps: RestingFaceDeps): { dispose(): void } {
   // Sets the rest on each Mood change and at the floor crossing; one timer stays armed for the latter.
-  const watch = watchMoodFloor({
+  return watchMoodFloor({
     mood: deps.mood,
     now: deps.now,
-    onReading: (mood) => {
-      deps.renderer.setRestingEmotion(mood ? { id: mood.emotion_id, weight: REST_WEIGHT } : null);
-      if (!deps.hasOutstandingSpeech() && deps.renderer.isEmotionAtRest()) {
-        deps.renderer.easeEmotionToRest();
-      }
-    },
+    onReading: (mood) =>
+      deps.renderer.setRestingEmotion(mood ? { id: mood.emotion_id, weight: REST_WEIGHT } : null),
   });
-  return { dispose: watch.dispose };
 }

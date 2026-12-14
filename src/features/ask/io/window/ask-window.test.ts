@@ -1,65 +1,55 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskOp } from "../bridge/ask-bridge";
 
-const mocks = vi.hoisted(() => ({
-  created: [] as string[],
-  reportWindow: false,
-  destroyed: [] as string[],
-  shows: [] as string[],
-  hides: [] as string[],
-  onCreated: [] as Array<() => void>,
-  errors: [] as Array<(event: { payload: unknown }) => void>,
-  position: { x: 0, y: 0 },
-  sizes: [] as Array<{ width: number; height: number }>,
-  positions: [] as Array<{ x: number; y: number }>,
-}));
+const mocks = vi.hoisted(() => {
+  const state = {
+    created: [] as string[],
+    destroyed: [] as string[],
+    shows: [] as string[],
+    hides: [] as string[],
+    position: { x: 0, y: 0 },
+    sizes: [] as Array<{ width: number; height: number }>,
+    positions: [] as Array<{ x: number; y: number }>,
+    invoke: vi.fn(
+      async (
+        _cmd: string,
+        args: { options: { label: string; x?: number; y?: number } },
+      ): Promise<void> => {
+        state.created.push(args.options.label);
+        state.position = { x: args.options.x ?? 0, y: args.options.y ?? 0 };
+      },
+    ),
+  };
+  return state;
+});
 
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  WebviewWindow: class {
-    constructor(label: string, options?: { x?: number; y?: number }) {
-      mocks.created.push(label);
-      mocks.position = { x: options?.x ?? 0, y: options?.y ?? 0 };
-    }
-
-    static getByLabel(label: string) {
-      return Promise.resolve(
-        mocks.reportWindow
-          ? {
-              destroy: async () => {
-                mocks.destroyed.push(label);
-              },
-              show: async () => {
-                mocks.shows.push(label);
-              },
-              hide: async () => {
-                mocks.hides.push(label);
-              },
-              setSize: async (size: { width: number; height: number }) => {
-                mocks.sizes.push({ width: size.width, height: size.height });
-              },
-              setPosition: async (position: { x: number; y: number }) => {
-                mocks.positions.push({ x: position.x, y: position.y });
-                mocks.position = { x: position.x, y: position.y };
-              },
-              outerPosition: async () => ({ ...mocks.position }),
-              outerSize: async () => ({ width: 458, height: 1 }),
-              scaleFactor: async () => 1,
-            }
-          : null,
-      );
-    }
-    once(event: string, cb: (event: { payload: unknown }) => void) {
-      if (event === "tauri://error") mocks.errors.push(cb);
-      if (event === "tauri://created") mocks.onCreated.push(() => cb({ payload: undefined }));
-      return Promise.resolve(() => {});
-    }
-    destroy() {
-      return Promise.resolve();
-    }
-    hide() {
-      mocks.hides.push("created");
-      return Promise.resolve();
-    }
+  WebviewWindow: {
+    getByLabel: async (label: string) =>
+      mocks.created.length
+        ? {
+            destroy: async () => {
+              mocks.destroyed.push(label);
+            },
+            show: async () => {
+              mocks.shows.push(label);
+            },
+            hide: async () => {
+              mocks.hides.push(label);
+            },
+            setSize: async (size: { width: number; height: number }) => {
+              mocks.sizes.push({ width: size.width, height: size.height });
+            },
+            setPosition: async (position: { x: number; y: number }) => {
+              mocks.positions.push({ x: position.x, y: position.y });
+              mocks.position = { x: position.x, y: position.y };
+            },
+            outerPosition: async () => ({ ...mocks.position }),
+            outerSize: async () => ({ width: 458, height: 1 }),
+            scaleFactor: async () => 1,
+          }
+        : null,
   },
 }));
 
@@ -70,15 +60,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
-  mocks.reportWindow = false;
   mocks.destroyed.length = 0;
   mocks.shows.length = 0;
   mocks.hides.length = 0;
   vi.unstubAllGlobals();
   mocks.created.length = 0;
-  mocks.onCreated.length = 0;
-  mocks.errors.length = 0;
   mocks.position = { x: 0, y: 0 };
   mocks.sizes.length = 0;
   mocks.positions.length = 0;
@@ -86,6 +72,7 @@ afterEach(() => {
 
 it("reports a failed open to its listeners and leaves the window closed", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
+  mocks.invoke.mockRejectedValueOnce(new Error("spawn failed"));
   const controller = createAskWindowController({
     presetId: null,
     rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "right" }),
@@ -95,8 +82,6 @@ it("reports a failed open to its listeners and leaves the window closed", async 
   const off = controller.onShown((next) => shown.push(next));
 
   controller.send({ frames: [], name: "Rin" });
-  await vi.waitFor(() => expect(mocks.errors).toHaveLength(1));
-  mocks.errors[0]!({ payload: "spawn failed" });
   await vi.waitFor(() => expect(shown).toEqual([false]));
 
   expect(controller.isOpen()).toBe(false);
@@ -147,7 +132,6 @@ it("creates the Ask window before sending any cards, then delivers them once rea
 
   controller.prepare();
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
-  mocks.onCreated[0]!();
   controller.send(cards);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(frames.mock.calls).toEqual([]);
@@ -157,9 +141,8 @@ it("creates the Ask window before sending any cards, then delivers them once rea
   controller.dispose();
 });
 
-it("destroys a prepared webview when the native creation event never arrives", async () => {
+it("destroys a prepared webview when it closes before its cards arrive", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  vi.useFakeTimers();
   const controller = createAskWindowController({
     presetId: null,
     rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "right" }),
@@ -168,11 +151,9 @@ it("destroys a prepared webview when the native creation event never arrives", a
 
   controller.prepare();
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
-  mocks.reportWindow = true;
   controller.close();
-  await vi.advanceTimersByTimeAsync(2000);
+  await vi.waitFor(() => expect(mocks.destroyed).toEqual(["ask"]));
 
-  expect(mocks.destroyed).toEqual(["ask"]);
   controller.dispose();
 });
 
@@ -187,8 +168,6 @@ it("keeps a dragged Ask window where the user put it, and re-places one still on
 
   controller.prepare();
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
-  mocks.reportWindow = true;
-  mocks.onCreated[0]!();
 
   // The first size of an open places the window and takes the spot it really landed on.
   controller.resize(300);
@@ -260,8 +239,6 @@ it("shows a card that arrived while she was away, with its entrance, on Resume",
 
   controller.prepare();
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
-  mocks.reportWindow = true;
-  mocks.onCreated[0]!();
   controller.send(cards);
   await new Promise((resolve) => setTimeout(resolve, 0));
   for (const op of ops) op({ op: "ready" });
@@ -320,8 +297,6 @@ it("plays the entrance again on Resume for a card that had already entered", asy
 
   controller.prepare();
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
-  mocks.reportWindow = true;
-  mocks.onCreated[0]!();
   controller.send(cards);
   await new Promise((resolve) => setTimeout(resolve, 0));
   for (const op of ops) op({ op: "ready" });

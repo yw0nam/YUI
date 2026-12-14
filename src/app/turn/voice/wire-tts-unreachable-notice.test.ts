@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { UtteranceIdentity } from "../../../contract";
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
+import { createTurnNotice } from "../../../ui/chips/turn-notice";
 import { wireTtsUnreachableNotice } from "./wire-tts-unreachable-notice";
 
 const REPLY = { turn_id: "7", event_name: "user.text_submitted" };
@@ -28,6 +29,7 @@ function setup() {
       }),
   );
   let unified = false;
+  const turnNotice = createTurnNotice();
   const notice = wireTtsUnreachableNotice({
     onTtsReach: (cb) => {
       reachListeners.add(cb);
@@ -43,12 +45,14 @@ function setup() {
     },
     reconnect,
     surfaces,
+    turnNotice,
     isUnifiedShown: () => unified,
     t: (key) => key,
   });
   return {
     notice,
     surfaces,
+    turnNotice,
     reconnect,
     reach: (reach: "ok" | "unreachable") => {
       for (const cb of [...reachListeners]) cb(reach);
@@ -135,5 +139,59 @@ describe("wireTtsUnreachableNotice", () => {
     await s.settle(true);
 
     expect(s.labels()).toEqual([[OFFER], ["svc.chat_status_connecting (busy)"]]);
+  });
+
+  it("posts a status-label failure notice with Reconnect on outage and clears it on ok reach", () => {
+    const s = setup();
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    expect(s.turnNotice.get()).toMatchObject({
+      message: "voice.unreachable_message",
+      wrap: true,
+      action: { label: "voice.unreachable_reconnect" },
+    });
+
+    s.reach("ok");
+    expect(s.turnNotice.get()).toBeNull();
+    s.turnNotice.dispose();
+  });
+
+  it("re-posts the status-label notice when Reconnect fails and leaves unrelated notices alone", async () => {
+    const s = setup();
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    const posted = s.turnNotice.get();
+    expect(posted?.action?.label).toBe("voice.unreachable_reconnect");
+    // Status label clears the turn notice on action click before invoking onClick.
+    s.turnNotice.clear();
+    posted!.action!.onClick();
+    expect(s.reconnect).toHaveBeenCalledOnce();
+    await s.settle(false);
+
+    expect(s.turnNotice.get()).toMatchObject({
+      message: "voice.unreachable_message",
+      action: { label: "voice.unreachable_reconnect" },
+    });
+
+    const unrelated = { message: "Screen recording blocked" };
+    s.turnNotice.show(unrelated);
+    s.reach("ok");
+    expect(s.turnNotice.get()).toBe(unrelated);
+    s.turnNotice.dispose();
+  });
+
+  it("skips posting the status-label notice when another failure notice is already shown, keeping the bubble action", () => {
+    const s = setup();
+    const existing = { message: "Turn failed" };
+    s.turnNotice.show(existing);
+
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    expect(s.turnNotice.get()).toBe(existing);
+    expect(s.labels()).toEqual([[OFFER]]);
+    s.turnNotice.dispose();
   });
 });

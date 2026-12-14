@@ -2,6 +2,7 @@
 use super::pty::{self, Store};
 use super::screen;
 use super::store::{AccessKind, TerminalOwner, TerminalSnapshot};
+use crate::caller_preset::CallerPresets;
 use crate::os_event_watcher::epoch_ms;
 use std::sync::Arc;
 use tauri::ipc::{Channel, InvokeResponseBody};
@@ -79,7 +80,16 @@ pub fn terminal_take_back(store: Terminals<'_>, id: String) -> Result<(), String
 }
 
 #[tauri::command(async)]
-pub fn terminal_tool_open(store: Terminals<'_>, preset_id: String, cwd: Option<String>) -> String {
+pub fn terminal_tool_open(
+    window: Window,
+    presets: State<'_, CallerPresets>,
+    store: Terminals<'_>,
+    cwd: Option<String>,
+) -> String {
+    let preset_id = match presets.resolve(window.label()) {
+        Ok(id) => id,
+        Err(error) => return error,
+    };
     match pty::open(
         &store,
         TerminalOwner::Preset { preset_id },
@@ -99,11 +109,15 @@ pub fn terminal_tool_list(store: Terminals<'_>) -> String {
 #[tauri::command]
 pub async fn terminal_tool_read(
     app: AppHandle,
+    window: Window,
     call_id: String,
-    preset_id: String,
     id: String,
     lines: Option<u32>,
 ) -> String {
+    let preset_id = match crate::caller_preset::resolve(&app, window.label()) {
+        Ok(id) => id,
+        Err(error) => return error,
+    };
     waiting(app, move |store| {
         let (pty, terminal) =
             store.gate(&call_id, &preset_id, &id, AccessKind::Read, None, now())?;
@@ -115,12 +129,16 @@ pub async fn terminal_tool_read(
 #[tauri::command]
 pub async fn terminal_tool_write(
     app: AppHandle,
+    window: Window,
     call_id: String,
-    preset_id: String,
     id: String,
     text: String,
     enter: Option<bool>,
 ) -> String {
+    let preset_id = match crate::caller_preset::resolve(&app, window.label()) {
+        Ok(id) => id,
+        Err(error) => return error,
+    };
     waiting(app, move |store| {
         let (pty, _) = store.gate(
             &call_id,
@@ -138,7 +156,16 @@ pub async fn terminal_tool_write(
 }
 
 #[tauri::command(async)]
-pub fn terminal_tool_close(store: Terminals<'_>, preset_id: String, id: String) -> String {
+pub fn terminal_tool_close(
+    window: Window,
+    presets: State<'_, CallerPresets>,
+    store: Terminals<'_>,
+    id: String,
+) -> String {
+    let preset_id = match presets.resolve(window.label()) {
+        Ok(id) => id,
+        Err(error) => return error,
+    };
     match store.close(&id, Some(&preset_id)) {
         Ok(pty) => {
             pty.kill();

@@ -1,0 +1,96 @@
+/* Bubble display radio list — three modes with their one-line descriptions on the Listening page. */
+
+.yui-radio-list {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+}
+
+.yui-radio-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-radio-opt:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-radio-opt[aria-checked="true"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge);
+}
+
+.yui-radio-opt:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-radio-opt__dot {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--yui-edge-strong);
+  background: var(--yui-field);
+  display: grid;
+  place-items: center;
+  transition: border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__dot {
+  border-color: var(--yui-accent);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__dot::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--yui-accent);
+}
+
+.yui-radio-opt__copy {
+  min-width: 0;
+  display: grid;
+  gap: 0.125rem;
+}
+
+.yui-radio-opt__name {
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--yui-text);
+}
+
+.yui-radio-opt[aria-checked="true"] .yui-radio-opt__name {
+  font-weight: 600;
+}
+
+.yui-radio-opt__desc {
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-radio-opt,
+  .yui-radio-opt__dot {
+    transition: none;
+  }
+}

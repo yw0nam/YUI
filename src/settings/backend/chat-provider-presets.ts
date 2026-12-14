@@ -65,7 +65,7 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
       url: "http://127.0.0.1:8646",
       skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
       installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
-      keyCommand: "hermes config get --raw platforms.yui.extra.key",
+      keyCommand: "hermes yui key",
       prompt:
         "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port}.",
     },

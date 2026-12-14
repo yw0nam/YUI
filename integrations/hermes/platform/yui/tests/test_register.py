@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from gateway_stub import STUB_SECRETS
+from support import FakeConfig
 from yui import register
 from yui.src.express import tools
 
 
 class FakeCtx:
-    """Records the platform registration; the tool and hook calls only have to succeed."""
+    """Records the platform and CLI registrations; the tool and hook calls only have to succeed."""
 
     def __init__(self) -> None:
         self.platform: dict = {}
         self.tools: list[dict] = []
+        self.cli: dict = {}
 
     def register_tool(self, **kwargs) -> None:
         self.tools.append(kwargs)
@@ -21,6 +24,9 @@ class FakeCtx:
 
     def register_platform(self, **kwargs) -> None:
         self.platform = kwargs
+
+    def register_cli_command(self, **kwargs) -> None:
+        self.cli = kwargs
 
 
 def test_the_platform_hint_sends_long_independent_work_to_a_background_delegation(monkeypatch):
@@ -55,3 +61,15 @@ def test_the_platform_registers_a_cron_home_channel_so_deliver_yui_reaches_her(m
     register(ctx)
 
     assert ctx.platform.get("cron_deliver_env_var") == "YUI_HOME_CHANNEL"
+
+
+def test_a_key_on_hermes_secret_route_marks_the_platform_connected(monkeypatch):
+    monkeypatch.setattr(tools, "_ctx", None)
+    monkeypatch.setattr(tools, "_declared", "")
+    ctx = FakeCtx()
+    register(ctx)
+    is_connected = ctx.platform["is_connected"]
+
+    assert is_connected(FakeConfig()) is False
+    monkeypatch.setitem(STUB_SECRETS, "YUI_PLATFORM_KEY", "scoped-key")
+    assert is_connected(FakeConfig()) is True

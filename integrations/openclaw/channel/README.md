@@ -21,7 +21,7 @@ The channel reads `channels.yui`:
 |---|---|---|
 | `port` | `18647` | The port the socket listens on. The client connects to `ws://<host>:<port>/ws` |
 | `host` | `127.0.0.1` | The address the socket binds |
-| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other |
+| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other. A web page outside the YUI app and loopback origins is refused either way ([push transport § Origin](../../../docs/reference/push-transport.md#origin)) |
 
 The account counts as configured once `channels.yui` is set.
 
@@ -49,14 +49,24 @@ An Ask reaches only a chat whose `hello` `accepts` lists `ask`. The question goe
 when the chat does not accept `ask`, when a question is secret, when the record cannot be read or
 shown, or when the frame cannot go out whole.
 
+## Approvals
+
+An OpenClaw exec or plugin approval aimed at a YUI chat opens as one Ask in that chat. It carries the
+approval id as `ask_id`, its expiry as `expires_at`, and one question with one choice per decision
+the SDK view offers, in the order `Allow Once` (`primary`), `Always Allow`, `Deny` (`danger`). An
+`answer` naming an offered decision resolves the approval through the Gateway's approval service with
+the chat as reviewer. A decision another surface won sends `ask_end`; so does expiry. A reset drops
+the chat's open approval Asks locally and does not decide the Gateway approval. A chat whose `hello`
+does not accept `ask` keeps core's text fallback.
+
 ## Layout
 
 | Path | Holds |
 |---|---|
 | `src/index.ts` | The OpenClaw channel plugin entry |
-| `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
+| `src/channel/` | The channel plugin object, account config, the `yui:<chat_id>` target, and the approval capability |
 | `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
-| `src/asks/` | Each chat's open Asks: the question record as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
+| `src/asks/` | Each chat's open Asks: a question record or an approval as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
 | `src/turns/` | Each chat's turns: dispatch into OpenClaw, completion, `stop` and `reset` |
 | `src/replies/` | Reply text as `speech` and `render` frames, and the sentence cutting |
@@ -66,11 +76,13 @@ shown, or when the frame cannot go out whole.
 
 ## Development
 
+The package needs the Node major in [`.nvmrc`](.nvmrc). From the repository root, `scripts/pkg-run.sh` runs a
+command under that Node and installs `node_modules` first when they are missing:
+
 ```bash
-npm ci
-npm run typecheck
-npm test
-npm run lint
+bash scripts/pkg-run.sh integrations/openclaw/channel npm run typecheck
+bash scripts/pkg-run.sh integrations/openclaw/channel npm test
+bash scripts/pkg-run.sh integrations/openclaw/channel npm run lint
 ```
 
 The tests drive the OpenClaw channel plugin's socket with a real WebSocket client against a hand-written fake of

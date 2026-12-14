@@ -2,6 +2,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
+import type { MotionRegistry } from "../../../contract";
 import { createClipLibrary } from "./clip-library";
 
 vi.mock("@pixiv/three-vrm-animation", () => ({
@@ -10,6 +11,8 @@ vi.mock("@pixiv/three-vrm-animation", () => ({
   createVRMAnimationClip: () =>
     new THREE.AnimationClip("clip", 1, [
       new THREE.VectorKeyframeTrack("hips.position", [0, 1], [1, 2, 0, 3, 4, 0]),
+      new THREE.QuaternionKeyframeTrack("leftUpperArm.quaternion", [0], [0, 0, 0, 1]),
+      new THREE.QuaternionKeyframeTrack("rightUpperArm.quaternion", [0], [0, 0, 0, 1]),
     ]),
 }));
 
@@ -20,12 +23,26 @@ function makeVrm(): VRM {
   } as unknown as VRM;
 }
 
-function makeLibrary() {
+/** A VRM whose humanoid exposes both upper arms, so the mirror swap has a bone pair. */
+function makeRiggedVrm(): VRM {
+  const bones = new Map<string, THREE.Object3D>();
+  for (const name of ["leftUpperArm", "rightUpperArm"]) {
+    const bone = new THREE.Object3D();
+    bone.name = name;
+    bones.set(name, bone);
+  }
+  return {
+    scene: new THREE.Object3D(),
+    humanoid: { getNormalizedBoneNode: (name: string) => bones.get(name) ?? null },
+  } as unknown as VRM;
+}
+
+function makeLibrary(registry: MotionRegistry = {}) {
   const loader = { loadAsync: vi.fn() };
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const clips = createClipLibrary({
     loader: loader as unknown as Pick<GLTFLoader, "loadAsync">,
-    getRegistry: () => ({}),
+    getRegistry: () => registry,
     log,
   });
   return { clips, loader };
@@ -42,6 +59,22 @@ describe("clip-library", () => {
 
     expect(loader.loadAsync).toHaveBeenCalledTimes(1);
     expect(second).toBe(first);
+  });
+
+  it.each([
+    ["a per-load mirror swaps the bone names", true, true],
+    ["a load without a mirror argument stays upright", undefined, false],
+  ] as const)("%s", async (_title, loadMirror, swapped) => {
+    const { clips, loader } = makeLibrary();
+    loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
+    clips.onVrmLoaded(makeRiggedVrm());
+    const clip = await clips.load("a.vrma", false, false, loadMirror);
+
+    expect(clip!.tracks.map((track) => track.name)).toEqual([
+      "hips.position",
+      swapped ? "rightUpperArm.quaternion" : "leftUpperArm.quaternion",
+      swapped ? "leftUpperArm.quaternion" : "rightUpperArm.quaternion",
+    ]);
   });
 
   it("a failed load is never refetched", async () => {
@@ -96,19 +129,37 @@ describe("clip-library", () => {
       }),
     );
     clips.onVrmLoaded(makeVrm());
-    clips.setMirror(true);
 
-    const pending = clips.load("a.vrma");
+    const pending = clips.load("a.vrma", false, false, true);
     // The swap lands after the upright load resumed, in the window before the mirrored branch continues.
     resolveLoad({ userData: { vrmAnimations: [{}] } });
     queueMicrotask(() => {
       clips.onVrmDisposed();
       clips.onVrmLoaded(makeVrm());
-      clips.setMirror(true);
     });
 
     expect(await pending).toBeNull();
     expect(await clips.load("a.vrma")).not.toBeNull();
     expect(loader.loadAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("preload fills the upright clip that duration and travelY read", async () => {
+    const { clips, loader } = makeLibrary({
+      a: {
+        vrma_path: "a.vrma",
+        kind: "oneshot",
+        loop: false,
+        priority: 70,
+        interrupt_policy: "replace",
+      },
+    });
+    loader.loadAsync.mockResolvedValue({ userData: { vrmAnimations: [{}] } });
+    clips.onVrmLoaded(makeRiggedVrm());
+
+    expect(clips.duration("a")).toBeNull();
+
+    await clips.preload("a");
+    expect(clips.duration("a")).toBe(1);
+    expect(clips.travelY("a")).not.toBeNull();
   });
 });

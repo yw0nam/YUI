@@ -104,4 +104,21 @@ describe("resolveFallback — failed clip repairs controller to idle", () => {
     expect(baseline).not.toBeNull();
     expect(baseline!.id).toBe("window_sit");
   });
+
+  it("forwards the failed motion's mirror to its configured fallback, never to the baseline", () => {
+    const registry: MotionRegistry = {
+      ...realRegistry,
+      thinking: { ...realRegistry.thinking!, fallback: "thinking_free" },
+      thinking_free: { ...realRegistry.thinking!, fallback: undefined },
+    };
+    const controller = createMotionController(registry, { rng: () => 0 });
+
+    const configured = resolveFallback(controller, "thinking", "thinking_free", true);
+    expect(configured!.id).toBe("thinking_free");
+    expect(configured!.mirror).toBe(true);
+
+    const baseline = resolveFallback(controller, "thinking", undefined, true);
+    expect(baseline!.id).toBe("idle");
+    expect(baseline!.mirror).toBe(false);
+  });
 });

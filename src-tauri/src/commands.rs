@@ -50,12 +50,17 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::os_event_watcher::screen_lock_state,
         crate::agent_ingress::start_agent_ingress,
         crate::agent_ingress::sync_preset_ids,
+        #[cfg(desktop)]
+        crate::caller_preset::bind_main_preset,
         crate::agent_ingress::avatar_rpc::avatar_rpc_response,
         crate::threads::commands::threads_snapshot,
         crate::threads::commands::thread_read,
         crate::turn_log::append_turn_record,
+        #[cfg(desktop)]
+        crate::turn_log::read_candidate_records,
         crate::window_frame::set_frame_logical,
         crate::window_frame::window_frame_logical,
+        crate::window_create::create_app_window,
         #[cfg(desktop)]
         crate::threads_window::threads_order_front,
         #[cfg(desktop)]
@@ -142,6 +147,12 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::local_access::commands::local_access_cancel,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_clear_preset,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_clear_caller,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_all_commands,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_all_commands_off,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_answer,
         #[cfg(desktop)]

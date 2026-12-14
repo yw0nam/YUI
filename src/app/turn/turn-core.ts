@@ -2,6 +2,7 @@
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
+import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
@@ -68,6 +69,8 @@ export interface TurnCorePhase1 {
   >;
   conversation: ConversationStores;
   bus: EventBus;
+  /** This window's candidate recorder: one line per self-started candidate when it ended. */
+  candidates: CandidateRecorder;
   userInput: UserInputSource;
   voiceInputStatus: VoiceInputStatus;
   vrm: ReturnType<typeof wireVrmSelection>;
@@ -110,6 +113,8 @@ export interface TurnCore {
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
+  /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
+  setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
   /** Starts the dispatcher on the bus. */
   start(): void;
   /** Loads the vocabulary, routes the push socket, and wires the stop button and the submit path. */
@@ -195,6 +200,8 @@ export async function wireTurnCore(
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
   // Published by connect(); a turn reads it when it builds its client tools.
   let vocabulary: VocabularyWiring | undefined;
+  // Speech pulls the held tool panel back; the panel state is built with the feed below.
+  let onSpeech: () => void = () => {};
 
   const attached = phase1.threadsAttach
     ? wireThreadsAttach({
@@ -223,6 +230,8 @@ export async function wireTurnCore(
     voicePersistence: deps.voicePersistence,
     bound: phase1.bound,
     voiceHost: deps.voiceHost,
+    // The panel state arrives with the feed below, so accept speech now and reach it then.
+    onSpeech: () => onSpeech(),
     ttsSettings: settings.ttsSettings,
     oneVoiceSettings: settings.oneVoiceSettings,
     lipsyncSettings: settings.lipsyncSettings,
@@ -235,6 +244,7 @@ export async function wireTurnCore(
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
+    isHeld: () => deps.hold.held(),
     getSecret: (name) => config.secrets.get(name),
     submitVoice: unifiedVoice.segment,
     onVoiceTurnStart: () => unifiedVoice.speechActive(),
@@ -278,6 +288,8 @@ export async function wireTurnCore(
     moodSwitch: settings.moodSwitch,
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
+    toolPanelsSettings: settings.toolPanelsSettings,
+    dominantHandSettings: settings.dominantHandSettings,
     activeHours: phase1.activeHours,
     hold: deps.hold,
     oneVoiceSettings: settings.oneVoiceSettings,
@@ -300,10 +312,12 @@ export async function wireTurnCore(
     turnNotice: deps.turnNotice,
     showVoiceError: voiceErrorDwell.show,
     appendTurnRecord: (record) => appendRecord(record),
+    candidates: phase1.candidates,
     t,
     register,
   });
   const { dispatcher, guardrails, pacer, turnFeed } = turnWiring;
+  onSpeech = turnWiring.toolPanels.speaking;
 
   if (!phase1.bound) {
     const sttVad = await voice.createSttEngine();
@@ -336,6 +350,7 @@ export async function wireTurnCore(
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
+    setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),
     async connect(hooks) {
       const published = wireVocabulary({
@@ -373,7 +388,6 @@ export async function wireTurnCore(
             signalHistory: signalHistoryStore,
             reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
             onUsage,
-            isHeld: () => deps.hold.held(),
             log,
           }),
         );

@@ -112,7 +112,7 @@ function fakeHost(over: Partial<McpHost> = {}): McpHost {
 }
 
 function api(host: McpHost = fakeHost()) {
-  return createPluginsApi({ host, presetId: () => "p1", request: vi.fn() });
+  return createPluginsApi({ host, request: vi.fn() });
 }
 
 const live = () => new AbortController().signal;
@@ -163,15 +163,15 @@ describe("yui.plugins.list and describe", () => {
 });
 
 describe("yui.plugins.call", () => {
-  it("passes the name, the arguments and the window's preset to the host", async () => {
+  it("passes the name and the arguments to the host", async () => {
     const host = fakeHost();
 
     const result = await api(host).methods.call(live(), "echo_args", { n: 1 });
 
     expect(host.call).toHaveBeenCalledTimes(1);
-    const [callId, name, args, presetId] = vi.mocked(host.call).mock.calls[0]!;
+    const [callId, name, args] = vi.mocked(host.call).mock.calls[0]!;
     expect(callId).toMatch(UUID);
-    expect([name, args, presetId]).toEqual(["echo_args", { n: 1 }, "p1"]);
+    expect([name, args]).toEqual(["echo_args", { n: 1 }]);
     expect(result).toEqual({ text: "echoed", images: [] });
   });
 

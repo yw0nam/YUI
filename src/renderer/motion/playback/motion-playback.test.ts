@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { MotionRegistry } from "../../../contract";
 import type { ClipLibrary } from "../clip/clip-library";
-import { createMotionPlayback } from "./motion-playback";
+import { createMotionPlayback, type MotionChangeEvent, type MotionClaim } from "./motion-playback";
 
 const IDLE_PATH = "/motions/idle.vrma";
 const WAVE_PATH = "/motions/wave.vrma";
@@ -64,11 +64,16 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 function makePlayback(
   loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
   motions: MotionRegistry = registry,
+  heldPosture: () => "sitting" | "peeking" | null = () => null,
 ) {
   const clips = {
     load: vi.fn(
-      async (path: string): Promise<THREE.AnimationClip | null> =>
-        new THREE.AnimationClip(path, 1, []),
+      async (
+        path: string,
+        _rootLockY?: boolean,
+        _rootKeepXz?: boolean,
+        _mirror?: boolean,
+      ): Promise<THREE.AnimationClip | null> => new THREE.AnimationClip(path, 1, []),
     ),
   };
   if (loadImpl) clips.load.mockImplementation(loadImpl);
@@ -77,7 +82,7 @@ function makePlayback(
   const motion = createMotionPlayback({
     clips: clips as Pick<ClipLibrary, "load">,
     registry: motions,
-    heldPosture: () => null,
+    heldPosture,
     log,
   });
   return { motion, clips, log, vrm };
@@ -152,6 +157,19 @@ describe("createMotionPlayback", () => {
     expect(loaded).toContain(NOD_PATH);
     expect(loaded).not.toContain(SIT_PATH);
     expect(motion.current()?.id).toBe("idle");
+  });
+});
+
+describe("createMotionPlayback — per-play mirror", () => {
+  it("loads and plays the mirrored clip when the play signal asks for it", async () => {
+    const { motion, clips, vrm } = makePlayback();
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "wave", mirror: true });
+    await flush();
+
+    expect(clips.load).toHaveBeenLastCalledWith(WAVE_PATH, false, false, true);
   });
 });
 
@@ -361,5 +379,449 @@ describe("groundedWeight", () => {
       }
     }
     expect(weights).toEqual(expected);
+  });
+});
+
+describe("createMotionPlayback — motion changes and finishMotion", () => {
+  const toolRegistry: MotionRegistry = {
+    ...registry,
+    thinking: {
+      vrma_path: "/motions/thinking.vrma",
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+      grounded: true,
+    },
+    tool_pull: {
+      vrma_path: "/motions/tool_pull.vrma",
+      kind: "oneshot",
+      loop: false,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+      grounded: true,
+    },
+    tool_tap: {
+      vrma_path: "/motions/tool_tap.vrma",
+      kind: "reactive",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 80,
+      grounded: true,
+    },
+  };
+
+  it("the listener hears a oneshot start and its finished end", async () => {
+    const { motion, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    const events: Array<{ type: string; id: string; reason?: string }> = [];
+    const off = motion.onMotionChange((ev: MotionChangeEvent) => {
+      if (ev.type === "started") events.push({ type: "started", id: ev.motion.id });
+      else events.push({ type: "ended", id: ev.id, reason: ev.reason });
+    });
+
+    motion.playMotion({ id: "wave" });
+    await flush();
+    motion.step({ dt: 1.5 });
+    await flush();
+    off();
+
+    expect(events).toEqual([
+      { type: "ended", id: "idle", reason: "replaced" },
+      { type: "started", id: "wave" },
+      { type: "ended", id: "wave", reason: "finished" },
+      { type: "started", id: "idle" },
+    ]);
+  });
+
+  it("ending tool_tap by id returns to thinking rather than baseline, while ending a non-current motion changes nothing", async () => {
+    const { motion, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "thinking" });
+    await flush();
+    motion.playMotion({ id: "tool_tap" });
+    await flush();
+
+    motion.finishMotion("wave");
+    const afterNonCurrent = motion.current()?.id ?? null;
+
+    motion.finishMotion("tool_tap", 300);
+    await flush();
+    const afterTapFinished = motion.current()?.id ?? null;
+
+    expect([afterNonCurrent, afterTapFinished]).toEqual(["tool_tap", "thinking"]);
+  });
+
+  it("a failed clip fallback emits ended and started for the fallback motion", async () => {
+    const { motion, vrm } = makePlayback(
+      async (path) => (path === WAVE_PATH ? null : new THREE.AnimationClip(path, 1, [])),
+      toolRegistry,
+    );
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    const events: Array<{ type: string; id: string; reason?: string }> = [];
+    motion.onMotionChange((ev: MotionChangeEvent) => {
+      if (ev.type === "started") events.push({ type: "started", id: ev.motion.id });
+      else events.push({ type: "ended", id: ev.id, reason: ev.reason });
+    });
+
+    motion.playMotion({ id: "wave" });
+    await flush();
+
+    expect(events).toEqual([
+      { type: "ended", id: "idle", reason: "replaced" },
+      { type: "started", id: "wave" },
+      { type: "ended", id: "wave", reason: "replaced" },
+      { type: "started", id: "idle" },
+    ]);
+  });
+
+  it("chaining tool_tap inside tool_pull's finished listener leaves tool_tap current without starting thinking in between", async () => {
+    const { motion, clips, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "thinking" });
+    await flush();
+    const thinkingLoadsBefore = clips.load.mock.calls.filter(
+      ([path]) => path === "/motions/thinking.vrma",
+    ).length;
+
+    const events: Array<{ type: string; id: string; reason?: string }> = [];
+    motion.onMotionChange((ev: MotionChangeEvent) => {
+      if (ev.type === "started") {
+        events.push({ type: "started", id: ev.motion.id });
+      } else {
+        events.push({ type: "ended", id: ev.id, reason: ev.reason });
+        if (ev.id === "tool_pull" && ev.reason === "finished") {
+          motion.playMotion({ id: "tool_tap", fade_ms: 80 });
+        }
+      }
+    });
+
+    motion.playMotion({ id: "tool_pull" });
+    await flush();
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    const thinkingLoadsAfter = clips.load.mock.calls.filter(
+      ([path]) => path === "/motions/thinking.vrma",
+    ).length;
+
+    expect(motion.current()?.id).toBe("tool_tap");
+    expect(thinkingLoadsAfter).toBe(thinkingLoadsBefore);
+    expect(events).toEqual([
+      { type: "ended", id: "thinking", reason: "replaced" },
+      { type: "started", id: "tool_pull" },
+      { type: "ended", id: "tool_pull", reason: "finished" },
+      { type: "ended", id: "thinking", reason: "replaced" },
+      { type: "started", id: "tool_tap" },
+    ]);
+  });
+});
+
+describe("createMotionPlayback — the claim playMotion returns", () => {
+  const claimRegistry: MotionRegistry = {
+    ...registry,
+    low: {
+      vrma_path: "/motions/low.vrma",
+      kind: "oneshot",
+      loop: false,
+      priority: 10,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+    },
+    spin: {
+      vrma_path: "/motions/spin.vrma",
+      kind: "state",
+      loop: true,
+      crossfade_loop: true,
+      priority: 60,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+    thinking: {
+      vrma_path: "/motions/thinking.vrma",
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+      fallback: "thinking_free",
+    },
+    thinking_free: {
+      vrma_path: "/motions/thinking_free.vrma",
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+  };
+
+  async function loaded(
+    loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
+    heldPosture?: () => "sitting" | "peeking" | null,
+  ) {
+    const made = makePlayback(loadImpl, claimRegistry, heldPosture);
+    made.motion.onVrmLoaded(made.vrm);
+    await flush();
+    return made;
+  }
+
+  it("is active for the clip it started, and names it", async () => {
+    const { motion } = await loaded();
+
+    const claim = motion.playMotion({ id: "wave" });
+
+    expect(claim?.id).toBe("wave");
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it.each([
+    [
+      "a request the playing clip's policy ignores",
+      async () => {
+        const made = await loaded();
+        made.motion.playMotion({ id: "wave" });
+        return made.motion.playMotion({ id: "low" });
+      },
+    ],
+    [
+      "a request while a held posture suppresses it",
+      async () => (await loaded(undefined, () => "sitting")).motion.playMotion({ id: "wave" }),
+    ],
+    [
+      "a return to baseline",
+      async () => {
+        const { motion } = await loaded();
+        motion.playMotion({ id: "wave" });
+        return motion.playMotion(null);
+      },
+    ],
+    [
+      "a request before any VRM loaded",
+      async () => makePlayback(undefined, claimRegistry).motion.playMotion({ id: "wave" }),
+    ],
+    [
+      "a request with no registry",
+      async () => {
+        const motion = createMotionPlayback({
+          clips: { load: vi.fn() },
+          registry: undefined,
+          heldPosture: () => null,
+          log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+        });
+        return motion.playMotion({ id: "wave" });
+      },
+    ],
+  ])("is null for %s", async (_label, play) => {
+    expect(await play()).toBeNull();
+  });
+
+  it("leaves the claim of the clip a refused request left playing", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+
+    motion.playMotion({ id: "low" });
+
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it.each([
+    [
+      "another clip replaces it",
+      (m: ReturnType<typeof makePlayback>) => m.motion.playMotion({ id: "sit" }),
+    ],
+    [
+      "a return to baseline is asked",
+      (m: ReturnType<typeof makePlayback>) => m.motion.playMotion(null),
+    ],
+    ["the VRM is disposed", (m: ReturnType<typeof makePlayback>) => m.motion.onVrmDisposed()],
+    [
+      "the registry is replaced",
+      (m: ReturnType<typeof makePlayback>) => m.motion.setRegistry(claimRegistry),
+    ],
+    [
+      "a non-cycle clip finishes",
+      (m: ReturnType<typeof makePlayback>) => {
+        m.motion.step({ dt: 1.5 });
+      },
+    ],
+  ])("goes inactive when %s", async (_label, change) => {
+    const made = await loaded();
+    const claim = made.motion.playMotion({ id: "wave" });
+    await flush();
+
+    change(made);
+    await flush();
+
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("stays active when a cycle clip rotates to its next variant", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "spin" });
+    await flush();
+
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    expect(motion.current()?.id).toBe("spin");
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it("stays active when the clip's configured fallback plays in its place", async () => {
+    const { motion } = await loaded(async (path) =>
+      path === "/motions/thinking.vrma" ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    const claim = motion.playMotion({ id: "thinking" });
+    await flush();
+
+    expect(motion.current()?.id).toBe("thinking_free");
+    expect(claim?.isActive()).toBe(true);
+  });
+
+  it("goes inactive when a failed clip falls back to the baseline", async () => {
+    const { motion } = await loaded(async (path) =>
+      path === WAVE_PATH ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    const claim = motion.playMotion({ id: "wave" });
+    await flush();
+
+    expect(motion.current()?.id).toBe("idle");
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("releases to baseline once, and only while active", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+    await flush();
+
+    expect(claim?.release()).toBe(true);
+    expect(motion.current()?.id).toBe("idle");
+    expect(claim?.isActive()).toBe(false);
+    expect(claim?.release()).toBe(false);
+  });
+
+  it("does not return to baseline when it was replaced before the release", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+    motion.playMotion({ id: "sit" });
+    await flush();
+
+    expect(claim?.release()).toBe(false);
+    expect(motion.current()?.id).toBe("sit");
+  });
+
+  it("releases to true even when a kept clip defers the return to baseline", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave", keep: true });
+    await flush();
+
+    expect(claim?.release()).toBe(true);
+    expect(motion.current()?.id).toBe("wave");
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("is re-entrant safe when a listener releases during the release", async () => {
+    const { motion } = await loaded();
+    const claim = motion.playMotion({ id: "wave" });
+    await flush();
+    const inner: boolean[] = [];
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started" && ev.motion.id === "idle") inner.push(claim?.release() ?? true);
+    });
+
+    expect(claim?.release()).toBe(true);
+    expect(inner).toEqual([false]);
+  });
+
+  it("is null when a listener replaces the clip during the same call", async () => {
+    const { motion } = await loaded();
+    let replacement: MotionClaim | null = null as MotionClaim | null;
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started" && ev.motion.id === "wave") {
+        replacement = motion.playMotion({ id: "sit" });
+      }
+    });
+
+    const claim = motion.playMotion({ id: "wave" });
+
+    expect(claim).toBeNull();
+    expect(replacement).not.toBeNull();
+    expect(replacement?.isActive()).toBe(true);
+  });
+
+  it("keeps mirroring a cycle clip when its cycle rotates to the next variant", async () => {
+    const { motion, clips } = await loaded();
+    motion.playMotion({ id: "spin", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    const spinLoads = clips.load.mock.calls.filter(([path]) => path === "/motions/spin.vrma");
+    expect(spinLoads.length).toBeGreaterThanOrEqual(1);
+    expect(spinLoads.at(-1)?.[3]).toBe(true);
+  });
+
+  it("keeps mirroring a held-posture state clip when setRegistry restores baseline", async () => {
+    const { motion, clips } = await loaded(undefined, () => "peeking");
+    motion.playMotion({ id: "thinking", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.setRegistry(claimRegistry);
+    await flush();
+
+    const loads = clips.load.mock.calls.filter(([path]) => path === "/motions/thinking.vrma");
+    expect(loads.length).toBeGreaterThanOrEqual(1);
+    expect(loads.at(-1)?.[3]).toBe(true);
+  });
+
+  it("forwards mirror to a configured fallback clip, never to the idle baseline", async () => {
+    const thinking = await loaded(async (path) =>
+      path === "/motions/thinking.vrma" ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    thinking.motion.playMotion({ id: "thinking", mirror: true });
+    await flush();
+    const freeLoads = thinking.clips.load.mock.calls.filter(
+      ([path]) => path === "/motions/thinking_free.vrma",
+    );
+    expect(freeLoads.at(-1)?.[3]).toBe(true);
+
+    const wave = await loaded(async (path) =>
+      path === WAVE_PATH ? null : new THREE.AnimationClip(path, 1, []),
+    );
+    wave.clips.load.mockClear();
+    wave.motion.playMotion({ id: "wave", mirror: true });
+    await flush();
+    const idleLoads = wave.clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
+    expect(idleLoads.length).toBeGreaterThanOrEqual(1);
+    expect(idleLoads.at(-1)?.[3] ?? false).toBe(false);
+  });
+
+  it("returns to an upright idle baseline when exiting a mirrored state clip", async () => {
+    const { motion, clips } = await loaded();
+    motion.playMotion({ id: "spin", mirror: true });
+    await flush();
+    clips.load.mockClear();
+
+    motion.playMotion(null);
+    await flush();
+
+    const idleLoads = clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
+    expect(idleLoads.length).toBeGreaterThanOrEqual(1);
+    expect(idleLoads.at(-1)?.[3]).toBe(false);
   });
 });

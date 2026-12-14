@@ -15,7 +15,7 @@ import type { WindowRect } from "../../../contract";
 import { MOVE_TH, uncoveredSpan } from "../../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
-import type { TickFn } from "../../../renderer";
+import type { MotionClaim, TickFn } from "../../../renderer";
 import { WALK_YAW_EASE_MS, WALK_YAW_RAD } from "../walk/walker";
 
 const log = createLogger("jumper");
@@ -138,9 +138,8 @@ export interface JumperDeps {
   renderer: {
     onTick(fn: TickFn): () => void;
     preloadMotion(id: string): Promise<void>;
-    playMotion(motion: { id: string } | null): void;
+    playMotion(motion: { id: string } | null): MotionClaim | null;
     setBodyYaw(rad: number, easeMs: number): void;
-    getCurrentMotion(): { id: string } | null;
     getCurrentMotionTime(): number | null;
     getMotionDuration(id: string): number | null;
   };
@@ -175,6 +174,8 @@ interface Jumper {
 }
 
 interface Flight {
+  /** The jump clip; anything else taking it takes the playhead too. */
+  claim: MotionClaim;
   win: JumperWindow;
   plan: JumpPlan;
   cfg: JumpConfig;
@@ -262,7 +263,7 @@ export function createJumper(deps: JumperDeps): Jumper {
     // Anything else taking the clip takes the playhead with it, and a window driven off
     // another clip's time would go anywhere. Before the first move she is still standing
     // on the host, so the jump is simply off; after it she is in the air and owes a fall.
-    if (renderer.getCurrentMotion()?.id !== JUMP_MOTION_ID) {
+    if (!f.claim.isActive()) {
       finish(f.airborne ? "lost" : "refused");
       return;
     }
@@ -301,8 +302,8 @@ export function createJumper(deps: JumperDeps): Jumper {
       const win = deps.getWindow();
       const from = await win.frame();
       if (generation !== startedAt) return "cancelled";
-      renderer.playMotion({ id: JUMP_MOTION_ID });
-      if (renderer.getCurrentMotion()?.id !== JUMP_MOTION_ID) {
+      const claim = renderer.playMotion({ id: JUMP_MOTION_ID });
+      if (!claim) {
         log.debug("jump_skipped", { reason: "clip_refused" });
         return "refused";
       }
@@ -311,6 +312,7 @@ export function createJumper(deps: JumperDeps): Jumper {
       const cfg = deps.getConfig();
       return new Promise((settle) => {
         flight = {
+          claim,
           win,
           plan,
           cfg,

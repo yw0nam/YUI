@@ -4,6 +4,7 @@
  */
 
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import { releaseGap } from "../../../../../io/chat/push/release-gap";
 import type { createProactiveSettings } from "../../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../../settings/cues/schedule-settings";
 import { Row } from "../../../../../ui/controls/row/row";
@@ -15,6 +16,7 @@ import { FreeConversationsRow } from "../quick-start/free-conversations-row";
 import { GeminiRows } from "../quick-start/gemini-rows";
 import type { QuickStart } from "../quick-start/quick-start";
 import type { ChatReading } from "../setup/chat-reading";
+import { ReleaseRow } from "./release-row";
 import "../../../../../ui/controls/check-line/check-line.css";
 import "./connected.css";
 
@@ -53,6 +55,12 @@ export function ConnectedState({
   // On push the socket's state; elsewhere no line here.
   const status = push && pushState !== undefined ? pushStatusView(pushState) : null;
   const rejected = free && quick.view.rejected;
+  // The release row shows while the socket is ready on this address with a backend release that differs.
+  const backend =
+    push && pushState?.kind === "ready" && pushState.base_url === chat.url
+      ? pushState.backend_version
+      : undefined;
+  const gap = backend === undefined ? null : releaseGap(__APP_VERSION__, backend);
   return (
     <div className="yui-connected__stack">
       {rejected ? (
@@ -63,7 +71,11 @@ export function ConnectedState({
       ) : done ? (
         <p className="yui-connected__done yui-check__fade" role="status">
           {DONE_GLYPH}
-          <span>{t(done)}</span>
+          <span>
+            {done === "release.done"
+              ? t(done, { name: chat.preset?.name ?? host, mine: __APP_VERSION__ })
+              : t(done)}
+          </span>
         </p>
       ) : null}
       {free && done === "start.done" && !rejected ? (
@@ -84,8 +96,13 @@ export function ConnectedState({
             </button>
           </Row>
         )}
-        {/* Right after a connect the done line says it. */}
-        {status && !done ? <StatusLine view={status} onAction={reconnectPush} /> : null}
+        {/* Right after a connect the done line says it; the release done line sits beside the status. */}
+        {status && (!done || done === "release.done") ? (
+          <StatusLine view={status} onAction={reconnectPush} />
+        ) : null}
+        {gap !== null && backend !== undefined ? (
+          <ReleaseRow key={`${chat.url}|${backend}`} chat={chat} theirs={backend} gap={gap} />
+        ) : null}
       </div>
     </div>
   );

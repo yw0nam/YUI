@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Allow All Commands Storyboard Mock (#2497)</title>
+<!-- Storyboard mock for #2497 (owner decisions D-215, D-219, D-221):
+     per-character, session-scoped "Allow all commands" mode for yui_exec, behind an honest risk warning.
+     No Character menu entry point (D-221): turns on ONLY from the yui_exec Ask card (in-place warning inside
+     the 458 px Ask window with paused countdown, no Later, Danger button "Allow until I quit YUI"); turns off
+     with no confirmation in one click from the status label's standing warning cue ("[⚠] All commands on · Turn off")
+     or via Take back in Settings › Permissions.
+     Links the real stylesheets from ../../src/...; mock-only staging and proposed #2497 rules live in <style>. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/local-access-request/local-access-request-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/perms/monitors/monitor-list.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/local-access/ui/permissions/local-access-section.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only staging (page chrome, toolbar, desktop backdrops) ── */
+:root {
+  --mock-desk-a: oklch(0.88 0.01 80);
+  --mock-desk-b: oklch(0.56 0.03 240);
+  --mock-win-edge: oklch(0.28 0.02 60 / 0.38);
+  --mock-mina-hue: 220;
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.22 0.012 70);
+  --mock-desk-b: oklch(0.34 0.022 240);
+  --mock-win-edge: oklch(0.95 0.01 80 / 0.3);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+body {
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 64px;
+}
+
+.mock-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.mock-eyebrow {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+.mock-head {
+  display: grid;
+  gap: 4px;
+}
+.mock-head h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mock-lede {
+  margin: 2px 0 0;
+  color: var(--yui-text-dim);
+  max-width: 82ch;
+}
+.mock-lede code,
+.mock-cap code,
+.mock-notes code,
+.mock-restart-pill code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Toolbar */
+.mock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-tg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mock-tg[hidden] { display: none; }
+.mock-tg__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* Segmented filter controls answer in colour only; enclosed buttons carry 97% press feedback (DESIGN.md § 5). */
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  border-radius: var(--yui-radius-control);
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-seg button {
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mock-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-switch:focus-visible,
+.mock-frame-pill:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+.mock-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+.mock-switch i {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  transition: background-color var(--yui-dur) var(--yui-ease);
+}
+.mock-switch i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yui-knob);
+  box-shadow: 0 1px 2px var(--yui-knob-shadow);
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+.mock-switch[aria-checked="true"] i {
+  background: var(--yui-accent);
+}
+.mock-switch[aria-checked="true"] i::after {
+  transform: translateX(14px);
+}
+
+/* Storyboard stepper (keyboard-stepped frame pills snap cleanly with no transition) */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.mock-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mock-frame-pill {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+}
+.mock-frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  margin-left: auto;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Per-frame sub-state bar */
+.mock-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 12px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-subbar[hidden] { display: none; }
+
+/* Stage container */
+.mock-stagewrap {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.mock-desk {
+  position: relative;
+  width: 918px;
+  height: 648px;
+  transform-origin: 0 0;
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(135deg, var(--mock-desk-a) 0%, var(--mock-desk-a) 54%, var(--mock-desk-b) 100%);
+  overflow: hidden;
+}
+.mock-win-tag {
+  position: absolute;
+  top: 6px;
+  z-index: 4;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+  pointer-events: none;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.mock-win-tag--pet { left: 24px; }
+.mock-win-tag--ask { left: 436px; }
+.mock-win-tag[hidden] { display: none; }
+
+/* Real 400 x 600 pet window */
+.mock-pet {
+  position: absolute;
+  left: 24px;
+  top: 28px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+.mock-pet__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 95%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.mock-pet__her--mina {
+  filter: hue-rotate(150deg) saturate(0.85);
+}
+.mock-pet .yui-ui {
+  --yui-bubble-max-h: 204px;
+  --yui-input-bottom: 24px;
+  --yui-input-slot-bottom: 24px;
+}
+.mock-pet .yui-bubble.is-above-input {
+  bottom: var(--yui-bubble-bottom, 96px);
+}
+
+/* Real character face crop */
+.mock-face-crop {
+  flex: none;
+  width: var(--face-size, 32px);
+  height: var(--face-size, 32px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
+  position: relative;
+}
+.mock-face-crop--mina {
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) var(--mock-mina-hue));
+}
+.mock-face-crop img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+.mock-face-crop--mina img {
+  filter: hue-rotate(150deg) saturate(0.85);
+}
+
+/* Ask window host: real 458 px width, 12 px beside character window (24 + 400 + 12 = 436) */
+.mock-ask-host {
+  position: absolute;
+  left: 436px;
+  top: 28px;
+  width: 458px;
+  padding: 24px;
+}
+.mock-ask-host[hidden] { display: none; }
+.mock-ask-host .yui-ask-window { max-height: none; }
+
+/* Settings window wrapper at real 1160x680 or 880x640 content size */
+.mock-settings-win {
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+}
+.mock-app {
+  display: flex;
+  height: 100%;
+}
+.mock-stage { position: relative; }
+.mock-stage__spot {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.mock-stage__her {
+  height: 94%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.mock-settings-win.win--min .yui-settings-stage__foot {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0 1rem;
+}
+.mock-settings-win.win--min .yui-settings-stage__name {
+  flex: 0 1 auto;
+  font-size: var(--yui-fs-head);
+  letter-spacing: 0;
+}
+.mock-settings-win.win--min .yui-settings-stage__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mock-settings-win.win--min .yui-settings-stage__meta::before {
+  content: "· ";
+}
+.mock-focus-ring {
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+.yui-local-access__title.mock-focus-ring {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+  box-shadow: none;
+}
+
+/* Paired Settings + Pet window stage (for J4.F1 Take back while command runs) */
+.mock-paired {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.mock-paired-card {
+  display: grid;
+  gap: 8px;
+}
+.mock-paired-card__tag {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-mini-desk {
+  position: relative;
+  width: 448px;
+  height: 648px;
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(135deg, var(--mock-desk-a) 0%, var(--mock-desk-a) 55%, var(--mock-desk-b) 100%);
+  overflow: hidden;
+}
+
+/* Restart summary strip (J5) */
+.mock-restart-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.mock-restart-pill {
+  padding: 10px 12px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  display: grid;
+  gap: 2px;
+}
+.mock-restart-pill b {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.mock-restart-pill span {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+
+/* ── Proposed #2497 component rules (over real Ask / Status / Permissions CSS) ── */
+
+/* 1. Ask card Row 3: quiet link distinct from Row 2 ("Allow every command until I quit…") */
+.yui-local-card__allow-all-row {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  padding-top: 2px;
+}
+.yui-local-card__allow-all-link {
+  padding: 2px 2px;
+  border: 0;
+  border-radius: var(--yui-radius-link);
+  background: none;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-danger-soft);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-local-card__allow-all-link:hover:not(:disabled) {
+    color: var(--yui-danger);
+    text-decoration-color: var(--yui-danger);
+  }
+}
+.yui-local-card__allow-all-link:focus-visible {
+  outline: none;
+  color: var(--yui-danger);
+  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+}
+
+/* 2. In-place warning confirmation card inside the Ask window (J1.2):
+      opacity-only 140 ms fade, zero transform, instant under reduced motion. */
+.yui-allow-all-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
+}
+.yui-allow-all-warn__risk {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.yui-allow-all-warn__scope {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.yui-allow-all-warn__pending {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+}
+.yui-allow-all-warn__pending-lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.yui-settings-card__danger {
+  border-color: var(--yui-danger);
+  background: var(--yui-danger);
+  color: var(--yui-panel-bg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-settings-card__danger:hover:not(:disabled) {
+    background: var(--yui-danger);
+    opacity: 0.9;
+  }
+}
+.yui-allow-all-warn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+.yui-allow-all-warn__actions .yui-settings-card__button {
+  white-space: normal;
+  padding-block: 5px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* 3. Standing Status label warning state + one-click Turn off (D-221) + wrapped turn-off failure (J3.F).
+      Non-colour warning triangle icon (PRODUCT.md Accessibility), quiet Danger border, zero pulse (One-Pulse Rule). */
+.yui-status.is-allow-all-only {
+  border-color: var(--yui-danger-soft);
+}
+.yui-status__allow-all-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  color: var(--yui-text);
+}
+.yui-status__allow-all-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: none;
+  color: var(--yui-danger);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-status__allow-all-btn:hover {
+    opacity: 0.78;
+  }
+}
+.yui-status__allow-all-btn:focus-visible {
+  outline: 2px solid var(--yui-danger-soft);
+  outline-offset: 2px;
+}
+.yui-status__allow-all-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--yui-danger);
+}
+.yui-status__allow-all-off {
+  text-decoration-color: var(--yui-danger-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-status__allow-all-off:hover {
+    color: var(--yui-danger);
+    text-decoration-color: var(--yui-danger);
+  }
+}
+.yui-status__allow-all-off:focus-visible {
+  color: var(--yui-danger);
+  text-decoration-color: var(--yui-danger);
+  outline: 2px solid var(--yui-danger-soft);
+  outline-offset: 2px;
+}
+.yui-status.is-allow-all-fail[data-wrap] {
+  border-radius: var(--yui-radius-group);
+  padding: 0.38rem 0.75rem;
+  row-gap: 0.28rem;
+  flex-direction: column;
+  align-items: stretch;
+}
+.yui-status__fail-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: var(--yui-text);
+  line-height: 1.35;
+}
+.yui-status__fail-msg .yui-status__allow-all-icon {
+  margin-top: 0.14rem;
+}
+.yui-status__fail-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.yui-status[data-wrap] .yui-status__fail-actions .yui-status__action {
+  margin-left: 0;
+}
+
+/* Mock highlight ring showing initial keyboard focus target */
+.mock-initial-focus {
+  box-shadow: 0 0 0 2px var(--yui-ask-ring, var(--yui-accent-ink)) !important;
+}
+
+/* Reduced motion override via toolbar switch AND OS media query */
+.is-reduced .yui-bubble,
+.is-reduced .yui-input,
+.is-reduced .yui-status,
+.is-reduced .yui-ask-window,
+.is-reduced .yui-askchip {
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+.is-reduced .yui-ask-window,
+.is-reduced .yui-ask-window.is-entered,
+.is-reduced .yui-askchip,
+.is-reduced .yui-askchip.is-in {
+  transform: none !important;
+}
+.is-reduced .yui-bubble,
+.is-reduced .yui-bubble.is-visible {
+  transform: translateX(-50%) !important;
+}
+.is-reduced .yui-input,
+.is-reduced .yui-input.is-open,
+.is-reduced .yui-status,
+.is-reduced .yui-status.is-visible {
+  transform: translate(-50%, 0) !important;
+}
+.is-reduced .yui-bubble__float,
+.is-reduced .yui-bubble__caret,
+.is-reduced .yui-bubble__next,
+.is-reduced .yui-status__dot,
+.is-reduced .yui-cloud__puff,
+.is-reduced .yui-allow-all-warn {
+  animation: none !important;
+}
+.is-reduced .mock-btn:active,
+.is-reduced .yui-settings-card__button:active,
+.is-reduced .yui-pill:active {
+  transform: none !important;
+}
+.is-reduced .mock-switch i,
+.is-reduced .mock-switch i::after {
+  transition-property: opacity !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yui-allow-all-warn {
+    animation: none;
+  }
+  .mock-btn:active {
+    transform: none;
+  }
+}
+
+/* Caption, settled decisions, and i18n table */
+.mock-cap,
+.mock-notes {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.mock-cap__head b,
+.mock-notes h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.mock-cap dt {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-cap dd {
+  margin: 0;
+  max-width: 82ch;
+  color: var(--yui-text-dim);
+}
+.mock-notes ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 5px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  max-width: 90ch;
+}
+.mock-tablewrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.mock-i18n-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+}
+.mock-i18n-table th,
+.mock-i18n-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--yui-edge);
+  text-align: left;
+  vertical-align: top;
+}
+.mock-i18n-table th {
+  color: var(--yui-text-mute);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mock-i18n-table td:first-child {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  white-space: nowrap;
+  color: var(--yui-text);
+}
+</style>
+</head>
+<body>
+<main class="mock-page" id="root">
+  <header class="mock-head">
+    <span class="mock-eyebrow">mocks/character-window · #2497 · D-215 · D-219 · D-221</span>
+    <h1>Allow All Commands Storyboard Mock (#2497)</h1>
+    <p class="mock-lede">Thirteen-frame storyboard across J1 to J5 at real window sizes (<code>400 × 600</code> character window, <code>458 px</code> Ask window with <code>12 px</code> gap, and <code>1160 × 680</code> / <code>880 × 640</code> Settings window). No Character menu entry (D-221): turns on only from the <code>yui_exec</code> Ask card (in-place warning with paused countdown, no <code>Later</code>, Danger button <b>Allow until I quit YUI</b>), and turns off with no confirmation in one click from the standing status label warning cue (warning triangle + <b>All commands on</b> + <b>Turn off</b>) or via <b>Take back</b> in Settings › Permissions.</p>
+  </header>
+
+  <section class="mock-toolbar" aria-label="Mock display controls">
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Theme</span>
+      <div class="mock-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Text size</span>
+      <div class="mock-seg" role="group" aria-label="Text size">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">UI locale</span>
+      <div class="mock-seg" role="group" aria-label="UI locale">
+        <button type="button" data-locale-pick="en" aria-pressed="true">en</button>
+        <button type="button" data-locale-pick="ko" aria-pressed="false">ko</button>
+        <button type="button" data-locale-pick="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+    <div class="mock-tg" id="tg-settings-size">
+      <span class="mock-tg__lbl">Settings</span>
+      <div class="mock-seg" role="group" aria-label="Settings window size">
+        <button type="button" data-size-pick="default" aria-pressed="true">1160 × 680</button>
+        <button type="button" data-size-pick="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+    <button type="button" class="mock-switch" id="toggle-reduced" role="switch" aria-checked="false">
+      <i></i>Reduced motion
+    </button>
+    <button type="button" class="mock-btn" id="replay-motion">Replay motion</button>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="step-prev">‹ Prev frame</button>
+    <div class="mock-frames" id="frame-pills"></div>
+    <button type="button" class="mock-btn" id="step-next">Next frame ›</button>
+    <span class="mock-count" id="frame-count"></span>
+  </nav>
+
+  <div class="mock-subbar" id="subbar" hidden></div>
+
+  <div class="mock-stagewrap" id="stage-wrap"></div>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head">
+      <b id="cap-title"></b>
+      <span class="mock-count" id="cap-badge"></span>
+    </div>
+    <dl>
+      <dt>Journey</dt>
+      <dd id="cap-journey"></dd>
+      <dt>What shows</dt>
+      <dd id="cap-shows"></dd>
+      <dt>User next step</dt>
+      <dd id="cap-action"></dd>
+      <dt>Beats / motion</dt>
+      <dd id="cap-beat"></dd>
+    </dl>
+  </section>
+
+  <section class="mock-notes" aria-label="Settled design decisions, motion gate, and new strings">
+    <h2>Settled decisions (D-215 · D-219 · D-221) &amp; motion gate</h2>
+    <ul>
+      <li><b>Ask-only turn-on, one-click status turn-off (D-221):</b> No Character menu item exists for this mode. It turns on only from the <code>yui_exec</code> Ask card (in-place warning inside the <code>458 px</code> Ask window with paused countdown, no <code>Later</code>, initial focus on <b>Cancel</b>, and Danger button <b>Allow until I quit YUI</b>). It turns off with zero confirmation in <b>one click</b> directly on the standing status label warning cue (<code>[⚠] All commands on · Turn off</code>, or the compacted clickable warning triangle while a tool runs), chosen over opening Settings › Permissions so turning it off obeys <code>PRODUCT.md</code> Principle 6 (<i>Answer in place</i>) with no window switch. Settings › Permissions remains the session list with <b>Take back</b> and the fallback from <code>J3.F</code>.</li>
+      <li><b>Honest copy &amp; D-219 edge rules:</b> Names concrete consequences in one clause (<i>including deleting files or sending data over the network</i>) and states honestly that file tools still ask per folder while a shell command can do anything your account can. Confirming while another <code>yui_exec</code> Ask for Yui is queued in her pager releases all waiting <code>yui_exec</code> Asks for Yui at once; <b>Turn off</b> or <b>Take back</b> during a running command stops asking from the next call and does not kill the running process.</li>
+      <li><b>Motion gate audit (<code>find-animation-opportunities</code>):</b> <i>Kept</i>: Ask window entrance (<code>scale(0.94) → 1</code>, <code>200 ms</code> <code>--yui-ease</code>, Spatial consistency), Ask chip rise (<code>4 px</code>, <code>200 ms</code>), status label enter/leave (<code>6 px</code>, <code>200 ms</code>, zero pulse on warning triangle), running-tool dot pulse (State indication), enclosed button <code>scale(0.97)</code> press (<code>140 ms</code>, Feedback), and pointer-gated hover color shifts. <i>Toned down</i>: Ask card ↔ warning swap kept to pure <code>140 ms</code> opacity fade (zero transform, instant under reduced motion). <i>Cut</i>: all Character menu animations, press scale on inline links and segmented controls, transitions on keyboard-stepped frame pills, and any list-removal motion on Settings <b>Take back</b>.</li>
+    </ul>
+    <h2>New UI strings (<code>en</code> / <code>ko</code> / <code>ja</code>)</h2>
+    <div class="mock-tablewrap">
+      <table class="mock-i18n-table" id="i18n-table"></table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // ── Inline line icons (Two-Stroke Rule: stroke 1.5 at >= 0.9rem, stroke 2 below) ──
+  const icon15 = (p, cls = "") => `<svg ${cls ? `class="${cls}" ` : ""}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ATTACH_SVG = icon15('<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>');
+  const POP_SVG = icon15('<path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/>');
+  const SEND_SVG = '<svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  const STOP_SVG = '<svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
+  const CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const SCREEN_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>';
+  const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
+  // Non-colour warning triangle signal for the standing status label (PRODUCT.md Accessibility)
+  const WARN_STATUS_SVG = icon15('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', "yui-status__icon");
+
+  const RAIL_ICONS = {
+    conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+    voice: '<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+    body: '<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>',
+    hist: '<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>',
+    together: '<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+    listening: '<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>',
+    perms: '<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>',
+    plugins: '<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>',
+    react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+    motion: '<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>',
+    general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+
+  // ── Shipped strings from src/ui/i18n/{en,ko,ja}.ts + D-221 #2497 strings (no Character menu keys) ──
+  const I18N = {
+    en: {
+      later: "Later",
+      askChipWaiting: "Request waiting",
+      deny: "Deny",
+      allow: "Allow",
+      addNote: "Add a note",
+      cancel: "Cancel",
+      inputPlaceholder: "Say something…",
+      titleExec: (name) => `${name} wants to run a command`,
+      titleWrite: (name) => `${name} wants to edit files`,
+      ariaExec: "Command request waiting for your answer",
+      ariaFolder: "Folder access request waiting for your answer",
+      cwd: (folder) => `in ${folder}`,
+      execRisk: "This command runs with your account's permissions. It can change files outside this folder and use the network.",
+      scopeWrite: "Read and edit files in this folder and its subfolders for this session",
+      footFolder: "Take back any time in Settings › Permissions.",
+      runOnce: "Run once",
+      allowSession: "Allow this command here for this session",
+      allowSessionNote: "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+      statusWaiting: "Waiting for your OK",
+      statusRunning: "Running command…",
+      statusDone: "Ran command",
+      statusFailedExit: "Command failed (exit 1)",
+      statusTimedOut: "Command timed out",
+      statusStopped: "Command stopped",
+      statusNotRun: "Command was not run",
+      timeLeft: (s) => `${s}s left`,
+      scopeEvery: "Applies to every character", permsTitle: "Permissions", search: "Search settings",
+      screenshotLabel: "Attach screenshot", screenshotFootOff: "Off by default. Turn on to send your screen too.",
+      requestLabel: "Allow screen requests", requestFootOn: "While on, she can look at your screen when she asks to.",
+      sectionTitle: "Local files and commands",
+      takeBack: "Take back", takeBackAll: "Take back all",
+      permsNote: "Allowed for this session only. Quitting YUI clears them all.",
+      scopeReadEdit: "Read & edit, subfolders included",
+      commandSub: (preset, folder) => `${preset} · this exact command in ${folder}`,
+      permsEmpty: "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
+      // Proposed #2497 strings (D-215 · D-219 · D-221)
+      allowAllOpen: "Allow every command until I quit…",
+      warnTitle: (name) => `Allow all commands for ${name}?`,
+      warnPaused: (s) => `${s}s left · Paused`,
+      warnRisk: (name) => `Every command ${name} runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.`,
+      warnScope: "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
+      warnAlsoRuns: "Also runs now",
+      warnConfirm: "Allow until I quit YUI",
+      warnExpired: "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
+      statusAllowAll: "All commands on",
+      statusTurnOff: "Turn off",
+      statusAllowAllAria: "Warning: all commands on for this session. Click to turn off.",
+      statusOffErr: "Could not turn off. All commands is still on.",
+      tryAgain: "Try again",
+      permissionsLink: "Permissions",
+      permsAllowAllLabel: "All commands",
+      permsAllowAllSub: "Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file",
+      errTakeBackAllowAll: (preset) => `Could not take back access. All commands is still on for ${preset}. Try again, or quit YUI to clear it.`,
+    },
+    ko: {
+      later: "나중에",
+      askChipWaiting: "대기 중인 요청",
+      deny: "거부",
+      allow: "허용",
+      addNote: "메모 남기기",
+      cancel: "취소",
+      inputPlaceholder: "메시지를 입력하세요…",
+      titleExec: (name) => `${name}이(가) 명령을 실행하고 싶어 해요`,
+      titleWrite: (name) => `${name}이(가) 파일을 편집하고 싶어 해요`,
+      ariaExec: "답변을 기다리는 명령 실행 요청",
+      ariaFolder: "답변을 기다리는 폴더 접근 요청",
+      cwd: (folder) => `${folder}에서`,
+      execRisk: "이 명령은 내 계정 권한으로 실행돼요. 이 폴더 밖의 파일을 바꾸거나 네트워크를 쓸 수 있어요.",
+      scopeWrite: "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽고 편집해요",
+      footFolder: "설정 › 권한에서 언제든 거둘 수 있어요.",
+      runOnce: "한 번 실행",
+      allowSession: "이번 세션 동안 이 폴더에서 이 명령 허용",
+      allowSessionNote: "YUI를 종료할 때까지 이 폴더에서 똑같은 명령을 다시 묻지 않고 실행해요.",
+      statusWaiting: "확인 기다리는 중",
+      statusRunning: "Running command…",
+      statusDone: "Ran command",
+      statusFailedExit: "명령이 실패했어요 (종료 1)",
+      statusTimedOut: "명령 시간이 초과됐어요",
+      statusStopped: "명령을 중지했어요",
+      statusNotRun: "명령을 실행하지 않았어요",
+      timeLeft: (s) => `${s}초 남음`,
+      scopeEvery: "모든 캐릭터에 적용", permsTitle: "권한", search: "설정 검색",
+      screenshotLabel: "화면 첨부", screenshotFootOff: "기본값은 꺼짐이에요. 켜면 대화마다 화면도 함께 보내요.",
+      requestLabel: "화면 요청 허용", requestFootOn: "켜 두면 캐릭터가 요청할 때 화면을 볼 수 있어요.",
+      sectionTitle: "로컬 파일 및 명령",
+      takeBack: "거두기", takeBackAll: "모두 거두기",
+      permsNote: "이번 세션에만 허용돼요. YUI를 종료하면 모두 지워져요.",
+      scopeReadEdit: "읽기 및 편집, 하위 폴더 포함",
+      commandSub: (preset, folder) => `${preset} · ${folder}에서 똑같은 명령만`,
+      permsEmpty: "아직 허용된 폴더나 명령이 없어요. 요청할 때 허용하거나 캐릭터 창에 파일을 놓아 주세요.",
+      allowAllOpen: "종료할 때까지 모든 명령 허용…",
+      warnTitle: (name) => `${name}의 모든 명령을 허용할까요?`,
+      warnPaused: (s) => `${s}초 남음 · 일시정지`,
+      warnRisk: (name) => `${name}이(가) 요청하는 모든 명령을 어느 폴더에서나 묻지 않고 내 계정 권한으로 실행해요. 파일 삭제나 네트워크로 데이터 전송도 포함돼요.`,
+      warnScope: "파일 도구는 폴더마다 계속 묻지만, 셸 명령은 내 계정으로 할 수 있는 모든 작업을 할 수 있어요. 상태 표시나 설정 › 권한에서 언제든 끌 수 있어요.",
+      warnAlsoRuns: "지금 함께 실행",
+      warnConfirm: "YUI를 종료할 때까지 허용",
+      warnExpired: "시간이 지났어요. 모든 명령 허용은 켜지지 않았고 명령도 실행되지 않았어요. 계속 실행하려면 다시 요청해 주세요.",
+      statusAllowAll: "모든 명령 켜짐",
+      statusTurnOff: "끄기",
+      statusAllowAllAria: "경고: 이번 세션 동안 모든 명령 켜짐. 클릭해서 끄기.",
+      statusOffErr: "끄지 못했어요. 모든 명령 허용이 아직 켜져 있어요.",
+      tryAgain: "다시 시도",
+      permissionsLink: "권한",
+      permsAllowAllLabel: "모든 명령 허용",
+      permsAllowAllSub: "어느 폴더에서나 내 계정 권한으로 모든 명령 실행 · 파일 도구는 계속 묻지만, 명령은 모든 파일에 접근할 수 있어요",
+      errTakeBackAllowAll: (preset) => `접근을 거두지 못했어요. ${preset}의 모든 명령 허용이 아직 켜져 있어요. 다시 시도하거나 YUI를 종료해 해제하세요.`,
+    },
+    ja: {
+      later: "あとで",
+      askChipWaiting: "返答待ちのリクエスト",
+      deny: "拒否",
+      allow: "許可",
+      addNote: "メモを追加",
+      cancel: "キャンセル",
+      inputPlaceholder: "話しかける…",
+      titleExec: (name) => `${name}がコマンドを実行しようとしています`,
+      titleWrite: (name) => `${name}がファイルを編集しようとしています`,
+      ariaExec: "返答を待っているコマンド実行要求",
+      ariaFolder: "返答を待っているフォルダアクセス要求",
+      cwd: (folder) => `${folder}で`,
+      execRisk: "このコマンドはあなたのアカウント権限で実行されます。このフォルダ外のファイルを変更したり、ネットワークを使ったりできます。",
+      scopeWrite: "このセッション中、このフォルダとサブフォルダのファイルを読み取り・編集します",
+      footFolder: "設定 › 権限でいつでも取り消せます。",
+      runOnce: "今回だけ実行",
+      allowSession: "このセッション中、このフォルダでこのコマンドを許可",
+      allowSessionNote: "YUIを終了するまで、このフォルダでまったく同じコマンドを確認なしで再実行します。",
+      statusWaiting: "確認を待っています",
+      statusRunning: "Running command…",
+      statusDone: "Ran command",
+      statusFailedExit: "コマンドが失敗しました (終了 1)",
+      statusTimedOut: "コマンドがタイムアウトしました",
+      statusStopped: "コマンドを停止しました",
+      statusNotRun: "コマンドは実行されませんでした",
+      timeLeft: (s) => `残り ${s}秒`,
+      scopeEvery: "すべてのキャラクターに適用", permsTitle: "権限", search: "設定を検索",
+      screenshotLabel: "スクリーンショットを添付", screenshotFootOff: "初期状態はオフです。オンにすると毎回画面も送ります。",
+      requestLabel: "画面リクエストを許可", requestFootOn: "オンの間、求められたときに画面を見られます。",
+      sectionTitle: "ローカルファイルとコマンド",
+      takeBack: "取り消す", takeBackAll: "すべて取り消す",
+      permsNote: "このセッション中だけ許可されます。YUIを終了するとすべて消えます。",
+      scopeReadEdit: "読み取り・編集（サブフォルダを含む）",
+      commandSub: (preset, folder) => `${preset} · ${folder}でまったく同じコマンドのみ`,
+      permsEmpty: "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
+      allowAllOpen: "終了まですべてのコマンドを許可…",
+      warnTitle: (name) => `${name}のすべてのコマンドを許可しますか？`,
+      warnPaused: (s) => `残り ${s}秒 · 一時停止`,
+      warnRisk: (name) => `${name}が実行するすべてのコマンドを、どのフォルダでも確認なしであなたのアカウント権限で動かします。ファイルの削除やネットワークへのデータ送信も含まれます。`,
+      warnScope: "ファイルツールは引き続きフォルダごとに確認しますが、シェルコマンドはあなたのアカウントでできるすべての操作を行えます。ステータス表示や設定 › 権限からいつでもオフにできます。",
+      warnAlsoRuns: "今すぐ実行",
+      warnConfirm: "YUIを終了するまで許可",
+      warnExpired: "時間切れになりました。全コマンド許可はオンにならず、コマンドも実行されませんでした。もう一度実行したい場合は、あらためて頼んでください。",
+      statusAllowAll: "全コマンドオン",
+      statusTurnOff: "オフにする",
+      statusAllowAllAria: "警告: このセッション中すべてのコマンドがオン。クリックでオフにする。",
+      statusOffErr: "オフにできませんでした。全コマンド許可はオンのままです。",
+      tryAgain: "再試行",
+      permissionsLink: "権限",
+      permsAllowAllLabel: "すべてのコマンド",
+      permsAllowAllSub: "どのフォルダでもあなたの権限ですべてのコマンドを実行 · ファイルツールは引き続き確認しますが、コマンドはあらゆるファイルにアクセスできます",
+      errTakeBackAllowAll: (preset) => `アクセスを取り消せませんでした。${preset}の全コマンド許可はまだオンです。もう一度試すか、YUIを終了して解除してください。`,
+    },
+  };
+
+  // Populate i18n table (zero Character menu keys)
+  const NEW_STRINGS_TABLE = [
+    ["local_access.ask.allow_all_open", (t) => t.allowAllOpen],
+    ["local_access.allow_all.title", (t) => t.warnTitle("{name}")],
+    ["local_access.allow_all.paused", (t) => t.warnPaused(49)],
+    ["local_access.allow_all.risk", (t) => t.warnRisk("{name}")],
+    ["local_access.allow_all.scope", (t) => t.warnScope],
+    ["local_access.allow_all.confirm", (t) => t.warnConfirm],
+    ["local_access.allow_all.expired", (t) => t.warnExpired],
+    ["status.allow_all_on", (t) => t.statusAllowAll],
+    ["status.allow_all_off", (t) => t.statusTurnOff],
+    ["status.allow_all_off_err", (t) => t.statusOffErr],
+    ["status.allow_all_try_again", (t) => t.tryAgain],
+    ["status.allow_all_permissions", (t) => t.permissionsLink],
+    ["local_access.perms.allow_all_sub", (t) => t.permsAllowAllSub],
+    ["local_access.perms.err_take_back_allow_all", (t) => t.errTakeBackAllowAll("{preset}")],
+  ];
+  $("#i18n-table").innerHTML = `<thead><tr><th>Key (proposed)</th><th>en</th><th>ko</th><th>ja</th></tr></thead><tbody>${NEW_STRINGS_TABLE.map(([k, fn]) => `<tr><td>${esc(k)}</td><td>${esc(fn(I18N.en))}</td><td>${esc(fn(I18N.ko))}</td><td>${esc(fn(I18N.ja))}</td></tr>`).join("")}</tbody>`;
+
+  // ── Real SVG cloud frame geometry (copied from src/ui/cloud/cloud-path.ts + ask-window.tsx) ──
+  const CLOUD_MARGIN = 24;
+  const BUBBLE_CLOUD = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const ASK_CLOUD = { spacing: 46, lift: 1.12, corner: 60, jitter: 0.3, seed: 11 };
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  const CLOUD_TAIL_AT = 0.7;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const round1 = (n) => Math.round(n * 10) / 10;
+
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...BUBBLE_CLOUD, ...(options || {}) };
+    const x = o.x || 0, y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const point = at(walked);
+      walked += chord;
+      return point;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  const activeObservers = [];
+  function clearObservers() {
+    while (activeObservers.length) activeObservers.pop().disconnect();
+  }
+  function mountCloudFrame(host, opts = {}) {
+    const { tail = true, shapeOpts = BUBBLE_CLOUD } = opts;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    svg.append(shape);
+    let tailGroup = null;
+    if (tail) {
+      tailGroup = document.createElementNS(SVG_NS, "g");
+      tailGroup.classList.add("yui-cloud__tail");
+      CLOUD_TAIL.forEach(({ dx, dy, r }) => {
+        const puff = document.createElementNS(SVG_NS, "path");
+        puff.setAttribute("class", "yui-cloud__puff");
+        puff.setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+        tailGroup.append(puff);
+      });
+      svg.append(tailGroup);
+    }
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    glow.append(line);
+    host.prepend(svg, glow);
+    function draw() {
+      const w = Math.ceil(host.offsetWidth);
+      const h = Math.ceil(host.offsetHeight);
+      if (w < 8 || h < 8) return;
+      const bw = w + CLOUD_MARGIN * 2;
+      const bh = h + CLOUD_MARGIN * 2;
+      for (const layer of [svg, glow]) {
+        layer.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+        layer.style.left = `${-CLOUD_MARGIN}px`;
+        layer.style.top = `${-CLOUD_MARGIN}px`;
+        layer.style.width = `${bw}px`;
+        layer.style.height = `${bh}px`;
+      }
+      const d = cloudPath(w, h, { ...shapeOpts, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      shape.setAttribute("d", d);
+      line.setAttribute("d", d);
+      if (tailGroup) tailGroup.setAttribute("transform", `translate(${CLOUD_MARGIN + w * CLOUD_TAIL_AT} ${CLOUD_MARGIN})`);
+    }
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(draw);
+      ro.observe(host);
+      activeObservers.push(ro);
+    }
+    draw();
+  }
+
+  // ── 13 Storyboard Frames across J1 to J5 (D-221: no Character menu entry) ──
+  const FRAMES = [
+    {
+      id: "j1-ask",
+      pill: "J1.1 Ask card",
+      journey: "J1 · Turn on from the yui_exec Ask card (sole entry point, D-221)",
+      title: "J1.1: yui_exec Command Ask adds distinct Row 3 link",
+      shows: "Yui calls <code>yui_exec</code> for <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code>. Row 1 holds <b>Add a note</b>, <b>Deny</b> (outline), and <b>Run once</b> (filled primary); Row 2 holds <b>Allow this command here for this session</b>; Row 3 adds a quiet underlined link <b>Allow every command until I quit…</b>. Initial focus stays on the head title.",
+      action: "Click <b>Allow every command until I quit…</b> on the card to open the in-place warning step (J1.2).",
+      beat: "Beat 1 (0 to 1,100 ms): filler pauses, stroll cancels, <code>guide</code> points right with <code>keep: true</code> while Ask webview prepares. Beat 2 (1,100 ms): Ask window enters (<code>scale(0.94) → 1</code>, <code>200 ms</code> <code>--yui-ease</code>; opacity-only under Reduced motion), Ask chip rises <code>4 px</code>, Yui speaks one <code>ask_allow</code> aside. Input works throughout.",
+    },
+    {
+      id: "j1-warn",
+      pill: "J1.2 Ask warning",
+      journey: "J1 · Turn on from the Ask card (in-place confirmation inside the 458 px Ask window)",
+      title: "J1.2: Warning replaces the Ask card in place (paused timer, no Later, duration on button)",
+      shows: "The Command Ask card swaps in place inside the <code>458 px</code> Ask window. <b>Later</b> is dropped from the head so the choice stays cleanly binary; the countdown pauses (<code>49s left · Paused</code>). Copy names plain consequences (<i>including deleting files or sending data over the network</i>), states honestly that file tools still ask while a shell command can do anything the user's account can, and tells the user they can turn it off from the status label or Settings › Permissions. Initial focus lands on <b>Cancel</b>; Danger button reads <b>Allow until I quit YUI</b>.",
+      action: "Click <b>Allow until I quit YUI</b> to confirm (J1.3), or click <b>Cancel</b> / press <code>Escape</code> to resume the waiting Ask card (J1.F).",
+      beat: "Yui holds <code>guide</code> on its last frame; no new character motion. Warning content fades in over <code>140 ms</code> (opacity-only, instant under Reduced motion). Input works in both windows.",
+    },
+    {
+      id: "j1-on",
+      pill: "J1.3 On & runs",
+      journey: "J1 · Turn on from the Ask card (confirmed)",
+      title: "J1.3: Confirmed: mode turns ON for Yui and the held command runs",
+      shows: "Ask window and Ask chip close. Rust enables <code>allow_all_commands</code> for Yui (in memory only) and runs the held command. While running, the status label compacts the standing warning cue to its clickable Danger warning triangle beside pulsing <code>Running command…</code>. Once settled, it shows the standing warning cue (warning triangle + <b>All commands on</b> + 1-click <b>Turn off</b>) with a quiet Danger border and no pulse.",
+      action: "Toggle <b>Running command…</b> vs <b>Done &amp; settled</b> above, or click <b>Turn off</b> on the settled cue.",
+      beat: "Beat 3: Ask window closes; <code>releaseKeptMotion()</code> crossfades out of <code>guide</code> (~250 ms mixer crossfade) back to thinking/idle; filler resumes. Status label enters over <code>200 ms</code> (opacity-only under Reduced motion). Composer Stop works throughout.",
+    },
+    {
+      id: "j1-queued",
+      pill: "J1.4 Queued Ask (D-219)",
+      journey: "J1 · Edge path (D-219): confirming while another yui_exec Ask waits in her pager",
+      title: "J1.4: Confirming on card 1/2 releases every waiting yui_exec Ask for Yui at once",
+      shows: "<b>Before confirm (1/2 queued):</b> Yui has two pending <code>yui_exec</code> cards waiting in her Ask window pager (<code>1/2</code>).<br><b>After confirm:</b> confirming <b>Allow until I quit YUI</b> on card 1 turns the mode ON and immediately releases card 2's waiting <code>yui_exec</code> request too: the Ask window closes and both commands proceed without asking again. Any non-exec Ask (folder edit, settings) or another character's Ask stays waiting untouched.",
+      action: "Toggle <b>Before confirm (1/2 waiting)</b> vs <b>After confirm (both released)</b> above.",
+      beat: "On release: Ask window closes; <code>guide</code> crossfades (~250 ms) back to thinking; status label shows compacted warning triangle + pulsing <code>Running command…</code>. Composer Stop works throughout.",
+    },
+    {
+      id: "j1-fail",
+      pill: "J1.F Cancel / Expire",
+      journey: "J1 · Failure paths: warning dismissed or request expires while warning shows",
+      title: "J1.F: Cancel resumes countdown (F1); expiry states nothing was enabled (F2)",
+      shows: "<b>F1 (Cancel / Escape):</b> returns to the waiting Command Ask card with <code>49s left</code> resumed, <b>Later</b> restored, and focus back on <b>Allow every command until I quit…</b>; mode stays OFF.<br><b>F2 (Expired during warning):</b> card swaps (<code>140 ms</code> opacity fade) to <code>Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.</code>, status reads <code>Command was not run</code>, and the composer stays ready below.",
+      action: "F1: pick <b>Deny</b>, <b>Run once</b>, exact-match allow, or <b>Later</b>. F2: ask her in the ready composer to run the command again.",
+      beat: "On F1 she keeps holding <code>guide</code>; on F2 she releases <code>guide</code> (~250 ms crossfade to idle) when the expired card closes. Input works throughout.",
+    },
+    {
+      id: "j2-run",
+      pill: "J2.1 Runs no Ask",
+      journey: "J2 · A command runs with Allow all commands ON",
+      title: "J2.1: yui_exec runs directly with no Ask card, no chip, and no pointing beat",
+      shows: "Yui runs <code>pnpm build</code> in <code>~/Desktop/other</code> without opening the Ask window or Ask chip. While running, the status label compacts the warning cue to its clickable Danger warning triangle beside pulsing <code>Running command…</code> (Stop active); once done, it shows the Ok check (<code>1.5 s</code>), settles back to warning triangle + <b>All commands on</b> + <b>Turn off</b>, and Yui reports the result.",
+      action: "Toggle <b>Running command…</b> vs <b>Finished &amp; settled</b> above, or step to J2.2 for scope boundaries.",
+      beat: "<b>No <code>guide</code> pointing beat and no <code>ask_allow</code> aside.</b> Yui stays in her normal thinking/idle render, then speaks normally. Composer Stop works throughout.",
+    },
+    {
+      id: "j2-scope",
+      pill: "J2.2 Scope limits",
+      journey: "J2 · Scope boundaries: per-character isolation and file tools (D-215)",
+      title: "J2.2: Another character still asks (Mina), and Yui's file tools still ask per folder",
+      shows: "<b>2.2a Other character (Mina):</b> Mina has no standing warning cue; Mina's <code>yui_exec</code> opens Mina's Command Ask card normally.<br><b>2.2b Yui file tool:</b> Yui's <code>yui_write_file</code> in an ungranted folder still raises her Folder Access Ask card (while her clickable warning triangle remains visible because shell commands can still reach any file her account can).",
+      action: "Toggle <b>2.2a · Mina calls yui_exec</b> vs <b>2.2b · Yui calls yui_write_file</b> above.",
+      beat: "Normal Ask window entrance (<code>1,100 ms</code> <code>guide</code> point + <code>200 ms</code> Ask window scale-in) for both ungranted requests. Input works throughout.",
+    },
+    {
+      id: "j2-fail",
+      pill: "J2.F Cmd fails",
+      journey: "J2 · Failure path: a command fails while Allow all commands is ON (all 3 modes with next steps)",
+      title: "J2.F: Command fails while on: bubble gives next step and mode stays ON",
+      shows: "Every command failure mode (<b>Non-zero exit</b>, <b>Timed out</b>, and <b>Stopped by user</b>) shows the compacted clickable warning triangle beside a steady Danger dot (no pulse) and status text, paired with a speech bubble naming what happened and a concrete next step above the ready composer. A failed command never silently turns off <b>Allow all commands</b>.",
+      action: "Switch between <b>Non-zero exit (exit 1)</b>, <b>Timed out</b>, and <b>Stopped by user</b> above; reply in the composer, click the warning triangle to turn off in 1 click, or open Permissions.",
+      beat: "Status dot moves from pulsing running to steady Danger (One-Pulse Rule); bubble lifts above composer over <code>200 ms</code>. Input works immediately.",
+    },
+    {
+      id: "j3-off",
+      pill: "J3.1 Status turn off",
+      journey: "J3 · Turn off from the status label (one click in place, no confirmation, D-221)",
+      title: "J3.1: Clicking Turn off on the status label turns it OFF in one click with no confirmation",
+      shows: "Standing warning cue on Yui's window shows the non-colour warning triangle + <b>All commands on</b> + inline <b>Turn off</b> action. Clicking <b>Turn off</b> disables <code>allow_all_commands</code> in Rust immediately in one click (no confirmation dialog, no Settings window switch), and the status label fades out to restore invisible-by-default. Existing folder grants and exact-match command rows stay intact.",
+      action: "Click <b>Turn off</b> directly on the status label below (live) or use the sub-toggle, then step to J3.F for turn-off failure.",
+      beat: "No character motion. Status label fades out over <code>200 ms</code> (<code>6 px</code> drift + opacity; opacity-only under Reduced motion). Next <code>yui_exec</code> asks again.",
+    },
+    {
+      id: "j3-fail",
+      pill: "J3.F Turn-off failed",
+      journey: "J3 · Failure path: turning off from the status label fails",
+      title: "J3.F: Turn-off fails: says All commands is still on and offers Try again and Permissions",
+      shows: "If 1-click turn-off fails (IPC error), <code>allow_all_commands</code> stays ON. The status label expands via real <code>.yui-status[data-wrap]</code> (<code>role=\"alert\"</code>, quiet Danger edge) keeping the warning triangle visible: <code>Could not turn off. All commands is still on.</code> with two direct inline actions: <b>Try again</b> and <b>Permissions</b>.",
+      action: "Click <b>Try again</b> (live: retries and turns off in J3.1) or <b>Permissions</b> (live: opens Settings › Permissions in J4.1).",
+      beat: "Wrapped notice holds still with no pulse (One-Pulse Rule); fits cleanly inside the <code>376 px</code> pill cap at <code>100%</code> and <code>140%</code> across <code>en</code>/<code>ko</code>/<code>ja</code>.",
+    },
+    {
+      id: "j4-perms",
+      pill: "J4.1 Permissions",
+      journey: "J4 · Take back in Settings › Permissions (1160 × 680 and 880 × 640)",
+      title: "J4.1: Settings › Permissions lists All commands · Yui with honest scope and Take back",
+      shows: "<code>Settings › Permissions › Local files and commands</code> lists <b>All commands · Yui</b> first with honest scope copy (<code>Any command in any folder, with your account's permissions · file tools still ask, but commands can reach any file</code>), alongside folder rows and exact-match command rows. Live quiet-Danger <b>Take back</b> removes the row immediately (no removal animation) and hands keyboard focus to the next row (or heading when empty).",
+      action: "Click <b>Take back</b> or <b>Take back all</b> live, and test <code>1160 × 680</code> vs <code>880 × 640</code> and <code>100%</code> vs <code>140%</code> in the toolbar.",
+      beat: "Settings visit (<code>settings-stage.md</code>): <code>drag</code> crossfades in, holds <code>200 ms</code>, carries her over <code>600–900 ms</code> (ease-in-out) to stage spot, plays Plain entry clip, then <code>cover_eyes</code> page reaction (when screen watch is off), then idles. Under Reduced motion: fade out/in with no pickup. Input works at once.",
+      settings: true,
+    },
+    {
+      id: "j4-edge",
+      pill: "J4.F While running / Err",
+      journey: "J4 · Edge & failure paths: Take back while a command runs (F1, D-219) and Take back failure (F2)",
+      title: "J4.F: Take back keeps in-flight command running (F1); IPC error states access is still on (F2)",
+      shows: "<b>F1 (Take back while running, D-219):</b> removes <b>All commands · Yui</b> and clears the standing warning cue immediately, while the command already in flight keeps running (<code>Running command…</code>, composer Stop active); the next <code>yui_exec</code> asks again.<br><b>F2 (Take back failed):</b> the row stays and the shared <code>.yui-check__err.yui-check__fade</code> alert states clearly: <code>Could not take back access. All commands is still on for Yui. Try again, or quit YUI to clear it.</code>",
+      action: "F1: wait for command or press Stop in composer. F2: click <b>Take back</b> again, or quit YUI from the tray to clear every session allowance.",
+      beat: "In F1, the warning cue exits over <code>200 ms</code> while the running-command dot keeps pulsing cleanly; composer Stop stays usable throughout.",
+      settings: true,
+    },
+    {
+      id: "j5-restart",
+      pill: "J5 Restart",
+      journey: "J5 · Restart (quit YUI and relaunch)",
+      title: "J5: Restart clears Allow all commands (never stored); next command asks again",
+      shows: "Quitting and relaunching YUI clears every in-memory allowance: no standing warning cue on the pet window, <b>Settings › Permissions</b> is empty, and Yui's next <code>yui_exec</code> call raises the 60 s Command Ask card again (with <b>Allow every command until I quit…</b> on Row 3).",
+      action: "Toggle <b>At relaunch (clean desktop)</b> vs <b>Next yui_exec (asks again)</b> above.",
+      beat: "Clean launch stays invisible-by-default; on the next <code>yui_exec</code> call, the normal <code>1,100 ms</code> <code>guide</code> point and <code>200 ms</code> Ask window entrance run as in J1.1.",
+    },
+  ];
+
+  // ── Live state + URL query params for deterministic verification ──
+  const params = new URLSearchParams(window.location.search);
+  const clampFrame = (n) => Math.max(0, Math.min(FRAMES.length - 1, n));
+  const initialFrame = params.has("frame") ? clampFrame(Number(params.get("frame")) - 1) : 0;
+
+  const basePermsRows = (t) => [
+    { id: "allow-all-yui", kind: "allow_all", preset: "Yui" },
+    { id: "folder-docs", kind: "folder", name: "docs", preset: "Yui", path: "~/Desktop/docs", scope: t.scopeReadEdit },
+    { id: "cmd-unit", kind: "command", command: "pnpm vitest run --project unit", preset: "Yui", path: "~/Desktop/app" },
+  ];
+
+  const state = {
+    frameIdx: Number.isFinite(initialFrame) ? initialFrame : 0,
+    theme: params.get("theme") === "hearth" ? "hearth" : "dawn",
+    scale: params.get("scale") === "1.4" ? 1.4 : 1,
+    locale: ["en", "ko", "ja"].includes(params.get("locale")) ? params.get("locale") : "en",
+    size: params.get("size") === "min" ? "min" : "default",
+    reduced: params.get("reduced") === "1",
+    j1OnMode: params.get("sub") === "running" ? "running" : "settled",
+    j1QueuedMode: params.get("sub") === "before" ? "before" : "after",
+    j1FailMode: params.get("sub") === "expired" ? "expired" : "cancel",
+    j2RunMode: params.get("sub") === "done" ? "done" : "running",
+    j2ScopeMode: params.get("sub") === "file" ? "file" : "mina",
+    j2FailMode: ["exit", "timeout", "stopped"].includes(params.get("sub")) ? params.get("sub") : "exit",
+    j3On: params.get("sub") !== "off",
+    j4EdgeMode: params.get("sub") === "err" ? "err" : "running",
+    j5Mode: params.get("sub") === "clean" ? "clean" : "asks",
+    permsRows: null,
+    permsDirty: false,
+    permsFocusId: null,
+  };
+
+  const T = () => I18N[state.locale];
+
+  // ── Shared component HTML builders ──
+  function faceCropHTML(size, mina = false) {
+    return `<span class="mock-face-crop ${mina ? "mock-face-crop--mina" : ""}" style="--face-size:${size}px" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>`;
+  }
+
+  function plateHTML(name = "Yui", mina = false) {
+    return `<div class="yui-plate"><span class="yui-plate__face">${faceCropHTML(20, mina)}</span><span class="yui-plate__name">${esc(name)}</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div>`;
+  }
+
+  function bubbleHTML({ text, quote = null, typing = false, aboveInput = false, name = "Yui", mina = false }) {
+    const quoteHtml = quote
+      ? `<div class="yui-bubble__quote"><span class="yui-bubble__quote-who">You</span><span class="yui-bubble__quote-text">${esc(quote)}</span></div>`
+      : "";
+    return `
+      <div class="yui-bubble is-visible ${typing ? "is-typing" : ""} ${aboveInput ? "is-above-input" : ""}">
+        <div class="yui-bubble__float">
+          <div class="yui-bubble__tools">
+            <button class="yui-bubble__pop" type="button" aria-label="Move speech to the message window">${POP_SVG}</button>
+            <button class="yui-bubble__close" type="button" aria-label="Dismiss speech bubble">${CROSS_SVG}</button>
+          </div>
+          <div class="yui-bubble__frame">
+            ${plateHTML(name, mina)}
+            <div class="yui-bubble__box">
+              <div class="yui-bubble__scroll">
+                ${quoteHtml}
+                <div class="yui-bubble__text"><span><p>${esc(text)}</p></span>${typing ? '<span class="yui-bubble__caret">▍</span>' : ""}</div>
+              </div>
+            </div>
+            ${typing ? "" : '<span class="yui-bubble__next" aria-hidden="true">▼</span>'}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function composerHTML({ draft = "", running = false } = {}) {
+    const t = T();
+    return `
+      <div class="yui-input is-open ${running ? "is-running" : ""}" id="pet-composer">
+        <div class="yui-input__row">
+          <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach image" ${running ? "disabled" : ""}>${ATTACH_SVG}</button>
+          <textarea class="yui-input__field" rows="1" placeholder="${esc(t.inputPlaceholder)}" ${running ? "readonly" : ""}>${esc(draft)}</textarea>
+          <button type="button" class="yui-input__btn yui-input__pop" aria-label="Move speech to the message window">${POP_SVG}</button>
+          <button type="button" class="yui-input__btn yui-input__send" id="pet-send-stop" aria-label="${running ? "Stop" : "Send"}">${SEND_SVG}${STOP_SVG}</button>
+        </div>
+      </div>`;
+  }
+
+  function askChipHTML({ label, time = "", arrow = "" } = {}) {
+    const t = T();
+    return `<div class="yui-askchip-slot" id="ask-chip-slot">
+      <button type="button" class="yui-askchip is-in" id="ask-chip-btn" data-side="right">
+        <span class="yui-askchip__dot" aria-hidden="true"></span>
+        <span class="yui-askchip__text">${esc(label || t.askChipWaiting)}${time ? `<span class="yui-askchip__time">${esc(time)}</span>` : ""}</span>
+        ${arrow ? `<span class="yui-askchip__arrow" aria-hidden="true">${esc(arrow)}</span>` : ""}
+      </button>
+    </div>`;
+  }
+
+  function statusLabelHTML({ allowAll = false, offError = false, tool = null, toolText = "" } = {}) {
+    const t = T();
+    if (offError) {
+      return `<div class="yui-status is-visible is-allow-all-only is-allow-all-fail" data-message="" data-wrap="" role="alert">
+        <span class="yui-status__fail-msg">
+          <span class="yui-status__allow-all-icon">${WARN_STATUS_SVG}</span>
+          <span class="yui-status__label" data-kind="notice">${esc(t.statusOffErr)}</span>
+        </span>
+        <span class="yui-status__fail-actions">
+          <button type="button" class="yui-status__action mock-initial-focus" data-act="status-off-retry">${esc(t.tryAgain)}</button>
+          <button type="button" class="yui-status__action" data-act="status-open-perms">${esc(t.permissionsLink)}</button>
+        </span>
+      </div>`;
+    }
+    if (!allowAll && !tool) return "";
+    const standingOnly = allowAll && !tool;
+    const allowSeg = standingOnly
+      ? `<span class="yui-status__allow-all-seg">
+          <span class="yui-status__allow-all-icon">${WARN_STATUS_SVG}</span>
+          <span class="yui-status__allow-all-label">${esc(t.statusAllowAll)}</span>
+        </span>
+        <span class="yui-status__sep" aria-hidden="true"></span>
+        <button type="button" class="yui-status__action yui-status__allow-all-off" data-act="status-turn-off" aria-label="${esc(t.statusAllowAllAria)}">${esc(t.statusTurnOff)}</button>`
+      : allowAll
+        ? `<button type="button" class="yui-status__allow-all-btn" data-act="status-turn-off" aria-label="${esc(t.statusAllowAllAria)}" title="${esc(t.statusAllowAllAria)}">${WARN_STATUS_SVG}</button>`
+        : "";
+    const sep = allowAll && tool ? '<span class="yui-status__sep" aria-hidden="true"></span>' : "";
+    const toolSeg = tool
+      ? `<span class="yui-status__dot" data-tool="${esc(tool)}" aria-hidden="true"></span><span class="yui-status__label" data-kind="tool">${esc(toolText)}</span>`
+      : "";
+    return `<div class="yui-status is-visible ${standingOnly ? "is-allow-all-only" : ""}" role="status">${allowSeg}${sep}${toolSeg}</div>`;
+  }
+
+  function askWindowHTML({ id = "ask-win", title, timeText = "", timeLow = false, showLater = true, pager = null, bodyHtml = "", expiredText = null, name = "Yui", mina = false, focusTitle = false }) {
+    const t = T();
+    const pagerHtml = pager
+      ? `<div class="yui-ask-window__pager">
+          <span class="yui-ask-window__count">${esc(pager)}</span>
+          <button type="button" class="yui-ask-window__arrow" disabled aria-label="Previous request">${PREV_SVG}</button>
+          <button type="button" class="yui-ask-window__arrow" aria-label="Next request">${NEXT_SVG}</button>
+        </div>`
+      : "";
+    const timeRow = !expiredText && (timeText || pager)
+      ? `<div class="yui-ask-window__time-row">
+          ${timeText ? `<span class="yui-ask-window__time ${timeLow ? "is-low" : ""}">${esc(timeText)}</span>` : ""}
+          ${pagerHtml}
+        </div>`
+      : "";
+    const laterBtn = !expiredText && showLater
+      ? `<button type="button" class="yui-ask-window__later">${esc(t.later)}</button>`
+      : "";
+    const pageContent = expiredText
+      ? `<section class="yui-ask-card yui-settings-card" data-kind="exec" aria-label="${esc(t.ariaExec)}"><p class="yui-local-card__result" role="status">${esc(expiredText)}</p></section>`
+      : bodyHtml;
+    return `
+      <section class="yui-ask-window is-entered" id="${esc(id)}" lang="${esc(state.locale)}" role="dialog" aria-label="${esc(title)}">
+        <div class="yui-ask-window__head">
+          ${faceCropHTML(32, mina)}
+          <div class="yui-ask-window__titles">
+            <div class="yui-ask-window__title-row">
+              <h2 class="yui-ask-window__title yui-settings-card__title ${focusTitle ? "mock-initial-focus" : ""}" tabindex="-1">${esc(title)}</h2>
+              ${laterBtn}
+            </div>
+            ${timeRow}
+          </div>
+        </div>
+        <div class="yui-ask-window__pages">
+          <div class="yui-ask-window__page">${pageContent}</div>
+        </div>
+      </section>`;
+  }
+
+  function commandCardHTML({ cmd, cwd, why, includeAllowAllLink = true, focusAllowAllLink = false }) {
+    const t = T();
+    return `
+      <section class="yui-ask-card yui-settings-card" data-kind="exec" aria-label="${esc(t.ariaExec)}">
+        <div class="yui-settings-card__body">
+          <div class="yui-local-card__box">
+            <code class="yui-local-card__command">${esc(cmd)}</code>
+            <span class="yui-local-card__cwd">${esc(t.cwd(cwd))}</span>
+          </div>
+          <p class="yui-settings-card__change">${esc(t.execRisk)}</p>
+          ${why ? `<p class="yui-settings-card__why">“${esc(why)}”</p>` : ""}
+        </div>
+        <div class="yui-settings-card__actions">
+          <button type="button" class="yui-settings-card__link">${esc(t.addNote)}</button>
+          <button type="button" class="yui-settings-card__button">${esc(t.deny)}</button>
+          <button type="button" class="yui-settings-card__button yui-settings-card__allow">${esc(t.runOnce)}</button>
+          <button type="button" class="yui-settings-card__button" data-role="allow-session">${esc(t.allowSession)}</button>
+          <p class="yui-local-card__scope-note">${esc(t.allowSessionNote)}</p>
+          ${includeAllowAllLink ? `<div class="yui-local-card__allow-all-row"><button type="button" class="yui-local-card__allow-all-link ${focusAllowAllLink ? "mock-initial-focus" : ""}" data-act="open-warn">${esc(t.allowAllOpen)}</button></div>` : ""}
+        </div>
+      </section>`;
+  }
+
+  function folderWriteCardHTML({ folder, target, why }) {
+    const t = T();
+    return `
+      <section class="yui-ask-card yui-settings-card" data-kind="folder_write" aria-label="${esc(t.ariaFolder)}">
+        <div class="yui-settings-card__body">
+          <div class="yui-local-card__box">
+            <span class="yui-local-card__path">${esc(folder)}</span>
+            ${target ? `<span class="yui-local-card__target">${esc(target)}</span>` : ""}
+          </div>
+          <p class="yui-settings-card__change">${esc(t.scopeWrite)}</p>
+          ${why ? `<p class="yui-settings-card__why">“${esc(why)}”</p>` : ""}
+          <p class="yui-settings-card__shared">${esc(t.footFolder)}</p>
+        </div>
+        <div class="yui-settings-card__actions">
+          <button type="button" class="yui-settings-card__link">${esc(t.addNote)}</button>
+          <button type="button" class="yui-settings-card__button">${esc(t.deny)}</button>
+          <button type="button" class="yui-settings-card__button yui-settings-card__allow">${esc(t.allow)}</button>
+        </div>
+      </section>`;
+  }
+
+  function warnCardBodyHTML({ name = "Yui", pendingCmd = null, pendingCwd = null }) {
+    const t = T();
+    const pendingBox = pendingCmd
+      ? `<div class="yui-allow-all-warn__pending">
+          <span class="yui-allow-all-warn__pending-lbl">${esc(t.warnAlsoRuns)}</span>
+          <code class="yui-local-card__command">${esc(pendingCmd)}</code>
+          <span class="yui-local-card__cwd">${esc(t.cwd(pendingCwd))}</span>
+        </div>`
+      : "";
+    return `
+      <section class="yui-ask-card yui-settings-card yui-allow-all-warn" role="alertdialog" aria-label="${esc(t.warnTitle(name))}">
+        <p class="yui-allow-all-warn__risk">${esc(t.warnRisk(name))}</p>
+        <p class="yui-allow-all-warn__scope">${esc(t.warnScope)}</p>
+        ${pendingBox}
+        <div class="yui-allow-all-warn__actions">
+          <button type="button" class="yui-settings-card__button mock-initial-focus" data-act="warn-cancel">${esc(t.cancel)}</button>
+          <button type="button" class="yui-settings-card__button yui-settings-card__danger" data-act="warn-confirm">${esc(t.warnConfirm)}</button>
+        </div>
+      </section>`;
+  }
+
+  // ── Settings › Permissions window builder (real 1160 x 680 or 880 x 640) ──
+  function settingsWindowHTML({ rows, errorText = null, focusId = null }) {
+    const t = T();
+    const g = state.size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const fits = Math.min(g.h - 80, (g.w - 480) * 1.5);
+    const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+    const spotW = Math.round((spotH * 2) / 3);
+    const RAIL = [
+      { kind: "group", text: "This character" },
+      { id: "conn", name: "Connection" }, { id: "voice", name: "Voice" }, { id: "persona", name: "Persona" }, { id: "body", name: "Body" }, { id: "hist", name: "History" },
+      { kind: "group", text: "Every character" },
+      { id: "together", name: "Together" }, { id: "listening", name: "Listening and bubble" }, { id: "perms", name: t.permsTitle }, { id: "plugins", name: "Plugins" }, { id: "react", name: "Proactive" }, { id: "motion", name: "Motion and desktop" }, { id: "general", name: "General" },
+    ];
+    const railHtml = `<div class="yui-rail">
+      <input class="yui-search__input" type="search" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" autocomplete="off">
+      <div class="yui-tabs" role="tablist" aria-orientation="vertical">${RAIL.map((r) => r.kind === "group"
+        ? `<p class="yui-tabs__group" role="presentation">${esc(r.text)}</p>`
+        : `<button type="button" role="tab" class="yui-tab" aria-selected="${r.id === "perms"}">${icon15(RAIL_ICONS[r.id])}<span class="yui-tab__label">${esc(r.name)}</span></button>`).join("")}</div>
+    </div>`;
+
+    const showAll = rows.length >= 2;
+    const rowsHtml = rows.length
+      ? rows.map((r) => {
+          const focusCls = focusId === r.id ? " mock-focus-ring" : "";
+          let labelInner, subInner, ariaTarget;
+          if (r.kind === "allow_all") {
+            labelInner = `${esc(t.permsAllowAllLabel)} · ${esc(r.preset)}`;
+            subInner = esc(t.permsAllowAllSub);
+            ariaTarget = t.permsAllowAllLabel;
+          } else if (r.kind === "command") {
+            labelInner = `<code class="yui-local-access__command" title="${esc(r.command)}">${esc(r.command)}</code>`;
+            subInner = esc(t.commandSub(r.preset, r.path));
+            ariaTarget = r.command;
+          } else {
+            labelInner = `${esc(r.name)} · ${esc(r.preset)}`;
+            subInner = `<span class="yui-local-access__path">${esc(r.path)}</span> · ${esc(r.scope)}`;
+            ariaTarget = r.name;
+          }
+          return `<div class="yui-row" data-access-id="${esc(r.id)}">
+            <div class="yui-row__main">
+              <span class="yui-row__label"><span class="yui-local-access__label">${labelInner}</span></span>
+              <span class="yui-row__sub yui-local-access__sub">${subInner}</span>
+            </div>
+            <button type="button" class="yui-pill yui-pill--go yui-local-access__revoke${focusCls}" data-revoke="${esc(r.id)}" aria-label="${esc(`${t.takeBack} ${ariaTarget} (${r.preset})`)}">${esc(t.takeBack)}</button>
+          </div>`;
+        }).join("")
+      : `<p class="yui-local-empty">${esc(t.permsEmpty)}</p>`;
+
+    const headingFocusCls = focusId === "__heading__" ? " mock-focus-ring" : "";
+    const errHtml = errorText
+      ? `<p class="yui-check__err yui-check__fade yui-local-access__err" role="alert">${esc(errorText)}</p>`
+      : "";
+
+    return `
+      <div class="mock-settings-win ${state.size === "min" ? "win--min" : ""}" lang="${esc(state.locale)}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+        <div class="mock-app">
+          <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
+            <div class="mock-stage__spot"><img class="mock-stage__her" src="../../docs/public/shots/pet.png" alt=""></div>
+            <div class="yui-settings-stage__foot">
+              <span class="yui-settings-stage__name">Yui</span>
+              <span class="yui-settings-stage__meta">Main window</span>
+            </div>
+          </div>
+          <div class="yui-settings-panel">
+            <div class="yui-quick" role="dialog" aria-label="Settings">
+              <div class="yui-quick__cols">
+                ${railHtml}
+                <div class="yui-quick__body" id="quick-body">
+                  <div class="yui-tabpanel" role="tabpanel" aria-label="${esc(t.permsTitle)}">
+                    <p class="yui-tabpanel__scope">${esc(t.scopeEvery)}</p>
+                    <h1 class="yui-tabpanel__title">${esc(t.permsTitle)}</h1>
+                    <div class="yui-tab-stack">
+                      <div class="yui-sec">
+                        <div class="yui-group">
+                          <div class="yui-row">
+                            <div class="yui-row__main">
+                              <span class="yui-row__label">${SCREEN_ICON}${esc(t.screenshotLabel)}</span>
+                              <span class="yui-row__sub">${esc(t.screenshotFootOff)}</span>
+                            </div>
+                            <button class="yui-switch" type="button" role="switch" aria-checked="false" aria-label="${esc(t.screenshotLabel)}"></button>
+                          </div>
+                          <div class="yui-row">
+                            <div class="yui-row__main">
+                              <span class="yui-row__label">${SCREEN_ICON}${esc(t.requestLabel)}</span>
+                              <span class="yui-row__sub">${esc(t.requestFootOn)}</span>
+                            </div>
+                            <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="${esc(t.requestLabel)}"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="yui-sec" id="sec-local-access">
+                        <div class="yui-sec__head">
+                          <h2 class="yui-sec__title yui-local-access__title${headingFocusCls}" id="sec-local-access-title" tabindex="-1">${esc(t.sectionTitle)}</h2>
+                          <button class="yui-reset yui-local-access__revoke-all" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(t.takeBackAll)}</button>
+                        </div>
+                        <p class="yui-sec__note">${esc(t.permsNote)}</p>
+                        ${errHtml}
+                        <div class="yui-group">${rowsHtml}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ── Sub-bar renderer ──
+  function renderSubbar(frame) {
+    const bar = $("#subbar");
+    const seg = (label, current, items, onPick) => {
+      bar.hidden = false;
+      bar.innerHTML = `<span>${esc(label)}</span><div class="mock-seg" role="group">${items.map(([k, txt]) => `<button type="button" data-sub="${esc(k)}" aria-pressed="${current === k}">${esc(txt)}</button>`).join("")}</div>`;
+      $$("[data-sub]", bar).forEach((b) => b.addEventListener("click", () => { onPick(b.dataset.sub); render(); }));
+    };
+
+    if (frame.id === "j1-on") {
+      seg("Execution beat:", state.j1OnMode, [["running", "Running command… (compact warning icon)"], ["settled", "Done & settled (All commands on · Turn off)"]], (v) => { state.j1OnMode = v; });
+    } else if (frame.id === "j1-queued") {
+      seg("Queued Ask (D-219):", state.j1QueuedMode, [["before", "Before confirm (1/2 queued yui_exec Asks)"], ["after", "After confirm (both released & running)"]], (v) => { state.j1QueuedMode = v; });
+    } else if (frame.id === "j1-fail") {
+      seg("Failure path:", state.j1FailMode, [["cancel", "F1 · Cancel / Escape (countdown resumed)"], ["expired", "F2 · Expired during warning"]], (v) => { state.j1FailMode = v; });
+    } else if (frame.id === "j2-run") {
+      seg("Execution beat:", state.j2RunMode, [["running", "Running command… (no Ask, Stop active)"], ["done", "Finished (settled All commands on · Turn off)"]], (v) => { state.j2RunMode = v; });
+    } else if (frame.id === "j2-scope") {
+      seg("Scope boundary:", state.j2ScopeMode, [["mina", "2.2a · Mina calls yui_exec → asks"], ["file", "2.2b · Yui calls yui_write_file → asks"]], (v) => { state.j2ScopeMode = v; });
+    } else if (frame.id === "j2-fail") {
+      seg("Command failure (mode stays ON):", state.j2FailMode, [["exit", "Non-zero exit (exit 1)"], ["timeout", "Timed out"], ["stopped", "Stopped by user"]], (v) => { state.j2FailMode = v; });
+    } else if (frame.id === "j3-off") {
+      seg("Status label turn-off (click Turn off below too):", state.j3On ? "on" : "off", [["on", "Before click (All commands on · Turn off)"], ["off", "After 1 click (OFF immediately, no confirm)"]], (v) => { state.j3On = v === "on"; });
+    } else if (frame.id === "j4-perms" && state.permsDirty) {
+      bar.hidden = false;
+      bar.innerHTML = `<span>You took back rows live.</span><button type="button" class="mock-btn" id="restore-perms">Restore Permissions rows</button>`;
+      $("#restore-perms", bar).addEventListener("click", () => {
+        state.permsRows = basePermsRows(T());
+        state.permsDirty = false;
+        state.permsFocusId = null;
+        render();
+      });
+    } else if (frame.id === "j4-edge") {
+      seg("Take back edge / error:", state.j4EdgeMode, [["running", "F1 · Take back while command runs (D-219)"], ["err", "F2 · Take back failed (still on)"]], (v) => { state.j4EdgeMode = v; });
+    } else if (frame.id === "j5-restart") {
+      seg("After restart:", state.j5Mode, [["clean", "At relaunch (clean, no warning cue)"], ["asks", "Next yui_exec call (asks again)"]], (v) => { state.j5Mode = v; });
+    } else {
+      bar.hidden = true;
+      bar.innerHTML = "";
+    }
+  }
+
+  function renderPetAskStage(wrap, { petHtml, askHtml = "", mina = false, askLabel = "Ask window (458 px · 12 px gap)", petLabel = "Character window (400 × 600)" }) {
+    wrap.innerHTML = `
+      <div class="mock-desk" id="desk">
+        <span class="mock-win-tag mock-win-tag--pet">${esc(petLabel)}</span>
+        <span class="mock-win-tag mock-win-tag--ask" id="ask-tag" ${askHtml ? "" : "hidden"}>${esc(askLabel)}</span>
+        <section class="mock-pet" lang="${esc(state.locale)}" aria-label="${esc(petLabel)}">
+          <img class="mock-pet__her ${mina ? "mock-pet__her--mina" : ""}" src="../../docs/public/shots/pet.png" alt="">
+          <div class="yui-ui" id="pet-ui">${petHtml}</div>
+        </section>
+        <div class="mock-ask-host" id="ask-host" ${askHtml ? "" : "hidden"}>${askHtml}</div>
+      </div>`;
+    positionPetChrome($("#pet-ui", wrap));
+  }
+
+  function positionPetChrome(petUi) {
+    if (!petUi) return;
+    const inputEl = $("#pet-composer", petUi);
+    const askSlot = $("#ask-chip-slot", petUi);
+    const bubbleEl = $(".yui-bubble", petUi);
+    if (inputEl) {
+      const inputH = Math.ceil(inputEl.getBoundingClientRect().height);
+      const askBottom = 24 + inputH + 10;
+      if (askSlot) askSlot.style.bottom = `${askBottom}px`;
+      if (bubbleEl && bubbleEl.classList.contains("is-above-input")) {
+        const bubbleBottom = askSlot ? askBottom + 28 + 10 : 24 + inputH + 12;
+        bubbleEl.style.setProperty("--yui-bubble-bottom", `${bubbleBottom}px`);
+      }
+    }
+    const bubbleBox = $(".yui-bubble__box", petUi);
+    if (bubbleBox) mountCloudFrame(bubbleBox, { tail: true, shapeOpts: BUBBLE_CLOUD });
+  }
+
+  function mountAllAskClouds(root) {
+    $$(".yui-ask-window", root).forEach((w) => mountCloudFrame(w, { tail: false, shapeOpts: ASK_CLOUD }));
+  }
+
+  // ── Main render ──
+  function render() {
+    clearObservers();
+    const t = T();
+    const frame = FRAMES[state.frameIdx];
+    const wrap = $("#stage-wrap");
+
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+    $("#root").classList.toggle("is-reduced", state.reduced);
+    $$("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme)));
+    $$("[data-scale-pick]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.scalePick) === state.scale)));
+    $$("[data-locale-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.localePick === state.locale)));
+    $$("[data-size-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sizePick === state.size)));
+    $("#toggle-reduced").setAttribute("aria-checked", String(state.reduced));
+    $("#tg-settings-size").hidden = !frame.settings;
+
+    $("#frame-count").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    $("#step-prev").disabled = state.frameIdx === 0;
+    $("#step-next").disabled = state.frameIdx === FRAMES.length - 1;
+    $$(".mock-frame-pill").forEach((p, idx) => p.setAttribute("aria-current", idx === state.frameIdx ? "step" : "false"));
+    $("#cap-title").textContent = frame.title;
+    $("#cap-journey").textContent = frame.journey;
+    $("#cap-shows").innerHTML = frame.shows;
+    $("#cap-action").innerHTML = frame.action;
+    $("#cap-beat").innerHTML = frame.beat;
+
+    if (!state.permsRows || !state.permsDirty) {
+      state.permsRows = basePermsRows(t);
+    }
+    renderSubbar(frame);
+
+    const baseCmd = "pnpm vitest run --project unit";
+    const baseCwd = "~/Desktop/app";
+    const baseWhy = "Run the unit tests you asked about";
+
+    if (frame.id === "j1-ask") {
+      renderPetAskStage(wrap, {
+        petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+        askHtml: askWindowHTML({
+          title: t.titleExec("Yui"),
+          timeText: t.timeLeft(58),
+          focusTitle: true,
+          bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: baseWhy }),
+        }),
+      });
+    } else if (frame.id === "j1-warn") {
+      renderPetAskStage(wrap, {
+        petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+        askHtml: askWindowHTML({
+          title: t.warnTitle("Yui"),
+          timeText: t.warnPaused(49),
+          showLater: false,
+          bodyHtml: warnCardBodyHTML({ name: "Yui", pendingCmd: baseCmd, pendingCwd: baseCwd }),
+        }),
+      });
+    } else if (frame.id === "j1-on") {
+      const running = state.j1OnMode === "running";
+      renderPetAskStage(wrap, {
+        petHtml: running
+          ? `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${composerHTML({ running: true })}`
+          : `${statusLabelHTML({ allowAll: true })}${bubbleHTML({ quote: "Can you run the unit tests in app?", text: "All 412 tests passed." })}`,
+      });
+    } else if (frame.id === "j1-queued") {
+      if (state.j1QueuedMode === "before") {
+        renderPetAskStage(wrap, {
+          petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+          askHtml: askWindowHTML({
+            title: t.warnTitle("Yui"),
+            timeText: t.warnPaused(44),
+            showLater: false,
+            pager: "1/2",
+            bodyHtml: warnCardBodyHTML({ name: "Yui", pendingCmd: baseCmd, pendingCwd: baseCwd }),
+          }),
+          askLabel: "Ask window (1/2 queued yui_exec cards)",
+        });
+      } else {
+        renderPetAskStage(wrap, {
+          petHtml: `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${bubbleHTML({ text: "Running both queued commands now…", typing: true, aboveInput: true })}${composerHTML({ running: true })}`,
+        });
+      }
+    } else if (frame.id === "j1-fail") {
+      if (state.j1FailMode === "cancel") {
+        renderPetAskStage(wrap, {
+          petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+          askHtml: askWindowHTML({
+            title: t.titleExec("Yui"),
+            timeText: t.timeLeft(49),
+            bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: baseWhy, focusAllowAllLink: true }),
+          }),
+        });
+      } else {
+        renderPetAskStage(wrap, {
+          petHtml: `${statusLabelHTML({ tool: "failed", toolText: t.statusNotRun })}${composerHTML()}`,
+          askHtml: askWindowHTML({ title: t.titleExec("Yui"), expiredText: t.warnExpired }),
+        });
+      }
+    } else if (frame.id === "j2-run") {
+      const running = state.j2RunMode === "running";
+      renderPetAskStage(wrap, {
+        petHtml: running
+          ? `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusRunning })}${composerHTML({ running: true })}`
+          : `${statusLabelHTML({ allowAll: true })}${bubbleHTML({ quote: "Build the other repo too.", text: "Built cleanly in 1.8 s." })}`,
+      });
+    } else if (frame.id === "j2-scope") {
+      if (state.j2ScopeMode === "mina") {
+        renderPetAskStage(wrap, {
+          mina: true,
+          petLabel: "Mina's character window (400 × 600 · mode OFF)",
+          askLabel: "Mina's Ask window (458 px · 12 px gap)",
+          petHtml: `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+          askHtml: askWindowHTML({
+            name: "Mina",
+            mina: true,
+            title: t.titleExec("Mina"),
+            timeText: t.timeLeft(57),
+            focusTitle: true,
+            bodyHtml: commandCardHTML({ cmd: "git status", cwd: "~/Desktop/app", why: "Check what changed before committing" }),
+          }),
+        });
+      } else {
+        renderPetAskStage(wrap, {
+          petLabel: "Yui's character window (400 × 600 · All commands on)",
+          askLabel: "Yui's Folder Ask window (458 px · 12 px gap)",
+          petHtml: `${statusLabelHTML({ allowAll: true, tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`,
+          askHtml: askWindowHTML({
+            title: t.titleWrite("Yui"),
+            timeText: t.timeLeft(56),
+            bodyHtml: folderWriteCardHTML({ folder: "~/Desktop/notes", target: "plan.md", why: "Save the summary you asked for" }),
+          }),
+        });
+      }
+    } else if (frame.id === "j2-fail") {
+      const map = {
+        exit: { label: t.statusFailedExit, reply: "The push failed (exit 1): remote rejected non-fast-forward. Want me to pull first, or stop here?" },
+        timeout: { label: t.statusTimedOut, reply: "The build hit the 60 s time limit and was stopped. Reply below to run a smaller target, or click the warning above to turn All commands off." },
+        stopped: { label: t.statusStopped, reply: "Stopped the running command. Tell me what to run next, or click the warning above to turn All commands off." },
+      }[state.j2FailMode];
+      renderPetAskStage(wrap, {
+        petHtml: `${statusLabelHTML({ allowAll: true, tool: "failed", toolText: map.label })}${bubbleHTML({ text: map.reply, aboveInput: true })}${composerHTML()}`,
+      });
+    } else if (frame.id === "j3-off") {
+      renderPetAskStage(wrap, {
+        petHtml: state.j3On ? statusLabelHTML({ allowAll: true }) : "",
+      });
+    } else if (frame.id === "j3-fail") {
+      renderPetAskStage(wrap, {
+        petHtml: statusLabelHTML({ offError: true }),
+      });
+    } else if (frame.id === "j4-perms") {
+      wrap.innerHTML = settingsWindowHTML({ rows: state.permsRows, focusId: state.permsFocusId });
+    } else if (frame.id === "j4-edge") {
+      if (state.j4EdgeMode === "running") {
+        const afterRows = basePermsRows(t).filter((r) => r.id !== "allow-all-yui");
+        wrap.innerHTML = `
+          <div class="mock-paired">
+            <div class="mock-paired-card">
+              <span class="mock-paired-card__tag">Settings › Permissions (All commands · Yui removed; next call asks)</span>
+              ${settingsWindowHTML({ rows: afterRows, focusId: "folder-docs" })}
+            </div>
+            <div class="mock-paired-card">
+              <span class="mock-paired-card__tag">Yui's pet window (400 × 600 · in-flight command keeps running)</span>
+              <div class="mock-mini-desk">
+                <section class="mock-pet" lang="${esc(state.locale)}" aria-label="Yui pet window">
+                  <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
+                  <div class="yui-ui" id="pet-ui">${statusLabelHTML({ allowAll: false, tool: "running", toolText: t.statusRunning })}${composerHTML({ running: true })}</div>
+                </section>
+              </div>
+            </div>
+          </div>`;
+        positionPetChrome($("#pet-ui", wrap));
+      } else {
+        wrap.innerHTML = settingsWindowHTML({ rows: basePermsRows(t), errorText: t.errTakeBackAllowAll("Yui"), focusId: "allow-all-yui" });
+      }
+    } else if (frame.id === "j5-restart") {
+      const asks = state.j5Mode === "asks";
+      renderPetAskStage(wrap, {
+        petHtml: asks
+          ? `${statusLabelHTML({ tool: "running", toolText: t.statusWaiting })}${askChipHTML({ arrow: "→" })}${composerHTML()}`
+          : "",
+        askHtml: asks
+          ? askWindowHTML({
+              title: t.titleExec("Yui"),
+              timeText: t.timeLeft(59),
+              focusTitle: true,
+              bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: "Run the unit tests after restarting" }),
+            })
+          : "",
+      });
+      const strip = document.createElement("div");
+      strip.className = "mock-restart-strip";
+      strip.innerHTML = `
+        <div class="mock-restart-pill"><b>Status label</b><span>Absent (invisible-by-default; mode was not stored)</span></div>
+        <div class="mock-restart-pill"><b>Settings › Permissions</b><span>${esc(t.permsEmpty)}</span></div>`;
+      wrap.append(strip);
+    }
+
+    mountAllAskClouds(wrap);
+    bindInteractive(frame, wrap);
+    requestAnimationFrame(() => finalizeMeasurements(frame, wrap));
+  }
+
+  function bindInteractive(frame, wrap) {
+    $$('[data-act="open-warn"]', wrap).forEach((b) => b.addEventListener("click", () => goFrame(1)));
+    $$('[data-act="warn-confirm"]', wrap).forEach((b) => b.addEventListener("click", () => {
+      if (frame.id === "j1-warn") goFrame(2);
+      else if (frame.id === "j1-queued") { state.j1QueuedMode = "after"; render(); }
+    }));
+    $$('[data-act="warn-cancel"]', wrap).forEach((b) => b.addEventListener("click", () => {
+      if (frame.id === "j1-warn" || frame.id === "j1-queued") { state.j1FailMode = "cancel"; goFrame(4); }
+    }));
+    $$('[data-act="status-turn-off"]', wrap).forEach((b) => b.addEventListener("click", () => {
+      state.j3On = false;
+      goFrame(8);
+    }));
+    const retryOff = $('[data-act="status-off-retry"]', wrap);
+    if (retryOff) retryOff.addEventListener("click", () => { state.j3On = false; goFrame(8); });
+    const openPerms = $('[data-act="status-open-perms"]', wrap);
+    if (openPerms) openPerms.addEventListener("click", () => goFrame(10));
+
+    if (frame.id === "j4-perms") {
+      $$("[data-revoke]", wrap).forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = b.dataset.revoke;
+          const idx = state.permsRows.findIndex((r) => r.id === id);
+          state.permsRows = state.permsRows.filter((r) => r.id !== id);
+          state.permsDirty = true;
+          const next = state.permsRows[idx] || state.permsRows[idx - 1] || null;
+          state.permsFocusId = next ? next.id : "__heading__";
+          render();
+        });
+      });
+      const allBtn = $("#btn-take-back-all", wrap);
+      if (allBtn) {
+        allBtn.addEventListener("click", () => {
+          state.permsRows = [];
+          state.permsDirty = true;
+          state.permsFocusId = "__heading__";
+          render();
+        });
+      }
+    }
+  }
+
+  function finalizeMeasurements(frame, wrap) {
+    const desk = $("#desk", wrap);
+    if (desk) {
+      const askHost = $("#ask-host", desk);
+      const askBottom = askHost && !askHost.hidden ? 28 + Math.ceil(askHost.offsetHeight) + 20 : 0;
+      desk.style.height = `${Math.max(648, askBottom)}px`;
+    }
+    const qBody = $("#quick-body", wrap);
+    const sec = $("#sec-local-access", wrap);
+    let badge = `Frame ${state.frameIdx + 1} of ${FRAMES.length} · ${state.theme} · ${Math.round(state.scale * 100)}% · ${state.locale}`;
+    if (qBody && sec) {
+      qBody.scrollTop = 0;
+      const over = sec.getBoundingClientRect().bottom - qBody.getBoundingClientRect().bottom;
+      if (over > 0) qBody.scrollTop = Math.min(over + 10, qBody.scrollHeight - qBody.clientHeight);
+      const hOver = Math.max(0, qBody.scrollWidth - qBody.clientWidth);
+      const g = state.size === "min" ? "880 × 640" : "1160 × 680";
+      badge += ` · ${g} · Overflow: ${hOver} px H`;
+    }
+    const singleAsk = $("#ask-win", wrap);
+    if (singleAsk) {
+      const pages = $(".yui-ask-window__pages", singleAsk);
+      const card = $(".yui-ask-card", singleAsk);
+      const hOver = Math.max(
+        0,
+        pages ? pages.scrollWidth - pages.clientWidth : 0,
+        card ? card.scrollWidth - card.clientWidth : 0,
+      );
+      badge += ` · Ask: 458 × ${Math.ceil(singleAsk.offsetHeight)} px · Overflow: ${hOver} px H`;
+    }
+    $("#cap-badge").textContent = badge;
+  }
+
+  function goFrame(idx) {
+    state.frameIdx = clampFrame(idx);
+    render();
+  }
+
+  // Build frame pills
+  const pillsHost = $("#frame-pills");
+  FRAMES.forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-frame-pill";
+    b.textContent = f.pill;
+    b.addEventListener("click", () => goFrame(idx));
+    pillsHost.append(b);
+  });
+
+  // Wire toolbar controls
+  $$("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => { state.theme = b.dataset.themePick; render(); }));
+  $$("[data-scale-pick]").forEach((b) => b.addEventListener("click", () => { state.scale = Number(b.dataset.scalePick); render(); }));
+  $$("[data-locale-pick]").forEach((b) => b.addEventListener("click", () => { state.locale = b.dataset.localePick; state.permsDirty = false; render(); }));
+  $$("[data-size-pick]").forEach((b) => b.addEventListener("click", () => { state.size = b.dataset.sizePick; render(); }));
+  $("#toggle-reduced").addEventListener("click", () => { state.reduced = !state.reduced; render(); });
+
+  $("#replay-motion").addEventListener("click", () => {
+    $$(".yui-ask-window").forEach((w) => {
+      w.classList.remove("is-entered");
+      void w.offsetWidth;
+      requestAnimationFrame(() => w.classList.add("is-entered"));
+    });
+    $$(".yui-askchip").forEach((c) => {
+      c.classList.remove("is-in");
+      void c.offsetWidth;
+      requestAnimationFrame(() => c.classList.add("is-in"));
+    });
+    $$(".yui-status").forEach((s) => {
+      s.classList.remove("is-visible");
+      void s.offsetWidth;
+      requestAnimationFrame(() => s.classList.add("is-visible"));
+    });
+  });
+
+  $("#step-prev").addEventListener("click", () => goFrame(state.frameIdx - 1));
+  $("#step-next").addEventListener("click", () => goFrame(state.frameIdx + 1));
+
+  document.addEventListener("keydown", (e) => {
+    const frame = FRAMES[state.frameIdx];
+    if (e.key === "Escape" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (frame.id === "j1-warn" || frame.id === "j1-queued") { e.preventDefault(); state.j1FailMode = "cancel"; goFrame(4); return; }
+    }
+    const tag = document.activeElement?.tagName;
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+    if (e.key === "ArrowLeft") goFrame(state.frameIdx - 1);
+    else if (e.key === "ArrowRight") goFrame(state.frameIdx + 1);
+  });
+
+  render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => requestAnimationFrame(() => finalizeMeasurements(FRAMES[state.frameIdx], $("#stage-wrap"))));
+  }
+})();
+</script>
+</body>
+</html>

@@ -10,13 +10,14 @@ import { oneLine, stripContextTags } from "../../io/chat/one-line";
 import { renderGuideBlock } from "../../io/guide/guide-docs";
 import {
   CONTEXT_WORDING_FIELDS,
+  type ContextWordingField,
   type ContextWordingKey,
   type ContextWordingOverrides,
 } from "../../settings/backend/context-wording-settings";
 import { interpolateWording } from "./context-wording";
 
-const DEFAULT_TEMPLATE_BY_KEY = new Map<ContextWordingKey, string>(
-  CONTEXT_WORDING_FIELDS.map((field) => [field.key, field.defaultTemplate]),
+const FIELD_BY_KEY = new Map<ContextWordingKey, ContextWordingField>(
+  CONTEXT_WORDING_FIELDS.map((field) => [field.key, field]),
 );
 
 function wordingOverride(
@@ -30,16 +31,17 @@ function wordingOverride(
 }
 
 function templateOf(wording: ContextWordingOverrides | undefined, key: ContextWordingKey): string {
-  return wordingOverride(wording, key) ?? DEFAULT_TEMPLATE_BY_KEY.get(key)!;
+  return wordingOverride(wording, key) ?? FIELD_BY_KEY.get(key)!.defaultTemplate;
 }
 
 function renderWordingLine(
-  lockedPrefix: string,
   key: ContextWordingKey,
   values: Record<string, string>,
   wording: ContextWordingOverrides | undefined,
 ): string {
-  return oneLine(`${lockedPrefix}${interpolateWording(templateOf(wording, key), values)}`);
+  return oneLine(
+    `${FIELD_BY_KEY.get(key)!.lockedPrefix}${interpolateWording(templateOf(wording, key), values)}`,
+  );
 }
 
 /** `max(0, round((nowMs - sinceMs) / 60000))` — never negative, rendered as a bare integer. */
@@ -76,23 +78,16 @@ function renderDoNotDisturb(
   const endsLocal = dnd.ends_local ? oneLine(dnd.ends_local) : "";
   const ends = (subject: string) => (endsLocal ? `; ${subject} ends at ${endsLocal} local` : "");
   if (dnd.kind === "off_span") {
-    return renderWordingLine(
-      "do not disturb: ",
-      "dnd_off_span",
-      { ends: ends("it"), ends_local: endsLocal },
-      wording,
-    );
+    return renderWordingLine("dnd_off_span", { ends: ends("it"), ends_local: endsLocal }, wording);
   }
   if (dnd.kind === "focus") {
     return renderWordingLine(
-      "do not disturb: ",
       "dnd_focus",
       { age, ends: ends("it"), ends_local: endsLocal },
       wording,
     );
   }
   return renderWordingLine(
-    "do not disturb: ",
     "dnd_rest",
     { age, ends: ends("the rest"), ends_local: endsLocal },
     wording,
@@ -181,7 +176,7 @@ function renderMood(
     `mood: ${mood.emotion_id} (${mood.band}, for ${minutesSince(mood.updated_at, nowMs)}min) — "${oneLine(mood.reason)}"`,
   ];
   if (wordingOverride(wording, "mood_direction")) {
-    lines.push(renderWordingLine("mood direction: ", "mood_direction", {}, wording));
+    lines.push(renderWordingLine("mood_direction", {}, wording));
   }
   return lines;
 }
@@ -267,7 +262,6 @@ function screenHeadline(
     fromApp && fromDwellMin !== "" ? `left ${fromApp} after ${fromDwellMin}min and ` : "";
   const app = s.app ? oneLine(s.app) : "";
   return renderWordingLine(
-    `trigger: screen ${s.transition}; `,
     key,
     {
       left_clause: leftClause,
@@ -293,7 +287,7 @@ function cueBody(kind: TriggerMeta["kind"], cue: NonNullable<TriggerMeta["cue"]>
 }
 
 function renderCueNote(context: string, wording: ContextWordingOverrides | undefined): string {
-  return renderWordingLine("cue note ", "cue_note", { context: oneLine(context) }, wording);
+  return renderWordingLine("cue_note", { context: oneLine(context) }, wording);
 }
 
 function milestoneBody(m: NonNullable<TriggerMeta["milestone"]>): string {
@@ -310,18 +304,12 @@ function addressedHeadline(
   const ageMin = String(minutesSince(a.ts, nowMs));
   if (a.user_message !== undefined) {
     return renderWordingLine(
-      "trigger: handed ",
       "handoff",
       { from, user_message: oneLine(a.user_message), text, age_min: ageMin },
       wording,
     );
   }
-  return renderWordingLine(
-    "trigger: addressed ",
-    "addressed",
-    { from, text, age_min: ageMin },
-    wording,
-  );
+  return renderWordingLine("addressed", { from, text, age_min: ageMin }, wording);
 }
 
 function relationBody(r: NonNullable<TriggerMeta["relation"]>): string {
@@ -354,8 +342,8 @@ function idleClauseOf(baseMin: number | undefined, atMs: number, nowMs: number):
 
 function introOf(count: number, wording: ContextWordingOverrides | undefined): string {
   return count === 1
-    ? renderWordingLine("waited: ", "waited_intro_one", {}, wording)
-    : renderWordingLine("waited: ", "waited_intro", { count: String(count) }, wording);
+    ? renderWordingLine("waited_intro_one", {}, wording)
+    : renderWordingLine("waited_intro", { count: String(count) }, wording);
 }
 
 function waitedLines(
@@ -432,7 +420,6 @@ function renderTrigger(
   } else if (trigger.milestone) {
     lines.push(
       `${renderWordingLine(
-        "trigger: milestone ",
         "milestone",
         {
           name: oneLine(trigger.milestone.name),
@@ -449,7 +436,6 @@ function renderTrigger(
   } else if (trigger.relation) {
     lines.push(
       `${renderWordingLine(
-        "trigger: relation ",
         "relation",
         {
           from: trigger.relation.from,

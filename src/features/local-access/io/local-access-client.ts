@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   ActivateDroppedResult,
+  AllCommandsState,
   DroppedItem,
   LocalAccessDecision,
   LocalAccessOutcome,
@@ -18,35 +19,16 @@ const NOT_RUNNING: LocalOpResponse = {
 };
 
 export interface PetLocalAccessClient {
-  readFile(
-    presetId: string,
-    path: string,
-    offset?: number,
-    limit?: number,
-    why?: string,
-  ): Promise<LocalOpResponse>;
-  searchFiles(
-    presetId: string,
-    path: string,
-    query: string,
-    regex?: boolean,
-    why?: string,
-  ): Promise<LocalOpResponse>;
-  writeFile(
-    presetId: string,
-    path: string,
-    content: string,
-    why?: string,
-  ): Promise<LocalOpResponse>;
+  readFile(path: string, offset?: number, limit?: number, why?: string): Promise<LocalOpResponse>;
+  searchFiles(path: string, query: string, regex?: boolean, why?: string): Promise<LocalOpResponse>;
+  writeFile(path: string, content: string, why?: string): Promise<LocalOpResponse>;
   editFile(
-    presetId: string,
     path: string,
     oldString: string,
     newString: string,
     why?: string,
   ): Promise<LocalOpResponse>;
   exec(
-    presetId: string,
     callId: string,
     command: string,
     cwd: string,
@@ -57,13 +39,17 @@ export interface PetLocalAccessClient {
   cancelExec(callId: string): Promise<void>;
   wait(requestId: string): Promise<LocalAccessOutcome>;
   cancel(requestId: string): Promise<void>;
-  clearPreset(presetId: string): Promise<void>;
+  clearCaller(): Promise<void>;
   /** The window's recorded drop, taken once when the drop event fires. */
-  takeDropped(presetId: string): Promise<DroppedItem[]>;
+  takeDropped(): Promise<DroppedItem[]>;
   /** Activates the sent tokens all-or-nothing; unknown tokens come back unattached. */
-  activateDropped(presetId: string, tokens: string[]): Promise<ActivateDroppedResult>;
+  activateDropped(tokens: string[]): Promise<ActivateDroppedResult>;
   /** Invalidates unsent tokens: ×, an over-cap refusal, Stop, Start fresh and a hidden unified window. */
   discardDropped(tokens: string[]): Promise<void>;
+  /** Live feed of whether Allow all commands is on for `presetId` (initial read + snapshot events). */
+  allCommandsFeed(presetId: string): SnapshotFeed<AllCommandsState>;
+  /** Turns off Allow all commands for this window's preset. */
+  turnOffAllCommands(): Promise<void>;
 }
 
 export interface SettingsLocalAccessClient extends SnapshotFeed<LocalAccessSnapshot> {
@@ -89,43 +75,38 @@ async function operation(command: string, args: Record<string, unknown>): Promis
   return (await call<LocalOpResponse>(command, args)) ?? NOT_RUNNING;
 }
 
-/** Pet-window commands: read, search, write, edit, exec, wait/cancel pending requests, and clear a preset on reset. */
+/** Pet-window commands: read, search, write, edit, exec, wait/cancel pending requests, and clear the caller's own preset on reset. */
 export function createPetLocalAccessClient(): PetLocalAccessClient {
   return {
-    readFile: (presetId, path, offset, limit, why) =>
+    readFile: (path, offset, limit, why) =>
       operation("local_read_file", {
-        presetId,
         path,
         ...(offset === undefined ? {} : { offset }),
         ...(limit === undefined ? {} : { limit }),
         ...(why === undefined ? {} : { why }),
       }),
-    searchFiles: (presetId, path, query, regex, why) =>
+    searchFiles: (path, query, regex, why) =>
       operation("local_search_files", {
-        presetId,
         path,
         query,
         ...(regex === undefined ? {} : { regex }),
         ...(why === undefined ? {} : { why }),
       }),
-    writeFile: (presetId, path, content, why) =>
+    writeFile: (path, content, why) =>
       operation("local_write_file", {
-        presetId,
         path,
         content,
         ...(why === undefined ? {} : { why }),
       }),
-    editFile: (presetId, path, oldString, newString, why) =>
+    editFile: (path, oldString, newString, why) =>
       operation("local_edit_file", {
-        presetId,
         path,
         oldString,
         newString,
         ...(why === undefined ? {} : { why }),
       }),
-    exec: (presetId, callId, command, cwd, timeoutMs, why, once) =>
+    exec: (callId, command, cwd, timeoutMs, why, once) =>
       operation("local_exec", {
-        presetId,
         callId,
         command,
         cwd,
@@ -139,18 +120,26 @@ export function createPetLocalAccessClient(): PetLocalAccessClient {
         outcome: "stopped",
       },
     cancel: async (requestId) => void (await call("local_access_cancel", { requestId })),
-    clearPreset: async (presetId) => void (await call("local_access_clear_preset", { presetId })),
-    takeDropped: async (presetId) =>
-      (await call<DroppedItem[]>("local_access_take_dropped", { presetId })) ?? [],
-    activateDropped: async (presetId, tokens) =>
+    clearCaller: async () => void (await call("local_access_clear_caller")),
+    takeDropped: async () => (await call<DroppedItem[]>("local_access_take_dropped")) ?? [],
+    activateDropped: async (tokens) =>
       (await call<ActivateDroppedResult>("local_access_activate_dropped", {
-        presetId,
         tokens,
       })) ?? {
         outcome: "unknown",
         tokens,
       },
     discardDropped: async (tokens) => void (await call("local_access_discard_dropped", { tokens })),
+    allCommandsFeed: (presetId) =>
+      createSnapshotFeed<AllCommandsState, LocalAccessSnapshot>(
+        "local-access-snapshot",
+        "local_access_all_commands",
+        (snapshot) => ({
+          revision: snapshot.revision,
+          on: snapshot.all_commands.some((row) => row.preset_id === presetId),
+        }),
+      ),
+    turnOffAllCommands: async () => void (await call("local_access_all_commands_off")),
   };
 }
 

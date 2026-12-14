@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUserActivity, mentionOf, sendIdOf, waitClassOf } from "./classify";
+import { isInstantReplyTurn, isUserActivity, mentionOf, sendIdOf, waitClassOf } from "./classify";
 
 const env = (payload: Record<string, unknown> | undefined) => ({ payload });
 
@@ -53,5 +53,17 @@ describe("isUserActivity", () => {
     ["timer_scheduler", "proactive.idle_long", false],
   ] as const)("reads %s %s as %s", (source, event_name, expected) => {
     expect(isUserActivity({ source, event_name, ts: 0 })).toBe(expected);
+  });
+});
+
+describe("isInstantReplyTurn — a dropped fall", () => {
+  it.each([false, true])("is an instant reply with by_user %s", (byUser) => {
+    expect(
+      isInstantReplyTurn({
+        source: "os_event_watcher",
+        event_name: "proactive.dropped",
+        payload: { by_user: byUser },
+      }),
+    ).toBe(true);
   });
 });

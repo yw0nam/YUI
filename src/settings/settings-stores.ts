@@ -8,11 +8,16 @@ import {
   localStorageBasePaceStorage,
 } from "./active-hours/base-pace-settings";
 import {
+  createBubbleDisplaySettings,
+  localStorageBubbleDisplayStorage,
+} from "./appearance/bubble-display-settings";
+import {
   createTextSizeSettings,
   localStorageTextSizeStorage,
 } from "./appearance/text-size-settings";
 import { createThemeSettings, localStorageThemeStorage } from "./appearance/theme-settings";
 import { createCameraSettings, localStorageCameraStorage } from "./avatar/camera-settings";
+import { createDominantHandSettings } from "./avatar/dominant-hand-settings";
 import {
   createExpressMotionSettings,
   localStorageExpressMotionStorage,
@@ -201,9 +206,9 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   });
   // Device-wide pronunciation list: rewrites the text sent to the TTS service, never the bubble.
   const readingsSettings = createReadingsSettings({ storage: localStorageReadingsStorage() });
-  // Speech bubble persistence: when on, speech holds until dismissed instead of fading after dwell. Default OFF.
-  const bubblePersistSettings = createFlagSettings(false, {
-    storage: localStorageStore("yui.bubble-persist"),
+  // Device-wide speech bubble display mode: recede (default), keep until dismissed, or voice only.
+  const bubbleDisplaySettings = createBubbleDisplaySettings({
+    storage: localStorageBubbleDisplayStorage(),
   });
   // Docked/popped message window plus its last outer position. The mode is edited from the
   // settings window too, so it broadcasts; the position is merged over storage on every write.
@@ -229,6 +234,14 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   });
   // Cursor gaze-tracking on/off. Default ON. Streams every change (toggle/cross-window) to the renderer.
   const gazeSettings = createFlagSettings(true, { storage: localStorageStore("yui.gaze") });
+  // Tool panels on/off. Default ON. Device-wide: every pet window follows one switch.
+  const toolPanelsSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.tool-panels"),
+  });
+  // Per character: the hand she works tool panels with.
+  const dominantHandSettings = createDominantHandSettings({
+    storage: localStorageStore("yui.dominant-hand"),
+  });
   // Ambient window climbing on/off. Default ON. Off takes her off the wall and stops scheduling.
   const climbSettings = createFlagSettings(true, { storage: localStorageStore("yui.climb") });
   // Falling on/off. Default ON. Off leaves a character released mid-air where she was dropped.
@@ -292,7 +305,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     activeHoursSettings,
     basePaceSettings,
     readingsSettings,
-    bubblePersistSettings,
+    bubbleDisplaySettings,
     messageWindowSettings,
     endpointsSettings,
     chatKeySettings,
@@ -301,6 +314,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     ttsKeySettings,
     cameraSettings,
     gazeSettings,
+    toolPanelsSettings,
+    dominantHandSettings,
     climbSettings,
     fallSettings,
     hintSettings,
@@ -357,7 +372,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   activeHoursSettings: "broadcast",
   basePaceSettings: "broadcast",
   readingsSettings: "broadcast",
-  bubblePersistSettings: "broadcast",
+  bubbleDisplaySettings: "broadcast",
   messageWindowSettings: "broadcast",
   endpointsSettings: "broadcast",
   chatKeySettings: "broadcast",
@@ -366,6 +381,8 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   ttsKeySettings: "broadcast",
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",
+  toolPanelsSettings: "broadcast",
+  dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",
   hintSettings: "local",

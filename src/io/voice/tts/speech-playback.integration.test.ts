@@ -68,10 +68,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
-      playMotion: vi.fn(),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -84,7 +82,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       renderer,
       surfaces,
       pipeline: { synth: async () => new Uint8Array([1, 2, 3, 4]).buffer },
-      isStrolling: () => false,
     });
 
     sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
@@ -122,10 +119,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
-      playMotion: vi.fn(),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -148,7 +143,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       reportAudioOwed: (v) => {
         owed = v;
       },
-      isStrolling: () => false,
     });
 
     sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
@@ -172,10 +166,8 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     const renderer = {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToRest: vi.fn(),
-      applyDirective: vi.fn(),
-      setEmotion: vi.fn(),
-      playMotion: vi.fn(),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      playMotion: vi.fn(() => null),
     };
     const surfaces = {
       beginSpeech: vi.fn(),
@@ -188,7 +180,6 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       renderer,
       surfaces,
       pipeline: { synth },
-      isStrolling: () => false,
     });
 
     sp.interrupt({ muteCurrentTurn: true });
@@ -204,5 +195,56 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
     expect(surfaces.finishSpeech).toHaveBeenCalledTimes(1);
 
     sp.dispose();
+  });
+
+  it("reports played true when Web Audio plays and played false when AudioContext is absent", async () => {
+    const renderer = {
+      setMouthOpen: vi.fn(),
+      stopMouth: vi.fn(),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      playMotion: vi.fn(() => null),
+    };
+    const surfaces = {
+      beginSpeech: vi.fn(),
+      pushSpeech: vi.fn(),
+      endSpeech: vi.fn(),
+      finishSpeech: vi.fn(),
+    };
+    const sp = createSpeechPlayback({
+      renderer,
+      surfaces,
+      pipeline: { synth: async () => new Uint8Array([1, 2, 3, 4]).buffer },
+    });
+    sp.onSpeech("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
+    await tick();
+    await tick();
+    expect(surfaces.finishSpeech).toHaveBeenCalledExactlyOnceWith({
+      played: true,
+      failed: false,
+      boundary: 1,
+    });
+    sp.dispose();
+
+    delete (globalThis as any).AudioContext;
+    const surfacesNoAudio = {
+      beginSpeech: vi.fn(),
+      pushSpeech: vi.fn(),
+      endSpeech: vi.fn(),
+      finishSpeech: vi.fn(),
+    };
+    const spNoAudio = createSpeechPlayback({
+      renderer,
+      surfaces: surfacesNoAudio,
+      pipeline: { synth: async () => new Uint8Array([1, 2, 3, 4]).buffer },
+    });
+    spNoAudio.onSpeech("Silent.", { turn_id: "8", event_name: "user.text_submitted" });
+    await tick();
+    await tick();
+    expect(surfacesNoAudio.finishSpeech).toHaveBeenCalledExactlyOnceWith({
+      played: false,
+      failed: false,
+      boundary: 1,
+    });
+    spNoAudio.dispose();
   });
 });

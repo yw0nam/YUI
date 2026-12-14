@@ -39,7 +39,6 @@ export interface MenuActions {
   voice(id: string): Done;
   pace(pace: BasePace): Done;
   threads(tab: "threads" | "terminal"): Done;
-  bubble(on: boolean): Done;
   unified(on: boolean): Done;
   reset(): Done;
   turnOff(): Done;
@@ -242,7 +241,7 @@ export function createCharacterMenu(deps: {
       show(null, chosen, animate);
     } else {
       if (id === "talk") actions.talk(false);
-      if (id === "listen" || id === "bubble" || id === "unified") actions[id](!state[id]);
+      if (id === "listen" || id === "unified") actions[id](!state[id]);
       if (id === "reset" || id === "turn-off") confirm = id;
       render();
       focusId(id);

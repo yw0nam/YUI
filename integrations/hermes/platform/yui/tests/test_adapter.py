@@ -7,7 +7,9 @@ import base64
 import json
 import logging
 import os
+import re
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import aiohttp
@@ -21,11 +23,14 @@ from gateway_stub import (
     PERSISTED_HOMES,
     SLASH_CONFIRM,
     STUB_ENV,
+    STUB_SECRETS,
     ExecApprovalPrompt,
     MessageEvent,
     MessageType,
     ProcessingOutcome,
 )
+from multidict import CIMultiDict
+from push_frames import PLUGIN_VERSION
 from support import FakeConfig, recv, wait_for
 from yui.src.activity import delegations, reasoning, reports, tool_status, usage
 from yui.src.express import tools
@@ -36,6 +41,7 @@ from yui.src.transport.frames import MAX_FRAME_BYTES, MAX_TURN_BYTES, fit_frame
 from yui.src.turns import state
 
 CHAT = "yui-3f9a2c1d"
+REPO = Path(__file__).resolve().parents[5]
 KEY = "test-key"
 VOCABULARY = {
     "emotion_ids": ["neutral", "happy", "curious"],
@@ -89,6 +95,14 @@ async def client(adapter):
 
 
 @pytest.fixture
+async def keyless():
+    served = TestClient(TestServer(YuiAdapter(FakeConfig()).build_app()))
+    await served.start_server()
+    yield served
+    await served.close()
+
+
+@pytest.fixture
 def declared(monkeypatch):
     """Every schema registered during the test, and a clean slate for the module globals."""
     schemas = []
@@ -103,16 +117,18 @@ def declared(monkeypatch):
     return schemas
 
 
-async def hello(client, chat_id=CHAT, key=KEY, vocabulary=VOCABULARY, accepts=None):
+async def hello(client, chat_id=CHAT, key=KEY, vocabulary=VOCABULARY, accepts=None, version=None):
     ws = await client.ws_connect("/ws")
     frame = {"type": "hello", "key": key, "chat_id": chat_id, "vocabulary": vocabulary}
+    if version is not None:
+        frame["version"] = version
     if accepts is not None:
         frame["accepts"] = accepts
     await ws.send_json(frame)
     return ws
 
 
-READY_FRAME = {"type": "ready", "chat_id": CHAT, "max_turn_bytes": MAX_TURN_BYTES}
+READY_FRAME = {"type": "ready", "chat_id": CHAT, "max_turn_bytes": MAX_TURN_BYTES, "version": PLUGIN_VERSION}
 
 
 async def ready(client, chat_id=CHAT, **kwargs):
@@ -157,6 +173,21 @@ async def test_a_wrong_key_closes_the_socket_and_says_nothing(client):
     assert message.data == 4401
 
 
+async def test_the_key_comes_from_hermes_secret_route_when_the_config_has_none(monkeypatch):
+    monkeypatch.setitem(STUB_SECRETS, "YUI_PLATFORM_KEY", "scoped-key")
+    served = TestClient(TestServer(YuiAdapter(FakeConfig()).build_app()))
+    await served.start_server()
+    try:
+        right = await hello(served, key="scoped-key")
+        assert await recv(right) == READY_FRAME
+        wrong = await hello(served, chat_id="other", key="wrong")
+        message = await recv_raw(wrong)
+        assert message.type is aiohttp.WSMsgType.CLOSE
+        assert message.data == 4401
+    finally:
+        await served.close()
+
+
 async def test_a_hello_with_no_chat_id_is_turned_away(client):
     ws = await client.ws_connect("/ws")
     await ws.send_json({"type": "hello", "key": KEY})
@@ -165,10 +196,84 @@ async def test_a_hello_with_no_chat_id_is_turned_away(client):
     assert message.data == 4401
 
 
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "https://evil.example"},
+        {"Origin": "http://192.168.0.5:1420"},
+        {"Origin": "null"},
+        {"Origin": "http://localhost.:1420"},
+        {"Origin": "http://evil@localhost:1420"},
+        {"Origin": "http://127.0.0.1:1420/path"},
+        CIMultiDict([("Origin", "tauri://localhost"), ("Origin", "https://evil.example")]),
+        {"Sec-WebSocket-Origin": "tauri://localhost"},
+    ],
+    ids=[
+        "another_site",
+        "lan_address",
+        "null",
+        "trailing_dot",
+        "userinfo",
+        "path",
+        "two_origins",
+        "legacy_header",
+    ],
+)
+async def test_a_browser_origin_outside_the_allowlist_is_refused(keyless, headers):
+    with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
+        await keyless.ws_connect("/ws", headers=headers)
+    assert refused.value.status == 403
+
+
+async def test_a_keyed_socket_still_refuses_a_browser_origin_outside_the_allowlist(client):
+    with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
+        await client.ws_connect("/ws", headers={"Origin": "https://evil.example"})
+    assert refused.value.status == 403
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+        "http://127.0.0.1:1420",
+        "http://localhost:5173",
+        "http://[::1]:5173",
+        "TAURI://LOCALHOST",
+    ],
+)
+async def test_a_webview_or_loopback_origin_opens_the_socket(keyless, origin):
+    ws = await keyless.ws_connect("/ws", headers={"Origin": origin})
+    await ws.send_json({"type": "hello", "key": "", "chat_id": CHAT, "vocabulary": VOCABULARY})
+    assert (await recv(ws))["type"] == "ready"
+    await ws.close()
+
+
 def padded(frame: dict, size: int) -> str:
     """The frame as JSON text of exactly `size` bytes; the plugin ignores the padding field."""
     body = json.dumps({**frame, "pad": ""}, ensure_ascii=False)
     return json.dumps({**frame, "pad": "x" * (size - len(body.encode("utf-8")))}, ensure_ascii=False)
+
+
+def _app_version() -> str:
+    """The root package.json's version, the release the plugin is shipped with."""
+    root = REPO / "package.json"
+    return re.search(r'^  "version": "(.+)",$', root.read_text(encoding="utf-8"), re.MULTILINE).group(1)
+
+
+async def test_ready_names_the_release_of_the_app(client):
+    ws = await hello(client)
+    assert (await recv(ws)).get("version") == _app_version()
+
+
+async def test_a_hello_from_another_release_is_answered_and_warned_once(client, caplog):
+    with caplog.at_level(logging.WARNING):
+        ws = await hello(client, version="0.0.1")
+        assert await recv(ws) == READY_FRAME
+    assert [r.getMessage() for r in caplog.records if "release" in r.getMessage()] == [
+        f"yui: client is on release 0.0.1, this plugin is {_app_version()}"
+    ]
 
 
 async def test_a_frame_of_exactly_the_cap_is_accepted(client):
@@ -185,7 +290,7 @@ async def test_an_oversized_frame_closes_the_socket(client, monkeypatch):
 
     monkeypatch.setattr(adapter_module, "MAX_TURN_BYTES", 1024)
     ws = await hello(client)
-    assert await recv(ws) == {"type": "ready", "chat_id": CHAT, "max_turn_bytes": 1024}
+    assert await recv(ws) == {**READY_FRAME, "max_turn_bytes": 1024}
     assert (await recv(ws))["type"] == "delegations"
 
     await ws.send_str("x" * 2049)
@@ -1824,6 +1929,7 @@ async def test_a_tool_call_reaches_the_client_as_tool_status_frames(client, adap
         "turn_id": "t-1",
         "state": "running",
         "tool_id": "read_file",
+        "kind": "files",
     }
     await asyncio.to_thread(tool_status.on_post_tool_call, tool_name="read_file", task_id="s", session_id="s")
     assert await recv(ws) == {
@@ -1831,6 +1937,37 @@ async def test_a_tool_call_reaches_the_client_as_tool_status_frames(client, adap
         "turn_id": "t-1",
         "state": "done",
         "tool_id": "read_file",
+        "kind": "files",
+    }
+
+
+async def test_a_tool_call_carries_the_call_id_and_the_kind(client, adapter):
+    """The hook's tool_call_id and the mapped kind travel through the loop onto the frame."""
+    ws = await ready(client)
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+    tool_status.set_sink(adapter.push_tool_status)
+    state.open_turn(CHAT, "t-1")
+    await asyncio.to_thread(
+        tool_status.on_pre_tool_call,
+        tool_name="web_search",
+        task_id="s",
+        session_id="s",
+        tool_call_id="call-7",
+    )
+    assert await recv(ws) == {
+        "type": "tool_status",
+        "turn_id": "t-1",
+        "state": "running",
+        "tool_id": "web_search",
+        "call_id": "call-7",
+        "kind": "web",
+    }
+    await asyncio.to_thread(tool_status.on_pre_tool_call, tool_name="look", task_id="s", session_id="s")
+    assert await recv(ws) == {
+        "type": "tool_status",
+        "turn_id": "t-1",
+        "state": "running",
+        "tool_id": "look",
     }
 
 
@@ -1847,6 +1984,7 @@ async def test_a_tool_call_after_a_turn_joined_names_the_joined_turn(client, ada
         "turn_id": "778",
         "state": "running",
         "tool_id": "read_file",
+        "kind": "files",
     }
 
 
@@ -1863,6 +2001,7 @@ async def test_a_tool_call_on_a_chat_with_no_turn_held_sends_no_frame(client, ad
         "turn_id": "t-1",
         "state": "running",
         "tool_id": "read_file",
+        "kind": "files",
     }
 
 

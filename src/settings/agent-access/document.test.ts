@@ -17,7 +17,7 @@ const EXPOSED_PATHS = [
   "body.fall",
   "body.gaze",
   "body.mouth_gain",
-  "bubble.keep",
+  "bubble.display",
   "character.active_hours",
   "character.reasoning_effort",
   "limits.addressed_chain_max",
@@ -83,11 +83,20 @@ describe("applyPatch", () => {
   it("writes a direct setting and answers ok", async () => {
     const stores = createSettingsStores();
 
-    const result = await applyPatch(stores, { bubble: { keep: true } });
+    const result = await applyPatch(stores, { bubble: { display: "keep" } });
 
-    expect(result.direct).toEqual({ "bubble.keep": "ok" });
+    expect(result.direct).toEqual({ "bubble.display": "ok" });
     expect(result.allow).toEqual([]);
-    expect(stores.bubblePersistSettings.get()).toEqual({ enabled: true });
+    expect(stores.bubbleDisplaySettings.get()).toEqual({ mode: "keep" });
+  });
+
+  it("rejects a bubble display mode outside the list and leaves the store", async () => {
+    const stores = createSettingsStores();
+
+    const result = await applyPatch(stores, { bubble: { display: "always" } });
+
+    expect(result.direct).toEqual({ "bubble.display": "error: invalid bubble.display" });
+    expect(stores.bubbleDisplaySettings.get()).toEqual({ mode: "recede" });
   });
 
   it("rejects a theme outside the list and leaves the store", async () => {
@@ -170,7 +179,7 @@ describe("applyPatch", () => {
 
   it.each([
     "privacy.screenshot",
-    "bubble.keep",
+    "bubble.display",
   ])("answers a dotted key %s as unknown", async (key) => {
     const stores = createSettingsStores();
     const before = readDocument(stores);
@@ -210,14 +219,14 @@ describe("applyPatch", () => {
     const stores = createSettingsStores();
 
     const result = await applyPatch(stores, {
-      bubble: { keep: true },
+      bubble: { display: "voice_only" },
       appearance: { theme: "neon" },
       endpoints: { chat: "https://example" },
       privacy: { screenshot: true, screen_display: -1 },
     });
 
     expect(result.direct).toEqual({
-      "bubble.keep": "ok",
+      "bubble.display": "ok",
       "appearance.theme": "error: invalid appearance.theme",
       "endpoints.chat": "error: unknown endpoints.chat",
       "privacy.screen_display": "error: invalid privacy.screen_display",
@@ -225,7 +234,7 @@ describe("applyPatch", () => {
     expect(result.allow).toEqual([
       { path: "privacy.screenshot", labelKey: "screenshot.label", from: false, to: true },
     ]);
-    expect(stores.bubblePersistSettings.get().enabled).toBe(true);
+    expect(stores.bubbleDisplaySettings.get().mode).toBe("voice_only");
     expect(stores.themeSettings.get().theme).toBe("system");
     expect(stores.screenshotSettings.get().enabled).toBe(false);
   });
@@ -233,10 +242,10 @@ describe("applyPatch", () => {
   it("answers an empty object at a leaf as invalid", async () => {
     const stores = createSettingsStores();
 
-    const result = await applyPatch(stores, { bubble: { keep: {} } });
+    const result = await applyPatch(stores, { bubble: { display: {} } });
 
-    expect(result.direct).toEqual({ "bubble.keep": "error: invalid bubble.keep" });
-    expect(stores.bubblePersistSettings.get()).toEqual({ enabled: false });
+    expect(result.direct).toEqual({ "bubble.display": "error: invalid bubble.display" });
+    expect(stores.bubbleDisplaySettings.get()).toEqual({ mode: "recede" });
   });
 });
 

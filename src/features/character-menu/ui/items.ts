@@ -252,7 +252,6 @@ export function listItems(
         ? {}
         : { badge, aria: t("character_menu.threads_waiting", { n: badge }) }),
     },
-    toggle("bubble", "character_menu.bubble", state.bubble),
     toggle("unified", "character_menu.unified", state.unified),
     { id: "terminal", label: t("terminal.title"), glyph: "terminal", role: "action" },
     { id: "reset", label: t("character_menu.reset"), glyph: "reset", role: "danger" },

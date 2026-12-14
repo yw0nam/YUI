@@ -1,9 +1,9 @@
-/** Tier-1 rendering: local directives, posture ledger, pin targets and the tap-emotion revert, with no backend involved. */
-import type { PeekConfig, TapConfig } from "../../config/validators/avatar/types";
+/** Tier-1 rendering: local directives, posture ledger, pin targets and the tap and pat faces, with no backend involved. */
+import type { PeekConfig } from "../../config/validators/avatar/types";
 import type { BodyState, Posture } from "../../contract";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { Logger } from "../../logger";
-import type { Renderer } from "../../renderer";
+import type { FaceLease, Renderer } from "../../renderer";
 import type { BusEnvelope } from "../core/event-bus";
 import {
   isSeatEntry,
@@ -17,18 +17,10 @@ import {
 export interface Tier1RenderDeps {
   renderer: Pick<
     Renderer,
-    | "applyDirective"
-    | "setPerchTarget"
-    | "setPeekTarget"
-    | "setMotionMirror"
-    | "easeEmotionToRest"
-    | "getCurrentMotion"
+    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "playMotion" | "getCurrentMotion"
   >;
   peekConfig: () => PeekConfig;
-  /** Tap knobs — touch_emotion_hold_ms drives the tap-emotion revert timer. */
-  tapConfig: () => TapConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };
-  hasOutstandingSpeech: () => boolean;
   log: Logger;
 }
 
@@ -37,38 +29,24 @@ export interface Tier1Render {
   getBodyState(): BodyState;
   /** The avatar moved on its own; posture returns to standing with a fresh stamp. */
   noteAvatarMoved(): void;
-  /** Clears the pending tap-emotion revert. */
+  /** Each posture change, wherever it is set; returns an unsubscribe fn. */
+  onPosture(listener: (posture: Posture) => void): () => void;
+  /** Gives a held pat face back. */
   dispose(): void;
 }
 
 export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
   const { renderer, log } = deps;
 
-  // Pending tap-emotion revert — replaced per emotion tap, cleared on stop.
-  let emotionRevertTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Whether the pat currently held applied an emotion — only then does its release revert one. */
-  let patEmotionHeld = false;
+  // The face the pat currently holds, given back on release and on teardown.
+  let patFace: FaceLease | null = null;
   // Wall clock, not the frame clock — since keeps running while the window is hidden.
   let bodyState: BodyState = { posture: { state: "standing" }, since: Date.now() };
-  /**
-   * Ease a locally applied tap emotion back to her rest after the hold —
-   * a silent backend turn never triggers the playback-end revert, so without
-   * this the face would stay on the tap emotion indefinitely.
-   */
-  function scheduleTapEmotionRevert(): void {
-    if (emotionRevertTimer !== null) clearTimeout(emotionRevertTimer);
-    // While speech is playing, the TTS cue path owns the expression; playback end/interrupt/abort each ease it to her rest.
-    emotionRevertTimer = setTimeout(() => {
-      emotionRevertTimer = null;
-      if (deps.hasOutstandingSpeech()) return;
-      renderer.easeEmotionToRest();
-    }, deps.tapConfig().touch_emotion_hold_ms);
-  }
+  const postureListeners = new Set<(posture: Posture) => void>();
 
-  function clearTapEmotionRevert(): void {
-    if (emotionRevertTimer === null) return;
-    clearTimeout(emotionRevertTimer);
-    emotionRevertTimer = null;
+  function setPosture(posture: Posture): void {
+    bodyState = { posture, since: Date.now() };
+    for (const listener of postureListeners) listener(posture);
   }
 
   /** tier1 event → renderer.applyDirective (local, backend-independent). */
@@ -98,17 +76,23 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       // The sitter started window_sit; a repeat request would crossfade into another variant.
       if (isSeatEntry(env.event_name) && renderer.getCurrentMotion()?.id === PERCH_MOTION_ID)
         return;
-      renderer.applyDirective(directive);
-      // The pat emotion holds for the whole press — an earlier tap's revert would clip it,
-      // and only the release eases back, and only what the pat itself applied.
+      if (peekDrop) {
+        renderer.playMotion({
+          id: "peek",
+          mirror: peekDrop.side === deps.peekConfig().mirror_side,
+        });
+        return;
+      }
+      const face = renderer.applyDirective(directive);
+      // The pat holds its face for the whole press; its release gives it back after the face hold.
       if (env.event_name === "user.pat_start") {
-        clearTapEmotionRevert();
-        patEmotionHeld = directive.emotion !== undefined;
+        patFace?.release();
+        patFace = face;
       } else if (env.event_name === "user.pat_end") {
-        if (patEmotionHeld) scheduleTapEmotionRevert();
-        patEmotionHeld = false;
-      } else if (env.event_name === "user.tap_region" && directive.emotion) {
-        scheduleTapEmotionRevert();
+        patFace?.releaseAfterHold();
+        patFace = null;
+      } else if (env.event_name === "user.tap_region") {
+        face?.releaseAfterHold();
       }
     } catch (err) {
       log.error("tier1.render_error", { error: String(err) });
@@ -160,7 +144,7 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     }
     // Re-affirming the posture already held is not a change — `since` keeps its original stamp.
     if (samePosture(bodyState.posture, next)) return;
-    bodyState = { posture: next, since: Date.now() };
+    setPosture(next);
   }
 
   function applyPeekState(env: BusEnvelope): void {
@@ -188,7 +172,6 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     try {
       if (peekDrop) {
         renderer.setPerchTarget(null);
-        renderer.setMotionMirror(peekDrop.side === deps.peekConfig().mirror_side);
         renderer.setPeekTarget({ targetXpx: peekDrop.targetLocalXpx });
         return;
       }
@@ -200,7 +183,6 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
         env.event_name === "avatar.window_sit"
       ) {
         renderer.setPeekTarget(null);
-        renderer.setMotionMirror(false);
       }
 
       if (env.event_name === "user.window_sit_exit" || env.event_name === "user.drag_start") {
@@ -221,8 +203,17 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       return bodyState;
     },
     noteAvatarMoved() {
-      bodyState = { posture: { state: "standing" }, since: Date.now() };
+      setPosture({ state: "standing" });
     },
-    dispose: clearTapEmotionRevert,
+    onPosture(listener) {
+      postureListeners.add(listener);
+      return () => {
+        postureListeners.delete(listener);
+      };
+    },
+    dispose() {
+      patFace?.release();
+      patFace = null;
+    },
   };
 }

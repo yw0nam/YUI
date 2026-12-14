@@ -22,10 +22,10 @@ export function registerActivity(api: OpenClawPluginApi): void {
   });
   api.on("before_tool_call", (event, ctx) => {
     if (event.toolName === SPAWN_TOOL && ctx.sessionKey && locate(ctx.sessionKey)) tasks.note(ctx.sessionKey, event.toolCallId, event.params);
-    toolStatus(ctx.sessionKey, event.toolName, "running");
+    toolStatus(ctx.sessionKey, event.toolName, "running", event.toolCallId);
   });
   api.on("after_tool_call", (event, ctx) => {
     if (event.toolName === SPAWN_TOOL) tasks.settle(event.toolCallId);
-    toolStatus(ctx.sessionKey, event.toolName, toolFailed(event) ? "failed" : "done");
+    toolStatus(ctx.sessionKey, event.toolName, toolFailed(event) ? "failed" : "done", event.toolCallId);
   });
 }

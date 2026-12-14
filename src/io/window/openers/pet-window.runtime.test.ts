@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createPetWindowOpener } from "./pet-window";
 
-const { getAllWebviewWindows, getByLabel, create, once, outcome, unlistenCreated, unlistenError } =
-  vi.hoisted(() => ({
+const { getAllWebviewWindows, getByLabel, invoke, windows, once } = vi.hoisted(() => {
+  const once = vi.fn(async () => () => {});
+  const windows = new Map<string, { once: typeof once }>();
+  return {
     getAllWebviewWindows: vi.fn(async () => [
       { label: "main" },
       { label: "pet-a" },
@@ -10,36 +12,27 @@ const { getAllWebviewWindows, getByLabel, create, once, outcome, unlistenCreated
       { label: "settings-a" },
       { label: "message-a" },
     ]),
-    getByLabel: vi.fn<
-      (...args: unknown[]) => Promise<{ once: (...args: unknown[]) => Promise<() => void> } | null>
-    >(async () => null),
-    outcome: { value: "created" as "created" | "error" | "timeout" | "listen-rejection" },
-    unlistenCreated: vi.fn(),
-    unlistenError: vi.fn(),
-    create: vi.fn(),
-    once: vi.fn(async () => () => {}),
-  }));
+    getByLabel: vi.fn(async (label: string) => windows.get(label) ?? null),
+    invoke: vi.fn(
+      async (command: string, args?: { options?: { label?: string } }): Promise<void> => {
+        const label = args?.options?.label;
+        if (command === "create_app_window" && label) windows.set(label, { once });
+      },
+    ),
+    windows,
+    once,
+  };
+});
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   getAllWebviewWindows,
-  WebviewWindow: class {
-    static getByLabel = getByLabel;
-    constructor(label: string, options: unknown) {
-      create(label, options);
-    }
-    async once(name: string, cb: (e?: { payload: string }) => void) {
-      if (outcome.value === "listen-rejection") throw undefined;
-      if (name === "tauri://created" && outcome.value === "created") cb();
-      if (name === "tauri://error" && outcome.value === "error") cb({ payload: "create error" });
-      return name === "tauri://created" ? unlistenCreated : unlistenError;
-    }
-  },
+  WebviewWindow: { getByLabel },
 }));
 beforeEach(() => {
-  outcome.value = "created";
+  windows.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 it("lists pet labels and tolerates a window gone before listener registration", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
@@ -49,7 +42,7 @@ it("lists pet labels and tolerates a window gone before listener registration", 
   const off = await opener.onDestroyed("missing", cb);
   off();
   expect(cb).toHaveBeenCalledTimes(0);
-  getByLabel.mockResolvedValue({ once });
+  windows.set("pet-a", { once });
   await opener.onDestroyed("a", cb);
   expect(once).toHaveBeenCalledWith("tauri://destroyed", cb);
 });
@@ -57,49 +50,27 @@ it("creates the bound URL and pet options only when missing", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
   const opener = createPetWindowOpener();
   await opener.open("a&b");
-  expect(create).toHaveBeenCalledWith(
-    "pet-a&b",
-    expect.objectContaining({
+  expect(invoke).toHaveBeenCalledWith("create_app_window", {
+    options: expect.objectContaining({
+      label: "pet-a&b",
       url: "index.html?preset=a%26b",
       backgroundThrottling: "disabled",
       transparent: true,
       decorations: false,
     }),
-  );
-  getByLabel.mockResolvedValue({ once });
+  });
   await opener.open("a&b");
-  expect(create).toHaveBeenCalledTimes(1);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+it("rejects a failed creation with the command's message", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  invoke.mockRejectedValueOnce(new Error("error: this window may not create pet-a"));
+
+  await expect(createPetWindowOpener().open("a")).rejects.toThrow(
+    "error: this window may not create pet-a",
+  );
 });
 it("browser window discovery is unknown", async () => {
   expect(await createPetWindowOpener().existing()).toBeNull();
   expect(getAllWebviewWindows).toHaveBeenCalledTimes(0);
-});
-
-it.each([
-  "created",
-  "error",
-  "timeout",
-] as const)("settles creation and removes both listeners: %s", async (mode) => {
-  vi.stubGlobal("__TAURI_INTERNALS__", {});
-  outcome.value = mode;
-  vi.useFakeTimers();
-  const promise = createPetWindowOpener().open("a");
-  const result =
-    mode === "created"
-      ? expect(promise).resolves.toBeUndefined()
-      : expect(promise).rejects.toThrow(
-          mode === "error" ? "create error" : "pet window creation timed out",
-        );
-  await vi.advanceTimersByTimeAsync(10000);
-  await result;
-  expect(unlistenCreated).toHaveBeenCalledTimes(1);
-  expect(unlistenError).toHaveBeenCalledTimes(1);
-});
-
-it("rejects a falsy listener-registration failure", async () => {
-  vi.stubGlobal("__TAURI_INTERNALS__", {});
-  outcome.value = "listen-rejection";
-  await expect(createPetWindowOpener().open("a")).rejects.toThrow(
-    "pet window listener registration failed",
-  );
 });

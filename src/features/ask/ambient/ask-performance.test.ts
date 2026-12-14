@@ -48,6 +48,8 @@ function setup(
     peeking = false,
     posture = "standing",
     strolling = false,
+    busy = false,
+    deferredSide = false,
     drag,
   }: {
     unsettled?: boolean;
@@ -55,6 +57,8 @@ function setup(
     peeking?: boolean;
     posture?: Posture["state"];
     strolling?: boolean;
+    busy?: boolean;
+    deferredSide?: boolean;
     drag?: DragState;
   } = {},
 ) {
@@ -62,6 +66,8 @@ function setup(
   const settles = new Set<(outcome: DropSettle) => void>();
   const state = { open: false, unsettled, side: "right" as "left" | "right" };
   const shownListeners = new Set<(shown: boolean) => void>();
+  let free = !busy;
+  let releaseSide: (() => void) | null = null;
   const deps: AskPerformanceDeps = {
     window: {
       prepare: () => {
@@ -78,10 +84,18 @@ function setup(
       },
       isOpen: () => state.open,
       side: () => state.side,
-      resolveSide: async () => {
-        state.side = side;
-        return side;
-      },
+      resolveSide: deferredSide
+        ? () =>
+            new Promise<"left" | "right">((resolve) => {
+              releaseSide = () => {
+                state.side = side;
+                resolve(side);
+              };
+            })
+        : async () => {
+            state.side = side;
+            return side;
+          },
       onShown: (cb) => {
         shownListeners.add(cb);
         return () => shownListeners.delete(cb);
@@ -89,8 +103,10 @@ function setup(
     },
     name: () => "Rin",
     renderer: {
-      playMotion: (motion) => ops.push(`motion ${JSON.stringify(motion)}`),
-      setMotionMirror: (on) => ops.push(`mirror ${on}`),
+      playMotion: (motion) => {
+        ops.push(`motion ${JSON.stringify(motion)}`);
+        return null;
+      },
       releaseKeptMotion: () => ops.push("let go of the kept motion"),
     },
     cancelStroll: () => ops.push("end the stroll"),
@@ -114,6 +130,7 @@ function setup(
     isPeeking: () => peeking,
     posture: () => posture,
     isStrolling: () => strolling,
+    isInTurnReactionFree: () => free,
   };
   const settle = (outcome: DropSettle) => {
     state.unsettled = false;
@@ -127,13 +144,25 @@ function setup(
     state.open = false;
     shown(false);
   };
-  return { ops, settle, shown, failOpen, performance: createAskPerformance(deps) };
+  return {
+    ops,
+    settle,
+    shown,
+    failOpen,
+    setBusy: (next: boolean) => {
+      free = !next;
+    },
+    resolveSide: () => releaseSide?.(),
+    performance: createAskPerformance(deps),
+  };
 }
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-const GUIDE = 'motion {"id":"guide","keep":true}';
+const guide = (mirror: boolean) => `motion {"id":"guide","keep":true,"mirror":${mirror}}`;
+const GUIDE = guide(false);
+const GUIDE_MIRRORED = guide(true);
 
 /** The ops, in any order. */
 const unordered = (ops: string[]) => [...ops].sort();
@@ -141,13 +170,13 @@ const unordered = (ops: string[]) => [...ops].sort();
 const inOrder = (ops: string[], run: string[]) => ops.filter((op) => run.includes(op));
 
 it.each([
-  ["right", "standing", {}, ["end the stroll", "mirror true", GUIDE, "mirror false"]],
-  ["left", "standing", {}, ["end the stroll", "mirror false", GUIDE, "mirror false"]],
+  ["right", "standing", {}, ["end the stroll", GUIDE_MIRRORED]],
+  ["left", "standing", {}, ["end the stroll", GUIDE]],
   [
     "right",
     "strolling",
     { posture: "walking", strolling: true },
-    ["end the stroll", "mirror true", GUIDE, "mirror false"],
+    ["end the stroll", GUIDE_MIRRORED],
   ],
 ] as const)("with the window on her %s while %s, ends a stroll, points toward the window, creates it, sends cards at 1 100 ms, and speaks after it shows", async (side, _, at, point) => {
   const { ops, shown, performance } = setup(side, at);
@@ -217,9 +246,7 @@ it("starts again when an answerable card joins an open window that held none, se
     unordered([
       "filler pause",
       "end the stroll",
-      "mirror false",
       GUIDE,
-      "mirror false",
       "send 2 for Rin",
       "say Can you allow this?",
     ]),
@@ -230,12 +257,7 @@ it("starts again when an answerable card joins an open window that held none, se
 
 // The reads before the drop settles are stale, so each row reads the opposite of where she settles.
 it.each([
-  [
-    "on the floor",
-    "floor",
-    { perched: true },
-    ["end the stroll", "mirror true", GUIDE, "mirror false", "prepare"],
-  ],
+  ["on the floor", "floor", { perched: true }, ["end the stroll", GUIDE_MIRRORED, "prepare"]],
   ["on a window's top", "sat", {}, ["send 1 for Rin"]],
   ["peeking", "peeked", {}, ["send 1 for Rin"]],
 ] as const)("waits for a drop to settle %s, then follows where she settled", async (_, outcome, at, after) => {
@@ -282,7 +304,7 @@ it("cancels the delayed open and the line when Stop empties the cards before the
   const stopped = ops.slice(pointing);
 
   expect([unordered(beforeStop), unordered(stopped)]).toEqual([
-    unordered(["filler pause", "end the stroll", "mirror false", GUIDE, "mirror false", "prepare"]),
+    unordered(["filler pause", "end the stroll", GUIDE, "prepare"]),
     unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
   ]);
   expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([
@@ -376,5 +398,41 @@ it("keeps a window already showing up to date while she waits for her drop to co
     "send 2 for Rin",
     "send 3 for Rin",
   ]);
+  performance.dispose();
+});
+
+it("a busy start with a pending drop opens the window with no point and no aside", async () => {
+  const { ops, performance } = setup("right", { unsettled: true, busy: true });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(ops).toEqual(["filler pause", "send 1 for Rin"]);
+  performance.dispose();
+});
+
+it("a start that turns busy before the window is shown speaks no aside", async () => {
+  const { ops, shown, setBusy, performance } = setup("right");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  const atSend = ops.length;
+  setBusy(true);
+  shown(true);
+
+  expect(ops.slice(atSend)).toEqual(["tail right"]);
+  performance.dispose();
+});
+
+it("a start that turns busy while the side resolves opens with no point and no aside", async () => {
+  const { ops, shown, setBusy, resolveSide, performance } = setup("right", {
+    deferredSide: true,
+  });
+  performance.cardsChanged([SETTINGS]);
+  setBusy(true);
+  resolveSide();
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(ops).toEqual(["filler pause", "send 1 for Rin"]);
+  shown(true);
+  expect(ops).toEqual(["filler pause", "send 1 for Rin", "tail right"]);
   performance.dispose();
 });

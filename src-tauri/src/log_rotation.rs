@@ -93,6 +93,30 @@ pub(crate) fn parse_dated_name(name: &str, base: &str, ext: &str) -> Option<Date
     Date::from_calendar_date(y, Month::try_from(m).ok()?, day).ok()
 }
 
+/// The `{base}_YYYY-MM-DD.{ext}` files in `dir` dated on or after `since_date`, oldest first.
+#[cfg_attr(not(desktop), allow(dead_code))]
+pub(crate) fn dated_files_since(
+    dir: &Path,
+    base: &str,
+    ext: &str,
+    since_date: Date,
+) -> Vec<PathBuf> {
+    let entries = match fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return Vec::new(),
+    };
+    let mut found: Vec<(Date, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
+        .filter_map(|e| {
+            let date = parse_dated_name(e.file_name().to_str()?, base, ext)?;
+            (date >= since_date).then(|| (date, e.path()))
+        })
+        .collect();
+    found.sort_by_key(|(date, _)| *date);
+    found.into_iter().map(|(_, path)| path).collect()
+}
+
 impl io::Write for DateRotatingFile {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         let date = OffsetDateTime::now_utc().to_offset(self.offset).date();

@@ -277,7 +277,7 @@ function makeHarness(
     frame?: () => Promise<{ x: number; y: number; width: number; height: number }>;
     reducedMotion?: boolean;
     busy?: boolean;
-    motion?: { id: string; kind: MotionKind | null } | null;
+    motion?: { id: string; kind: MotionKind } | null;
     rng?: () => number;
     jumpProbability?: number;
     jump?: Promise<JumpOutcome>;
@@ -395,6 +395,8 @@ function makeHarness(
         };
       },
       setBodyYaw,
+      getCurrentMotion: () =>
+        motion === undefined ? { id: "idle", kind: "ambient" as const } : motion,
     },
     getWindow: () => ({
       frame: over.frame ?? (async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 })),
@@ -438,7 +440,6 @@ function makeHarness(
       adoptSit,
       release,
     },
-    currentMotion: () => (motion === undefined ? { id: "idle", kind: "ambient" as const } : motion),
     isBusy: () => over.busy ?? false,
     reducedMotion: () => over.reducedMotion ?? false,
     onWalkStart: () => calls.push("avatar.walk_start"),
@@ -469,7 +470,7 @@ function makeHarness(
       armed = true;
     },
     /** Hand the body to another clip, or back to the ambient baseline. */
-    setMotion: (next: { id: string; kind: MotionKind | null } | null) => {
+    setMotion: (next: { id: string; kind: MotionKind } | null) => {
       motion = next;
     },
   };

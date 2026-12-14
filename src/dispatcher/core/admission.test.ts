@@ -21,3 +21,30 @@ describe("createAdmission", () => {
     expect(admission.admissible(typed)).toBe(true);
   });
 });
+
+describe("createAdmission — droppedByDnd", () => {
+  const fall = (
+    payload: Record<string, unknown>,
+    over: Partial<BusEnvelope> = {},
+  ): BusEnvelope => ({
+    source: "os_event_watcher",
+    event_name: "proactive.dropped",
+    ts: 0,
+    payload,
+    ...over,
+  });
+  const admission = (dnd: boolean) =>
+    createAdmission({ guardrails: { canSpend: () => true }, isDndOn: () => dnd });
+
+  it("drops a fall she started herself while do-not-disturb is on", () => {
+    expect(admission(true).droppedByDnd(fall({ by_user: false }))).toBe(true);
+  });
+
+  it("keeps the user's own fall, an overridden one, and any fall once do-not-disturb is off", () => {
+    expect(admission(true).droppedByDnd(fall({ by_user: true }))).toBe(false);
+    expect(admission(true).droppedByDnd(fall({ by_user: false }, { dnd_override: true }))).toBe(
+      false,
+    );
+    expect(admission(false).droppedByDnd(fall({ by_user: false }))).toBe(false);
+  });
+});

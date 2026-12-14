@@ -139,8 +139,15 @@ describe("waiting list — expiry", () => {
     list.add(screen(3));
     list.add(schedule(at(12)));
     list.add(milestone(at(9)));
+    list.add({
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: 4,
+      payload: { by_user: false },
+    });
     expect(namesOf(list.expireOnActivity())).toEqual([
       "proactive.touch_face@2",
+      "proactive.dropped@4",
       "proactive.stretch@1",
       "proactive.screen_app_switched@3",
     ]);

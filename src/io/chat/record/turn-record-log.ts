@@ -1,12 +1,11 @@
 /**
  * Turn-record JSONL — long-horizon speak-rate/suppression analysis source.
  *
- * One JSON line per completed backend turn ("turn") and per fire skipped before becoming a turn
- * ("skip") — by the screen source at its own gate or by the dispatcher's global pacer gate,
- * which the record's `source` names. Appended to the day's turns JSONL file via the Rust
- * `append_turn_record` command. Best-effort: outside the Tauri runtime, or on any invoke
- * failure, the line is dropped and logged at debug — this must never break the turn or
- * the fire path that produced the record.
+ * One JSON line per completed backend turn ("turn"), per push `render` frame ("turn"), and per
+ * self-started candidate when it ended ("candidate"). Appended to the day's turns JSONL file via
+ * the Rust `append_turn_record` command. Best-effort: outside the Tauri runtime, or on any invoke
+ * failure, the line is dropped and logged at debug — this must never break the turn or the fire
+ * path that produced the record.
  */
 
 import type { ClientContext } from "../../../contract";
@@ -24,27 +23,44 @@ export interface TurnRecord {
   spoke_text: boolean;
 }
 
-export type SkipReason = "disabled" | "not_present";
+/** What kept a self-started candidate waiting. */
+export type Hold = "dnd" | "gap" | "away" | "cap";
 
-/** A screen candidate refused at the source's own gate, named by the transition it would have been. */
-export interface ScreenSkipRecord {
-  type: "skip";
-  ts: number;
-  source: "screen";
-  reason: SkipReason;
-  transition: "app_switched" | "long_session";
-}
+/** How a self-started candidate ended. */
+export type CandidateOutcome = "spoken" | "silent" | "expired" | "dropped";
 
-/** A fire the dispatcher's global proactive gap held back, named by its event. */
-export interface PacerSkipRecord {
-  type: "skip";
+/** Why an expired or dropped candidate ended; spoken and silent carry none. */
+export type CandidateReason =
+  | "time"
+  | "activity"
+  | "withdrawn"
+  | "waiting_evicted"
+  | "bus_overflow"
+  | "not_present"
+  | "stopped"
+  | "guardrail_drop"
+  | "degraded_drop"
+  | "addressed_cap"
+  | "not_configured"
+  | "parse_error"
+  | "network_drop"
+  | "network_stall"
+  | "http_4xx_drop"
+  | "skill_too_large";
+
+/** One self-started candidate's ending, so the backend can read why she did or did not speak. */
+export interface CandidateRecord {
+  type: "candidate";
   ts: number;
-  source: "dispatcher";
-  reason: "global_gap";
+  preset_id: string;
   event_name: string;
+  kind: string;
+  label?: string;
+  due_at: number;
+  holds: Hold[];
+  outcome: CandidateOutcome;
+  reason?: CandidateReason;
 }
-
-type SkipRecord = ScreenSkipRecord | PacerSkipRecord;
 
 /** A backend turn that arrived as a push `render` frame — the client fired no trigger for it. */
 export interface RenderRecord {
@@ -70,16 +86,8 @@ export function buildRenderRecord(
   return { type: "turn", event_name: "push.render", trigger_kind: "push", ...fields };
 }
 
-export function buildSkipRecord(
-  fields: Omit<ScreenSkipRecord, "type" | "source">,
-): ScreenSkipRecord {
-  return { type: "skip", source: "screen", ...fields };
-}
-
-export function buildPacerSkipRecord(
-  fields: Omit<PacerSkipRecord, "type" | "source" | "reason">,
-): PacerSkipRecord {
-  return { type: "skip", source: "dispatcher", reason: "global_gap", ...fields };
+export function buildCandidateRecord(fields: Omit<CandidateRecord, "type">): CandidateRecord {
+  return { type: "candidate", ...fields };
 }
 
 export interface TurnRecordLogDeps {
@@ -98,7 +106,7 @@ async function defaultDeps(): Promise<TurnRecordLogDeps | undefined> {
  * write (no Tauri runtime, IPC error, etc.) is caught and logged at debug.
  */
 export function appendRecord(
-  record: TurnRecord | SkipRecord | RenderRecord,
+  record: TurnRecord | RenderRecord | CandidateRecord,
   deps?: TurnRecordLogDeps,
 ): void {
   const run = async () => {

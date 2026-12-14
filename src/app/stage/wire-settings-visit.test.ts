@@ -73,14 +73,12 @@ async function wire(boundId: string | null, listening: Promise<void> = Promise.r
         released = cb;
         return () => {};
       },
-      getAvatarExecutor: () => null,
     } as never,
     peek: { active: () => false, exit: async () => {} },
-    away: () => false,
+    availability: { canClaimBody: () => true },
     renderer: {} as never,
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,
-    getMotionKind: () => undefined,
     activeMood: { read: () => null },
     register: (teardown) => teardowns.push(teardown),
   });

@@ -14,10 +14,10 @@
  *
  * Presence lapsing resets both clocks: time away never counts toward a dwell or a session.
  *
- * A candidate is refused when the feature is off or the user is away; a refused `long_session`
- * mark is skipped, not queued — the next fire is the next mark. Every other transition pushes:
- * the dispatcher's waiting list holds what cannot speak now and keeps the newest three. Every fire
- * re-anchors the idle-cue gap so proactive cues do not pile onto it.
+ * Any transition is refused when the feature is off or the user is away: refused transitions are
+ * consumed and not retried (`app_switched` clears its pending switch; `long_session` advances to the
+ * next mark). Only `not_present` refusals are reported to `onRefused`. Every accepted transition
+ * pushes onto the bus and re-anchors the idle-cue gap so proactive cues do not pile onto it.
  *
  * firing ≠ judgment: this only produces a candidate event; the backend decides
  * whether/what to speak.
@@ -25,18 +25,15 @@
 
 import type { ScreenConfig } from "../../../config/validators/screen";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
-import {
-  buildSkipRecord,
-  type ScreenSkipRecord,
-  type SkipReason,
-} from "../../../io/chat/record/turn-record-log";
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import { subscribeOsEvent } from "../../../io/window/tauri-listen";
+import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
+import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("screen-source");
 
 type ScreenTransition = "app_switched" | "long_session";
+
+type RefusalReason = "disabled" | "not_present";
 
 /** The app left behind by an identity change, awaiting the new app's settle. */
 interface PendingSwitch {
@@ -53,8 +50,8 @@ interface ScreenSourceDeps {
   isEnabled: () => boolean;
   /** Re-anchors the idle-cue gap on a fire. */
   noteInteraction?: () => void;
-  /** Skip-record JSONL sink — best-effort disk log of suppressed fires for analysis. */
-  appendSkipRecord?: (record: ScreenSkipRecord) => void;
+  /** Reports a fire refused because the user was away, with the envelope it would have pushed. */
+  onRefused?: (env: BusEnvelope) => void;
   /** Injectable channel listen; defaults to the resolved Tauri `listen`. */
   listen?: OsEventListen;
   /** Injectable clock; defaults to Date.now. */
@@ -72,37 +69,22 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
   const { bus, present_max_idle_ms, getConfig, isEnabled } = deps;
   const now = deps.now ?? Date.now;
 
-  let unlisten: (() => void) | undefined;
-
   let currentApp: string | undefined;
   let appSince: number | undefined;
   let pending: PendingSwitch | undefined;
   /** Start of the current long-session period; re-stamped on each mark and each app change. */
   let markedAt: number | undefined;
 
-  function suppressionReason(present: boolean): SkipReason | undefined {
+  function suppressionReason(present: boolean): RefusalReason | undefined {
     if (!isEnabled()) return "disabled";
     if (!present) return "not_present";
     return undefined;
   }
 
-  function fire(
-    transition: ScreenTransition,
-    ts: number,
-    dwellMs: number,
-    from: PendingSwitch | undefined,
-  ): void {
-    const dwell_min = toMin(dwellMs);
-    const fromFields = from ? { from_app: from.app, from_dwell_min: toMin(from.dwell_ms) } : {};
-    const env: BusEnvelope = {
-      source: "screen_watcher",
-      event_name: `proactive.screen_${transition}`,
-      ts,
-      payload: { transition, app: currentApp, dwell_min, ...fromFields },
-    };
+  function fire(env: BusEnvelope, fields: Record<string, unknown>): void {
     bus.push(env);
     deps.noteInteraction?.();
-    log.info("fire", { transition, app: currentApp, dwell_min, ...fromFields });
+    log.info("fire", { app: currentApp, ...fields });
   }
 
   function resetClocks(): void {
@@ -112,13 +94,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     markedAt = undefined;
   }
 
-  function onTick(payload: OsEventPayload): void {
-    if (payload.event_name !== "os_idle_tick") return;
-    const idle = payload.data.os_idle_ms;
-    // Null idle (e.g. Windows) carries no presence signal — ignore entirely.
-    if (idle == null) return;
-
-    const present = idle <= present_max_idle_ms;
+  function onTick({ present, payload }: IdleTick): void {
     const ts = now();
     const app = payload.data.frontmost_app ?? undefined;
     const cfg = getConfig();
@@ -151,31 +127,38 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     }
 
     if (transition !== undefined) {
+      const dwell_min = toMin(held);
+      const fromFields = from ? { from_app: from.app, from_dwell_min: toMin(from.dwell_ms) } : {};
+      const env: BusEnvelope = {
+        source: "screen_watcher",
+        event_name: `proactive.screen_${transition}`,
+        ts,
+        payload: { transition, app: currentApp, dwell_min, ...fromFields },
+      };
       const reason = suppressionReason(present);
       if (reason) {
         log.info("fire.suppressed", { transition, reason, app: currentApp });
-        try {
-          deps.appendSkipRecord?.(buildSkipRecord({ ts, reason, transition }));
-        } catch (err) {
-          log.debug("skip_record_append_failed", { error: String(err) });
+        if (reason === "not_present") {
+          try {
+            deps.onRefused?.(env);
+          } catch (err) {
+            log.debug("refused_record_failed", { error: String(err) });
+          }
         }
       } else {
-        fire(transition, ts, held, from);
+        fire(env, { transition, dwell_min, ...fromFields });
       }
     }
 
     if (!present) resetClocks();
   }
 
-  async function start(): Promise<void> {
-    if (unlisten) return;
-    unlisten = await subscribeOsEvent({ listen: deps.listen, onTick, log });
-  }
+  const runner = createIdleTickRunner({
+    listen: deps.listen,
+    log,
+    presentMaxIdleMs: present_max_idle_ms,
+    onTick,
+  });
 
-  function stop(): void {
-    unlisten?.();
-    unlisten = undefined;
-  }
-
-  return { start, stop };
+  return { start: runner.start, stop: runner.stop };
 }

@@ -26,7 +26,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   threads.html                       # Threads-window Vite entry
   character-menu.html                # Character-menu-window Vite entry
   biome.json                         # Format and lint config (curated rule set)
-  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
+  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
     endpoints.json                   # Chat, STT, and TTS configuration, including per-language default voices and TTS concurrency. The shipped file leaves service URLs and the speaker unset.
     emotion_registry.json            # emotion id -> vrm_expression + fallback
@@ -76,6 +76,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
+      tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -86,6 +87,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
       liveliness/                    # Tier 1 idle-life engine and its cue math
+      availability/                  # The four readiness meanings a staging reads before it starts
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
         perch/                       # Window-top perch and jump
@@ -103,7 +105,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       capture/                       # Screen watching and screenshots
       presence/                      # The user's last presence
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
-      avatar/                        # Camera, motion, and lip-sync
+      avatar/                        # Camera, motion, lip-sync, and the Dominant hand
       voice/                         # Filler speech and voice activity detection
         tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
@@ -142,7 +144,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Screen points, the Tauri geometry adapter, and the monitor and floor math the window movers share
-        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset
+        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset; create-app-window.ts creates each one through the shell's label policy
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
       bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam
@@ -251,6 +253,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             server/                    # The Voice server section, on top of the Voice page
           body/                        # The Body page, rendered with React
             vrm/                       # The VRM radiogroup
+            hand/                      # The Dominant hand row
             relations/                 # Relations section
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
@@ -344,6 +347,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window/                    # The Threads window's wiring
           reaction/                  # Main's Thread reactions: the Threads client, the window, the chip's taps, presence, speech, the turn pipeline, the stage and the renderer
           turns/                     # The Thread turns wiring: the snapshot diff's groups offered to the signal buffers
+      tool-panels/                   # The panels a turn's tool activity raises: the ring's kinds, the held kind, failed marks, her dominant hand, and the posture and switch edges
+        index.ts                     # The pet window's entry: the panel state and its wiring
+        dispatcher/                  # The panel state: what the turn's calls put on the ring and what the renderer shows
+        wire/                        # The drawing side, and the posture, switch and reduced-motion edges
       unified/                       # The unified chat window: its cast row, composer, routing, close and open, and the routed message source
         index.ts                     # The pet window's and app's entry: the routed message source, its done signal, and main's window wiring
         unified-window.ts            # The unified window's entry: its view, the open-cast resolver, and the close wiring
@@ -389,14 +396,19 @@ YUI/                                 # The repository: the app, the Rust shell, 
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
       README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
+      persona/                       # The placement page that puts a built agent profile on a Hermes profile, and examples/yui, the agent profile built from the default Japanese card
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
       README.md                      # OpenClaw integration: the plugin route, what works, security and cost
       channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the push-transport socket, turns into OpenClaw sessions, replies out as push frames
+      persona/                       # The placement page that puts a built agent profile on an OpenClaw agent, and examples/yui, the agent profile built from the default Japanese card
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
+    yui/                             # Backend-agnostic skill: the router, read first to find the YUI skill for each job
+    yui-speaking/                    # Backend-agnostic skill: the words a character speaks, Express cues, silence, and the mood, relation, addressing and file tools
+    yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
     yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity

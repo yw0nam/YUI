@@ -376,6 +376,7 @@ export function applyAvatarConfig(deps: {
     register,
   } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);
+  renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
   // Applied before the registry so the first baseline play honors the pool, then on every change.
   const applyIdleVariants = (reading: ActiveMood | null): void => {
     const pool = getConfig().motions.idle;

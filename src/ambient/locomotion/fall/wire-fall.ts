@@ -1,6 +1,6 @@
 /** Faller start, the fall switch, and landing events. */
 import type { FallConfig, GestureCuesConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import { listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
@@ -22,11 +22,7 @@ export function wireFaller(deps: {
   travelFrame: Pick<TravelFrameHandle, "getWindow" | "ready">;
   /** The user's fall switch. Off leaves a mid-air character where she hangs. */
   isEnabled: () => boolean;
-  /** Whether do-not-disturb is on; a fall she started herself then pushes no dropped cue. */
-  isDndOn: () => boolean;
   getFallConfig: () => FallConfig;
-  /** Registry kind of a motion id, for the "only the baseline hands the clip back" gate. */
-  getMotionKind: (id: string) => MotionKind | undefined;
   /** The walker's grounded tolerance — the same floor line decides "already down". */
   getFloorTolerancePx: () => number;
   getGestureCues: () => GestureCuesConfig;
@@ -35,6 +31,7 @@ export function wireFaller(deps: {
   /** She came down on a foreign window top — the perch loop takes it from there. */
   onWindowLand: (target: WindowRect) => void;
   log: Logger;
+  createFaller?: typeof createFaller;
 }): {
   drop(opts?: DropOptions): Promise<void>;
   cancel(): void;
@@ -58,14 +55,10 @@ export function wireFaller(deps: {
     const { invoke } = await import("@tauri-apps/api/core");
     await deps.travelFrame.ready;
     if (disposed) return;
-    const createdFaller = createFaller({
+    const createdFaller = (deps.createFaller ?? createFaller)({
       renderer,
       getWindow: deps.travelFrame.getWindow,
       footprint: deps.footprint,
-      currentMotionKind: () => {
-        const current = renderer.getCurrentMotion();
-        return current ? (deps.getMotionKind(current.id) ?? null) : null;
-      },
       listMonitors: listScreenMonitors,
       listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,
       getConfig: deps.getFallConfig,
@@ -91,8 +84,6 @@ export function wireFaller(deps: {
         if (target) deps.onWindowLand(target);
       },
       onCue: (heightPx: number, byUser: boolean) => {
-        // A fall she started herself is ambient chatter; do-not-disturb holds it.
-        if (!byUser && deps.isDndOn()) return;
         const cue = deps.getGestureCues().dropped;
         bus.push({
           source: "os_event_watcher",
@@ -103,6 +94,7 @@ export function wireFaller(deps: {
             label: cue.label,
             ...(cue.context !== undefined ? { context: cue.context } : {}),
             height_px: Math.round(heightPx),
+            by_user: byUser,
           },
         });
       },

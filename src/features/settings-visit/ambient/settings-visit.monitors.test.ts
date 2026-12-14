@@ -82,11 +82,10 @@ function cycle(at = { x: -48, y: 860 }) {
         ticks.add(cb);
         return () => ticks.delete(cb);
       },
-      playMotion: () => {},
+      playMotion: () => null,
       getCurrentMotion: () => null,
       getCurrentMotionTime: () => null,
       setPeekTarget: () => true,
-      setMotionMirror: () => {},
       getPerchProbe: () => null,
       getCharacterAnchor: () => ({ x: 100, y: (FEET * frame.height) / 300 }),
       getFrameFit: (_width, height) => ({ feetShare: FEET / 300, scale: height / frame.height }),
@@ -108,7 +107,6 @@ function cycle(at = { x: -48, y: 860 }) {
     stage: () => avatarFixture().stage,
     mood: () => "neutral",
     random: () => 0,
-    getMotionKind: () => undefined,
   });
   /** Ticks 16 ms frames until `step` settles, however she travels. */
   const walk = async (step: Promise<void>) => {

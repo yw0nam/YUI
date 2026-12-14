@@ -36,11 +36,9 @@ const failure = (error: unknown): string =>
 
 export function createPluginsApi({
   host,
-  presetId,
   request,
 }: {
   host: McpHost;
-  presetId: () => string;
   /** Asks the user before an add, update or remove. */
   request: RequestPlugin;
 }): PluginsNamespace {
@@ -77,7 +75,7 @@ export function createPluginsApi({
     };
     signal.addEventListener("abort", onAbort, { once: true });
     try {
-      const result = pluginToolResult(await host.call(callId, toolName, toolArgs, presetId()));
+      const result = pluginToolResult(await host.call(callId, toolName, toolArgs));
       return typeof result === "string" ? { text: result, images: [] } : result;
     } catch (error) {
       return { text: failure(error), images: [] };
@@ -101,7 +99,7 @@ export function createPluginsApi({
       list,
       describe,
       call,
-      ...createPluginChanges({ host, presetId, request }),
+      ...createPluginChanges({ host, request }),
     },
     declaration: PLUGINS_DECLARATION,
     skill,
