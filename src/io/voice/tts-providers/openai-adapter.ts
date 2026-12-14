@@ -2,31 +2,14 @@
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
-import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
-import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
+import { checkServer, type ServerCheck } from "../../chat/models/server-check";
+import type { VoiceEntry } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   type TtsParamsSpec,
   type TtsParamValues,
   TtsProviderAdapter,
 } from "./tts-provider-adapter";
-
-/** OpenAI's built-in voices; `tts-1` models speak only some of them. */
-const OPENAI_VOICES = [
-  "alloy",
-  "ash",
-  "ballad",
-  "coral",
-  "echo",
-  "fable",
-  "nova",
-  "onyx",
-  "sage",
-  "shimmer",
-  "verse",
-  "marin",
-  "cedar",
-];
 
 export class OpenAiAdapter extends TtsProviderAdapter {
   readonly displayName = "OpenAI-compatible";
@@ -83,15 +66,11 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     } catch {
       return undefined;
     }
-    if (url.origin === "https://api.openai.com") return undefined;
     return trimTrailingSlashes(`${url.origin}${url.pathname}`);
   }
 
-  async listVoices(
-    conn: VoicesRequestOptions,
-  ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
-    if (this.voiceIdEndpoint(conn.baseUrl) !== undefined) return { kind: "ok", voices: [] };
-    return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
+  async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] }> {
+    return { kind: "ok", voices: [] };
   }
 
   checkHealth(server: {
