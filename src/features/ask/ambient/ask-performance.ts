@@ -223,7 +223,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   function endBreakOff(): void {
     const live = breakOff;
     breakOff = null;
-    live?.release(drawLine("resume"));
+    live?.release(() => drawLine("resume"));
   }
 
   function endPoint(): void {

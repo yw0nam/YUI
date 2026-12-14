@@ -50,7 +50,7 @@ export interface TtsPipeline {
   setCue(cue: ExpressArgs | null): void;
   end(): void;
   dispose(): void;
-  /** True whenever the pipeline still owes audio playback (submitted-not-played, or a chunk mid-play). */
+  /** True while a clip plays, submitted sentences wait to play, or an interjected line is owed. */
   hasOutstandingWork(): boolean;
   /** True while submitted sentences wait to play or the segmenter still holds text. */
   hasQueuedSpeech(): boolean;
@@ -156,8 +156,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       holdAbort = controller;
       await gate.acquire(controller.signal);
       if (holdAbort === controller) holdAbort = null;
-      if (disposed || controller.signal.aborted) {
-        // release() cancelled the hold; a grant that landed anyway goes back.
+      // A wait release() or dispose() cancelled never took the gate: only a grant this call took goes back.
+      if (controller.signal.aborted) return;
+      if (disposed) {
         gate.release();
         return;
       }

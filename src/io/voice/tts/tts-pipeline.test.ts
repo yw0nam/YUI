@@ -1032,6 +1032,24 @@ describe("createTtsPipeline — a hold at a sentence boundary", () => {
     pipe.release();
     expect(release).toHaveBeenCalledTimes(1);
   });
+
+  it("gives nothing back for a hold whose gate wait was cancelled", async () => {
+    const { synth } = deferredSynth();
+    const { sink } = recordingSink();
+    const { gate, acquire, release, grant } = stubGate();
+    const pipe = createTtsPipeline({ synth, sink, gate });
+
+    const hold = pipe.hold();
+    await tick();
+    expect(acquire).toHaveBeenCalledTimes(1);
+
+    pipe.release();
+    expect(await hold).toBe("cut");
+    grant();
+    await tick();
+
+    expect(release).not.toHaveBeenCalled();
+  });
 });
 
 // ── #observability: structured logging via injectable logger seam ──────────────

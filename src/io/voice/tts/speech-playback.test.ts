@@ -485,6 +485,24 @@ describe("createSpeechPlayback — audio owed", () => {
     expect(h.sp.hasOutstandingSpeech()).toBe(false);
     expect(h.owed.at(-1)).toBe(false);
   });
+
+  it("reports owed while a break-off holds her with nothing queued, and none once it releases", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.playClip();
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
+
+    const turn = h.sp.breakOff();
+    expect(await turn.held).toBe("held");
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
+    expect(h.owed.at(-1)).toBe(true);
+
+    turn.release(() => undefined);
+    await settle();
+
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
+    expect(h.owed.at(-1)).toBe(false);
+  });
 });
 
 describe("createSpeechPlayback — dispose", () => {
@@ -1112,7 +1130,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(await said).toBe("spoken");
 
-    turn.release("어디까지 말했더라?");
+    turn.release(() => "어디까지 말했더라?");
     await h.startLine("어디까지 말했더라?");
     await h.finishClip();
     await settle();
@@ -1153,7 +1171,7 @@ describe("createSpeechPlayback — break-off", () => {
     h.sp.onSpeech("Next.", ID);
     expect(h.bubbleCalls).not.toContain("push:Next.");
 
-    turn.release(undefined);
+    turn.release(() => undefined);
     expect(h.bubbleCalls.slice(-4)).toEqual(["restore", "begin", "push:Next.", "end"]);
   });
 
@@ -1170,7 +1188,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await said;
 
-    turn.release("어디까지 말했더라?");
+    turn.release(() => "어디까지 말했더라?");
     await settle();
 
     expect(h.synth.texts()).toEqual(["One.", "잠깐만."]);
@@ -1192,7 +1210,7 @@ describe("createSpeechPlayback — break-off", () => {
 
     expect(await said).toBe("cut");
     await turn.cut;
-    expect(h.sp.isOnBreak()).toBe(false);
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
 
     h.sp.onSpeech("Next.", ID);
     await h.startLine("Next.");
@@ -1215,7 +1233,7 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     await said;
 
-    turn.release("어디까지 말했더라?");
+    turn.release(() => "어디까지 말했더라?");
     h.sp.onSpeechDelta("Held reply.", ID);
     h.sp.interrupt();
     await settle();
@@ -1224,15 +1242,40 @@ describe("createSpeechPlayback — break-off", () => {
     expect(h.bubbleCalls).not.toContain("restore");
   });
 
+  it("draws the resume line only when she will say it", async () => {
+    const h = setup();
+    h.sp.onSpeech("One.", ID);
+    await h.startClip();
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+
+    const said = turn.say("잠깐만.");
+    await h.startLine("잠깐만.");
+    await h.finishClip();
+    await said;
+
+    const drawn: string[] = [];
+    turn.release(() => {
+      drawn.push("resume");
+      return "어디까지 말했더라?";
+    });
+    await settle();
+
+    expect(drawn).toEqual([]);
+    expect(h.synth.texts()).toEqual(["One.", "잠깐만."]);
+  });
+
   it("cancels the break-off when released before the boundary", async () => {
     const h = setup();
     h.sp.onSpeech("One.", ID);
     await h.startClip();
 
     const turn = h.sp.breakOff();
-    expect(h.sp.isOnBreak()).toBe(true);
-    turn.release(undefined);
-    expect(h.sp.isOnBreak()).toBe(false);
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
+    turn.release(() => undefined);
+    // The break is over (held settles "cut" below); the sentence playing is what is still owed.
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
     expect(await turn.held).toBe("cut");
     expect(await turn.say("잠깐만.")).toBe("cut");
 
@@ -1241,6 +1284,7 @@ describe("createSpeechPlayback — break-off", () => {
 
     expect(h.bubbleCalls).not.toContain("begin:aside:parks");
     expect(h.synth.texts()).toEqual(["One."]);
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
 
   it("keeps an unvoiced line shown for its reading time before the next line may replace it", async () => {

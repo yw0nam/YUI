@@ -100,8 +100,8 @@ function setup(
         record.say.push(line);
         return Promise.resolve("spoken" as const);
       },
-      release: (resumeLine) => {
-        record.release.push(resumeLine);
+      release: (line) => {
+        record.release.push(line());
       },
     };
   };
