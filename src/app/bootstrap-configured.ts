@@ -605,6 +605,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           subscribePipelineBusy: dispatcher.subscribePipelineBusy,
           onUtteranceStart: voice.onUtteranceStart,
           getConfig: () => config.get().avatar.entrance,
+          // The process launch token was already claimed before wireTurnCore so the stage could hide early.
           claimLaunch: async () => true,
           register,
         })
@@ -723,7 +724,11 @@ const realFactories: ConfiguredBootstrapFactories = {
         },
       }).dispose,
     );
-    if (entrance) void entrance.start();
+    if (entrance) {
+      void entrance.start().catch((err) => {
+        log.warn("entrance_start_failed", { error: String(err) });
+      });
+    }
     const greeting = wireGreeting({
       onSessionReset: phase1.onSessionReset,
       presetId: presetIdForWindow(),
