@@ -268,7 +268,7 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 - `wide_width_ratio` and `wide_height_ratio` give the wide staging frame's size, as multiples of her fitted size.
 - `peek_zoom` scales her for the peek.
-- `clip_floor_y` is the clip floor's vertical offset; the shipped `0` keeps it at the window's bottom edge.
+- `clip_floor_y` is the world-space Y of the clip floor; the shipped `0` matches the `Y = 0` plane of `entrance_peek` and `entrance_pop`.
 
 ## Hotkeys
 
