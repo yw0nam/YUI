@@ -111,6 +111,12 @@ export function avatarFixture(): AvatarConfig {
       edge_release_ms: 600,
       pickup_hold_ms: 200,
     },
+    entrance: {
+      wide_width_ratio: 1.5,
+      wide_height_ratio: 1,
+      peek_zoom: 1.8,
+      clip_floor_y: 0,
+    },
     drag_hold_ms: 5000,
     gesture_cues: {
       drag_held: { label: "dragged around" },
