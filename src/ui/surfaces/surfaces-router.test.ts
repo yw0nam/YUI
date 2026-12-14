@@ -84,6 +84,7 @@ function makeLocal(): DraftSurfaces & SideFake {
     },
     setAsks: record("setAsks"),
     beginSpeech: record("beginSpeech"),
+    restoreSpeech: record("restoreSpeech"),
     pushSpeech: record("pushSpeech"),
     endSpeech: record("endSpeech"),
     finishSpeech: record("finishSpeech"),
@@ -150,6 +151,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     onCommand: keep("onCommand", "command"),
     onCommandReplyClose: keep("onCommandReplyClose", "commandReplyClose"),
     beginSpeech: record("beginSpeech"),
+    restoreSpeech: record("restoreSpeech"),
     pushSpeech: record("pushSpeech"),
     endSpeech: record("endSpeech"),
     finishSpeech: record("finishSpeech"),
@@ -444,6 +446,33 @@ describe("createSurfacesRouter", () => {
     for (const name of ["local", "remote", "stream"] as const) {
       expect(all[name].ops).toEqual(expected[name]);
     }
+  });
+
+  it("restores the parked line on the side its parking begin took and drops a restore the route left", () => {
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    router.restoreSpeech();
+    expect(argsOf(local, "restoreSpeech")).toEqual([[]]);
+
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    setMode("popped");
+    router.restoreSpeech();
+    expect(argsOf(remote, "restoreSpeech")).toEqual([]);
+
+    setShown(true);
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    setShown(false);
+    router.restoreSpeech();
+    expect(argsOf(stream, "restoreSpeech")).toEqual([]);
+  });
+
+  it("records the parked side only on a new line of a break-off", () => {
+    router.beginSpeech(undefined, { aside: true, parks: "keep" });
+    router.restoreSpeech();
+    expect(argsOf(local, "restoreSpeech")).toEqual([]);
+
+    router.beginSpeech(undefined, { aside: true, parks: "new" });
+    router.restoreSpeech();
+    expect(argsOf(local, "restoreSpeech")).toEqual([[]]);
   });
 
   it.each([

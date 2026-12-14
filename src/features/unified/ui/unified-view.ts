@@ -289,6 +289,7 @@ export function createUnifiedView(deps: {
           lanes.accept(preset, shownQuote(op, preset, displayCast()));
           break;
         case "begin":
+        case "restore":
         case "push":
         case "end":
         case "finish":

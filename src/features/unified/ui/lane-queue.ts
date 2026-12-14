@@ -91,6 +91,14 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
       case "finish":
         if (deferred) ended = true;
         break;
+      case "restore":
+        // The restored line reopens the speaker's line: it shows whole but its playback must finish.
+        done = false;
+        ended = false;
+        deferred = true;
+        shownWhole = true;
+        quoteOnly = false;
+        break;
       case "settle-quote":
       case "clear-quote":
         quoteHeld = false;

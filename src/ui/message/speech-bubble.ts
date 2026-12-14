@@ -22,7 +22,12 @@ import { createVoiceOnlyVisibility } from "./voice-only";
 
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
+  restoreSpeech(): void;
   /** Append a streaming delta. */
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   /**
@@ -167,6 +172,14 @@ export function createSpeechBubble(
   let showFrame: number | null = null;
   // Whether speech actions show; cleared with the slot.
   let actionsShown = false;
+  // The line a parking beginSpeech set aside for restoreSpeech.
+  let parked: {
+    raw: string;
+    deferred: boolean;
+    finished: boolean;
+    voiced: boolean;
+    voiceHidden: boolean;
+  } | null = null;
 
   const recede = compact
     ? createBubbleRecede({ bubbleEl, fallbackMs: recedeFallbackMs, onSettle: finishRecede })
@@ -387,7 +400,24 @@ export function createSpeechBubble(
     bubbleText.replaceChildren();
   }
 
-  function beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void {
+  function beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void {
+    if (opts?.parks === "new") {
+      parked =
+        speechRaw !== ""
+          ? {
+              raw: speechRaw,
+              deferred,
+              finished: !streaming,
+              voiced,
+              voiceHidden: voiceOnly.isHidden(),
+            }
+          : null;
+    } else if (opts?.parks !== "keep") {
+      parked = null;
+    }
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
     const suppress = voiceOnly.beginLine({
@@ -432,6 +462,50 @@ export function createSpeechBubble(
     bubbleEl.classList.add("is-streaming", "is-typing");
     showNextFrame();
     notifyShown(true);
+  }
+
+  function restoreSpeech(): void {
+    if (parked === null) return;
+    const snapshot = parked;
+    parked = null;
+    clearDwell();
+    dwellArmed = false;
+    cancelFade?.();
+    cancelFade = null;
+    recede?.reset();
+    speechActive = true;
+    streaming = !snapshot.finished;
+    typing = false;
+    deferred = snapshot.deferred;
+    voiced = snapshot.voiced;
+    dismissed = false;
+    clearLine();
+    speechRaw = snapshot.raw;
+    voiceOnly.beginLine({
+      alwaysShow: !snapshot.voiceHidden,
+      mode: readDisplay(),
+      voiceAvailable: isVoiceAvailable(),
+    });
+    const rendered = markdown.update(snapshot.raw, !snapshot.finished);
+    typer.begin();
+    typer.received(rendered);
+    typer.flush();
+    revealed = rendered.length;
+    lastRenderAt = Number.NEGATIVE_INFINITY;
+    lastParseAt = Number.NEGATIVE_INFINITY;
+    bubbleSr.textContent = markdown.announcement();
+    bubbleEl.classList.remove("is-streaming", "is-typing");
+    renderSpeech();
+    if (voiceOnly.isHidden()) {
+      enterVoiceHiddenSurface();
+      return;
+    }
+    bubbleEl.hidden = false;
+    bubbleEl.classList.add("is-visible");
+    showNextFrame();
+    notifyShown(true);
+    scrollBubbleToEnd(true);
+    if (!deferred) settleIntoDwell();
   }
 
   function reveal(opts?: { clearSpeech?: boolean }): void {
@@ -567,6 +641,7 @@ export function createSpeechBubble(
   function hideSpeech(): void {
     clearDwell();
     dwellArmed = false;
+    parked = null;
     speechActive = false;
     streaming = false;
     voiceOnly.reset();
@@ -785,6 +860,7 @@ export function createSpeechBubble(
 
   return {
     beginSpeech,
+    restoreSpeech,
     pushSpeech,
     endSpeech,
     finishSpeech,

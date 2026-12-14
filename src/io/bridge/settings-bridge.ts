@@ -427,13 +427,14 @@ function isStreamOp(v: unknown): v is MessageSurfaceOp {
       );
     }
     case "begin":
-      return true;
+      return isOptional(o.aside, isBool) && isOptional(o.parks, (v) => v === "new" || v === "keep");
     case "push":
       return isString(o.delta);
     case "end":
       return isOptional(o.defer, isBool);
     case "finish":
     case "hide":
+    case "restore":
     case "settle-quote":
     case "clear-quote":
     case "summon-input":

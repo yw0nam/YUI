@@ -34,6 +34,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     },
     pipeline: { synth: () => Promise.reject(new Error("unused")) },
     createPipeline: (opts) => {
@@ -45,6 +46,10 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
           if (over.endsInsideSpeak) opts.onPlaybackEnd?.();
         },
         hasOutstandingWork: () => false,
+        hasQueuedSpeech: () => false,
+        hold: () => Promise.resolve("cut" as const),
+        interject: () => Promise.resolve("cut" as const),
+        release: vi.fn(),
         spokenSplit: () => ({ spoken: "", unspoken: "" }),
         dispose: vi.fn(),
       };

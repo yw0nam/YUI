@@ -37,7 +37,10 @@ type VoiceRenderer = Pick<
   "setMouthOpen" | "stopMouth" | "showFace" | "playMotion" | "endStateMotion"
 >;
 
-type VoiceSurfaces = Pick<Surfaces, "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech">;
+type VoiceSurfaces = Pick<
+  Surfaces,
+  "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "restoreSpeech"
+>;
 
 interface VoicePipelineDeps {
   renderer: VoiceRenderer;

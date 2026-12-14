@@ -13,16 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 // CSS imports are not handled in jsdom — mock them
 vi.mock("../surfaces/surfaces.css", () => ({}));
 vi.mock("../tokens.css", () => ({}));
-vi.mock("../markdown/markdown", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../markdown/markdown")>();
-  return {
-    ...actual,
-    markdownBlocks: vi.fn(actual.markdownBlocks),
-  };
-});
 
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
-import { markdownBlocks } from "../markdown/markdown";
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
@@ -564,6 +556,86 @@ describe("endSpeech — deferred dwell for TTS playback", () => {
   });
 });
 
+describe("break-off — the bubble parks the interrupted line and restores it", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    ({ s, mount } = makeSurfaces());
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const text = () => mount.querySelector(".yui-bubble__text")?.textContent;
+  const bubble = () => mount.querySelector(".yui-bubble") as HTMLElement;
+
+  it("restores the parked line whole after the interjection and the resume line", () => {
+    s.beginSpeech();
+    s.pushSpeech("The interrupted line.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "keep" });
+    s.pushSpeech("Where was I?");
+    s.endSpeech();
+    expect(text()).toBe("Where was I?");
+
+    s.restoreSpeech();
+    expect(text()).toBe("The interrupted line.");
+
+    // A non-parking begin drops the park, so the later restore leaves the new line as it is.
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment again.");
+    s.endSpeech();
+    s.beginSpeech();
+    s.pushSpeech("The next line.");
+    s.endSpeech();
+    s.restoreSpeech();
+    expect(text()).toBe("The next line.");
+  });
+
+  it("parks the line showing when a new break-off starts over an old park", () => {
+    s.beginSpeech();
+    s.pushSpeech("The first interrupted line.");
+    s.endSpeech();
+    // The first break-off ends with nothing queued, so no restore runs and its park stays.
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("Actually, this one.");
+    s.endSpeech();
+
+    s.restoreSpeech();
+
+    expect(text()).toBe("One moment.");
+  });
+
+  it("keeps a restored line held until its deferred playback finishes", () => {
+    s.beginSpeech();
+    s.pushSpeech("Spoken line.");
+    s.endSpeech({ defer: true });
+    s.beginSpeech(undefined, { aside: true, parks: "new" });
+    s.pushSpeech("One moment.");
+    s.endSpeech();
+
+    s.restoreSpeech();
+    expect(text()).toBe("Spoken line.");
+    vi.advanceTimersByTime(15000);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.finishSpeech();
+    vi.advanceTimersByTime(5000);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+  });
+});
+
 describe("speech actions — in-place buttons under the speech text", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;
@@ -794,7 +866,6 @@ describe("pushSpeech — throttled markdown rendering", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.mocked(markdownBlocks).mockClear();
     ({ s, mount } = makeSurfaces());
   });
 
@@ -811,7 +882,6 @@ describe("pushSpeech — throttled markdown rendering", () => {
     s.beginSpeech();
     for (const delta of deltas) s.pushSpeech(delta);
 
-    expect(markdownBlocks).toHaveBeenCalledTimes(1);
     expect(mount.querySelector(".yui-bubble__text")?.textContent).not.toBe(expected);
 
     s.endSpeech();

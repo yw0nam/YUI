@@ -4,7 +4,7 @@
  * list refresh and voices client feed the pipeline; only fetch and the audio sink are faked.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const state = { serverUp: false };
@@ -35,16 +35,12 @@ const mocks = vi.hoisted(() => {
     createWebAudioSink: vi.fn<
       typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
     >(() => sink),
-    selectFetch: vi.fn<typeof import("../../../io/chat/stream/chat-client").selectFetch>(
-      async () => fetchImpl,
-    ),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import type { EndpointsConfig } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
@@ -68,6 +64,7 @@ const surfaces = {
   pushSpeech: vi.fn(),
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
+  restoreSpeech: vi.fn(),
 };
 
 /**
@@ -130,12 +127,17 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
 const count = (suffix: string) => mocks.calls.filter((u) => u.endsWith(suffix)).length;
 
 describe("wireVoicePipeline voice list retry", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
     mocks.calls.length = 0;
     mocks.state.serverUp = false;
     surfaces.finishSpeech.mockClear();
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("speaks the next reply once a server that was down at boot comes up", async () => {

@@ -1,4 +1,4 @@
-/** The Voice page's thinking-filler section: the enable switch, the language segment and the ten phrase-pool textareas. */
+/** The Voice page's thinking-filler section: the enable switch, the language segment and the thirteen phrase-pool textareas. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../../config/validators/filler";
@@ -21,7 +21,7 @@ const LANG_OPTIONS = [
   { value: "ko", label: "한국어" },
 ] as const satisfies readonly { value: FillerLang; label: string }[];
 
-/** The ten textareas in the store's pool order: the first two sit in the group, the rest fold. */
+/** The thirteen textareas in the store's pool order: the first two sit in the group, the rest fold. */
 const FIELDS = [
   { key: "first", cls: "first" },
   { key: "repeat", cls: "repeat" },
@@ -32,6 +32,9 @@ const FIELDS = [
   { key: "threads_raise", cls: "threads-raise" },
   { key: "ask_allow", cls: "ask-allow" },
   { key: "ask_choose", cls: "ask-choose" },
+  { key: "ask_allow_interject", cls: "ask-allow-interject" },
+  { key: "ask_choose_interject", cls: "ask-choose-interject" },
+  { key: "resume", cls: "resume" },
   { key: "tool", cls: "tool" },
 ] as const;
 
@@ -108,6 +111,9 @@ export function FillerSection({
       threads_raise: parseLines(value("threads_raise")),
       ask_allow: parseLines(value("ask_allow")),
       ask_choose: parseLines(value("ask_choose")),
+      ask_allow_interject: parseLines(value("ask_allow_interject")),
+      ask_choose_interject: parseLines(value("ask_choose_interject")),
+      resume: parseLines(value("resume")),
       tool: parseToolLines(value("tool")),
     });
   }

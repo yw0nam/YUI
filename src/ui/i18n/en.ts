@@ -567,6 +567,16 @@ const en: Record<string, string> = {
   "filler.ask_choose_label": "Ask-to-choose line",
   "filler.ask_choose_sub": "Plays before a question asks you to choose",
   "filler.ask_choose_aria": "Ask-to-choose line list",
+  "filler.ask_allow_interject_label": "Break-off permission line",
+  "filler.ask_allow_interject_sub":
+    "Plays when she breaks off mid-speech to ask you to allow something",
+  "filler.ask_allow_interject_aria": "Break-off permission line list",
+  "filler.ask_choose_interject_label": "Break-off choose line",
+  "filler.ask_choose_interject_sub": "Plays when she breaks off mid-speech to ask you to choose",
+  "filler.ask_choose_interject_aria": "Break-off choose line list",
+  "filler.resume_label": "Resume line",
+  "filler.resume_sub": "Plays when she picks her interrupted speech back up",
+  "filler.resume_aria": "Resume line list",
   "filler.tool_label": "Tool lines",
   "filler.tool_sub":
     'One per line. "terminal = Running that..." targets a tool by id; a plain line is the shared fallback',

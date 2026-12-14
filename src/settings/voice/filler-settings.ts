@@ -27,6 +27,9 @@ export const LIST_TIERS = [
   "threads_raise",
   "ask_allow",
   "ask_choose",
+  "ask_allow_interject",
+  "ask_choose_interject",
+  "resume",
 ] as const;
 
 function isStringArray(v: unknown): v is string[] {

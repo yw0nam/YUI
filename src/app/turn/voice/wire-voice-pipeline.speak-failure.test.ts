@@ -25,16 +25,12 @@ const mocks = vi.hoisted(() => {
     createWebAudioSink: vi.fn<
       typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
     >(() => sink),
-    selectFetch: vi.fn<typeof import("../../../io/chat/stream/chat-client").selectFetch>(
-      async () => fetchImpl as typeof globalThis.fetch,
-    ),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import type { FillerPool } from "../../../config/validators/filler";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
@@ -42,6 +38,15 @@ import { fillerPool as pool } from "../../../io/voice/filler/filler-test-helpers
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
+
+// The pipeline takes the global fetch in browser/vitest, so one stub covers both describes.
+beforeEach(() => {
+  vi.stubGlobal("fetch", mocks.fetchImpl);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const TIMEOUT_PHRASE = "ごめん、諦めちゃった。";
 const UNREACHABLE_PHRASE = "今つながらないみたい。";
@@ -61,6 +66,7 @@ interface SetupSurfaces {
   pushSpeech: Mock<Surfaces["pushSpeech"]>;
   endSpeech: Mock<Surfaces["endSpeech"]>;
   finishSpeech: Mock<Surfaces["finishSpeech"]>;
+  restoreSpeech: Mock<Surfaces["restoreSpeech"]>;
 }
 
 function setup(
@@ -73,6 +79,7 @@ function setup(
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
+    restoreSpeech: vi.fn(),
   };
   const voice = wireVoicePipeline({
     renderer: {

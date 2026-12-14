@@ -626,6 +626,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
       isInTurnReactionFree: availability.isInTurnReactionFree,
+      isInTurnBodyFree: availability.isInTurnBodyFree,
     });
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);

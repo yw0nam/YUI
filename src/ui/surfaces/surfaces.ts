@@ -63,7 +63,12 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
    * Reveal the bubble (empty) + caret ON. Called before streaming starts.
    * An aside is a client phrase spoken in the character's voice (filler, a failure apology), routed like the character's lines.
    */
-  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
+  beginSpeech(
+    identity?: UtteranceIdentity,
+    opts?: { aside?: boolean; parks?: "new" | "keep" },
+  ): void;
+  /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
+  restoreSpeech(): void;
   /** Append a streaming delta. */
   pushSpeech(delta: string, identity?: UtteranceIdentity): void;
   /**
@@ -256,6 +261,7 @@ export function createSurfaces({
     // The name plate follows the cards waiting (withPlateState); they show in her Ask window.
     setAsks() {},
     beginSpeech: bubble.beginSpeech,
+    restoreSpeech: bubble.restoreSpeech,
     pushSpeech: bubble.pushSpeech,
     endSpeech: bubble.endSpeech,
     finishSpeech: bubble.finishSpeech,

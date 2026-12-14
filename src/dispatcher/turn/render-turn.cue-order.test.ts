@@ -69,6 +69,7 @@ function setup() {
       pushSpeech: () => {},
       endSpeech: () => {},
       finishSpeech: () => {},
+      restoreSpeech: () => {},
     },
     // Both sentences reach the synth at once, so the test alone decides which is ready first.
     pipeline: { synth: synth.synth, sink, maxInflight: () => 5 },

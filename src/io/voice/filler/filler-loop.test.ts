@@ -60,6 +60,9 @@ function pool(overrides: Partial<FillerPool> = {}): FillerPool {
     threads_raise: [],
     ask_allow: [],
     ask_choose: [],
+    ask_allow_interject: [],
+    ask_choose_interject: [],
+    resume: [],
     ...overrides,
   };
 }

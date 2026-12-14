@@ -4,6 +4,7 @@ import type { DragState } from "../../../../ambient/locomotion/drag/drag-state";
 import type { ConfigStore } from "../../../../config/store";
 import type { Posture } from "../../../../contract";
 import { effectiveFillerPool } from "../../../../io/voice/filler/filler-pool";
+import type { SpeechPlayback } from "../../../../io/voice/tts/speech-playback";
 import type { Renderer } from "../../../../renderer";
 import type { SettingsStores } from "../../../../settings/settings-stores";
 import type { Surfaces } from "../../../../ui/surfaces/surfaces";
@@ -20,7 +21,7 @@ export function wireAskPerformance(deps: {
   voice: {
     filler: AskPerformanceDeps["filler"];
     resumeThinking(): void;
-    speechPlayback: AskPerformanceDeps["speech"];
+    speechPlayback: Pick<SpeechPlayback, "speakAside" | "breakOff" | "hasOutstandingSpeech">;
   };
   surfaces: Pick<Surfaces, "leanTail">;
   settings: Pick<SettingsStores, "fillerSettings">;
@@ -30,6 +31,7 @@ export function wireAskPerformance(deps: {
   getPosture: () => Posture;
   isPeeking: () => boolean;
   isInTurnReactionFree: () => boolean;
+  isInTurnBodyFree: () => boolean;
 }): AskPerformance {
   const { renderer, voice } = deps;
   return createAskPerformance({
@@ -49,5 +51,7 @@ export function wireAskPerformance(deps: {
     posture: () => deps.getPosture().state,
     isStrolling: () => deps.walker.isStrolling(),
     isInTurnReactionFree: deps.isInTurnReactionFree,
+    isInTurnBodyFree: deps.isInTurnBodyFree,
+    hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
   });
 }

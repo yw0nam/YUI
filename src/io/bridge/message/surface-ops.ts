@@ -68,8 +68,24 @@ export const surfaceOps = {
   ),
   begin: entry(
     "beginSpeech",
+    (_, opts) =>
+      opts?.parks !== undefined
+        ? { aside: opts.aside === true, parks: opts.parks }
+        : opts?.aside === true
+          ? { aside: true }
+          : {},
+    (p, s) =>
+      "parks" in p
+        ? s.beginSpeech(undefined, { aside: p.aside === true, parks: p.parks })
+        : "aside" in p && p.aside === true
+          ? s.beginSpeech(undefined, { aside: true })
+          : s.beginSpeech(),
+    { bubble: true },
+  ),
+  restore: entry(
+    "restoreSpeech",
     () => ({}),
-    (_, s) => s.beginSpeech(),
+    (_, s) => s.restoreSpeech(),
     { bubble: true },
   ),
   push: entry(

@@ -206,6 +206,9 @@ describe("createQuickControls — thinking filler section", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
       tool: {},
     });
   });
@@ -236,6 +239,9 @@ describe("createQuickControls — thinking filler section", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
       tool: {},
     });
   });
@@ -262,6 +268,9 @@ describe("createQuickControls — thinking filler section", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
       tool: {},
     });
   });
@@ -312,7 +321,7 @@ describe("createQuickControls — thinking filler section", () => {
 
   // ── "More phrases" details (long_wait / timeout / unreachable / threads / tool) ─────────
 
-  it("wraps the eight extra tiers in a closed-by-default <details class='yui-more'>", () => {
+  it("wraps the eleven extra tiers in a closed-by-default <details class='yui-more'>", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
@@ -328,6 +337,9 @@ describe("createQuickControls — thinking filler section", () => {
       ".yui-filler-threads-raise-textarea",
       ".yui-filler-ask-allow-textarea",
       ".yui-filler-ask-choose-textarea",
+      ".yui-filler-ask-allow-interject-textarea",
+      ".yui-filler-ask-choose-interject-textarea",
+      ".yui-filler-resume-textarea",
       ".yui-filler-tool-textarea",
     ]) {
       expect(details.querySelector(cls)).not.toBeNull();
@@ -374,6 +386,9 @@ describe("createQuickControls — thinking filler section", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
       tool: {},
     });
   });
@@ -398,6 +413,9 @@ describe("createQuickControls — thinking filler section", () => {
       threads_raise: [],
       ask_allow: [],
       ask_choose: [],
+      ask_allow_interject: [],
+      ask_choose_interject: [],
+      resume: [],
       tool: { _default: ["checking..."], terminal: ["running it"] },
     });
   });

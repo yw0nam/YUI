@@ -5,7 +5,7 @@
  * assertions count the synth requests the wiring actually puts on the network per thinking window.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
@@ -25,14 +25,12 @@ const mocks = vi.hoisted(() => {
     sink,
     fetchImpl,
     createWebAudioSink: vi.fn(() => sink),
-    selectFetch: vi.fn(async () => fetchImpl),
   };
 });
 
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
@@ -67,6 +65,7 @@ function setup(): VoicePipeline {
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     },
     turnLog: createTurnLog(),
     getEndpoints: () => ({
@@ -112,8 +111,13 @@ function setup(): VoicePipeline {
 }
 
 describe("filler scheduling after a synth failure", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
+    vi.unstubAllGlobals();
   });
 
   it("attempts synthesis once per thinking window while the server is unreachable", async () => {

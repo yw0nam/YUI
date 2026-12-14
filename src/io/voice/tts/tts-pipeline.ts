@@ -29,6 +29,8 @@ export interface TtsPipelineOptions {
   // Fires when a sentence's synth rejects for real (TTS_SKIP does not count) — the synth request failed.
   // `tracked` is the sentence's pushTextDelta flag: backend speech, not a client-side phrase.
   onSynthFailure?: (tracked: boolean, error: unknown) => void;
+  // Fires once when an interjected line's playback attempt ends: whether its clip reached the sink, and whether it failed.
+  onInterjectEnd?: (outcome: PlaybackOutcome) => void;
   // Concurrent-synth cap. Default 1 = serial. The function form is evaluated per drain, reading config lazily.
   maxInflight?: number | (() => number);
   // Held from an utterance's first played sentence to its completion boundary.
@@ -48,8 +50,16 @@ export interface TtsPipeline {
   setCue(cue: ExpressArgs | null): void;
   end(): void;
   dispose(): void;
-  /** True whenever the pipeline still owes audio playback (submitted-not-played, or a chunk mid-play). */
+  /** True while a clip plays, submitted sentences wait to play, or an interjected line is owed. */
   hasOutstandingWork(): boolean;
+  /** True while submitted sentences wait to play or the segmenter still holds text. */
+  hasQueuedSpeech(): boolean;
+  /** Starts a hold at the next sentence boundary, keeping the voice gate; at most one at a time. */
+  hold(): Promise<"held" | "cut">;
+  /** Speaks one line outside the sentence queue while held; "cut" when not held or disposed. */
+  interject(text: string): Promise<"spoken" | "cut">;
+  /** Ends the hold and resumes the pump. */
+  release(): void;
   /** The tracked text split at what playback reached. Read it before dispose(); after, both halves are empty. */
   spokenSplit(): SpokenSplit;
 }
@@ -90,6 +100,18 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   let nextToPlay = 0;
   let pumping = false;
   let held = false;
+  // A hold parks the pump at the next sentence boundary, so the rest of her speech waits.
+  let holdFlag = false;
+  let holdReached = false;
+  let holdAbort: AbortController | null = null;
+  let holdWait: (() => void) | null = null;
+  let holdResolve: ((result: "held" | "cut") => void) | null = null;
+  let holdPromise: Promise<"held" | "cut"> | null = null;
+  let playing = false;
+  let interjecting = 0;
+  // Interjected lines play one after another, each outside the sentence queue.
+  let interjectChain: Promise<unknown> = Promise.resolve();
+  const interjectCancels = new Set<() => void>();
   // Submitted-count boundaries queued by end() calls not yet fully played. A new turn's
   // pushTextDelta can submit more segments before an earlier turn's boundary is reached,
   // so boundaries are tracked independently — each fires onPlaybackEnd once, in order, as reached.
@@ -99,7 +121,8 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   function fireBoundaries(releaseGate: boolean): void {
     while (pendingCompletions.length > 0 && nextToPlay >= pendingCompletions[0]) {
       const boundary = pendingCompletions.shift()!;
-      if (releaseGate && held) {
+      // A held voice keeps the lock: a boundary reached during a break-off never gives the gate back.
+      if (releaseGate && held && !holdFlag) {
         gate?.release();
         held = false;
       }
@@ -124,11 +147,47 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     fireBoundaries(true);
   }
 
+  // Once at the boundary, the hold takes the voice gate if the pipeline does not hold it yet.
+  async function reachHold(): Promise<void> {
+    if (holdReached || disposed) return;
+    holdReached = true;
+    if (gate && !held) {
+      const controller = new AbortController();
+      holdAbort = controller;
+      await gate.acquire(controller.signal);
+      if (holdAbort === controller) holdAbort = null;
+      // A wait release() or dispose() cancelled never took the gate: only a grant this call took goes back.
+      if (controller.signal.aborted) return;
+      if (disposed) {
+        gate.release();
+        return;
+      }
+      held = true;
+    }
+    const resolve = holdResolve;
+    holdResolve = null;
+    resolve?.("held");
+  }
+
+  // Waits at the hold: her speech stops at this sentence boundary until release().
+  async function park(): Promise<void> {
+    await reachHold();
+    if (disposed || !holdFlag) return;
+    await new Promise<void>((resolve) => {
+      holdWait = resolve;
+    });
+  }
+
   async function pump(): Promise<void> {
     if (pumping) return;
     pumping = true;
     try {
       while (!disposed) {
+        if (holdFlag) {
+          await park();
+          if (disposed) break;
+          continue;
+        }
         if (failed.has(nextToPlay)) {
           // A finished utterance's boundary is reached: fire it before this sentence's cue.
           fireBoundaries(false);
@@ -155,6 +214,11 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
           if (disposed) break;
           held = true;
         }
+        // A hold that landed while the gate was opening waits before this sentence starts.
+        if (holdFlag) {
+          await park();
+          if (disposed) break;
+        }
         results.delete(nextToPlay);
         const idx = nextToPlay;
         nextToPlay++;
@@ -162,6 +226,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         if (entry) entry.played = true;
         options.onCuePlay?.(cues.get(idx) ?? null, true, entry?.tracked === true, idx);
         cues.delete(idx);
+        playing = true;
         try {
           log.debug("playback", { index: idx, state: "start" });
           let peak = 0;
@@ -177,6 +242,8 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
           if (disposed) break;
           if (entry) entry.failed = true;
           log.error("playback", { index: idx, error: String(err) });
+        } finally {
+          playing = false;
         }
       }
     } finally {
@@ -237,9 +304,104 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     drainSynth();
   }
 
+  // One interjected line: synthesized and played beside the sentence queue, never part of it.
+  async function playInterject(text: string): Promise<"spoken" | "cut"> {
+    if (disposed) return "cut";
+    let wav: ArrayBuffer;
+    try {
+      wav = await synth(text, abort.signal);
+    } catch (err) {
+      if (disposed) return "cut";
+      if (err === TTS_SKIP) log.debug("synth", { interject: true, skip: true });
+      else log.error("synth", { interject: true, error: String(err) });
+      options.onInterjectEnd?.({ played: false, failed: err !== TTS_SKIP });
+      return "spoken";
+    }
+    if (disposed) return "cut";
+    let played = false;
+    try {
+      await sink.play(
+        wav,
+        (v) => options.onAmplitude?.(v),
+        () => {
+          played = true;
+        },
+      );
+    } catch (err) {
+      if (disposed) return "cut";
+      log.error("playback", { interject: true, error: String(err) });
+      options.onInterjectEnd?.({ played: false, failed: true });
+      return "spoken";
+    }
+    if (disposed) return "cut";
+    options.onInterjectEnd?.({ played, failed: false });
+    return "spoken";
+  }
+
   return {
     hasOutstandingWork() {
-      return !disposed && (submitted > nextToPlay || pumping);
+      return !disposed && (submitted > nextToPlay || playing || interjecting > 0);
+    },
+
+    hasQueuedSpeech() {
+      return !disposed && (submitted > nextToPlay || segmenter.peek() !== "");
+    },
+
+    hold() {
+      if (disposed) return Promise.resolve("cut" as const);
+      if (holdPromise) return holdPromise;
+      holdFlag = true;
+      holdReached = false;
+      holdPromise = new Promise<"held" | "cut">((resolve) => {
+        holdResolve = resolve;
+      });
+      // With the pump idle the hold is reached now; otherwise it parks at the next sentence boundary.
+      if (!pumping) void reachHold();
+      return holdPromise;
+    },
+
+    interject(text) {
+      if (disposed || !holdReached) return Promise.resolve("cut" as const);
+      interjecting++;
+      let cancel!: () => void;
+      const cancelled = new Promise<"cut">((resolve) => {
+        cancel = () => resolve("cut");
+      });
+      interjectCancels.add(cancel);
+      const line = interjectChain.catch(() => {}).then(() => playInterject(text));
+      const settled = Promise.race([line, cancelled]).finally(() => {
+        interjecting--;
+        interjectCancels.delete(cancel);
+      });
+      interjectChain = settled;
+      return settled;
+    },
+
+    release() {
+      if (disposed) return;
+      holdFlag = false;
+      holdReached = false;
+      holdAbort?.abort();
+      holdAbort = null;
+      const cancelled = holdResolve;
+      holdResolve = null;
+      holdPromise = null;
+      cancelled?.("cut");
+      const resume = holdWait;
+      holdWait = null;
+      resume?.();
+      // Nothing left to play and no boundary to fire: the idle path below has nothing, so the gate goes back here.
+      if (
+        held &&
+        !playing &&
+        interjecting === 0 &&
+        submitted <= nextToPlay &&
+        pendingCompletions.length === 0
+      ) {
+        gate?.release();
+        held = false;
+      }
+      void pump();
     },
 
     pushTextDelta(token, tracked) {
@@ -282,6 +444,19 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     dispose() {
       if (disposed) return;
       disposed = true;
+      holdFlag = false;
+      holdReached = false;
+      holdAbort?.abort();
+      holdAbort = null;
+      const cancelled = holdResolve;
+      holdResolve = null;
+      holdPromise = null;
+      cancelled?.("cut");
+      const resume = holdWait;
+      holdWait = null;
+      resume?.();
+      for (const cancel of interjectCancels) cancel();
+      interjectCancels.clear();
       abort.abort();
       if (held) gate?.release();
       sink.stop();

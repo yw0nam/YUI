@@ -105,6 +105,9 @@ function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
     threads_raise: [],
     ask_allow: [],
     ask_choose: [],
+    ask_allow_interject: [],
+    ask_choose_interject: [],
+    resume: [],
     ...overrides,
   };
 }
@@ -197,6 +200,7 @@ function setup(over: SetupOptions = {}) {
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
+    restoreSpeech: vi.fn(),
   };
   const getSttApiKey = async () => "stt-key";
   const onVoiceSegment = vi.fn();

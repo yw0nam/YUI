@@ -27,8 +27,8 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
  *   thinking now.
  * - `activity(turnId)` carries non-tool progress (an express cue) — same turn-id-gated rule.
  * - `releaseMute()` ends a barge-in mute window; a reply accepted afterwards is spoken again.
- * - `hasOutstandingSpeech()` answers whether audio is still owed, speech the backend started on
- *   its own included.
+ * - `hasOutstandingSpeech()` answers whether she is still speaking: audio owed, speech the
+ *   backend started on its own included, or a live break-off.
  * - `onQueueDrained(callback)` registers a one-shot callback for the end of the speech queued so
  *   far, the open utterance included — the seam a caller uses to sequence its own work behind it.
  *   Speech queued after the registration does not hold it back.

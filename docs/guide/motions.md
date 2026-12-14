@@ -47,7 +47,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `happy` | oneshot | no | — | PET_MISC/PET_HAPPY | — |
 | `laugh` | oneshot | no | — | PET_MISC/PET_LAUGHING | — |
 | `embarrassed` | oneshot | no | — | PET_MISC/PET_SHY_POINT | — |
-| `guide` | oneshot | no | She points with an open palm. A caller that asks for it to keep its last frame holds the point until it lets go, as her Ask window's opening does; it plays mirrored when that window sits on her screen right. `broker_publish: false`. | Bandai Namco Research `guide` (normal), trimmed | 1.4s |
+| `guide` | oneshot | no | She points with an open palm. A caller that asks for it to keep its last frame holds the point until it lets go, as her Ask window's opening does for every card, a break-off included; it plays mirrored when that window sits on her screen right. `broker_publish: false`. | Bandai Namco Research `guide` (normal), trimmed | 1.4s |
 | `body_tap` | oneshot | no | The chest and hips tap clip: `embarrassed.vrma` at closeness `neutral`. `broker_publish: false`. | PET_MISC/PET_SHY_POINT | — |
 | `body_tap_closer` | oneshot | no | The chest and hips tap clip at closeness `closer`: `shy_02.vrma`. `broker_publish: false`. | necocoya `14_tere2` | 6.5s |
 | `body_tap_distant` | oneshot | no | The chest and hips tap clip at closeness `distant`: `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |

@@ -76,6 +76,7 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     };
     // Real pipeline: a synth that returns a buffer; the real web-audio sink plays it.
     const sp = createSpeechPlayback({
@@ -127,6 +128,7 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     };
     // Synth held open — models a slow provider, where the window is seconds wide.
     let releaseSynth!: (buf: ArrayBuffer) => void;
@@ -174,6 +176,7 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     };
     const synth = vi.fn(async () => new Uint8Array([1, 2, 3, 4]).buffer);
     const sp = createSpeechPlayback({
@@ -209,6 +212,7 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     };
     const sp = createSpeechPlayback({
       renderer,
@@ -231,6 +235,7 @@ describe("speech-playback integration (real pipeline + real sink)", () => {
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     };
     const spNoAudio = createSpeechPlayback({
       renderer,

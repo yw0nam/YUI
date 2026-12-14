@@ -96,6 +96,15 @@ describe("effectiveFillerPool", () => {
     expect([result.ask_allow, result.ask_choose]).toEqual([["これでいい?"], ["こっちにする"]]);
   });
 
+  it("a custom resume list wins over the config's", () => {
+    const resumeConfig: FillerConfig = {
+      ...cfg,
+      pools: { ja: pool({ resume: ["えっと、続きね。"] }) },
+    };
+    const s = settings({ language: "ja", customPools: { ja: { resume: ["あ、そうだ!"] } } });
+    expect(effectiveFillerPool(s, resumeConfig).resume).toEqual(["あ、そうだ!"]);
+  });
+
   it("prefers custom.tool over config.tool when custom.tool has ≥1 key", () => {
     const s = settings({
       language: "ja",
@@ -193,6 +202,15 @@ describe("fillerSubmissions", () => {
   it("includes the threads_open and threads_raise phrases", () => {
     const p = pool({ threads_open: ["開くね。"], threads_raise: ["持ってくるね。"] });
     expect(fillerSubmissions(p)).toEqual(new Set(["開くね。", "持ってくるね。"]));
+  });
+
+  it("includes the break-off interjection and resume phrases", () => {
+    const p = pool({
+      ask_allow_interject: ["これ、いい?"],
+      ask_choose_interject: ["どっちにする?"],
+      resume: ["続きね。"],
+    });
+    expect(fillerSubmissions(p)).toEqual(new Set(["これ、いい?", "どっちにする?", "続きね。"]));
   });
 
   it("includes every tool phrase across every tool_id", () => {
