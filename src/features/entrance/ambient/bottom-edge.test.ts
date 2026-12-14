@@ -1,0 +1,312 @@
+import { describe, expect, it } from "vitest";
+import type { EntranceConfig } from "../../../config/validators/avatar/types";
+import type { ScreenRect } from "../../../contract";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { MotionChangeEvent, MotionClaim, TickContext } from "../../../renderer";
+import {
+  type BottomEdgeDeps,
+  computeBottomEdgeStaging,
+  createBottomEdgeEntrance,
+  ENTRANCE_PEEK_ID,
+  ENTRANCE_POP_ID,
+} from "./bottom-edge";
+
+const config: EntranceConfig = {
+  wide_width_ratio: 1.5,
+  wide_height_ratio: 1,
+  peek_zoom: 1.8,
+  clip_floor_y: 0,
+};
+
+// One 1920 × 1080 pt monitor, its work area ending at 1080 pt.
+const monitor: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 0, y: 25, width: 1920, height: 1055 },
+  scaleFactor: 2,
+};
+
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+// A tick listener's context; the fake renderer's own clock is what the entrance reads.
+const NO_TICK_CONTEXT = { dt: 0, elapsed: 0, vrm: null } as unknown as TickContext;
+
+function harness(opts: { normal?: Partial<ScreenRect>; holdFrames?: boolean } = {}) {
+  const events: string[] = [];
+  let frame: ScreenRect = { x: 400, y: 100, width: 400, height: 600, ...opts.normal };
+  const pendingWrites: Array<() => void> = [];
+  const ticks = new Set<() => void>();
+  const changes = new Set<(event: MotionChangeEvent) => void>();
+  const claims = new Map<string, { active: boolean }>();
+  let current: string | null = null;
+  let playhead: number | null = null;
+
+  const claimFor = (id: string): MotionClaim => {
+    const state = { active: true };
+    claims.set(id, state);
+    return {
+      id,
+      isActive: () => state.active,
+      release: () => {
+        if (!state.active) return false;
+        state.active = false;
+        events.push(`release ${id}`);
+        return true;
+      },
+    };
+  };
+
+  const renderer: BottomEdgeDeps["renderer"] = {
+    preloadMotion: async (id) => {
+      events.push(`preload ${id}`);
+    },
+    playMotion: (motion) => {
+      if (!motion) return null;
+      if (current) {
+        const previous = current;
+        claims.get(previous)!.active = false;
+        for (const listener of [...changes])
+          listener({ type: "ended", id: previous, reason: "replaced" });
+      }
+      current = motion.id;
+      playhead = 0;
+      events.push(`play ${motion.id}`);
+      return claimFor(motion.id);
+    },
+    releaseKeptMotion: () => {
+      events.push("releaseKept");
+    },
+    onTick: (listener) => {
+      const tick = (): void => listener(NO_TICK_CONTEXT);
+      ticks.add(tick);
+      return () => ticks.delete(tick);
+    },
+    onMotionChange: (listener) => {
+      changes.add(listener);
+      return () => changes.delete(listener);
+    },
+    setFloorClipY: (y) => {
+      events.push(`floorClip ${y}`);
+    },
+    setViewWindow: (view) => {
+      events.push(view ? `view ${view.x},${view.y},${view.width},${view.height}` : "view null");
+    },
+    setStageFraming: (k) => {
+      events.push(`framing ${k}`);
+    },
+    getFrameFit: (_width, _height, k) => ({ feetShare: k === 1 ? 0.9 : 0.95, scale: 1 }),
+    getCurrentMotionTime: () => playhead,
+    getMotionDuration: (id) => (id === ENTRANCE_PEEK_ID ? 2 : 1),
+  };
+
+  const deps: BottomEdgeDeps = {
+    screenWindow: () => ({
+      frame: async () => ({ ...frame }),
+      setFrame: async (rect) => {
+        if (opts.holdFrames)
+          await new Promise<void>((resolve) => {
+            pendingWrites.push(resolve);
+          });
+        frame = { ...rect };
+        events.push(`frame ${rect.x},${rect.y},${rect.width},${rect.height}`);
+      },
+    }),
+    renderer,
+    getConfig: () => config,
+    refitTo: async (width, height) => {
+      events.push(`refit ${width}x${height}`);
+    },
+    revealStage: () => {
+      events.push("reveal");
+    },
+  };
+
+  return {
+    variant: createBottomEdgeEntrance(deps),
+    events,
+    frame: (): ScreenRect => ({ ...frame }),
+    tick: (time: number | null): void => {
+      playhead = time;
+      for (const listener of [...ticks]) listener();
+    },
+    end: (id: string, reason: "finished" | "replaced"): void => {
+      const state = claims.get(id);
+      if (state) state.active = false;
+      playhead = null;
+      for (const listener of [...changes]) listener({ type: "ended", id, reason });
+    },
+    releaseFrames: (): void => {
+      for (const resolve of pendingWrites.splice(0)) resolve();
+    },
+  };
+}
+
+// Her feet's share of her window's height at this harness's stage framing (1) and her own (0).
+const peekFeetShare = 0.9;
+const normalFeetShare = 0.95;
+
+describe("computeBottomEdgeStaging", () => {
+  it.each([
+    {
+      name: "a centred window on a full monitor",
+      monitor,
+      normal: { x: 400, y: 300, width: 400, height: 600 },
+      expected: {
+        wideFrame: { x: 300, y: 480, width: 600, height: 600 },
+        viewWindow: { x: -240, y: -372, width: 1080, height: 1080 },
+        landingFrame: { x: 400, y: 510, width: 400, height: 600 },
+      },
+    },
+    {
+      name: "a window hanging off a small monitor",
+      monitor: {
+        bounds: { x: 0, y: 0, width: 500, height: 400 },
+        workArea: { x: 0, y: 0, width: 500, height: 400 },
+        scaleFactor: 1,
+      },
+      normal: { x: -100, y: 50, width: 400, height: 600 },
+      expected: {
+        wideFrame: { x: 0, y: 0, width: 500, height: 400 },
+        viewWindow: { x: -200, y: -248, width: 900, height: 720 },
+        landingFrame: { x: 0, y: -170, width: 400, height: 600 },
+      },
+    },
+    {
+      name: "a window near the work area's right edge",
+      monitor,
+      normal: { x: 1700, y: 400, width: 400, height: 600 },
+      expected: {
+        wideFrame: { x: 1320, y: 480, width: 600, height: 600 },
+        viewWindow: { x: -240, y: -372, width: 1080, height: 1080 },
+        landingFrame: { x: 1520, y: 510, width: 400, height: 600 },
+      },
+    },
+  ])("stages $name", ({ monitor: target, normal, expected }) => {
+    expect(
+      computeBottomEdgeStaging({
+        normal,
+        monitor: target,
+        config,
+        peekFeetShare,
+        normalFeetShare,
+      }),
+    ).toEqual(expected);
+  });
+});
+
+describe("createBottomEdgeEntrance", () => {
+  it("swaps her saved mid-air frame to the floor landing frame below the seam and plays the pop", async () => {
+    const h = harness();
+    const playing = h.variant.play(monitor, new AbortController().signal);
+    await flush();
+    h.tick(0.5);
+    await flush();
+    h.tick(2);
+    await flush();
+    h.end(ENTRANCE_POP_ID, "finished");
+    await playing;
+    expect(h.frame()).toEqual({ x: 400, y: 510, width: 400, height: 600 });
+    expect(h.events).toEqual([
+      "preload entrance_peek",
+      "preload entrance_pop",
+      "floorClip 0",
+      "frame 300,480,600,600",
+      "refit 600x600",
+      "framing 1",
+      "view -240,-372,1080,1080",
+      "play entrance_peek",
+      "reveal",
+      "view null",
+      "framing 0",
+      "frame 400,510,400,600",
+      "refit 400x600",
+      "play entrance_pop",
+      "releaseKept",
+      "reveal",
+      "floorClip null",
+      "view null",
+      "framing 0",
+      "releaseKept",
+      "reveal",
+    ]);
+  });
+
+  it("restores her saved frame and clears the stage when aborted mid-peek", async () => {
+    const h = harness();
+    const controller = new AbortController();
+    const playing = h.variant.play(monitor, controller.signal);
+    await flush();
+    h.tick(0.5);
+    await flush();
+    controller.abort();
+    await playing;
+    expect(h.frame()).toEqual({ x: 400, y: 100, width: 400, height: 600 });
+    expect(h.events).toEqual([
+      "preload entrance_peek",
+      "preload entrance_pop",
+      "floorClip 0",
+      "frame 300,480,600,600",
+      "refit 600x600",
+      "framing 1",
+      "view -240,-372,1080,1080",
+      "play entrance_peek",
+      "reveal",
+      "floorClip null",
+      "view null",
+      "framing 0",
+      "releaseKept",
+      "release entrance_peek",
+      "reveal",
+      "frame 400,100,400,600",
+    ]);
+  });
+
+  it("restores her frame after the write already in flight lands", async () => {
+    const h = harness({ holdFrames: true });
+    const controller = new AbortController();
+    const playing = h.variant.play(monitor, controller.signal);
+    await flush();
+    controller.abort();
+    await flush();
+    h.releaseFrames();
+    await flush();
+    h.releaseFrames();
+    await playing;
+    expect(h.events).toEqual([
+      "preload entrance_peek",
+      "preload entrance_pop",
+      "floorClip 0",
+      "frame 300,480,600,600",
+      "floorClip null",
+      "view null",
+      "framing 0",
+      "releaseKept",
+      "reveal",
+      "frame 400,100,400,600",
+    ]);
+  });
+
+  it("stops when the peek is replaced before it finishes", async () => {
+    const h = harness();
+    const playing = h.variant.play(monitor, new AbortController().signal);
+    await flush();
+    h.end(ENTRANCE_PEEK_ID, "replaced");
+    await playing;
+    expect(h.events).toEqual([
+      "preload entrance_peek",
+      "preload entrance_pop",
+      "floorClip 0",
+      "frame 300,480,600,600",
+      "refit 600x600",
+      "framing 1",
+      "view -240,-372,1080,1080",
+      "play entrance_peek",
+      "floorClip null",
+      "view null",
+      "framing 0",
+      "releaseKept",
+      "reveal",
+      "frame 400,100,400,600",
+      "refit 400x600",
+    ]);
+  });
+});
