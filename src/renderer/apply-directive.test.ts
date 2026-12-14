@@ -95,12 +95,10 @@ describe("routeDirective — motion channel", () => {
     expect(playMotion).toHaveBeenCalledWith(WAVE);
   });
 
-  it("motion ABSENT → return to idle: playMotion(null)", () => {
-    // §3 rule 2: absent → idle (active return, unlike emotion's passive hold).
+  it("motion ABSENT → hold: playMotion is not called", () => {
     const { playMotion, route } = makeHarness();
     route(env({ emotion: HAPPY }));
-    expect(playMotion).toHaveBeenCalledTimes(1);
-    expect(playMotion).toHaveBeenCalledWith(null);
+    expect(playMotion).not.toHaveBeenCalled();
   });
 
   it("motion explicitly null → return to idle: playMotion(null)", () => {
@@ -123,19 +121,18 @@ describe("routeDirective — combined", () => {
     expect(playMotion).toHaveBeenCalledWith(WAVE);
   });
 
-  it("neither present → hold expression (no showFace) + idle (playMotion null)", () => {
+  it("neither present → hold expression and motion (no showFace, no playMotion)", () => {
     const { showFace, playMotion, route } = makeHarness();
     route(env({}));
     expect(showFace).not.toHaveBeenCalled();
-    expect(playMotion).toHaveBeenCalledTimes(1);
-    expect(playMotion).toHaveBeenCalledWith(null);
+    expect(playMotion).not.toHaveBeenCalled();
   });
 
-  it("emotion only → showFace fires, motion returns to idle", () => {
+  it("emotion only → showFace fires, motion held", () => {
     const { showFace, playMotion, route } = makeHarness();
     route(env({ emotion: HAPPY }));
     expect(showFace).toHaveBeenCalledWith(HAPPY);
-    expect(playMotion).toHaveBeenCalledWith(null);
+    expect(playMotion).not.toHaveBeenCalled();
   });
 
   it("motion only → playMotion fires, expression held (no showFace)", () => {
