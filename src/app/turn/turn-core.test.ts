@@ -56,7 +56,7 @@ vi.mock("./vocabulary/wire-vocabulary", () => ({
   }),
 }));
 vi.mock("./wire-dispatcher", () => ({
-  wireDispatcher: () => ({ dispatcher, toolPanels: { speaking() {} }, setPeek: () => {} }),
+  wireDispatcher: () => ({ dispatcher, toolPanels: { speechOwed() {} }, setPeek: () => {} }),
 }));
 vi.mock("../settings/wire-avatar", () => ({ applyAvatarConfig: () => {} }));
 vi.mock("./push/playback", () => ({ wirePlayback: () => () => {} }));

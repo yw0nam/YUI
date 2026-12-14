@@ -314,7 +314,7 @@ export async function wireTurnCore(
     register,
   });
   const { dispatcher, guardrails, pacer, turnFeed } = turnWiring;
-  onSpeech = turnWiring.toolPanels.speaking;
+  onSpeech = () => turnWiring.toolPanels.speechOwed(true);
 
   if (!phase1.bound) {
     const sttVad = await voice.createSttEngine();

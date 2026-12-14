@@ -25,6 +25,8 @@ function inWindows(frame: number, windows: readonly (readonly [number, number])[
 export function selectPanelGazeTarget(opts: {
   reducedMotion: boolean;
   exiting: boolean;
+  lookAtListener: boolean;
+  listener: THREE.Vector3;
   phase: ToolPanelPhase;
   clip: ToolClipId | null;
   frame: number;

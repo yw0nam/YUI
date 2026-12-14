@@ -12,8 +12,8 @@ const LONG_CALL_MS = 10_000;
 export interface PanelState {
   /** A running, done or failed of a tool call, as the turn feed reports it. */
   activity(activity: ToolActivity): void;
-  /** Speech started: she puts the panel in hand back. */
-  speaking(): void;
+  /** Whether her speech is still owed, as the playback layer reports it after each change. */
+  speechOwed(owed: boolean): void;
   /** A turn ended; its panels go when it is the current turn. */
   turnOver(owner: Owner): void;
   /** A source went away; its turn's panels go. */
@@ -81,7 +81,7 @@ export function createPanelState(deps: {
 
   function shown(): ToolPanelsPresentation | null {
     if (!visible() || kinds.length === 0) return null;
-    return { kinds: [...kinds], held, reducedMotion, hand, puzzle };
+    return { kinds: [...kinds], held, reducedMotion, hand, puzzle, lookAtListener: false };
   }
 
   function present(): void {
@@ -149,7 +149,7 @@ export function createPanelState(deps: {
       if (shown() !== null) deps.markOutcome(raised, activity.state);
     },
 
-    speaking() {
+    speechOwed() {
       puzzle = "none";
       if (held === null) return;
       held = null;

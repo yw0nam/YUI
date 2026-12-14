@@ -452,6 +452,18 @@ describe("createSpeechPlayback — audio owed", () => {
     expect(h.owed.at(-1)).toBe(false);
     expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
+
+  it("reports no audio owed once the last sentence played out while the utterance stays open", async () => {
+    const h = setup();
+
+    h.sp.onSpeechDelta("Hello. ", ID);
+    expect(h.owed.at(-1)).toBe(true);
+
+    await h.playClip();
+
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
+    expect(h.owed.at(-1)).toBe(false);
+  });
 });
 
 describe("createSpeechPlayback — dispose", () => {

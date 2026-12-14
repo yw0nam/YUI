@@ -510,11 +510,11 @@ describe("wireDispatcher", () => {
     expect(s.turnNotice.clear).toHaveBeenCalledOnce();
   });
 
-  it("draws a turn's tool activity and puts the held panel back when speech starts", () => {
+  it("draws a turn's tool activity and keeps the held panel while her speech is owed", () => {
     const s = setup();
 
     s.handle.turnFeed.toolStatus("stream:1", "running", "web_search", { panel: "web" });
-    s.handle.toolPanels.speaking();
+    s.handle.toolPanels.speechOwed(true);
 
     expect(s.setToolPanels.mock.calls.map(([presentation]) => presentation)).toEqual([
       {
@@ -523,13 +523,15 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
-        held: null,
+        held: "web",
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: true,
       },
     ]);
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, true]);
@@ -549,6 +551,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       null,
       {
@@ -557,6 +560,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
@@ -576,6 +580,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       null,
       {
@@ -584,6 +589,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
     expect(s.setToolHidden.mock.calls.map(([hidden]) => hidden)).toEqual([true, false, true]);
@@ -604,6 +610,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "left",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -611,6 +618,7 @@ describe("wireDispatcher", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
