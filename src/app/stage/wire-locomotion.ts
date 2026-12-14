@@ -1,6 +1,7 @@
 /** Composes the travel frame, the five locomotion loops and the window sources into one handle. */
 import { wireClimber } from "../../ambient/locomotion/climb/wire-climb";
 import { createDragState, type DragState } from "../../ambient/locomotion/drag/drag-state";
+import type { DropOptions } from "../../ambient/locomotion/fall/faller";
 import { wireFaller } from "../../ambient/locomotion/fall/wire-fall";
 import { createHolds, type HoldOptions } from "../../ambient/locomotion/hold/holds";
 import { wirePercher } from "../../ambient/locomotion/perch/wire-perch";
@@ -65,6 +66,8 @@ export function wireLocomotion(deps: {
   climbSettings: FlagSettingsStore;
   /** Whether she is free for a staging of her own (CharacterAvailability.isFree). */
   isFree: () => boolean;
+  /** The launch Entrance owns the boot placement when set, so the faller must not place her. */
+  skipInitialPlace?: boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "getActive">;
   onStrollEnd: (bodyReleased: boolean) => void;
@@ -97,7 +100,7 @@ export function wireLocomotion(deps: {
   widen(end: { x: number; y: number; width: number; height: number }): Promise<Travel>;
   /** Leaves her seat on a window, as an agent move does. */
   release(): void;
-  drop(opts: { landOnSeam: true }): Promise<void>;
+  drop(opts: DropOptions): Promise<void>;
   /** Settles once the real window is wired. */
   ready: Promise<void>;
   /** Whether a travel parks her real window right now. */
@@ -198,6 +201,7 @@ export function wireLocomotion(deps: {
     getGestureCues: () => getConfig().avatar.gesture_cues,
     setHitTestMoving: (moving) => hitTest.setMoving(moving),
     onWindowLand: (target) => percherRef?.landOn(target),
+    skipInitialPlace: deps.skipInitialPlace,
     log,
   });
   register(faller.dispose);

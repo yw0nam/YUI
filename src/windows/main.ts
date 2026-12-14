@@ -211,6 +211,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
   });
   // Replies show until the voice pipeline is configured (intended).
   let readVoiceAvailable: () => boolean = () => false;
+  // The launch Entrance's state, read by the summon key once the configured bootstrap builds it.
+  let isEntranceRunning: () => boolean = () => false;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,
     settingsBridge: windowBridge,
@@ -316,7 +318,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // event_bus → dispatcher → backend_caller → streamChat → backend → ControlEnvelope →
   // renderer.applyDirective. user.text_submitted drives this loop.
 
-  register(attachSummonKey(surfaces));
+  register(
+    attachSummonKey(surfaces, {
+      isBlocked: () => stage.classList.contains("is-entrance-hidden") || isEntranceRunning(),
+    }),
+  );
 
   const { threads, terminal, threadsWindow, threadsAttach } = createMainThreads({
     bound,
@@ -395,6 +401,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     });
     restoreSignals = configured.restoreSignals;
     readVoiceAvailable = configured.voice.voiceAvailable;
+    isEntranceRunning = configured.isEntranceRunning;
     register(configured.dispose);
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);

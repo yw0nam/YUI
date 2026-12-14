@@ -41,6 +41,8 @@ export function wireSettingsVisit(deps: {
   peek: { active(): boolean; exit(): Promise<void> };
   /** Whether she may claim the body now, ignoring the Character menu's locomotion hold. */
   availability: Pick<CharacterAvailability, "canClaimBody">;
+  /** Whether the launch Entrance still runs, so a spot must wait for it. */
+  isEntranceRunning?: () => boolean;
   renderer: Renderer;
   hitTest: Pick<HitTestController, "setMoving">;
   getStageConfig: () => StageConfig;
@@ -54,7 +56,7 @@ export function wireSettingsVisit(deps: {
   const settingsVisit = createSettingsVisit({
     settingsLabel,
     storage: sessionStorage,
-    isBusy: () => !deps.availability.canClaimBody(),
+    isBusy: () => !deps.availability.canClaimBody() || (deps.isEntranceRunning?.() ?? false),
     peek: deps.peek,
     locomotion,
     renderer: deps.renderer,

@@ -3,7 +3,7 @@ import {
   type CharacterAvailability,
   createCharacterAvailability,
 } from "../ambient/availability/character-availability";
-import type { Tier1Engine } from "../ambient/liveliness/tier1";
+import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { AppConfig } from "../config/load";
 import { isChatConfigured } from "../dispatcher/backend/backend-caller";
@@ -24,6 +24,7 @@ import {
   createCharacterMenuPorts,
   wireCharacterMenu,
 } from "../features/character-menu";
+import type { Entrance } from "../features/entrance";
 import {
   createDropCue,
   createPetLocalAccessClient,
@@ -90,6 +91,7 @@ import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
+import { claimEntranceLaunch, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
@@ -190,6 +192,8 @@ export interface ConfiguredBootstrapHandles {
   hold: EffectiveHold;
   /** The four readiness meanings every staging this window runs reads. */
   availability: CharacterAvailability;
+  /** Whether the launch Entrance still runs, so a caller leaves her attention alone. */
+  isEntranceRunning: () => boolean;
   dispose(): void;
 }
 
@@ -387,6 +391,16 @@ const realFactories: ConfiguredBootstrapFactories = {
       emit: phase1.emitUserTurnDone,
       onTurnClosed: addressed.onTurnClosed,
     });
+    // Consume the process launch token even when reduced motion or suspension skips Entrance;
+    // reload/preset-switch re-creations in the same app process must stay on their spot.
+    const entranceClaimed =
+      isTauri() && phase1.bound !== true ? await claimEntranceLaunch() : false;
+    ensureActive();
+    const willAttemptEntrance = entranceClaimed && !prefersReducedMotion() && !hold.suspended();
+    if (willAttemptEntrance) {
+      stage?.classList.add("is-entrance-hidden");
+      register(() => stage?.classList.remove("is-entrance-hidden"));
+    }
     const core = await wireTurnCore(cfg, phase1, {
       onTurnDropped: userTurnDone.onTurnDropped,
       getCardText: card.getCardText,
@@ -525,7 +539,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         tray: createClickThroughTray(),
       }),
     );
-    wireGaze({ renderer, gazeSettings, cursor, register });
+    const gaze = wireGaze({ renderer, gazeSettings, cursor, register });
     const shiftStaging = wireShiftStaging({
       root,
       stage,
@@ -552,6 +566,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       climbSettings,
       // The perch and climb loops start behind async imports, so this reads the const below.
       isFree: () => availability.isFree(),
+      skipInitialPlace: willAttemptEntrance,
       agentNotifySettings,
       vrmSelection,
       onStrollEnd: (bodyReleased) => {
@@ -578,6 +593,24 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       register,
     });
+    const entrance: Entrance | null = willAttemptEntrance
+      ? wireEntrance({
+          stage,
+          renderer,
+          locomotion,
+          hitTest,
+          gaze,
+          bus,
+          hold,
+          subscribePipelineBusy: dispatcher.subscribePipelineBusy,
+          onUtteranceStart: voice.onUtteranceStart,
+          getConfig: () => config.get().avatar.entrance,
+          // The process launch token was already claimed before wireTurnCore so the stage could hide early.
+          claimLaunch: async () => true,
+          register,
+        })
+      : null;
+    entrance?.reserve();
     wireSettingsVisit({
       boundId: phase1.menuHost.boundId,
       onSettingsStage: phase1.onSettingsStage,
@@ -589,6 +622,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
       availability,
+      isEntranceRunning: () => entrance?.isRunning() ?? false,
       renderer,
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
@@ -640,6 +674,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
       accelerator: cfg.hotkeys.summon_global,
+      isInputBlocked: () => entrance?.isRunning() ?? false,
       onRegisterFailed: (accelerator) => {
         surfaces.beginSpeech();
         surfaces.pushSpeech(t("hotkey.register_failed", { accelerator }));
@@ -689,6 +724,11 @@ const realFactories: ConfiguredBootstrapFactories = {
         },
       }).dispose,
     );
+    if (entrance) {
+      void entrance.start().catch((err) => {
+        log.warn("entrance_start_failed", { error: String(err) });
+      });
+    }
     const greeting = wireGreeting({
       onSessionReset: phase1.onSessionReset,
       presetId: presetIdForWindow(),
@@ -789,6 +829,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       chipFold: signalChips.collapsed,
       hold,
       availability,
+      isEntranceRunning: () => entrance?.isRunning() ?? false,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),
