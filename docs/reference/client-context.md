@@ -898,13 +898,13 @@ The gate never trims, truncates or repairs a voice. An empty object is valid onl
 | Provider | `voice` shape | What the client sends |
 |---|---|---|
 | Irodori | `tags`: array of the adapter's 39 emoji, `maxItems: 4`, repeats allowed. `caption`: string, `maxLength: 200`. `required: []` | `input` is the joined `tags`, one space, then the text, when `tags` is non-empty. `caption`, when its trim is non-empty, as `irodori.caption` |
-| OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
+| OpenAI-compatible | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty; directed speech needs a server that accepts `instructions` |
 | Qwen3-TTS Base | No per-sentence direction | The selected reference ID is the speech request's `voice`. |
 | Fish Audio | `direction`: string, `maxLength: 200`, required | `[` + the direction with every `[` and `]` removed, trimmed + `] ` ahead of the text, when the direction is non-empty |
 
 An accepted voice is written into the request in the provider's wire format, as the table states. Fish reads `[` and `]` as the edges of a direction, so its adapter removes them from inside the direction and wraps the rest in one pair.
 
-Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies. OpenAI declares no voice schema for `tts-1`, `tts-1-hd` or any model id that starts with `tts-1-`.
+Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies.
 
 ### What happens to a voice
 

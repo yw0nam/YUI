@@ -136,8 +136,7 @@ describe("TTS_ADAPTERS", () => {
   });
 
   it.each([
-    ["openai", "https://api.openai.com", false],
-    ["openai", "https://api.openai.com/v1", false],
+    ["openai", "https://api.openai.com", true],
     ["openai", "http://127.0.0.1:12393", true],
     ["fish", "https://api.fish.audio", true],
     ["irodori", "http://localhost:8088", false],
@@ -145,9 +144,9 @@ describe("TTS_ADAPTERS", () => {
     expect(TTS_ADAPTERS[provider].takesPastedVoiceId(baseUrl)).toBe(expected);
   });
 
-  it("lists no voices for a custom OpenAI-compatible URL", async () => {
+  it("lists no voices at any OpenAI-compatible URL, api.openai.com included", async () => {
     await expect(
-      TTS_ADAPTERS.openai.listVoices({ baseUrl: "http://127.0.0.1:12393" }),
+      TTS_ADAPTERS.openai.listVoices({ baseUrl: "https://api.openai.com" }),
     ).resolves.toEqual({ kind: "ok", voices: [] });
   });
 

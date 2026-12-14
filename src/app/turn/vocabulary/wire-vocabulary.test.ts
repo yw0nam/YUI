@@ -80,7 +80,7 @@ describe("wireVocabulary", () => {
     expect(Object.keys(voice?.schema.properties ?? {})).toEqual(["tags", "caption"]);
   });
 
-  it("follows a provider and model change from the endpoints store, announcing each", () => {
+  it("follows a provider change from the endpoints store, announcing each", () => {
     const { handle, setEndpoints } = harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
@@ -91,9 +91,12 @@ describe("wireVocabulary", () => {
       "instructions",
     ]);
 
-    setEndpoints({ tts_model: "tts-1" });
+    setEndpoints({ tts_provider: "irodori" });
     expect(heard).toHaveBeenCalledTimes(2);
-    expect(handle.vocabulary().voice).toBeNull();
+    expect(Object.keys(handle.vocabulary().voice?.schema.properties ?? {})).toEqual([
+      "tags",
+      "caption",
+    ]);
   });
 
   it("derives the motion vocabulary against the live expression-motion selection", () => {

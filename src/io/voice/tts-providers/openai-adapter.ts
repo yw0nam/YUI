@@ -1,9 +1,9 @@
-/** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
+/** OpenAI-compatible speech servers: POST /v1/audio/speech with voice ids pasted per URL. */
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
-import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
-import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
+import { checkServer, type ServerCheck } from "../../chat/models/server-check";
+import type { VoiceEntry } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   type TtsParamsSpec,
@@ -11,27 +11,10 @@ import {
   TtsProviderAdapter,
 } from "./tts-provider-adapter";
 
-/** OpenAI's built-in voices; `tts-1` models speak only some of them. */
-const OPENAI_VOICES = [
-  "alloy",
-  "ash",
-  "ballad",
-  "coral",
-  "echo",
-  "fable",
-  "nova",
-  "onyx",
-  "sage",
-  "shimmer",
-  "verse",
-  "marin",
-  "cedar",
-];
-
 export class OpenAiAdapter extends TtsProviderAdapter {
-  readonly displayName = "OpenAI";
-  readonly defaultUrl = "https://api.openai.com";
-  readonly defaultModel = "gpt-4o-mini-tts";
+  readonly displayName = "OpenAI-compatible";
+  readonly defaultUrl = "";
+  readonly defaultModel = "tts-1";
   readonly paramsSpec: TtsParamsSpec = {
     type: "object",
     properties: {
@@ -39,8 +22,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     },
   };
 
-  protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {
-    if (model !== undefined && /^tts-1(-|$)/.test(model)) return null;
+  protected voiceSchema(): VoiceSchema | null {
     return {
       type: "object",
       properties: {
@@ -83,15 +65,11 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     } catch {
       return undefined;
     }
-    if (url.origin === this.defaultUrl) return undefined;
     return trimTrailingSlashes(`${url.origin}${url.pathname}`);
   }
 
-  async listVoices(
-    conn: VoicesRequestOptions,
-  ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
-    if (this.voiceIdEndpoint(conn.baseUrl) !== undefined) return { kind: "ok", voices: [] };
-    return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
+  async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] }> {
+    return { kind: "ok", voices: [] };
   }
 
   checkHealth(server: {

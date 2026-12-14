@@ -9,6 +9,7 @@ import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../../contract";
 import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters";
 import { endpointDefaultsFromConfig } from "../../../../../settings/backend/endpoints-settings";
 import { createFlagSettings } from "../../../../../settings/persisted-store";
 import { setLocale } from "../../../../../ui/i18n";
@@ -215,7 +216,12 @@ describe("createQuickControls — the Voice server section", () => {
     const select = s.voice.querySelector<HTMLButtonElement>("#yui-svc-tts-provider")!;
 
     expect(select.disabled).toBe(false);
-    expect(await optionNames(select)).toEqual(["Irodori", "OpenAI", "Fish Audio", "Qwen3-TTS"]);
+    expect(await optionNames(select)).toEqual([
+      "Irodori",
+      "OpenAI-compatible",
+      "Fish Audio",
+      "Qwen3-TTS",
+    ]);
     expect(s.voice.querySelector("#yui-ep-tts_model")).not.toBeNull();
     s.qc.dispose();
   });
@@ -223,7 +229,7 @@ describe("createQuickControls — the Voice server section", () => {
   it.each([
     ["Qwen3-TTS", "qwen3-tts", "http://localhost:8091", "Qwen/Qwen3-TTS-12Hz-0.6B-Base"],
     ["Fish Audio", "fish", "https://api.fish.audio", "s2.1-pro-free"],
-    ["OpenAI", "openai", "https://api.openai.com", "gpt-4o-mini-tts"],
+    [TTS_ADAPTERS.openai.displayName, "openai", "", "tts-1"],
   ])("selecting %s writes the provider, its URL and default model in one store write", async (name, provider, url, model) => {
     const s = build();
     const writes = vi.fn();
@@ -251,7 +257,7 @@ describe("createQuickControls — the Voice server section", () => {
     });
     const s = build(undefined, { getEndpointDefaults: () => defaults });
     const select = s.voice.querySelector<HTMLElement>("#yui-svc-tts-provider")!;
-    expect(select.textContent).toBe("OpenAI");
+    expect(select.textContent).toBe("OpenAI-compatible");
 
     act(() => s.args.endpointsSettings.set({ tts_provider: "irodori" }));
     expect(select.textContent).toBe("Irodori");

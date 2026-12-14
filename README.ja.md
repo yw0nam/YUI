@@ -104,7 +104,7 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 | | プロバイダー |
 | --- | --- |
 | チャット | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換の任意のエンドポイント(OpenAI · Ollama · LM Studio · Groq · Google Gemini。これらのプリセットは非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) |
-| 音声合成(TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server)(日本語) · OpenAI · [Fish Audio](https://fish.audio/) |
+| 音声合成(TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server)(日本語) · OpenAI互換 · [Fish Audio](https://fish.audio/) |
 | 音声認識(STT) | OpenAI互換の文字起こしエンドポイント · Groq |
 
 <details>
@@ -128,7 +128,7 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 | プロバイダー | 実行環境 | 既定のモデル | ボイス |
 | --- | --- | --- | --- |
 | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) | セルフホスト | `irodori-tts` | サーバーのボイスとインポートした参照音声、日本語のみ |
-| OpenAI | クラウド(APIキー) | `gpt-4o-mini-tts` | 内蔵ボイス13種 |
+| OpenAI互換 | 自前のサーバー(vLLM-Omni、openedai-speech、Kokoro-FastAPI など) | サーバーが求めるモデル | Voice ページで貼り付けるボイスID |
 | [Fish Audio](https://fish.audio/) | クラウド(APIキー) | `s2.1-pro-free` | アカウントのボイスモデル、インポートした音声、ライブラリの任意のボイスID |
 
 #### STT

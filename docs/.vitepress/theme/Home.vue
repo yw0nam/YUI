@@ -214,7 +214,7 @@ onMounted(() => {
           </div>
           <div>
             <b>TTS provider</b>
-            <span>Irodori TTS Server, OpenAI, or Fish Audio.</span>
+            <span>Irodori TTS Server, OpenAI-compatible, or Fish Audio.</span>
           </div>
           <div>
             <b>STT and VAD</b>
