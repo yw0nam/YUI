@@ -44,8 +44,6 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
   let shownWhole = false;
   let quoteOnly = false;
   let quoteHeld = false;
-  // The holder's line is a break-off resume line: its finish waits for the restored line behind it.
-  let restorePending = false;
   // Box callbacks fired while an op is applied wait for the op to finish.
   let applying = false;
 
@@ -76,7 +74,6 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
         deferred = false;
         shownWhole = false;
         quoteOnly = false;
-        restorePending = op.parks === "keep";
         break;
       case "quote":
       case "quote-signals":
@@ -101,7 +98,6 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
         deferred = true;
         shownWhole = true;
         quoteOnly = false;
-        restorePending = false;
         break;
       case "settle-quote":
       case "clear-quote":
@@ -111,11 +107,10 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
         break;
       case "hide":
         done = true;
-        restorePending = false;
         break;
     }
     draw(op);
-    if (ended && shownWhole && !restorePending) done = true;
+    if (ended && shownWhole) done = true;
   }
 
   // The next waiting lane takes a box whose holder is done, and replays what it buffered.
@@ -128,7 +123,6 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
       if (quoteHeld) draw({ op: "clear-quote" });
       quoteHeld = false;
       holder = preset;
-      restorePending = false;
       for (const op of ops) feed(op);
     }
     notify();
@@ -150,13 +144,12 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
       // Only the line's end makes "all of it" final.
       if (!ended && !deferred) return;
       shownWhole = true;
-      if (ended && !restorePending) done = true;
+      if (ended) done = true;
       if (!applying) handOn();
     },
     boxShown(shown) {
       if (shown) return;
       done = true;
-      restorePending = false;
       if (!applying) handOn();
     },
     setCast(ids) {
@@ -165,7 +158,6 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
         holder = null;
         done = true;
         quoteHeld = false;
-        restorePending = false;
         draw({ op: "hide" });
       }
       handOn();
@@ -175,7 +167,6 @@ export function createLaneQueue(deps: { box: Box }): LaneQueue {
       holder = null;
       done = true;
       quoteHeld = false;
-      restorePending = false;
       draw({ op: "hide" });
       notify();
     },

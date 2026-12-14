@@ -214,6 +214,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   type BreakSession = {
     state: "waiting" | "held" | "cut";
     lineSaid: boolean;
+    /** The last aside line's settled voicing; its terminal finish waits for the break-off's end. */
+    lineOutcome: PlaybackOutcome | null;
+    /** The last aside line still playing, so an end that lands mid-line waits for it. */
+    lineRun: Promise<PlaybackOutcome | "cut"> | null;
     held: Promise<"held" | "cut">;
     cut: Promise<void>;
     settleHeld(result: "held" | "cut"): void;
@@ -249,7 +253,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
 
   // Speaks one aside line while held: the bubble parks the interrupted line and shows this one.
   // "new" parks the line showing now, replacing an earlier break-off's park; "keep" shows this one over that park.
-  async function speakLine(line: string, parks: "new" | "keep"): Promise<"spoken" | "cut"> {
+  // Returns the line's voicing once it played, without finishing it: the break-off's end makes one terminal call.
+  async function speakLine(line: string, parks: "new" | "keep"): Promise<PlaybackOutcome | "cut"> {
     const began = Date.now();
     surfaces.beginSpeech(undefined, { aside: true, parks });
     const shown = stripper.push(line);
@@ -261,10 +266,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     reportAudioOwed();
     const result = await pending;
     renderer.stopMouth();
+    reportAudioOwed();
     if (result === "cut") return "cut";
     const outcome = interjectOutcomes.shift() ?? { played: false, failed: false };
-    surfaces.finishSpeech(outcome);
-    reportAudioOwed();
     // An unvoiced line keeps its reading time, so the next line or the restore cannot erase it unread.
     const reading = Math.max(
       UNVOICED_LINE_MIN_MS,
@@ -272,7 +276,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     );
     const left = reading - (Date.now() - began);
     if (!outcome.played && left > 0) await new Promise((resolve) => setTimeout(resolve, left));
-    return "spoken";
+    return outcome;
   }
 
   // Replays her speech's surface calls, then lets the rest of the queue play on.
@@ -297,21 +301,36 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     if (session.state !== "held") return;
     onBreak = null;
     const remains = pipeline.hasQueuedSpeech() || open !== null;
-    if (!session.lineSaid || !remains) {
+    const resumeLine = session.lineSaid && remains ? line() : undefined;
+    void endBreakOff(session, remains, resumeLine);
+  }
+
+  // Ends the break-off with one terminal call for its temporary lines, after the last one has played.
+  async function endBreakOff(
+    session: BreakSession,
+    remains: boolean,
+    resumeLine: string | undefined,
+  ): Promise<void> {
+    const last = session.lineRun === null ? undefined : await session.lineRun;
+    // A cut during the wait settled the line itself; nothing is left to finish or restore.
+    if (last === "cut" || !session.lineSaid) {
       resumeSpeech();
       return;
     }
-    const resumeLine = line();
+    if (!remains) {
+      surfaces.finishSpeech(last ?? session.lineOutcome ?? undefined);
+      resumeSpeech();
+      return;
+    }
     if (resumeLine === undefined) {
       surfaces.restoreSpeech();
       resumeSpeech();
       return;
     }
-    // The resume line plays first; the interrupted line comes back once it is done.
-    void speakLine(resumeLine, "keep").then((result) => {
-      if (result === "spoken") surfaces.restoreSpeech();
-      resumeSpeech();
-    });
+    // The resume line plays without a finish; the interrupted line comes back once it is done.
+    const result = await speakLine(resumeLine, "keep");
+    if (result !== "cut" && breakLive) surfaces.restoreSpeech();
+    resumeSpeech();
   }
 
   function buildPipeline(): TtsPipeline {
@@ -520,6 +539,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const session: BreakSession = {
         state: "waiting",
         lineSaid: false,
+        lineOutcome: null,
+        lineRun: null,
         held: new Promise<"held" | "cut">((resolve) => {
           settleHeld = resolve;
         }),
@@ -537,7 +558,12 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           if (session.state !== "held") return Promise.resolve("cut" as const);
           const parks = session.lineSaid ? "keep" : "new";
           session.lineSaid = true;
-          return speakLine(line, parks);
+          const run = speakLine(line, parks).then((result) => {
+            if (result !== "cut") session.lineOutcome = result;
+            return result;
+          });
+          session.lineRun = run;
+          return run.then((result) => (result === "cut" ? ("cut" as const) : ("spoken" as const)));
         },
         release: (resumeLine) => releaseBreakOff(session, resumeLine),
       };
