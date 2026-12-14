@@ -204,6 +204,7 @@ function asked() {
   asks.setPerformance({
     cardsChanged: (frames) =>
       frames.length === 0 ? close() : pet.emitFrames("ask", { frames, name: "Rin" }),
+    windowHidden: () => {},
   });
   const request = createSettingsRequest({ asks, name: () => "Rin" });
   const mount = document.createElement("div");

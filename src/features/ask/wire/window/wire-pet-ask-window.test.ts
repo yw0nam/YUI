@@ -2,6 +2,7 @@
 import { expect, it, vi } from "vitest";
 import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import { setLocale } from "../../../../ui/i18n";
+import type { AskOp } from "../../io/bridge/ask-bridge";
 import { wirePetAskWindow } from "./wire-pet-ask-window";
 
 const card = (id: string): AskFrame => ({
@@ -16,7 +17,7 @@ it("tells the performance only once attached", () => {
   setLocale("en");
   const setAsks = vi.fn();
   const mount = document.createElement("div");
-  const performance = { cardsChanged: vi.fn() };
+  const performance = { cardsChanged: vi.fn(), windowHidden: vi.fn() };
   const asks = wirePetAskWindow({
     surfaces: { setAsks, askChipSlot: mount },
     bridge: { onOp: () => () => {} },
@@ -43,4 +44,35 @@ it("tells the performance only once attached", () => {
   const second = card("a2");
   asks.put({ answer: () => true }, second);
   expect(performance.cardsChanged).toHaveBeenCalledExactlyOnceWith([first, second]);
+});
+
+it("tells her performance that the user hid the window", () => {
+  setLocale("en");
+  let onOp: (op: AskOp) => void = () => {};
+  const hide = vi.fn();
+  const performance = { cardsChanged: vi.fn(), windowHidden: vi.fn() };
+  const asks = wirePetAskWindow({
+    surfaces: { setAsks: vi.fn(), askChipSlot: document.createElement("div") },
+    bridge: {
+      onOp: (cb) => {
+        onOp = cb;
+        return () => {};
+      },
+    },
+    window: {
+      send: vi.fn(),
+      show: vi.fn(),
+      hide,
+      resize: vi.fn(),
+      isOpen: () => true,
+      side: () => "right",
+      onShown: () => () => {},
+    },
+    name: () => "Rin",
+  });
+  asks.setPerformance(performance);
+
+  onOp({ op: "later" });
+
+  expect([hide.mock.calls.length, performance.windowHidden.mock.calls.length]).toEqual([1, 1]);
 });

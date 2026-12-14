@@ -284,6 +284,7 @@ function asked() {
   // Her Ask performance's open, without its gesture: each change reaches the page.
   asks.setPerformance({
     cardsChanged: (frames) => pet.emitFrames("ask", { frames, name: "Rin" }),
+    windowHidden: () => {},
   });
   const request = createPluginRequest({ asks, name: () => "Rin" });
   const otherOps = vi.fn();
