@@ -112,9 +112,9 @@ export function avatarFixture(): AvatarConfig {
       pickup_hold_ms: 200,
     },
     entrance: {
-      wide_width_ratio: 1.5,
-      wide_height_ratio: 1,
-      peek_zoom: 1.8,
+      wide_width_ratio: 1,
+      wide_height_ratio: 0.9,
+      peek_zoom: 2.2,
       clip_floor_y: 0,
     },
     drag_hold_ms: 5000,

@@ -24,6 +24,11 @@ export const ENTRANCE_POP_ID = "entrance_pop";
 /** Her feet's share of her window at the stage fit: the 1.1-distance fit over her height, centred. */
 const DEFAULT_STAGE_FEET_SHARE = 1 / 1.1 / 2 + 0.5;
 
+/** Caps peek view height relative to canvas width so spread arms never clip on tall screens. */
+const PEEK_MAX_HEIGHT_PER_WIDTH = 1.25;
+/** Half-width (as a fraction of peek view height) kept inside the wide canvas on each side. */
+const PEEK_HALF_SPAN_PER_VIEW_HEIGHT = 0.4;
+
 /** How a launch entrance stages the bottom edge on her window. */
 export interface BottomEdgeDeps {
   screenWindow: () => Pick<ScreenWindow, "frame" | "setFrame">;
@@ -48,6 +53,23 @@ export interface BottomEdgeDeps {
   revealStage: () => void;
 }
 
+function computeWideSize(
+  normal: Pick<ScreenRect, "width" | "height">,
+  work: Pick<ScreenRect, "width" | "height">,
+  config: Pick<EntranceConfig, "wide_width_ratio" | "wide_height_ratio">,
+): { width: number; height: number } {
+  return {
+    width: Math.min(
+      work.width,
+      Math.max(normal.width, Math.round(work.width * config.wide_width_ratio)),
+    ),
+    height: Math.min(
+      work.height,
+      Math.max(normal.height, Math.round(work.height * config.wide_height_ratio)),
+    ),
+  };
+}
+
 export function computeBottomEdgeStaging(args: {
   normal: ScreenRect;
   monitor: ScreenMonitor;
@@ -56,13 +78,13 @@ export function computeBottomEdgeStaging(args: {
   normalFeetShare: number;
 }): {
   wideFrame: ScreenRect;
-  viewWindow: { x: number; y: number; width: number; height: number };
+  peekViewWindow: { x: number; y: number; width: number; height: number };
+  popViewWindow: { x: number; y: number; width: number; height: number };
   landingFrame: ScreenRect;
 } {
   const { normal, monitor, config, peekFeetShare, normalFeetShare } = args;
   const work = monitor.workArea;
-  const width = Math.min(Math.round(normal.width * config.wide_width_ratio), work.width);
-  const height = Math.min(Math.round(normal.height * config.wide_height_ratio), work.height);
+  const { width, height } = computeWideSize(normal, work, config);
   const wide = clampToWorkArea(
     Math.round(normal.x + normal.width / 2 - width / 2),
     Math.round(floorPx(monitor) - height),
@@ -73,24 +95,37 @@ export function computeBottomEdgeStaging(args: {
     work.width,
     work.height,
   );
-  const viewWidth = Math.round(width * config.peek_zoom);
-  const viewHeight = Math.round(height * config.peek_zoom);
-  // Her feet stay at the wide canvas's bottom edge, the seam the pop climbs through.
   const landingWidth = Math.min(normal.width, work.width);
+  const landingFrame: ScreenRect = {
+    x: Math.round(clampToWorkArea(normal.x, 0, landingWidth, 0, work.x, 0, work.width, 0).x),
+    y: Math.round(floorPx(monitor) - normalFeetShare * normal.height),
+    width: normal.width,
+    height: normal.height,
+  };
+  const viewHeight = Math.min(
+    Math.round(height * config.peek_zoom),
+    Math.round(width * PEEK_MAX_HEIGHT_PER_WIDTH),
+  );
+  const viewWidth = Math.round(viewHeight * (width / height));
+  const halfSpan = Math.min(width / 2, viewHeight * PEEK_HALF_SPAN_PER_VIEW_HEIGHT);
+  const desiredCenterX = landingFrame.x + landingFrame.width / 2 - wide.x;
+  const peekCenterX = Math.max(halfSpan, Math.min(width - halfSpan, desiredCenterX));
+  // Her feet stay at the wide canvas's bottom edge, the seam the pop climbs through.
   return {
     wideFrame: { x: wide.x, y: wide.y, width, height },
-    viewWindow: {
-      x: Math.round((width - viewWidth) / 2),
+    peekViewWindow: {
+      x: Math.round(peekCenterX - viewWidth / 2),
       y: Math.round(height - peekFeetShare * viewHeight),
       width: viewWidth,
       height: viewHeight,
     },
-    landingFrame: {
-      x: Math.round(clampToWorkArea(normal.x, 0, landingWidth, 0, work.x, 0, work.width, 0).x),
-      y: Math.round(floorPx(monitor) - normalFeetShare * normal.height),
-      width: normal.width,
-      height: normal.height,
+    popViewWindow: {
+      x: landingFrame.x - wide.x,
+      y: landingFrame.y - wide.y,
+      width: landingFrame.width,
+      height: landingFrame.height,
     },
+    landingFrame,
   };
 }
 
@@ -197,15 +232,13 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
       const normal = await win.frame();
       if (signal.aborted) return;
       const config = deps.getConfig();
+      const wideSize = computeWideSize(normal, monitor.workArea, config);
       const peekFeetShare =
-        renderer.getFrameFit(
-          normal.width * config.wide_width_ratio,
-          normal.height * config.wide_height_ratio,
-          1,
-        )?.feetShare ?? DEFAULT_STAGE_FEET_SHARE;
+        renderer.getFrameFit(wideSize.width, wideSize.height, 1)?.feetShare ??
+        DEFAULT_STAGE_FEET_SHARE;
       const normalFeetShare =
         renderer.getFrameFit(normal.width, normal.height, 0)?.feetShare ?? DEFAULT_STAGE_FEET_SHARE;
-      const { wideFrame, viewWindow, landingFrame } = computeBottomEdgeStaging({
+      const { wideFrame, peekViewWindow, popViewWindow, landingFrame } = computeBottomEdgeStaging({
         normal,
         monitor,
         config,
@@ -220,18 +253,20 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         );
         return frameWrite;
       };
+      let widened = false;
       let activeClaim: MotionClaim | null = null;
       // Where an abort puts her back: her saved frame until the seam swap, the floor landing after it.
       let restoreTarget: ScreenRect = normal;
 
       try {
         renderer.setFloorClipY(config.clip_floor_y);
+        widened = true;
         await writeFrame(wideFrame);
         if (signal.aborted) return;
         await raceAbort(deps.refitTo(wideFrame.width, wideFrame.height), signal);
         if (signal.aborted) return;
         renderer.setStageFraming(1);
-        renderer.setViewWindow(viewWindow);
+        renderer.setViewWindow(peekViewWindow);
         const peekClaim = renderer.playMotion({ id: ENTRANCE_PEEK_ID, keep: true });
         activeClaim = peekClaim;
         if (!peekClaim) {
@@ -248,14 +283,11 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         ).done;
         if (signal.aborted || !peekClaim.isActive()) return;
 
-        // Every pixel below the seam is clipped out, so the swap to the landing frame is hidden.
+        // Every pixel below the seam is clipped out, so switching the camera to the landing spot
+        // inside the still-wide canvas hands off seamlessly without shrinking before the jump apex.
         restoreTarget = landingFrame;
-        renderer.setViewWindow(null);
         renderer.setStageFraming(0);
-        await writeFrame(landingFrame);
-        if (signal.aborted) return;
-        await raceAbort(deps.refitTo(landingFrame.width, landingFrame.height), signal);
-        if (signal.aborted) return;
+        renderer.setViewWindow(popViewWindow);
 
         let popClaim: MotionClaim | null = null;
         const pop = waitForMotionEnd(renderer, () => popClaim, ENTRANCE_POP_ID, signal, false);
@@ -270,22 +302,25 @@ export function createBottomEdgeEntrance(deps: BottomEdgeDeps): EntranceVariant 
         await pop.done;
       } finally {
         renderer.setFloorClipY(null);
-        renderer.setViewWindow(null);
-        renderer.setStageFraming(0);
         renderer.releaseKeptMotion();
         if (activeClaim?.isActive()) activeClaim.release();
         deps.revealStage();
         await frameWrite.catch(() => {});
-        if (signal.aborted || restoreTarget !== landingFrame) {
+        if (widened) {
           await win.setFrame(restoreTarget).catch((err) => {
             log.warn("entrance_restore_failed", { error: String(err) });
           });
+          renderer.setViewWindow(null);
+          renderer.setStageFraming(0);
           // A suspended frame loop would never refit, so only a live entrance waits for it.
           if (!signal.aborted) {
             await deps.refitTo(restoreTarget.width, restoreTarget.height).catch((err) => {
               log.warn("entrance_refit_failed", { error: String(err) });
             });
           }
+        } else {
+          renderer.setViewWindow(null);
+          renderer.setStageFraming(0);
         }
       }
     },

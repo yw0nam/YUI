@@ -264,11 +264,11 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 ### Entrance
 
-`entrance` in `configs/avatar.json` stages her launch entrance from the window's bottom edge.
+`entrance` in `configs/avatar.json` stages her launch Entrance from the monitor's bottom edge.
 
-- `wide_width_ratio` and `wide_height_ratio` give the wide staging frame's size, as multiples of her fitted size.
-- `peek_zoom` scales her for the peek.
-- `clip_floor_y` is the world-space Y of the clip floor; the shipped `0` matches the `Y = 0` plane of `entrance_peek` and `entrance_pop`.
+- `wide_width_ratio` (`1`) and `wide_height_ratio` (`0.9`) size the wide staging canvas as fractions of the monitor work area in `(0, 1]`.
+- `peek_zoom` (`2.2`) scales her peek framing against that canvas.
+- `clip_floor_y` (`0`) is the world-space Y of the clip floor matching `entrance_peek` and `entrance_pop`.
 
 ## Hotkeys
 

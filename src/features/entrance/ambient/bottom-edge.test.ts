@@ -12,9 +12,9 @@ import {
 } from "./bottom-edge";
 
 const config: EntranceConfig = {
-  wide_width_ratio: 1.5,
-  wide_height_ratio: 1,
-  peek_zoom: 1.8,
+  wide_width_ratio: 1,
+  wide_height_ratio: 0.9,
+  peek_zoom: 2.2,
   clip_floor_y: 0,
 };
 
@@ -150,12 +150,13 @@ const normalFeetShare = 0.95;
 describe("computeBottomEdgeStaging", () => {
   it.each([
     {
-      name: "a centred window on a full monitor",
+      name: "a window on a full monitor",
       monitor,
       normal: { x: 400, y: 300, width: 400, height: 600 },
       expected: {
-        wideFrame: { x: 300, y: 480, width: 600, height: 600 },
-        viewWindow: { x: -240, y: -372, width: 1080, height: 1080 },
+        wideFrame: { x: 0, y: 130, width: 1920, height: 950 },
+        peekViewWindow: { x: -1276, y: -931, width: 4224, height: 2090 },
+        popViewWindow: { x: 400, y: 380, width: 400, height: 600 },
         landingFrame: { x: 400, y: 510, width: 400, height: 600 },
       },
     },
@@ -169,7 +170,8 @@ describe("computeBottomEdgeStaging", () => {
       normal: { x: -100, y: 50, width: 400, height: 600 },
       expected: {
         wideFrame: { x: 0, y: 0, width: 500, height: 400 },
-        viewWindow: { x: -200, y: -248, width: 900, height: 720 },
+        peekViewWindow: { x: -140, y: -162, width: 781, height: 625 },
+        popViewWindow: { x: 0, y: -170, width: 400, height: 600 },
         landingFrame: { x: 0, y: -170, width: 400, height: 600 },
       },
     },
@@ -178,9 +180,25 @@ describe("computeBottomEdgeStaging", () => {
       monitor,
       normal: { x: 1700, y: 400, width: 400, height: 600 },
       expected: {
-        wideFrame: { x: 1320, y: 480, width: 600, height: 600 },
-        viewWindow: { x: -240, y: -372, width: 1080, height: 1080 },
+        wideFrame: { x: 0, y: 130, width: 1920, height: 950 },
+        peekViewWindow: { x: -1028, y: -931, width: 4224, height: 2090 },
+        popViewWindow: { x: 1520, y: 380, width: 400, height: 600 },
         landingFrame: { x: 1520, y: 510, width: 400, height: 600 },
+      },
+    },
+    {
+      name: "a tall portrait monitor capped by width",
+      monitor: {
+        bounds: { x: 0, y: 0, width: 1080, height: 1920 },
+        workArea: { x: 0, y: 0, width: 1080, height: 1920 },
+        scaleFactor: 1,
+      },
+      normal: { x: 340, y: 1200, width: 400, height: 600 },
+      expected: {
+        wideFrame: { x: 0, y: 192, width: 1080, height: 1728 },
+        peekViewWindow: { x: 118, y: 513, width: 844, height: 1350 },
+        popViewWindow: { x: 340, y: 1158, width: 400, height: 600 },
+        landingFrame: { x: 340, y: 1350, width: 400, height: 600 },
       },
     },
   ])("stages $name", ({ monitor: target, normal, expected }) => {
@@ -197,7 +215,7 @@ describe("computeBottomEdgeStaging", () => {
 });
 
 describe("createBottomEdgeEntrance", () => {
-  it("swaps her saved mid-air frame to the floor landing frame below the seam and plays the pop", async () => {
+  it("keeps the wide canvas through the pop and unparks to the floor landing frame", async () => {
     const h = harness();
     const playing = h.variant.play(monitor, new AbortController().signal);
     await flush();
@@ -212,24 +230,24 @@ describe("createBottomEdgeEntrance", () => {
       "preload entrance_peek",
       "preload entrance_pop",
       "floorClip 0",
-      "frame 300,480,600,600",
-      "refit 600x600",
+      "frame 0,130,1920,950",
+      "refit 1920x950",
       "framing 1",
-      "view -240,-372,1080,1080",
+      "view -1276,-931,4224,2090",
       "play entrance_peek",
       "reveal",
-      "view null",
       "framing 0",
-      "frame 400,510,400,600",
-      "refit 400x600",
+      "view 400,380,400,600",
       "play entrance_pop",
       "releaseKept",
       "reveal",
       "floorClip null",
-      "view null",
-      "framing 0",
       "releaseKept",
       "reveal",
+      "frame 400,510,400,600",
+      "view null",
+      "framing 0",
+      "refit 400x600",
     ]);
   });
 
@@ -247,19 +265,19 @@ describe("createBottomEdgeEntrance", () => {
       "preload entrance_peek",
       "preload entrance_pop",
       "floorClip 0",
-      "frame 300,480,600,600",
-      "refit 600x600",
+      "frame 0,130,1920,950",
+      "refit 1920x950",
       "framing 1",
-      "view -240,-372,1080,1080",
+      "view -1276,-931,4224,2090",
       "play entrance_peek",
       "reveal",
       "floorClip null",
-      "view null",
-      "framing 0",
       "releaseKept",
       "release entrance_peek",
       "reveal",
       "frame 400,100,400,600",
+      "view null",
+      "framing 0",
     ]);
   });
 
@@ -278,13 +296,13 @@ describe("createBottomEdgeEntrance", () => {
       "preload entrance_peek",
       "preload entrance_pop",
       "floorClip 0",
-      "frame 300,480,600,600",
+      "frame 0,130,1920,950",
       "floorClip null",
-      "view null",
-      "framing 0",
       "releaseKept",
       "reveal",
       "frame 400,100,400,600",
+      "view null",
+      "framing 0",
     ]);
   });
 
@@ -298,17 +316,17 @@ describe("createBottomEdgeEntrance", () => {
       "preload entrance_peek",
       "preload entrance_pop",
       "floorClip 0",
-      "frame 300,480,600,600",
-      "refit 600x600",
+      "frame 0,130,1920,950",
+      "refit 1920x950",
       "framing 1",
-      "view -240,-372,1080,1080",
+      "view -1276,-931,4224,2090",
       "play entrance_peek",
       "floorClip null",
-      "view null",
-      "framing 0",
       "releaseKept",
       "reveal",
       "frame 400,100,400,600",
+      "view null",
+      "framing 0",
       "refit 400x600",
     ]);
   });

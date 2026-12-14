@@ -1087,22 +1087,32 @@ describe("validateAvatar — entrance", () => {
     [
       "a wide_width_ratio of 0",
       { wide_width_ratio: 0 },
-      "entrance.wide_width_ratio must be a finite number > 0 (got: 0)",
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: 0)",
     ],
     [
       "a negative wide_width_ratio",
-      { wide_width_ratio: -1.5 },
-      "entrance.wide_width_ratio must be a finite number > 0 (got: -1.5)",
+      { wide_width_ratio: -0.5 },
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: -0.5)",
+    ],
+    [
+      "a wide_width_ratio over 1",
+      { wide_width_ratio: 1.5 },
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: 1.5)",
     ],
     [
       "a wide_height_ratio of 0",
       { wide_height_ratio: 0 },
-      "entrance.wide_height_ratio must be a finite number > 0 (got: 0)",
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: 0)",
     ],
     [
       "a negative wide_height_ratio",
       { wide_height_ratio: -1 },
-      "entrance.wide_height_ratio must be a finite number > 0 (got: -1)",
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: -1)",
+    ],
+    [
+      "a wide_height_ratio over 1",
+      { wide_height_ratio: 1.2 },
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: 1.2)",
     ],
     [
       "a peek_zoom of 0",
@@ -1134,7 +1144,7 @@ describe("validateAvatar — entrance", () => {
   });
 
   it("accepts a zero and a negative clip_floor_y", () => {
-    const base = { wide_width_ratio: 1.5, wide_height_ratio: 1, peek_zoom: 1.8 };
+    const base = { wide_width_ratio: 1, wide_height_ratio: 0.9, peek_zoom: 2.2 };
     expect(
       validateAvatar(FILE, avatarWith({ entrance: { ...base, clip_floor_y: 0 } })).entrance,
     ).toEqual({ ...base, clip_floor_y: 0 });
@@ -1145,8 +1155,8 @@ describe("validateAvatar — entrance", () => {
 
   it("keeps the entrance knobs the file declares", () => {
     const entrance = {
-      wide_width_ratio: 2,
-      wide_height_ratio: 1.2,
+      wide_width_ratio: 0.8,
+      wide_height_ratio: 0.75,
       peek_zoom: 2.5,
       clip_floor_y: -0.1,
     };
@@ -1316,8 +1326,8 @@ describe("validateAvatar — characterization", () => {
       "jump.takeoff_frac must be < jump.land_frac (got: 0.8 >= 0.5)",
       "stage.carry_ms must be a finite number > 0 (got: 0)",
       "stage.carry_extra_ms must be a finite number >= 0 (got: -1)",
-      "entrance.wide_width_ratio must be a finite number > 0 (got: 0)",
-      "entrance.wide_height_ratio must be a finite number > 0 (got: -1)",
+      "entrance.wide_width_ratio must be a finite number in (0, 1] (got: 0)",
+      "entrance.wide_height_ratio must be a finite number in (0, 1] (got: -1)",
       "entrance.peek_zoom must be a finite number > 0 (got: 0)",
       'entrance.clip_floor_y must be a finite number (got: "x")',
       "drag_hold_ms must be an integer >= 1 (got: 0)",
@@ -1465,9 +1475,9 @@ describe("validateAvatar — characterization", () => {
         pickup_hold_ms: 200,
       },
       entrance: {
-        wide_width_ratio: 1.5,
-        wide_height_ratio: 1,
-        peek_zoom: 1.8,
+        wide_width_ratio: 1,
+        wide_height_ratio: 0.9,
+        peek_zoom: 2.2,
         clip_floor_y: 0,
       },
       drag_hold_ms: 5000,
