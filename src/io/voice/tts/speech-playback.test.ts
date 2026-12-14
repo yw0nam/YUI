@@ -452,6 +452,18 @@ describe("createSpeechPlayback — audio owed", () => {
     expect(h.owed.at(-1)).toBe(false);
     expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
+
+  it("reports no audio owed once the last sentence played out while the utterance stays open", async () => {
+    const h = setup();
+
+    h.sp.onSpeechDelta("Hello. ", ID);
+    expect(h.owed.at(-1)).toBe(true);
+
+    await h.playClip();
+
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
+    expect(h.owed.at(-1)).toBe(false);
+  });
 });
 
 describe("createSpeechPlayback — dispose", () => {
@@ -769,30 +781,28 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     });
   });
 
-  it.each<[string, ExpressArgs[], string[], boolean]>([
-    ["a motion", [{ motion_id: "wave" }], ["motion:wave"], true],
+  it.each<[string, ExpressArgs[], string[]]>([
+    ["a motion", [{ motion_id: "wave" }], ["motion:wave"]],
     [
       "two cues, merged",
       [{ motion_id: "wave" }, { emotion_id: "happy" }],
       ["show:happy", "hold:happy", "motion:wave"],
-      true,
     ],
     [
       "a later value over the field it carries",
       [{ emotion_id: "sad", motion_id: "sit" }, { emotion_id: "happy" }],
       ["show:happy", "hold:happy", "motion:sit"],
-      true,
     ],
-    ["an emotion alone", [{ emotion_id: "happy" }], ["show:happy", "hold:happy"], false],
-    ["an empty motion", [{ motion_id: "" }], [], false],
-    ["nothing", [], [], false],
-  ])("a held motion parks %s, and the release applies it once and reports whether it moved", (_label, cues, events, moved) => {
+    ["an emotion alone", [{ emotion_id: "happy" }], ["show:happy", "hold:happy"]],
+    ["an empty motion", [{ motion_id: "" }], []],
+    ["nothing", [], []],
+  ])("a held motion parks %s, and the release applies it once", (_label, cues, events) => {
     const h = setup();
     h.sp.holdMotion(true);
     for (const cue of cues) h.sp.silentCue(cue);
     expect(h.renderer.events).toEqual([]);
 
-    expect(h.sp.holdMotion(false)).toBe(moved);
+    h.sp.holdMotion(false);
     expect(h.renderer.events).toEqual(events);
   });
 
@@ -806,7 +816,7 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     h.sp.silentCue({ motion_id: "wave" });
     sweep(h.sp);
 
-    expect(h.sp.holdMotion(false)).toBe(false);
+    h.sp.holdMotion(false);
     expect(h.renderer.events).toEqual([]);
   });
 });

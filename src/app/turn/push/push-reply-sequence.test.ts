@@ -84,6 +84,10 @@ function recordingRenderer() {
         },
       };
     },
+    // Production ends the state where it plays and leaves a clip covering it alone.
+    endStateMotion: (id: string): void => {
+      if (motions.at(-1)?.id === id) motions.push(null);
+    },
   };
 }
 
@@ -116,7 +120,8 @@ function setup() {
       renderer.playMotion({ id: "thinking" });
     },
     thinkingEnd: () => {
-      if (!speechPlayback.holdMotion(false)) renderer.playMotion(null);
+      speechPlayback.holdMotion(false);
+      renderer.endStateMotion("thinking");
     },
     delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
     speak: (text, identity) => speechPlayback.onSpeech(text, identity),

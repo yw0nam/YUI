@@ -383,6 +383,7 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
     reducedMotion: false,
     hand: "right",
     puzzle: "none",
+    lookAtListener: false,
     ...overrides,
   };
 }
@@ -930,6 +931,38 @@ describe("createToolPanelsParticipant", () => {
     h.motion.setFrame(110);
     h.step(0.016);
     expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
+    h.participant.dispose();
+  });
+
+  it("looks at the user while her speech is owed, tapping a panel or holding none, and clear under reduced motion", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    const camera = new THREE.Vector3(0, 1.3, 2.5);
+
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+    h.motion.setFrame(26);
+    h.step(0.05);
+    expect(h.motion.played.at(-1)?.id).toBe("tool_tap");
+    expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
+
+    h.participant.setPresentation(present({ lookAtListener: true }));
+    h.step(0.05);
+    expect(h.gazeTargets.at(-1)).toEqual(camera);
+
+    h.participant.setPresentation(present({ lookAtListener: false }));
+    h.step(0.05);
+    expect(h.gazeTargets.at(-1)).toEqual(h.kit().byKind("terminal").group.position);
+
+    h.participant.setPresentation(present({ held: null, lookAtListener: true }));
+    h.step(0.05);
+    expect(h.gazeTargets.at(-1)).toEqual(camera);
+
+    h.participant.setPresentation(present({ reducedMotion: true, lookAtListener: true }));
+    h.step(0.05);
+    expect(h.gazeTargets.at(-1)).toBeNull();
     h.participant.dispose();
   });
 

@@ -11,12 +11,11 @@ interface SpeakTurnDeps {
   fillerLoop: FillerLoop;
   getPools: () => FillerPool;
   playMotion: (motion: { id: string; loop?: boolean } | null) => void;
+  endStateMotion: (id: string) => void;
   isStrolling: () => boolean;
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
   onSpeechActive?: () => void;
-  /** Accepted speech text, on every transport: she puts a held tool panel back. */
-  onSpeech?: () => void;
 }
 
 /** Owns the turn's speech lifecycle; synthesis and playback remain injected I/O. */
@@ -51,11 +50,11 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   function onThinkingEnd(turnId: number): void {
     if (turnId !== thinkingTurnId) return;
     thinkingTurnId = null;
-    // A cue parked under the hold applies here; its motion is the one to keep.
-    const applied = speechPlayback.holdMotion(false);
+    // A cue parked under the hold applies here; the motion it plays is the one to keep.
+    speechPlayback.holdMotion(false);
     fillerLoop.stop();
-    // thinking is loop:true — without an explicit return to idle it spins forever and pollutes previousStable.
-    if (!applied && !deps.isStrolling()) deps.playMotion(null);
+    // A clip covering thinking keeps playing and hands over to baseline when it ends.
+    deps.endStateMotion("thinking");
   }
 
   const turnOutput: TurnOutput = {
@@ -63,14 +62,8 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     hasFiller,
     thinkingStart: onThinkingStart,
     thinkingEnd: onThinkingEnd,
-    delta: (text, identity) => {
-      deps.onSpeech?.();
-      speechPlayback.onSpeechDelta(text, identity);
-    },
-    speak: (text, identity) => {
-      deps.onSpeech?.();
-      speechPlayback.onSpeech(text, identity);
-    },
+    delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
+    speak: (text, identity) => speechPlayback.onSpeech(text, identity),
     end: () => speechPlayback.onSpeechEnd(),
     abort: () => speechPlayback.abort(),
     cue: (args) => speechPlayback.setCue(args),

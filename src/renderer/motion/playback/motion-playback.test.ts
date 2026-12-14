@@ -528,6 +528,132 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
   });
 });
 
+describe("createMotionPlayback — endStateMotion", () => {
+  const THINKING_PATH = "/motions/thinking.vrma";
+  const THINKING_FREE_PATH = "/motions/thinking_free.vrma";
+  const TAP_PATH = "/motions/tool_tap.vrma";
+
+  const stateRegistry: MotionRegistry = {
+    ...registry,
+    thinking: {
+      vrma_path: THINKING_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+      fallback: "thinking_free",
+    },
+    thinking_free: {
+      vrma_path: THINKING_FREE_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+    },
+    tool_tap: {
+      vrma_path: TAP_PATH,
+      kind: "reactive",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 0,
+    },
+  };
+
+  async function loaded(
+    loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
+    heldPosture?: () => "sitting" | "peeking" | null,
+  ) {
+    const made = makePlayback(loadImpl, stateRegistry, heldPosture);
+    made.motion.onVrmLoaded(made.vrm);
+    await flush();
+    return made;
+  }
+
+  /** What she does where `thinking`'s own clip cannot load: its fallback plays. */
+  const failingThinking = async (path: string): Promise<THREE.AnimationClip | null> =>
+    path === THINKING_PATH ? null : new THREE.AnimationClip(path, 1, []);
+
+  it.each([
+    {
+      label: "while it plays",
+      cover: "none" as const,
+      playing: "idle",
+      before: ["ended:thinking:replaced", "started:idle"],
+      after: ["ended:thinking:replaced", "started:idle"],
+    },
+    {
+      label: "under a covering clip",
+      cover: "tool_tap" as const,
+      playing: "tool_tap",
+      before: [],
+      after: ["ended:tool_tap:finished", "started:idle"],
+    },
+    {
+      label: "under a kept clip",
+      cover: "kept" as const,
+      playing: "wave",
+      before: [],
+      after: ["ended:wave:finished", "started:idle"],
+    },
+    {
+      label: "when its fallback played instead",
+      cover: "fallback" as const,
+      playing: "idle",
+      before: ["ended:thinking_free:replaced", "started:idle"],
+      after: ["ended:thinking_free:replaced", "started:idle"],
+    },
+  ])("ends thinking and the next motion is the baseline: $label", async (row) => {
+    const load = row.cover === "fallback" ? failingThinking : undefined;
+    const { motion } = await loaded(load);
+    motion.playMotion({ id: "thinking" });
+    await flush();
+    if (row.cover === "tool_tap") {
+      motion.playMotion({ id: "tool_tap" });
+      await flush();
+    }
+    if (row.cover === "kept") {
+      motion.playMotion({ id: "wave", keep: true });
+      await flush();
+    }
+    const events: string[] = [];
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started") events.push(`started:${ev.motion.id}`);
+      else events.push(`ended:${ev.id}:${ev.reason}`);
+    });
+
+    motion.endStateMotion("thinking");
+    await flush();
+    expect([motion.current()?.id, events]).toEqual([row.playing, row.before]);
+
+    if (row.cover === "tool_tap") motion.finishMotion("tool_tap");
+    if (row.cover === "kept") {
+      motion.releaseKept();
+      motion.step({ dt: 1.5 });
+    }
+    await flush();
+    expect([motion.current()?.id, events]).toEqual(["idle", row.after]);
+  });
+
+  it("leaves the state playing under a held posture, while a free one returns to baseline", async () => {
+    const held = await loaded(undefined, () => "sitting");
+    held.motion.playMotion({ id: "thinking" });
+    await flush();
+    held.motion.endStateMotion("thinking");
+    await flush();
+    expect(held.motion.current()?.id).toBe("thinking");
+
+    const free = await loaded();
+    free.motion.playMotion({ id: "thinking" });
+    await flush();
+    free.motion.endStateMotion("thinking");
+    await flush();
+    expect(free.motion.current()?.id).toBe("idle");
+  });
+});
+
 describe("createMotionPlayback — the claim playMotion returns", () => {
   const claimRegistry: MotionRegistry = {
     ...registry,

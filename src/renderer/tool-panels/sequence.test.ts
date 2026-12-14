@@ -33,6 +33,7 @@ function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPre
     reducedMotion: false,
     hand: "right",
     puzzle: "none",
+    lookAtListener: false,
     ...overrides,
   };
 }

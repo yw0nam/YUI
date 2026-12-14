@@ -111,6 +111,8 @@ export interface Renderer {
   playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept (a null `playMotion`) plays now. */
   releaseKeptMotion(): void;
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a clip covering it. */
+  endStateMotion(id: string): void;
   /** Currently committed motion (variant-resolved) — null before any playback. */
   getCurrentMotion(): { id: string; vrma_path: string; kind: MotionKind } | null;
   /**

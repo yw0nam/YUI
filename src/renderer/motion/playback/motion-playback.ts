@@ -54,6 +54,8 @@ export interface MotionPlayback extends VrmParticipant {
   onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a clip covering it. */
+  endStateMotion(id: string): void;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -317,6 +319,20 @@ export function createMotionPlayback(deps: {
     completeMotion(id, fadeMs);
   }
 
+  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a covering clip. */
+  function endStateMotion(id: string): void {
+    if (!controller) return;
+    const fallback = motionRegistry?.[id]?.fallback;
+    const ids = fallback === undefined ? [id] : [id, fallback];
+    const currentId = controller.current()?.id;
+    if (currentId !== undefined && ids.includes(currentId)) {
+      playMotion(null);
+      return;
+    }
+    // A covering clip hands the body to its own return target when it ends, never back to this state.
+    for (const each of ids) controller.invalidatePool(each);
+  }
+
   function setRegistry(registry: MotionRegistry): void {
     motionRegistry = registry;
     controller = newMotionController(registry);
@@ -393,6 +409,7 @@ export function createMotionPlayback(deps: {
       };
     },
     releaseKept: () => kept.release(() => playMotion(null)),
+    endStateMotion,
     current() {
       return controller?.current() ?? null;
     },

@@ -355,6 +355,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         selectPanelGazeTarget({
           reducedMotion,
           exiting: fadeState.isExiting(),
+          lookAtListener: presentation?.lookAtListener ?? false,
+          listener: camera.position,
           phase: postState.phase,
           clip: postClip,
           frame: postFrame ?? 0,

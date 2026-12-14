@@ -5,9 +5,9 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 
 A kind joins the ring on its first call in a turn. The ring keeps the order its kinds joined in.
 
-She pulls the panel of the newest call's kind in front of her and taps it until she speaks, the turn ends, or another kind swaps it. Pauses between calls do not stop the tap. A failure or a 10 s call of the held kind starts the puzzled loop instead, but only while she is free for an in-turn reaction: not away, not moved by the avatar executor or held by locomotion, and with no speech still owed. Another kind returns the panel in hand along the ring and pulls the new one.
+She pulls the panel of the newest call's kind in front of her and taps it until the turn ends or another kind swaps it. Speech does not put it back: she keeps holding and tapping it while she talks. Pauses between calls do not stop the tap. A failure or a 10 s call of the held kind starts the puzzled loop instead, but only while she is free for an in-turn reaction: not away, not moved by the avatar executor or held by locomotion, and with no speech still owed. Speech cuts a puzzled reaction back to the tap. Another kind returns the panel in hand along the ring and pulls the new one.
 
-She puts the panel back when she speaks, on every transport, and the ring and panels fade out when the transport's turn ends. No timer puts a panel away.
+While her speech is still owed she looks at the user, and her gaze returns to the panel when it ends. Whether speech is still owed is the playback layer's audio-owed report, on every transport. The ring fades when the turn has ended and no speech is owed. A turn that ends owing speech pushes the held panel back along the ring and looks at the user, and the ring and panels keep showing until that speech ends, then fade. No timer puts a panel away.
 
 Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hides them at once, and standing again in the same turn brings the same ring back.
 

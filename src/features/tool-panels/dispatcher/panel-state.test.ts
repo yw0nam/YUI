@@ -28,12 +28,13 @@ describe("panel state", () => {
     vi.useRealTimers();
   });
 
-  it("rings a call with no kind as the terminal panel until she speaks and the turn ends", () => {
+  it("rings a call with no kind as the terminal panel, keeps it through speech and drops it with the turn", () => {
     const { state, presented } = setup();
 
     state.activity(at("running", undefined));
     state.activity(at("done", undefined));
-    state.speaking();
+    state.speechOwed(true);
+    state.speechOwed(false);
     state.turnOver("stream:1");
 
     expect(presented).toEqual([
@@ -43,13 +44,23 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["terminal"],
-        held: null,
+        held: "terminal",
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: true,
+      },
+      {
+        kinds: ["terminal"],
+        held: "terminal",
+        reducedMotion: false,
+        hand: "right",
+        puzzle: "none",
+        lookAtListener: false,
       },
       null,
     ]);
@@ -67,6 +78,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -87,6 +99,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -105,6 +118,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web", "terminal"],
@@ -112,15 +126,16 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
 
-  it("holds a new call of the ring's kind after she speaks", () => {
+  it("keeps holding the ring's kind while her speech is owed, and a new call of it changes nothing", () => {
     const { state, presented } = setup();
 
     state.activity(at("running", "web"));
-    state.speaking();
+    state.speechOwed(true);
     state.activity(at("running", "web", "tool:web_fetch"));
 
     expect(presented).toEqual([
@@ -130,13 +145,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
-      },
-      {
-        kinds: ["web"],
-        held: null,
-        reducedMotion: false,
-        hand: "right",
-        puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -144,8 +153,38 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: true,
       },
     ]);
+  });
+
+  it("pushes the held panel back and keeps the ring while speech is owed, then fades it and rings a new turn", () => {
+    const { state, presented } = setup();
+
+    state.activity(at("running", "web"));
+    state.speechOwed(true);
+    state.turnOver("stream:1");
+    expect(presented.at(-1)).toEqual({
+      kinds: ["web"],
+      held: null,
+      reducedMotion: false,
+      hand: "right",
+      puzzle: "none",
+      lookAtListener: true,
+    });
+
+    state.speechOwed(false);
+    expect(presented.at(-1)).toBeNull();
+
+    state.activity(at("running", "terminal", "tool:terminal", "stream:2"));
+    expect(presented.at(-1)).toEqual({
+      kinds: ["terminal"],
+      held: "terminal",
+      reducedMotion: false,
+      hand: "right",
+      puzzle: "none",
+      lookAtListener: false,
+    });
   });
 
   it("ignores a done or failed of an older turn", () => {
@@ -162,6 +201,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["terminal"],
@@ -169,6 +209,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -187,6 +228,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       null,
       {
@@ -195,6 +237,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -213,6 +256,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       null,
       {
@@ -221,6 +265,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -240,6 +285,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -247,6 +293,7 @@ describe("panel state", () => {
         reducedMotion: true,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -265,6 +312,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -272,6 +320,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "left",
         puzzle: "none",
+        lookAtListener: false,
       },
     ]);
   });
@@ -291,6 +340,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "none",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -298,6 +348,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "puzzled",
+        lookAtListener: false,
       },
       {
         kinds: ["web"],
@@ -305,6 +356,7 @@ describe("panel state", () => {
         reducedMotion: false,
         hand: "right",
         puzzle: "solved",
+        lookAtListener: false,
       },
     ]);
   });
@@ -362,7 +414,7 @@ describe("panel state", () => {
     state.activity(at("failed", "web"));
     state.activity(at("running", "terminal", "tool:terminal"));
     state.activity(at("failed", "terminal", "tool:terminal"));
-    state.speaking();
+    state.speechOwed(true);
     state.activity(at("running", "web", "tool:web_fetch"));
     state.activity(at("failed", "web", "tool:web_fetch"));
     state.setStanding(false);

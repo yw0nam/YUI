@@ -24,6 +24,8 @@ export interface ToolPanelsPresentation {
   hand: Hand;
   /** Her puzzled reaction, which the renderer performs. */
   puzzle: Puzzle;
+  /** She looks at the user: her speech is still owed. */
+  lookAtListener: boolean;
 }
 
 /** Three.js layer holding tool panels and the ring line, disabled during alpha hit-test grabs. */

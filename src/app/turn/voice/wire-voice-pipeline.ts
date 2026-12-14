@@ -32,7 +32,10 @@ import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
 import { createTtsReach, type TtsReach } from "./tts-reach";
 
-type VoiceRenderer = Pick<Renderer, "setMouthOpen" | "stopMouth" | "showFace" | "playMotion">;
+type VoiceRenderer = Pick<
+  Renderer,
+  "setMouthOpen" | "stopMouth" | "showFace" | "playMotion" | "endStateMotion"
+>;
 
 type VoiceSurfaces = Pick<Surfaces, "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech">;
 
@@ -75,8 +78,8 @@ interface VoicePipelineDeps {
   onBargeIn?: () => void;
   /** A sustained user utterance began, barge-in or not. */
   onSpeechActive?: () => void;
-  /** Accepted speech text, on every transport. */
-  onSpeech?: () => void;
+  /** Whether speech is still owed, after each playback change. */
+  onAudioOwed?: (owed: boolean) => void;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
 }
@@ -211,7 +214,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     renderer: deps.renderer,
     surfaces: deps.surfaces,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
-    reportAudioOwed: (owed) => deps.turnLog.setAudioOwed(owed),
+    reportAudioOwed: (owed) => {
+      deps.turnLog.setAudioOwed(owed);
+      deps.onAudioOwed?.(owed);
+    },
     onUtteranceStart: (identity) => {
       reach.clear();
       deps.onUtteranceStart(identity);
@@ -258,7 +264,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     bargeInEnabled: () => deps.vadSettings.get().bargeIn,
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
-    onSpeech: deps.onSpeech,
+    endStateMotion: (id) => deps.renderer.endStateMotion(id),
   });
 
   async function createSttEngine(): Promise<SttVad> {
