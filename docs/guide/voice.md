@@ -6,7 +6,7 @@ Speech out and speech in are two separate services. Both are optional.
 
 ## Speak
 
-1. On **Voice**, the **Voice server** section at the top holds the TTS server. Pick a **Provider** under **Set it by hand**: Irodori, OpenAI, Fish Audio, or Qwen3-TTS. The line under the section says whether the TTS server answers. **Reconnect** checks again.
+1. On **Voice**, the **Voice server** section at the top holds the TTS server. Pick a **Provider** under **Set it by hand**: Irodori, OpenAI-compatible, Fish Audio, or Qwen3-TTS. The line under the section says whether the TTS server answers. **Reconnect** checks again.
 2. Enter the **TTS API key** if the service needs one.
 3. On **Voice**, turn on **Voice output** and pick a voice from the list. **Preview** plays a sample for a voice with a reference clip.
 
@@ -23,9 +23,9 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 ### Use an OpenAI-compatible TTS server
 
-1. On **Voice**, open **Voice server → Set it by hand** (or **Change** if a server is already set) and pick **OpenAI**.
-2. Set the TTS server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the model your server expects, such as `qwen3-tts`.
-3. Under the voice list, paste a voice ID such as `ono_anna` and press **Enter** to save and select it. A custom URL starts with an empty list, and YUI keeps each URL's list and the character's pick for it.
+1. On **Voice**, open **Voice server → Set it by hand** (or **Change** if a server is already set) and pick **OpenAI-compatible**.
+2. Set the TTS server URL, for example `http://127.0.0.1:12393`, without `/v1`; the field starts empty. Set the model your server expects (it starts at `tts-1`, the model openedai-speech serves).
+3. Under the voice list, paste a voice ID such as `ono_anna` and press **Enter** to save and select it. The list starts empty, and YUI keeps each URL's list and the character's pick for it.
 4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "A voice of another provider or server already uses this id".
 
 ### Add a Qwen3-TTS reference voice
@@ -39,7 +39,7 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 Once a voice server is set, the **Voice tuning** section under the speaker list has one row for each setting of the active provider: **Speed**, **Temperature**, **Top P**, and **Steps**. Speed sets how fast she speaks, Temperature how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
 
-The line under the title names the provider, and the rows are that provider's: Fish Audio has Speed, Temperature and Top P; Irodori has Speed and Steps; OpenAI and Qwen3-TTS have Speed alone.
+The line under the title names the provider, and the rows are that provider's: Fish Audio has Speed, Temperature and Top P; Irodori has Speed and Steps; OpenAI-compatible and Qwen3-TTS have Speed alone.
 
 A row shows the character's stored value or the provider's default. **Reset to default** appears beside the title once a value differs from its default, and returns every row of the active provider to its default. Each provider keeps its own values, and each character keeps its own. A change applies from her next sentence.
 
@@ -78,7 +78,7 @@ The STT address, model, and language are one setting for every character.
 | Provider | Kind | Needs |
 | --- | --- | --- |
 | Irodori | TTS | An Irodori TTS server on port 8088, and the model `irodori-tts` |
-| OpenAI | TTS | An OpenAI key, and the model `gpt-4o-mini-tts` |
+| OpenAI-compatible | TTS | Your server's URL and model, and the voice IDs it accepts |
 | Fish Audio | TTS | A Fish Audio key, and the model `s2.1-pro-free` |
 | Qwen3-TTS | TTS | vLLM-Omni serving a Qwen3-TTS Base checkpoint and an uploaded reference voice |
 | OpenAI-compatible | STT | A server URL that includes `/v1`, plus a model such as `whisper-large-v3-turbo` on a hosted API |
@@ -86,7 +86,7 @@ The STT address, model, and language are one setting for every character.
 ## Tips
 
 - Irodori serves Japanese only, so ask your backend to answer in Japanese.
-- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import is off for the OpenAI provider; a pasted voice ID can be deleted.
+- The OpenAI-compatible provider lists no voices of its own; paste the IDs your server accepts. Import is off for it; a pasted voice ID can be deleted.
 - A voice from Fish Audio's public library works when you paste its voice id or page URL under the list.
 
 ## Go deeper

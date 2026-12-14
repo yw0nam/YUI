@@ -104,7 +104,7 @@ Pick each provider in **Settings → Connection**.
 | | Providers |
 | --- | --- |
 | Chat | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint (OpenAI · Ollama · LM Studio · Groq · Google Gemini; these presets are deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499)) |
-| Voice (TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) (Japanese) · OpenAI · [Fish Audio](https://fish.audio/) |
+| Voice (TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) (Japanese) · OpenAI-compatible · [Fish Audio](https://fish.audio/) |
 | Speech recognition | Any OpenAI-compatible transcription endpoint · Groq |
 
 <details>
@@ -128,7 +128,7 @@ Pick each provider in **Settings → Connection**.
 | Provider | Hosting | Default model | Voices |
 | --- | --- | --- | --- |
 | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) | Self-hosted | `irodori-tts` | The server's voices and imported reference clips, Japanese only |
-| OpenAI | Hosted, API key | `gpt-4o-mini-tts` | 13 built-in voices |
+| OpenAI-compatible | Your own server (vLLM-Omni, openedai-speech, Kokoro-FastAPI, …) | the model your server expects | voice IDs you paste on the Voice page |
 | [Fish Audio](https://fish.audio/) | Hosted, API key | `s2.1-pro-free` | Your account's voice models, imported clips, and any library voice id |
 
 #### STT

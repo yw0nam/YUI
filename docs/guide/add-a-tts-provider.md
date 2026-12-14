@@ -1,6 +1,6 @@
 # Add a TTS provider
 
-A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio and Qwen3-TTS, and each one is a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
+A TTS provider is one adapter class. YUI ships Irodori, OpenAI-compatible, Fish Audio and Qwen3-TTS, and each one is a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
 
 Open the issue first, from the [feature task template](https://github.com/yw0nam/YUI/blob/main/.github/ISSUE_TEMPLATE/feature_task.md), so a maintainer can agree that YUI ships this provider. Provider issues carry the `help wanted` label. To claim one, comment `/take`.
 
@@ -45,7 +45,7 @@ export class VoxAdapter extends TtsProviderAdapter {
 }
 ```
 
-Follow [`openai-adapter.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/voice/tts-providers/openai-adapter.ts) for a hosted provider with a built-in voice list, and `fish-adapter.ts` for one that keeps the model in a header.
+Follow [`openai-adapter.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/voice/tts-providers/openai-adapter.ts) for a provider with no voice list of its own, and `fish-adapter.ts` for one that keeps the model in a header.
 
 ## 3. Carry its parameters
 
@@ -70,7 +70,7 @@ Four members are optional:
 - `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does). A provider with `requiresConsentId` gets an explicit upload form. Replacing a reference then requires a new import with its recording ID.
 - `removeVoice` deletes a voice.
 - Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does.
-- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI at a custom URL; it names the endpoint whose own pasted IDs apply.
+- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI-compatible; it names the endpoint whose own pasted IDs apply.
 - `checkHealth` answers through `checkServer` in `src/io/chat/models/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
 
 `src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesPastedVoiceId(baseUrl)` to show or hide paste, and `keepsVoiceId` to show or hide re-upload.
@@ -85,7 +85,7 @@ No Tauri capability changes: the app's fetch permission (`cors-fetch:default` in
 
 The tests live in `src/io/voice/tts-providers/tts-provider-adapter.test.ts`. Add a `describe` block for the provider and call `TTS_ADAPTERS.<id>.synthesize` over a fake `fetch`. Assert the URL, the headers and the parsed JSON body, as the Irodori and Fish blocks do.
 
-Add one row to the `voiceSpec` table: the provider, its snapshot, and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as OpenAI's `tts-1` does.
+Add one row to the `voiceSpec` table: the provider, its snapshot, and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as Qwen3-TTS does.
 
 `tts-adapters.test.ts` covers `listVoices` and `checkHealth` over a fake `fetch`. Run these gates before you open the PR:
 
