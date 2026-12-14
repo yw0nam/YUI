@@ -61,6 +61,7 @@ interface SetupSurfaces {
   pushSpeech: Mock<Surfaces["pushSpeech"]>;
   endSpeech: Mock<Surfaces["endSpeech"]>;
   finishSpeech: Mock<Surfaces["finishSpeech"]>;
+  restoreSpeech: Mock<Surfaces["restoreSpeech"]>;
 }
 
 function setup(
@@ -73,6 +74,7 @@ function setup(
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
+    restoreSpeech: vi.fn(),
   };
   const voice = wireVoicePipeline({
     renderer: {

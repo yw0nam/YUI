@@ -34,6 +34,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     },
     pipeline: { synth: () => Promise.reject(new Error("unused")) },
     createPipeline: (opts) => {

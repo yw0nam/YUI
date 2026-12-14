@@ -50,6 +50,7 @@ export function wireTurnVoice(deps: {
     | "pushSpeech"
     | "endSpeech"
     | "finishSpeech"
+    | "restoreSpeech"
     | "quoteUser"
     | "quoteSignals"
     | "quoteTrigger"

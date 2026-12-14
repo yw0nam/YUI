@@ -54,7 +54,7 @@ interface PlaybackSurfaces {
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. */
-  restoreSpeech?(): void;
+  restoreSpeech(): void;
 }
 
 export interface SpeechBreakOff {
@@ -297,13 +297,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       return;
     }
     if (resumeLine === undefined) {
-      surfaces.restoreSpeech?.();
+      surfaces.restoreSpeech();
       resumeSpeech();
       return;
     }
     // The resume line plays first; the interrupted line comes back once it is done.
     void speakLine(resumeLine).then((result) => {
-      if (result === "spoken") surfaces.restoreSpeech?.();
+      if (result === "spoken") surfaces.restoreSpeech();
       resumeSpeech();
     });
   }

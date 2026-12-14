@@ -68,6 +68,7 @@ const surfaces = {
   pushSpeech: vi.fn(),
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
+  restoreSpeech: vi.fn(),
 };
 
 /**

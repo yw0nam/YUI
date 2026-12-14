@@ -106,6 +106,7 @@ function setup() {
       pushSpeech: () => {},
       endSpeech: () => {},
       finishSpeech: () => {},
+      restoreSpeech: () => {},
     },
     pipeline: { synth: synth.synth, sink: sink.sink, maxInflight: () => 5 },
     onUtteranceStart: () => utterances.push("start"),

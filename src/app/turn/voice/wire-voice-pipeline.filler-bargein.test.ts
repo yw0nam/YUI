@@ -75,6 +75,7 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
       pushSpeech: vi.fn(),
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
     },
     turnLog,
     getEndpoints: () => ({
