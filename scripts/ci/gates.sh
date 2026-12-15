@@ -44,6 +44,14 @@ if ! git diff --quiet "$base" -- src-tauri Cargo.toml Cargo.lock 'plugins/*/Carg
 else
   echo "skip    cargo clippy, cargo test (no Rust change since origin/main)"
 fi
+# Like CI's python and python-lint jobs, for each tracked Python project the branch touches.
+while IFS= read -r project; do
+  if ! git diff --quiet "$base" -- "$project" || [ -n "$(git ls-files --others --exclude-standard -- "$project")" ]; then
+    gates+=("cd $project && uv sync --frozen --quiet && uv run ruff format --check . && uv run ruff check . && uv run pytest -q")
+  else
+    echo "skip    ruff, pytest in $project (no change since origin/main)"
+  fi
+done < <(git ls-files -- ':(glob)**/pyproject.toml' | xargs -n1 dirname)
 gates+=(
   "bash scripts/ci/test-guard.sh origin/main"
   "bash scripts/ci/rule-tests.sh origin/main"
