@@ -17,6 +17,9 @@ export interface MotionPreviewGate {
   subscribe(cb: () => void): () => void;
 }
 
+/** Fetch seam used to check whether a custom clip file is still present on disk (HEAD). */
+export type ClipFetch = (url: string, init?: RequestInit) => Promise<Pick<Response, "ok">>;
+
 export interface MotionsSectionDeps {
   /** Reads the loaded built-in motion registry from configs/motions.json. */
   getBuiltInMotions(): MotionRegistry;
@@ -34,6 +37,8 @@ export interface MotionsSectionDeps {
   previewGate: MotionPreviewGate;
   /** Display name of the edited character. */
   characterName(): string;
+  /** Asset fetch used for HEAD availability checks; defaults to native globalThis.fetch. */
+  fetchClip?: ClipFetch;
 }
 
 export function createMotionsSection(deps: MotionsSectionDeps): () => ReactNode {

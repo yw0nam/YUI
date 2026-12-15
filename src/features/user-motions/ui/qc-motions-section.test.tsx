@@ -24,7 +24,7 @@ import { TooltipHost } from "../../../ui/controls/tooltip";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
 import { defaultQcArgs } from "../../quick-controls/ui/test-helpers";
-import { createMotionsSection, type MotionPreviewGate } from "./motions-section";
+import { type ClipFetch, createMotionsSection, type MotionPreviewGate } from "./motions-section";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -117,6 +117,7 @@ function mountSection(opts?: {
   editedPresetId?: string;
   openPetWindows?: string[];
   characterName?: string;
+  fetchClip?: ClipFetch;
 }) {
   setLocale("en");
   const userMotions = createUserMotions({
@@ -146,6 +147,7 @@ function mountSection(opts?: {
   const previews: MotionPreview[] = [];
   const importVrmaFiles = vi.fn(opts?.importVrmaFiles ?? (async () => []));
   const removeUserVrma = vi.fn(opts?.removeUserVrma ?? (async () => {}));
+  const fetchClip = vi.fn<ClipFetch>(opts?.fetchClip ?? (async () => ({ ok: true })));
 
   const editedPresetId = opts?.editedPresetId ?? "default";
   const previewGate: MotionPreviewGate = {
@@ -172,6 +174,7 @@ function mountSection(opts?: {
     onPreview: (preview) => previews.push(preview),
     previewGate,
     characterName: () => opts?.characterName ?? "Yui",
+    fetchClip,
   });
 
   const host = document.body.appendChild(document.createElement("div"));
@@ -201,6 +204,7 @@ function mountSection(opts?: {
     previews,
     importVrmaFiles,
     removeUserVrma,
+    fetchClip,
   };
 }
 
@@ -564,5 +568,93 @@ describe("createMotionsSection", () => {
     const motionPanel = qc.el.querySelector("#yui-panel-motion");
     expect(motionPanel?.querySelector(".yui-idle-motion")).toBeNull();
     expect(motionPanel?.querySelector(".yui-express-motion")).toBeNull();
+  });
+
+  it("flags a missing custom motion on mount, disables its Play while keeping Delete, and shows a fallback line on places using it", async () => {
+    const { host, previews, fetchClip } = mountSection({
+      clips: [
+        { clipId: "c1", motionId: "wave_hi", file: "/data/motions/c1.vrma" },
+        { clipId: "c2", motionId: "spin", file: "/data/motions/c2.vrma" },
+      ],
+      settings: { clipOverrides: { head_pat: "c1" } },
+      fetchClip: async (url) => {
+        if (url === "/data/motions/c2.vrma") throw new Error("network error");
+        return { ok: false };
+      },
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(fetchClip).toHaveBeenCalledWith("/data/motions/c1.vrma", { method: "HEAD" });
+    expect(fetchClip).toHaveBeenCalledWith("/data/motions/c2.vrma", { method: "HEAD" });
+
+    const c1Row = host.querySelector<HTMLElement>('[data-clip-id="c1"]');
+    const c2Row = host.querySelector<HTMLElement>('[data-clip-id="c2"]');
+    expect(c1Row).not.toBeNull();
+    expect(c2Row).not.toBeNull();
+    expect(c1Row?.textContent).toContain("File missing");
+    expect(c2Row?.textContent).toContain("File missing");
+
+    const c1Play = within(c1Row!).queryByRole("button", { name: "Play wave_hi" });
+    const c1Delete = within(c1Row!).queryByRole("button", { name: "Delete wave_hi" });
+    expect(c1Play).not.toBeNull();
+    expect(c1Delete).not.toBeNull();
+    expect((c1Play as HTMLButtonElement).disabled).toBe(true);
+    expect((c1Delete as HTMLButtonElement).disabled).toBe(false);
+
+    const c2Play = within(c2Row!).queryByRole("button", { name: "Play spin" });
+    expect(c2Play).not.toBeNull();
+    expect((c2Play as HTMLButtonElement).disabled).toBe(true);
+
+    // The overridden place flags the missing file and previews the built-in default clip.
+    const touchToggle = within(host).queryByRole("button", { name: /Touch/ });
+    expect(touchToggle).not.toBeNull();
+    act(() => {
+      fireEvent.click(touchToggle!);
+    });
+    const headPatRow = host.querySelector<HTMLElement>('[data-motion-place="head_pat"]');
+    expect(headPatRow).not.toBeNull();
+    expect(headPatRow?.textContent).toContain("File missing · plays the default");
+
+    const headPatPlay = within(headPatRow!).queryByRole("button", {
+      name: "Play Head pat · Neutral",
+    });
+    expect(headPatPlay).not.toBeNull();
+    expect((headPatPlay as HTMLButtonElement).disabled).toBe(false);
+    act(() => {
+      fireEvent.click(headPatPlay!);
+    });
+    expect(previews).toEqual([{ id: "head_pat", clip: "/motions/idle_10.vrma" }]);
+  });
+
+  it("checks newly imported clips with HEAD and flags one whose file is missing", async () => {
+    const { host, fetchClip } = mountSection({
+      importVrmaFiles: async () => [
+        { fileName: "lost.vrma", clipId: "c9", destPath: "/data/motions/c9.vrma" },
+      ],
+      fetchClip: async () => ({ ok: false }),
+    });
+
+    const addBtn = within(host).queryByRole("button", { name: "Add from file…" });
+    expect(addBtn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(addBtn!);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(fetchClip).toHaveBeenCalledWith("/data/motions/c9.vrma", { method: "HEAD" });
+    const row = host.querySelector<HTMLElement>('[data-clip-id="c9"]');
+    expect(row).not.toBeNull();
+    expect(row?.textContent).toContain("File missing");
+    const playBtn = within(row!).queryByRole("button", { name: "Play lost" });
+    const deleteBtn = within(row!).queryByRole("button", { name: "Delete lost" });
+    expect(playBtn).not.toBeNull();
+    expect(deleteBtn).not.toBeNull();
+    expect((playBtn as HTMLButtonElement).disabled).toBe(true);
+    expect((deleteBtn as HTMLButtonElement).disabled).toBe(false);
   });
 });
