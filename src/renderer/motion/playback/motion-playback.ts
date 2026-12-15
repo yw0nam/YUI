@@ -277,7 +277,9 @@ export function createMotionPlayback(deps: {
     const fromDefault =
       defaultPath !== undefined ? resolveDefaultClip(controller, failed, defaultPath) : null;
     const next = fromDefault ?? resolveFallback(controller, failed.id, fallbackId, failed.mirror);
-    if (!(next && (next.id === failed.id || next.id === fallbackId))) activeClaim = null;
+    // The same place playing on (its authored clip, or its configured fallback) keeps the claim.
+    const keepsClaim = next !== null && (next.id === failed.id || next.id === fallbackId);
+    if (!keepsClaim) activeClaim = null;
     emitMotionChange({ type: "ended", id: failed.id, reason: "replaced" });
     if (!next || controller.current() !== next) return;
     void startMotion(next, false);

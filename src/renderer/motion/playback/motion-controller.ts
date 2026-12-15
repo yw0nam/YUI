@@ -215,30 +215,27 @@ export function createMotionController(
       return null;
     }
 
-    // Select variant. The filter runs per resolve, so a user selection change lands on the next pick.
-    let vrma_path = entry.vrma_path;
-    let variants: readonly string[] | undefined = entry.variants;
-    if (signal.clip !== undefined) {
-      // A clip override plays that exact clip, never a variant pick.
-      vrma_path = signal.clip;
-    } else {
-      if (variants && variantFilter) variants = variantFilter(signal.id, variants);
-      if (variants && variants.length > 0) {
-        const policy = entry.variant_policy ?? "random";
-        if (policy === "sequential") {
-          // Modulo guards a cursor stored against a longer pool than the filter now yields.
-          const cursor = (seqCursors.get(signal.id) ?? 0) % variants.length;
-          vrma_path = variants[cursor]!;
-          seqCursors.set(signal.id, (cursor + 1) % variants.length);
-        } else {
-          // random (default) — if same as the previous pick, shift by one to avoid repetition.
-          let index = Math.min(variants.length - 1, Math.floor(rng() * variants.length));
-          if (variants[index] === lastRandomPath.get(signal.id) && variants.length > 1) {
-            index = (index + 1) % variants.length;
-          }
-          vrma_path = variants[index]!;
-          lastRandomPath.set(signal.id, vrma_path);
+    // A clip override plays that exact clip, never a variant pick.
+    const override = signal.clip !== undefined;
+    let vrma_path = signal.clip ?? entry.vrma_path;
+    let variants: readonly string[] | undefined = override ? undefined : entry.variants;
+    // The filter runs per resolve, so a user selection change lands on the next pick.
+    if (variants && variantFilter) variants = variantFilter(signal.id, variants);
+    if (variants && variants.length > 0) {
+      const policy = entry.variant_policy ?? "random";
+      if (policy === "sequential") {
+        // Modulo guards a cursor stored against a longer pool than the filter now yields.
+        const cursor = (seqCursors.get(signal.id) ?? 0) % variants.length;
+        vrma_path = variants[cursor]!;
+        seqCursors.set(signal.id, (cursor + 1) % variants.length);
+      } else {
+        // random (default) — if same as the previous pick, shift by one to avoid repetition.
+        let index = Math.min(variants.length - 1, Math.floor(rng() * variants.length));
+        if (variants[index] === lastRandomPath.get(signal.id) && variants.length > 1) {
+          index = (index + 1) % variants.length;
         }
+        vrma_path = variants[index]!;
+        lastRandomPath.set(signal.id, vrma_path);
       }
     }
 
@@ -252,7 +249,7 @@ export function createMotionController(
     // fade_ms: signal → entry default → 500, >= 0 (0 is valid).
     const fade_ms = signal.fade_ms ?? entry.fade_ms ?? DEFAULT_FADE_MS;
 
-    const loop = signal.clip !== undefined ? false : (signal.loop ?? entry.loop);
+    const loop = override ? false : (signal.loop ?? entry.loop);
     const cycle = loop && (!!(variants && variants.length > 1) || !!entry.crossfade_loop);
 
     // `&& loop` guard is NON-NEGOTIABLE: a true pingpong with loop=false would yield
@@ -287,7 +284,7 @@ export function createMotionController(
       root_keep_xz: !!entry.root_keep_xz,
       grounded: !!entry.grounded,
       mirror: signal.mirror === true,
-      transient: signal.clip !== undefined,
+      transient: override,
     };
   }
 
