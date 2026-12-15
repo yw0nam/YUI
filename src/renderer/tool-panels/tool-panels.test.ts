@@ -191,6 +191,7 @@ function resolvedOf(id: string, kind: ResolvedMotion["kind"]): ResolvedMotion {
     root_keep_xz: false,
     grounded: true,
     mirror: false,
+    transient: false,
   };
 }
 

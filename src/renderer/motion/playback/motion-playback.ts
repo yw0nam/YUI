@@ -9,7 +9,7 @@ import type { VrmParticipant } from "../../vrm-participant";
 import type { ClipLibrary } from "../clip/clip-library";
 import { playbackClip } from "../clip/self-crossfade";
 import { createCycleDwell } from "./cycle-dwell";
-import { resolveFallback } from "./fallback";
+import { resolveDefaultClip, resolveFallback } from "./fallback";
 import { createKeptMotion } from "./kept-motion";
 import {
   createMotionController,
@@ -66,7 +66,7 @@ export interface MotionPlayback extends VrmParticipant {
 }
 
 export function createMotionPlayback(deps: {
-  clips: Pick<ClipLibrary, "load">;
+  clips: Pick<ClipLibrary, "load" | "isDead">;
   registry: MotionRegistry | undefined;
   /** "sitting" | "peeking" while a pin holds the posture, else null. */
   heldPosture: () => "sitting" | "peeking" | null;
@@ -77,12 +77,15 @@ export function createMotionPlayback(deps: {
   let motionRegistry: MotionRegistry | undefined = deps.registry;
   /** User-selected ambient idle variants; null until the settings overlay is applied. */
   let idleVariants: readonly string[] | null = null;
+  /** The pool a resolve may pick from: the ambient selection where there is one, and no dead clip. */
+  function liveVariants(id: string, variants: readonly string[]): readonly string[] {
+    // A supplied list is the whole pool: the caller already picked it from the catalog.
+    const pool = id === IDLE_POOL_ID && idleVariants ? idleVariants : variants;
+    return pool.filter((path) => !deps.clips.isDead(path));
+  }
   /** Every controller resolves the ambient pool through the live selection. */
   function newMotionController(registry: MotionRegistry): MotionController {
-    return createMotionController(registry, {
-      // A supplied list is the whole pool: the caller already picked it from the catalog.
-      variantFilter: (id, variants) => (id === IDLE_POOL_ID && idleVariants) || variants,
-    });
+    return createMotionController(registry, { variantFilter: liveVariants });
   }
   let controller: MotionController | undefined = motionRegistry
     ? newMotionController(motionRegistry)
@@ -185,7 +188,7 @@ export function createMotionPlayback(deps: {
       if (!clip) {
         // Real load failure (clip missing/invalid for the live VRM) → play the fallback chain.
         // A hotswap/teardown drop (no vrm / no mixer) just returns silently.
-        if (vrm && mixer) recoverFailedMotion(motion.id, canFallback, motion.mirror);
+        if (vrm && mixer) recoverFailedMotion(motion, canFallback);
         return;
       }
       if (!mixer) return;
@@ -251,24 +254,30 @@ export function createMotionPlayback(deps: {
       action.play();
       currentAction = action;
       currentActionId = motion.id;
-      if (motion.kind === "state") lastStateMotion = { id: motion.id, mirror: motion.mirror };
+      if (motion.kind === "state" && !motion.transient) {
+        lastStateMotion = { id: motion.id, mirror: motion.mirror };
+      }
     } catch (err) {
       log.error("start_motion", { error: String(err) });
       // Loader threw for the live VRM → play the fallback chain. Drops (hotswap/teardown) return silently.
       if (motionStartGeneration.isCurrent(startToken) && vrm && mixer) {
-        recoverFailedMotion(motion.id, canFallback, motion.mirror);
+        recoverFailedMotion(motion, canFallback);
       }
     }
   }
 
-  /** Recovers a failed clip: its motion's fallback once, else idle. */
-  function recoverFailedMotion(failedId: string, canFallback: boolean, mirror: boolean): void {
+  /** Recovers a failed clip: the entry's authored clip under an override, its fallback, else idle. */
+  function recoverFailedMotion(failed: ResolvedMotion, canFallback: boolean): void {
     if (!controller) return;
-    const fallbackId = canFallback ? motionRegistry?.[failedId]?.fallback : undefined;
-    log.warn("motion_fallback", { failed_id: failedId, fallback_id: fallbackId ?? null });
-    const next = resolveFallback(controller, failedId, fallbackId, mirror);
-    if (!(fallbackId !== undefined && next?.id === fallbackId)) activeClaim = null;
-    emitMotionChange({ type: "ended", id: failedId, reason: "replaced" });
+    const entry = motionRegistry?.[failed.id];
+    const fallbackId = canFallback ? entry?.fallback : undefined;
+    log.warn("motion_fallback", { failed_id: failed.id, fallback_id: fallbackId ?? null });
+    const defaultPath = canFallback ? entry?.default_vrma_path : undefined;
+    const fromDefault =
+      defaultPath !== undefined ? resolveDefaultClip(controller, failed, defaultPath) : null;
+    const next = fromDefault ?? resolveFallback(controller, failed.id, fallbackId, failed.mirror);
+    if (!(next && (next.id === failed.id || next.id === fallbackId))) activeClaim = null;
+    emitMotionChange({ type: "ended", id: failed.id, reason: "replaced" });
     if (!next || controller.current() !== next) return;
     void startMotion(next, false);
     emitMotionChange({ type: "started", motion: next });

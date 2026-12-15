@@ -34,6 +34,8 @@ export interface RenderMotionSignal extends MotionSignal {
   keep?: boolean;
   /** Plays this motion's clip mirrored left-right; absent or false plays it upright. */
   mirror?: boolean;
+  /** Plays this exact clip once instead of the entry's own pick, then returns to what played before; renderer-local (settings preview). */
+  clip?: string;
 }
 
 export interface ResolvedMotion {
@@ -66,6 +68,8 @@ export interface ResolvedMotion {
   grounded: boolean;
   /** Play this motion's clip mirrored; false plays it upright. */
   mirror: boolean;
+  /** A clip override: plays once and never becomes the stable motion or the return target. */
+  transient: boolean;
 }
 
 type MotionDecision =
@@ -214,22 +218,27 @@ export function createMotionController(
     // Select variant. The filter runs per resolve, so a user selection change lands on the next pick.
     let vrma_path = entry.vrma_path;
     let variants: readonly string[] | undefined = entry.variants;
-    if (variants && variantFilter) variants = variantFilter(signal.id, variants);
-    if (variants && variants.length > 0) {
-      const policy = entry.variant_policy ?? "random";
-      if (policy === "sequential") {
-        // Modulo guards a cursor stored against a longer pool than the filter now yields.
-        const cursor = (seqCursors.get(signal.id) ?? 0) % variants.length;
-        vrma_path = variants[cursor]!;
-        seqCursors.set(signal.id, (cursor + 1) % variants.length);
-      } else {
-        // random (default) — if same as the previous pick, shift by one to avoid repetition.
-        let index = Math.min(variants.length - 1, Math.floor(rng() * variants.length));
-        if (variants[index] === lastRandomPath.get(signal.id) && variants.length > 1) {
-          index = (index + 1) % variants.length;
+    if (signal.clip !== undefined) {
+      // A clip override plays that exact clip, never a variant pick.
+      vrma_path = signal.clip;
+    } else {
+      if (variants && variantFilter) variants = variantFilter(signal.id, variants);
+      if (variants && variants.length > 0) {
+        const policy = entry.variant_policy ?? "random";
+        if (policy === "sequential") {
+          // Modulo guards a cursor stored against a longer pool than the filter now yields.
+          const cursor = (seqCursors.get(signal.id) ?? 0) % variants.length;
+          vrma_path = variants[cursor]!;
+          seqCursors.set(signal.id, (cursor + 1) % variants.length);
+        } else {
+          // random (default) — if same as the previous pick, shift by one to avoid repetition.
+          let index = Math.min(variants.length - 1, Math.floor(rng() * variants.length));
+          if (variants[index] === lastRandomPath.get(signal.id) && variants.length > 1) {
+            index = (index + 1) % variants.length;
+          }
+          vrma_path = variants[index]!;
+          lastRandomPath.set(signal.id, vrma_path);
         }
-        vrma_path = variants[index]!;
-        lastRandomPath.set(signal.id, vrma_path);
       }
     }
 
@@ -243,7 +252,7 @@ export function createMotionController(
     // fade_ms: signal → entry default → 500, >= 0 (0 is valid).
     const fade_ms = signal.fade_ms ?? entry.fade_ms ?? DEFAULT_FADE_MS;
 
-    const loop = signal.loop ?? entry.loop;
+    const loop = signal.clip !== undefined ? false : (signal.loop ?? entry.loop);
     const cycle = loop && (!!(variants && variants.length > 1) || !!entry.crossfade_loop);
 
     // `&& loop` guard is NON-NEGOTIABLE: a true pingpong with loop=false would yield
@@ -278,6 +287,7 @@ export function createMotionController(
       root_keep_xz: !!entry.root_keep_xz,
       grounded: !!entry.grounded,
       mirror: signal.mirror === true,
+      transient: signal.clip !== undefined,
     };
   }
 
@@ -351,7 +361,11 @@ export function createMotionController(
   function commit(decision: MotionDecision): void {
     if (decision.action === "play") {
       current = decision.motion;
-      if (decision.motion.kind === "ambient" || decision.motion.kind === "state") {
+      // A clip override is a passing preview, not what a later motion returns to.
+      if (
+        !decision.motion.transient &&
+        (decision.motion.kind === "ambient" || decision.motion.kind === "state")
+      ) {
         previousStable = decision.motion;
       }
     }
