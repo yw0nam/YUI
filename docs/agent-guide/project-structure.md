@@ -261,8 +261,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
             gain/                      # Mouth gain
-            idle-motion/               # Ambient idle pool
-            express-motion/            # Express motion vocabulary
           connection/                  # The Connection page, rendered with React
             setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
             agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
