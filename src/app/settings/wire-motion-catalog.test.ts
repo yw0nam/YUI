@@ -134,7 +134,10 @@ describe("wireMotionCatalog", () => {
     const setMotionRegistry = vi.fn();
     const setIdleVariants = vi.fn();
     const wiring = wireMotionCatalog({
-      config: { get: () => ({ motions: BUILT_IN }) as unknown as AppConfig, subscribe: () => () => {} },
+      config: {
+        get: () => ({ motions: BUILT_IN }) as unknown as AppConfig,
+        subscribe: () => () => {},
+      },
       userMotions: { current: () => ({ clips: [] }), subscribe: () => () => {} },
       motionSettings: {
         current: () => ({

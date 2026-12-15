@@ -70,7 +70,11 @@ it.each([
         bound,
         menuHost: { name: () => "Rin" },
         config: { get: () => ({ motions: {} }), subscribe: () => () => {} },
-        renderer: { setIdleVariants: () => {}, setMotionRegistry: () => {}, playMotion: () => null },
+        renderer: {
+          setIdleVariants: () => {},
+          setMotionRegistry: () => {},
+          playMotion: () => null,
+        },
         settings,
         activeHours: { dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} } },
         surfaces: {

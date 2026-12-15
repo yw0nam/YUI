@@ -103,11 +103,7 @@ import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPetWindowTools } from "./turn/pet-window-tools";
-import {
-  type TurnCoreCollaborators,
-  type TurnCorePhase1,
-  wireTurnCore,
-} from "./turn/turn-core";
+import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
 import { wireTtsUnreachableNotice } from "./turn/voice/wire-tts-unreachable-notice";

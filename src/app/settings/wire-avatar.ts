@@ -377,11 +377,7 @@ export function applyAvatarConfig(deps: {
   cfg: AppConfig;
   renderer: Pick<
     Renderer,
-    | "setEmotionRegistry"
-    | "setFaceHoldMs"
-    | "setFraming"
-    | "setGaze"
-    | "setHitTestThreshold"
+    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
   >;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
 }): void {

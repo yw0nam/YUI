@@ -340,14 +340,13 @@ describe("previewClips", () => {
     [
       "a built-in entry's groups including custom members",
       "idle",
-      [
-        "/motions/calm.vrma",
-        "/motions/idle_01.vrma",
-        "asset://cli2.vrma",
-        "/motions/idle_14.vrma",
-      ],
+      ["/motions/calm.vrma", "/motions/idle_01.vrma", "asset://cli2.vrma", "/motions/idle_14.vrma"],
     ],
-    ["another built-in entry's own groups", "dance", ["/motions/dance_01.vrma", "/motions/dance_02.vrma"]],
+    [
+      "another built-in entry's own groups",
+      "dance",
+      ["/motions/dance_01.vrma", "/motions/dance_02.vrma"],
+    ],
     ["an unknown id", "missing", []],
   ])("returns %s", (_name, id, expected) => {
     expect(previewClips(catalog, id)).toEqual(expected);

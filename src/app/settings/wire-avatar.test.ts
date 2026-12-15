@@ -385,12 +385,11 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
   // must not get clobbered by a refreshVoiceList triggered right after (e.g. the next panel open).
   it("a voice imported via commitVoiceImport survives a refreshVoiceList right after (next panel open)", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: [] }); // not registered yet at commit time
-    const { pickVoiceImport, commitVoiceImport, refreshVoiceList, speakerSelection } =
-      speaker({
-        getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
-        log: noopLog,
-        broadcastSettings: () => {},
-      });
+    const { pickVoiceImport, commitVoiceImport, refreshVoiceList, speakerSelection } = speaker({
+      getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
 
     const staged = (await pickVoiceImport())!.stagedId;
     await commitVoiceImport(staged, "myvoice");
