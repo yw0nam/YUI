@@ -26,13 +26,14 @@ export function createPetConfig(deps: {
   sttKeySettings: Pick<SettingsStores["sttKeySettings"], "get">;
   ttsKeySettings: Pick<SettingsStores["ttsKeySettings"], "get">;
   log: Pick<Logger, "warn">;
+  createStore?: typeof createConfigStore;
 }): {
   config: ReturnType<typeof createConfigStore>;
   getEndpoints(): EndpointsConfig;
   getGuardrails(): GuardrailsConfig;
 } {
   const devKeys = devKeyFallback();
-  const config = createConfigStore({
+  const config = (deps.createStore ?? createConfigStore)({
     secrets: createSettingsSecretProvider({
       stores: {
         [CHAT_API_KEY_SECRET]: deps.chatKeySettings,
@@ -74,11 +75,7 @@ export function wireConfigReload(deps: {
   config: Pick<ConfigStore, "subscribe">;
   renderer: Pick<
     Renderer,
-    | "setEmotionRegistry"
-    | "setFaceHoldMs"
-    | "setFraming"
-    | "setGaze"
-    | "setHitTestThreshold"
+    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
   getGuardrails: () => GuardrailsConfig;

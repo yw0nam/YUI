@@ -107,7 +107,7 @@ async function build(
       for (const cb of configListeners) cb(cfg, new Set<ConfigSection>(["motions"]));
     },
     changeOther() {
-      cfg = { ...cfg, emotionRegistry: { neutral: {}, happy: {} } };
+      cfg = { ...cfg, emotionRegistry: { neutral: {}, happy: {} } } as unknown as AppConfig;
       for (const cb of configListeners) cb(cfg, new Set<ConfigSection>(["emotionRegistry"]));
     },
     setCloseness(next: Closeness) {

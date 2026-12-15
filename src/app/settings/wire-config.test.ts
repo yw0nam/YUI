@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
-
-const { createConfigStore } = vi.hoisted(() => ({ createConfigStore: vi.fn() }));
-vi.mock("../../config/store", () => ({ createConfigStore }));
-
+import type { ConfigStore } from "../../config/store";
 import { createPetConfig, wireConfigReload, wireConfigWatch } from "./wire-config";
 
 const CFG = {
@@ -33,6 +30,12 @@ function emptyStores() {
     chatKeySettings: fakeKeyStore(),
     sttKeySettings: fakeKeyStore(),
     ttsKeySettings: fakeKeyStore(),
+    createStore: (opts?: { secrets?: unknown }) =>
+      ({
+        get: () => CFG,
+        load: async () => CFG,
+        secrets: opts?.secrets,
+      }) as unknown as ConfigStore,
   };
 }
 
@@ -56,11 +59,6 @@ beforeEach(() => {
   vi.stubEnv("VITE_YUI_CHAT_KEY", "");
   vi.stubEnv("VITE_YUI_STT_KEY", "");
   vi.stubEnv("VITE_YUI_TTS_KEY", "");
-  createConfigStore.mockImplementation((opts: { secrets?: unknown }) => ({
-    get: () => CFG,
-    load: async () => CFG,
-    secrets: opts.secrets,
-  }));
 });
 
 afterEach(() => {

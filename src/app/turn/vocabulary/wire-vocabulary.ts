@@ -8,7 +8,7 @@ import {
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
 
 export interface VocabularyWiring {
-  /** The renderable vocabulary from the live config, the motion selection and the adapter's voice spec. */
+  /** The renderable vocabulary from the live config, the motion catalog and the adapter's voice spec. */
   vocabulary: () => ExpressVocabulary;
   /** Called whenever the vocabulary may have moved; the socket diffs before it sends. */
   onConfigChange: () => void;
@@ -42,6 +42,8 @@ export function wireVocabulary(deps: {
     );
   };
 
+  // The projection is broadcast-synced, so this fires for the settings window's edit too.
+  const unsubscribeMotionCatalog = motionCatalog.subscribe(announce);
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
 
   return {
@@ -52,6 +54,7 @@ export function wireVocabulary(deps: {
       return () => listeners.delete(cb);
     },
     dispose: () => {
+      unsubscribeMotionCatalog();
       unsubscribeEndpoints();
     },
   };

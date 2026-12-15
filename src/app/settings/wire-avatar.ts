@@ -4,7 +4,7 @@ import { resolveAssetUrl, resolveUserFileSrc } from "../../config/asset-url";
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import { ttsProviderOf } from "../../config/tts-provider";
-import type { Closeness, EndpointsConfig, TtsProviderName } from "../../contract";
+import type { EndpointsConfig, TtsProviderName } from "../../contract";
 import { removeOrphanImport } from "../../io/assets/user-asset-import";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import {
@@ -43,7 +43,6 @@ import {
 } from "../../io/voice/voices/voice-list-refresh";
 import type { Logger } from "../../logger";
 import type { Renderer, VrmLoadResult } from "../../renderer";
-import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings";
 import { type EndpointOverrides, mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import {
   mergeSttServer,
@@ -350,39 +349,16 @@ export function wireAvatarSelection(deps: {
   return { vrm, speaker };
 }
 
+/** Applies the avatar's face, framing, gaze, hit test and VRM manifest; motions live in wire-motion-catalog. */
 export function applyAvatarConfig(deps: {
   cfg: AppConfig;
-  getConfig: () => AppConfig;
   renderer: Renderer;
-  idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get" | "subscribe">;
-  getCloseness: () => Closeness;
-  subscribeCloseness: (cb: () => void) => () => void;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
-  register: (teardown: () => void) => void;
+  [extra: string]: unknown;
 }): void {
-  const {
-    cfg,
-    getConfig,
-    renderer,
-    idleMotionSettings,
-    getCloseness,
-    subscribeCloseness,
-    vrmSelection,
-    register,
-  } = deps;
+  const { cfg, renderer, vrmSelection } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);
   renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
-  // Applied before the registry so the first baseline play honors the pool, then on every change.
-  const applyIdleVariants = (): void => {
-    const pool = getConfig().motions.idle;
-    if (pool) {
-      renderer.setIdleVariants(enabledIdleVariants(pool, idleMotionSettings.get(), getCloseness()));
-    }
-  };
-  applyIdleVariants();
-  register(idleMotionSettings.subscribe(applyIdleVariants));
-  register(subscribeCloseness(applyIdleVariants));
-  renderer.setMotionRegistry(cfg.motions);
   renderer.setFraming(cfg.avatar.framing);
   renderer.setGaze(cfg.avatar.gaze);
   renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);

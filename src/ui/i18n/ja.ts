@@ -657,24 +657,6 @@ const ja: Record<string, string> = {
   "expression.mouth_aria": "口の動き",
   "expression.mouth_hint": "ドラッグするとキャラクターの口が実際にその分だけ開きます",
 
-  // idle motion selection (labels keyed by the variant file stem)
-  "idle_motion.section": "Idle モーション",
-  "idle_motion.group_aria": "Idle モーションの選択",
-  "idle_motion.always_on": "常にオン",
-  "idle_motion.group.closer": "近い",
-  "idle_motion.group.neutral": "ふつう",
-  "idle_motion.group.distant": "遠い",
-
-  // express motion (agent-selectable motion vocabulary)
-  "express_motion.section": "表現モーション",
-  "express_motion.sub": "会話中にキャラが選べる動き · オフにすると候補から外れます",
-  "express_motion.group_aria": "表現モーションの選択",
-  "express_motion.count": "{on}/{total} オン",
-  "express_motion.master_aria": "{group} 全体",
-  "express_motion.group.reaction": "感情リアクション",
-  "express_motion.group.action": "動作 · 状態",
-  "express_motion.group.other": "その他",
-
   // viewpoint (camera orbit)
   "viewpoint.section": "視点",
   "viewpoint.sub": "Shift + ドラッグで回転、スクロールでズーム",

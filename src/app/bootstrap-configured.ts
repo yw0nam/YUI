@@ -79,7 +79,7 @@ import type { DelegationChipSettingsStore } from "../settings/panels/delegation-
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
 import { windowLabel } from "../settings/preset/pet-windows";
-import { userCloseness } from "../settings/relations/user-closeness";
+import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { isMacOS, isTauri } from "../tauri-env";
@@ -91,6 +91,7 @@ import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
+import { wireMotionCatalog } from "./settings/wire-motion-catalog";
 import { claimEntranceLaunch, shouldAttemptEntrance, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
@@ -433,6 +434,21 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    const closenessStores = {
+      relations: phase1.conversation.relationsStore,
+      relationsSwitch: settings.relationsSwitch,
+    };
+    const motionCatalog = await wireMotionCatalog({
+      config,
+      userMotions: settings.userMotions,
+      motionSettings: settings.motionSettings,
+      getCloseness: () => userCloseness(closenessStores),
+      subscribeCloseness: (cb) => subscribeUserCloseness(closenessStores, cb),
+      renderer,
+      onMotionPreview: phase1.onMotionPreview,
+      isAway: () => hold.away(),
+      register,
+    });
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
     if (isTauri()) {
       register(
@@ -717,6 +733,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onSubmit: () => {
         proactiveSource.noteInteraction();
       },
+      motionCatalog,
     });
     // Away or locked: cut the turn, hold locomotion, fade out and suspend; Resume undoes each.
     register(

@@ -628,7 +628,10 @@ export const channels = {
   MotionPreview: {
     name: "yui://motion-preview",
     scope: "preset",
-    read: (_v: unknown, _deliver: (preview: MotionPreview) => void) => {},
+    read: (v: unknown, deliver: (preview: MotionPreview) => void) => {
+      const { id, clip } = (v ?? {}) as { id?: unknown; clip?: unknown };
+      if (isNonEmptyString(id) && isNonEmptyString(clip)) deliver({ id, clip });
+    },
   },
   /** The user relation slider sends both ends of each crossing, including its final value on release. */
   RelationPreview: {

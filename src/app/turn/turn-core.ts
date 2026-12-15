@@ -24,7 +24,6 @@ import { selectFetch } from "../../io/http/select-fetch";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
-import { subscribeUserCloseness, userCloseness } from "../../settings/relations/user-closeness";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
@@ -35,6 +34,7 @@ import {
   type wireSpeakerSelection,
   type wireVrmSelection,
 } from "../settings/wire-avatar";
+import type { MotionCatalogWiring } from "../settings/wire-motion-catalog";
 import { type VocabularyWiring, wireVocabulary } from "./vocabulary/wire-vocabulary";
 import { createUnifiedVoice } from "./voice/unified-voice";
 import {
@@ -87,6 +87,8 @@ export interface TurnCorePhase1 {
   /** Subscribes to the unified chat window's stop button or its answer to speech onset; every pet
    * window stops its running turn and speech. */
   onStopTurns(cb: () => void): () => void;
+  /** Subscribes to the settings window's motion Play previews for this preset. */
+  onMotionPreview: SettingsBridge["onMotionPreview"];
   /** Whether the unified chat window is shown; while it is, speech goes to it. */
   unifiedShown: Pick<UnifiedShown, "get">;
   /** Sends a recognized segment to the unified chat window. */
@@ -118,6 +120,7 @@ export interface TurnCore {
   /** Loads the vocabulary, routes the WebSocket client, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
+    motionCatalog?: MotionCatalogWiring;
   }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[]; cutTurn: () => string[] }>;
 }
 
@@ -192,7 +195,6 @@ export async function wireTurnCore(
     moodStore,
     togetherStore,
   } = conversation;
-  const closenessStores = { relations: relationsStore, relationsSwitch: settings.relationsSwitch };
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
   // Published by connect(); a turn reads it when it builds its client tools.
@@ -322,13 +324,8 @@ export async function wireTurnCore(
   ensureActive();
   applyAvatarConfig({
     cfg,
-    getConfig: () => config.get(),
     renderer,
-    idleMotionSettings: settings.idleMotionSettings,
-    getCloseness: () => userCloseness(closenessStores),
-    subscribeCloseness: (cb) => subscribeUserCloseness(closenessStores, cb),
     vrmSelection,
-    register,
   });
   // The refresh re-uploads missing user voices, so it runs on the migrated ids.
   void migrateVoiceIds().finally(refreshVoiceList);
@@ -352,7 +349,7 @@ export async function wireTurnCore(
         getConfig: config.get,
         getEndpoints,
         endpointsSettings: settings.endpointsSettings,
-        expressMotionSettings: settings.expressMotionSettings,
+        motionCatalog: hooks.motionCatalog!,
       });
       vocabulary = published;
       register(published.dispose);

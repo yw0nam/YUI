@@ -20,5 +20,6 @@ export function deriveExpressVocabulary(
   voice: ExpressVocabulary["voice"],
   motionIds: readonly string[],
 ): ExpressVocabulary {
-  return { emotionIds: [], motionIds: ["stub"], voice };
+  const emotionIds = Object.keys(cfg.emotionRegistry);
+  return { emotionIds, motionIds: [...motionIds], voice };
 }
