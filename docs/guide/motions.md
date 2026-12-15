@@ -412,6 +412,6 @@ A user adds `.vrma` clips ([VRM Animation](https://vrm.dev/en/vrma/)) next to th
 
 A custom motion is a new motion id that plays once (`kind: oneshot`, `loop: false`, `priority: 70`, `interrupt_policy: replace`). Its name is its id: it starts as the file name, gets `_2` or `_3` when another motion already has that id, and can be renamed. The agent sees only that name, so name a clip for what it shows (`greeting`, `peace_sign`). A custom motion joins the agent vocabulary at once, and the user can also use it in place of a built-in clip or add it to a rotation.
 
-The list of custom motions is shared by every character (`yui.user_motions`); where each character uses them is that character's own choice. Deleting a custom motion deletes its file; places that used it play their default clip again. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
+The list of custom motions is shared by every character (`yui.user_motions`); where each character uses them is that character's own choice. Deleting a custom motion deletes its file; places that used it play their default clip again. A custom motion whose file is gone from `motions/` shows **File missing**, with Play off, and every place that used it plays its default clip until it is deleted. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
 
 From a source checkout, a clip can still ship as a built-in motion: see [Add a motion](add-a-motion.md).
