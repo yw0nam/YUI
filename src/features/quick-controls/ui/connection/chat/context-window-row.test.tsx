@@ -146,4 +146,14 @@ describe("chat context window row", () => {
     expect(row.textContent).toContain("トークン");
     expect(input.placeholder).toBe("200000");
   });
+  it("is cleared by Reset Chat, with the section's other fields", () => {
+    endpointsSettings.set({ chat_model_context_window: "8192" });
+    build(() => defaults(200000));
+    expect(field().value).toBe("8192");
+
+    act(() => document.querySelector<HTMLButtonElement>('[data-svc-reset="chat"]')!.click());
+
+    expect(endpointsSettings.get().chat_model_context_window).toBe("");
+    expect(field().value).toBe("");
+  });
 });
