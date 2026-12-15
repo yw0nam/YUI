@@ -25,11 +25,25 @@ describe("websocket-api concept rule", () => {
     expect(matches('const on = "websocket" !== chat.api;')).toEqual(['"websocket" !== chat.api']);
   });
 
+  it("matches a chat API read through a call or a chained method", () => {
+    expect(matches('if (chatApi() === "websocket") return;')).toEqual([
+      'chatApi() === "websocket"',
+    ]);
+    expect(matches('const on = cfg.chat_api?.trim() === "websocket";')).toEqual([
+      'chat_api?.trim() === "websocket"',
+    ]);
+    expect(matches('const on = "websocket" === chatApi();')).toEqual(['"websocket" === chatApi']);
+    expect(matches('if (effectiveChatApi(override, bundled) === "websocket") return;')).toEqual([
+      'effectiveChatApi(override, bundled) === "websocket"',
+    ]);
+  });
+
   it.each([
     ['other.api === "websocket"', "another concept's api field"],
     ['if (action === "websocket") return;', "an action name"],
     ["const line = 'api === \"websocket\"';", "quoted code"],
     ['const on = api.connected && scheme === "websocket";', "a connected api and a scheme"],
+    ['const on = "websocket" === scheme || api.ready;', "a scheme beside an api"],
   ])("does not match %s (%s)", (source) => {
     expect(matches(source)).toEqual([]);
   });

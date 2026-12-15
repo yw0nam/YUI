@@ -145,8 +145,11 @@ describe("validateEndpoints — chat_model / chat_instructions / chat_api", () =
     expectIssue(baseRaw({ chat_api: "graphql" }), "chat_api must be");
   });
 
-  it("refuses the removed 'push' chat_api, naming the two values it accepts", () => {
-    expectIssue(baseRaw({ chat_api: "push" }), '"chat_completions" | "websocket"');
+  it.each([
+    "responses",
+    "push",
+  ])("refuses the removed '%s' chat_api, naming the two values it accepts", (chatApi) => {
+    expectIssue(baseRaw({ chat_api: chatApi }), '"chat_completions" | "websocket"');
   });
 });
 
