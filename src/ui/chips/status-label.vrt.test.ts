@@ -194,3 +194,50 @@ it.each([
   expect(offRect.right).toBeLessThanOrEqual(revealedRect.right);
   expect(offRect.width).toBeGreaterThan(0);
 });
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("reveals the screen-watch and capture details with their page actions inside 400px at 140%, beside a third icon (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const settings = createScreenshotSettings();
+  settings.setEnabled(true);
+  const screenSettings = createFlagSettings(true);
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount,
+    settings,
+    screenSettings,
+    voice,
+    onOpenSettings() {},
+  });
+  disposers.push(
+    () => statusLabel.dispose(),
+    () => screenSettings.dispose(),
+  );
+
+  voice.set("listening");
+  await settle();
+
+  const root = statusLabel.el;
+  for (const key of ["screen", "capture"] as const) {
+    root.querySelector<HTMLButtonElement>(`[data-status-btn="${key}"]`)!.click();
+    await settle();
+
+    const detail = root.querySelector<HTMLElement>(".yui-status__detail");
+    const action = root.querySelector<HTMLElement>(".yui-status__detail .yui-status__action");
+    expect(detail).not.toBeNull();
+    expect(action).not.toBeNull();
+    const rect = root.getBoundingClientRect();
+    const actionRect = action!.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(400);
+    expect(rect.width).toBeLessThanOrEqual(377);
+    expect(detail!.scrollWidth).toBeLessThanOrEqual(detail!.clientWidth + 1);
+    expect(actionRect.right).toBeLessThanOrEqual(rect.right);
+    expect(actionRect.width).toBeGreaterThan(0);
+  }
+});
