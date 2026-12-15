@@ -1,6 +1,6 @@
 /** The chat connection the stores hold, as the guided part reads it: which server it is and what names it. */
 
-import type { ChatApi } from "../../../../../contract";
+import { type ChatApi, isPushApi } from "../../../../../contract";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {
@@ -51,7 +51,7 @@ export function isConnected(
   o: { pushState: PushSocketState | undefined; waitPending: boolean },
 ): boolean {
   if (chat.server === "none") return false;
-  if (chat.api !== "push") return true;
+  if (!isPushApi(chat.api)) return true;
   return !o.waitPending && o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
 }
 

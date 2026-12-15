@@ -8,6 +8,8 @@
  *  - Both generate_express and emotion are optional — turns without them remain idle and retain the prior expression.
  */
 
+// concept-owner: push-api
+
 import type { AttachedFile } from "./local-access";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -165,6 +167,8 @@ export type ChatApi = (typeof CHAT_APIS)[number];
 
 export const isChatApi = (v: unknown): v is ChatApi =>
   typeof v === "string" && (CHAT_APIS as readonly string[]).includes(v);
+
+export const isPushApi = (api: ChatApi | undefined): boolean => api === "push";
 
 /** The kinds of tool panel a call raises, in the order the client knows them. */
 export const TOOL_KINDS = ["web", "terminal", "files"] as const;

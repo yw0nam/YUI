@@ -1,5 +1,5 @@
 /** Push socket frames into turns, the stop button, and the push mode chip. */
-import type { EndpointsConfig, Usage } from "../../../contract";
+import { type EndpointsConfig, isPushApi, type Usage } from "../../../contract";
 import type { PushTurns } from "../../../dispatcher/turn/push-turn";
 import { createRenderTurn } from "../../../dispatcher/turn/render-turn";
 import type { TurnFeed } from "../../../dispatcher/turn/turn-feed";
@@ -263,13 +263,13 @@ export function wirePushMode(deps: {
   /** Where the socket belongs now, or null when push mode is off, unconfigured, or suspended. */
   function target(): string | null {
     const endpoints = deps.getEndpoints();
-    if (endpoints.chat_api !== "push") return null;
+    if (!isPushApi(endpoints.chat_api)) return null;
     if (deps.suspended?.get()) return null;
     return deps.getEndpoints().chat_base_url.trim() || null;
   }
 
   function apply(reopen: boolean): void {
-    const pushMode = deps.getEndpoints().chat_api === "push";
+    const pushMode = isPushApi(deps.getEndpoints().chat_api);
     if (pushMode && !chipOpen) {
       deps.chip.create();
       chipOpen = true;

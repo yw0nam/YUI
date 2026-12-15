@@ -5,7 +5,7 @@
  */
 
 import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
-import type { EndpointsConfig } from "../../../../../contract";
+import { type EndpointsConfig, isPushApi } from "../../../../../contract";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import type { Logger } from "../../../../../logger";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
@@ -123,7 +123,7 @@ export function ChatSection({
       read,
       evaluate(): void {
         const action = modelReadAction({
-          push: chatApi() === "push",
+          push: isPushApi(chatApi()),
           readable: getChatApiKey !== undefined && getFetch !== undefined,
           urlValid: isValidEndpointUrl(form.value("chat_base_url")),
           hasEffectiveUrl: effectiveUrl() !== "",
@@ -145,7 +145,7 @@ export function ChatSection({
   useEffect(() => () => chat.read.abort(), [chat]);
 
   const api = chat.chatApi();
-  const push = api === "push";
+  const push = isPushApi(api);
   const url = endpointsSettings.current().chat_base_url.trim();
   const preset = chatPresetOf(api, url)?.id ?? CHAT_PRESET_CUSTOM;
   const defaults = getEndpointDefaults?.();

@@ -22,7 +22,7 @@
  * Silent drop classification: parse_error(WARN) / network_drop(WARN) / network_stall(WARN, idle timeout).
  */
 
-import type { EndpointsConfig } from "../../contract";
+import { type EndpointsConfig, isPushApi } from "../../contract";
 import {
   type ChatHistoryEntry,
   selectSendSuffix,
@@ -116,7 +116,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
   ): Promise<TurnOutcome> {
     const env = turn.trigger;
     // Push mode sends the turn on the socket and holds the call open until its first render.
-    const isPush = deps.config.chat_api === "push";
+    const isPush = isPushApi(deps.config.chat_api);
     if (externalSignal?.aborted) {
       return "superseded_by_user";
     }

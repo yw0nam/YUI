@@ -19,7 +19,7 @@ import "./quick-controls.css";
 import "../../../ui/controls/controls.css";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
-import type { EndpointsConfig, GuideKey } from "../../../contract";
+import { type EndpointsConfig, type GuideKey, isPushApi } from "../../../contract";
 import type { RelationPreview } from "../../../contract/types";
 import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import type { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
@@ -732,7 +732,7 @@ export function createQuickControls({
 
   // Effective chat protocol: the user's override, else the bundled default.
   function isPushMode(): boolean {
-    return effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()) === "push";
+    return isPushApi(effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()));
   }
 
   const pages: PageRecord = {

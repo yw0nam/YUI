@@ -1,4 +1,4 @@
-import type { ChatApi } from "../../contract";
+import { type ChatApi, isPushApi } from "../../contract";
 
 // Agent presets (Connection tab): selecting one fills the socket address and the push protocol.
 // Brand names are display-as-is, never localized. "custom" is the no-autofill entry the dropdown
@@ -71,10 +71,13 @@ const portOf = (url: string): string | undefined => {
 };
 
 /** The preset an address is on the push protocol: the agent preset whose socket is on that address's port. */
-export function chatPresetOf(api: string, url: string): ChatProviderPreset | undefined {
-  if (api !== "push") return undefined;
+export function chatPresetOf(
+  api: ChatApi | undefined,
+  url: string,
+): ChatProviderPreset | undefined {
+  if (!isPushApi(api)) return undefined;
   const port = portOf(url);
   return port === undefined
     ? undefined
-    : AGENT_PRESETS.find((p) => p.chatApi === "push" && portOf(p.agent.url) === port);
+    : AGENT_PRESETS.find((p) => isPushApi(p.chatApi) && portOf(p.agent.url) === port);
 }

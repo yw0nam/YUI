@@ -3,6 +3,7 @@
  * Change, and its live status line.
  */
 
+import { isPushApi } from "../../../../../contract";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import { releaseGap } from "../../../../../io/chat/push/release-gap";
 import { Row } from "../../../../../ui/controls/row/row";
@@ -30,7 +31,7 @@ export function ConnectedState({
   /** Change asks for the choice row above the connection. */
   onChange: () => void;
 }) {
-  const push = chat.api === "push";
+  const push = isPushApi(chat.api);
   const host = hostOf(chat.url);
   const sub =
     push || chat.model === "" ? host : t("start.agent_filled", { model: chat.model, host });

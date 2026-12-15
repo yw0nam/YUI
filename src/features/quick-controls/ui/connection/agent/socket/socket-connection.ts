@@ -1,5 +1,6 @@
 /** What Connect does to the chat stores for a socket agent: the change it will make, and the write. */
 
+import { isChatApi, isPushApi } from "../../../../../../contract";
 import type { AgentDeps } from "../agent-deps";
 
 /** What a write changes: nothing, the key on the address in use, or the address. */
@@ -13,8 +14,9 @@ export function socketChange(
   key: string,
 ): SocketChange {
   const stored = deps.endpointsSettings.get();
+  const storedApi = isChatApi(stored.chat_api) ? stored.chat_api : undefined;
   if (
-    stored.chat_api === "push" &&
+    isPushApi(storedApi) &&
     stored.chat_base_url === url &&
     deps.chatKeySettings.get().apiKey === key
   ) {

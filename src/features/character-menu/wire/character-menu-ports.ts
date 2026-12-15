@@ -1,5 +1,6 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
+import { isPushApi } from "../../../contract";
 import type { MenuState, ThreadsTab } from "../../../io/bridge/settings-bridge";
 import { resetConversation } from "../../../io/chat/conversation/reset-conversation";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
@@ -96,7 +97,7 @@ export function createCharacterMenuPorts(deps: {
 }): { read(): MenuState; actions: MenuActions } {
   const { host, stores, surfaces, vrm, speaker } = deps;
   const isPush = () =>
-    effectiveChatApi(stores.endpointsSettings.get().chat_api, deps.getDefaultChatApi()) === "push";
+    isPushApi(effectiveChatApi(stores.endpointsSettings.get().chat_api, deps.getDefaultChatApi()));
   return {
     read: () => ({
       talk: surfaces.isInputOpen(),

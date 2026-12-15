@@ -93,4 +93,4 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, TOOL_KINDS } from "./types";
+export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, isPushApi, TOOL_KINDS } from "./types";
