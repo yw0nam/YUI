@@ -567,12 +567,12 @@
     "owner": "src/contract/types.ts:isWebSocketApi",
     "patterns": [
       {
-        "regex": "(?<![\"'`])(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])\\s*(?:===|!==|==|!=)\\s*[\"']websocket[\"']",
+        "regex": "(?<![\"'`])(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])[^\\n;&|,]*?(?:===|!==|==|!=)\\s*[\"']websocket[\"']",
         "paths": ["src/**"],
         "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
       },
       {
-        "regex": "(?<![\"'`])[\"']websocket[\"']\\s*(?:===|!==|==|!=)\\s*(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])",
+        "regex": "(?<![\"'`])[\"']websocket[\"']\\s*(?:===|!==|==|!=)[^\\n;&|,]*?(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])",
         "paths": ["src/**"],
         "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
       }
