@@ -11,7 +11,7 @@ export function PushReason({ reasonKey, hidden }: { reasonKey: string; hidden: b
     <span className="yui-row__sub yui-push-reason" hidden={hidden}>
       {`${t(reasonKey)} `}
       <button className="yui-link-btn yui-push-reason__link" type="button">
-        {t("push.to_transport")}
+        {t("websocket.to_transport")}
       </button>
     </span>
   );

@@ -558,17 +558,17 @@
     "reason": "https://github.com/yw0nam/YUI/issues/2558 — tier-1 checks perch pose dedup and stage-pin checks a returning state clip; explicit idle resets remain in speak-turn (thinking end), sitter (stand-up), stage-pin (replaced branch), renderer/index (pin clear), and motion-playback (deferred kept release)."
   },
   {
-    "id": "push-api",
-    "concept": "how src decides a chat API is push",
+    "id": "websocket-api",
+    "concept": "how src decides a chat API is websocket",
     "owner": "src/contract/types.ts:isPushApi",
     "patterns": [
       {
-        "regex": "(?<![\"'`])(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi|(?<![\\w.])api)(?![A-Za-z0-9_])[^\\n;]*?(?:===|!==|==|!=)\\s*[\"']push[\"']",
+        "regex": "(?<![\"'`])(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])\\s*(?:===|!==|==|!=)\\s*[\"']websocket[\"']",
         "paths": ["src/**"],
         "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
       },
       {
-        "regex": "(?<![\"'`])[\"']push[\"']\\s*(?:===|!==|==|!=)[^\\n;]*?(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi|(?<![\\w.])api)(?![A-Za-z0-9_])",
+        "regex": "(?<![\"'`])[\"']websocket[\"']\\s*(?:===|!==|==|!=)\\s*(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi(?:\\([^)]*\\))?|(?<![\\w.])api)(?![A-Za-z0-9_])",
         "paths": ["src/**"],
         "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
       }

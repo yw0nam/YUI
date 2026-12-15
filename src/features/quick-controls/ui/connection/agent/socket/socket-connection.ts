@@ -30,6 +30,6 @@ export function writeSocketConnection(
   url: string,
   key: string,
 ): void {
-  deps.endpointsSettings.set({ chat_api: "push", chat_base_url: url });
+  deps.endpointsSettings.set({ chat_api: "websocket", chat_base_url: url });
   deps.chatKeySettings.setApiKey(key);
 }

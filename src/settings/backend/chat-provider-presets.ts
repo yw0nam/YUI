@@ -33,7 +33,7 @@ export const AGENT_PRESETS: readonly AgentPreset[] = [
   {
     id: "openclaw",
     name: "OpenClaw",
-    chatApi: "push",
+    chatApi: "websocket",
     agent: {
       url: "http://127.0.0.1:18647",
       skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
@@ -46,7 +46,7 @@ export const AGENT_PRESETS: readonly AgentPreset[] = [
   {
     id: "hermes",
     name: "Hermes Agent",
-    chatApi: "push",
+    chatApi: "websocket",
     agent: {
       url: "http://127.0.0.1:8646",
       skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",

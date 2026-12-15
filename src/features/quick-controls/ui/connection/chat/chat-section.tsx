@@ -207,7 +207,7 @@ export function ChatSection({
           form={form}
           labelId={MODEL_LABEL_ID}
           // Push carries no model of its own, so the field is disabled there with its reason.
-          reason={<PushReason reasonKey="push.reason_model" hidden={!push} />}
+          reason={<PushReason reasonKey="websocket.reason_model" hidden={!push} />}
           control={
             <ModelField
               value={form.value("chat_model")}

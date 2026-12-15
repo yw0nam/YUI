@@ -458,7 +458,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         wireReleaseNotice({
           socket: push.pushSocket,
           appVersion: () => __APP_VERSION__,
-          presetName: (baseUrl) => chatPresetOf("push", baseUrl)?.name,
+          presetName: (baseUrl) => chatPresetOf("websocket", baseUrl)?.name,
           notice: releaseNotice,
           openConnection: () => openSettings("conn"),
         }),

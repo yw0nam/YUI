@@ -227,7 +227,7 @@ export function CardSection({
           subKey="card.send_sub"
           ariaKey="card.send_label"
           disabled={push}
-          reason={<PushReason reasonKey="push.reason_card" hidden={!push} />}
+          reason={<PushReason reasonKey="websocket.reason_card" hidden={!push} />}
           store={sendCardStore}
           logKey="card_send_toggle"
           log={log}

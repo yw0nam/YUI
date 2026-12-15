@@ -36,7 +36,7 @@ export function EffortRow({
         <Row
           label={t("reasoning.label")}
           sub={t("reasoning.sub")}
-          detail={<PushReason reasonKey="push.reason_effort" hidden={!push} />}
+          detail={<PushReason reasonKey="websocket.reason_effort" hidden={!push} />}
         >
           <Segment<ReasoningEffort>
             className="yui-effort-seg"

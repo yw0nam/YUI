@@ -9,7 +9,7 @@ interface ConceptRule {
 }
 
 const rules: ConceptRule[] = JSON.parse(readFileSync("scripts/ci/concept-rules.json", "utf8"));
-const pushApi = rules.find((rule) => rule.id === "push-api")!;
+const pushApi = rules.find((rule) => rule.id === "websocket-api")!;
 
 /** Every substring the rule's patterns match in a whole source text, the way the checker reads it. */
 const matches = (source: string): string[] =>
@@ -17,7 +17,7 @@ const matches = (source: string): string[] =>
     [...source.matchAll(new RegExp(regex, "g"))].map((match) => match[0]),
   );
 
-describe("push-api concept rule", () => {
+describe("websocket-api concept rule", () => {
   it("matches a chat API compared with websocket in either operand order", () => {
     expect(matches('if (endpoints.chat_api !== "websocket") return null;')).toEqual([
       'chat_api !== "websocket"',

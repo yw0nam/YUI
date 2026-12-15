@@ -1,5 +1,5 @@
 /**
- * push-socket — the single WebSocket `chat_api: "push"` runs on.
+ * push-socket — the single WebSocket `chat_api: "websocket"` runs on.
  *
  * Turns go out on it and finished replies arrive on it, so a reply can arrive without a request.
  * The frames, the limits and the reconnect schedule are defined in docs/reference/push-transport.md.
