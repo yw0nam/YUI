@@ -260,7 +260,7 @@ The selected `source` governs automatic attachment only.
 
 The line is present only when automatic attachment is enabled (`screenshot.enabled`).
 
-The pixels never ride in the line. They arrive as a separate `input_image` content part, alongside the text. On push, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
+The pixels never ride in the line. On Chat Completions they arrive as a separate `image_url` content part, alongside the text. On push, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
 
 When macOS denies Screen Recording permission, YUI sends the selected source line with `(not attached: the macOS Screen Recording permission is off)` and omits the screenshot image.
 
