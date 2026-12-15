@@ -1369,8 +1369,6 @@ const en: Record<string, string> = {
 
   // Body › Motions (custom motions + per-character places)
   "motions.section": "Motions",
-  "motions.note":
-    "Custom motions are shared by every character. Changes below apply to {name} only.",
   "motions.custom_title": "Custom motions",
   "motions.shared_note": "Shared by every character",
   "motions.places_title": "Places by situation",
@@ -1409,7 +1407,7 @@ const en: Record<string, string> = {
   "motions.changed_count": "{n} changed",
   "motions.group_on_count": "{on}/{total} on",
   "motions.agent_sub": "She can pick it in conversation.",
-  "motions.custom_agent_sub": "Custom motion · she can pick it in conversation",
+  "motions.custom_agent_sub": "Custom motion",
   "motions.agent_switch_aria": "Let her pick {place} in conversation",
   "motions.variant_switch_aria": "Include {clip}",
   "motions.remove_from_group": "Remove",

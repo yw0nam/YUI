@@ -65,7 +65,6 @@ export function OneClipPlaceRow({
         <span className={clsx("yui-motions__clip", overrideClip !== undefined && "is-custom")}>
           {overrideClip ? overrideClip.motionId : t("motions.default")}
         </span>
-        {agentSelectable && <span className="yui-motions__sub">{t("motions.agent_sub")}</span>}
       </div>
       <div className="yui-motions__place-acts">
         <Tip text={playTip}>
@@ -166,7 +165,6 @@ export function VariantGroupBlock({
           </span>
           <span className="yui-motions__vgroup-main">
             <span className="yui-motions__vgroup-name">{title}</span>
-            {agentSelectable && <span className="yui-motions__sub">{t("motions.agent_sub")}</span>}
           </span>
           <span className="yui-motions__vgroup-count">
             {t("motions.group_on_count", { on: onCount, total: totalCount })}

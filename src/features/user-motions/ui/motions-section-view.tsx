@@ -119,7 +119,6 @@ export function MotionsSection({
       <div className="yui-sec__head">
         <h2 className="yui-sec__title">{t("motions.section")}</h2>
       </div>
-      <p className="yui-sec__note">{t("motions.note", { name })}</p>
       {disabledNotice !== null && (
         <p className="yui-motions__notice" role="status">
           {disabledNotice}

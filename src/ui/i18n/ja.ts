@@ -1376,8 +1376,6 @@ const ja: Record<string, string> = {
 
   // Body › Motions
   "motions.section": "モーション",
-  "motions.note":
-    "マイモーションはすべてのキャラクターで共有されます。下の設定は{name}にだけ適用されます。",
   "motions.custom_title": "マイモーション",
   "motions.shared_note": "すべてのキャラクターで共有",
   "motions.places_title": "場面ごとのモーション",
@@ -1418,7 +1416,7 @@ const ja: Record<string, string> = {
   "motions.changed_count": "{n}件変更",
   "motions.group_on_count": "{on}/{total} オン",
   "motions.agent_sub": "会話中に選べます。",
-  "motions.custom_agent_sub": "マイモーション · 会話中に選べます",
+  "motions.custom_agent_sub": "マイモーション",
   "motions.agent_switch_aria": "会話中に{place}を選ぶ",
   "motions.variant_switch_aria": "{clip}を含める",
   "motions.remove_from_group": "外す",

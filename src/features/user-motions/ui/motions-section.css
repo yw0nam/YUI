@@ -479,6 +479,15 @@
   border-top: 1px solid var(--yui-edge);
 }
 
+.yui-motions__group-rows > .yui-motions__group-note {
+  margin: 0;
+  padding: 0 0.875rem 0.5rem 0;
+  border-top: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  line-height: 1.4;
+}
+
 /* ── One-clip place row & custom conversation row ── */
 .yui-motions__place-row {
   display: flex;

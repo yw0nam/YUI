@@ -1356,7 +1356,6 @@ const ko: Record<string, string> = {
 
   // Body › Motions
   "motions.section": "모션",
-  "motions.note": "내 모션은 모든 캐릭터가 함께 써요. 아래 설정은 {name}에만 적용돼요.",
   "motions.custom_title": "내 모션",
   "motions.shared_note": "모든 캐릭터가 함께 써요",
   "motions.places_title": "상황별 동작",
@@ -1397,7 +1396,7 @@ const ko: Record<string, string> = {
   "motions.changed_count": "{n}개 바꿈",
   "motions.group_on_count": "{on}/{total} 켜짐",
   "motions.agent_sub": "대화 중에 고를 수 있어요.",
-  "motions.custom_agent_sub": "내 모션 · 대화 중에 고를 수 있어요",
+  "motions.custom_agent_sub": "내 모션",
   "motions.agent_switch_aria": "대화 중 {place} 사용 허용",
   "motions.variant_switch_aria": "{clip} 포함",
   "motions.remove_from_group": "빼기",

@@ -243,7 +243,9 @@ describe("createMotionsSection", () => {
 
     const title = host.querySelector("h2.yui-sec__title");
     expect(title?.textContent).toBe("Motions");
-    expect(host.querySelector(".yui-sec__note")?.textContent).toContain("Yui");
+    expect(host.querySelector(".yui-sec__note")).toBeNull();
+    expect(host.textContent).toContain("Shared by every character");
+    expect(host.textContent).toContain("Applies to Yui only");
 
     const addBtn = within(host).queryByRole("button", { name: "Add from file…" });
     expect(addBtn).not.toBeNull();
@@ -471,7 +473,7 @@ describe("createMotionsSection", () => {
     });
     expect(happySwitch).not.toBeNull();
     expect(customSwitch).not.toBeNull();
-    expect(host.textContent).toContain("She can pick it in conversation.");
+    expect(within(host).getAllByText("She can pick it in conversation.")).toHaveLength(1);
 
     act(() => {
       fireEvent.click(happySwitch!);
