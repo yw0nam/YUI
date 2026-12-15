@@ -13,10 +13,9 @@ use tauri::{command, AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_fs::FilePath;
 
-/// Max accepted source size for a `.vrma` import: about 90× the largest bundled clip (702 384 bytes).
+/// Max accepted source size for a `.vrma` import: about 95× the largest bundled clip (702 384 bytes).
 pub(crate) const MAX_VRMA_BYTES: u64 = 64 * 1024 * 1024;
 
-/// The GLB chunk type of the JSON chunk.
 const GLB_JSON_CHUNK: u32 = 0x4E4F_534A;
 /// The glTF extension a VRM Animation clip names.
 const VRM_ANIMATION_EXTENSION: &str = "VRMC_vrm_animation";
