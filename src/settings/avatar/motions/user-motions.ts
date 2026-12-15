@@ -104,17 +104,18 @@ export function createUserMotions(opts?: { storage?: UserMotionsStorage }) {
       builtInIds: readonly string[],
     ): string[] {
       if (results.length === 0) return [];
-      core.reloadFromStorage();
-      const clips = core.current().clips.map((clip) => ({ ...clip }));
-      const taken = (name: string) =>
-        builtInIds.includes(name) || clips.some((clip) => clip.motionId === name);
       const names: string[] = [];
-      for (const result of results) {
-        const motionId = uniqueName(importName(result.fileName), taken);
-        clips.push({ clipId: result.clipId, motionId, file: result.file });
-        names.push(motionId);
-      }
-      core.commit({ clips });
+      core.update((current) => {
+        const clips = current.clips.map((clip) => ({ ...clip }));
+        const taken = (name: string) =>
+          builtInIds.includes(name) || clips.some((clip) => clip.motionId === name);
+        for (const result of results) {
+          const motionId = uniqueName(importName(result.fileName), taken);
+          clips.push({ clipId: result.clipId, motionId, file: result.file });
+          names.push(motionId);
+        }
+        return { clips };
+      });
       return names;
     },
 
@@ -125,28 +126,42 @@ export function createUserMotions(opts?: { storage?: UserMotionsStorage }) {
     ): "ok" | "invalid" | "taken" {
       const trimmed = motionId.trim();
       if (!isValidMotionId(trimmed)) return "invalid";
-      core.reloadFromStorage();
-      const clips = core.current().clips;
-      const clip = clips.find((c) => c.clipId === clipId);
-      if (!clip) return "invalid";
-      if (
-        builtInIds.includes(trimmed) ||
-        clips.some((c) => c.clipId !== clipId && c.motionId === trimmed)
-      ) {
-        return "taken";
-      }
-      if (clip.motionId === trimmed) return "ok";
-      core.commit({
-        clips: clips.map((c) => (c.clipId === clipId ? { ...c, motionId: trimmed } : { ...c })),
+      let result: "ok" | "invalid" | "taken" = "invalid";
+      core.update((current) => {
+        const clips = current.clips;
+        const clip = clips.find((c) => c.clipId === clipId);
+        if (!clip) {
+          result = "invalid";
+          return current;
+        }
+        if (
+          builtInIds.includes(trimmed) ||
+          clips.some((c) => c.clipId !== clipId && c.motionId === trimmed)
+        ) {
+          result = "taken";
+          return current;
+        }
+        if (clip.motionId === trimmed) {
+          result = "ok";
+          return current;
+        }
+        result = "ok";
+        return {
+          clips: clips.map((c) => (c.clipId === clipId ? { ...c, motionId: trimmed } : { ...c })),
+        };
       });
-      return "ok";
+      return result;
     },
 
     remove(clipId: string): void {
-      core.reloadFromStorage();
-      const clips = core.current().clips;
-      if (!clips.some((clip) => clip.clipId === clipId)) return;
-      core.commit({ clips: clips.filter((clip) => clip.clipId !== clipId).map((c) => ({ ...c })) });
+      core.update((current) => {
+        if (!current.clips.some((clip) => clip.clipId === clipId)) return current;
+        return {
+          clips: current.clips
+            .filter((clip) => clip.clipId !== clipId)
+            .map((clip) => ({ ...clip })),
+        };
+      });
     },
 
     reloadFromStorage: core.reloadFromStorage,

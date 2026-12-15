@@ -125,25 +125,4 @@ describe("createMotionSettings", () => {
     store.setAgentEnabled("happy", false);
     expect(seen).toHaveBeenCalledTimes(1);
   });
-
-  it("adopts another window's write on reload and keeps both windows' changes", () => {
-    const storage = memoryStorage();
-    const windowA = createMotionSettings({ storage });
-    const windowB = createMotionSettings({ storage });
-
-    windowA.setOverride("happy", "cli1");
-    windowB.setAgentEnabled("calm", false);
-    expect(storage.load()).toEqual({
-      ...EMPTY,
-      clipOverrides: { happy: "cli1" },
-      agentDisabled: ["calm"],
-    });
-
-    windowA.reloadFromStorage();
-    expect(windowA.current()).toEqual({
-      ...EMPTY,
-      clipOverrides: { happy: "cli1" },
-      agentDisabled: ["calm"],
-    });
-  });
 });

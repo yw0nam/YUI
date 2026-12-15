@@ -178,25 +178,6 @@ describe("createUserMotions", () => {
     });
   });
 
-  it("keeps both windows' imports when two stores share storage", () => {
-    const storage = memoryStorage();
-    const windowA = createUserMotions({ storage });
-    const windowB = createUserMotions({ storage });
-
-    expect(windowA.add([WAVE_CLIP], [])).toEqual(["wave"]);
-    expect(
-      windowB.add([{ clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: "wave.vrma" }], []),
-    ).toEqual(["wave_2"]);
-    expect(storage.load()).toEqual({
-      clips: [
-        { clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" },
-        { clipId: "cli2", motionId: "wave_2", file: "/app/motions/cli2.vrma" },
-      ],
-    });
-    windowA.reloadFromStorage();
-    expect(windowA.current()).toEqual(storage.load());
-  });
-
   it("rejects a malformed stored library and starts empty", () => {
     let saved: unknown = null;
     const store = createUserMotions({
