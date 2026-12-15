@@ -424,6 +424,6 @@ The agent sees only that name, so name a clip for what it shows (`greeting`, `pe
 
 The list of custom motions is shared by every character (`yui.user_motions`). Where each character uses them is that character's own choice. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
 
-Deleting a custom motion deletes its file. A custom motion whose file is gone from `motions/` shows **File missing**, with Play off. In both cases a place with one clip plays its default clip again, a rotation skips the clip, and a cue naming the motion recovers to `idle`.
+Deleting a custom motion deletes its file. A custom motion whose file is gone from `motions/` shows **File missing**, with Play off. In both cases a place with one clip plays its default clip again and a rotation skips the clip. A deleted motion leaves the agent vocabulary; a cue naming a motion whose file is gone recovers to `idle`.
 
 From a source checkout, a clip can ship as a built-in motion: see [Add a motion](add-a-motion.md).
