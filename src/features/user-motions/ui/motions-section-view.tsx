@@ -1,9 +1,7 @@
-/** Settings › Body › Motions view: custom motions list and per-character places by situation. */
+/** Settings › Body › Motions view: composes custom motions list and per-character situation groups. */
 
-import { clsx } from "clsx";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { resolveUserFileSrc } from "../../../config/asset-url";
-import type { VrmaImportResult } from "../../../io/assets/vrma-import";
+import { useState, useSyncExternalStore } from "react";
+import { resolveUserFileSrcSync } from "../../../config/asset-url";
 import {
   agentTriggerableMotionIds,
   projectMotionCatalog,
@@ -11,14 +9,11 @@ import {
 } from "../../../settings/avatar/motions/motion-catalog";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
 import { isPresetOpen } from "../../../settings/preset/pet-windows";
-import { useArmedRemove } from "../../../ui/controls/armed-remove/use-armed-remove";
 import { Glyph } from "../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
-  CHEVRON_PATHS,
   CROSS_PATHS,
   PLUS_PATHS,
-  SMALL_CHEVRON_ATTRS,
   WARN_PATHS,
 } from "../../../ui/glyph/glyph-markup";
 import { t } from "../../../ui/i18n";
@@ -27,26 +22,15 @@ import { CustomMotionRow } from "./custom-motion-row";
 import {
   countChangedInGroup,
   entriesForSituation,
-  groupKeysForEntry,
-  placeLabel,
   SITUATION_GROUPS,
   type SituationGroupId,
   usagePlacesForClip,
-  variantGroupLabel,
 } from "./motion-places";
 import type { MotionsSectionDeps } from "./motions-section";
-import { CustomConversationRow, OneClipPlaceRow, VariantGroupBlock } from "./place-rows";
+import { SituationGroup } from "./situation-group";
+import { useCustomMotionDelete } from "./use-custom-motion-delete";
+import { useCustomMotionImport } from "./use-custom-motion-import";
 import "./motions-section.css";
-
-function formatRefusedReason(result: VrmaImportResult): string {
-  const key =
-    result.error === "too_large"
-      ? "motions.import_too_large"
-      : result.error === "import_failed"
-        ? "motions.import_failed"
-        : "motions.import_not_vrma";
-  return t(key, { file: result.fileName });
-}
 
 export function MotionsSection({
   getBuiltInMotions,
@@ -67,58 +51,16 @@ export function MotionsSection({
   useNotify(presetRegistry.subscribe);
   useNotify(petWindows.subscribe);
 
-  const [resolvedUrls, setResolvedUrls] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const [importing, setImporting] = useState(false);
-  const [importErrors, setImportErrors] = useState<string[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [removingId, setRemovingId] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<SituationGroupId>>(() => new Set());
   const [openVariants, setOpenVariants] = useState<ReadonlySet<string>>(() => new Set());
-  const armed = useArmedRemove({
-    buttonSelector: ".yui-motions__remove",
-    validIds: library.clips.map((c) => c.clipId),
-  });
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  // Resolve app-data paths to asset:// URLs in Tauri; browser/unit tests pass paths straight through.
-  useEffect(() => {
-    let active = true;
-    const files = library.clips.map((c) => c.file);
-    if (files.length === 0) return;
-    void Promise.all(files.map(async (file) => [file, await resolveUserFileSrc(file)] as const))
-      .then((pairs) => {
-        if (!active) return;
-        setResolvedUrls((prev) => {
-          let changed = false;
-          const next = new Map(prev);
-          for (const [file, url] of pairs) {
-            if (next.get(file) !== url) {
-              next.set(file, url);
-              changed = true;
-            }
-          }
-          return changed ? next : prev;
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [library.clips]);
 
   const builtIn = getBuiltInMotions();
   const builtInIds = Object.keys(builtIn);
   const agentBuiltIns = new Set(agentTriggerableMotionIds(builtIn));
   const resolvedClips: ResolvedClip[] = library.clips.map((clip) => ({
     ...clip,
-    url: resolvedUrls.get(clip.file) ?? clip.file,
+    url: resolveUserFileSrcSync(clip.file) || clip.file,
   }));
   const clipById = new Map<string, UserMotionClip>();
   const urlByClipId = new Map<string, string>();
@@ -127,6 +69,22 @@ export function MotionsSection({
     urlByClipId.set(clip.clipId, clip.url);
   }
   const catalog = projectMotionCatalog(builtIn, resolvedClips, settings);
+
+  const deletion = useCustomMotionDelete({
+    validIds: library.clips.map((c) => c.clipId),
+    removeUserVrma,
+    userMotions,
+  });
+  const importFlow = useCustomMotionImport({
+    importVrmaFiles,
+    userMotions,
+    motionSettings,
+    builtInIds,
+    onBeforeImport: () => {
+      deletion.disarm();
+      deletion.clearError();
+    },
+  });
 
   const awayState = stepAside.get();
   const isAway = awayState.manual || awayState.presentation;
@@ -147,59 +105,6 @@ export function MotionsSection({
     onPreview({ id, clip });
   };
 
-  const runImport = async (assignToEntryId?: string): Promise<void> => {
-    if (importing) return;
-    armed.disarm();
-    setImporting(true);
-    try {
-      const results = await importVrmaFiles();
-      if (!mountedRef.current) return;
-      const accepted: Array<{ clipId: string; file: string; fileName: string }> = [];
-      const refused: string[] = [];
-      for (const result of results) {
-        if (result.clipId && result.destPath && !result.error) {
-          accepted.push({
-            clipId: result.clipId,
-            file: result.destPath,
-            fileName: result.fileName,
-          });
-        } else {
-          refused.push(formatRefusedReason(result));
-        }
-      }
-      if (accepted.length > 0) {
-        userMotions.add(accepted, builtInIds);
-        if (assignToEntryId) {
-          motionSettings.setOverride(assignToEntryId, accepted[0]!.clipId);
-        }
-      }
-      setImportErrors(refused);
-    } catch {
-      if (mountedRef.current) setImportErrors([t("motions.import_error")]);
-    } finally {
-      if (mountedRef.current) setImporting(false);
-    }
-  };
-
-  const handleDelete = async (clipId: string): Promise<void> => {
-    if (removingId !== null) return;
-    if (armed.armedId !== clipId) {
-      armed.arm(clipId);
-      return;
-    }
-    armed.disarm();
-    setRemovingId(clipId);
-    try {
-      await removeUserVrma(clipId);
-      if (!mountedRef.current) return;
-      userMotions.remove(clipId);
-    } catch {
-      if (mountedRef.current) setImportErrors([t("motions.delete_error")]);
-    } finally {
-      if (mountedRef.current) setRemovingId(null);
-    }
-  };
-
   const toggleGroup = (id: SituationGroupId): void => {
     setOpenGroups((prev) => {
       const next = new Set(prev);
@@ -215,6 +120,8 @@ export function MotionsSection({
       return next;
     });
   };
+
+  const footerErrors = [...importFlow.errors, ...(deletion.error !== null ? [deletion.error] : [])];
 
   return (
     <div className="yui-sec yui-motions">
@@ -233,7 +140,7 @@ export function MotionsSection({
         <span className="yui-motions__subhead-note">{t("motions.shared_note")}</span>
       </p>
       <div className="yui-group">
-        {library.clips.length === 0 && !importing ? (
+        {library.clips.length === 0 && !importFlow.importing ? (
           <p className="yui-motions__empty">{t("motions.empty")}</p>
         ) : (
           <ul className="yui-motions__list" aria-label={t("motions.custom_title")}>
@@ -243,15 +150,15 @@ export function MotionsSection({
                 clip={clip}
                 clipUrl={urlByClipId.get(clip.clipId) ?? clip.file}
                 renaming={renamingId === clip.clipId}
-                armed={armed.armedId === clip.clipId}
-                armKey={armed.armKey(clip.clipId)}
-                removing={removingId === clip.clipId}
+                armed={deletion.armedId === clip.clipId}
+                armKey={deletion.armKey(clip.clipId)}
+                removing={deletion.removingId === clip.clipId}
                 usedPlaces={usagePlacesForClip(clip.clipId, builtIn, settings, catalog)}
                 playDisabled={playDisabled}
                 playTip={playTip}
                 onPlay={playClip}
                 onStartRename={() => {
-                  armed.disarm();
+                  deletion.disarm();
                   setRenamingId(clip.clipId);
                 }}
                 onCommitRename={(nextName) => {
@@ -260,10 +167,10 @@ export function MotionsSection({
                   return res;
                 }}
                 onCancelRename={() => setRenamingId(null)}
-                onDelete={() => void handleDelete(clip.clipId)}
+                onDelete={() => void deletion.handleDelete(clip.clipId)}
               />
             ))}
-            {importing && (
+            {importFlow.importing && (
               <li className="yui-motions__loading" role="status">
                 <span className="yui-motions__spin" aria-hidden="true" />
                 <span>{t("motions.adding")}</span>
@@ -275,23 +182,26 @@ export function MotionsSection({
           <button
             type="button"
             className="yui-motions__add"
-            disabled={importing}
-            onClick={() => void runImport()}
+            disabled={importFlow.importing}
+            onClick={() => void importFlow.runImport()}
           >
             <Glyph attrs={BOLD_ICON_ATTRS} paths={PLUS_PATHS} />
             <span>{t("motions.add")}</span>
           </button>
-          {importErrors.length > 0 && (
+          {footerErrors.length > 0 && (
             <div className="yui-motions__import-error" role="alert">
               <span className="yui-motions__import-error-icon">
                 <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />
               </span>
-              <span className="yui-motions__import-error-text">{importErrors.join("; ")}</span>
+              <span className="yui-motions__import-error-text">{footerErrors.join("; ")}</span>
               <button
                 type="button"
                 className="yui-motions__err-dismiss"
                 aria-label={t("motions.dismiss_error")}
-                onClick={() => setImportErrors([])}
+                onClick={() => {
+                  importFlow.clearErrors();
+                  deletion.clearError();
+                }}
               >
                 <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
               </button>
@@ -318,116 +228,34 @@ export function MotionsSection({
               : [];
           if (entries.length === 0 && customConversationClips.length === 0) return null;
 
-          const open = openGroups.has(group.id);
-          const changed = countChangedInGroup(group.id, builtIn, library.clips, settings, catalog);
-          const rowsId = `yui-motions-group-${group.id}`;
-          const groupTitle = t(group.labelKey);
-
           return (
-            <div
+            <SituationGroup
               key={group.id}
-              className={clsx("yui-motions__group", open && "is-open")}
-              data-motion-group={group.id}
-            >
-              <div className="yui-motions__group-head">
-                <button
-                  type="button"
-                  className="yui-motions__group-toggle"
-                  aria-expanded={open}
-                  aria-controls={rowsId}
-                  onClick={() => toggleGroup(group.id)}
-                >
-                  <span className={clsx("yui-motions__chev", open && "is-open")}>
-                    <Glyph attrs={SMALL_CHEVRON_ATTRS} paths={CHEVRON_PATHS} />
-                  </span>
-                  <span className="yui-motions__group-name">{groupTitle}</span>
-                  {changed > 0 && (
-                    <span className="yui-motions__group-count">
-                      {t("motions.changed_count", { n: changed })}
-                    </span>
-                  )}
-                </button>
-              </div>
-              {open && (
-                // biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles
-                <div
-                  className="yui-motions__group-rows"
-                  id={rowsId}
-                  role="group"
-                  aria-label={groupTitle}
-                >
-                  {entries.map((entryId) => {
-                    const builtInEntry = builtIn[entryId]!;
-                    const groupKeys = groupKeysForEntry(catalog, entryId);
-                    if (groupKeys.length > 0) {
-                      return groupKeys.map((groupKey) => {
-                        const view = catalog.groups[groupKey]!;
-                        const isAgent = groupKey === entryId && agentBuiltIns.has(entryId);
-                        return (
-                          <VariantGroupBlock
-                            key={groupKey}
-                            groupKey={groupKey}
-                            title={variantGroupLabel(groupKey)}
-                            group={view}
-                            defaultVrmaPath={builtInEntry.vrma_path}
-                            open={openVariants.has(groupKey)}
-                            onToggle={() => toggleVariant(groupKey)}
-                            clips={library.clips}
-                            clipById={clipById}
-                            agentSelectable={isAgent}
-                            agentEnabled={!settings.agentDisabled.includes(entryId)}
-                            playDisabled={playDisabled}
-                            playTip={playTip}
-                            onPlay={playClip}
-                            onSetVariantOn={motionSettings.setVariantOn}
-                            onAddVariant={motionSettings.addVariant}
-                            onRemoveVariant={motionSettings.removeVariant}
-                            onSetAgentEnabled={motionSettings.setAgentEnabled}
-                          />
-                        );
-                      });
-                    }
-
-                    const overrideId = Object.hasOwn(settings.clipOverrides, entryId)
-                      ? settings.clipOverrides[entryId]
-                      : undefined;
-                    const overrideClip = overrideId ? clipById.get(overrideId) : undefined;
-                    const playUrl = catalog.registry[entryId]?.vrma_path ?? builtInEntry.vrma_path;
-
-                    return (
-                      <OneClipPlaceRow
-                        key={entryId}
-                        entryId={entryId}
-                        label={placeLabel(entryId)}
-                        overrideClip={overrideClip}
-                        playUrl={playUrl}
-                        clips={library.clips}
-                        agentSelectable={agentBuiltIns.has(entryId)}
-                        agentEnabled={!settings.agentDisabled.includes(entryId)}
-                        playDisabled={playDisabled}
-                        playTip={playTip}
-                        onPlay={playClip}
-                        onSetOverride={motionSettings.setOverride}
-                        onImportForPlace={(targetId) => void runImport(targetId)}
-                        onSetAgentEnabled={motionSettings.setAgentEnabled}
-                      />
-                    );
-                  })}
-                  {customConversationClips.map((clip) => (
-                    <CustomConversationRow
-                      key={clip.clipId}
-                      clip={clip}
-                      clipUrl={urlByClipId.get(clip.clipId) ?? clip.file}
-                      agentEnabled={!settings.agentDisabled.includes(clip.clipId)}
-                      playDisabled={playDisabled}
-                      playTip={playTip}
-                      onPlay={playClip}
-                      onSetAgentEnabled={motionSettings.setAgentEnabled}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+              group={group}
+              entries={entries}
+              customConversationClips={customConversationClips}
+              open={openGroups.has(group.id)}
+              onToggle={() => toggleGroup(group.id)}
+              openVariants={openVariants}
+              onToggleVariant={toggleVariant}
+              changed={countChangedInGroup(group.id, builtIn, library.clips, settings, catalog)}
+              builtIn={builtIn}
+              agentBuiltIns={agentBuiltIns}
+              catalog={catalog}
+              settings={settings}
+              clips={library.clips}
+              clipById={clipById}
+              urlByClipId={urlByClipId}
+              playDisabled={playDisabled}
+              playTip={playTip}
+              onPlay={playClip}
+              onSetOverride={motionSettings.setOverride}
+              onImportForPlace={(targetId) => void importFlow.runImport(targetId)}
+              onSetVariantOn={motionSettings.setVariantOn}
+              onAddVariant={motionSettings.addVariant}
+              onRemoveVariant={motionSettings.removeVariant}
+              onSetAgentEnabled={motionSettings.setAgentEnabled}
+            />
           );
         })}
       </div>
