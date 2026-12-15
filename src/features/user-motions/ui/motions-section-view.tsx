@@ -13,11 +13,17 @@ import type { UserMotionClip } from "../../../settings/avatar/motions/user-motio
 import { isPresetOpen } from "../../../settings/preset/pet-windows";
 import { useArmedRemove } from "../../../ui/controls/armed-remove/use-armed-remove";
 import { Glyph } from "../../../ui/glyph/glyph";
-import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import {
+  BOLD_ICON_ATTRS,
+  CHEVRON_PATHS,
+  CROSS_PATHS,
+  PLUS_PATHS,
+  SMALL_CHEVRON_ATTRS,
+  WARN_PATHS,
+} from "../../../ui/glyph/glyph-markup";
 import { t } from "../../../ui/i18n";
 import { useNotify } from "../../../ui/use-snapshot/use-notify";
 import { CustomMotionRow } from "./custom-motion-row";
-import { DISMISS_GLYPH, PLUS_GLYPH, WARN_GLYPH } from "./glyphs";
 import {
   countChangedInGroup,
   entriesForSituation,
@@ -272,12 +278,14 @@ export function MotionsSection({
             disabled={importing}
             onClick={() => void runImport()}
           >
-            {PLUS_GLYPH}
+            <Glyph attrs={BOLD_ICON_ATTRS} paths={PLUS_PATHS} />
             <span>{t("motions.add")}</span>
           </button>
           {importErrors.length > 0 && (
             <div className="yui-motions__import-error" role="alert">
-              <span className="yui-motions__import-error-icon">{WARN_GLYPH}</span>
+              <span className="yui-motions__import-error-icon">
+                <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />
+              </span>
               <span className="yui-motions__import-error-text">{importErrors.join("; ")}</span>
               <button
                 type="button"
@@ -285,7 +293,7 @@ export function MotionsSection({
                 aria-label={t("motions.dismiss_error")}
                 onClick={() => setImportErrors([])}
               >
-                {DISMISS_GLYPH}
+                <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
               </button>
             </div>
           )}

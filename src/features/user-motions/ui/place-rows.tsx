@@ -7,9 +7,13 @@ import { Select } from "../../../ui/controls/select";
 import { Switch } from "../../../ui/controls/switch";
 import { Tip } from "../../../ui/controls/tooltip";
 import { Glyph } from "../../../ui/glyph/glyph";
-import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import {
+  CHEVRON_PATHS,
+  FILL_ICON_ATTRS,
+  PLAY_PATHS,
+  SMALL_CHEVRON_ATTRS,
+} from "../../../ui/glyph/glyph-markup";
 import { t } from "../../../ui/i18n";
-import { PLAY_GLYPH } from "./glyphs";
 import { fileStem } from "./motion-places";
 
 const DEFAULT_VALUE = "__default__";
@@ -72,7 +76,7 @@ export function OneClipPlaceRow({
             disabled={playDisabled}
             onClick={() => onPlay(entryId, playUrl)}
           >
-            {PLAY_GLYPH}
+            <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
           </button>
         </Tip>
         <Select
@@ -200,7 +204,7 @@ export function VariantGroupBlock({
                       disabled={playDisabled}
                       onClick={() => onPlay(group.entryId, member.url)}
                     >
-                      {PLAY_GLYPH}
+                      <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
                     </button>
                   </Tip>
                   {member.source === "custom" && (
@@ -287,7 +291,7 @@ export function CustomConversationRow({
             disabled={playDisabled}
             onClick={() => onPlay(clip.motionId, clipUrl)}
           >
-            {PLAY_GLYPH}
+            <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
           </button>
         </Tip>
         <Switch

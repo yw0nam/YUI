@@ -11,6 +11,7 @@ import {
 } from "../../../settings/backend/stt-server-settings";
 import type { ScreenOverrides } from "../../../settings/capture/screen-settings";
 import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import { FILL_ICON_ATTRS, PLAY_PATHS } from "../../../ui/glyph/glyph-markup";
 import type { Locale } from "../../../ui/i18n";
 
 export const DEFAULT_PAGE: SettingsPage = "persona";
@@ -143,12 +144,6 @@ const QC_LINE_GLYPH_ATTRS = {
   "aria-hidden": "true",
 } as const;
 
-const QC_FILL_GLYPH_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "currentColor",
-  "aria-hidden": "true",
-} as const;
-
 // Eye icon (show/hide). Line-icon style matches other icon buttons.
 export const CHATKEY_EYE_GLYPH = {
   attrs: QC_LINE_GLYPH_ATTRS,
@@ -164,12 +159,12 @@ export const CHATKEY_EYE_OFF_GLYPH = {
 
 // Speaker row audition and refresh glyphs.
 export const SPK_PLAY_GLYPH = {
-  attrs: QC_FILL_GLYPH_ATTRS,
-  paths: '<path d="M8 5v14l11-7z"/>',
+  attrs: FILL_ICON_ATTRS,
+  paths: PLAY_PATHS,
 } as const;
 
 export const SPK_PAUSE_GLYPH = {
-  attrs: QC_FILL_GLYPH_ATTRS,
+  attrs: FILL_ICON_ATTRS,
   paths:
     '<rect x="7" y="6" width="3.4" height="12" rx="0.8"/><rect x="13.6" y="6" width="3.4" height="12" rx="0.8"/>',
 } as const;

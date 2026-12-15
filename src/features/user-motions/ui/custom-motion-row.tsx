@@ -5,8 +5,15 @@ import { useState } from "react";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
 import { RenameInput } from "../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../ui/controls/tooltip";
+import { Glyph } from "../../../ui/glyph/glyph";
+import {
+  FILL_ICON_ATTRS,
+  ICON_ATTRS,
+  PLAY_PATHS,
+  REMOVE_PATHS,
+  RENAME_PATHS,
+} from "../../../ui/glyph/glyph-markup";
 import { t } from "../../../ui/i18n";
-import { PLAY_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "./glyphs";
 
 export interface CustomMotionRowProps {
   clip: UserMotionClip;
@@ -111,7 +118,7 @@ export function CustomMotionRow({
             disabled={playDisabled}
             onClick={() => onPlay(clip.motionId, clipUrl)}
           >
-            {PLAY_GLYPH}
+            <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
           </button>
         </Tip>
         <Tip text={t("motions.rename")}>
@@ -124,7 +131,7 @@ export function CustomMotionRow({
               onStartRename();
             }}
           >
-            {RENAME_GLYPH}
+            <Glyph attrs={ICON_ATTRS} paths={RENAME_PATHS} />
           </button>
         </Tip>
         <Tip key={armKey} text={armed ? t("motions.delete_confirm") : t("motions.delete")}>
@@ -139,7 +146,7 @@ export function CustomMotionRow({
             disabled={removing}
             onClick={onDelete}
           >
-            {REMOVE_GLYPH}
+            <Glyph attrs={ICON_ATTRS} paths={REMOVE_PATHS} />
             <span className="yui-motions__remove-confirm">{t("motions.delete_confirm")}</span>
           </button>
         </Tip>
