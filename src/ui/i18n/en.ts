@@ -790,8 +790,6 @@ const en: Record<string, string> = {
   "svc.chat_preset_aria": "Chat service option",
   "svc.chat_preset_custom": "Custom",
   "svc.chat_context_window_label": "Context window",
-  "svc.chat_context_window_sub":
-    "Chat Completions history is trimmed to this size, and the usage bar in History measures against it. Empty uses the default.",
   "svc.chat_context_window_unit": "tokens",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI-compatible",

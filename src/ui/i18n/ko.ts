@@ -787,8 +787,6 @@ const ko: Record<string, string> = {
   "svc.chat_preset_aria": "채팅 서비스 선택",
   "svc.chat_preset_custom": "직접 입력",
   "svc.chat_context_window_label": "컨텍스트 창",
-  "svc.chat_context_window_sub":
-    "Chat Completions에서는 대화 기록을 이 크기에 맞춰 잘라 보내고, 기록의 사용량 막대도 이 값을 기준으로 해요. 비워 두면 기본값을 써요.",
   "svc.chat_context_window_unit": "토큰",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI 호환",

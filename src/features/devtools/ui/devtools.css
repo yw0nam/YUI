@@ -212,28 +212,6 @@ body,
   text-transform: uppercase;
 }
 
-.devtools-advanced .yui-row {
-  min-height: 3.4rem;
-}
-
-.devtools-advanced .yui-num-input {
-  width: 8rem;
-  padding: 0.45rem 0.55rem;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: 8px;
-  outline: none;
-  background: var(--yui-field);
-  color: var(--yui-text);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.devtools-advanced .yui-num-input:focus-visible {
-  border-color: var(--yui-accent);
-  box-shadow: 0 0 0 2px var(--yui-accent-faint);
-}
-
 @media (max-width: 760px) {
   .devtools-body {
     grid-template-columns: 8.5rem minmax(0, 1fr);

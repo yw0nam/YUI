@@ -13,6 +13,7 @@ export function NumberRow({
   min,
   max,
   placeholder,
+  digits,
   unit,
   value,
   commit,
@@ -26,6 +27,8 @@ export function NumberRow({
   max?: number;
   /** Shown while the field is empty. */
   placeholder?: string;
+  /** The widest value's digit count; the field's default width holds three. */
+  digits?: 4 | 5 | 7;
   unit?: string;
   /** The field's value; null shows it empty. */
   value: number | null;
@@ -45,6 +48,7 @@ export function NumberRow({
         min={min}
         max={max}
         placeholder={placeholder}
+        digits={digits}
         onCommit={commit}
       >
         <span className="yui-num__unit">{unit}</span>

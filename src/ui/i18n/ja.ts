@@ -791,8 +791,6 @@ const ja: Record<string, string> = {
   "svc.chat_preset_aria": "チャットサービス選択",
   "svc.chat_preset_custom": "カスタム",
   "svc.chat_context_window_label": "コンテキストウィンドウ",
-  "svc.chat_context_window_sub":
-    "Chat Completions では会話履歴をこのサイズに合わせて切り詰め、履歴の使用量バーもこの値を基準にします。空欄なら既定値を使います。",
   "svc.chat_context_window_unit": "トークン",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI 互換",

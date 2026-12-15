@@ -21,9 +21,10 @@ export function ContextWindowRow({
     <NumberRow
       id="yui-svc-chat-context-window"
       label={t("svc.chat_context_window_label")}
-      sub={t("svc.chat_context_window_sub")}
+      sub={t("endpoints.field_sub")}
       unit={t("svc.chat_context_window_unit")}
       min={1}
+      digits={7}
       placeholder={placeholder}
       value={stored === "" ? null : Number(stored)}
       commit={(next) =>
