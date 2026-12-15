@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MotionRegistry } from "../../../../../contract";
-import { agentTriggerableMotionIds } from "../../../../../io/chat/vocabulary/express-vocabulary";
+import { agentTriggerableMotionIds } from "../../../../../settings/avatar/motions/motion-catalog";
 import en from "../../../../../ui/i18n/en";
 import ja from "../../../../../ui/i18n/ja";
 import ko from "../../../../../ui/i18n/ko";

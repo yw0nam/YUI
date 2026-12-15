@@ -41,11 +41,9 @@ import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
 import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
 import type { ExpressMotionSettingsStore } from "../../../settings/avatar/express-motion-settings";
-import type {
-  IdleMotionSettingsStore,
-  IdleVariantPool,
-} from "../../../settings/avatar/idle-motion-settings";
+import type { IdleMotionSettingsStore } from "../../../settings/avatar/idle-motion-settings";
 import type { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
+import type { IdleVariantPool } from "../../../settings/avatar/motions/motion-catalog";
 import type { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
 import type { createAgentSettings } from "../../../settings/backend/agent-settings";
 import type {

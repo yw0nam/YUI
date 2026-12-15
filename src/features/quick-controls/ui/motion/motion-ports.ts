@@ -8,12 +8,12 @@ import type {
 import type {
   IdleMotionSettings,
   IdleMotionSettingsStore,
-  IdleVariantPool,
 } from "../../../../settings/avatar/idle-motion-settings";
 import type {
   createLipsyncSettings,
   LipsyncSettings,
 } from "../../../../settings/avatar/lipsync-settings";
+import type { IdleVariantPool } from "../../../../settings/avatar/motions/motion-catalog";
 import type { SwitchRowStore } from "../switches/store-switch-row";
 
 type Subscribe = (cb: () => void) => () => void;

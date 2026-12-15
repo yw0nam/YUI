@@ -25,6 +25,11 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
       issues.push(`${id}: entry is not an object`);
       continue;
     }
+    if (entry.default_vrma_path !== undefined) {
+      issues.push(
+        `${id}.default_vrma_path is renderer-only and must not be set in the motion config`,
+      );
+    }
     if (typeof entry.vrma_path !== "string" || !entry.vrma_path.endsWith(".vrma")) {
       issues.push(`${id}.vrma_path must be a string ending in .vrma`);
     }

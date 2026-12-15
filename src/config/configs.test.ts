@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { agentTriggerableMotionIds } from "../io/chat/vocabulary/express-vocabulary";
+import { agentTriggerableMotionIds } from "../settings/avatar/motions/motion-catalog";
 import { validateAvatar } from "./validators/avatar";
 import { validateEndpoints } from "./validators/endpoints";
 import { validateGuardrails } from "./validators/guardrails";
@@ -335,6 +335,21 @@ describe("configs/motions.json", () => {
       "climb_up",
       "climb_up_done",
     ]);
+  });
+
+  it("refuses a renderer-only default_vrma_path in a motion config", () => {
+    expect(() =>
+      validateMotions("configs/motions.json", {
+        idle: {
+          vrma_path: "/motions/calm.vrma",
+          kind: "ambient",
+          loop: true,
+          priority: 10,
+          interrupt_policy: "ignore",
+          default_vrma_path: "/motions/calm.vrma",
+        },
+      }),
+    ).toThrow(/default_vrma_path/);
   });
 });
 

@@ -288,6 +288,30 @@ describe("createPersistedStore reloadFromStorage()", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// update()
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createPersistedStore update()", () => {
+  it("applies updates to freshly loaded storage so two stores on one storage both keep their writes", () => {
+    const storage = memStorage<Box>();
+    const first = boxConfig(storage);
+    const second = boxConfig(storage);
+
+    first.update((current) => ({ n: current.n + 1 }));
+    second.update((current) => ({ n: current.n + 1 }));
+
+    expect(storage.value).toEqual({ n: 2 });
+    first.reloadFromStorage();
+    expect(first.get()).toEqual({ n: 2 });
+
+    const cb = vi.fn();
+    first.subscribe(cb);
+    first.update((current) => current);
+    expect(cb).not.toHaveBeenCalled();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // subscribe() / dispose()
 // ─────────────────────────────────────────────────────────────────────────────
 

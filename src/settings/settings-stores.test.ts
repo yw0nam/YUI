@@ -67,6 +67,8 @@ describe("createSettingsStores", () => {
       "guardrailsSettings",
       "idleMotionSettings",
       "expressMotionSettings",
+      "userMotions",
+      "motionSettings",
       "relationsSwitch",
       "moodSwitch",
       "unifiedChatSwitch",
@@ -213,10 +215,13 @@ describe("createSettingsStores", () => {
     expect(broadcastSyncStores(stores)).toContain(stores.threadReactionsSettings);
   });
 
-  it("broadcasts the express-motion selection so both windows curate the same vocabulary", () => {
+  it("broadcasts the motion stores so every window shares the same catalog and settings", () => {
     const stores = createSettingsStores();
+    const broadcast = broadcastSyncStores(stores);
 
-    expect(broadcastSyncStores(stores)).toContain(stores.expressMotionSettings);
+    expect(broadcast).toContain(stores.expressMotionSettings);
+    expect(broadcast).toContain(stores.motionSettings);
+    expect(broadcast).toContain(stores.userMotions);
   });
 
   it("broadcasts context-wording overrides so pet windows pick up DevTools edits", () => {
@@ -258,6 +263,36 @@ describe("createSettingsStores", () => {
     expect(localStorage.getItem("yui.express_motions")).toBe(
       JSON.stringify({ disabled: ["dance"] }),
     );
+    localStorage.clear();
+  });
+
+  it("persists the per-character motion settings under yui.motion_settings", () => {
+    localStorage.clear();
+    const stores = createSettingsStores();
+
+    stores.motionSettings.setOverride("happy", "cli1");
+
+    expect(JSON.parse(localStorage.getItem("yui.motion_settings") ?? "null")).toEqual({
+      clipOverrides: { happy: "cli1" },
+      addedVariants: {},
+      disabledVariants: {},
+      agentDisabled: [],
+    });
+    localStorage.clear();
+  });
+
+  it("persists the custom motion library under yui.user_motions", () => {
+    localStorage.clear();
+    const stores = createSettingsStores();
+
+    stores.userMotions.add(
+      [{ clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" }],
+      [],
+    );
+
+    expect(JSON.parse(localStorage.getItem("yui.user_motions") ?? "null")).toEqual({
+      clips: [{ clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" }],
+    });
     localStorage.clear();
   });
 

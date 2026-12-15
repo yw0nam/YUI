@@ -70,6 +70,8 @@ export interface MotionSignal {
 export interface MotionRegistryEntry {
   /** VRMA file path (Vite public → "/motions/<id>.vrma"). When variants are used, this is the default/representative path (=variants[0]). */
   vrma_path: string;
+  /** Authored clip a clip override falls back to when its override fails to load; renderer-only, never read from configs. */
+  default_vrma_path?: string;
   /** Pool of 2+ VRMAs. If present, the client selects one per entry for playback (variant_policy); otherwise uses vrma_path alone. */
   variants?: string[];
   /** Idle only: the pool at a non-neutral closeness, replacing `variants`; each includes `vrma_path`. */
