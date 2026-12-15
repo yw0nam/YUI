@@ -11,6 +11,7 @@ import {
 } from "../../../settings/avatar/motions/motion-catalog";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
 import { isPresetOpen } from "../../../settings/preset/pet-windows";
+import { useArmedRemove } from "../../../ui/controls/armed-remove/use-armed-remove";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../ui/glyph/glyph-markup";
 import { t } from "../../../ui/i18n";
@@ -29,7 +30,6 @@ import {
 } from "./motion-places";
 import type { MotionsSectionDeps } from "./motions-section";
 import { CustomConversationRow, OneClipPlaceRow, VariantGroupBlock } from "./place-rows";
-import { useArmedDelete } from "./use-armed-delete";
 import "./motions-section.css";
 
 function formatRefusedReason(result: VrmaImportResult): string {
@@ -68,7 +68,10 @@ export function MotionsSection({
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<SituationGroupId>>(() => new Set());
   const [openVariants, setOpenVariants] = useState<ReadonlySet<string>>(() => new Set());
-  const armed = useArmedDelete(".yui-motions__remove");
+  const armed = useArmedRemove({
+    buttonSelector: ".yui-motions__remove",
+    validIds: library.clips.map((c) => c.clipId),
+  });
   const mountedRef = useRef(true);
 
   useEffect(() => {
