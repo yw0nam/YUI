@@ -1,28 +1,27 @@
 /** The chat connection the stores hold, as the guided part reads it: which server it is and what names it. */
 
+import { type ChatApi, isPushApi } from "../../../../../contract";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {
   type ChatProviderPreset,
   chatPresetOf,
-  GEMINI_PRESET,
 } from "../../../../../settings/backend/chat-provider-presets";
 import {
-  type ChatTransport,
   type createEndpointsSettings,
   type EndpointOverrides,
   effectiveChatApi,
 } from "../../../../../settings/backend/endpoints-settings";
 
 export interface ChatReading {
-  api: ChatTransport;
+  api: ChatApi;
   /** The effective chat address, "" when none is set. */
   url: string;
   model: string;
   key: string;
   preset: ChatProviderPreset | undefined;
-  /** none: no address; free: the free key's; agent: an agent preset's; other: any other server. */
-  server: "none" | "free" | "agent" | "other";
+  /** none: no address; agent: an agent preset's; other: any other server. */
+  server: "none" | "agent" | "other";
 }
 
 export function readChat(deps: {
@@ -42,33 +41,22 @@ export function readChat(deps: {
     model: stored.chat_model || defaults?.chat_model || "",
     key: deps.chatKeySettings.get().apiKey,
     preset,
-    server:
-      url === "" ? "none" : url === GEMINI_PRESET.url ? "free" : preset?.agent ? "agent" : "other",
+    server: url === "" ? "none" : preset?.agent ? "agent" : "other",
   };
 }
 
-/** The key field the guided part holds is the server's in use: no server yet, or the free key's. */
-export const holdsKey = (chat: ChatReading): boolean =>
-  chat.server === "none" || chat.server === "free";
-
-/** The free key is connected: its address, with a key stored. */
-export const freeKeyConnected = (chat: ChatReading): boolean =>
-  chat.server === "free" && chat.key !== "";
-
-/** Whether the page shows the connected state: an address, with the free key's stored key, or a socket ready on it. */
+/** Whether the page shows the connected state: an address, or a socket ready on it. */
 export function isConnected(
   chat: ChatReading,
   o: { pushState: PushSocketState | undefined; waitPending: boolean },
 ): boolean {
   if (chat.server === "none") return false;
-  if (chat.server === "free") return freeKeyConnected(chat);
-  if (chat.api !== "push") return true;
+  if (!isPushApi(chat.api)) return true;
   return !o.waitPending && o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
 }
 
-/** What entering the page runs from the guided part: the free key's stored-key check, a socket agent's wait (no request), or nothing. */
-export function entryCheck(chat: ChatReading): "free" | "socket" | null {
-  if (chat.server === "free") return "free";
+/** What entering the page runs from the guided part: a socket agent's wait (no request), or nothing. */
+export function entryCheck(chat: ChatReading): "socket" | null {
   return chat.preset?.agent ? "socket" : null;
 }
 

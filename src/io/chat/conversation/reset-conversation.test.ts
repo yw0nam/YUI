@@ -30,7 +30,6 @@ describe("resetConversation", () => {
 
     const pending = resetConversation({
       transcript: { startNewSession: () => order.push("startNewSession") },
-      sessionStore: { clear: () => order.push("clearSession") },
       sessionDiagnostics: { clear: () => order.push("clearDiagnostics") },
       stopTurn: () => order.push("stopTurn"),
       clearLocalAccess,
@@ -44,20 +43,13 @@ describe("resetConversation", () => {
       log: makeLog(),
     });
 
-    expect(order).toEqual([
-      "stopTurn",
-      "clearSession",
-      "clearDiagnostics",
-      "startNewSession",
-      "clearStart",
-    ]);
+    expect(order).toEqual(["stopTurn", "clearDiagnostics", "startNewSession", "clearStart"]);
 
     finishClear();
     await pending;
 
     expect(order).toEqual([
       "stopTurn",
-      "clearSession",
       "clearDiagnostics",
       "startNewSession",
       "clearStart",

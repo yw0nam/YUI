@@ -1,6 +1,6 @@
 # YUI — Agent Guide
 
-> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration on the request transports (sent as a system message on Chat Completions and as `instructions` on Responses); on Push, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
+> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration on the request transports (sent as a system message on Chat Completions); on Push, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
 
 ## Core Principle: firing ≠ judgment
 

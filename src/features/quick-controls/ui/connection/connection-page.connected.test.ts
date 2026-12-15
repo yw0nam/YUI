@@ -6,7 +6,6 @@
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
-import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import { setLocale } from "../../../../ui/i18n";
 import { buildConnectionPage, fakePushPort, stubClipboard } from "../test-helpers";
 
@@ -66,17 +65,8 @@ describe("createConnectionPage — connected", () => {
 
   it.each([
     [
-      "the free key",
-      { url: GEMINI_PRESET.url, key: "AIza-good" },
-      {
-        row: ["Google Gemini", "You can replace it with a new key at any time."],
-        status: [],
-        next: ["Voice", "Controls", "Run an agent?"],
-      },
-    ],
-    [
-      "a Responses server no preset names",
-      { url: "http://127.0.0.1:18789/v1", api: "responses", model: "openclaw/main" },
+      "a server no preset names",
+      { url: "http://127.0.0.1:18789/v1", api: "chat_completions", model: "openclaw/main" },
       {
         row: ["127.0.0.1:18789", "openclaw/main at 127.0.0.1:18789"],
         status: [],
@@ -96,7 +86,7 @@ describe("createConnectionPage — connected", () => {
       "another server",
       { url: "http://localhost:11434/v1", model: "llama3" },
       {
-        row: ["Ollama", "llama3 at localhost:11434"],
+        row: ["localhost:11434", "llama3 at localhost:11434"],
         status: [],
         next: ["Voice", "Controls", "Run an agent?"],
       },
@@ -196,7 +186,7 @@ describe("createConnectionPage — connected", () => {
   });
 
   it("Connect it shows the first row with nothing picked above the connected row", () => {
-    const s = setup({ url: GEMINI_PRESET.url, key: "AIza-good" });
+    const s = setup({ url: "http://localhost:8643/v1", api: "chat_completions", key: "k-1" });
 
     s.click("Connect it");
 
@@ -270,7 +260,7 @@ describe("createConnectionPage — connected", () => {
       act(() =>
         s.endpointsSettings.set({
           chat_base_url: "http://127.0.0.1:18789/v1",
-          chat_api: "responses",
+          chat_api: "chat_completions",
           chat_model: "m",
         }),
       );

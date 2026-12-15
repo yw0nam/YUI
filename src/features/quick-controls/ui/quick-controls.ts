@@ -19,15 +19,14 @@ import "./quick-controls.css";
 import "../../../ui/controls/controls.css";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
-import type { EndpointsConfig, GuideKey } from "../../../contract";
+import { type EndpointsConfig, type GuideKey, isPushApi } from "../../../contract";
 import type { RelationPreview } from "../../../contract/types";
 import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import type { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import type { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
-import type { createSessionStore } from "../../../io/chat/conversation/session-store";
 import type { createSignalHistoryStore } from "../../../io/chat/conversation/signal-history-store";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
 import type { DelegationItem } from "../../../io/chat/push/push-frames";
+import type { ServerCheck } from "../../../io/http/server-check";
 import type { McpHost, McpHostManage } from "../../../io/mcp-host/mcp-host";
 import type {
   createSpeakerSelection,
@@ -141,7 +140,6 @@ type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 type VrmSelectionStore = ReturnType<typeof createVrmSelection>;
 type SpeakerSelectionStore = ReturnType<typeof createSpeakerSelection>;
 type SessionDiagnosticsStore = ReturnType<typeof createSessionDiagnosticsStore>;
-type SessionStore = ReturnType<typeof createSessionStore>;
 type ChatHistoryStore = ReturnType<typeof createChatHistoryStore>;
 type SignalHistoryStore = ReturnType<typeof createSignalHistoryStore>;
 
@@ -259,8 +257,6 @@ interface QuickControlsOptions {
   delegations?: DelegationsPanelPort;
   /** Session diagnostics (context usage · last compression), read by the occupancy readout. */
   sessionDiagnostics?: SessionDiagnosticsStore;
-  /** Current session id pointer. "Start fresh" clears it along with diagnostics. */
-  sessionStore?: SessionStore;
   /** Unified conversation transcript. Feeds the History tab; "Start fresh" closes the running session in it. */
   transcript?: Pick<ChatHistoryStore, "startNewSession" | "current" | "subscribe">;
   /** Signal records. Feed the History tab beside the turns they ran in. */
@@ -376,8 +372,6 @@ interface QuickControls {
   open(request?: PageRequest): void;
   /** The tab the panel shows now. */
   selectedTab(): SettingsPage;
-  /** The window came back to the front. */
-  windowFocused(): void;
   dispose(): void;
 }
 
@@ -438,7 +432,6 @@ export function createQuickControls({
   announceSessionReset,
   delegations,
   sessionDiagnostics,
-  sessionStore,
   transcript,
   signalHistory,
   fillerSettings,
@@ -546,9 +539,6 @@ export function createQuickControls({
       getEndpointDefaults,
       getDefaultChatApi,
       chatKeySettings,
-      proactiveSettings,
-      scheduleSettings,
-      getFetch: async () => getFetch?.(),
       pushSocket,
       onConnected: () => onFirstConversationConnected?.(),
       onGuide,
@@ -576,7 +566,6 @@ export function createQuickControls({
         transcript,
         signalHistory,
         sessionDiagnostics,
-        sessionStore,
         announceSessionReset,
         clearLocalAccess,
         pushSocket,
@@ -743,7 +732,7 @@ export function createQuickControls({
 
   // Effective chat protocol: the user's override, else the bundled default.
   function isPushMode(): boolean {
-    return effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()) === "push";
+    return isPushApi(effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()));
   }
 
   const pages: PageRecord = {
@@ -848,7 +837,6 @@ export function createQuickControls({
     el,
     open: openPanel,
     selectedTab,
-    windowFocused: connectionPage.windowFocused,
     dispose,
   };
 }

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { ServerCheck } from "../../chat/models/server-check";
+import type { ServerCheck } from "../../http/server-check";
 import { checkFishKey } from "./fish-key-check";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;

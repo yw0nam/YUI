@@ -4,8 +4,8 @@
  * current read's completion is reported. Failures arrive as results; nothing throws.
  */
 
-import type { ModelListResult } from "../../../../../io/chat/models/reader";
-import { readModels } from "../../../../../io/chat/models/reader";
+import type { ModelListResult } from "../../../../../io/http/reader";
+import { readModels } from "../../../../../io/http/reader";
 import { isValidEndpointUrl } from "../../../../../settings/backend/endpoints-settings";
 
 export type ModelReadPhase =

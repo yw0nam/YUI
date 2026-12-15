@@ -1,10 +1,10 @@
 /**
  * backend-caller.transport-parity.test.ts — the one turn input every chat transport sends.
  *
- * The same turn runs through `createBackendCaller().call` on Responses, Chat Completions and
- * push. The fakes record what each wire receives: the request a stream fake reads, and the frame
- * a push fake receives. One literal pins the framed client_context block; the other transports
- * must carry that same string.
+ * The same turn runs through `createBackendCaller().call` on Chat Completions and push. The fakes
+ * record what each wire receives: the request a stream fake reads, and the frame a push fake
+ * receives. One literal pins the framed client_context block; the other transport must carry that
+ * same string.
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -76,31 +76,20 @@ function callerFor(chatApi: EndpointsConfig["chat_api"]) {
   });
 }
 
-interface Triple {
-  responses: unknown;
+interface Pair {
   chat: unknown;
   push: PushTurnFrame;
   appended: ChatHistoryEntry[];
 }
 
-async function runAll(env: BusEnvelope): Promise<Triple> {
-  script.events = [completedEvent({ speech_text: "" })];
-  await callerFor("responses").call(turnOf(env, 7));
-  const responses = script.spy.mock.calls[0]![1].input;
-
-  script.reset();
+async function runAll(env: BusEnvelope): Promise<Pair> {
   script.events = [completedEvent({ speech_text: "" })];
   await callerFor("chat_completions").call(turnOf(env, 7));
   const chat = script.spy.mock.calls[0]![1].messages;
 
   await callerFor("push").call(turnOf(env, 7));
 
-  return { responses, chat, push: frames[0]!, appended };
-}
-
-function userItemOf(items: unknown): unknown {
-  const list = items as Array<{ role: string; content: unknown }>;
-  return list.find((m) => m.role === "user")!.content;
+  return { chat, push: frames[0]!, appended };
 }
 
 const HEADER =
@@ -113,9 +102,9 @@ describe("backend_caller — one turn input across the chat transports", () => {
       payload: { text: "look at this", images: ["data:image/png;base64,BBB"] },
     };
 
-    const { responses, chat, push } = await runAll(env);
+    const { chat, push } = await runAll(env);
 
-    // One literal; the other two wires must carry this same string.
+    // One literal; the request wire must carry this same string.
     const framed = push.client_context;
     expect(framed).toBe(
       [
@@ -126,11 +115,6 @@ describe("backend_caller — one turn input across the chat transports", () => {
         "</client_context>",
       ].join("\n"),
     );
-
-    expect(userItemOf(responses)).toEqual([
-      { type: "input_image", image_url: "data:image/png;base64,BBB" },
-      { type: "input_text", text: `${framed}\n\nlook at this` },
-    ]);
 
     expect(chat).toEqual([
       { role: "user", content: "earlier question" },
@@ -161,7 +145,7 @@ describe("backend_caller — one turn input across the chat transports", () => {
       payload: {},
     };
 
-    const { responses, chat, push, appended } = await runAll(env);
+    const { chat, push, appended } = await runAll(env);
 
     const framed = push.client_context;
     expect(framed).toBe(
@@ -173,8 +157,6 @@ describe("backend_caller — one turn input across the chat transports", () => {
         "</client_context>",
       ].join("\n"),
     );
-
-    expect(userItemOf(responses)).toBe(`${framed}\n\n(it's the time of day you check in on me)`);
 
     expect(chat).toEqual([
       { role: "user", content: "earlier question" },

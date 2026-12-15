@@ -60,7 +60,7 @@ function* callEventOf(
  * and closes the turn with the text it has.
  *
  * The array is copied on append, so the caller's messages are never mutated and nothing crosses
- * turn boundaries: CC has no previous_response_id and the next turn is rebuilt from the transcript.
+ * turn boundaries: the next turn is rebuilt from the transcript.
  */
 export async function* streamChatCompletions(
   client: OpenAI,
@@ -94,7 +94,7 @@ export async function* streamChatCompletions(
         { signal: ctx.signal },
       );
 
-      // Later rounds open with a blank line, as Responses separates summary parts.
+      // Later rounds open with a blank line between the rounds' reasoning.
       let roundReasoning = false;
       const reducer = createChunkReducer();
 
@@ -134,7 +134,7 @@ export async function* streamChatCompletions(
         if (item.kind === "tool_call") yield* callEventOf(tools, item);
       }
       if (ctx.signal?.aborted) return;
-      yield { type: "round_end", responseId: "", emitTurnSpeechDone: true };
+      yield { type: "round_end", emitTurnSpeechDone: true };
     },
 
     appendRoundTrip({ roundText, executed }) {

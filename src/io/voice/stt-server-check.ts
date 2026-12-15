@@ -1,7 +1,7 @@
 /** Asks the STT server whether it answers: any /models answer other than 401 or 403 counts as reachable. */
 
-import { checkServer, type ServerCheck } from "../chat/models/server-check";
-import { selectFetch } from "../chat/stream/chat-client";
+import { selectFetch } from "../http/select-fetch";
+import { checkServer, type ServerCheck } from "../http/server-check";
 
 /** Resolves null when there is no STT URL to check. */
 export function createSttServerCheck(deps: {

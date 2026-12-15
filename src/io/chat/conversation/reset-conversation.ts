@@ -3,15 +3,13 @@
 import type { Logger } from "../../../logger";
 import type { createChatHistoryStore } from "./chat-history-store";
 import type { createSessionDiagnosticsStore } from "./session-diagnostics";
-import type { createSessionStore } from "./session-store";
 
 /**
- * Closes the running conversation: the id pointer and diagnostics reset, the transcript keeps
- * its turns behind a session boundary so the History page can still read them.
+ * Closes the running conversation: the diagnostics reset, the transcript keeps its turns
+ * behind a session boundary so the History page can still read them.
  */
 export async function resetConversation(deps: {
   transcript: Pick<ReturnType<typeof createChatHistoryStore>, "startNewSession">;
-  sessionStore?: Pick<ReturnType<typeof createSessionStore>, "clear">;
   sessionDiagnostics?: Pick<ReturnType<typeof createSessionDiagnosticsStore>, "clear">;
   /** Stops the in-flight turn the way the stop button does, before the reset frame goes out. */
   stopTurn?: () => void;
@@ -24,7 +22,6 @@ export async function resetConversation(deps: {
   log: Logger;
 }): Promise<void> {
   deps.stopTurn?.();
-  deps.sessionStore?.clear();
   deps.sessionDiagnostics?.clear();
   deps.transcript.startNewSession();
   if (deps.clearLocalAccess) {

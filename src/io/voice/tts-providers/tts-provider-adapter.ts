@@ -3,8 +3,8 @@
 import { joinUrl } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
 import { shortHash, voiceIdFromName } from "../../assets/safe-id";
-import type { ServerCheck, ServerFailure } from "../../chat/models/server-check";
-import { createDeadlineSignal, untilAborted } from "../deadline";
+import { createDeadlineSignal, untilAborted } from "../../http/deadline";
+import type { ServerCheck, ServerFailure } from "../../http/server-check";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import { validVoice } from "./voice-schema";
 

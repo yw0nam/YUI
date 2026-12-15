@@ -52,7 +52,6 @@ describe("createPresetRegistry", () => {
       "message-window",
       "chat-id",
       "chat_transcript",
-      "previous_response_id",
       "context-history",
       "session_diagnostics",
       "previous-turn",
@@ -155,8 +154,6 @@ describe("createPresetRegistry", () => {
     map.set("yui.aaaa0001.message-window", '{"mode":"popped"}');
     map.set("yui.aaaa0001.endpoints", "{}");
     map.set("yui.aaaa0001.chat_transcript", "[]");
-    map.set("yui.aaaa0001.previous_response_id", "resp_1");
-    map.set("yui.aaaa0001.previous_response_id.tool_outputs", "[]");
     map.set("yui.bbbb0002.endpoints", "{}");
     map.set("yui.endpoints", "{}");
     map.set("yui.vrm.user", "[]");

@@ -9,7 +9,6 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { createChatHistoryStore } from "../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../../io/chat/conversation/session-store";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { setLocale, t } from "../../../../ui/i18n";
@@ -77,7 +76,6 @@ describe("createQuickControls — push mode", () => {
   function sessionArgs() {
     return {
       transcript: createChatHistoryStore(),
-      sessionStore: createSessionStore(),
       sessionDiagnostics: createSessionDiagnosticsStore(),
     };
   }
@@ -129,7 +127,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("selecting push in the type dropdown persists the override", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
     await pickOption(qc.el.querySelector(".yui-chat-type")!, "Push · persistent connection");
@@ -159,7 +157,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("keeps the chat model input enabled, with no reason, in the other modes", () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
     expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(false);
@@ -176,7 +174,7 @@ describe("createQuickControls — push mode", () => {
 
     await pickOption(
       qc.el.querySelector(".yui-chat-type")!,
-      "Responses · the server keeps the history",
+      "Chat Completions · YUI sends the history",
     );
 
     expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(false);

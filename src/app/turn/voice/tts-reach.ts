@@ -1,6 +1,6 @@
 /** Whether the pet's TTS server answers: the voice list retry, the reach synths report, and Reconnect. */
 
-import type { ServerCheck } from "../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../io/http/server-check";
 import { TtsUnreachableError } from "../../../io/voice/tts-providers/tts-provider-adapter";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 

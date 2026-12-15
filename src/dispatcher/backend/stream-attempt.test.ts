@@ -23,7 +23,7 @@ describe("createStreamAttempt", () => {
       turn: turnOf(userEnv()),
       owner: "stream:1",
       abort: vi.fn(),
-      request: { input: [], signal: new AbortController().signal },
+      request: { signal: new AbortController().signal },
       streamOpts: { tools: createClientToolRegistry([]) },
       endThinking: vi.fn(),
     });

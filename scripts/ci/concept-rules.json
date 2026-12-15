@@ -360,7 +360,6 @@
         "paths": ["src/features/quick-controls/ui/**/*.tsx"],
         "exclude": [
           "src/features/quick-controls/ui/**/*.test.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**",
           "src/features/quick-controls/ui/body/relations/relation-row.tsx",
           "src/features/quick-controls/ui/history/start-fresh.tsx",
           "src/features/quick-controls/ui/together/characters/characters-section.tsx"
@@ -380,8 +379,7 @@
         "paths": ["src/features/quick-controls/ui/**/*.tsx"],
         "exclude": [
           "src/features/quick-controls/ui/sections/section-head/section-head.tsx",
-          "src/features/quick-controls/ui/**/*.test.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**"
+          "src/features/quick-controls/ui/**/*.test.tsx"
         ]
       }
     ],
@@ -396,10 +394,7 @@
       {
         "regex": "<NumberField\\b",
         "paths": ["src/features/quick-controls/ui/**/*.tsx"],
-        "exclude": [
-          "src/features/quick-controls/ui/sections/number-row/number-row.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**"
-        ]
+        "exclude": ["src/features/quick-controls/ui/sections/number-row/number-row.tsx"]
       }
     ],
     "baseline": [],
@@ -419,8 +414,7 @@
         "exclude": [
           "src/features/quick-controls/ui/sections/set-value/set-value.ts",
           "src/features/quick-controls/ui/**/*.test.ts",
-          "src/features/quick-controls/ui/**/*.test.tsx",
-          "src/features/quick-controls/ui/connection/quick-start/**"
+          "src/features/quick-controls/ui/**/*.test.tsx"
         ]
       }
     ],
@@ -442,13 +436,17 @@
   },
   {
     "id": "yui-start",
-    "concept": "the Quick Start block's classes, kept for the flow that retires with #2370",
+    "concept": "the No agent yet row's classes",
     "owner": "src/features/quick-controls/ui/connection/quick-start/quick-start.css:.yui-start__rise",
     "patterns": [
       {
         "regex": "(?<![A-Za-z0-9_-])yui-start(?:__[A-Za-z0-9_-]+|-rise)(?![A-Za-z0-9_-])",
         "paths": ["src/**", "DESIGN.md"],
-        "exclude": ["src/features/quick-controls/ui/connection/quick-start/**"]
+        "exclude": [
+          "src/features/quick-controls/ui/connection/quick-start/**",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
       }
     ],
     "baseline": [],
@@ -558,5 +556,24 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2558 — tier-1 checks perch pose dedup and stage-pin checks a returning state clip; explicit idle resets remain in speak-turn (thinking end), sitter (stand-up), stage-pin (replaced branch), renderer/index (pin clear), and motion-playback (deferred kept release)."
+  },
+  {
+    "id": "push-api",
+    "concept": "how src decides a chat API is push",
+    "owner": "src/contract/types.ts:isPushApi",
+    "patterns": [
+      {
+        "regex": "(?<![\"'`])(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi|(?<![\\w.])api)(?![A-Za-z0-9_])[^\\n;]*?(?:===|!==|==|!=)\\s*[\"']push[\"']",
+        "paths": ["src/**"],
+        "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      },
+      {
+        "regex": "(?<![\"'`])[\"']push[\"']\\s*(?:===|!==|==|!=)[^\\n;]*?(?:(?<![A-Za-z0-9_])chat_api|(?<![A-Za-z0-9_])chatApi|(?<![A-Za-z0-9_])chat\\.api|(?<![A-Za-z0-9_])effectiveChatApi|(?<![\\w.])api)(?![A-Za-z0-9_])",
+        "paths": ["src/**"],
+        "exclude": ["src/contract/types.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2499"
   }
 ]

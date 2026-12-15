@@ -135,32 +135,6 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("Quick start reports a confirmed key", async () => {
-    const onFirstConversationConnected = vi.fn();
-    const qc = buildQc({
-      openOnConnection: true,
-      onFirstConversationConnected,
-      getFetch: async () => async () =>
-        new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 }),
-    });
-    qc.open();
-    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
-    const button = (name: string) =>
-      [...panel.querySelectorAll("button")].find((b) => b.textContent === name)!;
-    act(() =>
-      [...panel.querySelectorAll<HTMLElement>('.yui-setup__choice [role="radio"]')].at(-1)!.click(),
-    );
-    act(() => button("에이전트를 원하지 않는다면, 무료 Gemini 키로 시작하기").click());
-
-    panel.querySelector<HTMLInputElement>("#yui-start-key")!.value = "AIza-good";
-    button("연결하기").click();
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(onFirstConversationConnected).toHaveBeenCalledTimes(1);
-
-    qc.dispose();
-  });
-
   it("renders no rail collapse button and no sliding tab indicator", () => {
     const qc = buildQc();
     qc.open();

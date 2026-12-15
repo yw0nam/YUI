@@ -23,21 +23,21 @@
 
 用意するもの: Apple Silicon搭載のMac、またはWindows x64のPC。ターミナルもコーディングエージェントも必要ありません。
 
-非推奨で、v0.9.0で削除されます([#2499](https://github.com/yw0nam/YUI/issues/2499))。対象は無料のGeminiキー、OpenAI・Ollama・LM Studio・Groq・Google Geminiのプリセット、`responses` トランスポートです。`push` で接続するOpenClawとHermes Agent、および手入力のChat Completionsは残ります。
+YUIがつなぐ頭脳は2種類です。`push` で接続するエージェント(OpenClawまたはHermes Agent)と、手入力で指定するChat Completionsのサーバーです。
 
 1. [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からインストーラーをダウンロードします。Macなら `.dmg` を選びます。macOS 11以降とSafari 16以降が必要です。アプリの表示にはシステムのWebKitを使うためです。Windowsなら `-setup.exe` か `.msi` を選びます。macOS版はアドホック署名なので、初回起動時は、システム設定 → プライバシーとセキュリティ → このまま開く を選んでください。
 2. YUIを開きます。画面にキャラクターが現れて、まだ接続していないと伝えてきます。**接続する** を選びます。
 3. **接続** ページで、すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して、そのコマンドが出力するキーを貼り付けます。
-   - まだエージェントがない場合は **まだない** を選び、**エージェントを使わない場合は、無料の Gemini キーではじめる** を選びます。Google AI Studioで無料キーを作って貼り付け、**接続する** を選びます。無料枠には1日の上限があり、送った内容はGoogleがサービス改善に使うことがあります。無料キーでつなぐこの方法は非推奨で、v0.9.0で削除されます([#2499](https://github.com/yw0nam/YUI/issues/2499))。
-4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。無料キーでつないだ場合は、新しい会話で彼女のほうからあいさつします。OpenClawやHermes Agentでは、ペルソナはエージェント側にあるので、彼女はあなたの最初のひとことを待ちます。
+   - まだエージェントがない場合は **まだない** を選び、先に上のエージェントのどれかを用意してください。
+4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。ペルソナはエージェント側にあるので、彼女はあなたの最初のひとことを待ちます。
 
-このようにつないだエージェントがあると、彼女の機能を一番引き出せます。永続的な記憶、バックグラウンドの作業、Askカード、バックエンドのコマンド、そしてエージェントが自分から始めるターンが使えます。無料のGeminiキー(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499))やOpenAI互換のシンプルなサーバーは、手軽な入門です。チャットができ、モデルがツールを呼び出す場合は表情やYUIのツールも使えます。
+このようにつないだエージェントがあると、彼女の機能を一番引き出せます。永続的な記憶、バックグラウンドの作業、Askカード、バックエンドのコマンド、そしてエージェントが自分から始めるターンが使えます。Chat Completionsのサーバーを手動で設定するのは、手軽な入門です。チャットができ、モデルがツールを呼び出す場合は表情やYUIのツールも使えます。
 
 コーディングエージェントにYUIのインストールを任せる場合や、ソースからビルドする場合は[インストール](docs/guide/installation.md)を見てください。
 
 - 別のモデルやサーバーを使うには、同じ画面の **手動で設定** を選びます。いつでも開き直せます。キャラクターを右クリックして **設定** を選び、**接続** へ進んでください。
 - 声で話すには、**声** ページで音声サーバーを、**聞き取りと吹き出し** で音声認識サーバーを設定します。そのうえで **設定 → 声** で彼女の声を選んでください。
-- Chat Completions方式のサーバーでは、ツール呼び出し(tool calling)に対応したモデルを選びます。たとえばOpenAIなら `gpt-5-mini`、Groqなら `llama-3.3-70b-versatile` です。
+- Chat Completions方式のサーバーでは、ツール呼び出し(tool calling)に対応したモデルを選びます。たとえば `gpt-5-mini` や `llama-3.3-70b-versatile` です。
 
 ## できること
 
@@ -89,7 +89,7 @@ YUI自体はモデルを内蔵していないので、何ができるかで頭�
 
 記憶、エージェント自身のペルソナ、会話履歴の検索などはエージェントが持っています。そのため、おすすめの頭脳はこちらです。
 
-YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/guide/write-a-backend.md)を実装すれば参加できます（全フレームは[pushリファレンス](docs/reference/push-transport.md)）。リクエストに答えるだけのエージェントなら、Responses APIでつなぐこともできます。
+YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/guide/write-a-backend.md)を実装すれば参加できます（全フレームは[pushリファレンス](docs/reference/push-transport.md)）。リクエストに答えるだけのエージェントなら、手動で設定したChat Completionsでつなぐこともできます。
 
 ### OpenAI互換の任意のエンドポイント
 
@@ -103,7 +103,7 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 
 | | プロバイダー |
 | --- | --- |
-| チャット | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換の任意のエンドポイント(OpenAI · Ollama · LM Studio · Groq · Google Gemini。これらのプリセットは非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) |
+| チャット | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換の任意のエンドポイント(Chat Completionsで手動設定) |
 | 音声合成(TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server)(日本語) · OpenAI · [Fish Audio](https://fish.audio/) |
 | 音声認識(STT) | OpenAI互換の文字起こしエンドポイント · Groq |
 
@@ -115,13 +115,8 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 | プロバイダー | プロトコル(`chat_api`) | 実行環境 | モデル例 |
 | --- | --- | --- | --- |
 | [OpenClaw](integrations/openclaw/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
-| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses`(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) | セルフホスト | エージェント側で使用するモデル |
-| OpenAI(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | クラウド(APIキー) | `gpt-5-mini` |
-| Ollama(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | ローカル | `qwen3` |
-| LM Studio(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | ローカル | ツール呼び出し対応の任意のモデル |
-| Groq(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | クラウド(APIキー) | `llama-3.3-70b-versatile` |
-| Google Gemini(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)) | `chat_completions` | クラウド(APIキー、無料枠) | `models/gemini-3.5-flash-lite` |
-| カスタムエンドポイント | `chat_completions`, `responses`(非推奨、v0.9.0で削除、[#2499](https://github.com/yw0nam/YUI/issues/2499)), `push` | 該当プロトコルに対応した任意のサーバー | `chat_completions` ではツール呼び出し対応モデル |
+| [Hermes Agent](integrations/hermes/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
+| カスタムエンドポイント | `chat_completions`, `push` | 該当プロトコルに対応した任意のサーバー | `chat_completions` ではツール呼び出し対応モデル |
 
 #### TTS
 
@@ -146,7 +141,7 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 
 YUIにはテレメトリー、アクセス解析、クラッシュレポートの送信機能はありません。また、自動では更新されません。新しいバージョンはReleasesページから入手してください。
 
-あなたが話した内容は、つないだ頭脳にだけ送られます。送り先は **接続** ページで設定したアドレスです。毎回のターンには、現在の時刻、最前面のアプリとそのウィンドウタイトル、おやすみモードなどのいくつかの状態も頭脳に伝えられます。録音したあなたの声は設定した音声認識サーバーにだけ、彼女の返事は設定した音声サーバーにだけ送られます。Gemini、OpenAI、Groq、Fish Audioなど、つないだホスト型サービスは、受け取った内容をそのサービスの規約に従って扱います。
+あなたが話した内容は、つないだ頭脳にだけ送られます。送り先は **接続** ページで設定したアドレスです。毎回のターンには、現在の時刻、最前面のアプリとそのウィンドウタイトル、おやすみモードなどのいくつかの状態も頭脳に伝えられます。録音したあなたの声は設定した音声認識サーバーにだけ、彼女の返事は設定した音声サーバーにだけ送られます。OpenAI、Groq、Fish Audioなど、つないだホスト型サービスは、受け取った内容をそのサービスの規約に従って扱います。
 
 彼女が画面を見るのは、あなたが許可したときだけです。 **権限** ページの画面に関する2つのスイッチは、どちらも初期設定でオフです。画面の変化を見守る機能は、 **スクリーンショットを添付** がオンでないかぎり、画面のピクセルを送りません。スクリーンショットはつないだ頭脳に送られます。macOSでは、キャプチャに「画面収録」の許可も必要です。
 

@@ -26,7 +26,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   threads.html                       # Threads-window Vite entry
   character-menu.html                # Character-menu-window Vite entry
   biome.json                         # Format and lint config (curated rule set)
-  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
+  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
     endpoints.json                   # Chat, STT, and TTS configuration, including per-language default voices and TTS concurrency. The shipped file leaves service URLs and the speaker unset.
     emotion_registry.json            # emotion id -> vrm_expression + fallback
@@ -117,7 +117,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads/                       # The Threads window's own state
       panels/                        # Panel and window state
     io/                              # I/O layer: chat, voice, window and OS seams
-      chat/                            # The chat I/O: the transports, client tools, vocabulary, card, conversation state, models, records, and the last emotion
+      chat/                            # The chat I/O: the transports, client tools, vocabulary, card, conversation state, records, and the last emotion
         stream/                        # Streaming model calls and the silence filter
           tool-results/                # Tool results encoded for each request transport
         push/                          # The push transport's turn and reply WebSocket
@@ -128,8 +128,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
-        models/                        # The chat server's model list
         record/                        # The turn-record JSONL log
+      http/                            # The shared HTTP helpers: the environment's fetch, the request deadline, the model list read, and the server check
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
@@ -268,7 +268,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
               socket/                  # The socket path
             connected/                 # The connected state
-            quick-start/               # The no-agent path and the free Gemini key
             detail/                    # The chat fields under Set it by hand, rendered with React
             chat/                      # The Chat section of the Connection page, its model list, and its model status
           delegations/                 # The delegated list's sync, which lives with the panel and not with a page
@@ -398,7 +397,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     yui-notify/                      # Coding-agent Threads plugin installed from the `yui` marketplace: Claude Code and Codex hooks and `skills/setup`
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
-      README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
+      README.md                      # Hermes Agent integration (Push setup and profile)
       persona/                       # The placement page that puts a built agent profile on a Hermes profile, and examples/yui, the agent profile built from the default Japanese card
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls

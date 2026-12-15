@@ -1,6 +1,6 @@
 /** The preset's card and its effective name; null on push or with the switch off. */
 import type { Card, Locale, PersonaConfig } from "../../../config/validators/persona/types";
-import type { EndpointsConfig } from "../../../contract";
+import { type EndpointsConfig, isPushApi } from "../../../contract";
 import type { AgentSettings } from "../../../settings/backend/agent-settings";
 import { DEFAULT_PRESET_ID } from "../../../settings/preset/preset-keys";
 
@@ -38,7 +38,7 @@ export function resolveCard(input: {
   chatApi: EndpointsConfig["chat_api"];
 }): { card: Card; charName: string } | null {
   const { settings, locale, persona, presetEntry, chatApi } = input;
-  if (chatApi === "push" || !settings.send_card) return null;
+  if (isPushApi(chatApi) || !settings.send_card) return null;
   const card = settings.card ?? persona.cards[locale];
   return { card, charName: cardName(card, presetEntry) };
 }

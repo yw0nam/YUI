@@ -30,6 +30,7 @@ export type {
   AttachedThread,
   // Current posture reported each turn
   BodyState,
+  ChatApi,
   // Flat system-message context (client → backend each turn)
   ClientContext,
   Closeness,
@@ -92,4 +93,4 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME, TOOL_KINDS } from "./types";
+export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, isPushApi, TOOL_KINDS } from "./types";

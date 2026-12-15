@@ -713,8 +713,8 @@ describe("createQuickControls — endpoints + API keys", () => {
     return qc.el.querySelector<HTMLButtonElement>(".yui-chat-type")!;
   }
 
-  it("renders an interactive Chat-API dropdown (responses/chat_completions/push) in the Chat section", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+  it("renders an interactive Chat-API dropdown (chat_completions/push) in the Chat section", async () => {
+    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
     const sel = chatTypeSelect(qc);
@@ -726,7 +726,6 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(sel.disabled).toBe(false);
     expect(await optionNames(sel)).toEqual([
       "Chat Completions · 기록을 YUI가 보냄",
-      "Responses · 기록을 서버가 보관",
       "Push · 연결 유지",
     ]);
 
@@ -742,21 +741,21 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   it("reflects the effective chat_api on the dropdown: override wins over the default", () => {
     endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "push" });
     qc.open();
     expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
   });
 
-  it("falls back to 'responses' when no override and no default is available", () => {
+  it("falls back to 'chat_completions' when no override and no default is available", () => {
     const qc = buildQc();
     qc.open();
-    expect(chatTypeSelect(qc).textContent).toBe("Responses");
+    expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
   });
 
   it("selecting 'chat_completions' persists the override and updates the summary hint", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "push" });
     qc.open();
 
     await pickOption(chatTypeSelect(qc), "Chat Completions · 기록을 YUI가 보냄");
@@ -764,17 +763,6 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const hint = qc.el.querySelector<HTMLElement>(".yui-chat-summary-hint")!;
     expect(hint.textContent).toBe("Chat Completions");
-
-    act(() => qc.dispose());
-  });
-
-  it("selecting 'responses' toggles back and persists the override", async () => {
-    endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
-    qc.open();
-
-    await pickOption(chatTypeSelect(qc), "Responses · 기록을 서버가 보관");
-    expect(endpointsSettings.get().chat_api).toBe("responses");
 
     act(() => qc.dispose());
   });
@@ -791,15 +779,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     return qc.el.querySelector<HTMLInputElement>("#yui-ep-chat_model")!;
   }
 
-  const PRESET_URLS: readonly [string, string][] = [
-    ["OpenAI", "https://api.openai.com/v1"],
-    ["Ollama", "http://localhost:11434/v1"],
-    ["LM Studio", "http://localhost:1234/v1"],
-    ["Groq", "https://api.groq.com/openai/v1"],
-    ["Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"],
-  ];
-
-  it("renders an interactive provider-preset dropdown in the Chat section", async () => {
+  it("lists the two agents and Custom in the provider-preset dropdown", async () => {
     const qc = buildQc();
     qc.open();
 
@@ -811,56 +791,31 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(sel.classList.contains("yui-select")).toBe(true);
     expect(sel.disabled).toBe(false);
     // Brand names are not localized.
-    expect(await optionNames(sel)).toEqual([
-      "OpenAI",
-      "Ollama",
-      "LM Studio",
-      "Groq",
-      "Google Gemini",
-      "OpenClaw",
-      "Hermes Agent",
-      "직접 입력",
-    ]);
+    expect(await optionNames(sel)).toEqual(["OpenClaw", "Hermes Agent", "직접 입력"]);
 
     act(() => qc.dispose());
   });
 
-  it.each(
-    PRESET_URLS,
-  )("selecting the %s preset fills the chat base URL field and commits the override", async (name, url) => {
-    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "" });
+  it.each([
+    ["OpenClaw", "http://127.0.0.1:18647"],
+    ["Hermes Agent", "http://127.0.0.1:8646"],
+  ] as const)("selecting the %s preset fills its socket address and switches the chat type to push", async (name, url) => {
+    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
     const qc = buildQc();
     qc.open();
 
     await pickOption(chatPresetSelect(qc), name);
 
-    expect(chatUrlInput(qc).value).toBe(url);
-    expect(endpointsSettings.get().chat_base_url).toBe(url);
-    // A preset that names a model fills it; the others leave model and chat_api as configured.
-    expect(endpointsSettings.get().chat_model).toBe(
-      name === "Google Gemini" ? "models/gemini-3.5-flash-lite" : "",
-    );
-    expect(endpointsSettings.get().chat_api).toBe("");
-
-    act(() => qc.dispose());
-    qc.el.remove();
-  });
-
-  it("selecting OpenClaw fills its address and switches the chat type to push", async () => {
-    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
-    const qc = buildQc();
-    qc.open();
-
-    await expect(pickOption(chatPresetSelect(qc), "OpenClaw")).resolves.toBeUndefined();
-
     expect(endpointsSettings.get()).toMatchObject({
-      chat_base_url: "http://127.0.0.1:18647",
+      chat_base_url: url,
       chat_model: "",
       chat_api: "push",
     });
-    expect(chatPresetSelect(qc).textContent).toBe("OpenClaw");
+    expect(chatUrlInput(qc).value).toBe(url);
+    expect(chatPresetSelect(qc).textContent).toBe(name);
 
     act(() => qc.dispose());
+    qc.el.remove();
   });
 
   it.each([
@@ -876,24 +831,12 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("selecting the Google Gemini preset shows the model in the Chat model field", async () => {
-    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "" });
-    const qc = buildQc();
-    qc.open();
-
-    await pickOption(chatPresetSelect(qc), "Google Gemini");
-
-    expect(chatModelInput(qc).value).toBe("models/gemini-3.5-flash-lite");
-
-    act(() => qc.dispose());
-  });
-
   it("selecting a preset without a model leaves the chat model unchanged", async () => {
     endpointsSettings.set({ chat_base_url: "", chat_model: "gpt-4o-mini", chat_api: "" });
     const qc = buildQc();
     qc.open();
 
-    await pickOption(chatPresetSelect(qc), "Groq");
+    await pickOption(chatPresetSelect(qc), "OpenClaw");
 
     expect(endpointsSettings.get().chat_model).toBe("gpt-4o-mini");
     expect(chatModelInput(qc).value).toBe("gpt-4o-mini");
@@ -906,8 +849,8 @@ describe("createQuickControls — endpoints + API keys", () => {
     qc.open();
 
     const sel = chatPresetSelect(qc);
-    await pickOption(sel, "Ollama");
-    expect(sel.textContent).toBe("Ollama");
+    await pickOption(sel, "OpenClaw");
+    expect(sel.textContent).toBe("OpenClaw");
 
     const input = chatUrlInput(qc);
     fireEvent.input(input, { target: { value: "http://localhost:9999/v1" } });
@@ -919,11 +862,14 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("reflects the preset matching the stored chat base URL on open", () => {
-    endpointsSettings.set({ chat_base_url: "https://api.groq.com/openai/v1" });
+  it("shows Custom on open when the stored chat base URL is a former preset's", () => {
+    endpointsSettings.set({
+      chat_base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      chat_api: "chat_completions",
+    });
     const qc = buildQc();
     qc.open();
-    expect(chatPresetSelect(qc).textContent).toBe("Groq");
+    expect(chatPresetSelect(qc).textContent).toBe("직접 입력");
     act(() => qc.dispose());
   });
 
@@ -943,16 +889,16 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it("selecting Custom leaves the chat base URL untouched", async () => {
-    endpointsSettings.set({ chat_base_url: "https://api.openai.com/v1" });
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: "push" });
     const qc = buildQc();
     qc.open();
 
     const sel = chatPresetSelect(qc);
-    expect(sel.textContent).toBe("OpenAI");
+    expect(sel.textContent).toBe("OpenClaw");
     await pickOption(sel, "직접 입력");
 
-    expect(endpointsSettings.get().chat_base_url).toBe("https://api.openai.com/v1");
-    expect(chatUrlInput(qc).value).toBe("https://api.openai.com/v1");
+    expect(endpointsSettings.get().chat_base_url).toBe("http://127.0.0.1:18647");
+    expect(chatUrlInput(qc).value).toBe("http://127.0.0.1:18647");
 
     act(() => qc.dispose());
   });

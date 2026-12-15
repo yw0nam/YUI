@@ -13,8 +13,6 @@ import {
   type EndpointOverrides,
   endpointDefaultsFromConfig,
 } from "../../../../settings/backend/endpoints-settings";
-import { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
-import { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import { setLocale, t } from "../../../../ui/i18n";
 import { inMemoryAgentStorage, pickOption, renderPage } from "../test-helpers";
 import { createConnectionPage } from "./connection-page";
@@ -64,9 +62,6 @@ describe("createConnectionPage — Set it by hand", () => {
         guided: {
           endpointsSettings,
           chatKeySettings,
-          proactiveSettings: createProactiveSettings({ locale: "en" }),
-          scheduleSettings: createScheduleSettings({ locale: "en" }),
-          getFetch: async () => undefined,
           onConnected: () => {},
         },
         detail: {
@@ -226,17 +221,6 @@ describe("createConnectionPage — Set it by hand", () => {
       expect(new Headers(deps.calls[0]?.init.headers).get("authorization")).toBe(
         "Bearer typed-key",
       );
-    });
-
-    it("reads when a provider preset commits its URL", async () => {
-      const deps = modelReadDeps();
-      const tab = build({ ...deps });
-
-      await pickOption(tab.el.querySelector(".yui-chat-preset")!, "Ollama");
-      await tick();
-      await tick();
-
-      expect(deps.calls.map((c) => c.url)).toEqual(["http://localhost:11434/v1/models"]);
     });
 
     it("picking from the model list commits the id through the model field", async () => {

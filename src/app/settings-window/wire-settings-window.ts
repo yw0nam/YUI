@@ -10,7 +10,7 @@ import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import { createMirroredDelegations } from "../../io/bridge/delegations/delegations-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
-import { selectFetch } from "../../io/chat/stream/chat-client";
+import { selectFetch } from "../../io/http/select-fetch";
 import { createMcpHost, mcpHostManage } from "../../io/mcp-host/mcp-host";
 import { createSttServerCheck } from "../../io/voice/stt-server-check";
 import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";
@@ -158,8 +158,7 @@ export async function wireSettingsWindow(deps: {
     unifiedChatSwitch,
   } = settingsStores;
   // Quick Controls' session reset and History tab read the same instances the sync reloads.
-  const { sessionStore, sessionDiagnostics, chatHistoryStore, signalHistoryStore } =
-    conversationStores;
+  const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
   const voiceInputStatus = createVoiceInputStatus();
   const sourceProvider = resolveScreenSourceProvider();
 
@@ -196,7 +195,6 @@ export async function wireSettingsWindow(deps: {
     delegations.refresh();
     delegationHistory.reloadFromStorage();
     stageMood.reload();
-    quickControls.windowFocused();
   };
   window.addEventListener("focus", onWindowFocus);
 
@@ -331,7 +329,6 @@ export async function wireSettingsWindow(deps: {
       expressMotionSettings,
       plugins: mcpHost && { host: mcpHost, manage: mcpHostManage },
       sessionDiagnostics,
-      sessionStore,
       transcript: chatHistoryStore,
       signalHistory: signalHistoryStore,
       bubbleDisplaySettings,

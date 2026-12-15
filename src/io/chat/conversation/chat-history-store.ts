@@ -1,9 +1,7 @@
 /**
- * Unified conversation transcript — both protocol modes append to it; only
- * Chat Completions mode sends from it (Responses mode keeps state server-side
- * via previous_response_id). "Start fresh" writes a session boundary instead of
- * erasing history: replay reads entriesAfterLastBoundary(), the history viewer
- * reads sessions().
+ * Unified conversation transcript — the chat transport sends from it, and every turn appends
+ * to it. "Start fresh" writes a session boundary instead of erasing history: replay reads
+ * entriesAfterLastBoundary(), the history viewer reads sessions().
  */
 
 import type { GuideKey } from "../../../contract";

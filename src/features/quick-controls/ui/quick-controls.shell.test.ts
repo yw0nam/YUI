@@ -6,7 +6,6 @@ import type { AvatarOption } from "../../../config/validators/avatar/types";
 import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../io/chat/conversation/session-store";
 import type { DelegationItem } from "../../../io/chat/push/push-frames";
 import type {
   createSpeakerSelection,
@@ -318,7 +317,6 @@ describe("createQuickControls — construction and disposal", () => {
       messageWindowSettings,
       voiceStatus,
       transcript: createChatHistoryStore(),
-      sessionStore: createSessionStore(),
       sessionDiagnostics: createSessionDiagnosticsStore(),
       ...(opts.delegations ? { delegations: opts.delegations } : {}),
       ...(opts.refreshVoiceList ? { refreshVoiceList: opts.refreshVoiceList } : {}),
@@ -432,7 +430,7 @@ describe("createQuickControls — construction and disposal", () => {
 
       qc.dispose();
       general.click();
-      // Quick start's Help buttons unmount with its root; a stand-in proves the delegated listener is gone.
+      // A guide button appended after dispose proves the delegated listener is gone.
       const guide = document.createElement("button");
       guide.dataset.guide = "controls";
       connPanel.append(guide);

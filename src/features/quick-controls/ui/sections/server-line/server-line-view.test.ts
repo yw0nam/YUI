@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { t } from "../../../../../ui/i18n";
 import { serverLineView } from "./server-line-view";
 

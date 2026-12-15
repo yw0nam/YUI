@@ -290,7 +290,7 @@ describe("createConnectionPage — the socket path", () => {
 
   it("the old socket's reconnecting and then ready on the old address during a new setup completes nothing", () => {
     const s = build({
-      url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      url: "http://localhost:8643/v1",
       key: "AIza-1",
       initial: ready(OLD_URL),
     });
@@ -409,7 +409,7 @@ describe("createConnectionPage — the socket path", () => {
 
   it("the old socket's refusal does not show as this attempt's once Connect changed the address", () => {
     const s = build({
-      url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      url: "http://localhost:8643/v1",
       key: "AIza-1",
       initial: { kind: "failed", code: 4401 },
     });

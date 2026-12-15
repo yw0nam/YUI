@@ -30,9 +30,6 @@ export const PRESET_KEYS: readonly string[] = [
   "yui.chat_transcript",
   "yui.signal_history",
   "yui.delegation_history",
-  "yui.previous_response_id",
-  // Derived by the session store from its base key; it moves with that key.
-  "yui.previous_response_id.tool_outputs",
   "yui.context-history",
   "yui.session_diagnostics",
   "yui.previous-turn",

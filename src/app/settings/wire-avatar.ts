@@ -12,8 +12,8 @@ import {
   localStorageUserVrmStorage,
   localStorageVrmStorage,
 } from "../../io/assets/vrm-selection";
-import type { ServerCheck } from "../../io/chat/models/server-check";
-import { selectFetch } from "../../io/chat/stream/chat-client";
+import { selectFetch } from "../../io/http/select-fetch";
+import type { ServerCheck } from "../../io/http/server-check";
 import { TTS_ADAPTERS, ttsAdapterOf } from "../../io/voice/tts-providers/tts-adapters";
 import type { TtsProviderAdapter } from "../../io/voice/tts-providers/tts-provider-adapter";
 import {

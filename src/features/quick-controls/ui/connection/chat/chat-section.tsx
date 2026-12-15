@@ -5,14 +5,14 @@
  */
 
 import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
-import type { EndpointsConfig } from "../../../../../contract";
+import { type EndpointsConfig, isPushApi } from "../../../../../contract";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import type { Logger } from "../../../../../logger";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {
+  AGENT_PRESETS,
   agentUrl,
   CHAT_PRESET_CUSTOM,
-  CHAT_PROVIDER_PRESETS,
   chatPresetOf,
 } from "../../../../../settings/backend/chat-provider-presets";
 import {
@@ -123,7 +123,7 @@ export function ChatSection({
       read,
       evaluate(): void {
         const action = modelReadAction({
-          push: chatApi() === "push",
+          push: isPushApi(chatApi()),
           readable: getChatApiKey !== undefined && getFetch !== undefined,
           urlValid: isValidEndpointUrl(form.value("chat_base_url")),
           hasEffectiveUrl: effectiveUrl() !== "",
@@ -145,7 +145,7 @@ export function ChatSection({
   useEffect(() => () => chat.read.abort(), [chat]);
 
   const api = chat.chatApi();
-  const push = api === "push";
+  const push = isPushApi(api);
   const url = endpointsSettings.current().chat_base_url.trim();
   const preset = chatPresetOf(api, url)?.id ?? CHAT_PRESET_CUSTOM;
   const defaults = getEndpointDefaults?.();
@@ -163,13 +163,10 @@ export function ChatSection({
         });
 
   function pickPreset(id: string): void {
-    const picked = CHAT_PROVIDER_PRESETS.find((p) => p.id === id);
+    const picked = AGENT_PRESETS.find((p) => p.id === id);
     // Custom autofills nothing — it is where the select lands when the URL matches no preset.
     if (!picked) return;
-    if (picked.agent !== undefined || picked.url !== undefined) {
-      form.commitField("chat_base_url", agentUrl(picked));
-    }
-    if (picked.model !== undefined) form.commitField("chat_model", picked.model);
+    form.commitField("chat_base_url", agentUrl(picked));
     if (picked.chatApi !== undefined) {
       endpointsSettings.set({ chat_api: picked.chatApi });
       onChatCommit();
@@ -198,7 +195,7 @@ export function ChatSection({
             aria-label={t("svc.chat_preset_aria")}
             value={preset}
             items={[
-              ...CHAT_PROVIDER_PRESETS.map((p) => ({ value: p.id, label: p.name })),
+              ...AGENT_PRESETS.map((p) => ({ value: p.id, label: p.name })),
               { value: CHAT_PRESET_CUSTOM, label: t("svc.chat_preset_custom") },
             ]}
             onValueChange={pickPreset}

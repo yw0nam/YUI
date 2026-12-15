@@ -1,5 +1,5 @@
 /** Validates endpoint URLs and models; an empty value leaves the feature off. */
-import type { EndpointsConfig, TtsProviderName } from "../../contract";
+import { CHAT_APIS, type EndpointsConfig, isChatApi, type TtsProviderName } from "../../contract";
 import { TTS_PROVIDERS } from "../tts-provider";
 import { assertValid, ConfigError, isObject } from "./shared";
 
@@ -78,18 +78,16 @@ export function validateEndpoints(file: string, raw: unknown): EndpointsConfig {
   if (chat_model !== undefined && (typeof chat_model !== "string" || chat_model.trim() === "")) {
     issues.push(`chat_model must be a non-blank string (got: ${JSON.stringify(chat_model)})`);
   }
-  // chat_instructions: optional. If present, must be a string (Responses `instructions` nudge, config's concern).
+  // chat_instructions: optional. If present, must be a string (the persona nudge, config's concern).
   const chat_instructions = raw.chat_instructions;
   if (chat_instructions !== undefined && typeof chat_instructions !== "string") {
     issues.push(`chat_instructions must be a string (got: ${JSON.stringify(chat_instructions)})`);
   }
   // chat_api: optional enum. When set, only a CHAT_APIS value is allowed; omitted when unset (upstream default).
   const rawChatApi = raw.chat_api;
-  const isChatApi = (v: unknown): v is NonNullable<EndpointsConfig["chat_api"]> =>
-    v === "responses" || v === "chat_completions" || v === "push";
   if (rawChatApi !== undefined && !isChatApi(rawChatApi)) {
     issues.push(
-      `chat_api must be one of "responses" | "chat_completions" | "push" (got: ${JSON.stringify(rawChatApi)})`,
+      `chat_api must be one of ${CHAT_APIS.map((a) => `"${a}"`).join(" | ")} (got: ${JSON.stringify(rawChatApi)})`,
     );
   }
   const chat_api: EndpointsConfig["chat_api"] = isChatApi(rawChatApi) ? rawChatApi : undefined;

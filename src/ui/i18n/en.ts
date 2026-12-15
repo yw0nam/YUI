@@ -117,7 +117,6 @@ const en: Record<string, string> = {
   "input.action_change_key": "Change key",
   "input.action_check_connection": "Check connection",
   "input.action_retry": "Retry",
-  "input.action_stop_starting": "Stop starting conversations",
   "input.attach_too_many": "Too many images · up to {max} per turn",
   "input.attach_too_large": "Image too large · up to {max}MB each",
   "input.attach_not_ready": "Can't attach yet · loading limits",
@@ -130,9 +129,6 @@ const en: Record<string, string> = {
   "plate.reconnecting": "Reconnecting",
   "plate.key_rejected": "Key rejected",
 
-  // chain-break (404) recovery notice
-  "chain.reset_notice":
-    "The server did not find the previous response, so the conversation context was reset. If this happens every turn, choose Chat Completions in the connection settings.",
   "hotkey.register_failed":
     "Summon hotkey {accelerator} could not be registered: another app may hold it",
   "ingress.dead_notice":
@@ -769,15 +765,11 @@ const en: Record<string, string> = {
   "svc.chat": "Chat",
   "svc.chat_aria": "Chat API type",
   "svc.chat_name_chat_completions": "Chat Completions",
-  "svc.chat_name_responses": "Responses",
   "svc.chat_name_push": "Push",
   "svc.chat_option_chat_completions": "Chat Completions · YUI sends the history",
-  "svc.chat_option_responses": "Responses · the server keeps the history",
   "svc.chat_option_push": "Push · persistent connection",
   "svc.chat_desc_chat_completions":
     "YUI sends the conversation history every turn. Fits model servers such as Ollama, LM Studio and vLLM.",
-  "svc.chat_desc_responses":
-    "The server keeps earlier responses and YUI sends only the new message. Fits servers that keep responses, such as OpenAI.",
   "svc.chat_desc_push": "The connection stays open, so the backend can speak first.",
   "svc.chat_status_connected": "Connected · {id}",
   "svc.chat_status_connecting": "Connecting…",
@@ -895,29 +887,12 @@ const en: Record<string, string> = {
   "hint.setup_backend": "We're not connected yet · shall we set it up?",
   "hint.setup_action": "Connect",
 
-  // quick start
-  "start.send_label": "What gets sent",
-  "start.send_sub":
-    "Your conversation and the name and window title of the app in front go to Google. Google may use them to improve its products and people may review them, so keep sensitive details out.",
-  "start.limit_label": "Daily limit",
-  "start.limit_sub": "The free tier has a daily limit. Past it, you can talk again the next day.",
-  "start.make_label": "Make a key",
-  "start.make_sub": "Google AI Studio opens in your browser. You need a Google account.",
-  "start.make_link": "Open key page",
-  "start.paste_label": "Paste the key",
+  // connection setup
   "start.paste_placeholder": "Paste the key you copied",
   "start.connect": "Connect",
-  "start.checking": "Checking the key…",
   "start.need_key": "Paste a key first.",
-  "start.refused": "Google did not accept this key. Paste the key you copied again.",
-  "start.failed": "Could not reach Google. Check your internet connection and try again.",
   "start.reopen": "Open key page again",
   "start.done": "Connected. You can start talking now.",
-  "start.key_sub": "You can replace it with a new key at any time.",
-  "start.key_rejected": "Google no longer accepts this key. Paste a new key to keep talking.",
-  "start.key_replaced": "Key replaced",
-  "start.key_ok": "This key still works.",
-  "start.own_note": "Connecting with this key replaces your current server with Google Gemini.",
   "start.agent_intro":
     "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own.",
   "start.which_agent": "Which agent?",
@@ -944,12 +919,6 @@ const en: Record<string, string> = {
   "start.install_note":
     "YUI works best with an agent: she keeps its memory and tools, and speaks first on her own. Install OpenClaw or Hermes Agent, then pick it above.",
   "start.install_guide": "{name} guide",
-  "start.free_open": "If you don't want an agent, start with a free Gemini key",
-  "start.conversations_label": "She starts conversations on her own",
-  "start.conversations_off_sub":
-    "On the free tier this is off, so the free daily limit lasts longer. Turning it on also turns on scheduled greetings.",
-  "start.conversations_on_sub":
-    "The free daily limit runs out sooner. You can change it on the Proactive page.",
   "start.agent_filled": "{model} at {host}",
   "start.next_title": "Next",
   "start.give_voice": "Give her a voice",

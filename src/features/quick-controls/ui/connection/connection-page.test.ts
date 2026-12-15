@@ -6,7 +6,6 @@
 import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
-import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import { setLocale } from "../../../../ui/i18n";
 import { buildConnectionPage, fakePushPort } from "../test-helpers";
 
@@ -86,7 +85,6 @@ describe("createConnectionPage — the page", () => {
 
   it.each([
     ["no server", "", "", false],
-    ["the free key's server", GEMINI_PRESET.url, "", false],
     ["an agent's OpenClaw push server", OC_URL, "push", false],
     ["an agent's Hermes push server", HM_URL, "push", false],
     ["another server", "http://localhost:8643/v1", "", true],
@@ -95,11 +93,10 @@ describe("createConnectionPage — the page", () => {
   });
 
   it.each([
-    ["the free key's server: its stored-key check", GEMINI_PRESET.url, "", ["models"]],
     [
-      "a Responses server set by hand: the chat fields' read",
+      "a server set by hand: the chat fields' read",
       "http://localhost:8643/v1",
-      "responses",
+      "chat_completions",
       ["models"],
     ],
     ["another server: the chat fields' read", "http://localhost:8643/v1", "", ["models"]],
@@ -115,7 +112,7 @@ describe("createConnectionPage — the page", () => {
   });
 
   it("a revisit with Set it by hand open sends the chat fields' read alone", async () => {
-    const s = setup("http://localhost:8643/v1", "responses", "k-1");
+    const s = setup("http://localhost:8643/v1", "chat_completions", "k-1");
     act(() => {
       s.hand().open = true;
     });
@@ -130,8 +127,12 @@ describe("createConnectionPage — the page", () => {
   });
 
   it("opening Set it by hand on the shown page runs the chat fields' read once", async () => {
-    const s = setup(GEMINI_PRESET.url, "", "AIza-good");
+    const s = setup("http://localhost:8643/v1", "chat_completions", "k-1");
     s.entered();
+    await s.settle();
+    act(() => {
+      s.hand().open = false;
+    });
     await s.settle();
     s.fetchMock.mockClear();
 
@@ -153,13 +154,32 @@ describe("createConnectionPage — the page", () => {
     expect(document.activeElement).toBe(s.hand().querySelector("#yui-chatkey-input"));
   });
 
-  it("focusKey() with no server picks No agent yet, opens the free-key rows and focuses their key", () => {
+  it("No agent yet recommends installing an agent, with its guides and no free-key button", () => {
+    const s = setup();
+
+    s.pick("No agent yet");
+
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
+      "Which agent?",
+      "We strongly recommend using an agent",
+    ]);
+    const guides = s.shown(".yui-start__guides a") as HTMLAnchorElement[];
+    expect(guides.map((a) => [a.textContent, a.href])).toEqual([
+      ["OpenClaw guide", "https://docs.openclaw.ai/install"],
+      [
+        "Hermes Agent guide",
+        "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+      ],
+    ]);
+    expect(s.text("button.yui-link-btn")).toEqual([]);
+  });
+
+  it("focusKey() with no server opens Set it by hand and focuses the chat key in it", () => {
     const s = setup();
 
     act(() => s.page.focusKey());
 
-    expect(s.hand().open).toBe(false);
-    expect(s.text('[role="radio"][aria-checked="true"]')).toEqual(["No agent yet"]);
-    expect(document.activeElement?.id).toBe("yui-start-key");
+    expect(s.hand().open).toBe(true);
+    expect(document.activeElement).toBe(s.hand().querySelector("#yui-chatkey-input"));
   });
 });

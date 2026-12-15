@@ -12,7 +12,7 @@ import { ttsProviderOf } from "../../../config/tts-provider";
 import type { TtsProviderName } from "../../../contract";
 import type { Logger } from "../../../logger";
 import { removeOrphanImport } from "../../assets/user-asset-import";
-import { selectFetch } from "../../chat/stream/chat-client";
+import { selectFetch } from "../../http/select-fetch";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import type { TtsProviderAdapter } from "../tts-providers/tts-provider-adapter";
 import { nextRevision, type SpeakerOption, type UserSpeakerOption } from "./speaker-selection";

@@ -31,7 +31,7 @@ A settings or message window runs no socket of its own. It mirrors the socket of
 
 Push is an optional extension for backends that can deliver without a request.
 
-Request-scoped features behave the same over the request transports: the Responses API, and Chat Completions where its wire carries the data.
+Request-scoped features behave the same over the request transport, Chat Completions, where its wire carries the data.
 
 A backend that does not speak push loses none of these features.
 
@@ -47,41 +47,40 @@ Each row is one thing a transport carries, and each column is one chat transport
 
 ### What the client sends
 
-| | Chat Completions | Responses | Push |
-|---|---|---|---|
-| Screenshot of the turn | `screenshot source:` line and an `image_url` part | `screenshot source:` line and an `input_image` part | `screenshot source:` line, plus the pixels in `turn.images` when the backend states `max_turn_bytes` |
-| Images the user attaches | `image_url` parts | `input_image` parts | In `turn.images`, after the screenshot, when the backend states `max_turn_bytes`; otherwise None |
-| Client-declared tools and their results ([client-tools.md](client-tools.md)) | `tools[]` on every request | `tools[]` on every request | `tool_call` for a tool the client declared in `hello.tools` or a later `tools` frame, answered with `tool_result`; cues arrive in `render` and `speech` segments |
-| Model, `reasoning_effort` and instructions sent with the turn | All three; `reasoning_effort` only when the setting is not Default | All three; `reasoning.effort` only when the setting is not Default | None |
-| Card (persona text) | First system message | `instructions` | None; a push backend carries its own persona |
-| Turn identity | `user`: a random id per turn, the same on every request of the turn | None; `previous_response_id` chains turns | `turn_id` on the `turn` frame |
+| | Chat Completions | Push |
+|---|---|---|
+| Screenshot of the turn | `screenshot source:` line and an `image_url` part | `screenshot source:` line, plus the pixels in `turn.images` when the backend states `max_turn_bytes` |
+| Images the user attaches | `image_url` parts | In `turn.images`, after the screenshot, when the backend states `max_turn_bytes`; otherwise None |
+| Client-declared tools and their results ([client-tools.md](client-tools.md)) | `tools[]` on every request | `tool_call` for a tool the client declared in `hello.tools` or a later `tools` frame, answered with `tool_result`; cues arrive in `render` and `speech` segments |
+| Model and `reasoning_effort` sent with the turn | Both; `reasoning_effort` only when the setting is not Default | None |
+| Card (persona text) | First system message | None; a push backend carries its own persona |
+| Turn identity | `user`: a random id per turn, the same on every request of the turn | `turn_id` on the `turn` frame |
 
 ### What the backend sends back
 
-| | Chat Completions | Responses | Push |
-|---|---|---|---|
-| Server error text on a failed user turn | Status and server text, as listed below | Status and server text, as listed below | The `message` of the `error` frame, as listed below |
-| Token usage readout | Usage chunk of each request | `usage` of `response.completed` | `usage` of the `turn_end` frame |
-| Reasoning display | `reasoning_content` and `reasoning` deltas | Reasoning and reasoning-summary deltas | `reasoning` frames and the `render` frame's `reasoning` |
-| Tool progress status | `done` for a tool the backend runs | `running` and `done` | `tool_status` frames |
-| Speech the backend starts with no request | None | None | `render` under a `turn_id` the backend mints |
-| Delegations list | None | None | `delegations` frames |
-| Questions the backend asks the user | None | None | `ask` frames, answered with `answer` |
-| Backend commands | None | None | `ready.commands`, run with `command`, answered with `command_reply` |
+| | Chat Completions | Push |
+|---|---|---|
+| Server error text on a failed user turn | Status and server text, as listed below | The `message` of the `error` frame, as listed below |
+| Token usage readout | Usage chunk of each request | `usage` of the `turn_end` frame |
+| Reasoning display | `reasoning_content` and `reasoning` deltas | `reasoning` frames and the `render` frame's `reasoning` |
+| Tool progress status | `done` for a tool the backend runs | `tool_status` frames |
+| Speech the backend starts with no request | None | `render` under a `turn_id` the backend mints |
+| Delegations list | None | `delegations` frames |
+| Questions the backend asks the user | None | `ask` frames, answered with `answer` |
+| Backend commands | None | `ready.commands`, run with `command`, answered with `command_reply` |
 
 Server error text on a failed user turn, per transport:
 
 - Chat Completions: the status and server text of an HTTP error on the request, except 401 and 403. The status and server text of an error raised while reading the stream, when it carries a status. Generic text otherwise.
-- Responses: the status and server text of an HTTP error, except 401 and 403. The status and server text of an error raised while reading the stream, when it carries a status. Generic text otherwise. Generic text also covers an `error`, `response.failed` or `response.incomplete` event.
 - Push: the `message` of the `error` frame that the turn got before its `turn_end`, with no status. Generic text without one. A backend that does not send `error` frames gives generic text too.
 
 ### Stop, reset and history
 
-| | Chat Completions | Responses | Push |
-|---|---|---|---|
-| Stop | Request aborted | Request aborted | `stop` frame |
-| Session reset | Transcript boundary on the client | Stored response id cleared on the client | `reset` frame |
-| Holder of the conversation | Client transcript, sent with each request | Backend, chained by `previous_response_id` | Backend, under `chat_id` |
+| | Chat Completions | Push |
+|---|---|---|
+| Stop | Request aborted | `stop` frame |
+| Session reset | Transcript boundary on the client | `reset` frame |
+| Holder of the conversation | Client transcript, sent with each request | Backend, under `chat_id` |
 
 ## Limits
 

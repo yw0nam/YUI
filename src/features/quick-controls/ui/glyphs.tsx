@@ -4,7 +4,7 @@ import type { SettingsPage } from "../../../settings/panels/settings-pages";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, WARN_PATHS } from "../../../ui/glyph/glyph-markup";
 
-/** The warning glyph of an inline error line; the Connection quick start and the Plugins page share it. */
+/** The warning glyph of an inline error line; the key and agent error rows and the Plugins page share it. */
 export const WARN_GLYPH = <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />;
 
 /** The check of a done line and of a Copied pill. */

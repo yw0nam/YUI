@@ -6,7 +6,6 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createChatHistoryStore } from "../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../../io/chat/conversation/session-store";
 import { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import { createDelegationFeed } from "../delegations/delegation-feed";
 import { inMemoryAgentStorage, renderPage } from "../test-helpers";
@@ -30,7 +29,6 @@ describe("createHistoryPage", () => {
       createHistoryPage({
         transcript: createChatHistoryStore(),
         sessionDiagnostics: createSessionDiagnosticsStore(),
-        sessionStore: createSessionStore(),
         isPushMode: () => false,
         delegations: createDelegationFeed(),
         agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),

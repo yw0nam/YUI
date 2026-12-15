@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createConversationStores } from "./conversation-stores";
 
 describe("createConversationStores", () => {
-  it("constructs exactly the nine cross-window conversation stores", () => {
+  it("constructs exactly the eight cross-window conversation stores", () => {
     const stores = createConversationStores();
 
     expect(Object.keys(stores)).toEqual([
       "contextHistory",
-      "sessionStore",
       "sessionDiagnostics",
       "chatHistoryStore",
       "signalHistoryStore",

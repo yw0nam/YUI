@@ -3,8 +3,8 @@
  * Every failure is a result kind, not a throw; the caller's own abort is the one rejection.
  */
 
-import { joinUrl } from "../../../config/server-url";
-import { createDeadlineSignal, untilAborted } from "../../voice/deadline";
+import { joinUrl } from "../../config/server-url";
+import { createDeadlineSignal, untilAborted } from "./deadline";
 import type { ServerFailure } from "./server-check";
 
 export type ModelListResult = { kind: "ok"; ids: string[] } | ServerFailure | { kind: "no_list" }; // HTTP 404

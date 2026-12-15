@@ -2,7 +2,7 @@
 
 import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
-import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
+import { checkServer, type ServerCheck, type ServerFailure } from "../../http/server-check";
 import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
   type SpeechRequest,

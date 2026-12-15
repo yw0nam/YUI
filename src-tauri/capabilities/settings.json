@@ -21,7 +21,6 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "https://yw0nam.github.io/YUI/guide/cards" },
-        { "url": "https://aistudio.google.com/apikey" },
         { "url": "https://fish.audio/app/api-keys/" },
         { "url": "https://hub.vroid.com/en/users/36144806" },
         { "url": "https://hermes-agent.nousresearch.com/docs/getting-started/installation" },

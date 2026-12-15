@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_CARD, type PersonaConfig } from "../../../../config/validators/persona/types";
 import { createChatHistoryStore } from "../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../../io/chat/conversation/session-store";
 import {
   createSignalHistoryStore,
   type SignalRecord,
@@ -363,7 +362,6 @@ describe("createQuickControls — history tab", () => {
 
 describe("createQuickControls — start fresh action in the History tab", () => {
   let mount: HTMLElement;
-  let sessionStore: ReturnType<typeof createSessionStore>;
   let sessionDiagnostics: ReturnType<typeof createSessionDiagnosticsStore>;
 
   beforeEach(() => {
@@ -375,7 +373,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
     mount = document.createElement("div");
     document.body.appendChild(mount);
-    sessionStore = createSessionStore();
     sessionDiagnostics = createSessionDiagnosticsStore();
     setLocale("en");
   });
@@ -388,7 +385,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     return track(
       createQuickControls({
         ...defaultQcArgs(mount),
-        sessionStore,
         sessionDiagnostics,
         transcript: seedStore(),
         ...extra,
@@ -425,10 +421,8 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     expect(qc.el.querySelector(".yui-session__reset")).toBeNull();
   });
 
-  it("confirming runs the one reset path: session id, diagnostics, transcript boundary", () => {
-    sessionStore.set("resp_x"); // populate so clear() actually fires
+  it("confirming runs the one reset path: diagnostics, transcript boundary", () => {
     sessionDiagnostics.setUsage(50000, 200000);
-    const clearSession = vi.spyOn(sessionStore, "clear");
     const clearDiag = vi.spyOn(sessionDiagnostics, "clear");
     const transcript = seedStore();
     const startNewSession = vi.spyOn(transcript, "startNewSession");
@@ -448,7 +442,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
       qc.el.querySelector<HTMLButtonElement>(".yui-hist__action .yui-session__confirm")!.click(),
     );
 
-    expect(clearSession).toHaveBeenCalledTimes(1);
     expect(clearDiag).toHaveBeenCalledTimes(1);
     expect(startNewSession).toHaveBeenCalledTimes(1);
     expect(qc.el.querySelector<HTMLElement>(".yui-hist__action .yui-confirm")!.hidden).toBe(true);
@@ -473,8 +466,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
   });
 
   it("cancelling dismisses the confirm without resetting anything", () => {
-    sessionStore.set("resp_y");
-    const clearSession = vi.spyOn(sessionStore, "clear");
     const transcript = seedStore();
     const startNewSession = vi.spyOn(transcript, "startNewSession");
 
@@ -488,7 +479,6 @@ describe("createQuickControls — start fresh action in the History tab", () => 
       qc.el.querySelector<HTMLButtonElement>(".yui-hist__action .yui-session__cancel")!.click(),
     );
 
-    expect(clearSession).not.toHaveBeenCalled();
     expect(startNewSession).not.toHaveBeenCalled();
     expect(qc.el.querySelector<HTMLElement>(".yui-hist__action .yui-confirm")!.hidden).toBe(true);
   });
@@ -540,7 +530,6 @@ describe("createQuickControls — start fresh keeps the transcript", () => {
     const qc = track(
       createQuickControls({
         ...defaultQcArgs(mount),
-        sessionStore: createSessionStore(),
         sessionDiagnostics: createSessionDiagnosticsStore(),
         transcript: store,
       }),

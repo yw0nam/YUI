@@ -5,7 +5,6 @@ import type { PersonaConfig } from "../../../../config/validators/persona/types"
 import type { createChatHistoryStore } from "../../../../io/chat/conversation/chat-history-store";
 import { resetConversation } from "../../../../io/chat/conversation/reset-conversation";
 import type { createSessionDiagnosticsStore } from "../../../../io/chat/conversation/session-diagnostics";
-import type { createSessionStore } from "../../../../io/chat/conversation/session-store";
 import type { createSignalHistoryStore } from "../../../../io/chat/conversation/signal-history-store";
 import type { Logger } from "../../../../logger";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
@@ -30,8 +29,6 @@ export function createHistoryPage(deps: {
   /** Signal records shown beside the turns they ran in. */
   signalHistory?: Pick<ReturnType<typeof createSignalHistoryStore>, "current" | "subscribe">;
   sessionDiagnostics?: ReturnType<typeof createSessionDiagnosticsStore>;
-  /** Current session id pointer. "Start fresh" clears it along with diagnostics. */
-  sessionStore?: ReturnType<typeof createSessionStore>;
   /** Tells the preset's other windows, and this window's greeting, that a new session opened. */
   announceSessionReset?: () => void;
   /** Clears this preset's folder access on Start fresh before the new session is announced. */
@@ -46,10 +43,9 @@ export function createHistoryPage(deps: {
   getPersona?: () => PersonaConfig | undefined;
   log: Logger;
 }): HistoryPage {
-  const { transcript, sessionDiagnostics, sessionStore, pushSocket } = deps;
-  // The readout and start fresh need both reset stores; the list alone renders without them.
-  const session =
-    sessionDiagnostics && sessionStore ? { sessionDiagnostics, sessionStore } : undefined;
+  const { transcript, sessionDiagnostics, pushSocket } = deps;
+  // The readout and start fresh need the diagnostics; the list alone renders without them.
+  const session = sessionDiagnostics ? { sessionDiagnostics } : undefined;
   const ports = createHistoryPorts({
     ...deps,
     sessionDiagnostics: session?.sessionDiagnostics,

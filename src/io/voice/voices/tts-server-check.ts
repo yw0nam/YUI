@@ -1,8 +1,8 @@
 /** Asks the TTS server whether it answers: the voice list where it comes from the server, else the model list. */
 
 import type { TtsProviderName } from "../../../contract";
-import type { ServerCheck } from "../../chat/models/server-check";
-import { selectFetch } from "../../chat/stream/chat-client";
+import { selectFetch } from "../../http/select-fetch";
+import type { ServerCheck } from "../../http/server-check";
 import { ttsAdapterOf } from "../tts-providers/tts-adapters";
 import type { VoiceListOutcome } from "./voice-list-refresh";
 

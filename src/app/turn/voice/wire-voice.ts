@@ -9,7 +9,7 @@ import {
 import { createPushTurns, type PushTurns } from "../../../dispatcher/turn/push-turn";
 import { createQuotedTurn, type QuotedTurn } from "../../../dispatcher/turn/quoted-turn";
 import { createTurnLog, type TurnLog } from "../../../dispatcher/turn/turn";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../io/http/server-check";
 import type { SttVad } from "../../../io/voice/stt-vad";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";

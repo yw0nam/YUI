@@ -4,6 +4,7 @@
  */
 
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
+import { isPushApi } from "../../../../../contract";
 import type { Logger } from "../../../../../logger";
 import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
@@ -85,8 +86,9 @@ export function DetailSettings({
     [form],
   );
 
-  const push =
-    effectiveChatApi(endpointsSettings.current().chat_api, deps.getDefaultChatApi?.()) === "push";
+  const push = isPushApi(
+    effectiveChatApi(endpointsSettings.current().chat_api, deps.getDefaultChatApi?.()),
+  );
 
   return (
     <>

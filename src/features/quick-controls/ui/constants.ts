@@ -186,13 +186,8 @@ export const SPK_CHECK_GLYPH = {
     '<path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
 } as const;
 
-// Option order of the chat type list.
-export const CHAT_APIS = ["chat_completions", "responses", "push"] as const;
-export type ChatApi = (typeof CHAT_APIS)[number];
-
 // The cards guide the Card section's ? button opens. The settings window's opener grant names the same URL.
 export const CARD_GUIDE_URL = "https://yw0nam.github.io/YUI/guide/cards";
-export const GEMINI_KEY_URL = "https://aistudio.google.com/apikey";
 // The voice step's key page. The settings window's opener grant names the same URL.
 export const FISH_KEY_URL = "https://fish.audio/app/api-keys/";
 // The VRM section's VRoid Hub link. The settings window's opener grant names the same URL.

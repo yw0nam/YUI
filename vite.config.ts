@@ -1,10 +1,9 @@
-/** Dev port YUI_DEV_PORT|1420, strictPort, host 127.0.0.1, backend proxy plugin. */
+/** Dev port YUI_DEV_PORT|1420, strictPort, host 127.0.0.1, static asset mounts. */
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { backendProxy } from "./scripts/dev-backend-proxy.mjs";
 import { resolveVitePort } from "./scripts/dev-port.mjs";
 
 // Dev static serving: /vrms/* → resources/vrms/, /configs/* → configs/.
@@ -72,7 +71,6 @@ export default defineConfig(() => ({
   },
   plugins: [
     react(),
-    backendProxy(),
     serveDir("/vrms", "resources/vrms"),
     serveDir("/configs", "configs"),
     serveDir("/vad", "public/vad"),

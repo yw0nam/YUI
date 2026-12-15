@@ -8,6 +8,8 @@
  *  - Both generate_express and emotion are optional — turns without them remain idle and retain the prior expression.
  */
 
+// concept-owner: push-api
+
 import type { AttachedFile } from "./local-access";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -150,12 +152,23 @@ export interface ExpressArgs {
   voice_spec_id?: string;
 }
 
-/** Usage from Responses `response.completed` event — input for tracking current session token consumption. */
+/** Token usage from the backend's last stream chunk — input for tracking current session token consumption. */
 export interface Usage {
   input_tokens: number;
   output_tokens: number;
   total_tokens: number;
 }
+
+/** The chat protocols YUI speaks, in the connection page's option order. */
+export const CHAT_APIS = ["chat_completions", "push"] as const;
+
+/** One chat protocol. */
+export type ChatApi = (typeof CHAT_APIS)[number];
+
+export const isChatApi = (v: unknown): v is ChatApi =>
+  typeof v === "string" && (CHAT_APIS as readonly string[]).includes(v);
+
+export const isPushApi = (api: ChatApi | undefined): boolean => api === "push";
 
 /** The kinds of tool panel a call raises, in the order the client knows them. */
 export const TOOL_KINDS = ["web", "terminal", "files"] as const;
@@ -230,7 +243,7 @@ export interface FrontmostState {
 
 /**
  * Internal shape returned by packageContext. Carries user utterance and screenshot data_url
- * for assembly into the Responses API request — NOT serialized to the system message.
+ * for assembly into the request — NOT serialized to the system message.
  */
 export interface InputContext {
   /** Keyboard input or STT result (internal use only; not included in system context). */
@@ -623,28 +636,27 @@ export type TtsProviderName = "irodori" | "openai" | "fish" | "qwen3-tts";
  */
 export interface EndpointsConfig {
   /**
-   * Backend agent API root (example: `http://localhost:8643/v1`). The OpenAI SDK appends `/responses` after this,
-   * so this is the root including `/v1` (streamChat uses only this value as baseURL). `""` = not configured.
+   * Backend agent API root (example: `http://localhost:8643/v1`). The OpenAI SDK appends `/chat/completions`
+   * after this, so this is the root including `/v1` (streamChat uses only this value as baseURL). `""` = not configured.
    */
   chat_base_url: string;
   /**
-   * System nudge to send in the Responses API `instructions` field (config-driven, not hard-coded).
+   * System nudge a preset with no card sends as its first system message (config-driven, not hard-coded).
    * Encourages use of the generate_express tool (emotion_id/motion_id/voice). Omitted if not set.
    */
   chat_instructions?: string;
   /**
-   * Chat model ID (OpenAI Responses `model` parameter), as served by the backend's `/v1/models`.
+   * Chat model ID (the request's `model` parameter), as served by the backend's `/v1/models`.
    * Model ID is under config ownership (not hard-coded). If not set, streamChat omits model —
    * backends that require model may return 4xx.
    */
   chat_model?: string;
   /**
-   * Chat protocol for YUI to use. "responses" (default, legacy) | "chat_completions" (new) |
-   * "push" (one persistent WebSocket to `<chat_base_url>/ws`; turns go out on it, finished
-   * replies arrive on it — see docs/reference/push-transport.md). If not set, streamChat
-   * operates as "responses" (backward compatible).
+   * Chat protocol for YUI to use: "chat_completions" sends the history on every turn, "push"
+   * keeps one persistent WebSocket to `<chat_base_url>/ws` and lets the backend speak first
+   * (see docs/reference/push-transport.md). Unset means the bundled value, else "chat_completions".
    */
-  chat_api?: "responses" | "chat_completions" | "push";
+  chat_api?: ChatApi;
   /** Separate ASR service (OpenAI-compatible) → /audio/transcriptions. `""` = STT off. */
   stt_base_url: string;
   /** /audio/transcriptions `model`. Omitted from the request when unset. */

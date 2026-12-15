@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../io/http/server-check";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import { createTtsReach } from "./tts-reach";
 

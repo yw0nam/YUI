@@ -22,7 +22,7 @@ The selected backend — judgment, memory, and the agent loop.
 _Avoid_: server, LLM (as a component name)
 
 **Backend**:
-The service a preset's chat connection talks to: an agent, over the push transport or the Responses API, or an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
+The service a preset's chat connection talks to: an agent, over the push transport, or a server that speaks Chat Completions, such as an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
 _Avoid_: server, LLM (for the connection's target)
 
 **Agent profile**:
@@ -489,7 +489,7 @@ A `.yui` zip that carries one preset to another machine: a manifest, the card, a
 _Avoid_: character bundle, bundle, character file (in code and architecture docs — user-facing UI calls it a character file)
 
 **Card**:
-The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions and as `instructions` on Responses. Never sent on push. In settings UI, renaming a character or saving its card name keeps `card.name` and the preset name synced so each character has one visible name.
+The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions. Never sent on push. In settings UI, renaming a character or saving its card name keeps `card.name` and the preset name synced so each character has one visible name.
 _Avoid_: character card (as a YUI term), profile, persona file
 
 **Pronunciation list**:
@@ -497,16 +497,12 @@ The `word=reading` lines on the Listening and bubble page that change how her vo
 _Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:
-The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects (an agent, or the free key) or the General page's Replay runs, on an empty session, and recorded as an assistant entry. A preset on push, or with Send card off, has no card to greet from and performs none.
+The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects an agent or the General page's Replay runs, on an empty session, and recorded as an assistant entry. A preset on push, or with Send card off, has no card to greet from and performs none.
 _Avoid_: first message, opener
 
 **Default voice**:
 The Fish Audio voice that the Voice page's Voice server section adds to the voice list and selects for the app language, from `tts_default_voices` in `configs/endpoints.json`. Picked once, when voice is turned on; a later language change keeps it. Not `tts_speaker`, the configured voice the client starts with until another is picked.
 _Avoid_: starter voice, fallback voice
-
-**Quick start**:
-The free Google Gemini path under "If you don't want an agent, start with a free Gemini key" on the Connection page's No agent yet option: what is sent and the daily limit, the key page link, and one key field confirmed by the model list read. A confirmed key writes the preset's URL, model and key, turns idle check-ins and the schedule off, and has the pet window greet. With another server configured it warns that connecting replaces it. Once connected the page shows a done line, the row naming Google Gemini with Change, and the Next group. Right after a first free-key connect, a standalone switch lets the user turn check-ins and scheduled greetings on or off together.
-_Avoid_: setup page, First conversation page
 
 **Voice server**:
 The TTS server a character speaks through, set in the Voice page's top section. Not set, the section holds an optional Fish Audio key, confirmed by a voice list read, that turns on voice with the Default voice; set, it shows the server's name with Change over its server line, and "Set it by hand" holds the TTS fields. It works before a chat server is connected.
