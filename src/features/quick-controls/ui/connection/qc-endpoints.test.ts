@@ -787,7 +787,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     ["Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"],
   ];
 
-  it("renders an interactive provider-preset dropdown in the Chat section", async () => {
+  it("lists the two agents and Custom in the provider-preset dropdown", async () => {
     const qc = buildQc();
     qc.open();
 
@@ -799,16 +799,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(sel.classList.contains("yui-select")).toBe(true);
     expect(sel.disabled).toBe(false);
     // Brand names are not localized.
-    expect(await optionNames(sel)).toEqual([
-      "OpenAI",
-      "Ollama",
-      "LM Studio",
-      "Groq",
-      "Google Gemini",
-      "OpenClaw",
-      "Hermes Agent",
-      "직접 입력",
-    ]);
+    expect(await optionNames(sel)).toEqual(["OpenClaw", "Hermes Agent", "직접 입력"]);
 
     act(() => qc.dispose());
   });
@@ -907,11 +898,14 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("reflects the preset matching the stored chat base URL on open", () => {
-    endpointsSettings.set({ chat_base_url: "https://api.groq.com/openai/v1" });
+  it("shows Custom on open when the stored chat base URL is a former preset's", () => {
+    endpointsSettings.set({
+      chat_base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      chat_api: "chat_completions",
+    });
     const qc = buildQc();
     qc.open();
-    expect(chatPresetSelect(qc).textContent).toBe("Groq");
+    expect(chatPresetSelect(qc).textContent).toBe("직접 입력");
     act(() => qc.dispose());
   });
 
