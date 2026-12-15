@@ -385,7 +385,7 @@ The Local files and commands section of Settings › Permissions (`features/loca
 
 ### Motions section
 
-The Motions section of Settings › Body (`features/user-motions/ui/motions-section.css`), below VRM: the shared Custom motions list (Play, inline Rename, two-step Delete, Add from file…) over Places by situation (seven folded situation groups holding one-clip overrides, variant group switches and custom additions, and conversation agent switches for the edited character).
+The Motions section of Settings › Body (`features/user-motions/ui/motions-section.css`), below VRM: every motion control for the edited character in one place. It renders from `createMotionsSection`, injected into `BodyPageView` by the settings window.
 
 - **Spec:** [`docs/agent-guide/design/motions-section.md`](docs/agent-guide/design/motions-section.md)
 - **Surface:** `src/features/user-motions/ui`

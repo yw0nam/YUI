@@ -402,16 +402,28 @@ The clips sink without it because `createVRMAnimationClip` scales only the hips 
 
 ### Missing-clip fallback
 
-A motion whose clip fails to load (missing or invalid `.vrma` for the live VRM) plays its default clip first when a custom motion had replaced it, then its entry's `fallback` once when one is set and registered. If the fallback fails too, or none is set, the motion recovers to `idle`. A clip in a rotation that failed once is skipped by every later pick, so the rotation keeps playing its other clips.
+A motion whose clip fails to load (missing or invalid `.vrma` for the live VRM) plays its default clip first when a custom motion had replaced it, then its entry's `fallback` once when one is set and registered. If the fallback fails too, or none is set, the motion recovers to `idle`.
+
+A clip in a rotation that failed once is skipped by every later pick, so the rotation keeps playing its other clips.
 
 A fallback never chains to its own fallback, so `A → B → A` cannot happen. The renderer force-commits what it plays, so the failed id never pins controller state or blocks a later idle by priority. `fallback` names another registered motion id and may not name the entry's own id.
 
 ## Custom motions
 
-A user adds `.vrma` clips ([VRM Animation](https://vrm.dev/en/vrma/)) next to the built-in motions from Settings › Body › Motions › Add from file…, several at once. Each file is checked as a self-contained VRM Animation (glTF binary version 2 with the `VRMC_vrm_animation` extension, at least one animation, no external files, at most 64 MiB) and copied into the app data folder's `motions/`; a refused file is named with its reason, and the other files are still added.
+A user adds `.vrma` clips ([VRM Animation](https://vrm.dev/en/vrma/)) from Settings › Body › Motions › Add from file…, several at once. Each file is copied into the app data folder's `motions/`. A refused file is named with its reason, and the other files are still added.
 
-A custom motion is a new motion id that plays once (`kind: oneshot`, `loop: false`, `priority: 70`, `interrupt_policy: replace`). Its name is its id: it starts as the file name, gets `_2` or `_3` when another motion already has that id, and can be renamed. The agent sees only that name, so name a clip for what it shows (`greeting`, `peace_sign`). A custom motion joins the agent vocabulary at once, and the user can also use it in place of a built-in clip or add it to a rotation.
+A file is accepted when it is a self-contained VRM Animation: glTF binary version 2 with the `VRMC_vrm_animation` extension, at least one animation, no external files, and at most 64 MiB.
 
-The list of custom motions is shared by every character (`yui.user_motions`); where each character uses them is that character's own choice. Deleting a custom motion deletes its file; places that used it play their default clip again. A custom motion whose file is gone from `motions/` shows **File missing**, with Play off, and every place that used it plays its default clip until it is deleted. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
+### Name and playback
+
+A custom motion is a new motion id that plays once (`kind: oneshot`, `loop: false`, `priority: 70`, `interrupt_policy: replace`). Its name is its id. The name starts as the file name, gets `_2` or `_3` when another motion already has that id, and can be renamed.
+
+The agent sees only that name, so name a clip for what it shows (`greeting`, `peace_sign`). A custom motion joins the agent vocabulary at once. The user can also use it in place of a built-in clip or add it to a rotation.
+
+### Shared list, per-character use
+
+The list of custom motions is shared by every character (`yui.user_motions`). Where each character uses them is that character's own choice. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
+
+Deleting a custom motion deletes its file, and places that used it play their default clip again. A custom motion whose file is gone from `motions/` shows **File missing**, with Play off, and every place that used it plays its default clip until it is deleted.
 
 From a source checkout, a clip can still ship as a built-in motion: see [Add a motion](add-a-motion.md).
