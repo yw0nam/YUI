@@ -1,4 +1,4 @@
-"""Two push clients on a live gateway: A can dance, B cannot, and turns run A, B, A.
+"""Two WebSocket clients on a live gateway: A can dance, B cannot, and turns run A, B, A.
 
 Passes when every turn ends with a render, each turn declares the schema from its own chat's
 vocabulary, and no cue is dropped by a chat's gate.
