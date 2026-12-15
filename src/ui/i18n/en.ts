@@ -1391,7 +1391,7 @@ const en: Record<string, string> = {
   "tray.resume": "Resume",
   "tray.click_through": "Click-through",
   "tray.tooltip_stepped_aside": "YUI · Stepped aside (click to Resume)",
-  "tray.dnd": "Do Not Disturb",
+  "tray.dnd": "Rest",
   "tray.settings": "Settings…",
   "tray.terminal": "Terminal",
   "tray.quit": "Quit YUI",

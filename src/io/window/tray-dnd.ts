@@ -1,4 +1,4 @@
-/** The tray's Do Not Disturb check, set from the do-not-disturb store. */
+/** The tray's Rest check, set from the do-not-disturb store. */
 
 import { invoke } from "@tauri-apps/api/core";
 

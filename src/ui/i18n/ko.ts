@@ -1377,7 +1377,7 @@ const ko: Record<string, string> = {
   "tray.resume": "복귀",
   "tray.click_through": "마우스 투과",
   "tray.tooltip_stepped_aside": "YUI · 자리 비우기 중 (클릭해서 복귀)",
-  "tray.dnd": "방해 금지",
+  "tray.dnd": "쉬기",
   "tray.settings": "설정…",
   "tray.terminal": "터미널",
   "tray.quit": "YUI 종료",

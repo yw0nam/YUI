@@ -1397,7 +1397,7 @@ const ja: Record<string, string> = {
   "tray.resume": "復帰",
   "tray.click_through": "クリック透過",
   "tray.tooltip_stepped_aside": "YUI · 離席中（クリックで復帰）",
-  "tray.dnd": "おやすみモード",
+  "tray.dnd": "休む",
   "tray.settings": "設定…",
   "tray.terminal": "ターミナル",
   "tray.quit": "YUI を終了",

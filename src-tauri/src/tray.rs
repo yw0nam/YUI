@@ -42,7 +42,7 @@ impl Default for TrayLabels {
         Self {
             step_aside: "Step aside".into(),
             resume: "Resume".into(),
-            dnd: "Do Not Disturb".into(),
+            dnd: "Rest".into(),
             click_through: "Click-through".into(),
             tooltip_stepped_aside: "YUI · Stepped aside (click to Resume)".into(),
             settings: "Settings…".into(),
@@ -238,7 +238,7 @@ fn toggle_dnd(app: &AppHandle) {
     }
 }
 
-/// Sets the tray's Do Not Disturb check to the main webview's store value.
+/// Sets the tray's Rest check to the main webview's store value.
 #[tauri::command]
 pub fn set_tray_dnd(app: AppHandle, on: bool) -> Result<(), String> {
     let items = app
@@ -338,7 +338,7 @@ fn open_settings(app: &AppHandle) {
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let step_aside = MenuItem::with_id(app, "step-aside", "Step aside", true, None::<&str>)?;
-    let dnd = CheckMenuItem::with_id(app, "dnd", "Do Not Disturb", true, false, None::<&str>)?;
+    let dnd = CheckMenuItem::with_id(app, "dnd", "Rest", true, false, None::<&str>)?;
     let click_through = CheckMenuItem::with_id(
         app,
         "click-through",
@@ -446,7 +446,7 @@ mod tests {
         TrayLabels {
             step_aside: "Step aside".into(),
             resume: "Resume".into(),
-            dnd: "Do Not Disturb".into(),
+            dnd: "Rest".into(),
             click_through: "Click-through".into(),
             tooltip_stepped_aside: "YUI · Stepped aside (click to Resume)".into(),
             settings: "Settings…".into(),
