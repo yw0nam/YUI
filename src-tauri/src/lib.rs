@@ -28,6 +28,9 @@ mod import_fs;
 // Bring-your-own-VRM import (file copy into app-data).
 mod vrm_import;
 
+// Bring-your-own-motion import (VRMA clip copy into app-data).
+mod vrma_import;
+
 // Bring-your-own-voice import (reference clip copy into app-data).
 mod voice_import;
 
