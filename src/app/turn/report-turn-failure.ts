@@ -11,7 +11,6 @@ import {
   turnErrorMessage,
 } from "../../ui/notices/turn-error";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
-import type { FreeProactive } from "./free-proactive";
 
 export function createTurnFailureReporter(deps: {
   surfaces: Pick<Surfaces, "isInputOpen" | "showInputError">;
@@ -19,20 +18,19 @@ export function createTurnFailureReporter(deps: {
   turnNotice: Pick<TurnNoticeStore, "show">;
   /** The voice error state the status label's mic shows beside the notice. */
   showVoiceError: (reason: string, message?: string) => void;
-  freeProactive: Pick<FreeProactive, "isActive" | "stop">;
 }): (reason: TurnFailure, source: UserTurnSource, detail?: TurnErrorDetail) => void {
-  const { surfaces, openSettings, turnNotice, showVoiceError, freeProactive } = deps;
+  const { surfaces, openSettings, turnNotice, showVoiceError } = deps;
   return (reason, source, detail) => {
     const message = turnErrorMessage(reason, detail);
     if (!message) return;
-    const next = failureAction(reason, detail, { canStopStarting: freeProactive.isActive() });
-    const action = fixAction(next, openSettings, freeProactive.stop);
+    const next = failureAction(reason, detail);
+    const action = fixAction(next, openSettings);
     const route = routeTurnFailure(source, surfaces.isInputOpen());
     if (route.kind === "show_input_error") {
       surfaces.showInputError(message, next === "retry" ? next : action);
       return;
     }
-    turnNotice.show({ message, action, wrap: next === "stop_starting" });
+    turnNotice.show({ message, action });
     if (route.kind === "voice_error") showVoiceError(reason, detail ? message : undefined);
   };
 }

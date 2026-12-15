@@ -10,8 +10,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { createChatKeySettings } from "../../../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import { createProactiveSettings } from "../../../../../settings/cues/proactive-settings";
-import { createScheduleSettings } from "../../../../../settings/cues/schedule-settings";
 import { type Locale, setLocale, t } from "../../../../../ui/i18n";
 import { CARD_GUIDE_URL } from "../../constants";
 import { inMemoryAgentStorage, optionNames, pickOption, renderPage } from "../../test-helpers";
@@ -55,9 +53,6 @@ describe("chat type row", () => {
         guided: {
           endpointsSettings,
           chatKeySettings,
-          proactiveSettings: createProactiveSettings({ locale }),
-          scheduleSettings: createScheduleSettings({ locale }),
-          getFetch: async () => undefined,
           onConnected: () => {},
         },
         detail: {
@@ -133,7 +128,6 @@ describe("chat type row", () => {
     );
     expect(grant.allow).toEqual([
       { url: CARD_GUIDE_URL },
-      { url: "https://aistudio.google.com/apikey" },
       { url: "https://fish.audio/app/api-keys/" },
       { url: "https://hub.vroid.com/en/users/36144806" },
       { url: "https://hermes-agent.nousresearch.com/docs/getting-started/installation" },

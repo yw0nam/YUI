@@ -171,7 +171,7 @@ describe("createConnectionPage — the page", () => {
         "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
       ],
     ]);
-    expect(s.text("button")).toEqual([]);
+    expect(s.text("button.yui-link-btn")).toEqual([]);
   });
 
   it("focusKey() with no server opens Set it by hand and focuses the chat key in it", () => {

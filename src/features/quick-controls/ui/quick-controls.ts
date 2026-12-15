@@ -372,8 +372,6 @@ interface QuickControls {
   open(request?: PageRequest): void;
   /** The tab the panel shows now. */
   selectedTab(): SettingsPage;
-  /** The window came back to the front. */
-  windowFocused(): void;
   dispose(): void;
 }
 
@@ -541,9 +539,6 @@ export function createQuickControls({
       getEndpointDefaults,
       getDefaultChatApi,
       chatKeySettings,
-      proactiveSettings,
-      scheduleSettings,
-      getFetch: async () => getFetch?.(),
       pushSocket,
       onConnected: () => onFirstConversationConnected?.(),
       onGuide,
@@ -842,7 +837,6 @@ export function createQuickControls({
     el,
     open: openPanel,
     selectedTab,
-    windowFocused: connectionPage.windowFocused,
     dispose,
   };
 }

@@ -195,7 +195,6 @@ export async function wireSettingsWindow(deps: {
     delegations.refresh();
     delegationHistory.reloadFromStorage();
     stageMood.reload();
-    quickControls.windowFocused();
   };
   window.addEventListener("focus", onWindowFocus);
 

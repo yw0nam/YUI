@@ -188,7 +188,6 @@ export const SPK_CHECK_GLYPH = {
 
 // The cards guide the Card section's ? button opens. The settings window's opener grant names the same URL.
 export const CARD_GUIDE_URL = "https://yw0nam.github.io/YUI/guide/cards";
-export const GEMINI_KEY_URL = "https://aistudio.google.com/apikey";
 // The voice step's key page. The settings window's opener grant names the same URL.
 export const FISH_KEY_URL = "https://fish.audio/app/api-keys/";
 // The VRM section's VRoid Hub link. The settings window's opener grant names the same URL.

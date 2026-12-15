@@ -116,7 +116,6 @@ const ja: Record<string, string> = {
   "input.action_change_key": "キーを変更",
   "input.action_check_connection": "接続を確認",
   "input.action_retry": "再試行",
-  "input.action_stop_starting": "話しかけをオフにする",
   "input.attach_too_many": "画像が多すぎ · 1ターン{max}枚まで",
   "input.attach_too_large": "画像が大きすぎ · 1枚{max}MBまで",
   "input.attach_not_ready": "まだ添付できない · 上限を読み込み中",
@@ -889,32 +888,12 @@ const ja: Record<string, string> = {
   "hint.setup_backend": "まだ接続していないの · いっしょに設定しよう？",
   "hint.setup_action": "接続する",
 
-  // quick start
-  "start.send_label": "送信される内容",
-  "start.send_sub":
-    "会話の内容と、手前のアプリの名前とウィンドウタイトルが Google に送られます。Google がサービス改善に使い、人が確認することがあるので、機密情報は話さないでください。",
-  "start.limit_label": "1日の上限",
-  "start.limit_sub": "無料枠には1日の上限があります。超えると翌日にまた話せます。",
-  "start.make_label": "キーを作る",
-  "start.make_sub": "ブラウザで Google AI Studio が開きます。Google アカウントが必要です。",
-  "start.make_link": "キーのページを開く",
-  "start.paste_label": "キーを貼り付ける",
+  // connection setup
   "start.paste_placeholder": "コピーしたキーを貼り付けてください",
   "start.connect": "接続する",
-  "start.checking": "キーを確認しています…",
   "start.need_key": "先にキーを貼り付けてください。",
-  "start.refused":
-    "Google がこのキーを受け付けませんでした。コピーしたキーをもう一度貼り付けてください。",
-  "start.failed":
-    "Google に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
   "start.reopen": "キーのページをもう一度開く",
   "start.done": "接続しました。話しかけてみてください。",
-  "start.key_sub": "いつでも新しいキーに替えられます。",
-  "start.key_rejected":
-    "Google がこのキーを受け付けなくなりました。会話を続けるには新しいキーを貼り付けてください。",
-  "start.key_replaced": "キーを替えました",
-  "start.key_ok": "このキーはまだ使えます。",
-  "start.own_note": "このキーで接続すると、今のサーバー設定が Google Gemini に変わります。",
   "start.agent_intro":
     "いま使っているエージェントをつなぎましょう。その記憶とツールを引き継ぎ、自分から話しかけます。",
   "start.which_agent": "どのエージェント？",
@@ -942,11 +921,6 @@ const ja: Record<string, string> = {
   "start.install_note":
     "YUIはエージェントと組み合わせると最も力を発揮します。その記憶とツールを引き継ぎ、自分から話しかけます。OpenClaw または Hermes Agent を入れてから、上で選んでください。",
   "start.install_guide": "{name} のガイド",
-  "start.free_open": "エージェントを使わない場合は、無料の Gemini キーではじめる",
-  "start.conversations_label": "自分から話しかける",
-  "start.conversations_off_sub":
-    "無料枠では1日の上限を節約するためオフになっています。オンにすると定期の挨拶もオンになります。",
-  "start.conversations_on_sub": "無料の1日上限が早くなくなります。「話しかけ」タブで変更できます。",
   "start.agent_filled": "{host} の {model}",
   "start.next_title": "次に",
   "start.give_voice": "声をつける",

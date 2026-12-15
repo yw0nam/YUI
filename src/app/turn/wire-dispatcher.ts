@@ -54,7 +54,6 @@ import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import { wireGuardrailsOverrides } from "../cross-window/wire-window-sync";
 import type { ConversationStores } from "../settings/conversation-stores";
-import { createFreeProactive } from "./free-proactive";
 import { createTurnFailureReporter } from "./report-turn-failure";
 import type { VoicePipeline } from "./voice/wire-voice-pipeline";
 
@@ -315,17 +314,11 @@ export function wireDispatcher(deps: {
   // One per pet window: release() holds every self-started class but the direct ones while she is away.
   const presence = createPresence({ threshold: () => deps.presenceSettings.get().value });
   register(presence.dispose);
-  const freeProactive = createFreeProactive({
-    getEndpoints,
-    proactiveSettings: deps.proactiveSettings,
-    scheduleSettings: deps.scheduleSettings,
-  });
   const reportFailure = createTurnFailureReporter({
     surfaces,
     openSettings,
     turnNotice,
     showVoiceError,
-    freeProactive,
   });
   const dispatcher = createDispatcher({
     bus,

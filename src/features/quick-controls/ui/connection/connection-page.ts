@@ -1,6 +1,6 @@
 /**
- * The Connection page: its view, and what the panel calls on it — the open, the entry, the
- * window's focus, a focus request and the close.
+ * The Connection page: its view, and what the panel calls on it — the open, the entry, a focus
+ * request and the close.
  */
 
 import { createElement, createRef } from "react";
@@ -17,9 +17,7 @@ export interface ConnectionPage extends PageView {
   refresh(): void;
   /** Starts the model list read and the server line. */
   entered(): void;
-  /** The window came back to the front: the free key's stored key is checked while the page shows. */
-  windowFocused(): void;
-  /** Focuses the chat key of the server in use, opening "Set it by hand" when it holds it. */
+  /** Opens "Set it by hand" and focuses its chat key. */
   focusKey(): void;
   /** Opens "Set it by hand" and focuses its chat type select without opening it. */
   focusChatType(): void;
@@ -75,14 +73,7 @@ export function createConnectionPage(deps: {
       handEntry.entered();
       flushSync(() => guidedHandle.current?.entered(!!hand.current?.open));
     },
-    windowFocused(): void {
-      if (shown()) flushSync(() => guidedHandle.current?.windowFocused());
-    },
     focusKey(): void {
-      if (guidedHandle.current?.holdsKey()) {
-        flushSync(() => guidedHandle.current?.focusKey());
-        return;
-      }
       const input = openHand("#yui-chatkey-input");
       input?.scrollIntoView?.({ block: "center" });
       input?.focus({ preventScroll: true });

@@ -1,9 +1,8 @@
 import type { ChatApi } from "../../contract";
 
-// Chat provider presets (Connection tab, chat section) — selecting one autofills chat_base_url with the
-// provider's OpenAI-compatible path, the chat_model, the chat protocol, or a combination. Brand names
-// are display-as-is, never localized. "custom" is the no-autofill entry the dropdown falls back to when
-// nothing matches.
+// Agent presets (Connection tab): selecting one fills the socket address and the push protocol.
+// Brand names are display-as-is, never localized. "custom" is the no-autofill entry the dropdown
+// falls back to when nothing matches.
 export const CHAT_PRESET_CUSTOM = "custom";
 
 /** An agent's socket connection: where it listens, and how the page sets it up. */
@@ -22,28 +21,15 @@ interface ChatAgentSocket {
 export interface ChatProviderPreset {
   id: string;
   name: string;
-  /** Autofilled chat_base_url. Absent where the address is the user's own deployment. */
-  url?: string;
-  /** Autofilled chat_model. Absent where the user picks the model. */
-  model?: string;
   /** Protocol the provider speaks. Absent where the provider speaks the current one. */
   chatApi?: ChatApi;
   /** Present for an agent the Connection page connects. */
   agent?: ChatAgentSocket;
 }
-/** The chat provider preset Quick start connects. */
-export const GEMINI_PRESET = {
-  id: "gemini",
-  name: "Google Gemini",
-  url: "https://generativelanguage.googleapis.com/v1beta/openai",
-  model: "models/gemini-3.5-flash-lite",
-} satisfies ChatProviderPreset;
-export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
-  { id: "openai", name: "OpenAI", url: "https://api.openai.com/v1" },
-  { id: "ollama", name: "Ollama", url: "http://localhost:11434/v1" },
-  { id: "lmstudio", name: "LM Studio", url: "http://localhost:1234/v1" },
-  { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1" },
-  GEMINI_PRESET,
+
+export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSocket };
+
+export const AGENT_PRESETS: readonly AgentPreset[] = [
   {
     id: "openclaw",
     name: "OpenClaw",
@@ -72,16 +58,8 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
   },
 ];
 
-export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSocket };
-
-/** The presets the Connection page offers as agents, in table order. */
-export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
-  (p): p is AgentPreset => p.agent !== undefined,
-);
-
-/** A preset's address: its agent's socket, else the address it autofills. */
-export const agentUrl = (preset: ChatProviderPreset): string =>
-  preset.agent?.url ?? preset.url ?? "";
+/** A preset's address: its agent's socket. */
+export const agentUrl = (preset: AgentPreset): string => preset.agent.url;
 
 /** The port an address names, or undefined where it is not a URL. */
 const portOf = (url: string): string | undefined => {
@@ -92,23 +70,11 @@ const portOf = (url: string): string | undefined => {
   }
 };
 
-/**
- * The preset a chat protocol and address are: on push the agent preset whose socket is on that
- * address's port; off push both must match where the preset names both, the protocol alone where it
- * names only that, and the address where it names only that.
- */
+/** The preset an address is on the push protocol: the agent preset whose socket is on that address's port. */
 export function chatPresetOf(api: string, url: string): ChatProviderPreset | undefined {
-  if (api === "push") {
-    const port = portOf(url);
-    return port === undefined
-      ? undefined
-      : AGENT_PRESETS.find((p) => p.chatApi === "push" && portOf(agentUrl(p)) === port);
-  }
-  return CHAT_PROVIDER_PRESETS.find((p) =>
-    p.chatApi !== undefined && p.url !== undefined
-      ? p.chatApi === api && p.url === url
-      : p.chatApi !== undefined
-        ? p.chatApi === api
-        : p.url === url,
-  );
+  if (api !== "push") return undefined;
+  const port = portOf(url);
+  return port === undefined
+    ? undefined
+    : AGENT_PRESETS.find((p) => p.chatApi === "push" && portOf(p.agent.url) === port);
 }

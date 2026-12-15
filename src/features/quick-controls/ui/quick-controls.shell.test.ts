@@ -430,7 +430,7 @@ describe("createQuickControls — construction and disposal", () => {
 
       qc.dispose();
       general.click();
-      // Quick start's Help buttons unmount with its root; a stand-in proves the delegated listener is gone.
+      // A guide button appended after dispose proves the delegated listener is gone.
       const guide = document.createElement("button");
       guide.dataset.guide = "controls";
       connPanel.append(guide);

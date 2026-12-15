@@ -32,7 +32,6 @@ async function open(chatUrl: () => string) {
         open: vi.fn(),
         dispose: vi.fn(),
         selectedTab: () => "conn",
-        windowFocused: vi.fn(),
       }) as never,
   );
   wireWindowSettings.mockResolvedValue({
@@ -77,7 +76,7 @@ describe("wireSettingsWindow", () => {
     setLocale("en");
     await open(() => chatUrl);
 
-    chatUrl = "https://generativelanguage.googleapis.com/v1beta/openai";
+    chatUrl = "http://localhost:8643/v1";
     setLocale("ko");
     await settle();
 
@@ -162,15 +161,6 @@ describe("wireSettingsWindow", () => {
     await vi.waitFor(() =>
       expect(panel.open).toHaveBeenCalledExactlyOnceWith({ page: "conn", focus: "chat_key" }),
     );
-  });
-
-  it("tells the panel when the window comes back to the front", async () => {
-    await open(() => "http://localhost:8643/v1");
-    const panel = createQuickControls.mock.results.at(-1)!.value;
-
-    window.dispatchEvent(new Event("focus"));
-
-    expect(panel.windowFocused).toHaveBeenCalledOnce();
   });
 
   it("does not open on Connection while chat is configured at window open", async () => {

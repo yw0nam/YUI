@@ -116,7 +116,6 @@ const ko: Record<string, string> = {
   "input.action_change_key": "키 바꾸기",
   "input.action_check_connection": "연결 확인",
   "input.action_retry": "다시 시도",
-  "input.action_stop_starting": "먼저 말 걸기 끄기",
   "input.attach_too_many": "이미지가 너무 많음 · 한 턴에 {max}장까지",
   "input.attach_too_large": "이미지가 너무 큼 · 장당 {max}MB까지",
   "input.attach_not_ready": "아직 첨부할 수 없음 · 상한을 불러오는 중",
@@ -881,31 +880,12 @@ const ko: Record<string, string> = {
   "hint.setup_backend": "아직 대화가 연결되지 않았어요 · 함께 연결해 볼까요?",
   "hint.setup_action": "연결하기",
 
-  // quick start
-  "start.send_label": "보내는 내용",
-  "start.send_sub":
-    "대화 내용과 맨 앞 앱의 이름과 창 제목이 Google로 전송됩니다. Google이 서비스 개선에 쓰고 사람이 검토할 수 있으니, 민감한 정보는 말하지 마세요.",
-  "start.limit_label": "하루 한도",
-  "start.limit_sub":
-    "무료 등급에는 하루 사용량 한도가 있습니다. 한도를 넘으면 다음 날 다시 대화할 수 있습니다.",
-  "start.make_label": "키 만들기",
-  "start.make_sub": "브라우저에서 Google AI Studio가 열립니다. Google 계정이 필요합니다.",
-  "start.make_link": "키 페이지 열기",
-  "start.paste_label": "키 붙여넣기",
+  // connection setup
   "start.paste_placeholder": "복사한 키를 붙여 넣으세요",
   "start.connect": "연결하기",
-  "start.checking": "키를 확인하고 있습니다…",
   "start.need_key": "먼저 키를 붙여 넣어 주세요.",
-  "start.refused": "Google이 이 키를 받지 않았습니다. 복사한 키를 다시 붙여 넣어 주세요.",
-  "start.failed": "Google에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
   "start.reopen": "키 페이지 다시 열기",
   "start.done": "연결했습니다. 이제 대화할 수 있습니다.",
-  "start.key_sub": "언제든 새 키로 바꿀 수 있습니다.",
-  "start.key_rejected":
-    "Google이 더 이상 이 키를 받지 않습니다. 계속 대화하려면 새 키를 붙여 넣어 주세요.",
-  "start.key_replaced": "키를 바꿨습니다",
-  "start.key_ok": "이 키는 아직 쓸 수 있습니다.",
-  "start.own_note": "이 키로 연결하면 지금 쓰는 서버 설정이 Google Gemini로 바뀝니다.",
   "start.agent_intro":
     "지금 쓰는 에이전트를 연결하세요. 그 기억과 도구를 이어받고, 먼저 말을 겁니다.",
   "start.which_agent": "어떤 에이전트인가요?",
@@ -932,12 +912,6 @@ const ko: Record<string, string> = {
   "start.install_note":
     "YUI는 에이전트와 함께할 때 가장 잘 동작합니다. 기억과 도구를 이어받고 먼저 말을 겁니다. OpenClaw 또는 Hermes Agent를 설치한 뒤 위에서 골라 주세요.",
   "start.install_guide": "{name} 가이드",
-  "start.free_open": "에이전트를 원하지 않는다면, 무료 Gemini 키로 시작하기",
-  "start.conversations_label": "먼저 말 걸기",
-  "start.conversations_off_sub":
-    "무료 등급에서는 일일 한도를 아끼기 위해 꺼 둡니다. 켜면 예약 인사도 함께 켜집니다.",
-  "start.conversations_on_sub":
-    "무료 일일 한도가 더 빨리 닳습니다. 말걸기 탭에서 바꿀 수 있습니다.",
   "start.agent_filled": "{host}의 {model}",
   "start.next_title": "다음",
   "start.give_voice": "목소리 정하기",

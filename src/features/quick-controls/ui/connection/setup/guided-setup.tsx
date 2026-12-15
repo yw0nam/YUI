@@ -13,23 +13,31 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { GuideKey } from "../../../../../contract";
+import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
+import type {
+  createEndpointsSettings,
+  EndpointOverrides,
+} from "../../../../../settings/backend/endpoints-settings";
 import { t } from "../../../../../ui/i18n";
 import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
 import { useReleaseDone } from "../connected/release-done";
 import type { PushSocketPanelPort } from "../push-socket-port";
-import { type QuickStartDeps, useQuickStart } from "../quick-start/quick-start";
 import { isConnected, readChat, shownPick } from "./chat-reading";
-import { ChoiceRow, NO_AGENT } from "./choice-row";
+import { ChoiceRow } from "./choice-row";
 import { type GuidedSetupHandle, useGuidedHandle } from "./guided-handle";
 import { PickedPath } from "./picked-path";
 import "../quick-start/quick-start.css";
 import "./setup.css";
 
-export interface GuidedSetupDeps extends QuickStartDeps {
+export interface GuidedSetupDeps {
+  endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "get" | "set" | "subscribe">;
+  chatKeySettings: Pick<ChatKeySettingsStore, "get" | "setApiKey" | "subscribe">;
+  getEndpointDefaults?: () => EndpointOverrides | undefined;
   getDefaultChatApi?: () => string | undefined;
   pushSocket?: PushSocketPanelPort;
+  onConnected: () => void;
   /** Asks her for a guide, as General's Help does. */
   onGuide?: (guide: GuideKey, text: string) => void;
   /** Selects the Voice page. */
@@ -44,7 +52,6 @@ export function GuidedSetup({
   ...deps
 }: GuidedSetupDeps & { handle: Ref<GuidedSetupHandle>; openHand: () => void }) {
   const [pick, setPick] = useState("");
-  const [freeOpen, setFreeOpen] = useState(false);
   // "Connect it" and an agent's Change show row 1 above the connection.
   const [choosing, setChoosing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -61,7 +68,6 @@ export function GuidedSetup({
     waitRef.current?.cancel();
     setDone(doneKey);
     setPick("");
-    setFreeOpen(false);
     setChoosing(false);
   }, []);
   const closeChoice = useCallback(() => {
@@ -72,10 +78,6 @@ export function GuidedSetup({
     connectedNow("start.done");
     onConnected.current();
   }, [connectedNow]);
-  const quick = useQuickStart({
-    ...deps,
-    onWritten: (replaced) => connectedNow(replaced ? "start.key_replaced" : "start.done"),
-  });
   const wait = useSocketWait(deps.pushSocket, {
     connected: onAgentConnected,
     unchanged: closeChoice,
@@ -94,12 +96,7 @@ export function GuidedSetup({
 
   useGuidedHandle(handle, {
     readChat: () => readChat(deps),
-    quick,
     wait,
-    revealFree: () => {
-      setPick(NO_AGENT);
-      setFreeOpen(true);
-    },
     endDone: () => setDone(null),
     // Row 1 shown above a connection folds away; a pick with no connection yet stays.
     closeChoice: () => {
@@ -115,23 +112,8 @@ export function GuidedSetup({
     <div className="yui-sec">
       <p className="yui-sec__note">{t("start.agent_intro")}</p>
       <div className="yui-group">
-        <ChoiceRow
-          value={picked}
-          onPick={(id) => {
-            setPick(id);
-            setFreeOpen(false);
-          }}
-        />
-        <PickedPath
-          pick={picked}
-          chat={chat}
-          quick={quick}
-          freeOpen={freeOpen}
-          onFreeOpen={() => setFreeOpen(true)}
-          deps={deps}
-          wait={wait}
-          pushState={pushState}
-        />
+        <ChoiceRow value={picked} onPick={setPick} />
+        <PickedPath pick={picked} chat={chat} deps={deps} wait={wait} pushState={pushState} />
       </div>
     </div>
   );
@@ -143,11 +125,8 @@ export function GuidedSetup({
       <ConnectedState
         chat={chat}
         done={done}
-        quick={quick}
         pushState={pushState}
         reconnectPush={() => deps.pushSocket?.reconnectNow()}
-        proactiveSettings={deps.proactiveSettings}
-        scheduleSettings={deps.scheduleSettings}
         onChange={
           !agent
             ? openHand
