@@ -12,9 +12,16 @@ export interface StepAsideState {
   presentation: boolean;
 }
 
+/** Whether Step aside or presentation hold keeps characters away. */
+export function isStepAsideAway(state: StepAsideState): boolean {
+  return state.manual || state.presentation;
+}
+
 export interface StepAsideClient {
   /** The holds as last read or heard; both off outside Tauri. */
   get(): StepAsideState;
+  /** True while manual Step aside or presentation hold is active. */
+  isAway(): boolean;
   stepAside(): Promise<void>;
   resume(): Promise<void>;
   setPresentation(on: boolean): Promise<void>;
@@ -76,6 +83,7 @@ export function createStepAsideClient(deps: StepAsideClientDeps = {}): StepAside
 
   return {
     get: () => state,
+    isAway: () => isStepAsideAway(state),
     ready,
     async stepAside() {
       if (live) await call("step_aside");

@@ -1,5 +1,5 @@
 export {
   createMotionsSection,
+  type MotionPreviewGate,
   type MotionsSectionDeps,
-  type StepAsideReader,
 } from "./ui/motions-section";

@@ -8,7 +8,6 @@ import {
   type ResolvedClip,
 } from "../../../settings/avatar/motions/motion-catalog";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
-import { isPresetOpen } from "../../../settings/preset/pet-windows";
 import { Glyph } from "../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
@@ -39,17 +38,12 @@ export function MotionsSection({
   importVrmaFiles,
   removeUserVrma,
   onPreview,
-  stepAside,
-  presetRegistry,
-  petWindows,
-  editedPresetId,
+  previewGate,
   characterName,
 }: MotionsSectionDeps) {
   const library = useSyncExternalStore(userMotions.subscribe, userMotions.current);
   const settings = useSyncExternalStore(motionSettings.subscribe, motionSettings.current);
-  useNotify(stepAside.subscribe);
-  useNotify(presetRegistry.subscribe);
-  useNotify(petWindows.subscribe);
+  useNotify(previewGate.subscribe);
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<SituationGroupId>>(() => new Set());
@@ -86,11 +80,8 @@ export function MotionsSection({
     },
   });
 
-  const awayState = stepAside.get();
-  const isAway = awayState.manual || awayState.presentation;
-  const presets = presetRegistry.get();
-  const windowOpen =
-    editedPresetId === presets.active || isPresetOpen(petWindows.get(), editedPresetId);
+  const isAway = previewGate.isAway();
+  const windowOpen = previewGate.isWindowOpen();
   const playDisabled = isAway || !windowOpen;
   const name = characterName();
   const disabledNotice = isAway

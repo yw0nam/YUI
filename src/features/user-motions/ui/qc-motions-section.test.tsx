@@ -18,13 +18,13 @@ import {
   type MotionSettings,
 } from "../../../settings/avatar/motions/motion-settings";
 import { createUserMotions, type UserMotions } from "../../../settings/avatar/motions/user-motions";
-import { createPetWindows } from "../../../settings/preset/pet-windows";
+import { createPetWindows, isCharacterWindowOpen } from "../../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../../settings/preset/preset-registry";
 import { TooltipHost } from "../../../ui/controls/tooltip";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
 import { defaultQcArgs } from "../../quick-controls/ui/test-helpers";
-import { createMotionsSection, type StepAsideReader } from "./motions-section";
+import { createMotionsSection, type MotionPreviewGate } from "./motions-section";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -88,9 +88,9 @@ function memStorage<T>(initial: T | null = null) {
 function fakeStepAside(initial = { manual: false, presentation: false }) {
   let state = { ...initial };
   const listeners = new Set<() => void>();
-  const reader: StepAsideReader = {
-    get: () => state,
-    subscribe(cb) {
+  const reader = {
+    isAway: () => state.manual || state.presentation,
+    subscribe(cb: () => void) {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
@@ -147,6 +147,22 @@ function mountSection(opts?: {
   const importVrmaFiles = vi.fn(opts?.importVrmaFiles ?? (async () => []));
   const removeUserVrma = vi.fn(opts?.removeUserVrma ?? (async () => {}));
 
+  const editedPresetId = opts?.editedPresetId ?? "default";
+  const previewGate: MotionPreviewGate = {
+    isAway: stepAside.reader.isAway,
+    isWindowOpen: () =>
+      isCharacterWindowOpen(editedPresetId, presetRegistry.get().active, petWindows.get()),
+    subscribe(cb) {
+      const offAway = stepAside.reader.subscribe(cb);
+      const offPresets = presetRegistry.subscribe(cb);
+      const offWindows = petWindows.subscribe(cb);
+      return () => {
+        offAway();
+        offPresets();
+        offWindows();
+      };
+    },
+  };
   const renderSection = createMotionsSection({
     getBuiltInMotions: () => BUILTIN_MOTIONS,
     userMotions,
@@ -154,10 +170,7 @@ function mountSection(opts?: {
     importVrmaFiles,
     removeUserVrma,
     onPreview: (preview) => previews.push(preview),
-    stepAside: stepAside.reader,
-    presetRegistry,
-    petWindows,
-    editedPresetId: opts?.editedPresetId ?? "default",
+    previewGate,
     characterName: () => opts?.characterName ?? "Yui",
   });
 
@@ -520,10 +533,11 @@ describe("createMotionsSection", () => {
           importVrmaFiles: async () => [],
           removeUserVrma: async () => {},
           onPreview: vi.fn(),
-          stepAside: fakeStepAside().reader,
-          presetRegistry,
-          petWindows,
-          editedPresetId: "default",
+          previewGate: {
+            isAway: () => false,
+            isWindowOpen: () => true,
+            subscribe: () => () => {},
+          },
           characterName: () => "Yui",
         }),
       });

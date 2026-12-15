@@ -1,7 +1,7 @@
 /** One situation accordion group in Settings › Body › Motions: places, variant groups, and custom conversation clips. */
 
 import { clsx } from "clsx";
-import type { MotionRegistry } from "../../../config/validators/avatar/types";
+import type { MotionRegistry } from "../../../contract/types";
 import type { MotionCatalog } from "../../../settings/avatar/motions/motion-catalog";
 import type { MotionSettings } from "../../../settings/avatar/motions/motion-settings";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
@@ -11,13 +11,13 @@ import { t } from "../../../ui/i18n";
 import {
   groupKeysForEntry,
   placeLabel,
-  type SituationGroupDef,
+  type SituationGroupId,
   variantGroupLabel,
 } from "./motion-places";
 import { CustomConversationRow, OneClipPlaceRow, VariantGroupBlock } from "./place-rows";
 
 export interface SituationGroupProps {
-  group: SituationGroupDef;
+  group: { id: SituationGroupId; labelKey: string };
   entries: readonly string[];
   customConversationClips: readonly UserMotionClip[];
   open: boolean;

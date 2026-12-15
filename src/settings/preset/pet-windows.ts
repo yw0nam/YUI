@@ -23,6 +23,25 @@ export function isPresetWindowLive(id: string): boolean {
 export function isPresetOpen(openPetWindowIds: readonly string[], id: string): boolean {
   return openPetWindowIds.includes(id) || isPresetWindowLive(id);
 }
+/** A character's window state: main's active preset, another preset with an open window, or off. */
+export type CharacterWindowState = "main" | "open" | "off";
+/** `id`'s window state against main's active preset and the open-pet-window list. */
+export function characterWindowState(
+  id: string,
+  activePresetId: string,
+  openPetWindowIds: readonly string[],
+): CharacterWindowState {
+  if (id === activePresetId) return "main";
+  return isPresetOpen(openPetWindowIds, id) ? "open" : "off";
+}
+/** Whether `id` currently has an open pet window (main's active preset or an open bound pet window). */
+export function isCharacterWindowOpen(
+  id: string,
+  activePresetId: string,
+  openPetWindowIds: readonly string[],
+): boolean {
+  return characterWindowState(id, activePresetId, openPetWindowIds) !== "off";
+}
 export function setWindowLive(label: string): void {
   globalThis.localStorage?.setItem(liveKey(label), "1");
 }

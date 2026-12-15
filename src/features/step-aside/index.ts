@@ -12,6 +12,7 @@ export {
 export { createScreenLock, type ScreenLock } from "./io/screen-lock";
 export {
   createStepAsideClient,
+  isStepAsideAway,
   type StepAsideClient,
   type StepAsideState,
 } from "./io/step-aside-client";

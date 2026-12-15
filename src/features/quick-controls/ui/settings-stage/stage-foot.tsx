@@ -6,7 +6,7 @@ import type { PersonaConfig } from "../../../../config/validators/persona/types"
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import type { ActiveMood } from "../../../../settings/mood/mood-store";
 import { presetEntryFor, presetIdForWindow } from "../../../../settings/preset/active-preset";
-import { isPresetOpen, type PetWindows } from "../../../../settings/preset/pet-windows";
+import type { PetWindows } from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { presetDisplayName } from "../../../../ui/preset-display-name";
@@ -95,7 +95,7 @@ export function StageFoot({
   const { line } = characterMeta({
     id: entry.id,
     main: state.active,
-    isOpen: (id) => isPresetOpen(open, id),
+    open,
   });
   const ownCard =
     agentSettings && entry.id === presetIdForWindow() ? agentSettings.current().card : undefined;
