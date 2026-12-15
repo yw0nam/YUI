@@ -11,11 +11,12 @@ export function createTtsServerCheck(deps: {
   getEndpoints: () => { tts_base_url?: string; tts_provider?: TtsProviderName } | null;
   getApiKey: () => Promise<string | undefined>;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
+  adapters?: typeof import("../tts-providers/tts-adapters").TTS_ADAPTERS;
 }): () => Promise<ServerCheck | null> {
   return async () => {
     const eps = deps.getEndpoints();
     if (!eps?.tts_base_url) return null;
-    const adapter = ttsAdapterOf(eps);
+    const adapter = ttsAdapterOf(eps, deps.adapters);
     if (adapter.checkHealth) {
       const apiKey = await deps.getApiKey();
       const f = (await selectFetch()) ?? globalThis.fetch;

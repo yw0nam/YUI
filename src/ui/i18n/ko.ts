@@ -653,24 +653,6 @@ const ko: Record<string, string> = {
   "expression.mouth_aria": "입 움직임",
   "expression.mouth_hint": "드래그하면 캐릭터 입이 실제로 그만큼 벌어져요",
 
-  // idle motion selection (labels keyed by the variant file stem)
-  "idle_motion.section": "Idle 모션",
-  "idle_motion.group_aria": "Idle 모션 선택",
-  "idle_motion.always_on": "항상 켜짐",
-  "idle_motion.group.closer": "가까움",
-  "idle_motion.group.neutral": "보통",
-  "idle_motion.group.distant": "멀어짐",
-
-  // express motion (agent-selectable motion vocabulary)
-  "express_motion.section": "표현 모션",
-  "express_motion.sub": "대화 중 캐릭터가 고를 수 있는 동작 · 끄면 어휘에서 빠져요",
-  "express_motion.group_aria": "표현 모션 선택",
-  "express_motion.count": "{on}/{total} 켜짐",
-  "express_motion.master_aria": "{group} 전체",
-  "express_motion.group.reaction": "감정 리액션",
-  "express_motion.group.action": "동작 · 상태",
-  "express_motion.group.other": "기타",
-
   // viewpoint (camera orbit)
   "viewpoint.section": "시점",
   "viewpoint.sub": "Shift + 드래그로 회전, 스크롤로 확대",

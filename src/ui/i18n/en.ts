@@ -654,25 +654,6 @@ const en: Record<string, string> = {
   "expression.mouth_aria": "Mouth movement",
   "expression.mouth_hint": "Dragging opens the character's mouth that much in real time",
 
-  // idle motion selection (labels keyed by the variant file stem)
-  "idle_motion.section": "Idle motion",
-  "idle_motion.group_aria": "Idle motion selection",
-  "idle_motion.always_on": "always on",
-  "idle_motion.group.closer": "Close",
-  "idle_motion.group.neutral": "Neutral",
-  "idle_motion.group.distant": "Distant",
-
-  // express motion (agent-selectable motion vocabulary)
-  "express_motion.section": "Expression motion",
-  "express_motion.sub":
-    "Motions she may pick while talking. Turning one off drops it from her vocabulary",
-  "express_motion.group_aria": "Expression motion selection",
-  "express_motion.count": "{on}/{total} on",
-  "express_motion.master_aria": "All of {group}",
-  "express_motion.group.reaction": "Emotional reactions",
-  "express_motion.group.action": "Actions · states",
-  "express_motion.group.other": "Other",
-
   // viewpoint (camera orbit)
   "viewpoint.section": "Viewpoint",
   "viewpoint.sub": "Shift + drag to orbit, scroll to zoom",

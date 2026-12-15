@@ -7,8 +7,7 @@ import {
 } from "../../../config/load-test-helpers";
 import { deriveExpressVocabulary } from "./express-vocabulary";
 
-/** The selection is a required argument; most cases exercise it deselecting nothing. */
-const NONE_DESELECTED = { expressMotions: { disabled: [] } };
+const MOTION_IDS = ["happy", "laugh", "embarrassed"] as const;
 
 describe("deriveExpressVocabulary", () => {
   function baseConfig(): AppConfig {
@@ -109,21 +108,18 @@ describe("deriveExpressVocabulary", () => {
   }
 
   it("derives emotion ids from registry keys", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, NONE_DESELECTED);
+    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS);
     expect([...p.emotionIds].sort()).toEqual(["happy", "neutral"]);
   });
 
-  it("excludes reactive, ambient, and broker_publish:false motions (drops drag/idle/sit, keeps happy/laugh/embarrassed)", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, NONE_DESELECTED);
-    expect(p.motionIds).not.toContain("drag");
-    expect(p.motionIds).not.toContain("idle");
-    expect(p.motionIds).not.toContain("sit");
-    expect([...p.motionIds].sort()).toEqual(["embarrassed", "happy", "laugh"]);
+  it("keeps the motion ids the catalog hands it in its order", () => {
+    const p = deriveExpressVocabulary(baseConfig(), null, ["wave", "happy"]);
+    expect(p.motionIds).toEqual(["wave", "happy"]);
   });
 
-  it("excludes a kind:state motion solely via broker_publish:false (window_sit)", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, NONE_DESELECTED);
-    expect(p.motionIds).not.toContain("window_sit");
+  it("publishes no motions when the catalog hands none", () => {
+    const p = deriveExpressVocabulary(baseConfig(), null, []);
+    expect(p.motionIds).toEqual([]);
   });
 
   it("carries the published voice spec unchanged", () => {
@@ -138,58 +134,18 @@ describe("deriveExpressVocabulary", () => {
       },
       id: "3fa9c1",
     };
-    const p = deriveExpressVocabulary(baseConfig(), voice, NONE_DESELECTED);
+    const p = deriveExpressVocabulary(baseConfig(), voice, MOTION_IDS);
     expect(p.voice).toEqual(voice);
   });
 
   // A provider that takes no direction derives this on every turn, so it is not a warning.
   it("a null voice spec publishes null", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, NONE_DESELECTED);
+    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS);
     expect(p.voice).toBeNull();
   });
 
-  // The user's expression-motion selection narrows the published vocabulary at this one derive
-  // site, so both consumers — the WebSocket vocabulary and the declared generate_express schema — follow it.
-  describe("expression-motion selection", () => {
-    it("publishes the whole agent-triggerable set when nothing is deselected", () => {
-      const p = deriveExpressVocabulary(baseConfig(), null, {
-        expressMotions: { disabled: [] },
-      });
-      expect([...p.motionIds].sort()).toEqual(["embarrassed", "happy", "laugh"]);
-    });
-
-    it("drops a deselected motion from motionIds", () => {
-      const p = deriveExpressVocabulary(baseConfig(), null, {
-        expressMotions: { disabled: ["laugh"] },
-      });
-      expect(p.motionIds).toEqual(["happy", "embarrassed"]);
-    });
-
-    it("publishes an empty motion list when every motion is deselected", () => {
-      const p = deriveExpressVocabulary(baseConfig(), null, {
-        expressMotions: { disabled: ["happy", "laugh", "embarrassed"] },
-      });
-      expect(p.motionIds).toEqual([]);
-    });
-
-    it("keeps a catalog motion the selection has never heard of — additions arrive enabled", () => {
-      const cfg = baseConfig();
-      cfg.motions.wave = {
-        vrma_path: "/motions/wave.vrma",
-        kind: "oneshot",
-        loop: false,
-        priority: 60,
-        interrupt_policy: "replace",
-      };
-      const p = deriveExpressVocabulary(cfg, null, { expressMotions: { disabled: ["laugh"] } });
-      expect(p.motionIds).toContain("wave");
-    });
-
-    it("leaves emotion ids untouched — the selection curates motions only", () => {
-      const p = deriveExpressVocabulary(baseConfig(), null, {
-        expressMotions: { disabled: ["happy", "laugh", "embarrassed"] },
-      });
-      expect([...p.emotionIds].sort()).toEqual(["happy", "neutral"]);
-    });
+  it("leaves emotion ids untouched — the selection curates motions only", () => {
+    const p = deriveExpressVocabulary(baseConfig(), null, []);
+    expect([...p.emotionIds].sort()).toEqual(["happy", "neutral"]);
   });
 });

@@ -40,10 +40,7 @@ import type { ScreenSourceProvider } from "../../../io/window/capture/screen-sou
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
 import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
-import type { ExpressMotionSettingsStore } from "../../../settings/avatar/express-motion-settings";
-import type { IdleMotionSettingsStore } from "../../../settings/avatar/idle-motion-settings";
 import type { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
-import type { IdleVariantPool } from "../../../settings/avatar/motions/motion-catalog";
 import type { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
 import type { createAgentSettings } from "../../../settings/backend/agent-settings";
 import type {
@@ -311,14 +308,6 @@ interface QuickControlsOptions {
   screenKnobSettings?: ScreenKnobSettingsStore;
   /** Bundled config thresholds shown when a knob carries no override (undefined if not loaded). */
   getScreenDefaults?: () => ScreenOverrides | undefined;
-  /** Per-variant idle-motion on/off store. If absent, the idle-motion section won't render. */
-  idleMotionSettings?: IdleMotionSettingsStore;
-  /** The read-only `idle` catalog entry backing that section (undefined until configs load). */
-  getIdlePool?: () => IdleVariantPool | undefined;
-  /** Per-motion express-motion on/off store. If absent, the express-motion section won't render. */
-  expressMotionSettings?: ExpressMotionSettingsStore;
-  /** Agent-triggerable motion ids backing that section (empty until configs load). */
-  getExpressMotions?: () => readonly string[];
   /** The MCP host and its managing commands. If absent, the Plugins page won't render. */
   plugins?: { host: McpHost; manage: McpHostManage };
   /** Card file steps, wired by the app layer. */
@@ -458,10 +447,6 @@ export function createQuickControls({
   screenSettings,
   screenKnobSettings,
   getScreenDefaults,
-  idleMotionSettings,
-  getIdlePool,
-  expressMotionSettings,
-  getExpressMotions,
   plugins,
   importPreset,
   importDroppedPreset,
@@ -597,7 +582,7 @@ export function createQuickControls({
         : undefined,
   });
 
-  // ── Motion page (mouth gain · idle and express motions · motion switch rows) ──
+  // ── Motion page (mouth gain · motion switch rows) ──
   const motionPage = createMotionPage({
     gazeSettings,
     toolPanelsSettings,
@@ -610,14 +595,6 @@ export function createQuickControls({
     lipsync,
     onPreview: onGainPreview,
     onPreviewEnd: onGainPreviewEnd,
-    idleMotion: idleMotionSettings && {
-      settings: idleMotionSettings,
-      getPool: () => getIdlePool?.(),
-    },
-    expressMotion: expressMotionSettings && {
-      settings: expressMotionSettings,
-      getVocabulary: () => getExpressMotions?.() ?? [],
-    },
     log,
   });
 

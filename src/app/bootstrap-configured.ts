@@ -5,6 +5,7 @@ import {
 } from "../ambient/availability/character-availability";
 import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
+import { resolveUserFileSrcSync } from "../config/asset-url";
 import type { AppConfig } from "../config/load";
 import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
@@ -79,7 +80,7 @@ import type { DelegationChipSettingsStore } from "../settings/panels/delegation-
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
 import { windowLabel } from "../settings/preset/pet-windows";
-import { userCloseness } from "../settings/relations/user-closeness";
+import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { isMacOS, isTauri } from "../tauri-env";
@@ -91,6 +92,7 @@ import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
+import { wireMotionCatalog } from "./settings/wire-motion-catalog";
 import { claimEntranceLaunch, shouldAttemptEntrance, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
@@ -101,7 +103,7 @@ import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPetWindowTools } from "./turn/pet-window-tools";
-import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
+import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
 import { wireTtsUnreachableNotice } from "./turn/voice/wire-tts-unreachable-notice";
@@ -114,6 +116,11 @@ import { waitingItemsOf } from "./turn/wire-waiting";
 import { wireYuiRun } from "./turn/wire-yui-run";
 
 const log = createLogger("bootstrap");
+
+/** The modules the pet bootstrap and its turn core compose; a test substitutes them to stop after its own step. */
+export interface BootstrapCollaborators extends TurnCoreCollaborators {
+  wireTurnCore?: typeof wireTurnCore;
+}
 
 /** The pet window's own handles, on top of what the chat turn reads. */
 interface Phase1Handles extends TurnCorePhase1 {
@@ -162,6 +169,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Settles once this window's bridge listeners are in place. */
   bridgeListening: SettingsBridge["listening"];
+  /** The modules the turn core composes; a test substitutes them to stop after tool composition. */
+  bootstrapCollaborators?: BootstrapCollaborators;
   isDisposed(): boolean;
 }
 
@@ -407,8 +416,25 @@ const realFactories: ConfiguredBootstrapFactories = {
       stage?.classList.add("is-entrance-hidden");
       register(() => stage?.classList.remove("is-entrance-hidden"));
     }
+    const closenessStores = {
+      relations: phase1.conversation.relationsStore,
+      relationsSwitch: settings.relationsSwitch,
+    };
+    const motionCatalog = wireMotionCatalog({
+      config,
+      userMotions: settings.userMotions,
+      motionSettings: settings.motionSettings,
+      getCloseness: () => userCloseness(closenessStores),
+      subscribeCloseness: (cb) => subscribeUserCloseness(closenessStores, cb),
+      resolveClipUrl: resolveUserFileSrcSync,
+      renderer,
+      onMotionPreview: phase1.onMotionPreview,
+      isAway: () => hold.away(),
+      register,
+    });
     let entrance: Entrance | null = null;
-    const core = await wireTurnCore(cfg, phase1, {
+    const createTurnCore = phase1.bootstrapCollaborators?.wireTurnCore ?? wireTurnCore;
+    const core = await createTurnCore(cfg, phase1, {
       onTurnDropped: userTurnDone.onTurnDropped,
       getCardText: card.getCardText,
       contextProviders: {
@@ -429,6 +455,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         set: settings.sttSettings.setEnabled,
       },
       isDeferringProactive: () => (entrance ? entrance.isRunning() : willAttemptEntrance),
+      collaborators: phase1.bootstrapCollaborators,
       register,
       ensureActive,
     });
@@ -717,6 +744,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onSubmit: () => {
         proactiveSource.noteInteraction();
       },
+      motionCatalog,
     });
     // Away or locked: cut the turn, hold locomotion, fade out and suspend; Resume undoes each.
     register(

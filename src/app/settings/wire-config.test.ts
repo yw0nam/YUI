@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
-import type { Closeness } from "../../contract";
-
-const { createConfigStore } = vi.hoisted(() => ({ createConfigStore: vi.fn() }));
-vi.mock("../../config/store", () => ({ createConfigStore }));
-
+import type { ConfigStore } from "../../config/store";
 import { createPetConfig, wireConfigReload, wireConfigWatch } from "./wire-config";
 
 const CFG = {
@@ -34,6 +30,12 @@ function emptyStores() {
     chatKeySettings: fakeKeyStore(),
     sttKeySettings: fakeKeyStore(),
     ttsKeySettings: fakeKeyStore(),
+    createStore: (opts?: { secrets?: unknown }) =>
+      ({
+        get: () => CFG,
+        load: async () => CFG,
+        secrets: opts?.secrets,
+      }) as unknown as ConfigStore,
   };
 }
 
@@ -57,11 +59,6 @@ beforeEach(() => {
   vi.stubEnv("VITE_YUI_CHAT_KEY", "");
   vi.stubEnv("VITE_YUI_STT_KEY", "");
   vi.stubEnv("VITE_YUI_TTS_KEY", "");
-  createConfigStore.mockImplementation((opts: { secrets?: unknown }) => ({
-    get: () => CFG,
-    load: async () => CFG,
-    secrets: opts.secrets,
-  }));
 });
 
 afterEach(() => {
@@ -175,7 +172,7 @@ const RELOAD_CFG = {
 } as unknown as AppConfig;
 
 describe("wireConfigReload", () => {
-  function reloadDeps(closeness: Closeness = "neutral") {
+  function reloadDeps() {
     const calls: string[] = [];
     const unsubscribe = vi.fn();
     const listeners: Array<(cfg: AppConfig, changed: ReadonlySet<string>) => void> = [];
@@ -188,16 +185,12 @@ describe("wireConfigReload", () => {
       },
       renderer: {
         setEmotionRegistry: vi.fn(() => void calls.push("setEmotionRegistry")),
-        setIdleVariants: vi.fn(() => void calls.push("setIdleVariants")),
-        setMotionRegistry: vi.fn(() => void calls.push("setMotionRegistry")),
         setFraming: vi.fn(() => void calls.push("setFraming")),
         setGaze: vi.fn(() => void calls.push("setGaze")),
         setHitTestThreshold: vi.fn(() => void calls.push("setHitTestThreshold")),
         setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
-      idleMotionSettings: { get: () => ({ disabled: ["/motions/b.vrma"] }) },
-      getCloseness: () => closeness,
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
@@ -229,6 +222,7 @@ describe("wireConfigReload", () => {
   it("each changed section triggers only its own calls", () => {
     const cases: Array<[string, string[]]> = [
       ["emotionRegistry", ["setEmotionRegistry", "vocabulary.onConfigChange"]],
+      ["motions", ["vocabulary.onConfigChange"]],
       ["guardrails", ["guardrails.setConfig", "setAttachmentLimits", "vocabulary.onConfigChange"]],
       ["hotkeys", ["summonHotkey.apply", "vocabulary.onConfigChange"]],
       ["endpoints", ["vocabulary.onConfigChange"]],
@@ -256,26 +250,6 @@ describe("wireConfigReload", () => {
     const { calls, listeners } = reloadDeps();
     listeners[0]!(RELOAD_CFG, new Set(["screen"]));
     expect(calls).toEqual(["vocabulary.onConfigChange"]);
-  });
-
-  it("applies the enabled idle variants before the motion registry", () => {
-    const { deps, calls, listeners } = reloadDeps();
-
-    listeners[0]!(RELOAD_CFG, new Set(["motions"]));
-
-    expect(calls).toEqual(["setIdleVariants", "setMotionRegistry", "vocabulary.onConfigChange"]);
-    expect(deps.renderer.setIdleVariants).toHaveBeenCalledWith(["/motions/a.vrma"]);
-  });
-
-  it("applies the idle pool of the current closeness on a reload", () => {
-    const { deps, listeners } = reloadDeps("closer");
-
-    listeners[0]!(RELOAD_CFG, new Set(["motions"]));
-
-    expect(deps.renderer.setIdleVariants).toHaveBeenCalledWith([
-      "/motions/idle.vrma",
-      "/motions/c.vrma",
-    ]);
   });
 
   it("logs vrm_hot_swap_failed when the serialized avatar load rejects", async () => {

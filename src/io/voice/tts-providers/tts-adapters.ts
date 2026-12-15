@@ -15,6 +15,9 @@ export const TTS_ADAPTERS: Record<TtsProviderName, TtsProviderAdapter> = {
   "qwen3-tts": new Qwen3TtsAdapter(),
 };
 
-export function ttsAdapterOf(eps: Pick<EndpointsConfig, "tts_provider">): TtsProviderAdapter {
-  return TTS_ADAPTERS[ttsProviderOf(eps)];
+export function ttsAdapterOf(
+  eps: Pick<EndpointsConfig, "tts_provider">,
+  adapters: typeof TTS_ADAPTERS = TTS_ADAPTERS,
+): TtsProviderAdapter {
+  return adapters[ttsProviderOf(eps)];
 }

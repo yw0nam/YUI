@@ -1,11 +1,9 @@
-/** The Motion page: the mouth gain, the idle and express motions, then the motion switch rows. */
+/** The Motion page: the mouth gain, then the motion switch rows. */
 
 import type { Logger } from "../../../../logger";
 import { StoreSwitchRow } from "../switches/store-switch-row";
-import { ExpressMotionSection } from "./express-motion/express-motion-section";
 import type { GainPreview } from "./gain/gain-preview";
 import { GainRow } from "./gain/gain-row";
-import { IdleMotionSection } from "./idle-motion/idle-motion-section";
 import type { MotionPorts } from "./motion-ports";
 
 export interface MotionPageViewProps {
@@ -22,8 +20,6 @@ export function MotionPageView({ ports, preview, log, windows }: MotionPageViewP
   return (
     <>
       <GainRow lipsync={ports.lipsync} preview={preview} log={log} />
-      {ports.idleMotion && <IdleMotionSection {...ports.idleMotion} log={log} />}
-      {ports.expressMotion && <ExpressMotionSection {...ports.expressMotion} log={log} />}
       <div className="yui-sec yui-motion-switches">
         <div className="yui-group">
           {ports.gaze ? (

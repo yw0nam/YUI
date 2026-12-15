@@ -33,6 +33,12 @@ interface VoiceStateSnapshot {
   state: VoiceInputState;
 }
 
+/** A settings Play press: the entry and the exact clip to preview on this preset's pet. */
+export interface MotionPreview {
+  id: string;
+  clip: string;
+}
+
 /** A Help-section press: the guide asked for and the request text in the pressing window's language. */
 export interface HelpGuideRequest {
   guide: GuideKey;
@@ -618,6 +624,14 @@ export const channels = {
     name: "yui://mouth-preview",
     scope: "preset",
     read: (v: number | null, deliver: (mouthOpen: number | null) => void) => deliver(v ?? null),
+  },
+  MotionPreview: {
+    name: "yui://motion-preview",
+    scope: "preset",
+    read: (v: unknown, deliver: (preview: MotionPreview) => void) => {
+      const { id, clip } = (v ?? {}) as { id?: unknown; clip?: unknown };
+      if (isNonEmptyString(id) && isNonEmptyString(clip)) deliver({ id, clip });
+    },
   },
   /** The user relation slider sends both ends of each crossing, including its final value on release. */
   RelationPreview: {
