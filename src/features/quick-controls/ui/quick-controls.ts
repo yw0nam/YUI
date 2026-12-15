@@ -349,6 +349,8 @@ interface QuickControlsOptions {
   onReplayFirstConversation?: () => void;
   /** Optional Local files and commands section rendered below Screen capture on the Permissions page. */
   localAccessSection?: () => ReactNode;
+  /** Optional Motions section rendered under VRM on the Body page. */
+  motionsSection?: () => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
 }
@@ -472,6 +474,7 @@ export function createQuickControls({
   onFirstConversationConnected,
   onReplayFirstConversation,
   localAccessSection,
+  motionsSection,
   clearLocalAccess,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
@@ -560,12 +563,13 @@ export function createQuickControls({
       })
     : null;
 
-  // ── Body page (VRM list · dominant hand · relations rows · view reset) ──
+  // ── Body page (VRM list · motions · dominant hand · relations rows · view reset) ──
   const bodyPage = createBodyPage({
     vrmSelection,
     swapVrm,
     importVrm,
     removeUserVrm,
+    motionsSection,
     log,
     dominantHand: dominantHandSettings,
     onResetView: onResetViewpoint,

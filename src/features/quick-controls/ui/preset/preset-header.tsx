@@ -15,7 +15,11 @@ import {
   ingressUrl,
 } from "../../../../settings/backend/agent-notify-settings";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
-import { isPresetOpen, type PetWindows } from "../../../../settings/preset/pet-windows";
+import {
+  characterWindowState,
+  isPresetOpen,
+  type PetWindows,
+} from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
 import { Tip } from "../../../../ui/controls/tooltip";
 import { t } from "../../../../ui/i18n";
@@ -66,7 +70,8 @@ export function PresetHeader(p: PresetHeaderProps) {
   const state = edited.get();
   const windows = petWindows?.get();
   const ingress = p.agentNotifySettings?.get();
-  const isOpen = (id: string): boolean => isPresetOpen(windows ?? [], id);
+  const openWindows = windows ?? [];
+  const isOpen = (id: string): boolean => isPresetOpen(openWindows, id);
   const header = useRef<HTMLDivElement>(null);
   const manageBtn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -76,7 +81,8 @@ export function PresetHeader(p: PresetHeaderProps) {
   const editedCard = p.agentSettings?.current().card;
   const persona = p.getPersona?.();
   const name = useEditedName(edited, { card: editedCard, persona });
-  const key = shownId === state.active ? "main" : isOpen(shownId) ? "window" : "idle";
+  const winState = characterWindowState(shownId, state.active, openWindows);
+  const key = winState === "main" ? "main" : winState === "open" ? "window" : "idle";
 
   function closeManage(restoreFocus: boolean): void {
     setManaging(false);
@@ -109,7 +115,7 @@ export function PresetHeader(p: PresetHeaderProps) {
           shownId={shownId}
           list={state.list}
           main={state.active}
-          isOpen={isOpen}
+          open={openWindows}
           editedCard={p.agentSettings ? editedCard : undefined}
           getPersona={p.getPersona}
           onPick={p.onEditTarget}

@@ -14,6 +14,7 @@
     "allow-import-dropped-voice",
     "allow-import-vrma-files",
     "allow-remove-user-vrma",
+    "allow-step-aside-state",
     "allow-local-access-snapshot",
     "allow-local-access-take-back",
     "allow-local-access-take-back-all",

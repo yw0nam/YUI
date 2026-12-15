@@ -44,7 +44,7 @@ export function CharacterHeader(p: {
   shownId: string;
   list: readonly PresetEntry[];
   main: string;
-  isOpen: (id: string) => boolean;
+  open: readonly string[];
   editedCard?: Pick<Card, "name"> | null;
   getPersona?: () => PersonaConfig | undefined;
   onPick: (id: string) => void;
@@ -57,7 +57,7 @@ export function CharacterHeader(p: {
         const { state, line } = characterMeta({
           id: entry.id,
           main: p.main,
-          isOpen: p.isOpen,
+          open: p.open,
         });
         const display = presetDisplayName(entry, {
           card: entry.id === p.shownId ? p.editedCard : undefined,

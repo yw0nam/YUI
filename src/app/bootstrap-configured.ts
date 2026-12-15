@@ -312,12 +312,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       rect: askRectBesidePet,
       bridge: askBridge,
       away: {
-        get: () => {
-          const { manual, presentation } = stepAside.get();
-          return manual || presentation;
-        },
-        subscribe: (cb) =>
-          stepAside.subscribe(({ manual, presentation }) => cb(manual || presentation)),
+        get: stepAside.isAway,
+        subscribe: (cb) => stepAside.subscribe(() => cb(stepAside.isAway())),
       },
     });
     register(askWindow.dispose);
@@ -429,7 +425,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       resolveClipUrl: resolveUserFileSrcSync,
       renderer,
       onMotionPreview: phase1.onMotionPreview,
-      isAway: () => hold.away(),
+      isAway: stepAside.isAway,
       register,
     });
     let entrance: Entrance | null = null;

@@ -17,6 +17,13 @@ export const ICON_ATTRS = { ...LINE_ATTRS, strokeWidth: "1.5" } as const;
 /** A 24px line glyph's attributes at the heavier 2 stroke the small buttons use. */
 export const BOLD_ICON_ATTRS = { ...LINE_ATTRS, strokeWidth: "2" } as const;
 
+/** A 24px filled glyph's attributes (play triangle, pause bars). */
+export const FILL_ICON_ATTRS = {
+  viewBox: "0 0 24 24",
+  fill: "currentColor",
+  "aria-hidden": "true",
+} as const;
+
 /** The 24px line glyph the Threads window styles. */
 export const GLYPH_ATTRS = { className: "yui-threads-glyph", ...ICON_ATTRS } as const;
 
@@ -66,3 +73,17 @@ export const WARN_PATHS = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5
 /** An unlocked padlock: the status label's standing Allow all commands cue. */
 export const PADLOCK_PATHS =
   '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>';
+
+/** A filled right triangle: audition or preview playback. */
+export const PLAY_PATHS = '<path d="M8 5v14l11-7z"/>';
+
+/** A pencil: inline rename on an asset or motion row. */
+export const RENAME_PATHS =
+  '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>';
+
+/** A trash bin: two-step remove on an asset or motion row. */
+export const REMOVE_PATHS =
+  '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>';
+
+/** A plus sign: add-from-file or new-item buttons. */
+export const PLUS_PATHS = '<path d="M12 5v14M5 12h14"/>';

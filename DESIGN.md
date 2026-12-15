@@ -383,6 +383,13 @@ The Local files and commands section of Settings › Permissions (`features/loca
 - **Spec:** [`docs/agent-guide/design/folder-access-section.md`](docs/agent-guide/design/folder-access-section.md)
 - **Surface:** `src/features/local-access/ui/permissions`
 
+### Motions section
+
+The Motions section of Settings › Body (`features/user-motions/ui/motions-section.css`), below VRM: the shared Custom motions list (Play, inline Rename, two-step Delete, Add from file…) over Places by situation (seven folded situation groups holding one-clip overrides, variant group switches and custom additions, and conversation agent switches for the edited character).
+
+- **Spec:** [`docs/agent-guide/design/motions-section.md`](docs/agent-guide/design/motions-section.md)
+- **Surface:** `src/features/user-motions/ui`
+
 ### Plugin request card
 
 The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.
