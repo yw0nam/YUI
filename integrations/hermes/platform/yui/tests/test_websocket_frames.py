@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
-from websocket_frames import FIXTURES, check_backend_frame
 from support import FakeConfig, recv, wait_for
+from websocket_frames import FIXTURES, check_backend_frame
 from yui.src.activity import delegations
 from yui.src.tools import pending
 from yui.src.transport.adapter import YuiAdapter

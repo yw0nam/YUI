@@ -30,8 +30,8 @@ from gateway_stub import (
     ProcessingOutcome,
 )
 from multidict import CIMultiDict
-from websocket_frames import PLUGIN_VERSION
 from support import FakeConfig, recv, wait_for
+from websocket_frames import PLUGIN_VERSION
 from yui.src.activity import delegations, reasoning, reports, tool_status, usage
 from yui.src.express import tools
 from yui.src.speech import speech
