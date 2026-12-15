@@ -35,11 +35,13 @@ type ClipInput = { clipId: string; file: string; fileName: string };
 
 async function build(
   opts: {
+    motions?: MotionRegistry;
     clips?: ClipInput[];
     configure?: (settings: ReturnType<typeof createMotionSettings>) => void;
     away?: boolean;
   } = {},
 ) {
+  const motions = opts.motions ?? BUILT_IN;
   const calls: string[] = [];
   const setMotionRegistry = vi.fn<(registry: MotionRegistry) => void>(() => {
     calls.push("setMotionRegistry");
@@ -49,11 +51,11 @@ async function build(
   });
   const playMotion = vi.fn<Renderer["playMotion"]>(() => null);
   const userMotions = createUserMotions();
-  if (opts.clips) userMotions.add(opts.clips, Object.keys(BUILT_IN));
+  if (opts.clips) userMotions.add(opts.clips, Object.keys(motions));
   const motionSettings = createMotionSettings();
   opts.configure?.(motionSettings);
 
-  let cfg = { motions: BUILT_IN, emotionRegistry: { neutral: {} } } as unknown as AppConfig;
+  let cfg = { motions, emotionRegistry: { neutral: {} } } as unknown as AppConfig;
   const configListeners = new Set<(cfg: AppConfig, changed: ReadonlySet<ConfigSection>) => void>();
   const config = {
     get: () => cfg,
@@ -85,6 +87,7 @@ async function build(
     motionSettings,
     getCloseness,
     subscribeCloseness,
+    resolveClipUrl: (file) => file,
     renderer: { setIdleVariants, setMotionRegistry, playMotion },
     onMotionPreview,
     isAway: () => away,
@@ -127,6 +130,44 @@ async function build(
 }
 
 describe("wireMotionCatalog", () => {
+  it("sets the registry and idle list synchronously before returning", () => {
+    const setMotionRegistry = vi.fn();
+    const setIdleVariants = vi.fn();
+    const wiring = wireMotionCatalog({
+      config: { get: () => ({ motions: BUILT_IN }) as unknown as AppConfig, subscribe: () => () => {} },
+      userMotions: { current: () => ({ clips: [] }), subscribe: () => () => {} },
+      motionSettings: {
+        current: () => ({
+          clipOverrides: {},
+          addedVariants: {},
+          disabledVariants: {},
+          agentDisabled: [],
+        }),
+        subscribe: () => () => {},
+      },
+      getCloseness: () => "neutral",
+      subscribeCloseness: () => () => {},
+      resolveClipUrl: (file) => file,
+      renderer: { setIdleVariants, setMotionRegistry, playMotion: vi.fn(() => null) },
+      onMotionPreview: () => () => {},
+      isAway: () => false,
+      register: () => {},
+    });
+
+    expect(setMotionRegistry).toHaveBeenCalledExactlyOnceWith(BUILT_IN);
+    expect(setIdleVariants).toHaveBeenCalledExactlyOnceWith([
+      "/motions/calm.vrma",
+      "/motions/idle_01.vrma",
+    ]);
+    expect(wiring.agentMotionIds()).toEqual(["happy"]);
+  });
+
+  it("clears the idle list when the projection has no idle entry", async () => {
+    const h = await build({ motions: { happy: BUILT_IN.happy! } });
+
+    expect(h.setIdleVariants).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
   it("applies the projected idle variants before the motion registry at boot and exposes the agent ids", async () => {
     const h = await build();
 

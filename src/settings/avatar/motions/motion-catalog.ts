@@ -49,6 +49,11 @@ export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readon
   return closenessPool ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
 }
 
+/** The clips an entry may preview: its own clip, its default clip, and its groups' members. */
+export function previewClips(_catalog: MotionCatalog, _id: string): string[] {
+  return ["stub"];
+}
+
 /** Own-key list lookup, so ids such as `constructor` never read Object.prototype. */
 export function ownList(record: Record<string, string[]>, key: string): string[] {
   return Object.hasOwn(record, key) ? [...(record[key] ?? [])] : [];

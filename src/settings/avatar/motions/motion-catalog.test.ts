@@ -6,6 +6,7 @@ import type { MotionRegistry } from "../../../contract/types";
 import {
   agentTriggerableMotionIds,
   type MotionCatalog,
+  previewClips,
   projectMotionCatalog,
   type ResolvedClip,
 } from "./motion-catalog";
@@ -319,6 +320,37 @@ describe("projectMotionCatalog", () => {
 
   it.each(RULES)("%s", (_name, clips, settings, check) => {
     check(project(clips, settings));
+  });
+});
+
+describe("previewClips", () => {
+  const catalog = projectMotionCatalog(BUILT_IN, [WAVE, SPIN], {
+    ...EMPTY,
+    clipOverrides: { happy: "cli1" },
+    addedVariants: { idle: ["cli2"] },
+  });
+
+  it.each([
+    ["a custom motion's own url", "spin", ["asset://cli2.vrma"]],
+    [
+      "a built-in one-clip entry's override and default clip",
+      "happy",
+      ["asset://cli1.vrma", "/motions/happy.vrma"],
+    ],
+    [
+      "a built-in entry's groups including custom members",
+      "idle",
+      [
+        "/motions/calm.vrma",
+        "/motions/idle_01.vrma",
+        "asset://cli2.vrma",
+        "/motions/idle_14.vrma",
+      ],
+    ],
+    ["another built-in entry's own groups", "dance", ["/motions/dance_01.vrma", "/motions/dance_02.vrma"]],
+    ["an unknown id", "missing", []],
+  ])("returns %s", (_name, id, expected) => {
+    expect(previewClips(catalog, id)).toEqual(expected);
   });
 });
 
