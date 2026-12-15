@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// chat-client fake: wireSpeakerSelection's fetch selection never hits the network.
-const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
-vi.mock("../../io/http/select-fetch", () => ({ selectFetch }));
-
 // Voices-API fakes — wireSpeakerSelection's refreshVoiceList exercises listVoices;
 // commitVoiceImport and refreshSpeaker (tests below) exercise upsertVoice directly.
 const { deleteVoice, listVoices, upsertVoice } = vi.hoisted(() => ({
@@ -17,20 +13,12 @@ const { deleteVoice, listVoices, upsertVoice } = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("../../io/voice/voices/tts-voices", () => ({ deleteVoice, listVoices, upsertVoice }));
-
 const { deleteFishVoice, listFishVoices, upsertFishVoice } = vi.hoisted(() => ({
   deleteFishVoice: vi.fn(async () => undefined),
   listFishVoices: vi.fn<typeof import("../../io/voice/voices/fish-voices").listFishVoices>(
     async () => ({ kind: "ok", voices: [] }),
   ),
   upsertFishVoice: vi.fn(async () => "model_9"),
-}));
-
-vi.mock("../../io/voice/voices/fish-voices", () => ({
-  deleteFishVoice,
-  listFishVoices,
-  upsertFishVoice,
 }));
 
 // voice-import fakes — wireSpeakerSelection's pickVoiceImport/commitVoiceImport exercise these
@@ -48,32 +36,56 @@ const { pickVoiceFile, removeOrphanImport, removeUserVoiceMock, takeDroppedVoice
     removeUserVoiceMock: vi.fn(async () => undefined),
   }),
 );
-vi.mock("../../io/voice/voices/voice-import", () => ({
-  pickVoiceFile,
-  takeDroppedVoiceFile,
-  removeUserVoice: removeUserVoiceMock,
-  renameUserVoice: async (_from: string, to: string) =>
-    `asset://localhost/app-data/references/${to}/clip.wav`,
-}));
-
-// The orphan cleanup itself is shared with the VRM import — fake it where it lives.
-vi.mock("../../io/assets/user-asset-import", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../io/assets/user-asset-import")>()),
-  removeOrphanImport,
-}));
 
 import type { AppConfig } from "../../config/load";
 import type { EndpointsConfig } from "../../contract";
 import { createTtsProvider } from "../../io/voice/tts/tts-synth";
+import { FishAdapter } from "../../io/voice/tts-providers/fish-adapter";
+import { IrodoriAdapter } from "../../io/voice/tts-providers/irodori-adapter";
+import { TTS_ADAPTERS } from "../../io/voice/tts-providers/tts-adapters";
 import { createVoiceListRefresh } from "../../io/voice/voices/voice-list-refresh";
 import { createTtsKeySettings } from "../../settings/backend/api-key-settings";
 import type { EndpointOverrides } from "../../settings/backend/endpoints-settings";
 import {
   applyAvatarConfig,
   createEffectiveEndpoints,
+  type VoiceSpeakerIo,
   wireAvatarSelection,
   wireSpeakerSelection,
 } from "./wire-avatar";
+
+class TestIrodoriAdapter extends IrodoriAdapter {
+  listVoices = async (conn: Parameters<IrodoriAdapter["listVoices"]>[0]) => {
+    const result = await listVoices(conn);
+    return result.kind === "ok"
+      ? { kind: "ok" as const, voices: result.ids.map((id) => ({ id })) }
+      : result;
+  };
+  upsertVoice = upsertVoice;
+  removeVoice = deleteVoice;
+}
+
+class TestFishAdapter extends FishAdapter {
+  listVoices = listFishVoices;
+  upsertVoice = upsertFishVoice;
+  removeVoice = deleteFishVoice;
+}
+
+const testIo: VoiceSpeakerIo = {
+  pickVoiceFile,
+  takeDroppedVoiceFile,
+  removeUserVoice: removeUserVoiceMock,
+  renameUserVoice: async (_from, to) => `asset://localhost/app-data/references/${to}/clip.wav`,
+  removeOrphanImport,
+  adapters: {
+    ...TTS_ADAPTERS,
+    irodori: new TestIrodoriAdapter(),
+    fish: new TestFishAdapter(),
+  },
+};
+
+const speaker = (deps: Parameters<typeof wireSpeakerSelection>[0]) =>
+  wireSpeakerSelection({ io: testIo, ...deps });
 
 // The Rust pick stages the clip under the staging folder the flow named.
 const stagedUnder = (stagingId: string) => ({
@@ -91,11 +103,10 @@ const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => 
 describe("wireSpeakerSelection — refreshVoiceList", () => {
   beforeEach(() => {
     listVoices.mockReset().mockResolvedValue({ kind: "ok", ids: [] });
-    selectFetch.mockClear();
   });
 
   it("does not call listVoices when tts_base_url is unset", async () => {
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({}),
       log: noopLog,
       broadcastSettings: () => {},
@@ -109,7 +120,7 @@ describe("wireSpeakerSelection — refreshVoiceList", () => {
 
   it("feeds the server voice list into the manifest, mapped to id/label/empty ref_url", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: ["ナツメ", "あやせ"] });
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({
         tts_base_url: "http://localhost:8091",
         tts_speaker: "ナツメ",
@@ -132,7 +143,7 @@ describe("wireSpeakerSelection — refreshVoiceList", () => {
   });
 
   it("a user-imported voice registered under its own id on the server keeps its label and asset:// ref_url", async () => {
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({
         tts_base_url: "http://localhost:8091",
         tts_speaker: "ナツメ",
@@ -170,7 +181,7 @@ describe("wireSpeakerSelection — refreshVoiceList", () => {
 
   it("an empty server voice list yields a genuinely empty list — no phantom configured-default entry", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: [] });
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({
         tts_base_url: "http://localhost:8091",
         tts_speaker: "ナツメ",
@@ -188,7 +199,7 @@ describe("wireSpeakerSelection — refreshVoiceList", () => {
 
   it("does not select a configured tts_speaker absent from a non-empty server list", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: ["あやせ", "レナ"] });
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({
         tts_base_url: "http://localhost:8091",
         tts_speaker: "ナツメ", // configured, but the server doesn't have it
@@ -207,7 +218,7 @@ describe("wireSpeakerSelection — refreshVoiceList", () => {
 
   it("selects the configured tts_speaker when the server list contains it (unchanged from before)", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: ["あやせ", "ナツメ"] });
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({
         tts_base_url: "http://localhost:8091",
         tts_speaker: "ナツメ",
@@ -229,7 +240,7 @@ describe("wireSpeakerSelection — refreshVoiceList", () => {
       resolveSlow = (ids) => res({ kind: "ok", ids });
     });
     listVoices.mockReturnValueOnce(slow);
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => ({
         tts_base_url: "http://localhost:8091",
         tts_speaker: "ナツメ",
@@ -263,12 +274,11 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
       .mockImplementation(async (stagingId: string) => stagedUnder(stagingId));
     removeOrphanImport.mockClear();
     removeUserVoiceMock.mockReset().mockResolvedValue(undefined);
-    selectFetch.mockClear();
   });
 
   it("pickVoiceImport returns null (cancel) without staging anything", async () => {
     pickVoiceFile.mockResolvedValue(null);
-    const { pickVoiceImport, speakerSelection } = wireSpeakerSelection({
+    const { pickVoiceImport, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -286,7 +296,7 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
       staged: { id: "import-9", label: "import-9", ref_url: "asset://x", source: "user" },
       seedName: "ナツメ",
     });
-    const { pickVoiceImport, speakerSelection } = wireSpeakerSelection({
+    const { pickVoiceImport, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -302,7 +312,7 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
   });
 
   it("commitVoiceImport uploads via upsertVoice and commits the option to the store", async () => {
-    const { pickVoiceImport, commitVoiceImport, speakerSelection } = wireSpeakerSelection({
+    const { pickVoiceImport, commitVoiceImport, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -320,7 +330,7 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
 
   it("commitVoiceImport overwrites via upsertVoice when the server already lists the id (duplicate name)", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: ["natsume"] }); // server already has this id — explicit overwrite
-    const { pickVoiceImport, commitVoiceImport, speakerSelection } = wireSpeakerSelection({
+    const { pickVoiceImport, commitVoiceImport, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -337,7 +347,7 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
 
   it("on registration failure, cleans up the staged copy and still throws (option never added)", async () => {
     upsertVoice.mockRejectedValue(new Error("server down"));
-    const { pickVoiceImport, commitVoiceImport, speakerSelection } = wireSpeakerSelection({
+    const { pickVoiceImport, commitVoiceImport, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -358,7 +368,7 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
   });
 
   it("throws and removes the staged copy when tts_base_url is unset", async () => {
-    const { pickVoiceImport, commitVoiceImport, speakerSelection } = wireSpeakerSelection({
+    const { pickVoiceImport, commitVoiceImport, speakerSelection } = speaker({
       getEndpoints: () => ({}),
       log: noopLog,
       broadcastSettings: () => {},
@@ -376,7 +386,7 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
   it("a voice imported via commitVoiceImport survives a refreshVoiceList right after (next panel open)", async () => {
     listVoices.mockResolvedValue({ kind: "ok", ids: [] }); // not registered yet at commit time
     const { pickVoiceImport, commitVoiceImport, refreshVoiceList, speakerSelection } =
-      wireSpeakerSelection({
+      speaker({
         getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
         log: noopLog,
         broadcastSettings: () => {},
@@ -505,7 +515,7 @@ describe("createEffectiveEndpoints", () => {
     });
 
     it("refreshVoiceList reaches the override URL", async () => {
-      const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+      const { refreshVoiceList, speakerSelection } = speaker({
         getEndpoints: overrideOnly(),
         log: noopLog,
         broadcastSettings: () => {},
@@ -520,7 +530,7 @@ describe("createEffectiveEndpoints", () => {
     });
 
     it("refreshSpeaker uploads to the override URL", async () => {
-      const { refreshSpeaker, speakerSelection } = wireSpeakerSelection({
+      const { refreshSpeaker, speakerSelection } = speaker({
         getEndpoints: overrideOnly(),
         log: noopLog,
         broadcastSettings: () => {},
@@ -537,7 +547,7 @@ describe("createEffectiveEndpoints", () => {
     });
 
     it("commitVoiceImport uploads to the override URL", async () => {
-      const { pickVoiceImport, commitVoiceImport, speakerSelection } = wireSpeakerSelection({
+      const { pickVoiceImport, commitVoiceImport, speakerSelection } = speaker({
         getEndpoints: overrideOnly(),
         log: noopLog,
         broadcastSettings: () => {},
@@ -566,7 +576,7 @@ describe("createEffectiveEndpoints", () => {
         pickVoiceImport,
         commitVoiceImport,
         speakerSelection,
-      } = wireSpeakerSelection({
+      } = speaker({
         getEndpoints: notLoaded,
         log: noopLog,
         broadcastSettings: () => {},
@@ -600,6 +610,7 @@ describe("createEffectiveEndpoints", () => {
     const refreshVoiceList = createVoiceListRefresh({
       getEndpoints,
       speakerSelection: { listUser: () => [], setManifest: () => {}, setOwner: () => {} },
+      adapters: testIo.adapters,
       log: noopLog,
     });
 
@@ -624,12 +635,11 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
     listVoices.mockReset().mockResolvedValue({ kind: "ok", ids: [] });
     upsertVoice.mockReset().mockResolvedValue(undefined);
     removeUserVoiceMock.mockReset().mockResolvedValue(undefined);
-    selectFetch.mockClear();
   });
 
   // Voices live on the server across restarts, so selecting one is a store commit and nothing else.
   it("swapSpeaker commits the selection without any upload", async () => {
-    const { swapSpeaker, speakerSelection } = wireSpeakerSelection({
+    const { swapSpeaker, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -644,7 +654,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
   });
 
   it("refreshSpeaker re-uploads the clip and bumps the persisted revision", async () => {
-    const { refreshSpeaker, speakerSelection } = wireSpeakerSelection({
+    const { refreshSpeaker, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -664,7 +674,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
   });
 
   it("refreshSpeaker starts the revision at 1 for a never-refreshed voice", async () => {
-    const { refreshSpeaker, speakerSelection } = wireSpeakerSelection({
+    const { refreshSpeaker, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -679,7 +689,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
 
   it("refreshSpeaker leaves the revision alone when the upload fails", async () => {
     upsertVoice.mockRejectedValue(new Error("server down"));
-    const { refreshSpeaker, speakerSelection } = wireSpeakerSelection({
+    const { refreshSpeaker, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -693,7 +703,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
   });
 
   it("refreshSpeaker throws when tts_base_url is unset", async () => {
-    const { refreshSpeaker, speakerSelection } = wireSpeakerSelection({
+    const { refreshSpeaker, speakerSelection } = speaker({
       getEndpoints: () => ({}),
       log: noopLog,
       broadcastSettings: () => {},
@@ -705,7 +715,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
   });
 
   it("removes the server voice before deleting the local reference clip", async () => {
-    const { removeVoice, speakerSelection } = wireSpeakerSelection({
+    const { removeVoice, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       getApiKey: async () => "sk-tts",
       log: noopLog,
@@ -729,7 +739,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
   });
 
   it("deletes a bundled (server-listed) voice on the server without touching local clips", async () => {
-    const { removeVoice, speakerSelection } = wireSpeakerSelection({
+    const { removeVoice, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -748,7 +758,7 @@ describe("wireSpeakerSelection — swapSpeaker / refreshSpeaker", () => {
 
   it("does not delete the local reference clip when the server delete fails", async () => {
     deleteVoice.mockRejectedValue(new Error("server down"));
-    const { removeVoice, speakerSelection } = wireSpeakerSelection({
+    const { removeVoice, speakerSelection } = speaker({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
       log: noopLog,
       broadcastSettings: () => {},
@@ -781,6 +791,7 @@ describe("wireAvatarSelection — voice list refresh", () => {
           return () => {};
         },
       },
+      io: testIo,
       log: noopLog,
       broadcastSettings: () => {},
       register: () => {},
@@ -817,6 +828,7 @@ describe("wireAvatarSelection — voice list refresh", () => {
       endpointsSettings: { subscribe: () => () => {} },
       ttsKeySettings,
       config: { subscribe: () => () => {} },
+      io: testIo,
       log: noopLog,
       broadcastSettings: () => {},
       register: () => {},
@@ -850,7 +862,7 @@ describe("wireSpeakerSelection — openai", () => {
   });
 
   it("lists the built-in voices and makes synthesis ready without a voices request", async () => {
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => OPENAI,
       log: noopLog,
       broadcastSettings: () => {},
@@ -876,7 +888,7 @@ describe("wireSpeakerSelection — openai", () => {
       tts_model: "irodori-tts",
     };
     let eps = IRODORI;
-    const { refreshVoiceList, speakerSelection } = wireSpeakerSelection({
+    const { refreshVoiceList, speakerSelection } = speaker({
       getEndpoints: () => eps,
       log: noopLog,
       broadcastSettings: () => {},
@@ -921,9 +933,11 @@ describe("wireSpeakerSelection — openai", () => {
 
   it("turns voice import, delete and re-upload off", async () => {
     let eps: EndpointsConfig = { ...OPENAI, tts_provider: "irodori" };
-    const { canManageVoices, removeVoice, refreshSpeaker, speakerSelection } = wireSpeakerSelection(
-      { getEndpoints: () => eps, log: noopLog, broadcastSettings: () => {} },
-    );
+    const { canManageVoices, removeVoice, refreshSpeaker, speakerSelection } = speaker({
+      getEndpoints: () => eps,
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
     expect(canManageVoices()).toBe(true);
 
     eps = OPENAI;
@@ -961,7 +975,7 @@ describe("wireSpeakerSelection — voices belong to the provider that owns them"
 
   function wire(start: EndpointsConfig) {
     const endpoints = { current: start };
-    const wired = wireSpeakerSelection({
+    const wired = speaker({
       getEndpoints: () => endpoints.current,
       log: noopLog,
       broadcastSettings: () => {},
@@ -1053,7 +1067,6 @@ describe("applyAvatarConfig — face hold", () => {
     const setFaceHoldMs = vi.fn();
     const cfg = {
       emotionRegistry: {},
-      motions: { idle: null },
       avatar: {
         tap: { touch_emotion_hold_ms: 4321 },
         framing: {},
@@ -1066,21 +1079,14 @@ describe("applyAvatarConfig — face hold", () => {
 
     applyAvatarConfig({
       cfg,
-      getConfig: () => cfg,
       renderer: {
         setEmotionRegistry: vi.fn(),
         setFaceHoldMs,
-        setIdleVariants: vi.fn(),
-        setMotionRegistry: vi.fn(),
         setFraming: vi.fn(),
         setGaze: vi.fn(),
         setHitTestThreshold: vi.fn(),
       } as never,
-      idleMotionSettings: { get: () => ({ disabled: [] }), subscribe: () => () => {} },
-      getCloseness: () => "neutral",
-      subscribeCloseness: () => () => {},
       vrmSelection: { setManifest: vi.fn() },
-      register: () => {},
     });
 
     expect(setFaceHoldMs).toHaveBeenCalledExactlyOnceWith(4321);

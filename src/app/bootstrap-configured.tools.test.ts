@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { createConfiguredBootstrap } from "./bootstrap-configured";
-import { wireTurnCore } from "./turn/turn-core";
+import type { wireTurnCore as WireTurnCore } from "./turn/turn-core";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => 0) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
-vi.mock("./turn/turn-core", () => ({
-  wireTurnCore: vi.fn<typeof import("./turn/turn-core").wireTurnCore>(),
-}));
+
+const wireTurnCore = vi.fn<typeof WireTurnCore>();
 afterEach(() => vi.unstubAllGlobals());
 it.each([
   [
@@ -53,6 +52,16 @@ it.each([
     screenshotSettings: { get: () => ({ allowRequests: false }) },
     relationsSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
     moodSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
+    userMotions: { current: () => ({ clips: [] }), subscribe: () => () => {} },
+    motionSettings: {
+      current: () => ({
+        clipOverrides: {},
+        addedVariants: {},
+        disabledVariants: {},
+        agentDisabled: [],
+      }),
+      subscribe: () => () => {},
+    },
   };
   await expect(
     createConfiguredBootstrap(
@@ -60,6 +69,8 @@ it.each([
       {
         bound,
         menuHost: { name: () => "Rin" },
+        config: { get: () => ({ motions: {} }), subscribe: () => () => {} },
+        renderer: { setIdleVariants: () => {}, setMotionRegistry: () => {}, playMotion: () => null },
         settings,
         activeHours: { dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} } },
         surfaces: {
@@ -75,8 +86,10 @@ it.each([
         vrm: { vrmSelection: {} },
         speaker: { speakerSelection: {} },
         onRelationPreview: () => () => {},
+        onMotionPreview: () => () => {},
         // Threads belong to the main character; the wiring hands the client to main's window only.
         threads: tauri && !bound ? { threads: () => [] } : null,
+        bootstrapCollaborators: { wireTurnCore },
         isDisposed: () => false,
       } as never,
     ),
