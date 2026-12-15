@@ -1,8 +1,9 @@
-/** One custom motion row: display with Play/Rename/two-step Delete, or inline rename with hint and error. */
+/** One custom motion row: display with Play/Rename/two-step Delete, or inline RenameInput with hint and error. */
 
 import { clsx } from "clsx";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
+import { RenameInput } from "../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../ui/controls/tooltip";
 import { t } from "../../../ui/i18n";
 import { PLAY_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "./glyphs";
@@ -23,96 +24,6 @@ export interface CustomMotionRowProps {
   onCommitRename(nextName: string): "ok" | "invalid" | "taken";
   onCancelRename(): void;
   onDelete(): void;
-}
-
-interface RenameRowProps {
-  initialName: string;
-  onCommit(nextName: string): "ok" | "invalid" | "taken";
-  onCancel(): void;
-}
-
-function RenameRow({ initialName, onCommit, onCancel }: RenameRowProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState(initialName);
-  const [error, setError] = useState<string | null>(null);
-  const doneRef = useRef(false);
-
-  useLayoutEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  function commit(value: string): void {
-    if (doneRef.current) return;
-    const outcome = onCommit(value);
-    if (outcome === "ok") {
-      doneRef.current = true;
-      setError(null);
-      return;
-    }
-    setError(
-      outcome === "taken"
-        ? t("motions.rename_taken", { name: value.trim() })
-        : t("motions.rename_invalid"),
-    );
-  }
-
-  function cancel(): void {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onCancel();
-  }
-
-  return (
-    <li
-      className={clsx(
-        "yui-motions__row",
-        "yui-motions__row--renaming",
-        error !== null && "is-invalid",
-      )}
-    >
-      <div className="yui-motions__rename-line">
-        <span className="yui-input-wrap">
-          <input
-            ref={inputRef}
-            className="yui-ep-input"
-            type="text"
-            aria-label={t("motions.rename_aria")}
-            aria-invalid={error !== null ? "true" : undefined}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.currentTarget.value);
-              if (error !== null) setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                commit(e.currentTarget.value);
-              } else if (e.key === "Escape") {
-                // Escape cancels only the inline field without closing the settings window.
-                e.preventDefault();
-                e.stopPropagation();
-                cancel();
-              }
-            }}
-            onBlur={(e) => {
-              if (e.currentTarget.value.trim() === initialName) cancel();
-              else commit(e.currentTarget.value);
-            }}
-          />
-        </span>
-        <span className="yui-motions__rename-keys">
-          <kbd>Enter</kbd> {t("motions.rename_save")} · <kbd>Esc</kbd> {t("motions.rename_cancel")}
-        </span>
-      </div>
-      <p className="yui-motions__rename-hint">{t("motions.rename_hint")}</p>
-      {error !== null && (
-        <p className="yui-motions__rename-error" role="alert">
-          {error}
-        </p>
-      )}
-    </li>
-  );
 }
 
 function formatUsedSub(places: readonly string[]): string | null {
@@ -137,9 +48,47 @@ export function CustomMotionRow({
   onCancelRename,
   onDelete,
 }: CustomMotionRowProps) {
+  const [renameError, setRenameError] = useState<string | null>(null);
+
   if (renaming) {
     return (
-      <RenameRow initialName={clip.motionId} onCommit={onCommitRename} onCancel={onCancelRename} />
+      <li
+        className={clsx(
+          "yui-motions__row",
+          "yui-motions__row--renaming",
+          renameError !== null && "is-invalid",
+        )}
+      >
+        <RenameInput
+          label={clip.motionId}
+          classPrefix="yui-motions"
+          namespace="motions"
+          showTick={false}
+          hint={t("motions.rename_hint")}
+          error={renameError}
+          cancelUnchangedOnBlur
+          onDraftChange={() => {
+            if (renameError !== null) setRenameError(null);
+          }}
+          onCommit={(nextName) => {
+            const outcome = onCommitRename(nextName);
+            if (outcome === "ok") {
+              setRenameError(null);
+              return true;
+            }
+            setRenameError(
+              outcome === "taken"
+                ? t("motions.rename_taken", { name: nextName.trim() })
+                : t("motions.rename_invalid"),
+            );
+            return false;
+          }}
+          onCancel={() => {
+            setRenameError(null);
+            onCancelRename();
+          }}
+        />
+      </li>
     );
   }
 
@@ -170,7 +119,10 @@ export function CustomMotionRow({
             type="button"
             className="yui-motions__icon-btn yui-motions__rename"
             aria-label={t("motions.rename_aria_row", { name: clip.motionId })}
-            onClick={onStartRename}
+            onClick={() => {
+              setRenameError(null);
+              onStartRename();
+            }}
           >
             {RENAME_GLYPH}
           </button>

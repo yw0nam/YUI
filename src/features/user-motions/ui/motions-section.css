@@ -257,20 +257,20 @@
   box-shadow: 0 0 0 1px var(--yui-danger-soft);
 }
 
-.yui-motions__rename-keys {
+.yui-motions__rename-hint {
   flex: none;
   font-size: var(--yui-fs-caption);
   color: var(--yui-text-mute);
   white-space: nowrap;
 }
 
-.yui-motions__rename-keys kbd {
+.yui-motions__rename-hint kbd {
   font-family: inherit;
   font-weight: 600;
   color: var(--yui-text-dim);
 }
 
-.yui-motions__rename-hint {
+.yui-motions__rename-note {
   margin: 0;
   font-size: var(--yui-fs-caption);
   color: var(--yui-text-mute);

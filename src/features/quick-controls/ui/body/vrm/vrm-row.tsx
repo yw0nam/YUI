@@ -3,9 +3,9 @@
 import { clsx } from "clsx";
 import type { MouseEvent, ReactNode } from "react";
 import type { AvatarOption } from "../../../../../config/validators/avatar/types";
+import { RenameInput } from "../../../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { t } from "../../../../../ui/i18n";
-import { RenameInput } from "../../asset-list/rename-input";
 import type { AssetList } from "../../asset-list/use-asset-list";
 import { REMOVE_GLYPH, RENAME_GLYPH } from "../../glyphs";
 

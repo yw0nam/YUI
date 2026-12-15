@@ -10,8 +10,8 @@ import type {
 } from "../../../../../io/voice/voices/voice-import-flow";
 import type { SubscribeFileDrop } from "../../../../../io/window/file-drop/file-drop";
 import type { Logger } from "../../../../../logger";
+import { RenameInput } from "../../../../../ui/controls/rename-input/rename-input";
 import { t } from "../../../../../ui/i18n";
-import { RenameInput } from "../../asset-list/rename-input";
 import { useAssetList } from "../../asset-list/use-asset-list";
 import type { Audition } from "./audition";
 import { ConsentImportForm } from "./consent-import-form";
