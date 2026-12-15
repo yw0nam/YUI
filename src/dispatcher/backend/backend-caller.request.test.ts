@@ -610,7 +610,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
   });
 
   it("no card → the leading system message is config.chat_instructions", async () => {
-    // getCardText null is the switch off or push: the request keeps the shape it has without a card.
+    // getCardText null is the switch off or WebSocket: the request keeps the shape it has without a card.
     script.events = [completedEvent({ speech_text: "" })];
     caller = createBackendCaller({
       config: { ...CC_CONFIG, chat_instructions: "config nudge" },

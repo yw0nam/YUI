@@ -17,8 +17,8 @@ export async function resetConversation(deps: {
   clearLocalAccess?: () => Promise<void> | void;
   /** Tells the preset's other windows, and this window's greeting, that a new session opened. */
   announceSessionReset?: () => void;
-  /** Given on push, which keeps the conversation on the backend: it ends only when the frame lands. */
-  push?: { sendReset(): boolean };
+  /** Given on WebSocket, which keeps the conversation on the backend: it ends only when the frame lands. */
+  webSocket?: { sendReset(): boolean };
   log: Logger;
 }): Promise<void> {
   deps.stopTurn?.();
@@ -32,6 +32,6 @@ export async function resetConversation(deps: {
     }
   }
   deps.announceSessionReset?.();
-  deps.push?.sendReset();
+  deps.webSocket?.sendReset();
   deps.log.info("session_reset");
 }

@@ -8,7 +8,7 @@ import type { createSessionDiagnosticsStore } from "../../../../io/chat/conversa
 import type { createSignalHistoryStore } from "../../../../io/chat/conversation/signal-history-store";
 import type { Logger } from "../../../../logger";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
-import type { PushSocketPanelPort } from "../connection/push-socket-port";
+import type { WebSocketClientPanelPort } from "../connection/websocket-client-port";
 import type { DelegationFeed } from "../delegations/delegation-feed";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { editedCharacterName } from "./character-name";
@@ -33,24 +33,24 @@ export function createHistoryPage(deps: {
   announceSessionReset?: () => void;
   /** Clears this preset's folder access on Start fresh before the new session is announced. */
   clearLocalAccess?: () => Promise<void> | void;
-  /** The push transport — "Start fresh" resets the conversation on it in push mode. */
-  pushSocket?: PushSocketPanelPort;
-  /** Whether push chat is the effective protocol. */
-  isPushMode: () => boolean;
+  /** The WebSocket transport — "Start fresh" resets the conversation on it on WebSocket. */
+  webSocketClient?: WebSocketClientPanelPort;
+  /** Whether the WebSocket transport is the effective protocol. */
+  isWebSocketMode: () => boolean;
   delegations: DelegationFeed;
   /** With the persona, names the character's lines. */
   agentSettings: Pick<ReturnType<typeof createAgentSettings>, "get">;
   getPersona?: () => PersonaConfig | undefined;
   log: Logger;
 }): HistoryPage {
-  const { transcript, sessionDiagnostics, pushSocket } = deps;
+  const { transcript, sessionDiagnostics, webSocketClient } = deps;
   // The readout and start fresh need the diagnostics; the list alone renders without them.
   const session = sessionDiagnostics ? { sessionDiagnostics } : undefined;
   const ports = createHistoryPorts({
     ...deps,
     sessionDiagnostics: session?.sessionDiagnostics,
     // The lost line belongs to the delegated list, so it shows only with one.
-    pushSocket: deps.delegations.present ? pushSocket : undefined,
+    webSocketClient: deps.delegations.present ? webSocketClient : undefined,
   });
 
   const props = {
@@ -65,7 +65,7 @@ export function createHistoryPage(deps: {
           ...session,
           clearLocalAccess: deps.clearLocalAccess,
           announceSessionReset: deps.announceSessionReset,
-          push: deps.isPushMode() ? pushSocket : undefined,
+          webSocket: deps.isWebSocketMode() ? webSocketClient : undefined,
           log: deps.log,
         });
       }),

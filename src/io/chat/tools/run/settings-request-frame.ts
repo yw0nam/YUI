@@ -1,11 +1,11 @@
-/** A Settings request as the Ask window carries it, and the user's decision on it, beside the push Ask and its Answer. */
+/** A Settings request as the Ask window carries it, and the user's decision on it, beside the WebSocket Ask and its Answer. */
 
 import type { AskAnswer, LocalAccessRequestFrame } from "../../../../contract";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
-import type { AskFrame } from "../../push/push-frames";
+import type { AskFrame } from "../../websocket/websocket-frames";
 import type { PluginRequestDecision, PluginRequestFrame } from "./plugin-request-frame";
 
-/** A Settings request as the Ask window draws it: the client raises it, so it never crosses the push transport. */
+/** A Settings request as the Ask window draws it: the client raises it, so it never crosses the WebSocket transport. */
 export interface SettingsRequestFrame {
   type: "settings_request";
   request_id: string;
@@ -31,7 +31,7 @@ export interface SettingsRequestDecision {
   note?: string;
 }
 
-/** What the Ask window shows: a push Ask, a Settings request, a Plugin request, or a folder access request. */
+/** What the Ask window shows: a WebSocket Ask, a Settings request, a Plugin request, or a folder access request. */
 export type AskWindowFrame =
   | AskFrame
   | SettingsRequestFrame

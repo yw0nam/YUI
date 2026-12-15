@@ -1,7 +1,7 @@
-/** The Connection page's release row: the two releases a connected push backend and this app run, and the way to set the backend's side. */
+/** The Connection page's release row: the two releases a connected WebSocket backend and this app run, and the way to set the backend's side. */
 
 import { useState } from "react";
-import type { releaseGap } from "../../../../../io/chat/push/release-gap";
+import type { releaseGap } from "../../../../../io/chat/websocket/release-gap";
 import { AGENT_PRESETS } from "../../../../../settings/backend/chat-provider-presets";
 import { Row } from "../../../../../ui/controls/row/row";
 import { useCopyText } from "../../../../../ui/copy-text/copy-text";

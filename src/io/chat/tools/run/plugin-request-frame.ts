@@ -14,7 +14,7 @@ export interface PluginRequestPlugin {
   skills: string[];
 }
 
-/** A Plugin request as the Ask window draws it: the client raises it, so it never crosses the push transport. */
+/** A Plugin request as the Ask window draws it: the client raises it, so it never crosses the WebSocket transport. */
 export interface PluginRequestFrame {
   type: "plugin_request";
   request_id: string;

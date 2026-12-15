@@ -14,7 +14,7 @@ function makeLog(): Logger {
 }
 
 describe("resetConversation", () => {
-  it("awaits clearing preset folder access before announcing the new session and resetting push", async () => {
+  it("awaits clearing preset folder access before announcing the new session and resetting WebSocket", async () => {
     const order: string[] = [];
     let finishClear!: () => void;
     const clearLocalAccess = vi.fn(
@@ -34,7 +34,7 @@ describe("resetConversation", () => {
       stopTurn: () => order.push("stopTurn"),
       clearLocalAccess,
       announceSessionReset: () => order.push("announce"),
-      push: {
+      webSocket: {
         sendReset: () => {
           order.push("sendReset");
           return true;
@@ -67,7 +67,7 @@ describe("resetConversation", () => {
     await resetConversation({
       transcript: { startNewSession: vi.fn() },
       announceSessionReset: announce,
-      push: { sendReset },
+      webSocket: { sendReset },
       clearLocalAccess: () => Promise.reject(new Error("ipc down")),
       log,
     });
@@ -81,7 +81,7 @@ describe("resetConversation", () => {
     await resetConversation({
       transcript: { startNewSession: vi.fn() },
       announceSessionReset: announce,
-      push: { sendReset },
+      webSocket: { sendReset },
       clearLocalAccess: () => {
         throw new Error("sync boom");
       },

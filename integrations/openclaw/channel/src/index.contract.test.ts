@@ -7,7 +7,7 @@ afterEach(async () => {
   yui = undefined;
 });
 
-describe("the push-frame fixtures", () => {
+describe("the WebSocket frame fixtures", () => {
   it("takes every client fixture frame without an error frame or a close", async () => {
     const { hello, ...frames } = fixtures.client;
     yui = await startYui({ key: hello.key });

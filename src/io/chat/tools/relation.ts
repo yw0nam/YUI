@@ -17,7 +17,7 @@ const DESCRIPTION =
   "Move how you feel toward the user or another character by one small step, with the reason, " +
   "after something they did or said; once per target per reply.";
 
-/** Turns whose rated targets are kept, so overlapping push turns stay apart. */
+/** Turns whose rated targets are kept, so overlapping WebSocket turns stay apart. */
 const TURNS_KEPT = 8;
 
 export function createRateRelationTool(deps: {

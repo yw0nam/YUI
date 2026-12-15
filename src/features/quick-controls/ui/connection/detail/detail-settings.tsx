@@ -4,7 +4,7 @@
  */
 
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
-import { isPushApi } from "../../../../../contract";
+import { isWebSocketApi } from "../../../../../contract";
 import type { Logger } from "../../../../../logger";
 import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
@@ -16,7 +16,7 @@ import {
 } from "../../../../../settings/backend/endpoints-settings";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
-import { type ChatPushPort, ChatSection, type ChatSectionHandle } from "../chat/chat-section";
+import { ChatSection, type ChatSectionHandle, type ChatWebSocketPort } from "../chat/chat-section";
 import { EffortRow } from "./effort-row";
 
 export interface DetailSettingsDeps {
@@ -31,8 +31,8 @@ export interface DetailSettingsDeps {
   getEndpointDefaults?: () => EndpointOverrides | undefined;
   /** Default bundled-config value for the chat protocol when no override (undefined if not loaded). */
   getDefaultChatApi?: () => string | undefined;
-  /** Push transport state for the chat status line. Absent where nothing shows it. */
-  pushSocket?: ChatPushPort;
+  /** WebSocket transport state for the chat status line. Absent where nothing shows it. */
+  webSocketClient?: ChatWebSocketPort;
   /** Resolves the chat key the chat turn would send, per request (SecretProvider path). */
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the model list read (selectFetch()), undefined → globalThis.fetch. */
@@ -86,7 +86,7 @@ export function DetailSettings({
     [form],
   );
 
-  const push = isPushApi(
+  const webSocket = isWebSocketApi(
     effectiveChatApi(endpointsSettings.current().chat_api, deps.getDefaultChatApi?.()),
   );
 
@@ -98,7 +98,7 @@ export function DetailSettings({
         form={form}
         getEndpointDefaults={deps.getEndpointDefaults}
         getDefaultChatApi={deps.getDefaultChatApi}
-        pushSocket={deps.pushSocket}
+        webSocketClient={deps.webSocketClient}
         getChatApiKey={deps.getChatApiKey}
         getFetch={deps.getFetch}
         keyCommit={chatKey}
@@ -106,7 +106,7 @@ export function DetailSettings({
         handle={chat}
         log={log}
       />
-      <EffortRow agentSettings={deps.agentSettings} push={push} log={log} />
+      <EffortRow agentSettings={deps.agentSettings} webSocket={webSocket} log={log} />
     </>
   );
 }

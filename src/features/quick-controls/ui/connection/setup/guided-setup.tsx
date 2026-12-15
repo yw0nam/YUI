@@ -23,7 +23,7 @@ import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
 import { useReleaseDone } from "../connected/release-done";
-import type { PushSocketPanelPort } from "../push-socket-port";
+import type { WebSocketClientPanelPort } from "../websocket-client-port";
 import { isConnected, readChat, shownPick } from "./chat-reading";
 import { ChoiceRow } from "./choice-row";
 import { type GuidedSetupHandle, useGuidedHandle } from "./guided-handle";
@@ -36,7 +36,7 @@ export interface GuidedSetupDeps {
   chatKeySettings: Pick<ChatKeySettingsStore, "get" | "setApiKey" | "subscribe">;
   getEndpointDefaults?: () => EndpointOverrides | undefined;
   getDefaultChatApi?: () => string | undefined;
-  pushSocket?: PushSocketPanelPort;
+  webSocketClient?: WebSocketClientPanelPort;
   onConnected: () => void;
   /** Asks her for a guide, as General's Help does. */
   onGuide?: (guide: GuideKey, text: string) => void;
@@ -56,8 +56,8 @@ export function GuidedSetup({
   const [choosing, setChoosing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [, storesChanged] = useReducer((n: number) => n + 1, 0);
-  const pushState = useSyncExternalStore(deps.pushSocket?.onState ?? NO_SOCKET, () =>
-    deps.pushSocket?.getState(),
+  const webSocketState = useSyncExternalStore(deps.webSocketClient?.onState ?? NO_SOCKET, () =>
+    deps.webSocketClient?.getState(),
   );
   const onConnected = useRef(deps.onConnected);
   onConnected.current = deps.onConnected;
@@ -78,7 +78,7 @@ export function GuidedSetup({
     connectedNow("start.done");
     onConnected.current();
   }, [connectedNow]);
-  const wait = useSocketWait(deps.pushSocket, {
+  const wait = useSocketWait(deps.webSocketClient, {
     connected: onAgentConnected,
     unchanged: closeChoice,
   });
@@ -105,15 +105,21 @@ export function GuidedSetup({
   });
 
   const chat = readChat(deps);
-  useReleaseDone(chat, pushState, setDone);
-  const connected = isConnected(chat, { pushState, waitPending: wait?.pending() ?? false });
+  useReleaseDone(chat, webSocketState, setDone);
+  const connected = isConnected(chat, { webSocketState, waitPending: wait?.pending() ?? false });
   const picked = shownPick(pick, chat, connected);
   const choice = (
     <div className="yui-sec">
       <p className="yui-sec__note">{t("start.agent_intro")}</p>
       <div className="yui-group">
         <ChoiceRow value={picked} onPick={setPick} />
-        <PickedPath pick={picked} chat={chat} deps={deps} wait={wait} pushState={pushState} />
+        <PickedPath
+          pick={picked}
+          chat={chat}
+          deps={deps}
+          wait={wait}
+          webSocketState={webSocketState}
+        />
       </div>
     </div>
   );
@@ -125,8 +131,8 @@ export function GuidedSetup({
       <ConnectedState
         chat={chat}
         done={done}
-        pushState={pushState}
-        reconnectPush={() => deps.pushSocket?.reconnectNow()}
+        webSocketState={webSocketState}
+        reconnectWebSocket={() => deps.webSocketClient?.reconnectNow()}
         onChange={
           !agent
             ? openHand

@@ -1,8 +1,8 @@
 /**
  * backend-caller.transport-parity.test.ts — the one turn input every chat transport sends.
  *
- * The same turn runs through `createBackendCaller().call` on Chat Completions and push. The fakes
- * record what each wire receives: the request a stream fake reads, and the frame a push fake
+ * The same turn runs through `createBackendCaller().call` on Chat Completions and WebSocket. The fakes
+ * record what each wire receives: the request a stream fake reads, and the frame a WebSocket fake
  * receives. One literal pins the framed client_context block; the other transport must carry that
  * same string.
  */
@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { EndpointsConfig } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import type { PushTurnFrame } from "../../io/chat/push/push-frames";
+import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import type { BusEnvelope } from "../core/event-bus";
 import {
   CONFIG,
@@ -20,7 +20,7 @@ import {
   turnOf,
   userEnv,
 } from "../test-helpers";
-import { createPushTurns } from "../turn/push-turn";
+import { createWebSocketTurns } from "../turn/websocket-turn";
 
 const NOW = 1_717_000_000_000;
 const EARLIER: ChatHistoryEntry = { role: "user", text: "earlier question", ts: 1 };
@@ -37,7 +37,7 @@ afterAll(() => {
 
 const script = createScriptedStream();
 let appended: ChatHistoryEntry[];
-let frames: PushTurnFrame[];
+let frames: WebSocketTurnFrame[];
 
 beforeEach(() => {
   script.reset();
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 function callerFor(chatApi: EndpointsConfig["chat_api"]) {
-  const pushTurns = createPushTurns();
+  const webSocketTurns = createWebSocketTurns();
   return createTestBackendCaller({
     config: { ...CONFIG, chat_api: chatApi },
     renderer: { applyDirective: () => {} } as never,
@@ -60,17 +60,17 @@ function callerFor(chatApi: EndpointsConfig["chat_api"]) {
     },
     ...(chatApi === "websocket"
       ? {
-          pushTurn: (frame: PushTurnFrame) => {
+          webSocketTurn: (frame: WebSocketTurnFrame) => {
             frames.push(frame);
             queueMicrotask(() => {
-              pushTurns.rendered(frame.turn_id);
-              pushTurns.ended(frame.turn_id);
+              webSocketTurns.rendered(frame.turn_id);
+              webSocketTurns.ended(frame.turn_id);
             });
             return true;
           },
-          pushTurns,
-          onPushTurnSent: (turnId: string, eventName: string) =>
-            pushTurns.opened(turnId, eventName),
+          webSocketTurns,
+          onWebSocketTurnSent: (turnId: string, eventName: string) =>
+            webSocketTurns.opened(turnId, eventName),
         }
       : {}),
   });
@@ -78,7 +78,7 @@ function callerFor(chatApi: EndpointsConfig["chat_api"]) {
 
 interface Pair {
   chat: unknown;
-  push: PushTurnFrame;
+  webSocket: WebSocketTurnFrame;
   appended: ChatHistoryEntry[];
 }
 
@@ -89,7 +89,7 @@ async function runAll(env: BusEnvelope): Promise<Pair> {
 
   await callerFor("websocket").call(turnOf(env, 7));
 
-  return { chat, push: frames[0]!, appended };
+  return { chat, webSocket: frames[0]!, appended };
 }
 
 const HEADER =
@@ -102,10 +102,10 @@ describe("backend_caller — one turn input across the chat transports", () => {
       payload: { text: "look at this", images: ["data:image/png;base64,BBB"] },
     };
 
-    const { chat, push } = await runAll(env);
+    const { chat, webSocket } = await runAll(env);
 
     // One literal; the request wire must carry this same string.
-    const framed = push.client_context;
+    const framed = webSocket.client_context;
     expect(framed).toBe(
       [
         "<client_context>",
@@ -128,7 +128,7 @@ describe("backend_caller — one turn input across the chat transports", () => {
       },
     ]);
 
-    expect(push).toEqual({
+    expect(webSocket).toEqual({
       turn_id: "7",
       client_context: framed,
       text: "look at this",
@@ -136,7 +136,7 @@ describe("backend_caller — one turn input across the chat transports", () => {
     });
   });
 
-  it("sends the background marker on the request transports and an empty text on push", async () => {
+  it("sends the background marker on the request transports and an empty text on WebSocket", async () => {
     const env: BusEnvelope = {
       seq_id: 8,
       source: "timer_scheduler",
@@ -145,9 +145,9 @@ describe("backend_caller — one turn input across the chat transports", () => {
       payload: {},
     };
 
-    const { chat, push, appended } = await runAll(env);
+    const { chat, webSocket, appended } = await runAll(env);
 
-    const framed = push.client_context;
+    const framed = webSocket.client_context;
     expect(framed).toBe(
       [
         "<client_context>",
@@ -164,7 +164,7 @@ describe("backend_caller — one turn input across the chat transports", () => {
       { role: "user", content: "(it's the time of day you check in on me)" },
     ]);
 
-    expect(push).toEqual({ turn_id: "7", client_context: framed, text: "" });
+    expect(webSocket).toEqual({ turn_id: "7", client_context: framed, text: "" });
 
     expect(appended).toEqual([]);
   });

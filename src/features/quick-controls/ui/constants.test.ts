@@ -35,7 +35,7 @@ describe("ENDPOINT_FIELDS", () => {
 });
 
 describe("chatPresetOf", () => {
-  it("tells the two push agents apart by their address's port on any host", () => {
+  it("tells the two WebSocket agents apart by their address's port on any host", () => {
     const ids = [
       "http://127.0.0.1:8646",
       "http://127.0.0.1:18647",

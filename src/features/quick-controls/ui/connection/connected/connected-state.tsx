@@ -3,14 +3,14 @@
  * Change, and its live status line.
  */
 
-import { isPushApi } from "../../../../../contract";
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
-import { releaseGap } from "../../../../../io/chat/push/release-gap";
+import { isWebSocketApi } from "../../../../../contract";
+import { releaseGap } from "../../../../../io/chat/websocket/release-gap";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH } from "../../glyphs";
 import { hostOf } from "../../sections/server-line/host";
-import { pushStatusView, StatusLine } from "../../sections/status-line/status-line";
+import { StatusLine, webSocketStatusView } from "../../sections/status-line/status-line";
 import type { ChatReading } from "../setup/chat-reading";
 import { ReleaseRow } from "./release-row";
 import "../../../../../ui/controls/check-line/check-line.css";
@@ -19,28 +19,29 @@ import "./connected.css";
 export function ConnectedState({
   chat,
   done,
-  pushState,
-  reconnectPush,
+  webSocketState,
+  reconnectWebSocket,
   onChange,
 }: {
   chat: ChatReading;
   /** The done line's text key, right after a connect; null hides it. */
   done: string | null;
-  pushState: PushSocketState | undefined;
-  reconnectPush: () => void;
+  webSocketState: WebSocketClientState | undefined;
+  reconnectWebSocket: () => void;
   /** Change asks for the choice row above the connection. */
   onChange: () => void;
 }) {
-  const push = isPushApi(chat.api);
+  const webSocket = isWebSocketApi(chat.api);
   const host = hostOf(chat.url);
   const sub =
-    push || chat.model === "" ? host : t("start.agent_filled", { model: chat.model, host });
-  // On push the socket's state; elsewhere no line here.
-  const status = push && pushState !== undefined ? pushStatusView(pushState) : null;
+    webSocket || chat.model === "" ? host : t("start.agent_filled", { model: chat.model, host });
+  // On WebSocket the socket's state; elsewhere no line here.
+  const status =
+    webSocket && webSocketState !== undefined ? webSocketStatusView(webSocketState) : null;
   // The release row shows while the socket is ready on this address with a backend release that differs.
   const backend =
-    push && pushState?.kind === "ready" && pushState.base_url === chat.url
-      ? pushState.backend_version
+    webSocket && webSocketState?.kind === "ready" && webSocketState.base_url === chat.url
+      ? webSocketState.backend_version
       : undefined;
   const gap = backend === undefined ? null : releaseGap(__APP_VERSION__, backend);
   return (
@@ -63,7 +64,7 @@ export function ConnectedState({
         </Row>
         {/* Right after a connect the done line says it; the release done line sits beside the status. */}
         {status && (!done || done === "release.done") ? (
-          <StatusLine view={status} onAction={reconnectPush} />
+          <StatusLine view={status} onAction={reconnectWebSocket} />
         ) : null}
         {gap !== null && backend !== undefined ? (
           <ReleaseRow key={`${chat.url}|${backend}`} chat={chat} theirs={backend} gap={gap} />

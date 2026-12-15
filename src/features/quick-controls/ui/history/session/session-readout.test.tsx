@@ -5,12 +5,12 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatHistoryStore } from "../../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../../io/chat/conversation/session-diagnostics";
-import type { DelegationItem } from "../../../../../io/chat/push/push-frames";
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
+import type { DelegationItem } from "../../../../../io/chat/websocket/websocket-frames";
 import type { Logger } from "../../../../../logger";
 import { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { setLocale } from "../../../../../ui/i18n";
-import type { PushSocketPanelPort } from "../../connection/push-socket-port";
+import type { WebSocketClientPanelPort } from "../../connection/websocket-client-port";
 import { createDelegationFeed } from "../../delegations/delegation-feed";
 import { countSubscriptions, inMemoryAgentStorage, renderPage } from "../../test-helpers";
 import { createHistoryPage } from "../history-page";
@@ -22,34 +22,34 @@ const RUNNING: DelegationItem = { id: "d-1", title: "work d-1", started_at: 0, s
 
 const pages: { unmount(): void }[] = [];
 
-function build({ pushMode = true }: { pushMode?: boolean } = {}) {
+function build({ webSocketMode = true }: { webSocketMode?: boolean } = {}) {
   const sessionDiagnostics = createSessionDiagnosticsStore();
   const sessionCounts = countSubscriptions(sessionDiagnostics);
 
-  let pushState: PushSocketState = {
+  let webSocketState: WebSocketClientState = {
     kind: "ready",
     chat_id: "chat-1",
     base_url: "http://127.0.0.1:8646",
   };
-  const pushListeners = new Set<(state: PushSocketState) => void>();
-  const pushSocket = {
-    getState: () => pushState,
-    onState(cb: (state: PushSocketState) => void) {
-      pushListeners.add(cb);
+  const webSocketListeners = new Set<(state: WebSocketClientState) => void>();
+  const webSocketClient = {
+    getState: () => webSocketState,
+    onState(cb: (state: WebSocketClientState) => void) {
+      webSocketListeners.add(cb);
       return () => {
-        pushListeners.delete(cb);
+        webSocketListeners.delete(cb);
       };
     },
     sendReset: () => true,
     reconnectNow: () => {},
-  } satisfies PushSocketPanelPort;
+  } satisfies WebSocketClientPanelPort;
 
   const page = renderPage(
     createHistoryPage({
       transcript: createChatHistoryStore(),
       sessionDiagnostics,
-      pushSocket,
-      isPushMode: () => pushMode,
+      webSocketClient,
+      isWebSocketMode: () => webSocketMode,
       delegations: createDelegationFeed({ get: () => [RUNNING], subscribe: () => () => {} }),
       agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger,
@@ -61,13 +61,13 @@ function build({ pushMode = true }: { pushMode?: boolean } = {}) {
     page,
     sessionDiagnostics,
     sessionCounts,
-    pushListeners,
+    webSocketListeners,
     lostLine: () => page.el.querySelector<HTMLElement>(".yui-session__deleg-lost")!,
     readout: () => page.el.querySelector<HTMLElement>(".yui-session__value")!,
-    setPushState(next: PushSocketState) {
-      pushState = next;
+    setWebSocketState(next: WebSocketClientState) {
+      webSocketState = next;
       act(() => {
-        for (const cb of [...pushListeners]) cb(next);
+        for (const cb of [...webSocketListeners]) cb(next);
       });
     },
   };
@@ -83,39 +83,39 @@ describe("the Session section", () => {
     document.body.innerHTML = "";
   });
 
-  it("a push-state or diagnostics change redraws", () => {
+  it("a WebSocket-state or diagnostics change redraws", () => {
     const opened = build();
-    opened.setPushState({ kind: "connecting" });
+    opened.setWebSocketState({ kind: "connecting" });
     act(() => opened.sessionDiagnostics.setUsage(18200, 200000));
     expect(opened.lostLine().hidden).toBe(false);
     expect(opened.readout().textContent).toContain("18.2K");
   });
 
-  it("the lost line follows the socket only while push chat is effective", () => {
-    const { lostLine, setPushState } = build({ pushMode: false });
+  it("the lost line follows the socket only while WebSocket chat is effective", () => {
+    const { lostLine, setWebSocketState } = build({ webSocketMode: false });
 
-    setPushState({ kind: "connecting" });
+    setWebSocketState({ kind: "connecting" });
 
     expect(lostLine().hidden).toBe(true);
   });
 
-  it("dispose() releases the push and diagnostics sources", () => {
-    const { page, sessionCounts, pushListeners } = build();
+  it("dispose() releases the WebSocket and diagnostics sources", () => {
+    const { page, sessionCounts, webSocketListeners } = build();
 
     act(() => page.unmount());
 
-    expect(pushListeners.size).toBe(0);
+    expect(webSocketListeners.size).toBe(0);
     expect(sessionCounts.taken).toBeGreaterThan(0);
     expect(sessionCounts.released).toBe(sessionCounts.taken);
   });
 
   it("after dispose() no notification redraws the section", () => {
-    const { page, lostLine, readout, sessionDiagnostics, setPushState } = build();
+    const { page, lostLine, readout, sessionDiagnostics, setWebSocketState } = build();
     const lost = lostLine();
     const value = readout();
 
     act(() => page.unmount());
-    setPushState({ kind: "connecting" });
+    setWebSocketState({ kind: "connecting" });
     act(() => sessionDiagnostics.setUsage(18200, 200000));
 
     expect(lost.hidden).toBe(true);

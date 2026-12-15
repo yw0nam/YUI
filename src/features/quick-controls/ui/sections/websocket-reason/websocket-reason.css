@@ -1,0 +1,9 @@
+/* The reason a control is disabled on WebSocket, with its link to the transport select. */
+.yui-websocket-reason[hidden] {
+  display: none;
+}
+
+.yui-websocket-reason__link {
+  padding: 0;
+  color: var(--yui-accent-ink);
+}

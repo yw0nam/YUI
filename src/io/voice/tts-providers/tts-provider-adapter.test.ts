@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TtsProviderName, VoiceSchema } from "../../../contract";
-import framesRaw from "../../../contract/push-frames.json?raw";
+import framesRaw from "../../../contract/websocket-frames.json?raw";
 import { TTS_ADAPTERS } from "./tts-adapters";
 import {
   type SpeechRequest,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from push_frames import FIXTURES
+from websocket_frames import FIXTURES
 from yui.src.express.gate import Vocabulary, cue_of, validate_cue
 
 

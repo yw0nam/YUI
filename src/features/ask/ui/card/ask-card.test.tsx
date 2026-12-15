@@ -2,7 +2,7 @@
 /** ask-card.test.tsx — the Ask card in the Ask window: which Ask shows, what Send does, and when an Ask closes. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { setLocale } from "../../../../ui/i18n";
 import { buildAskWindow, disposeAskWindows } from "../window/ask-window-test-helpers";
 

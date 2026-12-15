@@ -9,7 +9,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../../../settings/persisted-store";
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import { sanitizeDelegation } from "./delegations-store";
 
 export const DELEGATION_HISTORY_MAX_ITEMS = 200;

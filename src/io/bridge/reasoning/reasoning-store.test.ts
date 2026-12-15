@@ -1,5 +1,5 @@
 /**
- * reasoning-store.test.ts — the reasoning text of the latest push cycle.
+ * reasoning-store.test.ts — the reasoning text of the latest WebSocket cycle.
  *
  * Deltas stream in while a cycle is live and each render closes it. Only the latest cycle is
  * kept: a delta after a finished cycle starts a new text. Nothing here reaches the transcript.

@@ -1,4 +1,4 @@
-/** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, push transport, stop, and submit. */
+/** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, WebSocket transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
@@ -17,9 +17,9 @@ import type { DelegationHistory } from "../../io/bridge/delegations/delegation-h
 import type { DelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import type { SettingsBridge, VoiceSegment } from "../../io/bridge/settings-bridge";
-import type { PushSocket } from "../../io/chat/push/push-socket";
 import { appendRecord } from "../../io/chat/record/turn-record-log";
 import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/client-tools";
+import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
 import { selectFetch } from "../../io/http/select-fetch";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
@@ -35,10 +35,6 @@ import {
   type wireSpeakerSelection,
   type wireVrmSelection,
 } from "../settings/wire-avatar";
-import { wireAskSession } from "./push/ask-session";
-import { wirePlayback } from "./push/playback";
-import { wireBackendCommands } from "./push/wire-backend-commands";
-import { wirePushTransport, wireStopButton } from "./push/wire-push";
 import { type VocabularyWiring, wireVocabulary } from "./vocabulary/wire-vocabulary";
 import { createUnifiedVoice } from "./voice/unified-voice";
 import {
@@ -47,6 +43,10 @@ import {
   type VoicePersistence,
   wireTurnVoice,
 } from "./voice/wire-voice";
+import { wireAskSession } from "./websocket/ask-session";
+import { wirePlayback } from "./websocket/playback";
+import { wireBackendCommands } from "./websocket/wire-backend-commands";
+import { wireStopButton, wireWebSocketTransport } from "./websocket/wire-websocket";
 import { type DispatcherSources, wireDispatcher } from "./wire-dispatcher";
 
 const log = createLogger("bootstrap");
@@ -73,13 +73,13 @@ export interface TurnCorePhase1 {
   voiceInputStatus: VoiceInputStatus;
   vrm: ReturnType<typeof wireVrmSelection>;
   speaker: ReturnType<typeof wireSpeakerSelection>;
-  /** The push socket, when the chat protocol is push. The host owns its lifetime. */
-  pushSocket?: PushSocket;
-  /** The backend's delegations list, fed by the push socket's `delegations` frames. */
+  /** The WebSocket client, when the chat protocol is websocket. The host owns its lifetime. */
+  webSocketClient?: WebSocketClient;
+  /** The backend's delegations list, fed by the WebSocket client's `delegations` frames. */
   delegations: DelegationsStore;
   /** The persisted history every `delegations` frame folds into. */
   delegationHistory: DelegationHistory;
-  /** The backend's reasoning text, fed by the push socket's reasoning frames and the streaming path. */
+  /** The backend's reasoning text, fed by the WebSocket client's reasoning frames and the streaming path. */
   reasoning: ReasoningStore;
   getEndpoints(): EndpointsConfig;
   /** Effective guardrails — the editable caps layered on configs/guardrails.json. */
@@ -115,7 +115,7 @@ export interface TurnCore {
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
   /** Starts the dispatcher on the bus. */
   start(): void;
-  /** Loads the vocabulary, routes the push socket, and wires the stop button and the submit path. */
+  /** Loads the vocabulary, routes the WebSocket client, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
   }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[]; cutTurn: () => string[] }>;
@@ -123,7 +123,7 @@ export interface TurnCore {
 
 /**
  * The chat turn every window that talks to the backend runs: voice, dispatcher, STT, the avatar,
- * the push transport, stop and submit. Built through the VRM load; the host runs
+ * the WebSocket transport, stop and submit. Built through the VRM load; the host runs
  * start() and connect() at the points its own wiring leaves for them.
  */
 export async function wireTurnCore(
@@ -146,7 +146,7 @@ export async function wireTurnCore(
     onTurnClosed?: DispatcherDeps["onTurnClosed"];
     /** The preset a turn's reply was addressed to, recorded on its transcript entry. */
     addressedTo?: (turnId: string) => string | undefined;
-    /** This pet window's ask queue; the push socket's Asks join it. */
+    /** This pet window's ask queue; the WebSocket client's Asks join it. */
     asks: Pick<AskQueue, "put" | "remove">;
     /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
     hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
@@ -169,7 +169,7 @@ export async function wireTurnCore(
     voiceInputStatus,
     vrm,
     speaker,
-    pushSocket,
+    webSocketClient,
     delegations,
     delegationHistory,
     reasoning,
@@ -248,7 +248,7 @@ export async function wireTurnCore(
     restoreThreads: attached?.restore,
     register,
   });
-  const { voice, voiceInput, voiceErrorDwell, turnLog, previousTurn, quotedTurn, pushTurns } =
+  const { voice, voiceInput, voiceErrorDwell, turnLog, previousTurn, quotedTurn, webSocketTurns } =
     turnVoice;
 
   // One consumer for both transports, so the readout means the same on either.
@@ -298,8 +298,8 @@ export async function wireTurnCore(
     turnLog,
     previousTurn,
     quotedTurn,
-    pushTurns,
-    pushSocket: pushSocket ?? null,
+    webSocketTurns,
+    webSocketClient: webSocketClient ?? null,
     getVocabulary: () => vocabulary!.vocabulary(),
     windowTools: deps.windowTools,
     onTurnClosed: deps.onTurnClosed,
@@ -357,23 +357,23 @@ export async function wireTurnCore(
       vocabulary = published;
       register(published.dispose);
       // The socket advertises the same vocabulary the tools declare; it diffs before it sends.
-      register(published.subscribe(() => pushSocket?.sendVocabulary()));
-      if (pushSocket) {
-        register(wirePlayback({ socket: pushSocket, previousTurn }));
-        register(wireAskSession({ socket: pushSocket, asks: deps.asks }));
+      register(published.subscribe(() => webSocketClient?.sendVocabulary()));
+      if (webSocketClient) {
+        register(wirePlayback({ socket: webSocketClient, previousTurn }));
+        register(wireAskSession({ socket: webSocketClient, asks: deps.asks }));
         register(
           wireBackendCommands({
-            socket: pushSocket,
+            socket: webSocketClient,
             surfaces,
             isBusy: () => dispatcher.inFlight() !== null,
           }),
         );
         register(
-          wirePushTransport({
-            socket: pushSocket,
+          wireWebSocketTransport({
+            socket: webSocketClient,
             tools: createClientToolRegistry(deps.windowTools ?? []),
             turnOutput: voice.turnOutput,
-            pushTurns,
+            webSocketTurns,
             delegations,
             delegationHistory,
             turnFeed,
@@ -388,9 +388,9 @@ export async function wireTurnCore(
         );
       }
       ensureActive();
-      // Queued speech outlives cancel(), so both cuts stop the push turns and interrupt speech too.
+      // Queued speech outlives cancel(), so both cuts stop the WebSocket turns and interrupt speech too.
       const cutPlayback = (): string[] => {
-        const cut = pushTurns.cut();
+        const cut = webSocketTurns.cut();
         voice.speechPlayback.interrupt();
         return cut;
       };
@@ -410,7 +410,7 @@ export async function wireTurnCore(
           register(phase1.onStopTurns(cb));
         },
         stopTurn,
-        socket: pushSocket,
+        socket: webSocketClient,
         log,
       });
       surfaces.onSubmit((text, images, threads, skill, files) => {

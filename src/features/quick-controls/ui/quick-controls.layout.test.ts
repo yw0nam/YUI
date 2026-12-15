@@ -244,7 +244,7 @@ describe("createQuickControls — settings layout", () => {
     delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
   });
 
-  it("renders the Unified chat row on a push preset", () => {
+  it("renders the Unified chat row on a WebSocket preset", () => {
     const endpointsSettings = createEndpointsSettings();
     endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildFullQc({ endpointsSettings, unifiedChatSwitch: createFlagSettings(false) });

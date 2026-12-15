@@ -5,17 +5,17 @@
  */
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../io/chat/websocket/websocket-client";
 import { setLocale } from "../../../../ui/i18n";
-import { buildConnectionPage, fakePushPort, stubClipboard } from "../test-helpers";
+import { buildConnectionPage, fakeWebSocketPort, stubClipboard } from "../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const OC_URL = "http://127.0.0.1:18647";
 const HM_URL = "http://127.0.0.1:8646";
-const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
-const READY_OC: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };
-const readyAt = (backend_version?: string, base_url = HM_URL): PushSocketState => ({
+const READY: WebSocketClientState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
+const READY_OC: WebSocketClientState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };
+const readyAt = (backend_version?: string, base_url = HM_URL): WebSocketClientState => ({
   kind: "ready",
   chat_id: "yui-1",
   base_url,
@@ -29,12 +29,12 @@ const pages: { unmount(): void }[] = [];
 function setup(
   server: { url: string; api?: string; model?: string; key?: string },
   fetchImpl: typeof globalThis.fetch = async () => models(),
-  push: PushSocketState = READY,
+  webSocket: WebSocketClientState = READY,
 ) {
-  const port = fakePushPort(push);
+  const port = fakeWebSocketPort(webSocket);
   const s = buildConnectionPage({
     fetch: fetchImpl,
-    pushSocket: port,
+    webSocketClient: port,
     stores: ({ endpointsSettings, chatKeySettings }) => {
       endpointsSettings.set({
         chat_base_url: server.url,
@@ -257,7 +257,7 @@ describe("createConnectionPage — connected", () => {
       expect(s.text(".yui-connected__group .yui-pill")).toEqual([]);
     });
 
-    it("goes away when the connection is no longer push, whatever the push state holds", () => {
+    it("goes away when the connection is no longer WebSocket, whatever the WebSocket state holds", () => {
       const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.8"));
       expect(group(s).labels).toHaveLength(2);
 

@@ -20,8 +20,8 @@ import type {
   UserQuote,
 } from "../../io/bridge/message/message-bridge";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import type { ToolStatus } from "../chips/status-label";

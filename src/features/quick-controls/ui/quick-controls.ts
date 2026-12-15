@@ -19,13 +19,13 @@ import "./quick-controls.css";
 import "../../../ui/controls/controls.css";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
-import { type EndpointsConfig, type GuideKey, isPushApi } from "../../../contract";
+import { type EndpointsConfig, type GuideKey, isWebSocketApi } from "../../../contract";
 import type { RelationPreview } from "../../../contract/types";
 import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import type { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import type { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
 import type { createSignalHistoryStore } from "../../../io/chat/conversation/signal-history-store";
-import type { DelegationItem } from "../../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../../io/chat/websocket/websocket-frames";
 import type { ServerCheck } from "../../../io/http/server-check";
 import type { McpHost, McpHostManage } from "../../../io/mcp-host/mcp-host";
 import type {
@@ -93,7 +93,7 @@ import { t } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createBodyPage } from "./body/body-page";
 import { createConnectionPage } from "./connection/connection-page";
-import type { PushSocketPanelPort } from "./connection/push-socket-port";
+import type { WebSocketClientPanelPort } from "./connection/websocket-client-port";
 import { initialPageOf } from "./constants";
 import { createDelegationFeed } from "./delegations/delegation-feed";
 import { createGeneralPage } from "./general/general-page";
@@ -116,7 +116,7 @@ import { createEditedPreset } from "./preset/edited-preset";
 import type { PresetHeaderHandle } from "./preset/preset-header";
 import { createProactivePage } from "./proactive/proactive-page";
 import { bindSettingsSearch } from "./search/settings-search";
-import { bindTransportLinks } from "./sections/push-reason/push-reason";
+import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
 import { SettingsPanel } from "./settings-panel";
 import { createTogetherPage } from "./together/together-page";
 import { routeVoiceDrops } from "./voice/speaker/voice-drop";
@@ -249,8 +249,8 @@ interface QuickControlsOptions {
   checkTtsServer?: () => Promise<ServerCheck | null>;
   /** The window's effective endpoints, backing the STT and TTS lines and the Voice page's chat check. */
   getEndpoints?: () => EndpointsConfig | null;
-  /** Push transport — the chat section shows its state, and "Start fresh" resets the conversation on it. */
-  pushSocket?: PushSocketPanelPort;
+  /** WebSocket transport — the chat section shows its state, and "Start fresh" resets the conversation on it. */
+  webSocketClient?: WebSocketClientPanelPort;
   /** "Start fresh" calls it after the transcript boundary is written. */
   announceSessionReset?: () => void;
   /** Delegated-work list for the session section. The pet window publishes it. */
@@ -428,7 +428,7 @@ export function createQuickControls({
   checkSttServer,
   checkTtsServer,
   getEndpoints,
-  pushSocket,
+  webSocketClient,
   announceSessionReset,
   delegations,
   sessionDiagnostics,
@@ -539,7 +539,7 @@ export function createQuickControls({
       getEndpointDefaults,
       getDefaultChatApi,
       chatKeySettings,
-      pushSocket,
+      webSocketClient,
       onConnected: () => onFirstConversationConnected?.(),
       onGuide,
       // Runs on a click, after the tab rail exists.
@@ -550,7 +550,7 @@ export function createQuickControls({
       chatKeySettings,
       getEndpointDefaults,
       getDefaultChatApi,
-      pushSocket,
+      webSocketClient,
       agentSettings,
       getChatApiKey,
       getFetch,
@@ -568,8 +568,8 @@ export function createQuickControls({
         sessionDiagnostics,
         announceSessionReset,
         clearLocalAccess,
-        pushSocket,
-        isPushMode,
+        webSocketClient,
+        isWebSocketMode,
         delegations: delegationFeed,
         agentSettings,
         getPersona,
@@ -669,7 +669,7 @@ export function createQuickControls({
     fillerSettings,
     registry: presetRegistry,
     getPersona,
-    isPushMode,
+    isWebSocketMode,
     vrmSelection,
     speakerSelection,
     importPreset,
@@ -731,8 +731,10 @@ export function createQuickControls({
   const pluginsPage = plugins ? createPluginsPage({ ...plugins, log }) : undefined;
 
   // Effective chat protocol: the user's override, else the bundled default.
-  function isPushMode(): boolean {
-    return isPushApi(effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()));
+  function isWebSocketMode(): boolean {
+    return isWebSocketApi(
+      effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()),
+    );
   }
 
   const pages: PageRecord = {

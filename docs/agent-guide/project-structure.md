@@ -43,7 +43,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       card-io/                       # The card's file steps bound to a preset registry
       turn/                          # The path of a turn: sources, voice, and push
         vocabulary/                  # The express vocabulary every consumer declares
-        push/                        # Push socket wiring and its stores
+        websocket/                   # WebSocket client wiring and its stores
         voice/                       # Voice input and speech playback wiring
       stage/                         # What is bound to the pet window's stage and overlay
       dev/                           # DEV-only console handles
@@ -58,7 +58,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
-      push-frames.json               # One canonical example of each push frame the backend plugins exchange, and the shared voice schema examples the client and both plugins validate against; the OpenClaw channel plugin's and the Hermes plugin's tests read it
+      websocket-frames.json          # One canonical example of each WebSocket frame the backend plugins exchange, and the shared voice schema examples the client and both plugins validate against; the OpenClaw channel plugin's and the Hermes plugin's tests read it
     config/                          # Config load, validate, reactive store, hot-reload, and the runtime URL resolver
       validators/                    # The bundled configs' validators: the avatar sections, the persona card, and the other config files' shapes
         avatar/                      # Validates avatar.json, one file per section
@@ -120,8 +120,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       chat/                            # The chat I/O: the transports, client tools, vocabulary, card, conversation state, records, and the last emotion
         stream/                        # Streaming model calls and the silence filter
           tool-results/                # Tool results encoded for each request transport
-        push/                          # The push transport's turn and reply WebSocket
-          tool-results/                # Tool results encoded for push frames
+        websocket/                     # The WebSocket transport's turn and reply client
+          tool-results/                # Tool results encoded for WebSocket frames
         tools/                         # Declared client tools and the yui API namespaces a window has
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
@@ -152,7 +152,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         message/                       # The pet ↔ message window bus and its remote half
         delegations/                   # The backend's background-work list, live and persisted
         reasoning/                     # The backend's reasoning text as written and as mirrored
-        push/                          # Push socket state mirrored to windows that do not own it
+        websocket/                     # WebSocket client state mirrored to windows that do not own it
         inbox/                         # The Tauri inbox seam, the channels read through it, and the preset ids the shell routes by
       assets/                          # The user assets: VRM and voice imports, VRM and speaker selection, the card's file steps, and the preset file
         card/                          # The card's file steps: import, export, and the thumbnail URL
@@ -307,7 +307,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             key-entry/                 # The pasted-key row and the key page link
             key-row/                   # One secret API key row
             number-row/                # One number row beside its field and unit slot
-            push-reason/               # Controls the push transport cannot use
+            websocket-reason/          # Controls the WebSocket transport cannot use
             section-head/              # One section heading row with optional right-side control and note line
             set-value/                 # Writes a store value into an unfocused input or textarea
           switches/                    # The React switch rows the settings pages share

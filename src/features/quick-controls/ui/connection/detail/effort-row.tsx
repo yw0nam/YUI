@@ -1,4 +1,4 @@
-/** The reasoning-effort row in a section of its own. On push the segment is disabled with its reason. */
+/** The reasoning-effort row in a section of its own. On WebSocket the segment is disabled with its reason. */
 
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
@@ -11,19 +11,19 @@ import { Row } from "../../../../../ui/controls/row/row";
 import { Segment } from "../../../../../ui/controls/segment";
 import { t } from "../../../../../ui/i18n";
 import { SEG_LABEL_KEYS } from "../../constants";
-import { PushReason } from "../../sections/push-reason/push-reason";
+import { WebSocketReason } from "../../sections/websocket-reason/websocket-reason";
 
 export function EffortRow({
   agentSettings,
-  push,
+  webSocket,
   log,
 }: {
   agentSettings: Pick<
     ReturnType<typeof createAgentSettings>,
     "current" | "subscribe" | "setReasoningEffort"
   >;
-  /** Push chat is the effective mode. */
-  push: boolean;
+  /** WebSocket chat is the effective mode. */
+  webSocket: boolean;
   log: Logger;
 }) {
   const effort = useSyncExternalStore(
@@ -36,14 +36,14 @@ export function EffortRow({
         <Row
           label={t("reasoning.label")}
           sub={t("reasoning.sub")}
-          detail={<PushReason reasonKey="websocket.reason_effort" hidden={!push} />}
+          detail={<WebSocketReason reasonKey="websocket.reason_effort" hidden={!webSocket} />}
         >
           <Segment<ReasoningEffort>
             className="yui-effort-seg"
             label={t("reasoning.label")}
             options={REASONING_EFFORTS.map((e) => ({ value: e, label: t(SEG_LABEL_KEYS[e]) }))}
             value={effort}
-            disabled={push}
+            disabled={webSocket}
             onValueChange={(next) => {
               agentSettings.setReasoningEffort(next);
               log.info("reasoning_effort_change", { effort: next });

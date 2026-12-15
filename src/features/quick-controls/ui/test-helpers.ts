@@ -11,7 +11,7 @@ import { createRoot } from "react-dom/client";
 import { expect, vi } from "vitest";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
 import { createVrmSelection } from "../../../io/assets/vrm-selection";
-import type { PushSocketState } from "../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../io/chat/websocket/websocket-client";
 import type { McpHost, McpHostManage, PluginHostSnapshot } from "../../../io/mcp-host/mcp-host";
 import {
   createSpeakerSelection,
@@ -45,7 +45,7 @@ import { createReadingsSettings } from "../../../settings/voice/readings-setting
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVadSettings } from "../../../settings/voice/vad-settings";
 import { createConnectionPage } from "./connection/connection-page";
-import type { PushSocketPanelPort } from "./connection/push-socket-port";
+import type { WebSocketClientPanelPort } from "./connection/websocket-client-port";
 
 // jsdom 29 lacks CSS.escape (browsers have it) — polyfill so selector-escaping paths run.
 // Escapes ASCII chars that aren't safe identifier chars; non-ASCII passes through (safe unescaped).
@@ -361,19 +361,19 @@ export function voiceServerDeps() {
   };
 }
 
-/** A push socket port a test drives: `emit` delivers a state to the page, `reconnectNow` is a spy. */
-export function fakePushPort(initial: PushSocketState = { kind: "disconnected" }) {
+/** A WebSocket client port a test drives: `emit` delivers a state to the page, `reconnectNow` is a spy. */
+export function fakeWebSocketPort(initial: WebSocketClientState = { kind: "disconnected" }) {
   let state = initial;
-  const listeners = new Set<(s: PushSocketState) => void>();
+  const listeners = new Set<(s: WebSocketClientState) => void>();
   return {
     getState: () => state,
-    onState(cb: (s: PushSocketState) => void) {
+    onState(cb: (s: WebSocketClientState) => void) {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
     sendReset: () => true,
     reconnectNow: vi.fn(),
-    emit(next: PushSocketState): void {
+    emit(next: WebSocketClientState): void {
       state = next;
       act(() => {
         for (const cb of listeners) cb(next);
@@ -407,7 +407,7 @@ export function stubClipboard() {
 export function buildConnectionPage(
   o: {
     fetch?: typeof globalThis.fetch;
-    pushSocket?: PushSocketPanelPort;
+    webSocketClient?: WebSocketClientPanelPort;
     getEndpointDefaults?: () => EndpointOverrides | undefined;
     stores?: (s: {
       endpointsSettings: ReturnType<typeof createEndpointsSettings>;
@@ -433,7 +433,7 @@ export function buildConnectionPage(
     scheduleSettings,
     getEndpointDefaults: o.getEndpointDefaults,
     getFetch: async () => fetchMock,
-    pushSocket: o.pushSocket,
+    webSocketClient: o.webSocketClient,
     onConnected,
     onGuide,
     openVoice,
@@ -446,7 +446,7 @@ export function buildConnectionPage(
         chatKeySettings,
         getEndpointDefaults: o.getEndpointDefaults,
         agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-        pushSocket: o.pushSocket,
+        webSocketClient: o.webSocketClient,
         getFetch: async () => fetchMock,
         getChatApiKey: async () => chatKeySettings.get().apiKey,
         log: { debug() {}, info() {}, warn() {}, error() {} },

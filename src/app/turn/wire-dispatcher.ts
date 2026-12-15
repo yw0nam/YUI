@@ -16,17 +16,16 @@ import {
 import { createProactivePacer, type ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import { createTurnGate } from "../../dispatcher/core/turn-gate";
 import { createDispatcher, type Dispatcher } from "../../dispatcher/dispatcher";
-import type { PushTurns } from "../../dispatcher/turn/push-turn";
 import type { QuotedTurn } from "../../dispatcher/turn/quoted-turn";
 import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
+import type { WebSocketTurns } from "../../dispatcher/turn/websocket-turn";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { EffectiveHold } from "../../features/step-aside";
 import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
-import type { PushSocket } from "../../io/chat/push/push-socket";
 import type { TurnRecord } from "../../io/chat/record/turn-record-log";
 import {
   type ClientTool,
@@ -34,6 +33,7 @@ import {
   createClientTools,
 } from "../../io/chat/tools/client-tools";
 import type { ExpressVocabulary } from "../../io/chat/vocabulary/express-vocabulary";
+import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
 import { createPresence } from "../../io/presence/presence";
 import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
@@ -102,7 +102,7 @@ export function wireDispatcher(deps: {
   getConfig: () => AppConfig;
   getSecret: (name: string) => Promise<string | undefined>;
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;
-  /** The session readout's usage consumer, shared with the push transport. */
+  /** The session readout's usage consumer, shared with the WebSocket transport. */
   onUsage: (usage: Usage) => void;
   chatHistoryStore: ConversationStores["chatHistoryStore"];
   signalHistoryStore: ConversationStores["signalHistoryStore"];
@@ -137,8 +137,8 @@ export function wireDispatcher(deps: {
   turnLog: TurnLog;
   previousTurn: PreviousTurnSlot;
   quotedTurn: Pick<QuotedTurn, "admitted" | "failed">;
-  pushTurns: PushTurns;
-  pushSocket: PushSocket | null;
+  webSocketTurns: WebSocketTurns;
+  webSocketClient: WebSocketClient | null;
   getVocabulary: () => ExpressVocabulary;
   /** The tools this window declares beside generate_express; empty outside Tauri. */
   windowTools?: readonly ClientTool[];
@@ -198,8 +198,8 @@ export function wireDispatcher(deps: {
     turnLog,
     previousTurn,
     quotedTurn,
-    pushTurns,
-    pushSocket,
+    webSocketTurns,
+    webSocketClient,
     getVocabulary,
     windowTools,
     openSettings,
@@ -289,14 +289,14 @@ export function wireDispatcher(deps: {
     getContextWording: () => deps.contextWordingSettings?.get() ?? {},
     getCardText,
     clientTools: turnTools,
-    pushTurn: (frame) => pushSocket?.sendTurn(frame) ?? false,
-    pushImageRoom: (frame) => pushSocket?.imageRoom(frame),
-    pushTurnSize: (frame) => pushSocket?.turnSize(frame),
-    onPushTurnCut: () => pushTurns.cut(),
-    onPushTurnSent: pushTurns.opened,
-    pushTurns,
-    onPushSocketNotReady: (cb) =>
-      pushSocket?.onState((state) => {
+    webSocketTurn: (frame) => webSocketClient?.sendTurn(frame) ?? false,
+    webSocketImageRoom: (frame) => webSocketClient?.imageRoom(frame),
+    webSocketTurnSize: (frame) => webSocketClient?.turnSize(frame),
+    onWebSocketTurnCut: () => webSocketTurns.cut(),
+    onWebSocketTurnSent: webSocketTurns.opened,
+    webSocketTurns,
+    onWebSocketClientNotReady: (cb) =>
+      webSocketClient?.onState((state) => {
         if (state.kind !== "ready") cb();
       }) ?? (() => {}),
   });

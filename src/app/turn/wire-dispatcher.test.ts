@@ -180,8 +180,8 @@ describe("wireDispatcher", () => {
       turnLog: {} as never,
       previousTurn: previousTurn as never,
       quotedTurn,
-      pushTurns: {} as never,
-      pushSocket: null,
+      webSocketTurns: {} as never,
+      webSocketClient: null,
       getVocabulary: () => ({
         emotionIds: [],
         motionIds: [],

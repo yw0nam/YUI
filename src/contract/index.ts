@@ -21,7 +21,7 @@ export type {
 export type {
   // Pending read or write on a terminal — the Allow / Deny card
   AccessRequest,
-  // A push Ask, its questions, choices, and its Answer
+  // A WebSocket Ask, its questions, choices, and its Answer
   Ask,
   AskAnswer,
   AskChoice,
@@ -93,4 +93,4 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, isPushApi, TOOL_KINDS } from "./types";
+export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, isWebSocketApi, TOOL_KINDS } from "./types";

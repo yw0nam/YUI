@@ -35,8 +35,8 @@ export function createPersonaPage(deps: {
   registry?: Pick<PresetRegistry, "rename" | "subscribe">;
   /** The bundled config's default cards and fallback words; undefined until the config loads. */
   getPersona?: () => PersonaConfig | undefined;
-  /** Whether push chat is the effective mode; on push only the card's file actions stay enabled. */
-  isPushMode: () => boolean;
+  /** Whether WebSocket chat is the effective mode; on WebSocket only the card's file actions stay enabled. */
+  isWebSocketMode: () => boolean;
   vrmSelection: Parameters<typeof PersonaPageView>[0]["vrmSelection"];
   speakerSelection: Parameters<typeof PersonaPageView>[0]["speakerSelection"];
   /** Card file steps, wired by the app layer. */

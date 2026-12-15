@@ -5,8 +5,8 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatHistoryStore } from "../../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../../io/chat/conversation/session-diagnostics";
-import type { DelegationItem } from "../../../../../io/chat/push/push-frames";
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
+import type { DelegationItem } from "../../../../../io/chat/websocket/websocket-frames";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
 import { setLocale, t } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
@@ -74,18 +74,18 @@ function fakeDelegations(initial: DelegationItem[] = []) {
 }
 
 /** The socket as the settings window sees it — a mirror the pet window feeds. */
-function fakePushSocket(
-  initial: PushSocketState = {
+function fakeWebSocketClient(
+  initial: WebSocketClientState = {
     kind: "ready",
     chat_id: "yui-3f9a2c1d",
     base_url: "http://127.0.0.1:8646",
   },
 ) {
   let state = initial;
-  const subs = new Set<(s: PushSocketState) => void>();
+  const subs = new Set<(s: WebSocketClientState) => void>();
   return {
     getState: () => state,
-    onState(cb: (s: PushSocketState) => void) {
+    onState(cb: (s: WebSocketClientState) => void) {
       subs.add(cb);
       return () => {
         subs.delete(cb);
@@ -93,7 +93,7 @@ function fakePushSocket(
     },
     sendReset: vi.fn(() => true),
     reconnectNow: vi.fn(),
-    emit(next: PushSocketState): void {
+    emit(next: WebSocketClientState): void {
       state = next;
       for (const cb of subs) cb(next);
     },
@@ -246,9 +246,9 @@ describe("createQuickControls — session section delegated list", () => {
 
   // The rows come from the history; with the transport down the lost line sits above them.
   describe("lost connection", () => {
-    function buildPushQc(
+    function buildWebSocketQc(
       delegations: ReturnType<typeof fakeDelegations>,
-      pushSocket: ReturnType<typeof fakePushSocket>,
+      webSocketClient: ReturnType<typeof fakeWebSocketClient>,
     ) {
       const endpointsSettings = createEndpointsSettings();
       endpointsSettings.set({ chat_api: "websocket" });
@@ -259,7 +259,7 @@ describe("createQuickControls — session section delegated list", () => {
           sessionDiagnostics: createSessionDiagnosticsStore(),
           endpointsSettings,
           delegations,
-          pushSocket,
+          webSocketClient,
         }),
       );
     }
@@ -274,9 +274,9 @@ describe("createQuickControls — session section delegated list", () => {
 
     it("shows the lost line above the rows while the socket is not ready", () => {
       const delegations = fakeDelegations([running("d-1", 60_000)]);
-      const qc = buildPushQc(
+      const qc = buildWebSocketQc(
         delegations,
-        fakePushSocket({ kind: "reconnecting", delay_ms: 4_000 }),
+        fakeWebSocketClient({ kind: "reconnecting", delay_ms: 4_000 }),
       );
       act(() => qc.open());
 
@@ -288,7 +288,10 @@ describe("createQuickControls — session section delegated list", () => {
     });
 
     it("leaves no status line outside the service sections, with the chat section holding exactly one", () => {
-      const qc = buildPushQc(fakeDelegations(), fakePushSocket({ kind: "failed", code: 4401 }));
+      const qc = buildWebSocketQc(
+        fakeDelegations(),
+        fakeWebSocketClient({ kind: "failed", code: 4401 }),
+      );
       act(() => qc.open());
 
       const outside = [...qc.el.querySelectorAll<HTMLElement>(".yui-chat-status")].filter(
@@ -299,7 +302,10 @@ describe("createQuickControls — session section delegated list", () => {
     });
 
     it("shows the lost line with nothing on the list at all", () => {
-      const qc = buildPushQc(fakeDelegations(), fakePushSocket({ kind: "failed", code: 4401 }));
+      const qc = buildWebSocketQc(
+        fakeDelegations(),
+        fakeWebSocketClient({ kind: "failed", code: 4401 }),
+      );
       act(() => qc.open());
 
       expect(delegEl(qc).hidden).toBe(false);
@@ -308,7 +314,7 @@ describe("createQuickControls — session section delegated list", () => {
 
     it("hides the lost line while the socket is ready", () => {
       const delegations = fakeDelegations([running("d-1", 60_000)]);
-      const qc = buildPushQc(delegations, fakePushSocket());
+      const qc = buildWebSocketQc(delegations, fakeWebSocketClient());
       act(() => qc.open());
 
       expect(lostEl(qc).hidden).toBe(true);
@@ -318,15 +324,15 @@ describe("createQuickControls — session section delegated list", () => {
 
     it("drops the lost line once the socket returns", () => {
       const delegations = fakeDelegations();
-      const pushSocket = fakePushSocket({ kind: "connecting" });
-      const qc = buildPushQc(delegations, pushSocket);
+      const webSocketClient = fakeWebSocketClient({ kind: "connecting" });
+      const qc = buildWebSocketQc(delegations, webSocketClient);
       act(() => qc.open());
 
       expect(lostEl(qc).hidden).toBe(false);
       expect(rowsEl(qc).hidden).toBe(false);
 
       act(() => {
-        pushSocket.emit({
+        webSocketClient.emit({
           kind: "ready",
           chat_id: "yui-3f9a2c1d",
           base_url: "http://127.0.0.1:8646",

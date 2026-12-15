@@ -7,7 +7,7 @@ import { createSignalChips } from "../../features/signals/ui/signal-chips";
 import { createSignalChipsModel } from "../../features/signals/ui/signal-chips-model";
 import { createThreadsChip } from "../../features/threads/ui/chip/threads-chip";
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
-import type { PushSocketState } from "../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../io/chat/websocket/websocket-client";
 import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
 import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
 import { createDelegationChip } from "../chips/delegation-chip";
@@ -87,7 +87,7 @@ function build({ urgent = true, namePlate = false } = {}) {
     ),
   );
   const store = createDelegationsStore();
-  const ready: PushSocketState = {
+  const ready: WebSocketClientState = {
     kind: "ready",
     chat_id: "c1",
     base_url: "http://127.0.0.1:8646",
@@ -96,7 +96,7 @@ function build({ urgent = true, namePlate = false } = {}) {
     mount,
     store,
     collapsed,
-    pushState: { getState: () => ready, onState: () => () => {} },
+    webSocketState: { getState: () => ready, onState: () => () => {} },
     onOpenSettings() {},
   });
   store.replace([{ id: "d1", title: "work", started_at: Date.now(), state: "running" }]);

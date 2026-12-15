@@ -22,7 +22,7 @@ export const fixtures: {
   backend: Record<string, Frame>;
   optional: string[];
   voice_examples: { schema: Record<string, unknown>; accept: Record<string, unknown>[]; reject: unknown[] }[];
-} = JSON.parse(readFileSync(new URL("../../../../../src/contract/push-frames.json", import.meta.url), "utf8"));
+} = JSON.parse(readFileSync(new URL("../../../../../src/contract/websocket-frames.json", import.meta.url), "utf8"));
 
 /** The channel's own release; a fixture hello is a same-release hello, so no case gains a warning. */
 export const VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;

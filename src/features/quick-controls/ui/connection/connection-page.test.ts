@@ -5,9 +5,9 @@
  */
 import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../io/chat/websocket/websocket-client";
 import { setLocale } from "../../../../ui/i18n";
-import { buildConnectionPage, fakePushPort } from "../test-helpers";
+import { buildConnectionPage, fakeWebSocketPort } from "../test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,13 +15,13 @@ import { buildConnectionPage, fakePushPort } from "../test-helpers";
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
 const OC_URL = "http://127.0.0.1:18647";
 const HM_URL = "http://127.0.0.1:8646";
-const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
+const READY: WebSocketClientState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
 
 const pages: { unmount(): void }[] = [];
 function setup(chatUrl = "", api = "", key = "") {
   const s = buildConnectionPage({
     fetch: async () => models(),
-    pushSocket: fakePushPort(READY),
+    webSocketClient: fakeWebSocketPort(READY),
     stores: ({ endpointsSettings, chatKeySettings }) => {
       endpointsSettings.set({ chat_base_url: chatUrl, chat_api: api });
       if (key) chatKeySettings.setApiKey(key);
@@ -85,8 +85,8 @@ describe("createConnectionPage — the page", () => {
 
   it.each([
     ["no server", "", "", false],
-    ["an agent's OpenClaw push server", OC_URL, "websocket", false],
-    ["an agent's Hermes push server", HM_URL, "websocket", false],
+    ["an agent's OpenClaw WebSocket server", OC_URL, "websocket", false],
+    ["an agent's Hermes WebSocket server", HM_URL, "websocket", false],
     ["another server", "http://localhost:8643/v1", "", true],
   ])("with %s set, Set it by hand opens: %s", (_, url, api, open) => {
     expect(setup(url, api).hand().open).toBe(open);
@@ -100,8 +100,8 @@ describe("createConnectionPage — the page", () => {
       ["models"],
     ],
     ["another server: the chat fields' read", "http://localhost:8643/v1", "", ["models"]],
-    ["an agent's OpenClaw push server: nothing", OC_URL, "websocket", []],
-    ["an agent's Hermes push server: nothing", HM_URL, "websocket", []],
+    ["an agent's OpenClaw WebSocket server: nothing", OC_URL, "websocket", []],
+    ["an agent's Hermes WebSocket server: nothing", HM_URL, "websocket", []],
   ])("entering the page on %s sends one request at most", async (_, url, api, sent) => {
     const s = setup(url, api, "AIza-good");
 

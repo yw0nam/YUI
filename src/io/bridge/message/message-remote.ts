@@ -17,7 +17,7 @@ import type {
   UtteranceIdentity,
 } from "../../../contract";
 import { createLogger } from "../../../logger";
-import type { BackendCommand } from "../../chat/push/push-frames";
+import type { BackendCommand } from "../../chat/websocket/websocket-frames";
 import { createCoalescingBridge } from "./coalesce-pushes";
 import type {
   CommandReplyState,

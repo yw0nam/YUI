@@ -1,16 +1,16 @@
 /**
  * One status line under a service's rows: the dot, the state text, and the action button. It shows
- * the push socket's state, the model-list read's view, or a server line's view; null hides it.
+ * the WebSocket client's state, the model-list read's view, or a server line's view; null hides it.
  */
 
 import { clsx } from "clsx";
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
 import { t } from "../../../../../ui/i18n";
-import { pushStateText } from "./push-state-text";
 import type { StatusView } from "./status-view";
+import { webSocketStateText } from "./websocket-state-text";
 import "./chat-status.css";
 
-const PUSH_DOT: Record<PushSocketState["kind"], readonly string[]> = {
+const WEBSOCKET_DOT: Record<WebSocketClientState["kind"], readonly string[]> = {
   ready: ["is-ready"],
   connecting: ["is-waiting"],
   reconnecting: ["is-waiting"],
@@ -18,15 +18,15 @@ const PUSH_DOT: Record<PushSocketState["kind"], readonly string[]> = {
   disconnected: [],
 };
 
-/** Where the push socket stands, and the button that opens it without waiting. */
-export function pushStatusView(state: PushSocketState): StatusView {
+/** Where the WebSocket client stands, and the button that opens it without waiting. */
+export function webSocketStatusView(state: WebSocketClientState): StatusView {
   const action =
     state.kind === "reconnecting"
       ? t("svc.chat_status_connect_now")
       : state.kind === "failed"
         ? t("svc.chat_status_reconnect")
         : undefined;
-  return { text: pushStateText(state), dot: PUSH_DOT[state.kind], action };
+  return { text: webSocketStateText(state), dot: WEBSOCKET_DOT[state.kind], action };
 }
 
 export function StatusLine({ view, onAction }: { view: StatusView | null; onAction: () => void }) {

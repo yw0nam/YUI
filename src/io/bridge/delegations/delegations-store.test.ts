@@ -1,9 +1,9 @@
 /**
- * delegations-store.test.ts — the list of background work the backend reports over the push socket.
+ * delegations-store.test.ts — the list of background work the backend reports over the WebSocket client.
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import {
   createDelegationsStore,
   DELEGATION_DONE_TTL_MS,

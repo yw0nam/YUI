@@ -5,7 +5,7 @@ import type { SettingsChange } from "../../../../settings/agent-access/document"
 import { ROWS, type SettingRow } from "../../../../settings/agent-access/rows";
 import { t } from "../../../../ui/i18n";
 
-// A why is one sentence; 200 code points keep the card readable at a glance, as the push placeholder cap does.
+// A why is one sentence; 200 code points keep the card readable at a glance, as the WebSocket placeholder cap does.
 const WHY_MAX = 200;
 
 /** A value as the row's control in the settings window shows it. */

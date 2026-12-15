@@ -203,7 +203,7 @@ describe("createQuickControls — reasoning-effort row", () => {
     function agentControls(qc: ReturnType<typeof buildQc>) {
       const effortSec = qc.el.querySelector(".yui-effort-seg")!.closest<HTMLElement>(".yui-sec")!;
       const localeRow = qc.el.querySelector(".yui-lang-seg")!.closest<HTMLElement>(".yui-row")!;
-      const reason = effortSec.querySelector<HTMLElement>(".yui-push-reason")!;
+      const reason = effortSec.querySelector<HTMLElement>(".yui-websocket-reason")!;
       const disabled = () =>
         [...effortSec.querySelectorAll<HTMLButtonElement>(".yui-seg__btn")].every(
           (b) => b.disabled,
@@ -211,7 +211,7 @@ describe("createQuickControls — reasoning-effort row", () => {
       return { effortSec, localeRow, reason, disabled };
     }
 
-    it("disables the effort segment on the push transport with its reason, keeps the locale picker", () => {
+    it("disables the effort segment on the WebSocket transport with its reason, keeps the locale picker", () => {
       endpointsSettings.set({ chat_api: "websocket" });
       const qc = buildQc();
       qc.open();
@@ -241,7 +241,7 @@ describe("createQuickControls — reasoning-effort row", () => {
       act(() => qc.dispose());
     });
 
-    it("disables the segment when the bundled default transport is push", () => {
+    it("disables the segment when the bundled default transport is WebSocket", () => {
       const qc = buildQc({ getDefaultChatApi: () => "websocket" });
       qc.open();
 

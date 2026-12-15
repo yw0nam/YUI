@@ -31,9 +31,9 @@ import { bootCompanion } from "../app/pet-windows/companion-window";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
 import { createMirroredDelegations } from "../io/bridge/delegations/delegations-bridge";
 import { createMessageBridge } from "../io/bridge/message/message-bridge";
-import { createMirroredPushSocket } from "../io/bridge/push/push-socket-bridge";
 import { createMirroredReasoning } from "../io/bridge/reasoning/reasoning-bridge";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
+import { createMirroredWebSocketClient } from "../io/bridge/websocket/websocket-client-bridge";
 import { readTranscriptAfterBoundary } from "../io/chat/conversation/chat-history-store";
 import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
@@ -99,7 +99,7 @@ async function bootstrap(): Promise<void> {
   });
 
   // The socket lives in the pet window; this one mirrors its state, its delegations list and its reasoning.
-  const pushSocket = createMirroredPushSocket({ bridge: settingsBridge });
+  const webSocketClient = createMirroredWebSocketClient({ bridge: settingsBridge });
   const delegations = createMirroredDelegations({ bridge: settingsBridge });
   const reasoning = createMirroredReasoning({ bridge: settingsBridge });
 
@@ -154,7 +154,7 @@ async function bootstrap(): Promise<void> {
     mount: plateRow,
     store: delegations,
     collapsed: chipCollapsed,
-    pushState: pushSocket,
+    webSocketState: webSocketClient,
     // The character window owns the settings panel, and opens it on the tab the chat section is on.
     onOpenSettings: () => bridge.emitControl({ op: "open-settings" }),
   });
@@ -175,7 +175,7 @@ async function bootstrap(): Promise<void> {
     themeSettings.reloadFromStorage();
     textSizeSettings.reloadFromStorage();
     bubbleDisplaySettings.reloadFromStorage();
-    pushSocket.refresh();
+    webSocketClient.refresh();
     delegations.refresh();
     reasoning.refresh();
   };
@@ -196,7 +196,7 @@ async function bootstrap(): Promise<void> {
     wirePlateName({ registry: presetRegistry, plate, boundId, name: characterName }),
   );
   disposers.register(() => delegations.dispose());
-  disposers.register(() => pushSocket.dispose());
+  disposers.register(() => webSocketClient.dispose());
   disposers.register(() => chipCollapsed.dispose());
   disposers.register(() => chip.dispose());
   disposers.register(unlistenSettings);

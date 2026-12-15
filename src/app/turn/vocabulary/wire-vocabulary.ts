@@ -17,7 +17,7 @@ export interface VocabularyWiring {
   dispose: () => void;
 }
 
-/** Owns the vocabulary every consumer declares (the tool schema and the push socket); effective endpoints keep device overrides ahead of disk edits. */
+/** Owns the vocabulary every consumer declares (the tool schema and the WebSocket client); effective endpoints keep device overrides ahead of disk edits. */
 export function wireVocabulary(deps: {
   getConfig: () => AppConfig;
   getEndpoints: () => EndpointsConfig;

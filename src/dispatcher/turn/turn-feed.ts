@@ -10,7 +10,7 @@
 import type { ToolPanel, ToolStatus } from "../../contract";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 
-/** `<source>:<id>` — e.g. `stream:12`, `push:turn:1789365854947`. */
+/** `<source>:<id>` — e.g. `stream:12`, `websocket:turn:1789365854947`. */
 export type Owner = string;
 
 /** One running, done or failed of a tool call, as every transport reports it. */
@@ -28,7 +28,7 @@ export interface ToolActivity {
 export interface ToolCallInfo {
   id?: string;
   panel?: ToolPanel;
-  /** The owner of the call's turn when the slot owner is not the turn (a push client tool's own run). */
+  /** The owner of the call's turn when the slot owner is not the turn (a WebSocket client tool's own run). */
   turn?: Owner;
 }
 

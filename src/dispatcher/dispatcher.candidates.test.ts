@@ -505,7 +505,7 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 
-  it("records a cut push turn's members as stopped when the call was not aborted", async () => {
+  it("records a cut WebSocket turn's members as stopped when the call was not aborted", async () => {
     dndOn = true;
     const d = make();
     bus.push(scheduleCue("lunch"));
@@ -673,7 +673,7 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 
-  it("records a cut push turn's members as spoken when the turn produced speech text", async () => {
+  it("records a cut WebSocket turn's members as spoken when the turn produced speech text", async () => {
     dndOn = true;
     const d = make();
     bus.push(scheduleCue("first", NOW));

@@ -5,7 +5,7 @@
  */
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../io/chat/websocket/websocket-client";
 import { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import { createChatKeySettings } from "../../../../settings/backend/api-key-settings";
 import {
@@ -16,7 +16,7 @@ import {
 import { setLocale, t } from "../../../../ui/i18n";
 import { inMemoryAgentStorage, pickOption, renderPage } from "../test-helpers";
 import { createConnectionPage } from "./connection-page";
-import type { PushSocketPanelPort } from "./push-socket-port";
+import type { WebSocketClientPanelPort } from "./websocket-client-port";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,7 +52,7 @@ describe("createConnectionPage — Set it by hand", () => {
   });
 
   function build(extra?: {
-    pushSocket?: PushSocketPanelPort;
+    webSocketClient?: WebSocketClientPanelPort;
     getEndpointDefaults?: () => EndpointOverrides | undefined;
     getChatApiKey?: () => Promise<string | undefined>;
     getFetch?: () => Promise<typeof globalThis.fetch>;
@@ -95,7 +95,7 @@ describe("createConnectionPage — Set it by hand", () => {
     };
   }
 
-  function fakeSocket(state: PushSocketState): PushSocketPanelPort {
+  function fakeSocket(state: WebSocketClientState): WebSocketClientPanelPort {
     return {
       getState: () => state,
       onState: () => () => {},
@@ -249,12 +249,12 @@ describe("createConnectionPage — Set it by hand", () => {
       expect(endpointsSettings.get().chat_model).toBe("m1");
     });
 
-    it("choosing the push preset aborts the read and shows the push state", async () => {
+    it("choosing the WebSocket preset aborts the read and shows the WebSocket state", async () => {
       const deps = modelReadDeps();
       const tab = build({
         ...deps,
         getEndpointDefaults: () => defaults,
-        pushSocket: fakeSocket({
+        webSocketClient: fakeSocket({
           kind: "ready",
           chat_id: "yui-7731",
           base_url: "http://127.0.0.1:8646",
@@ -366,12 +366,12 @@ describe("createConnectionPage — Set it by hand", () => {
       expect(statusOf(tab).hidden).toBe(true);
     });
 
-    it("switching to push aborts the read and shows the push state", async () => {
+    it("switching to WebSocket aborts the read and shows the WebSocket state", async () => {
       const deps = modelReadDeps();
       const tab = build({
         ...deps,
         getEndpointDefaults: () => defaults,
-        pushSocket: fakeSocket({
+        webSocketClient: fakeSocket({
           kind: "ready",
           chat_id: "yui-7731",
           base_url: "http://127.0.0.1:8646",

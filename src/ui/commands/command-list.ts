@@ -1,7 +1,7 @@
 /** The command listbox above the field: the matching Skill commands and Backend commands in two groups, the footer counts, and the pick and activation keys. */
 import "./command-list.css";
 import { createElement } from "react";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { subscribe, t } from "../i18n";
 import { createListbox } from "../listbox/listbox";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * delegation-chip.test.ts — the chip over the delegations store and the push socket state:
+ * delegation-chip.test.ts — the chip over the delegations store and the WebSocket client state:
  * hidden at zero running, count text, the lost-connection pill while the transport is meant to
  * be up but isn't, nothing drawn while disconnected, tap-to-toggle list, the 500ms long-press
  * fold and its per-device persistence, the suppression that keeps the character window bare
@@ -12,8 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./delegation-chip.css", () => ({}));
 
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
-import type { DelegationItem } from "../../io/chat/push/push-frames";
-import type { PushSocketState } from "../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../io/chat/websocket/websocket-client";
+import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import {
   createDelegationChipSettings,
   localStorageDelegationChipStorage,
@@ -75,24 +75,24 @@ describe("createDelegationChip", () => {
   });
 
   /** Stands in for the socket, so a test can move it through its states. */
-  function fakePushState(
-    initial: PushSocketState = {
+  function fakeWebSocketState(
+    initial: WebSocketClientState = {
       kind: "ready",
       chat_id: "yui-3f9a2c1d",
       base_url: "http://127.0.0.1:8646",
     },
   ) {
     let state = initial;
-    const subs = new Set<(s: PushSocketState) => void>();
+    const subs = new Set<(s: WebSocketClientState) => void>();
     return {
       getState: () => state,
-      onState(cb: (s: PushSocketState) => void) {
+      onState(cb: (s: WebSocketClientState) => void) {
         subs.add(cb);
         return () => {
           subs.delete(cb);
         };
       },
-      set(next: PushSocketState): void {
+      set(next: WebSocketClientState): void {
         state = next;
         for (const cb of subs) cb(next);
       },
@@ -102,7 +102,7 @@ describe("createDelegationChip", () => {
 
   function build(
     storage = localStorageDelegationChipStorage(STORAGE_KEY),
-    pushState = fakePushState(),
+    webSocketState = fakeWebSocketState(),
   ) {
     const store = createDelegationsStore({ now: () => clock });
     const collapsed = createDelegationChipSettings({ storage });
@@ -111,12 +111,12 @@ describe("createDelegationChip", () => {
       mount,
       store,
       collapsed,
-      pushState,
+      webSocketState,
       onOpenSettings,
       now: () => clock,
     });
     created.push(chip);
-    return { store, collapsed, chip, pushState, onOpenSettings };
+    return { store, collapsed, chip, webSocketState, onOpenSettings };
   }
 
   function chipEl(): HTMLElement {
@@ -494,7 +494,7 @@ describe("createDelegationChip", () => {
 
   // A live loss names its state in the Connection tab's words; the tap opens that tab.
   describe("lost connection", () => {
-    const lost: [PushSocketState, string][] = [
+    const lost: [WebSocketClientState, string][] = [
       [{ kind: "connecting" }, "연결하는 중…"],
       [{ kind: "reconnecting", delay_ms: 4_000 }, "재연결 중"],
       [{ kind: "failed", code: 4401 }, "키 거부됨"],
@@ -502,7 +502,7 @@ describe("createDelegationChip", () => {
 
     for (const [state, label] of lost) {
       it(`shows the lost pill while the socket is ${state.kind}`, () => {
-        build(localStorageDelegationChipStorage(STORAGE_KEY), fakePushState(state));
+        build(localStorageDelegationChipStorage(STORAGE_KEY), fakeWebSocketState(state));
 
         expect(chipEl().hidden).toBe(false);
         expect(chipEl().classList.contains("is-lost")).toBe(true);
@@ -513,7 +513,10 @@ describe("createDelegationChip", () => {
 
     it("words the lost pill in the active locale", () => {
       setLocale("en");
-      build(localStorageDelegationChipStorage(STORAGE_KEY), fakePushState({ kind: "connecting" }));
+      build(
+        localStorageDelegationChipStorage(STORAGE_KEY),
+        fakeWebSocketState({ kind: "connecting" }),
+      );
 
       expect(mount.querySelector<HTMLElement>(".yui-deleg__label")!.textContent).toBe(
         "Connecting…",
@@ -521,21 +524,21 @@ describe("createDelegationChip", () => {
     });
 
     it("shows the lost pill over the running count", () => {
-      const { store, pushState } = build();
+      const { store, webSocketState } = build();
       store.replace([running("d-1", 60_000), running("d-2", 60_000)]);
 
-      pushState.set({ kind: "reconnecting", delay_ms: 1_000 });
+      webSocketState.set({ kind: "reconnecting", delay_ms: 1_000 });
 
       expect(mount.querySelector<HTMLElement>(".yui-deleg__label")!.textContent).toBe("재연결 중");
     });
 
     it("closes the open list when the connection goes", () => {
-      const { store, pushState } = build();
+      const { store, webSocketState } = build();
       store.replace([running("d-1", 60_000)]);
       chipButton().click();
       expect(listEl().hidden).toBe(false);
 
-      pushState.set({ kind: "reconnecting", delay_ms: 1_000 });
+      webSocketState.set({ kind: "reconnecting", delay_ms: 1_000 });
 
       settle();
       expect(listEl().hidden).toBe(true);
@@ -544,7 +547,7 @@ describe("createDelegationChip", () => {
     it("opens the Connection tab on a tap, instead of the list", () => {
       const { store, onOpenSettings } = build(
         localStorageDelegationChipStorage(STORAGE_KEY),
-        fakePushState({ kind: "failed", code: 4401 }),
+        fakeWebSocketState({ kind: "failed", code: 4401 }),
       );
       store.replace([running("d-1", 60_000)]);
 
@@ -555,7 +558,10 @@ describe("createDelegationChip", () => {
     });
 
     it("claims no expandable list while it is lost", () => {
-      build(localStorageDelegationChipStorage(STORAGE_KEY), fakePushState({ kind: "connecting" }));
+      build(
+        localStorageDelegationChipStorage(STORAGE_KEY),
+        fakeWebSocketState({ kind: "connecting" }),
+      );
 
       expect(chipButton().hasAttribute("aria-expanded")).toBe(false);
     });
@@ -563,7 +569,7 @@ describe("createDelegationChip", () => {
     it("folds to the dot on a long-press, with no count badge", () => {
       const { store } = build(
         localStorageDelegationChipStorage(STORAGE_KEY),
-        fakePushState({ kind: "connecting" }),
+        fakeWebSocketState({ kind: "connecting" }),
       );
       store.replace([running("d-1", 60_000), running("d-2", 60_000)]);
 
@@ -576,13 +582,17 @@ describe("createDelegationChip", () => {
     });
 
     it("returns to the running chip on the next ready", () => {
-      const { store, pushState } = build(
+      const { store, webSocketState } = build(
         localStorageDelegationChipStorage(STORAGE_KEY),
-        fakePushState({ kind: "connecting" }),
+        fakeWebSocketState({ kind: "connecting" }),
       );
       store.replace([running("d-1", 60_000)]);
 
-      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
+      webSocketState.set({
+        kind: "ready",
+        chat_id: "yui-3f9a2c1d",
+        base_url: "http://127.0.0.1:8646",
+      });
 
       expect(chipEl().classList.contains("is-lost")).toBe(false);
       expect(mount.querySelector<HTMLElement>(".yui-deleg__label")!.textContent).toBe(
@@ -591,10 +601,14 @@ describe("createDelegationChip", () => {
     });
 
     it("keeps refreshing the elapsed times after the connection comes back", () => {
-      const { store, pushState } = build();
+      const { store, webSocketState } = build();
       store.replace([running("d-1", 4 * 60_000)]);
-      pushState.set({ kind: "reconnecting", delay_ms: 1_000 });
-      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
+      webSocketState.set({ kind: "reconnecting", delay_ms: 1_000 });
+      webSocketState.set({
+        kind: "ready",
+        chat_id: "yui-3f9a2c1d",
+        base_url: "http://127.0.0.1:8646",
+      });
       chipButton().click();
       expect(listEl().querySelector<HTMLElement>(".yui-deleg__item-time")!.textContent).toBe("4분");
 
@@ -605,35 +619,39 @@ describe("createDelegationChip", () => {
     });
 
     it("hides on a ready with nothing running", () => {
-      const { pushState } = build(
+      const { webSocketState } = build(
         localStorageDelegationChipStorage(STORAGE_KEY),
-        fakePushState({ kind: "connecting" }),
+        fakeWebSocketState({ kind: "connecting" }),
       );
       expect(chipEl().hidden).toBe(false);
 
-      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
+      webSocketState.set({
+        kind: "ready",
+        chat_id: "yui-3f9a2c1d",
+        base_url: "http://127.0.0.1:8646",
+      });
 
       settle();
       expect(chipEl().hidden).toBe(true);
     });
 
     it("drops its socket subscription on dispose", () => {
-      const { chip, pushState } = build();
+      const { chip, webSocketState } = build();
       chip.dispose();
 
-      expect(pushState.listenerCount()).toBe(0);
+      expect(webSocketState.listenerCount()).toBe(0);
     });
   });
 
   // disconnected means no transport is in use — nothing was asked to be up, so nothing is lost.
   it("hides and closes the list once disconnected, with running work still in the store", () => {
-    const { store, pushState } = build();
+    const { store, webSocketState } = build();
     store.replace([running("d-1", 60_000)]);
     chipButton().click();
     expect(chipEl().hidden).toBe(false);
     expect(listEl().hidden).toBe(false);
 
-    pushState.set({ kind: "disconnected" });
+    webSocketState.set({ kind: "disconnected" });
 
     settle();
     expect(chipEl().hidden).toBe(true);
@@ -642,13 +660,13 @@ describe("createDelegationChip", () => {
   });
 
   it("drops the lost pill once disconnected", () => {
-    const { pushState } = build(
+    const { webSocketState } = build(
       localStorageDelegationChipStorage(STORAGE_KEY),
-      fakePushState({ kind: "reconnecting", delay_ms: 1_000 }),
+      fakeWebSocketState({ kind: "reconnecting", delay_ms: 1_000 }),
     );
     expect(chipEl().classList.contains("is-lost")).toBe(true);
 
-    pushState.set({ kind: "disconnected" });
+    webSocketState.set({ kind: "disconnected" });
 
     settle();
     expect(chipEl().hidden).toBe(true);
@@ -670,7 +688,7 @@ describe("createDelegationChip", () => {
     it("hides the lost pill too", () => {
       const { chip } = build(
         localStorageDelegationChipStorage(STORAGE_KEY),
-        fakePushState({ kind: "connecting" }),
+        fakeWebSocketState({ kind: "connecting" }),
       );
       expect(chipEl().hidden).toBe(false);
 

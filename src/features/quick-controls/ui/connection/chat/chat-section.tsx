@@ -1,12 +1,12 @@
 /**
  * Chat section of "Set it by hand": the chat protocol and provider preset selects, the URL, the
- * model field with the server's ids, the key, and the status line that the push socket's state or
+ * model field with the server's ids, the key, and the status line that the WebSocket client's state or
  * the model-list read fills.
  */
 
 import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
-import { type EndpointsConfig, isPushApi } from "../../../../../contract";
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import { type EndpointsConfig, isWebSocketApi } from "../../../../../contract";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
 import type { Logger } from "../../../../../logger";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {
@@ -29,10 +29,10 @@ import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
-import { PushReason } from "../../sections/push-reason/push-reason";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { hostOf } from "../../sections/server-line/host";
-import { pushStatusView, StatusLine } from "../../sections/status-line/status-line";
+import { StatusLine, webSocketStatusView } from "../../sections/status-line/status-line";
+import { WebSocketReason } from "../../sections/websocket-reason/websocket-reason";
 import { ChatTypeRow, chatTypeName } from "./chat-type";
 import { ModelField } from "./model-field";
 import { createModelRead, modelReadAction } from "./model-read";
@@ -40,16 +40,16 @@ import { type ModelStatusPhase, modelStatusView } from "./model-status";
 
 type EndpointsSettingsStore = ReturnType<typeof createEndpointsSettings>;
 
-/** The slice of the push port the status line needs — a state to show and a way to open now. */
-export interface ChatPushPort {
-  getState(): PushSocketState;
-  onState(cb: (state: PushSocketState) => void): () => void;
+/** The slice of the WebSocket port the status line needs — a state to show and a way to open now. */
+export interface ChatWebSocketPort {
+  getState(): WebSocketClientState;
+  onState(cb: (state: WebSocketClientState) => void): () => void;
   reconnectNow(): void;
 }
 
 /** What "Set it by hand" calls on the chat section; set while it is mounted. */
 export interface ChatSectionHandle {
-  /** After a trigger (entry, a URL, key or protocol commit, Reconnect): read, clear, or hand over to push. */
+  /** After a trigger (entry, a URL, key or protocol commit, Reconnect): read, clear, or hand over to WebSocket. */
   evaluate(): void;
   /** The panel closed: drop the in-flight read. */
   close(): void;
@@ -64,7 +64,7 @@ export function ChatSection({
   form,
   getEndpointDefaults,
   getDefaultChatApi,
-  pushSocket,
+  webSocketClient,
   getChatApiKey,
   getFetch,
   keyCommit,
@@ -79,7 +79,7 @@ export function ChatSection({
   getEndpointDefaults?: () => EndpointOverrides | undefined;
   /** Default bundled-config value for the chat protocol when no override (undefined if not loaded). */
   getDefaultChatApi?: () => string | undefined;
-  pushSocket?: ChatPushPort;
+  webSocketClient?: ChatWebSocketPort;
   /** Resolves the chat key the chat turn would send, per request (SecretProvider path). */
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the read (selectFetch()), undefined → globalThis.fetch. */
@@ -92,8 +92,8 @@ export function ChatSection({
 }) {
   const [modelPhase, setModelPhase] = useState<ModelStatusPhase | null>(null);
   const [ids, setIds] = useState<readonly string[]>([]);
-  const pushState = useSyncExternalStore(pushSocket?.onState ?? NO_SOCKET, () =>
-    pushSocket?.getState(),
+  const webSocketState = useSyncExternalStore(webSocketClient?.onState ?? NO_SOCKET, () =>
+    webSocketClient?.getState(),
   );
 
   const [chat] = useState(() => {
@@ -123,13 +123,13 @@ export function ChatSection({
       read,
       evaluate(): void {
         const action = modelReadAction({
-          push: isPushApi(chatApi()),
+          webSocket: isWebSocketApi(chatApi()),
           readable: getChatApiKey !== undefined && getFetch !== undefined,
           urlValid: isValidEndpointUrl(form.value("chat_base_url")),
           hasEffectiveUrl: effectiveUrl() !== "",
         });
-        if (action === "push") {
-          // Switching to push: the model list has no owner here — the line shows the socket state.
+        if (action === "websocket") {
+          // Switching to WebSocket: the model list has no owner here — the line shows the socket state.
           read.abort();
           setIds([]);
           setModelPhase(null);
@@ -145,14 +145,14 @@ export function ChatSection({
   useEffect(() => () => chat.read.abort(), [chat]);
 
   const api = chat.chatApi();
-  const push = isPushApi(api);
+  const webSocket = isWebSocketApi(api);
   const url = endpointsSettings.current().chat_base_url.trim();
   const preset = chatPresetOf(api, url)?.id ?? CHAT_PRESET_CUSTOM;
   const defaults = getEndpointDefaults?.();
-  const view = push
-    ? pushState === undefined
+  const view = webSocket
+    ? webSocketState === undefined
       ? null
-      : pushStatusView(pushState)
+      : webSocketStatusView(webSocketState)
     : modelPhase === null
       ? null
       : modelStatusView({
@@ -206,13 +206,13 @@ export function ChatSection({
           field="chat_model"
           form={form}
           labelId={MODEL_LABEL_ID}
-          // Push carries no model of its own, so the field is disabled there with its reason.
-          reason={<PushReason reasonKey="websocket.reason_model" hidden={!push} />}
+          // WebSocket carries no model of its own, so the field is disabled there with its reason.
+          reason={<WebSocketReason reasonKey="websocket.reason_model" hidden={!webSocket} />}
           control={
             <ModelField
               value={form.value("chat_model")}
               ids={ids}
-              disabled={push}
+              disabled={webSocket}
               placeholder={defaults?.chat_model}
               labelId={MODEL_LABEL_ID}
               onType={(next) => form.type("chat_model", next)}
@@ -230,7 +230,7 @@ export function ChatSection({
         />
         <StatusLine
           view={view}
-          onAction={() => (push ? pushSocket?.reconnectNow() : chat.evaluate())}
+          onAction={() => (webSocket ? webSocketClient?.reconnectNow() : chat.evaluate())}
         />
         <ResetRow svc="chat" form={form} />
       </div>

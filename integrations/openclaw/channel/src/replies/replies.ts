@@ -1,4 +1,4 @@
-// Push frames for a chat's replies: sentences as `speech`, replies as `render`, failures, turn ends, and the runs the backend starts.
+// WebSocket frames for a chat's replies: sentences as `speech`, replies as `render`, failures, turn ends, and the runs the backend starts.
 import type { Chats } from "../transport/chats.js";
 import { renderFrame, type Segment } from "../transport/frames.js";
 import { sentenceSegments } from "./sentences.js";
