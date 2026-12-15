@@ -1,8 +1,8 @@
 /** Whether Fish Audio accepts a TTS key — the Voice page's voice step asks before it writes anything. */
 
 import { joinUrl } from "../../../config/server-url";
+import { createDeadlineSignal, untilAborted } from "../../http/deadline";
 import type { ServerCheck } from "../../http/server-check";
-import { createDeadlineSignal, untilAborted } from "../deadline";
 import { httpFailure, thrownFailure, VOICES_REQUEST_TIMEOUT_MS } from "./tts-voices";
 
 export async function checkFishKey(opts: {

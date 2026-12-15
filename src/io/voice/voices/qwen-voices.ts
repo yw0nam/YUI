@@ -2,7 +2,7 @@
 
 import { joinUrl } from "../../../config/server-url";
 import { createLogger } from "../../../logger";
-import { createDeadlineSignal, untilAborted } from "../deadline";
+import { createDeadlineSignal, untilAborted } from "../../http/deadline";
 import { fetchReferenceClip } from "./reference-clip";
 import {
   authHeaders,

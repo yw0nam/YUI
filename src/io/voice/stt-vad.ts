@@ -13,7 +13,7 @@ import { MicVAD } from "@ricky0123/vad-web";
 import { joinUrl } from "../../config/server-url";
 import type { EndpointsConfig } from "../../contract";
 import { createLogger } from "../../logger";
-import { createDeadlineSignal, untilAborted } from "./deadline";
+import { createDeadlineSignal, untilAborted } from "../http/deadline";
 import type { MicErrorCode } from "./mic-error";
 
 const log = createLogger("stt-vad");

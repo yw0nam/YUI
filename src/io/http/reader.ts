@@ -4,7 +4,7 @@
  */
 
 import { joinUrl } from "../../config/server-url";
-import { createDeadlineSignal, untilAborted } from "../voice/deadline";
+import { createDeadlineSignal, untilAborted } from "./deadline";
 import type { ServerFailure } from "./server-check";
 
 export type ModelListResult = { kind: "ok"; ids: string[] } | ServerFailure | { kind: "no_list" }; // HTTP 404
