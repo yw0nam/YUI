@@ -1,6 +1,6 @@
 /** The quick-controls getters over the bundled config, shared by the pet and settings windows. */
 import type { ConfigStore } from "../../config/store";
-import { agentTriggerableMotionIds } from "../../io/chat/vocabulary/express-vocabulary";
+import { agentTriggerableMotionIds } from "../../settings/avatar/motions/motion-catalog";
 import { endpointDefaultsOf } from "../../settings/backend/endpoints-settings";
 import { rateLimitDefaultsFromConfig } from "../../settings/backend/guardrails-settings";
 import { sttServerDefaultsOf } from "../../settings/backend/stt-server-settings";

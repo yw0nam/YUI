@@ -7,8 +7,6 @@ import {
 } from "../../../settings/avatar/express-motion-settings";
 import { agentTriggerableMotionIds } from "../../../settings/avatar/motions/motion-catalog";
 
-export { agentTriggerableMotionIds };
-
 /** The emotion ids, motion ids, and published voice spec the agent may cue with generate_express. */
 export interface ExpressVocabulary {
   emotionIds: string[];

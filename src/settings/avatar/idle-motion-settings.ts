@@ -13,9 +13,6 @@ import type { Closeness } from "../../contract/types";
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
 import { type IdleVariantPool, idleCatalog } from "./motions/motion-catalog";
 
-export type { IdleVariantPool };
-export { idleCatalog };
-
 export interface IdleMotionSettings {
   /** Variant file paths the user turned off. Paths outside the catalog are ignored on read. */
   disabled: string[];

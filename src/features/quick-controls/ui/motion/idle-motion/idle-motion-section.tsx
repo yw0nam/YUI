@@ -3,11 +3,11 @@ import "../express-motion/express-motion-section.css";
 import { useState, useSyncExternalStore } from "react";
 import type { Closeness } from "../../../../../contract";
 import type { Logger } from "../../../../../logger";
+import { enabledIdleVariants } from "../../../../../settings/avatar/idle-motion-settings";
 import {
-  enabledIdleVariants,
   type IdleVariantPool,
   idleCatalog,
-} from "../../../../../settings/avatar/idle-motion-settings";
+} from "../../../../../settings/avatar/motions/motion-catalog";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
