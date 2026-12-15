@@ -269,10 +269,17 @@ describe("status label — capture only", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("opens settings from the capture button", () => {
+  it("reveals the capture detail on click, with an action that opens Permissions", () => {
     const p = setup({ capture: true });
+
     p.capture()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(p.onOpenSettings).not.toHaveBeenCalled();
+    expect(p.capture()!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.label()?.textContent).toBe("Watching your screen");
+    expect(p.action()?.textContent).toBe("Open Permissions");
+
+    p.action()!.click();
+    expect(p.onOpenSettings.mock.calls).toEqual([["perms"]]);
   });
 
   it("takes OS clicks on the capture button only while capture is on, from the start of the fade", () => {
@@ -315,18 +322,17 @@ describe("status label — screen watch", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("opens Proactive settings from the screen button and default settings from capture", () => {
-    const p = setup({ screen: true, capture: true });
-    const screenBtn = p.screen();
-    expect(screenBtn).not.toBeNull();
+  it("reveals the screen-watch detail on click, with an action that opens Proactive", () => {
+    const p = setup({ screen: true });
 
-    screenBtn!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
-    expect(p.onOpenSettings).toHaveBeenCalledWith("react");
+    p.screen()!.click();
+    expect(p.onOpenSettings).not.toHaveBeenCalled();
+    expect(p.screen()!.getAttribute("aria-expanded")).toBe("true");
+    expect(p.label()?.textContent).toBe("Watching screen changes");
+    expect(p.action()?.textContent).toBe("Open Proactive");
 
-    p.capture()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(2);
-    expect(p.onOpenSettings.mock.calls[1]).toEqual([]);
+    p.action()!.click();
+    expect(p.onOpenSettings.mock.calls).toEqual([["react"]]);
   });
 
   it("hides the screen button while another tell stays, and leaves the status label once off alone", () => {
@@ -1307,7 +1313,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.mount.querySelector(".yui-status__detail")).toBeNull();
   });
 
-  it("reveals Rest on click and ends Rest early through End now, while keeping screen watch, capture and voice click actions", () => {
+  it("reveals Rest on click and ends Rest early through End now, while keeping the voice click action", () => {
     const onEndRest = vi.fn();
     const rest = fakeRest({
       kind: "rest",
@@ -1322,11 +1328,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     const restBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="rest"]');
     expect(restBtn).not.toBeNull();
 
-    // Screen watch, capture and voice keep their own click actions and overlay hit targets.
-    p.screen()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledWith("react");
-    p.capture()!.click();
-    expect(p.onOpenSettings).toHaveBeenCalledTimes(2);
+    // Voice keeps its own click action and overlay hit target.
     expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => p.mic()!.matches(sel))).toBe(true);
     p.mic()!.click();
     expect(p.onToggleVoice).toHaveBeenCalledTimes(1);
