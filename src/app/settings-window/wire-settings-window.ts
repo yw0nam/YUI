@@ -7,7 +7,7 @@ import {
 } from "../../features/local-access/settings-window";
 import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
 import { createStepAsideClient } from "../../features/step-aside";
-import { createMotionsSection } from "../../features/user-motions";
+import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import { importVrmaFiles, removeUserVrma } from "../../io/assets/vrma-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
@@ -34,7 +34,6 @@ import { createUnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
-import { presetDisplayName } from "../../ui/preset-display-name";
 import { createImportGate } from "../card-io/import-gate";
 import { wireCardIo } from "../card-io/wire-card-io";
 import type { Disposers } from "../disposers";
@@ -221,37 +220,20 @@ export async function wireSettingsWindow(deps: {
   });
   const stepAside = createStepAsideClient();
   register(stepAside.dispose);
-  const editedPresetId = presetIdForWindow();
   const motionsSection =
     userMotions && motionSettings
-      ? createMotionsSection({
-          getBuiltInMotions: () => {
-            try {
-              return config.get().motions;
-            } catch {
-              return {};
-            }
-          },
+      ? createSettingsMotionsSection({
+          config,
           userMotions,
           motionSettings,
+          agentSettings,
+          presetRegistry,
+          petWindows,
+          editedPresetId: presetIdForWindow(),
           importVrmaFiles,
           removeUserVrma,
           onPreview: bridge.emitMotionPreview,
           stepAside,
-          presetRegistry,
-          petWindows,
-          editedPresetId,
-          characterName: () => {
-            const state = presetRegistry.get();
-            const entry = state.list.find((e) => e.id === editedPresetId) ?? {
-              id: editedPresetId,
-              name: editedPresetId,
-            };
-            return presetDisplayName(entry, {
-              card: agentSettings?.current().card,
-              persona: quickControlsConfigDefaults(config).getPersona(),
-            });
-          },
         })
       : undefined;
 
