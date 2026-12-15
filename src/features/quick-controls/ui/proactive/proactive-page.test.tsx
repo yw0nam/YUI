@@ -119,7 +119,7 @@ describe("createProactivePage — how often she speaks up", () => {
       (b) => b.textContent === "Persona › Active hours",
     );
 
-    expect(link?.className).toBe("yui-link-btn yui-base-pace__link");
+    expect(link?.className).toBe("yui-link-btn yui-page-link yui-base-pace__link");
     fireEvent.click(link!);
 
     expect(openPersona).toHaveBeenCalledOnce();

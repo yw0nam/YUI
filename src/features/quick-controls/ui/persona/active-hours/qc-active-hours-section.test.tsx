@@ -162,7 +162,7 @@ describe("createQuickControls — active hours", () => {
 
   it("links to Proactive › How often she speaks up, which selects the Proactive page", () => {
     build();
-    const link = qc.el.querySelector<HTMLButtonElement>(".yui-hours__link");
+    const link = qc.el.querySelector<HTMLButtonElement>(".yui-hours .yui-page-link");
     expect(link?.parentElement?.textContent).toBe(
       "For every character: Proactive › How often she speaks up",
     );

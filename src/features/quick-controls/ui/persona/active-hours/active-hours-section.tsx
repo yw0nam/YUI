@@ -111,7 +111,7 @@ export function ActiveHoursSection({
       <p className="yui-sec__foot">{t("active_hours.foot")}</p>
       <p className="yui-sec__foot">
         {t("active_hours.link_lead")}{" "}
-        <button className="yui-link-btn yui-hours__link" type="button" onClick={openProactive}>
+        <button className="yui-link-btn yui-page-link" type="button" onClick={openProactive}>
           {t("active_hours.link")}
         </button>
       </p>

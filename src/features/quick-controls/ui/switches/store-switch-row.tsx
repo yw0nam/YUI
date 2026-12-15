@@ -63,7 +63,7 @@ export function StoreSwitchRow({
           <>
             {" "}
             <button
-              className="yui-link-btn yui-lock-link"
+              className="yui-link-btn yui-page-link"
               type="button"
               onClick={lock.link.onClick}
             >

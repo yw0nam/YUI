@@ -9,7 +9,6 @@ import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { DayStrip } from "./day-strip";
-import "./pace-section.css";
 
 const PACES: readonly BasePace[] = ["low", "normal", "high"];
 
@@ -36,7 +35,11 @@ export function PaceSection({
       <p className="yui-sec__foot">{t("base_pace.foot")}</p>
       <p className="yui-sec__foot">
         {t("base_pace.link_lead")}{" "}
-        <button className="yui-link-btn yui-base-pace__link" type="button" onClick={openPersona}>
+        <button
+          className="yui-link-btn yui-page-link yui-base-pace__link"
+          type="button"
+          onClick={openPersona}
+        >
           {t("base_pace.link")}
         </button>
       </p>

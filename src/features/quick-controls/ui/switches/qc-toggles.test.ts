@@ -569,7 +569,7 @@ describe("createQuickControls — message-window row", () => {
     );
     expect(sw.disabled).toBe(true);
 
-    const link = row.querySelector<HTMLButtonElement>(".yui-link-btn.yui-lock-link")!;
+    const link = row.querySelector<HTMLButtonElement>(".yui-page-link")!;
     act(() => link.click());
     expect(qc.selectedTab()).toBe("together");
     qc.dispose();

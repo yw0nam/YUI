@@ -155,8 +155,8 @@
   color: var(--yui-accent-ink);
 }
 
-/* The link that follows a lock's reason reads inline with it, in the accent ink. */
-.yui-lock-link {
+/* A link to another settings page reads inline with its line, in the accent ink. */
+.yui-page-link {
   padding: 0;
   color: var(--yui-accent-ink);
 }
