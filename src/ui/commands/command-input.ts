@@ -1,6 +1,6 @@
 /** The text field's slash-command layer: interceptSubmit takes a submitted /name args that names a known Backend command, and a sent /name args that names a known Skill command goes to the submit handlers as its args with the skill; any other text sends as chat. */
 import type { AttachedThread, SkillCall } from "../../contract";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { SubmitInterception } from "../input/text-input";
 import { createCommandList } from "./command-list";

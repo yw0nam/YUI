@@ -29,7 +29,7 @@ describe("createHistoryPage", () => {
       createHistoryPage({
         transcript: createChatHistoryStore(),
         sessionDiagnostics: createSessionDiagnosticsStore(),
-        isPushMode: () => false,
+        isWebSocketMode: () => false,
         delegations: createDelegationFeed(),
         agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
         log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },

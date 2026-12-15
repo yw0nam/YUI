@@ -178,7 +178,7 @@ export interface ConfiguredBootstrapHandles {
   locomotion: Pick<ReturnType<typeof wireLocomotion>, "getAvatarExecutor" | "armedSit">;
   /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, yui_write_file, yui_edit_file and yui_exec, and in main body_action and yui_look_screen; none outside Tauri. */
   windowTools: readonly ClientTool[];
-  /** Cancels the in-flight turn, cuts the outstanding push turns and stops the queued speech. */
+  /** Cancels the in-flight turn, cuts the outstanding WebSocket turns and stops the queued speech. */
   stopTurn: () => void;
   /** Resets the proactive gap, the way a typed submit does. */
   noteInteraction: () => void;
@@ -279,7 +279,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     const mcpHost = createMcpHost();
     register(mcpHost.dispose);
-    register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
+    register(mcpHost.subscribe(() => phase1.webSocketClient?.sendTools()));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
     const stepAside = createStepAsideClient();
     register(stepAside.dispose);
@@ -780,7 +780,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           speaker: phase1.speaker,
           conversation: phase1.conversation,
           getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
-          pushSocket: phase1.pushSocket,
+          webSocketClient: phase1.webSocketClient,
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
           clearLocalAccess: () => localAccess.clearCaller(),

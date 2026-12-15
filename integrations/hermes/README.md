@@ -1,6 +1,6 @@
 # Hermes Agent integration
 
-[Hermes Agent](https://github.com/nousresearch/hermes-agent) is one optional backend for YUI. Its [YUI platform plugin](platform/yui/) serves the push transport: the app opens one WebSocket to the Hermes gateway at `http://127.0.0.1:8646` by default, and either side starts a turn on it. The app sends no persona card on push, so the agent supplies the persona.
+[Hermes Agent](https://github.com/nousresearch/hermes-agent) is one optional backend for YUI. Its [YUI platform plugin](platform/yui/) serves the WebSocket transport: the app opens one WebSocket to the Hermes gateway at `http://127.0.0.1:8646` by default, and either side starts a turn on it. The app sends no persona card on WebSocket, so the agent supplies the persona.
 
 ## Setup
 
@@ -8,11 +8,11 @@ The shortest path is the app's **Connection** page: pick **Hermes Agent** and ch
 
 The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes yui key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
 
-To set it by hand instead, set `"chat_api": "push"` in `configs/endpoints.json`, or pick **Hermes Agent** in the settings panel's chat provider dropdown. `chat_base_url` is the plugin's WebSocket base: the client opens `<chat_base_url>/ws` and identifies itself with the key and a per-installation `chat_id`. The frames, the reconnect schedule and the size limits are in [docs/reference/push-transport.md](../../docs/reference/push-transport.md).
+To set it by hand instead, set `"chat_api": "websocket"` in `configs/endpoints.json`, or pick **Hermes Agent** in the settings panel's chat provider dropdown. `chat_base_url` is the plugin's WebSocket base: the client opens `<chat_base_url>/ws` and identifies itself with the key and a per-installation `chat_id`. The frames, the reconnect schedule and the size limits are in [docs/reference/websocket-transport.md](../../docs/reference/websocket-transport.md).
 
 The chat model row is disabled in this mode, with its reason under it: the plugin picks the model. The settings panel's chat section carries a connection line instead, naming the conversation while the socket is up and stating that the backend refused the key when it closes with `4401`.
 
-## What works on push
+## What works on WebSocket
 
 - **Turns.** A user turn goes to the chat's Hermes session, and the reply comes back over `/ws`. Either side starts a turn: a cron result or a delegation report arrives with no turn behind it.
 - **Expression cues.** `generate_express` arrives inside the `speech` segments, each sentence carrying its own cues, and inside the closing `render` for text that did not stream ([what it does](platform/yui/docs/behaviour.md)).
@@ -23,7 +23,7 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 
 ## Profile setup
 
-- Push install: the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) installs the plugin with `hermes plugins install`, pinned to the commit of the YUI release tag that matches the app, into the Hermes home of the chosen profile, enables it, writes the platform config, and asks the user to restart the gateway. The key is the gateway's: the skill keeps an existing one, creates one only when there is none, and never prints it.
+- WebSocket install: the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) installs the plugin with `hermes plugins install`, pinned to the commit of the YUI release tag that matches the app, into the Hermes home of the chosen profile, enables it, writes the platform config, and asks the user to restart the gateway. The key is the gateway's: the skill keeps an existing one, creates one only when there is none, and never prints it.
 - `platform_toolsets.yui` gives the platform every enabled MCP server until it names some, and naming servers there restricts it to them (`no_mcp` gives it none), as the plugin's [Enable](platform/yui/docs/install.md#enable) section describes. The list must include `skills` for the model to read any skill.
 - Persona: [build an agent profile](../../skills/yui-profile-build/SKILL.md) from a character card, then follow [Place an agent profile on Hermes](persona/place.md) to put `SOUL.md`, the character's tastes skill and the shared YUI skills on a Hermes profile.
 - Create a Hermes profile, add `docs/reference/client-context.md` to that profile's context, and instruct it to remember the contract.
@@ -32,7 +32,7 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 
 ## Expression cues (api-server)
 
-The api-server forwards no client tools and no `generate_express` cues: its `/v1/chat/completions` emits a `hermes.tool.progress` telemetry event instead of `tool_calls`, because the api-server does not pass a request's tools to its model. Push mode is the route that carries expression cues.
+The api-server forwards no client tools and no `generate_express` cues: its `/v1/chat/completions` emits a `hermes.tool.progress` telemetry event instead of `tool_calls`, because the api-server does not pass a request's tools to its model. WebSocket mode is the route that carries expression cues.
 
 A browser build calls the api-server directly, so the api-server must list the build's origin in `API_SERVER_CORS_ORIGINS`: it rejects an `Origin` that is not listed.
 

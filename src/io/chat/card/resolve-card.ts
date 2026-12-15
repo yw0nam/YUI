@@ -1,6 +1,6 @@
-/** The preset's card and its effective name; null on push or with the switch off. */
+/** The preset's card and its effective name; null on WebSocket or with the switch off. */
 import type { Card, Locale, PersonaConfig } from "../../../config/validators/persona/types";
-import { type EndpointsConfig, isPushApi } from "../../../contract";
+import { type EndpointsConfig, isWebSocketApi } from "../../../contract";
 import type { AgentSettings } from "../../../settings/backend/agent-settings";
 import { DEFAULT_PRESET_ID } from "../../../settings/preset/preset-keys";
 
@@ -29,7 +29,7 @@ export function displayName(
   return cardName({ name: card?.name ?? "" }, presetEntry).trim() || unnamed;
 }
 
-/** The card a preset sends and its effective name; null on push or with the switch off. */
+/** The card a preset sends and its effective name; null on WebSocket or with the switch off. */
 export function resolveCard(input: {
   settings: AgentSettings;
   locale: Locale;
@@ -38,7 +38,7 @@ export function resolveCard(input: {
   chatApi: EndpointsConfig["chat_api"];
 }): { card: Card; charName: string } | null {
   const { settings, locale, persona, presetEntry, chatApi } = input;
-  if (isPushApi(chatApi) || !settings.send_card) return null;
+  if (isWebSocketApi(chatApi) || !settings.send_card) return null;
   const card = settings.card ?? persona.cards[locale];
   return { card, charName: cardName(card, presetEntry) };
 }

@@ -1,6 +1,6 @@
 # YUI — Agent Guide
 
-> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration on the request transports (sent as a system message on Chat Completions); on Push, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
+> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration on the request transports (sent as a system message on Chat Completions); on WebSocket, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
 
 ## Core Principle: firing ≠ judgment
 
@@ -14,7 +14,7 @@ The backend is whichever agent the user selects. No code path, doc, or skill out
 
 The client holds one exception: agent-specific data lives only in the chat provider preset table (`src/settings/backend/chat-provider-presets.ts`) and in the Tauri capability allowlist; code reads the table and branches on its fields, never on an agent's name.
 
-A feature lives in the shared consumer; a transport's wiring only turns that transport's frames or stream events into calls on it. A feature ships a producer for every transport whose wire carries its data, in the same PR. A feature only one transport has is limited to what that transport alone can deliver — for the push transport, delivery the client did not request.
+A feature lives in the shared consumer; a transport's wiring only turns that transport's frames or stream events into calls on it. A feature ships a producer for every transport whose wire carries its data, in the same PR. A feature only one transport has is limited to what that transport alone can deliver — for the WebSocket transport, delivery the client did not request.
 
 ## Development work
 
@@ -62,7 +62,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it)
 - **Plugins (`plugins/`)** → `docs/agent-guide/plugins.md` — one Rust crate (the `plugins-rust` CI job) per plugin under `plugins/`
 - **Building a plugin for yourself, or contributing one** → `coding-agents/yui-dev/skills/yui-plugin/SKILL.md`
-- **Connecting Hermes Agent as the backend (Push platform plugin, profile setup, auth)** → `integrations/hermes/README.md`
+- **Connecting Hermes Agent as the backend (WebSocket platform plugin, profile setup, auth)** → `integrations/hermes/README.md`
 - **Installing the OpenClaw channel plugin (`openclaw-yui`) as the backend, or repairing that connection** → `integrations/openclaw/skills/yui-openclaw-setup/SKILL.md`
 - **Setting up or speaking the daily briefing (any backend agent)** → `skills/yui-daily-briefing/SKILL.md`
 - **Waking one YUI character from a backend agent or producer** → `coding-agents/yui-dev/skills/yui-wake-character/SKILL.md`
@@ -75,10 +75,10 @@ Read these when the trigger applies; they are not loaded by default.
 - **Any UI or visual work** → `docs/agent-guide/design-context.md` (+ `PRODUCT.md`, `DESIGN.md`, and the file under `docs/agent-guide/design/` for each component the change touches)
 - **Writing or changing React code (components, hooks, a facade that renders React)** → `docs/agent-guide/react.md`
 - **`generate_express` Express cue contract, or the `client_context` prompt-text format sent to the backend** → `docs/reference/client-context.md`
-- **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/push-transport.md`
+- **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/websocket-transport.md`
 - **`POST /signals` envelope, buffering, and delivery rules, and the `/presets/<id>/` routes** → `docs/reference/signals-ingress.md`
 - **Threads: the `/threads` routes, the store rules, and storage** → `docs/reference/threads.md`
-- **Push transport (`chat_api: "push"`) frames, reconnect, and limits** → `docs/reference/push-transport.md`
+- **WebSocket transport (`chat_api: "websocket"`) frames, reconnect, and limits** → `docs/reference/websocket-transport.md`
 - **Motion catalog** → `docs/guide/motions.md`
 - **Voice direction per TTS provider** → `docs/guide/tts-emotion/`
 - **Logging convention** → `docs/reference/logging.md`

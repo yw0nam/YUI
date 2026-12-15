@@ -14,7 +14,7 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
  * - `end()` closes a streamed utterance; `speak(text, identity)` is the whole-utterance fallback for a
  *   delta-less backend. Exactly one of the two per successful speaking turn — never both.
  * - `abort()` replaces `end()` when the stream died after at least one `delta`. Only the streaming
- *   chat modes abort; push closes every utterance with `end()`.
+ *   chat modes abort; WebSocket closes every utterance with `end()`.
  * - `cue(args)` carries per-beat express cues while streaming; on the completed-only path it
  *   carries `voice` alone, because `applyDirective` already rendered emotion/motion.
  * - `cueWithSpeech(args)` carries a cue whose sentence is submitted in the same stretch of work,

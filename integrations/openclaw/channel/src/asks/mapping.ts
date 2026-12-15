@@ -1,4 +1,4 @@
-// The mapping between a core question record and the push-transport Ask frames: record to `ask`, Answer to record answers.
+// The mapping between a core question record and the WebSocket transport Ask frames: record to `ask`, Answer to record answers.
 import type { AskUserQuestion, QuestionOption, QuestionRecord } from "./questions.js";
 import type { Frame } from "../transport/frames.js";
 

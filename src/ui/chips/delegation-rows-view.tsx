@@ -3,7 +3,7 @@
 import "./delegation-rows.css";
 import { clsx } from "clsx";
 import { Fragment } from "react";
-import type { DelegationItem } from "../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import { SMALL_CHEVRON_SVG } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 import { formatDelegationDuration, formatDelegationTime, sortDelegations } from "./delegation-rows";

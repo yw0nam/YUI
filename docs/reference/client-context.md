@@ -2,7 +2,7 @@
 
 This page describes the context the client puts in every turn: the `client_context` block, the user item that carries it, and the lines it holds. A backend author or agent reads it to build against YUI and to parse those lines. [client-tools.md](client-tools.md) covers the tools the client declares.
 
-The block is prompt text, not a wire schema. `client_context` rides with the turn's user message: as the `system` message just before it on Chat Completions, and as the `turn` frame's own field on push. It is written as prose for the backend model.
+The block is prompt text, not a wire schema. `client_context` rides with the turn's user message: as the `system` message just before it on Chat Completions, and as the `turn` frame's own field on WebSocket. It is written as prose for the backend model.
 
 A backend integration in this repository reads the word after `trigger:` on the headline, and the whole `trigger: user message` line with its idle clause. Those shapes stay stable.
 
@@ -13,23 +13,23 @@ flowchart TB
   context["Context: post-history block, client_context block, utterance"]
   block["client_context block"]
   cc["Chat Completions: messages array with a system slot"]
-  push["Push: turn frame's client_context field, no card"]
+  websocket["WebSocket: turn frame's client_context field, no card"]
 
   turn --> persona
   turn --> context
   persona --> cc
   context --> cc
   turn --> block
-  block --> push
+  block --> websocket
 ```
 
 ### The two transports
 
-The same block applies to both chat protocols YUI supports. The `chat_api` setting in `configs/endpoints.json` selects one of them: Chat Completions or push. The sections below describe Chat Completions mode.
+The same block applies to both chat protocols YUI supports. The `chat_api` setting in `configs/endpoints.json` selects one of them: Chat Completions or WebSocket. The sections below describe Chat Completions mode.
 
 On Chat Completions, the client declares the `generate_express` tool itself and answers the call. See [client-tools.md](client-tools.md).
 
-Push mode sends the same block as the `turn` frame's `client_context` field. The `screenshot source:` line travels in it. The pixels ride in the frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone. Its frames are in [push-transport.md](push-transport.md).
+WebSocket mode sends the same block as the `turn` frame's `client_context` field. The `screenshot source:` line travels in it. The pixels ride in the frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone. Its frames are in [websocket-transport.md](websocket-transport.md).
 
 ## Per-turn client context (client → agent)
 
@@ -86,12 +86,12 @@ The card is the preset's persona text in Tavern Card V2 shape. The client assemb
 
 No other macro is replaced. The string is the same bytes on every turn while the card, the UI language, the names, and `chat_instructions` are unchanged.
 
-A preset that has no card of its own sends the default card of the UI language from `configs/persona.json`. Push sends no card, and a push backend carries its own persona.
+A preset that has no card of its own sends the default card of the UI language from `configs/persona.json`. WebSocket sends no card, and a WebSocket backend carries its own persona.
 :::
 
 After a session reset, and once when the Connection page connects a chat server on an empty session (an agent), the client performs one of the card's greetings through the speech path. It records that greeting as an assistant entry, so the next request carries it as history.
 
-A preset on push, or with Send card off, has no card and performs no greeting.
+A preset on WebSocket, or with Send card off, has no card and performs no greeting.
 
 ## Wording
 
@@ -229,7 +229,7 @@ A clear that lasts under a 5-minute grace window (brief focus churn) keeps the o
 
 The line says what holds the character's own turns: a Rest or a Focus the user started, or an active-hours span set to Don't speak first. It is present on every turn while one holds, and absent otherwise.
 
-An unsolicited Push turn arriving while one holds is dropped at local playback. Because internal backend scheduler jobs run the model call before outbound delivery, local playback suppression does not prevent backend spend; use [`POST /signals`](signals-ingress.md) for hold-buffered deferral before a model runs.
+An unsolicited WebSocket turn arriving while one holds is dropped at local playback. Because internal backend scheduler jobs run the model call before outbound delivery, local playback suppression does not prevent backend spend; use [`POST /signals`](signals-ingress.md) for hold-buffered deferral before a model runs.
 
 ```text
 do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local
@@ -260,7 +260,7 @@ The selected `source` governs automatic attachment only.
 
 The line is present only when automatic attachment is enabled (`screenshot.enabled`).
 
-The pixels never ride in the line. On Chat Completions they arrive as a separate `image_url` content part, alongside the text. On push, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
+The pixels never ride in the line. On Chat Completions they arrive as a separate `image_url` content part, alongside the text. On WebSocket, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
 
 When macOS denies Screen Recording permission, YUI sends the selected source line with `(not attached: the macOS Screen Recording permission is off)` and omits the screenshot image.
 
@@ -372,9 +372,9 @@ Only the backend's own turn writes the value. The thinking filler phrases and th
 
 The value lives in `localStorage` under `yui.previous-turn`. On a preset other than the default, the key is `yui.<id>.previous-turn`. The value survives a restart of the app.
 
-#### Push
+#### WebSocket
 
-Push sends a `playback` frame only for a failed record that has a `turn_id`. It sends that frame after `ready`, and only while connected.
+WebSocket sends a `playback` frame only for a failed record that has a `turn_id`. It sends that frame after `ready`, and only while connected.
 
 Interruption and completion are stored only in this record. The line carries interruption and omits completion.
 
@@ -639,7 +639,7 @@ The block keeps its line breaks. The tag strip of [Sanitization](#sanitization) 
 
 #### Size and failures
 
-A turn carrying a skill is measured before it is sent, without its images. Push measures the turn frame against the backend's stated `max_turn_bytes`, else 256 KiB. Chat Completions measures the turn items against 256 KiB.
+A turn carrying a skill is measured before it is sent, without its images. WebSocket measures the turn frame against the backend's stated `max_turn_bytes`, else 256 KiB. Chat Completions measures the turn items against 256 KiB.
 
 A larger turn is not sent and does not count as a backend failure: the input shows "This skill is too large to send (N KB)." and gets the line back.
 
@@ -729,7 +729,7 @@ trigger: handed over by alice: the user said "Can Bob help?"; alice said "Bob, c
 
 The headline sanitizes each quoted value to one line. Without a user message, the event is a plain address.
 
-On Chat Completions, the receiver's request carries the background marker as its user message. On push, it carries no user text. Her transcript records no user half, so the user's message appears once in the unified chat window. Handoffs count toward the chain cap.
+On Chat Completions, the receiver's request carries the background marker as its user message. On WebSocket, it carries no user text. Her transcript records no user half, so the user's message appears once in the unified chat window. Handoffs count toward the chain cap.
 
 ### Milestone
 
@@ -902,7 +902,7 @@ The sentence, `emotion_id` and `motion_id` still play. A call from a request tra
 
 The `voice` applies to the one sentence it is placed on.
 
-On Push, where a segment's cues merge, the merged cue keeps the whole `voice` of the last cue that holds both a `voice` object and a string `voice_spec_id`, with that id. There is no per-field merge and no schema check at the merge. A Push `voice` without a string `voice_spec_id` is ignored here.
+On WebSocket, where a segment's cues merge, the merged cue keeps the whole `voice` of the last cue that holds both a `voice` object and a string `voice_spec_id`, with that id. There is no per-field merge and no schema check at the merge. A WebSocket `voice` without a string `voice_spec_id` is ignored here.
 
 A sentence that carries any `voice` object never reads or fills the filler cache.
 

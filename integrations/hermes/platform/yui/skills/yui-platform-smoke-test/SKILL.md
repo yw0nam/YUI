@@ -6,7 +6,7 @@ description: "Smoke-test the yui platform plugin from a YUI checkout on a live H
 # yui platform smoke test
 
 Runs the plugin at `integrations/hermes/platform/yui/` from the checkout under test inside a new
-Hermes profile, drives two push clients through [`smoke.py`](smoke.py), and deletes the profile.
+Hermes profile, drives two WebSocket clients through [`smoke.py`](smoke.py), and deletes the profile.
 The profile is bare: it carries the model block and nothing else, so the test reaches no chat
 platform, memory provider, cron job or MCP server of the host's real profiles.
 

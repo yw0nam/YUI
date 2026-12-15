@@ -25,9 +25,9 @@ import { Row } from "../../../../../ui/controls/row/row";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { getLocale, LOCALE_DISPLAY_NAMES, t } from "../../../../../ui/i18n";
 import { CARD_GUIDE_URL } from "../../constants";
-import { PushReason } from "../../sections/push-reason/push-reason";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { setValue } from "../../sections/set-value/set-value";
+import { WebSocketReason } from "../../sections/websocket-reason/websocket-reason";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import { cardBase, currentCard, presetEntry } from "./card-entry";
 import { CardFileRow } from "./card-file-row";
@@ -68,7 +68,7 @@ export function CardSection({
   agentSettings,
   registry,
   getPersona,
-  isPushMode,
+  isWebSocketMode,
   io,
   importBusy,
   vrmSelection,
@@ -82,8 +82,8 @@ export function CardSection({
   registry?: Pick<PresetRegistry, "rename">;
   /** The bundled config's default cards and fallback words; undefined until the config loads. */
   getPersona?: () => PersonaConfig | undefined;
-  /** Whether push chat is the effective mode; on push only the file actions stay enabled. */
-  isPushMode: () => boolean;
+  /** Whether WebSocket chat is the effective mode; on WebSocket only the file actions stay enabled. */
+  isWebSocketMode: () => boolean;
   io: CardIo;
   /** Whether this window's card import runs, and its changes. */
   importBusy: CardIoPorts["importBusy"];
@@ -101,13 +101,13 @@ export function CardSection({
   const nameInvalidRef = useRef(false);
 
   const a = agentSettings.current();
-  const push = isPushMode();
+  const webSocket = isWebSocketMode();
   const own = a.card !== null;
   const card = a.card ?? cardBase(getPersona);
   const shown = presetEntry();
   const hasPicture = Boolean(shown.thumbnail);
-  // The user's Send card switch folds the body; on push the greetings stay reachable.
-  const open = push || a.send_card;
+  // The user's Send card switch folds the body; on WebSocket the greetings stay reachable.
+  const open = webSocket || a.send_card;
   const help = t("card.help_aria");
   const sendCardStore = useMemo<SwitchRowStore>(
     () => ({
@@ -226,8 +226,8 @@ export function CardSection({
           labelKey="card.send_label"
           subKey="card.send_sub"
           ariaKey="card.send_label"
-          disabled={push}
-          reason={<PushReason reasonKey="push.reason_card" hidden={!push} />}
+          disabled={webSocket}
+          reason={<WebSocketReason reasonKey="websocket.reason_card" hidden={!webSocket} />}
           store={sendCardStore}
           logKey="card_send_toggle"
           log={log}
@@ -275,7 +275,7 @@ export function CardSection({
                 spellCheck={false}
                 rows={rows}
                 maxLength={CARD_FIELD_MAX_LEN}
-                disabled={push}
+                disabled={webSocket}
               />
               {sub && <p className="yui-row__sub">{t(sub)}</p>}
             </div>
@@ -291,7 +291,7 @@ export function CardSection({
                   className="yui-link-btn yui-card-greeting__remove"
                   type="button"
                   data-index={i}
-                  disabled={push}
+                  disabled={webSocket}
                   onClick={() => removeGreeting(i)}
                 >
                   {t("card.greeting_remove")}
@@ -308,7 +308,7 @@ export function CardSection({
                 spellCheck={false}
                 rows={2}
                 maxLength={CARD_FIELD_MAX_LEN}
-                disabled={push}
+                disabled={webSocket}
               />
             </div>
           ))}
@@ -316,7 +316,7 @@ export function CardSection({
             <button
               className="yui-add-btn yui-card-add"
               type="button"
-              disabled={push}
+              disabled={webSocket}
               onClick={addGreeting}
             >
               {PLUS_GLYPH}
@@ -341,7 +341,7 @@ export function CardSection({
                   spellCheck={false}
                   rows={rows}
                   maxLength={CARD_FIELD_MAX_LEN}
-                  disabled={push}
+                  disabled={webSocket}
                 />
                 {sub && <p className="yui-row__sub">{t(sub)}</p>}
               </div>

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /**
- * delegations-bridge.test.ts — the delegations list lives in the pet window (it rides the push
+ * delegations-bridge.test.ts — the delegations list lives in the pet window (it rides the WebSocket
  * socket there), so the settings window reads a mirror of it over the cross-window bridge.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import type { BridgeTransport } from "../core/bridge-core";
 import { createSettingsBridge } from "../settings-bridge";
 import { createMirroredDelegations, publishDelegations } from "./delegations-bridge";

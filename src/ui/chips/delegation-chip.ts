@@ -1,7 +1,7 @@
 /**
- * Delegation chip — the push transport's one status surface beside the avatar.
+ * Delegation chip — the WebSocket transport's one status surface beside the avatar.
  *
- * Pure renderer — firing ≠ judgment: this only *draws* the delegations list the push socket
+ * Pure renderer — firing ≠ judgment: this only *draws* the delegations list the WebSocket client
  * feeds and the state that socket reports. While the socket is ready it carries the running
  * count and its tap toggles the list popover; while it is connecting, reconnecting or failed
  * it names that state in the name plate's words, and its tap opens the settings panel's
@@ -12,8 +12,8 @@
 
 import "./delegation-chip.css";
 import { createElement } from "react";
-import type { DelegationItem } from "../../io/chat/push/push-frames";
-import type { PushSocketState } from "../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../io/chat/websocket/websocket-client";
+import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import type { DelegationChipSettingsStore } from "../../settings/panels/delegation-chip-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
@@ -23,10 +23,10 @@ import { type DelegationChipDraw, DelegationChipView } from "./delegation-chip-v
 import { DELEGATION_REFRESH_MS } from "./delegation-rows";
 import { holdToFold } from "./hold-to-fold";
 
-/** Where the push socket stands, as the chip reads it — the real socket or a window's mirror. */
-export interface PushStatePort {
-  getState(): PushSocketState;
-  onState(cb: (state: PushSocketState) => void): () => void;
+/** Where the WebSocket client stands, as the chip reads it — the real socket or a window's mirror. */
+export interface WebSocketStatePort {
+  getState(): WebSocketClientState;
+  onState(cb: (state: WebSocketClientState) => void): () => void;
 }
 
 /** The delegations list as the chip reads it — the pet window's store or a window's mirror. */
@@ -45,7 +45,7 @@ interface DelegationChipOptions {
    * The transport the chip reports on: disconnected draws nothing; connecting, reconnecting and
    * failed read as a lost connection.
    */
-  pushState: PushStatePort;
+  webSocketState: WebSocketStatePort;
   /** Opens the settings panel's Connection tab — what a tap does while the connection is lost. */
   onOpenSettings: () => void;
   /** Starts hidden, for a window that has nothing to report yet. */
@@ -64,7 +64,7 @@ export function createDelegationChip({
   mount,
   store,
   collapsed,
-  pushState,
+  webSocketState,
   onOpenSettings,
   suppressed: initialSuppressed = false,
   now = Date.now,
@@ -167,7 +167,7 @@ export function createDelegationChip({
   }
 
   /** The name plate's short wording for a live loss, so the chip, the plate and the Connection tab name one cause. */
-  function lostLabel(state: PushSocketState): string {
+  function lostLabel(state: WebSocketClientState): string {
     switch (state.kind) {
       case "reconnecting":
         return t("plate.reconnecting");
@@ -179,7 +179,7 @@ export function createDelegationChip({
   }
 
   function refresh(): void {
-    const state = pushState.getState();
+    const state = webSocketState.getState();
     const kind = state.kind;
     // disconnected means no transport is in use — nothing was asked to be up, so nothing is lost.
     if (kind === "disconnected") {
@@ -232,7 +232,7 @@ export function createDelegationChip({
       collapsed.setCollapsed(false);
       return;
     }
-    if (pushState.getState().kind !== "ready") {
+    if (webSocketState.getState().kind !== "ready") {
       onOpenSettings();
       return;
     }
@@ -249,7 +249,7 @@ export function createDelegationChip({
   });
 
   const unsubscribeStore = store.subscribe(() => refresh());
-  const unsubscribePushState = pushState.onState(() => refresh());
+  const unsubscribeWebSocketState = webSocketState.onState(() => refresh());
   const unsubscribeCollapsed = collapsed.subscribe((s) => applyCollapsed(s.collapsed));
   applyCollapsed(collapsed.get().collapsed);
   refresh();
@@ -268,7 +268,7 @@ export function createDelegationChip({
     cancelListFade?.();
     cancelHideFade?.();
     unsubscribeStore();
-    unsubscribePushState();
+    unsubscribeWebSocketState();
     unsubscribeCollapsed();
     unsubscribeLocale();
     fold.dispose();

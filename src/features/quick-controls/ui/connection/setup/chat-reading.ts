@@ -1,7 +1,7 @@
 /** The chat connection the stores hold, as the guided part reads it: which server it is and what names it. */
 
-import { type ChatApi, isPushApi } from "../../../../../contract";
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import { type ChatApi, isWebSocketApi } from "../../../../../contract";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {
   type ChatProviderPreset,
@@ -48,11 +48,13 @@ export function readChat(deps: {
 /** Whether the page shows the connected state: an address, or a socket ready on it. */
 export function isConnected(
   chat: ChatReading,
-  o: { pushState: PushSocketState | undefined; waitPending: boolean },
+  o: { webSocketState: WebSocketClientState | undefined; waitPending: boolean },
 ): boolean {
   if (chat.server === "none") return false;
-  if (!isPushApi(chat.api)) return true;
-  return !o.waitPending && o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
+  if (!isWebSocketApi(chat.api)) return true;
+  return (
+    !o.waitPending && o.webSocketState?.kind === "ready" && o.webSocketState.base_url === chat.url
+  );
 }
 
 /** What entering the page runs from the guided part: a socket agent's wait (no request), or nothing. */

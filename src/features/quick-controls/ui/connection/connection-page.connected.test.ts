@@ -5,17 +5,17 @@
  */
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../io/chat/websocket/websocket-client";
 import { setLocale } from "../../../../ui/i18n";
-import { buildConnectionPage, fakePushPort, stubClipboard } from "../test-helpers";
+import { buildConnectionPage, fakeWebSocketPort, stubClipboard } from "../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const OC_URL = "http://127.0.0.1:18647";
 const HM_URL = "http://127.0.0.1:8646";
-const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
-const READY_OC: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };
-const readyAt = (backend_version?: string, base_url = HM_URL): PushSocketState => ({
+const READY: WebSocketClientState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
+const READY_OC: WebSocketClientState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };
+const readyAt = (backend_version?: string, base_url = HM_URL): WebSocketClientState => ({
   kind: "ready",
   chat_id: "yui-1",
   base_url,
@@ -29,12 +29,12 @@ const pages: { unmount(): void }[] = [];
 function setup(
   server: { url: string; api?: string; model?: string; key?: string },
   fetchImpl: typeof globalThis.fetch = async () => models(),
-  push: PushSocketState = READY,
+  webSocket: WebSocketClientState = READY,
 ) {
-  const port = fakePushPort(push);
+  const port = fakeWebSocketPort(webSocket);
   const s = buildConnectionPage({
     fetch: fetchImpl,
-    pushSocket: port,
+    webSocketClient: port,
     stores: ({ endpointsSettings, chatKeySettings }) => {
       endpointsSettings.set({
         chat_base_url: server.url,
@@ -75,7 +75,7 @@ describe("createConnectionPage — connected", () => {
     ],
     [
       "a socket agent",
-      { url: HM_URL, api: "push", key: "k-1" },
+      { url: HM_URL, api: "websocket", key: "k-1" },
       {
         row: ["Hermes Agent", "127.0.0.1:8646"],
         status: ["Connected · yui-1"],
@@ -125,7 +125,7 @@ describe("createConnectionPage — connected", () => {
   });
 
   it("Change on a ready OpenClaw socket shows its path with it picked above the row, and Set it by hand stays closed", () => {
-    const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
+    const s = setup({ url: OC_URL, api: "websocket", key: "k-1" }, undefined, READY_OC);
 
     s.click("Change");
 
@@ -140,7 +140,7 @@ describe("createConnectionPage — connected", () => {
     ["the panel's close", (s) => act(() => s.page.close())],
     ["Change pressed again", (s) => s.click("Change")],
   ])("after an agent's Change, %s closes row 1", (_, close) => {
-    const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
+    const s = setup({ url: OC_URL, api: "websocket", key: "k-1" }, undefined, READY_OC);
     s.click("Change");
     expect(s.shown(".yui-setup__choice")).toHaveLength(1);
 
@@ -164,7 +164,7 @@ describe("createConnectionPage — connected", () => {
   });
 
   it("Change on a ready socket agent shows its prompt row and no waiting line", () => {
-    const s = setup({ url: HM_URL, api: "push", key: "k-1" });
+    const s = setup({ url: HM_URL, api: "websocket", key: "k-1" });
 
     s.click("Change");
 
@@ -176,7 +176,7 @@ describe("createConnectionPage — connected", () => {
   });
 
   it("Give her a voice opens the Voice page, and Ask asks her for the controls guide", () => {
-    const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
+    const s = setup({ url: OC_URL, api: "websocket", key: "k-1" }, undefined, READY_OC);
 
     s.click("Give her a voice");
     s.click("Ask");
@@ -205,7 +205,7 @@ describe("createConnectionPage — connected", () => {
 
     it("names the two releases and copies the setup prompt at the app's release, then follows the copy", async () => {
       const clip = stubClipboard();
-      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.8"));
 
       expect(group(s)).toEqual({
         labels: ["Hermes Agent", "Hermes Agent's side is from 9.9.8. This app is 9.9.9."],
@@ -224,7 +224,7 @@ describe("createConnectionPage — connected", () => {
     it("shows the clipboard's refused text beside the row", async () => {
       const clip = stubClipboard();
       clip.refuse();
-      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.8"));
 
       s.click("Copy prompt");
       await s.settle();
@@ -235,7 +235,7 @@ describe("createConnectionPage — connected", () => {
     });
 
     it("names updating YUI first when the backend's side is the newer one", () => {
-      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.10"));
+      const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.10"));
 
       expect(group(s).subs[1]).toBe(
         "Update YUI to 9.9.10, or paste the prompt to set its side to 9.9.9.",
@@ -244,7 +244,11 @@ describe("createConnectionPage — connected", () => {
 
     it("names the backend by its role, with no button, when no preset names its address", () => {
       const other = "http://127.0.0.1:9100";
-      const s = setup({ url: other, api: "push", key: "k-1" }, undefined, readyAt("9.9.8", other));
+      const s = setup(
+        { url: other, api: "websocket", key: "k-1" },
+        undefined,
+        readyAt("9.9.8", other),
+      );
 
       expect(group(s)).toEqual({
         labels: ["127.0.0.1:9100", "The backend's side is from 9.9.8. This app is 9.9.9."],
@@ -253,8 +257,8 @@ describe("createConnectionPage — connected", () => {
       expect(s.text(".yui-connected__group .yui-pill")).toEqual([]);
     });
 
-    it("goes away when the connection is no longer push, whatever the push state holds", () => {
-      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+    it("goes away when the connection is no longer WebSocket, whatever the WebSocket state holds", () => {
+      const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.8"));
       expect(group(s).labels).toHaveLength(2);
 
       act(() =>
@@ -272,7 +276,7 @@ describe("createConnectionPage — connected", () => {
       ["9.9.9"],
       [undefined],
     ])("goes away when a later ready names %s, and the done line follows only a named release", (named) => {
-      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.8"));
       expect(group(s).labels).toHaveLength(2);
 
       s.port.emit(readyAt(named));
@@ -284,7 +288,7 @@ describe("createConnectionPage — connected", () => {
     });
 
     it("shows the done line beside the status line when the socket comes back on the app's release after the page was entered", async () => {
-      const s = setup({ url: HM_URL, api: "push", key: "k-1" }, undefined, readyAt("9.9.8"));
+      const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.8"));
       s.entered();
       await s.settle();
       expect(group(s).labels).toHaveLength(2);

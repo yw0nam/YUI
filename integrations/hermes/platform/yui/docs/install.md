@@ -61,7 +61,7 @@ every enabled one. Naming servers restricts the platform to them, and `no_mcp` g
 list as it is unless the user asks to restrict the platform. The yui platform carries
 `generate_express` itself.
 
-On Hermes, expression cues arrive on the push transport only; Chat Completions carries none, because the Hermes API server does not pass a request's tools to its model.
+On Hermes, expression cues arrive on the WebSocket transport only; Chat Completions carries none, because the Hermes API server does not pass a request's tools to its model.
 
 | Key | Default | Meaning |
 |---|---|---|

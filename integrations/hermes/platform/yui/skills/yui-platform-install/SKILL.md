@@ -8,7 +8,7 @@ prerequisites:
   commands: [hermes, git]
 metadata:
   hermes:
-    tags: [yui, platform, push, install, websocket]
+    tags: [yui, platform, install, websocket]
 ---
 
 # yui platform install

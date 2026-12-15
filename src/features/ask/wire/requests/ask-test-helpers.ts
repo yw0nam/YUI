@@ -1,10 +1,8 @@
-/** A pet window's Ask window fed by the ask queue, the push session, Settings requests and Plugin requests, driven as the user would. */
+/** A pet window's Ask window fed by the ask queue, the WebSocket session, Settings requests and Plugin requests, driven as the user would. */
 
 import { act, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
-import { wireAskSession } from "../../../../app/turn/push/ask-session";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
-import type { PushSocket } from "../../../../io/chat/push/push-socket";
+import { wireAskSession } from "../../../../app/turn/websocket/ask-session";
 import type {
   PluginDecision,
   PluginOutcome,
@@ -14,6 +12,8 @@ import type {
   AskWindowAnswer,
   AskWindowFrame,
 } from "../../../../io/chat/tools/run/settings-request-frame";
+import type { WebSocketClient } from "../../../../io/chat/websocket/websocket-client";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import { createAskWindowView } from "../../ui/window/ask-window-view";
 import { createAskQueue } from "./ask-queue";
@@ -77,8 +77,8 @@ export function buildAskCard() {
   });
   const request = createSettingsRequest({ asks, name: () => "Rin" });
   const requestPlugin = createPluginRequest({ asks, name: () => "Rin" });
-  let ask!: Parameters<PushSocket["onAsk"]>[0];
-  let end!: Parameters<PushSocket["onAskEnd"]>[0];
+  let ask!: Parameters<WebSocketClient["onAsk"]>[0];
+  let end!: Parameters<WebSocketClient["onAskEnd"]>[0];
   const sendAnswer = vi.fn(() => true);
   const stop = wireAskSession({
     socket: {

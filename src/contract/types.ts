@@ -8,7 +8,7 @@
  *  - Both generate_express and emotion are optional — turns without them remain idle and retain the prior expression.
  */
 
-// concept-owner: push-api
+// concept-owner: websocket-api
 
 import type { AttachedFile } from "./local-access";
 
@@ -160,7 +160,7 @@ export interface Usage {
 }
 
 /** The chat protocols YUI speaks, in the connection page's option order. */
-export const CHAT_APIS = ["chat_completions", "push"] as const;
+export const CHAT_APIS = ["chat_completions", "websocket"] as const;
 
 /** One chat protocol. */
 export type ChatApi = (typeof CHAT_APIS)[number];
@@ -168,7 +168,7 @@ export type ChatApi = (typeof CHAT_APIS)[number];
 export const isChatApi = (v: unknown): v is ChatApi =>
   typeof v === "string" && (CHAT_APIS as readonly string[]).includes(v);
 
-export const isPushApi = (api: ChatApi | undefined): boolean => api === "push";
+export const isWebSocketApi = (api: ChatApi | undefined): boolean => api === "websocket";
 
 /** The kinds of tool panel a call raises, in the order the client knows them. */
 export const TOOL_KINDS = ["web", "terminal", "files"] as const;
@@ -305,7 +305,7 @@ export type SignalGroup = {
   plugin?: string;
 };
 
-// ── Asks (docs/reference/push-transport.md § Asks) ──
+// ── Asks (docs/reference/websocket-transport.md § Asks) ──
 
 export interface AskChoice {
   id: string;
@@ -652,9 +652,9 @@ export interface EndpointsConfig {
    */
   chat_model?: string;
   /**
-   * Chat protocol for YUI to use: "chat_completions" sends the history on every turn, "push"
+   * Chat protocol for YUI to use: "chat_completions" sends the history on every turn, "websocket"
    * keeps one persistent WebSocket to `<chat_base_url>/ws` and lets the backend speak first
-   * (see docs/reference/push-transport.md). Unset means the bundled value, else "chat_completions".
+   * (see docs/reference/websocket-transport.md). Unset means the bundled value, else "chat_completions".
    */
   chat_api?: ChatApi;
   /** Separate ASR service (OpenAI-compatible) → /audio/transcriptions. `""` = STT off. */

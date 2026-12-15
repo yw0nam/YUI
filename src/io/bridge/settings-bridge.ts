@@ -14,8 +14,8 @@ import { PACES } from "../../settings/active-hours/spans";
 import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
 import { isSettingsFocus, isSettingsPage } from "../../settings/panels/settings-pages";
 import { isRestChoice, type RestChoice, type RestState } from "../../settings/rest/rest-choices";
-import type { DelegationItem } from "../chat/push/push-frames";
-import type { PushSocketState } from "../chat/push/push-socket";
+import type { WebSocketClientState } from "../chat/websocket/websocket-client";
+import type { DelegationItem } from "../chat/websocket/websocket-frames";
 import { isGuideKey } from "../guide/guide-docs";
 import type { VoiceInputState } from "../voice/stt-vad";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "./core/bridge-core";
@@ -640,17 +640,20 @@ export const channels = {
     scope: "shared",
     read: (s: VoiceStateSnapshot, deliver: (snapshot: VoiceStateSnapshot) => void) => deliver(s),
   },
-  /** Where the push socket stands. Only the window that owns the socket emits it. */
-  PushState: {
-    name: "yui://push-state",
+  /** Where the WebSocket client stands. Only the window that owns the socket emits it. */
+  WebSocketState: {
+    name: "yui://websocket-state",
     scope: "preset",
-    read: (s: PushSocketState, deliver: (state: PushSocketState) => void) => deliver(s),
-    mirror: { ask: "PushStateAsk" as const, initial: { kind: "disconnected" } as PushSocketState },
+    read: (s: WebSocketClientState, deliver: (state: WebSocketClientState) => void) => deliver(s),
+    mirror: {
+      ask: "WebSocketStateAsk" as const,
+      initial: { kind: "disconnected" } as WebSocketClientState,
+    },
   },
   /** A window with no socket of its own asking the owner to state where it stands. */
-  PushStateAsk: { name: "yui://push-state-ask", scope: "preset" },
+  WebSocketStateAsk: { name: "yui://websocket-state-ask", scope: "preset" },
   /** A window with no socket of its own asking the owner to start a new conversation. */
-  PushReset: { name: "yui://push-reset", scope: "preset" },
+  WebSocketReset: { name: "yui://websocket-reset", scope: "preset" },
   /** A window closed the preset's running conversation; that preset's pet window greets. */
   SessionReset: {
     name: "yui://session-reset",
@@ -664,8 +667,8 @@ export const channels = {
   /** General's First conversation row asked for a replay; this preset's pet window replays the first conversation. */
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset" },
   /** A window with no socket of its own asking the owner to open the socket now. */
-  PushReconnect: { name: "yui://push-reconnect", scope: "preset" },
-  /** The delegations list the push socket last fed. Only the window that owns the socket emits it. */
+  WebSocketReconnect: { name: "yui://websocket-reconnect", scope: "preset" },
+  /** The delegations list the WebSocket client last fed. Only the window that owns the socket emits it. */
   Delegations: {
     name: "yui://delegations",
     scope: "preset",
@@ -675,7 +678,7 @@ export const channels = {
   },
   /** A window with no socket of its own asking the owner to send the current list. */
   DelegationsAsk: { name: "yui://delegations-ask", scope: "preset" },
-  /** The reasoning state the push socket last fed. Only the window that owns the socket emits it. */
+  /** The reasoning state the WebSocket client last fed. Only the window that owns the socket emits it. */
   Reasoning: {
     name: "yui://reasoning",
     scope: "preset",

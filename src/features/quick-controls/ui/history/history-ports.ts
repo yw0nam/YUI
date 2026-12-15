@@ -3,7 +3,7 @@
 import type { ChatHistoryItem } from "../../../../io/chat/conversation/chat-history-store";
 import type { SessionDiagnostics } from "../../../../io/chat/conversation/session-diagnostics";
 import type { SignalRecord } from "../../../../io/chat/conversation/signal-history-store";
-import type { PushSocketPanelPort } from "../connection/push-socket-port";
+import type { WebSocketClientPanelPort } from "../connection/websocket-client-port";
 
 export interface Readable<T> {
   current(): T;
@@ -15,7 +15,7 @@ export interface HistoryPorts {
   signals: Readable<Readonly<SignalRecord[]>>;
   /** Absent where the context readout is not rendered. */
   diagnostics?: Readable<Readonly<SessionDiagnostics>>;
-  /** Whether the push socket is down while push chat is effective. */
+  /** Whether the WebSocket client is down while WebSocket chat is effective. */
   lost: Readable<boolean>;
 }
 
@@ -26,10 +26,10 @@ export function createHistoryPorts(deps: {
   transcript: Readable<Readonly<ChatHistoryItem[]>>;
   signalHistory?: Readable<Readonly<SignalRecord[]>>;
   sessionDiagnostics?: Readable<Readonly<SessionDiagnostics>>;
-  pushSocket?: Pick<PushSocketPanelPort, "getState" | "onState">;
-  isPushMode: () => boolean;
+  webSocketClient?: Pick<WebSocketClientPanelPort, "getState" | "onState">;
+  isWebSocketMode: () => boolean;
 }): HistoryPorts {
-  const { pushSocket, isPushMode } = deps;
+  const { webSocketClient, isWebSocketMode } = deps;
   const readable = <T>(source: Readable<T>): Readable<T> => ({
     current: () => source.current(),
     subscribe: (cb) => source.subscribe(cb),
@@ -41,10 +41,10 @@ export function createHistoryPorts(deps: {
       ? readable(deps.signalHistory)
       : { current: () => NO_SIGNALS, subscribe: never },
     diagnostics: deps.sessionDiagnostics && readable(deps.sessionDiagnostics),
-    lost: pushSocket
+    lost: webSocketClient
       ? {
-          current: () => isPushMode() && pushSocket.getState().kind !== "ready",
-          subscribe: (cb) => pushSocket.onState(cb),
+          current: () => isWebSocketMode() && webSocketClient.getState().kind !== "ready",
+          subscribe: (cb) => webSocketClient.onState(cb),
         }
       : { current: () => false, subscribe: never },
   };

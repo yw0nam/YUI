@@ -4,7 +4,7 @@ import "./ask-card.css";
 import clsx from "clsx";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, QuestionAnswer } from "../../../../contract";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { t } from "../../../../ui/i18n";
 import { AnswerArea, type AnswerAreaHandle } from "./answer-area";
 import { AskPrompt } from "./ask-prompt";

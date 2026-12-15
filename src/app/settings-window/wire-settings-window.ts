@@ -90,7 +90,7 @@ export async function wireSettingsWindow(deps: {
     config,
     vrmSelection,
     swapVrm,
-    pushSocket,
+    webSocketClient,
     sessionReset,
   } = shared;
   const {
@@ -234,7 +234,7 @@ export async function wireSettingsWindow(deps: {
     titleSettingsWindow(t("settings.title"));
     return makeQuickControls({
       mount: panelHost,
-      pushSocket,
+      webSocketClient,
       announceSessionReset: sessionReset.announce,
       delegations: {
         get: delegationHistory.get,

@@ -36,14 +36,17 @@ import { createPetConfig, wireConfigReload, wireConfigWatch } from "../app/setti
 import { wirePresetSwitch } from "../app/settings/wire-preset";
 import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
+import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
 import {
   createDelegationChipMount,
   messageWindowSuppression,
-} from "../app/turn/push/delegation-chip-mount";
-import { createPushStores, publishPushStores } from "../app/turn/push/push-stores";
-import { wirePushMode } from "../app/turn/push/wire-push";
-import { wireReleaseNotice } from "../app/turn/push/wire-release-notice";
-import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
+} from "../app/turn/websocket/delegation-chip-mount";
+import {
+  createWebSocketStores,
+  publishWebSocketStores,
+} from "../app/turn/websocket/websocket-stores";
+import { wireReleaseNotice } from "../app/turn/websocket/wire-release-notice";
+import { wireWebSocketMode } from "../app/turn/websocket/wire-websocket";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
@@ -267,19 +270,19 @@ async function bootstrap(): Promise<BootstrapHandle> {
     log,
   });
 
-  const push = createPushStores({
+  const webSocket = createWebSocketStores({
     getEndpoints: petConfig.getEndpoints,
     getChatKey: () => config.secrets.get(CHAT_API_KEY_SECRET),
     register,
   });
-  publishPushStores(push, windowBridge, register);
+  publishWebSocketStores(webSocket, windowBridge, register);
   // A preset switch stops the turn and speech the way the stop button does, then reloads.
   register(
     wirePresetSwitch({
       registry: presetRegistry,
       boundId,
       bridge: windowBridge,
-      onBeforeReload: push.stopTurn,
+      onBeforeReload: webSocket.stopTurn,
     }),
   );
 
@@ -391,10 +394,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
       emitVoiceSegment: windowBridge.emitVoiceSegment,
       emitSpeechOnset: windowBridge.emitSpeechOnset,
       threadsAttach,
-      pushSocket: push.pushSocket,
-      delegations: push.delegations,
-      delegationHistory: push.delegationHistory,
-      reasoning: push.reasoning,
+      webSocketClient: webSocket.webSocketClient,
+      delegations: webSocket.delegations,
+      delegationHistory: webSocket.delegationHistory,
+      reasoning: webSocket.reasoning,
       getEndpoints: petConfig.getEndpoints,
       getGuardrails: petConfig.getGuardrails,
       isDisposed,
@@ -406,7 +409,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);
     sessionReset.bindGreeting(configured.greetLocal);
-    push.bind({
+    webSocket.bind({
       vocabulary: configured.vocabulary.vocabulary,
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
@@ -438,13 +441,13 @@ async function bootstrap(): Promise<BootstrapHandle> {
       }),
     );
     register(
-      wirePushMode({
-        socket: push.pushSocket,
+      wireWebSocketMode({
+        socket: webSocket.webSocketClient,
         chip: createDelegationChipMount({
           mount: surfaces.chipColumn,
           collapsed: configured.chipFold,
-          store: push.delegations,
-          pushState: push.pushSocket,
+          store: webSocket.delegations,
+          webSocketState: webSocket.webSocketClient,
           onOpenSettings: () => openSettings("conn"),
           suppression: messageWindowSuppression({ getMode, subscribe: subscribeMode }),
         }),
@@ -456,9 +459,9 @@ async function bootstrap(): Promise<BootstrapHandle> {
     if (!bound) {
       register(
         wireReleaseNotice({
-          socket: push.pushSocket,
+          socket: webSocket.webSocketClient,
           appVersion: () => __APP_VERSION__,
-          presetName: (baseUrl) => chatPresetOf("push", baseUrl)?.name,
+          presetName: (baseUrl) => chatPresetOf("websocket", baseUrl)?.name,
           notice: releaseNotice,
           openConnection: () => openSettings("conn"),
         }),

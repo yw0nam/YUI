@@ -124,7 +124,7 @@ it("turns expired in its own place, so no published queue lacks the card", () =>
 
 it.each([
   [
-    "a push Ask",
+    "a WebSocket Ask",
     (w: ReturnType<typeof buildAskCard>) =>
       w.push({
         type: "ask",

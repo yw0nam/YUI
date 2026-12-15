@@ -15,7 +15,7 @@ export function PersonaPageView({
   agentSettings,
   registry,
   getPersona,
-  isPushMode,
+  isWebSocketMode,
   io,
   importBusy,
   vrmSelection,
@@ -30,7 +30,7 @@ export function PersonaPageView({
   agentSettings: ReturnType<typeof createAgentSettings>;
   registry?: Pick<PresetRegistry, "rename">;
   getPersona?: () => PersonaConfig | undefined;
-  isPushMode: () => boolean;
+  isWebSocketMode: () => boolean;
   io: CardIo;
   importBusy: CardIoPorts["importBusy"];
   vrmSelection: Parameters<typeof CardSection>[0]["vrmSelection"];
@@ -67,7 +67,7 @@ export function PersonaPageView({
         agentSettings={agentSettings}
         registry={registry}
         getPersona={getPersona}
-        isPushMode={isPushMode}
+        isWebSocketMode={isWebSocketMode}
         io={io}
         importBusy={importBusy}
         vrmSelection={vrmSelection}

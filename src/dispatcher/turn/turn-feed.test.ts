@@ -31,16 +31,16 @@ beforeEach(() => {
 
 describe("turnFeed — tool slot", () => {
   it("a late done of an older turn leaves the newer turn's running chip alone", () => {
-    feed.toolStatus("push:turn:a", "running", "t1");
-    feed.toolStatus("push:turn:b", "running", "t2");
-    feed.toolStatus("push:turn:a", "done", "t1");
+    feed.toolStatus("websocket:turn:a", "running", "t1");
+    feed.toolStatus("websocket:turn:b", "running", "t2");
+    feed.toolStatus("websocket:turn:a", "done", "t1");
 
     expect(sink).toHaveBeenLastCalledWith({ state: "running", tool_id: "t2" });
 
-    feed.ended("push:turn:a");
+    feed.ended("websocket:turn:a");
     expect(sink).not.toHaveBeenCalledWith({ state: "idle" });
 
-    feed.ended("push:turn:b");
+    feed.ended("websocket:turn:b");
     expect(sink).toHaveBeenLastCalledWith({ state: "idle" });
     expect(sink).toHaveBeenCalledTimes(3);
   });
@@ -48,41 +48,41 @@ describe("turnFeed — tool slot", () => {
 
 describe("turnFeed — tool activity", () => {
   it("hears every running, done and failed before the slot check, so a late done still shows", () => {
-    feed.toolStatus("push:turn:a", "running", "t1");
-    feed.toolStatus("push:turn:b", "running", "t2");
-    feed.toolStatus("push:turn:a", "done", "t1");
+    feed.toolStatus("websocket:turn:a", "running", "t1");
+    feed.toolStatus("websocket:turn:b", "running", "t2");
+    feed.toolStatus("websocket:turn:a", "done", "t1");
 
     expect(activities).toEqual([
-      { turn: "push:turn:a", key: "tool:t1", state: "running" },
-      { turn: "push:turn:b", key: "tool:t2", state: "running" },
-      { turn: "push:turn:a", key: "tool:t1", state: "done" },
+      { turn: "websocket:turn:a", key: "tool:t1", state: "running" },
+      { turn: "websocket:turn:b", key: "tool:t2", state: "running" },
+      { turn: "websocket:turn:a", key: "tool:t1", state: "done" },
     ]);
     expect(sink).toHaveBeenLastCalledWith({ state: "running", tool_id: "t2" });
   });
 
   it("takes the turn, the key and the panel from the call", () => {
-    feed.toolStatus("push:turn:7", "idle", undefined);
-    feed.toolStatus("push:call:c1", "running", "look", {
+    feed.toolStatus("websocket:turn:7", "idle", undefined);
+    feed.toolStatus("websocket:call:c1", "running", "look", {
       id: "c1",
       panel: "files",
-      turn: "push:turn:7",
+      turn: "websocket:turn:7",
     });
-    feed.toolStatus("push:turn:7", "failed", "web_search", { id: "c9", panel: "web" });
+    feed.toolStatus("websocket:turn:7", "failed", "web_search", { id: "c9", panel: "web" });
 
     expect(activities).toEqual([
-      { turn: "push:turn:7", key: "id:c1", state: "running", panel: "files" },
-      { turn: "push:turn:7", key: "id:c9", state: "failed", panel: "web" },
+      { turn: "websocket:turn:7", key: "id:c1", state: "running", panel: "files" },
+      { turn: "websocket:turn:7", key: "id:c9", state: "failed", panel: "web" },
     ]);
   });
 
   it("hears the turn over and the source lost whoever holds the slot", () => {
     feed.ended("stream:1");
     feed.ended("stream:2");
-    feed.sourceLost("push");
+    feed.sourceLost("websocket");
     feed.sourceLost("stream");
 
     expect(turnsOver).toEqual(["stream:1", "stream:2"]);
-    expect(sourcesLost).toEqual(["push", "stream"]);
+    expect(sourcesLost).toEqual(["websocket", "stream"]);
   });
 });
 
@@ -115,11 +115,11 @@ describe("turnFeed — reasoning cycle", () => {
 
 describe("turnFeed — sourceLost", () => {
   it("ends the slots a lost source's owners hold and leaves another source's cycle alone", () => {
-    feed.reasoning("push:turn:8", "p");
-    feed.toolStatus("push:turn:9", "running", "t");
+    feed.reasoning("websocket:turn:8", "p");
+    feed.toolStatus("websocket:turn:9", "running", "t");
     feed.reasoning("stream:3", "s");
 
-    feed.sourceLost("push");
+    feed.sourceLost("websocket");
 
     expect(sink).toHaveBeenLastCalledWith({ state: "idle" });
     expect(store.get()).toEqual({ text: "s", live: true });

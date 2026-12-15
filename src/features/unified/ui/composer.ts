@@ -5,7 +5,7 @@
  */
 
 import type { AttachedThread, SkillCall } from "../../../contract";
-import type { BackendCommand } from "../../../io/chat/push/push-frames";
+import type { BackendCommand } from "../../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../../io/mcp-host/skill-commands";
 import type { PresetEntry } from "../../../settings/preset/active-preset";
 import { createCommandInput } from "../../../ui/commands/command-input";

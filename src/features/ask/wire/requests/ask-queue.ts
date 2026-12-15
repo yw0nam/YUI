@@ -1,7 +1,6 @@
-/** The cards one pet window holds open, the push socket's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
+/** The cards one pet window holds open, the WebSocket client's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
 
 import type { AskAnswer, LocalAccessRequestFrame } from "../../../../contract";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import type {
   PluginRequestDecision,
   PluginRequestFrame,
@@ -12,6 +11,7 @@ import type {
   SettingsRequestDecision,
   SettingsRequestFrame,
 } from "../../../../io/chat/tools/run/settings-request-frame";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 
 /** Who raised a frame: it takes the user's pick and may give the frame a deadline from its arrival. */
 export interface AskOwner<A extends AskWindowAnswer = AskWindowAnswer> {

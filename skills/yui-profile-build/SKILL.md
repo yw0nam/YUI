@@ -1,12 +1,12 @@
 ---
 name: yui-profile-build
-description: "YUI: read to turn a character card into an agent profile (SOUL.md and a tastes skill) for a character on the push transport. Places them on the backend agent and checks two turns."
+description: "YUI: read to turn a character card into an agent profile (SOUL.md and a tastes skill) for a character on the WebSocket transport. Places them on the backend agent and checks two turns."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
 # yui-profile-build
 
-On the push transport YUI sends no card, so the backend agent carries the persona itself. This skill turns one character card into an agent profile: a persona file `SOUL.md` and one tastes skill. The agent profile is the agent's own home, placed in step 4.
+On the WebSocket transport YUI sends no card, so the backend agent carries the persona itself. This skill turns one character card into an agent profile: a persona file `SOUL.md` and one tastes skill. The agent profile is the agent's own home, placed in step 4.
 
 One card in, one agent profile out. The card is the only source; do not study a canon, a wiki or the character's other appearances.
 

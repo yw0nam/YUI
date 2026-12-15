@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-const { dispatcher, pushTurns, speechPlayback } = vi.hoisted(() => ({
+const { dispatcher, webSocketTurns, speechPlayback } = vi.hoisted(() => ({
   dispatcher: { cancel: vi.fn(), start: vi.fn() },
-  pushTurns: { cut: vi.fn(() => ["t1"]) },
+  webSocketTurns: { cut: vi.fn(() => ["t1"]) },
   speechPlayback: { interrupt: vi.fn() },
 }));
 
@@ -40,7 +40,7 @@ vi.mock("./voice/wire-voice", async (importOriginal) => {
         turnLog: {} as TurnVoice["turnLog"],
         previousTurn: {} as TurnVoice["previousTurn"],
         quotedTurn: {} as TurnVoice["quotedTurn"],
-        pushTurns: pushTurns as unknown as TurnVoice["pushTurns"],
+        webSocketTurns: webSocketTurns as unknown as TurnVoice["webSocketTurns"],
         setProactiveSource: () => {},
         setStrolling: () => {},
       };
@@ -59,10 +59,10 @@ vi.mock("./wire-dispatcher", () => ({
   wireDispatcher: () => ({ dispatcher, toolPanels: { speechOwed() {} }, setPeek: () => {} }),
 }));
 vi.mock("../settings/wire-avatar", () => ({ applyAvatarConfig: () => {} }));
-vi.mock("./push/playback", () => ({ wirePlayback: () => () => {} }));
-vi.mock("./push/wire-push", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./push/wire-push")>()),
-  wirePushTransport: () => () => {},
+vi.mock("./websocket/playback", () => ({ wirePlayback: () => () => {} }));
+vi.mock("./websocket/wire-websocket", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./websocket/wire-websocket")>()),
+  wireWebSocketTransport: () => () => {},
 }));
 
 import type { AttachedThread } from "../../contract";
@@ -119,7 +119,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
 }
 
 describe("wireTurnCore", () => {
-  it("stops the turn from the stop button: cancels, cuts the push turns and interrupts the speech", async () => {
+  it("stops the turn from the stop button: cancels, cuts the WebSocket turns and interrupts the speech", async () => {
     const h = wire();
     const core = await h.core;
     const onStop = h.stop;
@@ -166,16 +166,16 @@ describe("wireTurnCore", () => {
     expect(emitVoiceSegment).toHaveBeenCalledExactlyOnceWith({ text: "hi" });
     expect(emitSpeechOnset).toHaveBeenCalledOnce();
     expect(dispatcher.cancel).not.toHaveBeenCalled();
-    expect(pushTurns.cut).not.toHaveBeenCalled();
+    expect(webSocketTurns.cut).not.toHaveBeenCalled();
     expect(speechPlayback.interrupt).not.toHaveBeenCalled();
   });
 
   it("sends the backend no stop when the unified window's stop reaches a window with nothing running", async () => {
-    pushTurns.cut.mockReturnValueOnce([]);
+    webSocketTurns.cut.mockReturnValueOnce([]);
     const sendStop = vi.fn(() => true);
     const off = () => () => {};
     const h = wire({
-      pushSocket: {
+      webSocketClient: {
         sendStop,
         sendVocabulary: () => {},
         getCommands: () => [],

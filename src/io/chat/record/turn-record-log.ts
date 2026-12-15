@@ -1,7 +1,7 @@
 /**
  * Turn-record JSONL — long-horizon speak-rate/suppression analysis source.
  *
- * One JSON line per completed backend turn ("turn"), per push `render` frame ("turn"), and per
+ * One JSON line per completed backend turn ("turn"), per WebSocket `render` frame ("turn"), and per
  * self-started candidate when it ended ("candidate"). Appended to the day's turns JSONL file via
  * the Rust `append_turn_record` command. Best-effort: outside the Tauri runtime, or on any invoke
  * failure, the line is dropped and logged at debug — this must never break the turn or the fire
@@ -62,12 +62,12 @@ export interface CandidateRecord {
   reason?: CandidateReason;
 }
 
-/** A backend turn that arrived as a push `render` frame — the client fired no trigger for it. */
+/** A backend turn that arrived as a WebSocket `render` frame — the client fired no trigger for it. */
 export interface RenderRecord {
   type: "turn";
   ts: number;
-  event_name: "push.render";
-  trigger_kind: "push";
+  event_name: "websocket.render";
+  trigger_kind: "websocket";
   source: string;
   turn_id: string;
   segments: number;
@@ -83,7 +83,7 @@ export function buildTurnRecord(fields: Omit<TurnRecord, "type">): TurnRecord {
 export function buildRenderRecord(
   fields: Omit<RenderRecord, "type" | "event_name" | "trigger_kind">,
 ): RenderRecord {
-  return { type: "turn", event_name: "push.render", trigger_kind: "push", ...fields };
+  return { type: "turn", event_name: "websocket.render", trigger_kind: "websocket", ...fields };
 }
 
 export function buildCandidateRecord(fields: Omit<CandidateRecord, "type">): CandidateRecord {

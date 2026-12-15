@@ -333,7 +333,7 @@ They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` 
 
 `broker_publish` defaults to `true`.
 
-A `false` entry stays renderable locally but is kept out of the agent-facing motion vocabulary on every transport, as are all `reactive` and `ambient` entries: the declared tool's `motion_id` enum and the push `vocabulary` frames. The agent therefore never selects it.
+A `false` entry stays renderable locally but is kept out of the agent-facing motion vocabulary on every transport, as are all `reactive` and `ambient` entries: the declared tool's `motion_id` enum and the WebSocket `vocabulary` frames. The agent therefore never selects it.
 
 The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_lively, dance, sulk`.
 
@@ -372,7 +372,7 @@ A head pat and a chest or hips tap play the clip `tap.closeness_motions` names f
 
 Each agent-selectable motion carries an on/off switch on the Motion and desktop page, grouped by category. The selection is a localStorage overlay (`yui.express_motions`, the disabled set keyed by motion id), and `configs/motions.json` is never written.
 
-It narrows the vocabulary carried in push frames and in the `motion_id` enum of the declared `generate_express` tool schema, on both request transports. Turning every motion off drops `motion_id` from that schema. It is a vocabulary filter, not a render gate: a cue naming a deselected motion still plays.
+It narrows the vocabulary carried in WebSocket frames and in the `motion_id` enum of the declared `generate_express` tool schema, on both request transports. Turning every motion off drops `motion_id` from that schema. It is a vocabulary filter, not a render gate: a cue naming a deselected motion still plays.
 
 ### Vertical root lock
 

@@ -1,7 +1,7 @@
 /**
  * chat_id store — the conversation id this installation identifies itself with.
  *
- * The push transport sends it in every `hello`, and the backend keeps conversation state under
+ * The WebSocket transport sends it in every `hello`, and the backend keeps conversation state under
  * it. Generated once on first read and reused for the life of the installation.
  */
 

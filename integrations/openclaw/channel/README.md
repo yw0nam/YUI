@@ -1,9 +1,9 @@
 # openclaw-yui
 
-An OpenClaw channel plugin that serves YUI's push transport. A YUI client connects to it over a
-local WebSocket, sends its turns, and gets the agent's replies back as push frames, including
+An OpenClaw channel plugin that serves YUI's WebSocket transport. A YUI client connects to it over a
+local WebSocket, sends its turns, and gets the agent's replies back as WebSocket frames, including
 replies the agent sends on its own. The contract both sides speak is
-[`docs/reference/push-transport.md`](https://github.com/yw0nam/YUI/blob/main/docs/reference/push-transport.md).
+[`docs/reference/websocket-transport.md`](https://github.com/yw0nam/YUI/blob/main/docs/reference/websocket-transport.md).
 
 ## Install
 
@@ -21,7 +21,7 @@ The channel reads `channels.yui`:
 |---|---|---|
 | `port` | `18647` | The port the socket listens on. The client connects to `ws://<host>:<port>/ws` |
 | `host` | `127.0.0.1` | The address the socket binds |
-| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other. A web page outside the YUI app and loopback origins is refused either way ([push transport § Origin](../../../docs/reference/push-transport.md#origin)) |
+| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other. A web page outside the YUI app and loopback origins is refused either way ([WebSocket transport § Origin](../../../docs/reference/websocket-transport.md#origin)) |
 
 The account counts as configured once `channels.yui` is set.
 
@@ -86,5 +86,5 @@ bash scripts/pkg-run.sh integrations/openclaw/channel npm run lint
 ```
 
 The tests drive the OpenClaw channel plugin's socket with a real WebSocket client against a hand-written fake of
-the OpenClaw runtime and of its question gateway, and check every frame against the push-frame fixtures in
-[`src/contract/push-frames.json`](https://github.com/yw0nam/YUI/blob/main/src/contract/push-frames.json).
+the OpenClaw runtime and of its question gateway, and check every frame against the WebSocket frame fixtures in
+[`src/contract/websocket-frames.json`](https://github.com/yw0nam/YUI/blob/main/src/contract/websocket-frames.json).

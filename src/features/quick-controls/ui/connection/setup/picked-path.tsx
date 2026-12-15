@@ -1,6 +1,6 @@
 /** The path under row 1 for the picked option: an agent's, by how it connects, or No agent yet's. */
 
-import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
 import { AGENT_PRESETS } from "../../../../../settings/backend/chat-provider-presets";
 import { hostOf } from "../../sections/server-line/host";
 import type { AgentDeps } from "../agent/agent-deps";
@@ -15,13 +15,13 @@ export function PickedPath({
   chat,
   deps,
   wait,
-  pushState,
+  webSocketState,
 }: {
   pick: string;
   chat: ChatReading;
   deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">;
   wait: SocketWait | null;
-  pushState: PushSocketState | undefined;
+  webSocketState: WebSocketClientState | undefined;
 }) {
   if (pick === NO_AGENT) {
     return <NoAgentPath />;
@@ -38,7 +38,7 @@ export function PickedPath({
       written={chat.preset?.id === agent.id && hostOf(chat.url) !== ""}
       replaces={replaces}
       wait={wait}
-      pushState={pushState}
+      webSocketState={webSocketState}
     />
   );
 }

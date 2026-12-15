@@ -72,9 +72,9 @@ The card's `extensions.yui.active_hours` carries the character's spans. An expor
 
 - A preset starts on the default card, Yui in the UI language, and follows a language change. Editing a field gives it its own card. That card stays as you wrote it. Only YUI's framing sentence and the `{{user}}` fallback follow the language.
 - After **Start fresh**, she speaks one greeting at random and keeps it in the history.
-- She does not greet at app start, on push, or with **Send card** off. An imported preset greets once from its card when its window first boots.
+- She does not greet at app start, on WebSocket, or with **Send card** off. An imported preset greets once from its card when its window first boots.
 - She also greets once when the First conversation page connects on an empty session.
-- On push the card section disables **Send card**, the fields, and the greetings. The **Name** field stays editable.
+- On WebSocket the card section disables **Send card**, the fields, and the greetings. The **Name** field stays editable.
 
 :::
 

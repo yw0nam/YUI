@@ -1,7 +1,7 @@
 /**
  * Client-side tool registry — the tools YUI declares to the backend and runs itself.
  *
- * A tool is {name, definition, execute}. Each transport's wire — the request streams, the push
+ * A tool is {name, definition, execute}. Each transport's wire — the request streams, the WebSocket
  * socket's `hello.tools` — declares every definition, looks an incoming call up by name, and
  * hands execute's string back as the tool result — so a new tool is a new registration, never
  * an engine edit.
@@ -61,7 +61,7 @@ export interface ClientTool {
   timeoutResult?(args: Record<string, unknown>): string;
   /** Whether a result reads as a failure; the status label shows it as failed. Unset: the result starts with `error:`. */
   failed?(result: string): boolean;
-  /** Push shows this tool's status from the client's own run and ignores the backend's `tool_status` naming it. */
+  /** On WebSocket the tool's status shows from the client's own run and ignores the backend's `tool_status` naming it. */
   localStatus?: true;
   /** The tool panel this tool's calls raise. Absent: the terminal panel. */
   panel?: ToolPanel;

@@ -150,9 +150,13 @@ const rows: Record<keyof typeof channels, Row> = {
   },
   VoiceSet: { name: "yui://voice-set", scope: "shared", ...same(true) },
   VoiceState: { name: "yui://voice-state", scope: "shared", ...same({ state: "listening" }) },
-  PushState: { name: "yui://push-state", scope: "preset", ...same({ kind: "disconnected" }) },
-  PushStateAsk: { name: "yui://push-state-ask", scope: "preset", ...none },
-  PushReset: { name: "yui://push-reset", scope: "preset", ...none },
+  WebSocketState: {
+    name: "yui://websocket-state",
+    scope: "preset",
+    ...same({ kind: "disconnected" }),
+  },
+  WebSocketStateAsk: { name: "yui://websocket-state-ask", scope: "preset", ...none },
+  WebSocketReset: { name: "yui://websocket-reset", scope: "preset", ...none },
   SessionReset: { name: "yui://session-reset", scope: "preset", ...same("a") },
   FirstConversationConnected: {
     name: "yui://first-conversation-connected",
@@ -160,7 +164,7 @@ const rows: Record<keyof typeof channels, Row> = {
     ...none,
   },
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset", ...none },
-  PushReconnect: { name: "yui://push-reconnect", scope: "preset", ...none },
+  WebSocketReconnect: { name: "yui://websocket-reconnect", scope: "preset", ...none },
   Delegations: {
     name: "yui://delegations",
     scope: "preset",

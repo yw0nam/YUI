@@ -1,6 +1,6 @@
 /** Each pet window owns one socket; its companions mirror delegations over preset-scoped channels. */
 
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import { channelMirror } from "../core/channel-table";
 import { channels, type SettingsBridge } from "../settings-bridge";
 

@@ -14,13 +14,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wireMessageSurfaceOps } from "../../app/message/wire-message-surface-ops";
-import { wireBackendCommands } from "../../app/turn/push/wire-backend-commands";
+import { wireBackendCommands } from "../../app/turn/websocket/wire-backend-commands";
 import { guardrailsFixture } from "../../config/load-test-helpers";
 import type { AttachedFile, SkillCall } from "../../contract";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
 import { createMessageBridge } from "../../io/bridge/message/message-bridge";
 import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/message/message-remote";
-import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
+import type { CommandReplyFrame } from "../../io/chat/websocket/websocket-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { setLocale } from "../i18n";

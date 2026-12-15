@@ -22,7 +22,7 @@
  * Silent drop classification: parse_error(WARN) / network_drop(WARN) / network_stall(WARN, idle timeout).
  */
 
-import { type EndpointsConfig, isPushApi } from "../../contract";
+import { type EndpointsConfig, isWebSocketApi } from "../../contract";
 import {
   type ChatHistoryEntry,
   selectSendSuffix,
@@ -38,13 +38,13 @@ import { isInstantReplyTurn, sendIdOf } from "../core/classify";
 import type { Turn } from "../turn/turn";
 import { renderClientContext } from "./client-context-text";
 import { buildContext, type ContextProviders, userTextOf } from "./context-builder";
-import { createPushCall, type PushCallDeps } from "./push-call";
 import { buildTurnInput, encodeInput } from "./request-input";
 import { createReplySettler, type SettleDeps } from "./settle-reply";
 import { refuseOversizedSkill, requestTurnSize } from "./skill-size";
 import { type AttemptResult, createStreamAttempt, type StreamAttemptDeps } from "./stream-attempt";
 import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn } from "./turn-recording";
+import { createWebSocketCall, type WebSocketCallDeps } from "./websocket-call";
 
 const baseLog = createLogger("backend-caller");
 
@@ -58,10 +58,10 @@ export function isChatConfigured(cfg: Pick<EndpointsConfig, "chat_base_url">): b
 
 export type { TurnErrorDetail, TurnFailure, TurnOutcome } from "./turn-outcome";
 
-/** Adds the streaming path's own deps to the sets the push path and the reply settle declare, so each field is declared once. */
-interface BackendCallerDeps extends PushCallDeps, SettleDeps, StreamAttemptDeps {
+/** Adds the streaming path's own deps to the sets the WebSocket path and the reply settle declare, so each field is declared once. */
+interface BackendCallerDeps extends WebSocketCallDeps, SettleDeps, StreamAttemptDeps {
   /** The current session's transcript replays onto every request. */
-  transcript?: NonNullable<PushCallDeps["transcript"]> & {
+  transcript?: NonNullable<WebSocketCallDeps["transcript"]> & {
     entriesAfterLastBoundary(): ChatHistoryEntry[];
   };
   /** Chat backend auth key resolution (SecretProvider). Unauthenticated placeholder if absent. */
@@ -80,8 +80,8 @@ interface BackendCallerDeps extends PushCallDeps, SettleDeps, StreamAttemptDeps 
   getContextWording?: () => ContextWordingOverrides;
   /** Client-declared tool registry, resolved per turn so vocabulary edits land on the next call. */
   clientTools: () => ClientToolRegistry;
-  /** The user typed or spoke, so the push turns still outstanding are stopped with the speech. */
-  onPushTurnCut?: () => void;
+  /** The user typed or spoke, so the WebSocket turns still outstanding are stopped with the speech. */
+  onWebSocketTurnCut?: () => void;
   /** Structured logging (defaults to backend_caller namespace logger if absent). */
   logger?: Logger;
   /** Chat stream transport. Defaults to the real streamChat; injected in tests to script a turn. */
@@ -93,7 +93,7 @@ export interface BackendCaller {
    * Execute B1–B5 for one admitted turn. In-flight aborted if externalSignal aborts.
    * Never throws — failures expressed as a TurnOutcome failure value (dispatcher branches).
    * A stream error carrying an HTTP status invokes onErrorDetail with {status, bare server
-   * message}, and a push turn's error frame with {message}, before the failure outcome resolves.
+   * message}, and a WebSocket turn's error frame with {message}, before the failure outcome resolves.
    */
   call(
     turn: Turn,
@@ -106,7 +106,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
   const log = deps.logger ?? baseLog;
   const stream = deps.stream ?? streamChat;
   const streamAttempt = createStreamAttempt(deps, log, stream);
-  const pushCall = createPushCall(deps, log);
+  const webSocketCall = createWebSocketCall(deps, log);
   const replySettler = createReplySettler(deps, log);
 
   async function call(
@@ -115,19 +115,19 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
     onErrorDetail?: (detail: TurnErrorDetail) => void,
   ): Promise<TurnOutcome> {
     const env = turn.trigger;
-    // Push mode sends the turn on the socket and holds the call open until its first render.
-    const isPush = isPushApi(deps.config.chat_api);
+    // WebSocket mode sends the turn on the socket and holds the call open until its first render.
+    const isWebSocket = isWebSocketApi(deps.config.chat_api);
     if (externalSignal?.aborted) {
       return "superseded_by_user";
     }
 
     // Clean up remaining audio/speech bubble from the previous (superseded) turn — once before first delta.
-    // In push mode nothing the backend pushes stops speech, so only a turn the user typed or spoke
+    // On WebSocket nothing the backend pushes stops speech, so only a turn the user typed or spoke
     // does: it cuts the reply being spoken and the renders still to come for it. This runs before
     // buildContext, which reads the previous-turn record the cut is about to write.
     const userSpoke = userTextOf(env) !== undefined;
-    if (!isPush || userSpoke) deps.turnOutput?.interrupt();
-    if (isPush && userSpoke) deps.onPushTurnCut?.();
+    if (!isWebSocket || userSpoke) deps.turnOutput?.interrupt();
+    if (isWebSocket && userSpoke) deps.onWebSocketTurnCut?.();
 
     // TTFT thinking — when filler is active, start immediately on call() entry (not judgment, first line no delay).
     // End once on actual response speech start (first speech_delta) — usage/express/tool_status before don't
@@ -188,9 +188,9 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         return outcome;
       };
 
-      if (isPush) {
+      if (isWebSocket) {
         return done(
-          await pushCall.send({
+          await webSocketCall.send({
             onErrorDetail,
             turn,
             env,
@@ -205,7 +205,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
 
       const cardText = deps.getCardText?.() ?? null;
       if (clientContext.skill) {
-        // Measured without its images, as push measures its frame before they are added.
+        // Measured without its images, as the WebSocket client measures its frame before they are added.
         const refused = refuseOversizedSkill(
           requestTurnSize(encodeInput(turnInput)),
           log,

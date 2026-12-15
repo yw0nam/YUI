@@ -13,14 +13,14 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { ControlEnvelope } from "../../contract";
-import type { RenderFrame } from "../../io/chat/push/push-frames";
+import type { RenderFrame } from "../../io/chat/websocket/websocket-frames";
 import type { AudioSink } from "../../io/voice/tts/audio-player";
 import { createSpeechPlayback } from "../../io/voice/tts/speech-playback";
 import type { TtsSynth } from "../../io/voice/tts/tts-synth";
 import { makeLogger } from "../test-helpers";
-import { createPushTurns } from "./push-turn";
 import { createRenderTurn } from "./render-turn";
 import type { TurnOutput } from "./turn-output";
+import { createWebSocketTurns } from "./websocket-turn";
 
 /** A synth the test releases one sentence at a time, in whichever order it likes. */
 function controlledSynth() {
@@ -96,7 +96,7 @@ function setup() {
 
   const renderTurn = createRenderTurn({
     turnOutput,
-    pushTurns: createPushTurns(),
+    webSocketTurns: createWebSocketTurns(),
     logger: makeLogger(),
   });
 

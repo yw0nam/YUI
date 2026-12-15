@@ -1,6 +1,6 @@
-import { type ChatApi, isPushApi } from "../../contract";
+import { type ChatApi, isWebSocketApi } from "../../contract";
 
-// Agent presets (Connection tab): selecting one fills the socket address and the push protocol.
+// Agent presets (Connection tab): selecting one fills the socket address and the WebSocket protocol.
 // Brand names are display-as-is, never localized. "custom" is the no-autofill entry the dropdown
 // falls back to when nothing matches.
 export const CHAT_PRESET_CUSTOM = "custom";
@@ -33,7 +33,7 @@ export const AGENT_PRESETS: readonly AgentPreset[] = [
   {
     id: "openclaw",
     name: "OpenClaw",
-    chatApi: "push",
+    chatApi: "websocket",
     agent: {
       url: "http://127.0.0.1:18647",
       skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
@@ -46,7 +46,7 @@ export const AGENT_PRESETS: readonly AgentPreset[] = [
   {
     id: "hermes",
     name: "Hermes Agent",
-    chatApi: "push",
+    chatApi: "websocket",
     agent: {
       url: "http://127.0.0.1:8646",
       skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
@@ -70,14 +70,14 @@ const portOf = (url: string): string | undefined => {
   }
 };
 
-/** The preset an address is on the push protocol: the agent preset whose socket is on that address's port. */
+/** The preset an address is on the WebSocket protocol: the agent preset whose socket is on that address's port. */
 export function chatPresetOf(
   api: ChatApi | undefined,
   url: string,
 ): ChatProviderPreset | undefined {
-  if (!isPushApi(api)) return undefined;
+  if (!isWebSocketApi(api)) return undefined;
   const port = portOf(url);
   return port === undefined
     ? undefined
-    : AGENT_PRESETS.find((p) => isPushApi(p.chatApi) && portOf(p.agent.url) === port);
+    : AGENT_PRESETS.find((p) => isWebSocketApi(p.chatApi) && portOf(p.agent.url) === port);
 }

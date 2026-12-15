@@ -23,7 +23,7 @@ _Named after [Yui from *Sword Art Online*](https://swordartonline.fandom.com/wik
 
 You need a Mac with Apple Silicon or a Windows x64 PC. No terminal or coding agent is required.
 
-YUI connects to two kinds of backend: an agent over the `push` protocol (OpenClaw or Hermes Agent), or any server that speaks Chat Completions, which you type in by hand.
+YUI connects to two kinds of backend: an agent over the `websocket` protocol (OpenClaw or Hermes Agent), or any server that speaks Chat Completions, which you type in by hand.
 
 1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest). On a Mac, take the `.dmg`; it needs macOS 11 or later with Safari 16 or later, because the app's web view is the system WebKit. On Windows, take the `-setup.exe` or the `.msi`. The macOS build is signed ad hoc, so the first launch needs System Settings → Privacy & Security → Open Anyway.
 2. Open YUI. She appears on your screen and tells you she is not connected yet. Choose **Connect**.
@@ -89,13 +89,13 @@ YUI ships no model of its own, so pick the brain by what it can do. Her settings
 
 The agent brings memory, its own persona, chat-history search and more, so it is the brain we recommend.
 
-YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md) today. Another agent can join by implementing the [push contract](docs/guide/write-a-backend.md) ([every frame](docs/reference/push-transport.md) is in the reference), as the OpenClaw channel plugin and the Hermes platform plugin do, or over Chat Completions if it only answers requests, set by hand.
+YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md) today. Another agent can join by implementing the [WebSocket contract](docs/guide/write-a-backend.md) ([every frame](docs/reference/websocket-transport.md) is in the reference), as the OpenClaw channel plugin and the Hermes platform plugin do, or over Chat Completions if it only answers requests, set by hand.
 
 ### Any OpenAI-compatible endpoint
 
 This is the quickest start. You get chat, persona text you write in the app, and expressions when the model calls tools. You type its address and model in by hand on the Connection page.
 
-Memory needs an agent. Turns the brain starts on its own, Ask cards and backend commands need an agent that speaks push.
+Memory needs an agent. Turns the brain starts on its own, Ask cards and backend commands need an agent that speaks the WebSocket transport.
 
 ### Providers
 
@@ -114,9 +114,9 @@ Pick each provider in **Settings → Connection**.
 
 | Provider | Protocol (`chat_api`) | Hosting | Example model |
 | --- | --- | --- | --- |
-| [OpenClaw](integrations/openclaw/README.md) | `push` | Self-hosted | The model the agent runs |
-| [Hermes Agent](integrations/hermes/README.md) | `push` | Self-hosted | The model the agent runs |
-| Custom endpoint | `chat_completions`, `push` | Any server that speaks the protocol | Tool-calling model on `chat_completions` |
+| [OpenClaw](integrations/openclaw/README.md) | `websocket` | Self-hosted | The model the agent runs |
+| [Hermes Agent](integrations/hermes/README.md) | `websocket` | Self-hosted | The model the agent runs |
+| Custom endpoint | `chat_completions`, `websocket` | Any server that speaks the protocol | Tool-calling model on `chat_completions` |
 
 #### TTS
 

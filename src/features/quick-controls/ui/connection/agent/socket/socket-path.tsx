@@ -1,11 +1,11 @@
 /**
- * The path of an agent that connects over the push socket: the prompt row, then the key row with
+ * The path of an agent that connects over the WebSocket client: the prompt row, then the key row with
  * the command that prints the gateway's key. Connect stores the key and the line follows this
  * attempt's socket.
  */
 
 import { useEffect } from "react";
-import type { PushSocketState } from "../../../../../../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../../../../../../io/chat/websocket/websocket-client";
 import {
   type AgentPreset,
   agentUrl,
@@ -28,7 +28,7 @@ export function SocketPath({
   written,
   replaces,
   wait,
-  pushState,
+  webSocketState,
 }: {
   agent: AgentPreset;
   deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">;
@@ -37,15 +37,15 @@ export function SocketPath({
   /** The stores hold this agent's connection with an address that parses: the line follows its socket. */
   written: boolean;
   replaces: boolean;
-  /** Null where the panel has no push port: the character's window is not open. */
+  /** Null where the panel has no WebSocket port: the character's window is not open. */
   wait: SocketWait | null;
-  pushState: PushSocketState | undefined;
+  webSocketState: WebSocketClientState | undefined;
 }) {
-  // A push connection already written keeps its address; the preset's is the one a first write uses.
+  // A WebSocket connection already written keeps its address; the preset's is the one a first write uses.
   const url = written ? urlInUse : agentUrl(agent);
   const vars = { name: agent.name, host: hostOf(url) };
   const paste = usePasteKey();
-  const line = written ? wait?.line(pushState, url) : null;
+  const line = written ? wait?.line(webSocketState, url) : null;
   const { requestFocus } = paste;
   // A refused key sends the user back to the field to paste again.
   useEffect(() => {

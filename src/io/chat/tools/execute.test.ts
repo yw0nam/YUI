@@ -1,5 +1,5 @@
 /**
- * execute.test.ts — the one bounded execute both the request transports and the push consumer use.
+ * execute.test.ts — the one bounded execute both the request transports and the WebSocket consumer use.
  *
  * A call resolves with the tool's own result, the tool's timeout result when its wait passes, or an
  * error: string when it throws. The execution's signal aborts at the wait and when the caller's

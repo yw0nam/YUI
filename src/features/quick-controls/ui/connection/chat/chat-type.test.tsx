@@ -18,18 +18,18 @@ import { createConnectionPage } from "../connection-page";
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ORDER = ["chat_completions", "push"] as const;
+const ORDER = ["chat_completions", "websocket"] as const;
 const LONG = {
   en: {
     chat_completions: "Chat Completions · YUI sends the history",
-    push: "Push · persistent connection",
+    websocket: "WebSocket · persistent connection",
   },
   ko: {
     chat_completions: "Chat Completions · 기록을 YUI가 보냄",
-    push: "Push · 연결 유지",
+    websocket: "WebSocket · 연결 유지",
   },
 } as const;
-const SHORT = { chat_completions: "Chat Completions", push: "Push" };
+const SHORT = { chat_completions: "Chat Completions", websocket: "WebSocket" };
 
 describe("chat type row", () => {
   let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
@@ -83,7 +83,7 @@ describe("chat type row", () => {
     const tab = build("en");
     const select = q(tab.el, ".yui-chat-type");
     const desc = q(tab.el, ".yui-chat-type__desc");
-    const expected = { chat_completions: "Ollama", push: "speak first" };
+    const expected = { chat_completions: "Ollama", websocket: "speak first" };
     for (const api of ORDER) {
       if (select.textContent !== SHORT[api]) await pickOption(select, LONG.en[api]);
       expect(select.textContent).toBe(SHORT[api]);
@@ -115,7 +115,7 @@ describe("chat type row", () => {
   it("the fade class leaves when its animation ends, so the next change replays it", async () => {
     const tab = build("en");
     const desc = q(tab.el, ".yui-chat-type__desc");
-    await pickOption(q(tab.el, ".yui-chat-type"), LONG.en.push);
+    await pickOption(q(tab.el, ".yui-chat-type"), LONG.en.websocket);
     expect(desc.classList.contains("is-swapping")).toBe(true);
     fireEvent.animationEnd(desc);
     expect(desc.classList.contains("is-swapping")).toBe(false);

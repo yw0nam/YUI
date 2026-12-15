@@ -11,11 +11,11 @@ import {
   type StallStage,
   withIdleWatchdog,
 } from "./idle-watchdog";
-import type { PushCallDeps } from "./push-call";
 import type { TurnFailure } from "./turn-outcome";
+import type { WebSocketCallDeps } from "./websocket-call";
 
 /** The subset of `createBackendCaller`'s deps that one stream attempt reads. */
-export interface StreamAttemptDeps extends Pick<PushCallDeps, "turnOutput"> {
+export interface StreamAttemptDeps extends Pick<WebSocketCallDeps, "turnOutput"> {
   /** chat endpoint config. */
   config: EndpointsConfig;
   /** The shared tool-status/reasoning consumer — the streaming path feeds it under this turn's owner. */

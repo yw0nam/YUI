@@ -96,10 +96,10 @@ end of a block drew one short line.
 Two delivery routes reach the user at the desk. Pick one per reminder by what it is for.
 Never run both for the same reminder, or the user hears it twice.
 
-### Route A: the backend agent's scheduler over the push transport
+### Route A: the backend agent's scheduler over the WebSocket transport
 
 A job of the backend agent's native scheduler runs at its due time and sends the turn over
-Push, so the backend model runs then and not when the user next returns. The turn never
+WebSocket, so the backend model runs then and not when the user next returns. The turn never
 waits in YUI's hold buffer for later delivery.
 
 Whether a report that arrives while YUI is disconnected is dropped or held for reconnect
@@ -154,7 +154,7 @@ candidates ended in that window and lists the newest 40 with the holds that kept
 - **One nudge, one reminder.** A nudge the user did not answer is not repeated on a timer.
   Send it once, and again only when the user asks or the fact changed.
 - **Respect Quiet.** An Active hours `off` span holds the same triggers as a Rest, in that
-  one pet window. A Push turn does not wait in YUI's hold buffer, so a reminder that must
+  one pet window. A WebSocket turn does not wait in YUI's hold buffer, so a reminder that must
   stay silent until the hold clears goes by Route B.
 - **Name the reason.** The scheduled item or the signal's label is the reason she speaks;
   the words that follow it are the agent's.

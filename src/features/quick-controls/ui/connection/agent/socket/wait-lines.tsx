@@ -29,7 +29,7 @@ export function WaitLines({
   vars: { name: string; host: string };
   /** Null draws nothing; undefined is a panel with no wait. */
   line: Line | null | undefined;
-  /** Null where the panel has no push port: the character's window is not open. */
+  /** Null where the panel has no WebSocket port: the character's window is not open. */
   wait: SocketWait | null;
 }) {
   const copy = useCopyText();

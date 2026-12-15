@@ -1,17 +1,21 @@
 /**
- * render-turn.test.ts — a finished backend turn arriving as a `render` frame on the push socket.
+ * render-turn.test.ts — a finished backend turn arriving as a `render` frame on the WebSocket client.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExpressArgs } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import type { RenderFrame, RenderSegment, SpeechFrame } from "../../io/chat/push/push-frames";
+import type {
+  RenderFrame,
+  RenderSegment,
+  SpeechFrame,
+} from "../../io/chat/websocket/websocket-frames";
 import { createSentenceSegmenter } from "../../io/voice/tts/sentence-segmenter";
 import type { Logger } from "../../logger";
 import { PRE_SPEECH_TIMEOUT_MS } from "../backend/idle-watchdog";
 import { makeLogger, makeTurnOutput } from "../test-helpers";
-import { createPushTurns, type PushTurns } from "./push-turn";
 import { createRenderTurn } from "./render-turn";
+import { createWebSocketTurns, type WebSocketTurns } from "./websocket-turn";
 
 /**
  * Mirrors what a cue really meets in the TTS pipeline: text runs through the same sentence
@@ -45,7 +49,7 @@ function makePendingCuePipeline() {
 }
 
 let turnOutput: ReturnType<typeof makeTurnOutput>;
-let pushTurns: PushTurns;
+let webSocketTurns: WebSocketTurns;
 let pipeline: ReturnType<typeof makePendingCuePipeline>;
 let silentCues: ExpressArgs[];
 let logger: Logger;
@@ -67,7 +71,7 @@ function turn(extra: Partial<Parameters<typeof createRenderTurn>[0]> = {}) {
   saidOfTurn = [];
   return createRenderTurn({
     turnOutput,
-    pushTurns,
+    webSocketTurns,
     appendTurnRecord: (record) => records.push(record),
     appendTranscript: (entry) => transcript.push(entry),
     signalHistory: { setSaid: (turnId, text) => saidOfTurn.push({ turnId, text }) },
@@ -78,7 +82,7 @@ function turn(extra: Partial<Parameters<typeof createRenderTurn>[0]> = {}) {
 
 beforeEach(() => {
   turnOutput = makeTurnOutput();
-  pushTurns = createPushTurns();
+  webSocketTurns = createWebSocketTurns();
   pipeline = makePendingCuePipeline();
   silentCues = [];
   logger = makeLogger();
@@ -275,7 +279,7 @@ describe("render_turn — silent segments", () => {
     turnOutput.silentCue.mockImplementation(() => {
       throw new Error("renderer gone");
     });
-    const r = createRenderTurn({ turnOutput, pushTurns, logger });
+    const r = createRenderTurn({ turnOutput, webSocketTurns, logger });
 
     expect(() =>
       r.render(frame([{ cues: [{ emotion_id: "sad" }] }, { speech: "Here." }])),
@@ -337,8 +341,8 @@ describe("render_turn — segment order", () => {
 
 describe("render_turn — a turn the user stopped", () => {
   function cutSeven(): void {
-    pushTurns.opened("7", "user.text_submitted");
-    pushTurns.cut();
+    webSocketTurns.opened("7", "user.text_submitted");
+    webSocketTurns.cut();
   }
 
   it("drops every frame of a cut turn", () => {
@@ -374,18 +378,18 @@ describe("render_turn — a turn the user stopped", () => {
   });
 
   it("plays a frame of a turn the user never stopped", () => {
-    pushTurns.opened("7", "user.text_submitted");
-    pushTurns.opened("8", "user.text_submitted");
-    pushTurns.cut();
-    pushTurns.opened("9", "user.text_submitted");
+    webSocketTurns.opened("7", "user.text_submitted");
+    webSocketTurns.opened("8", "user.text_submitted");
+    webSocketTurns.cut();
+    webSocketTurns.opened("9", "user.text_submitted");
     turn().render(frame([{ speech: "Here it is." }], { turn_id: "9" }));
 
     expect(pipeline.spoken).toEqual([{ text: "Here it is.", cue: null }]);
   });
 
   it("plays a frame of a turn the backend already ended", () => {
-    pushTurns.opened("7", "user.text_submitted");
-    pushTurns.ended("7");
+    webSocketTurns.opened("7", "user.text_submitted");
+    webSocketTurns.ended("7");
     turn().render(frame([{ speech: "Here it is." }]));
 
     expect(pipeline.spoken).toEqual([{ text: "Here it is.", cue: null }]);
@@ -457,7 +461,7 @@ describe("render_turn — transcript", () => {
   it("a failed transcript append never breaks the render", () => {
     const r = createRenderTurn({
       turnOutput,
-      pushTurns,
+      webSocketTurns,
       appendTranscript: vi.fn(() => {
         throw new Error("store gone");
       }),
@@ -491,10 +495,10 @@ describe("render_turn — the turn behind the transcript", () => {
   });
 
   it("drop() of an open turn does the same", () => {
-    pushTurns.opened("7", "user.text_submitted");
+    webSocketTurns.opened("7", "user.text_submitted");
     const r = turn();
     r.stream(speech([{ speech: "All green." }]));
-    pushTurns.cut();
+    webSocketTurns.cut();
     r.drop("7");
 
     expect(transcript).toEqual([
@@ -526,15 +530,15 @@ describe("render_turn — records", () => {
     expect(records[0]).toMatchObject({ spoke_text: false, segments: 0 });
   });
 
-  it("writes a push.render turn record naming the source, turn and segment count", () => {
+  it("writes a websocket.render turn record naming the source, turn and segment count", () => {
     turn().render(frame([{ cues: [{ emotion_id: "happy" }], speech: "Hi." }, { speech: "Bye." }]));
 
     expect(records).toEqual([
       {
         type: "turn",
         ts: expect.any(Number),
-        event_name: "push.render",
-        trigger_kind: "push",
+        event_name: "websocket.render",
+        trigger_kind: "websocket",
         source: "hermes",
         turn_id: "7",
         segments: 2,
@@ -577,7 +581,7 @@ describe("render_turn — records", () => {
   it("a failed record append never breaks the render", () => {
     const r = createRenderTurn({
       turnOutput,
-      pushTurns,
+      webSocketTurns,
       appendTurnRecord: vi.fn(() => {
         throw new Error("disk gone");
       }),
@@ -685,8 +689,8 @@ describe("render_turn — a reply streamed as speech frames", () => {
   it("brings the thinking bridge down on the first speech frame, once for the whole turn", () => {
     const onFirstRender = vi.fn();
     const onFrame = vi.fn();
-    pushTurns.opened("7", "user.text_submitted");
-    void pushTurns.awaitTurnEnd("7", { onFirstRender, onFrame });
+    webSocketTurns.opened("7", "user.text_submitted");
+    void webSocketTurns.awaitTurnEnd("7", { onFirstRender, onFrame });
     const r = turn();
 
     r.stream(speech([{ speech: "All green." }]));
@@ -703,7 +707,7 @@ describe("render_turn — a reply streamed as speech frames", () => {
   it("logs each speech frame with its turn", () => {
     turn().stream(speech([{ speech: "All green." }]));
 
-    expect(logger.info).toHaveBeenCalledWith("push.speech", { turn_id: "7", segments: 1 });
+    expect(logger.info).toHaveBeenCalledWith("websocket.speech", { turn_id: "7", segments: 1 });
   });
 });
 
@@ -844,9 +848,9 @@ describe("render_turn — a streamed reply the user stopped", () => {
   });
 
   function streamThenCut(r: ReturnType<typeof turn>): void {
-    pushTurns.opened("7", "user.text_submitted");
+    webSocketTurns.opened("7", "user.text_submitted");
     r.stream(speech([{ speech: "All green." }]));
-    pushTurns.cut();
+    webSocketTurns.cut();
     r.drop("7");
   }
 
@@ -876,7 +880,7 @@ describe("render_turn — a streamed reply the user stopped", () => {
     streamThenCut(r);
     r.stream(speech([{ speech: "Every one." }]));
 
-    expect(logger.info).toHaveBeenCalledWith("push.speech", {
+    expect(logger.info).toHaveBeenCalledWith("websocket.speech", {
       turn_id: "7",
       segments: 1,
       dropped: "cut_turn",
@@ -934,9 +938,9 @@ describe("render-turn — playback identity", () => {
 describe("render-turn — hold gate", () => {
   it("drops an unsolicited turn sampled while held across stream and render until forget", () => {
     let held = true;
-    pushTurns = createPushTurns({ isHeld: () => held });
-    const admit = vi.fn((id: string) => pushTurns.admit(id));
-    const r = turn({ pushTurns: { ...pushTurns, admit } });
+    webSocketTurns = createWebSocketTurns({ isHeld: () => held });
+    const admit = vi.fn((id: string) => webSocketTurns.admit(id));
+    const r = turn({ webSocketTurns: { ...webSocketTurns, admit } });
 
     r.stream(
       speech([{ cues: [{ emotion_id: "happy" }], speech: "One." }], { turn_id: "hermes-1" }),
@@ -954,7 +958,7 @@ describe("render-turn — hold gate", () => {
     // render and stream each take the turn's one admission decision.
     expect(admit).toHaveBeenCalledTimes(2);
 
-    pushTurns.ended("hermes-1");
+    webSocketTurns.ended("hermes-1");
     expect(r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" }))).toBe(true);
     expect(pipeline.spoken).toEqual([{ text: "After.", cue: null }]);
     r.dispose();
@@ -962,7 +966,7 @@ describe("render-turn — hold gate", () => {
 
   it("keeps an admitted unsolicited turn playing even if a hold starts before render", () => {
     let held = false;
-    pushTurns = createPushTurns({ isHeld: () => held });
+    webSocketTurns = createWebSocketTurns({ isHeld: () => held });
     const r = turn();
 
     r.stream(speech([{ speech: "One." }], { turn_id: "hermes-2" }));

@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { InputContext, PreviousTurn, ToolStatus, Usage } from "../../contract";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
-import type { PushTurnFrame } from "../../io/chat/push/push-frames";
+import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
 import type { BusEnvelope } from "../core/event-bus";
@@ -24,8 +24,8 @@ import {
   turnOf,
   userEnv,
 } from "../test-helpers";
-import { createPushTurns } from "../turn/push-turn";
 import { createTurnFeed } from "../turn/turn-feed";
+import { createWebSocketTurns } from "../turn/websocket-turn";
 import type { BackendCaller } from "./backend-caller";
 
 /** Decode the rendered client_context text from the system message that carries the block. */
@@ -782,15 +782,15 @@ describe("backend_caller — context wording overrides", () => {
     ]);
   });
 
-  it("push renders identical overridden lines from getContextWording", async () => {
+  it("WebSocket renders identical overridden lines from getContextWording", async () => {
     const getContextWording = vi.fn(() => ({
       dnd_focus: "deep work{{age}}{{ends}}",
       cue_note: "intent: {{context}}",
     }));
-    const pushTurns = createPushTurns();
-    const sentFrames: PushTurnFrame[] = [];
-    const pushCaller = createBackendCaller({
-      config: { ...CONFIG, chat_api: "push" },
+    const webSocketTurns = createWebSocketTurns();
+    const sentFrames: WebSocketTurnFrame[] = [];
+    const webSocketCaller = createBackendCaller({
+      config: { ...CONFIG, chat_api: "websocket" },
       renderer: { applyDirective: vi.fn() } as never,
       getApiKey: async () => "k",
       getFetch: async () => undefined,
@@ -804,19 +804,19 @@ describe("backend_caller — context wording overrides", () => {
           endsAt: Date.now() + 1_200_000,
         }),
       },
-      pushTurn: (frame) => {
+      webSocketTurn: (frame) => {
         sentFrames.push(frame);
         queueMicrotask(() => {
-          pushTurns.rendered(frame.turn_id);
-          pushTurns.ended(frame.turn_id);
+          webSocketTurns.rendered(frame.turn_id);
+          webSocketTurns.ended(frame.turn_id);
         });
         return true;
       },
-      pushTurns,
+      webSocketTurns,
       turnFeed: createTurnFeed({ onToolStatus: toolStatusSink, reasoning: createReasoningStore() }),
     });
 
-    const outcome = await pushCaller.call(
+    const outcome = await webSocketCaller.call(
       turnOf({
         seq_id: 4,
         source: "timer_scheduler",

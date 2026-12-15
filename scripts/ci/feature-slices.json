@@ -30,7 +30,7 @@
     "src/io/bridge/delegations",
     "src/io/bridge/inbox",
     "src/io/bridge/message",
-    "src/io/bridge/push",
+    "src/io/bridge/websocket",
     "src/io/bridge/reasoning",
     "src/dispatcher/backend",
     "src/dispatcher/core",

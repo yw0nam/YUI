@@ -324,7 +324,7 @@ jobs:
           filters: |
             channel:
               - 'integrations/openclaw/channel/**'
-              - 'src/contract/push-frames.json'
+              - 'src/contract/websocket-frames.json'
               - '.github/workflows/ci.yml'
       - uses: actions/setup-node@v4
         if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'

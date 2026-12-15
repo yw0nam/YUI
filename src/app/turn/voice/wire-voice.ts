@@ -6,9 +6,9 @@ import {
   createPreviousTurn,
   type PreviousTurnSlot,
 } from "../../../dispatcher/backend/previous-turn";
-import { createPushTurns, type PushTurns } from "../../../dispatcher/turn/push-turn";
 import { createQuotedTurn, type QuotedTurn } from "../../../dispatcher/turn/quoted-turn";
 import { createTurnLog, type TurnLog } from "../../../dispatcher/turn/turn";
+import { createWebSocketTurns, type WebSocketTurns } from "../../../dispatcher/turn/websocket-turn";
 import type { ServerCheck } from "../../../io/http/server-check";
 import type { SttVad } from "../../../io/voice/stt-vad";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
@@ -73,7 +73,7 @@ export function wireTurnVoice(deps: {
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
-  /** Whether an active hold drops unsolicited push playback. */
+  /** Whether an active hold drops unsolicited WebSocket playback. */
   isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
   submitVoice: (text: string) => void;
@@ -91,7 +91,7 @@ export function wireTurnVoice(deps: {
   turnLog: TurnLog;
   previousTurn: PreviousTurnSlot;
   quotedTurn: QuotedTurn;
-  pushTurns: PushTurns;
+  webSocketTurns: WebSocketTurns;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
 } {
@@ -138,7 +138,7 @@ export function wireTurnVoice(deps: {
   register(quotedTurn.dispose);
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
-  const pushTurns = createPushTurns({ isHeld: deps.isHeld });
+  const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
   const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
   const voice = wireVoicePipeline({
@@ -174,7 +174,7 @@ export function wireTurnVoice(deps: {
       previousTurn.utteranceEnd(ended, split, identity);
       for (const cb of utteranceEndListeners) cb(identity);
     },
-    onBargeIn: () => pushTurns.cut(),
+    onBargeIn: () => webSocketTurns.cut(),
     onAudioOwed: deps.onAudioOwed,
     onSpeechActive: deps.onVoiceTurnStart,
   });
@@ -197,7 +197,7 @@ export function wireTurnVoice(deps: {
     turnLog,
     previousTurn,
     quotedTurn,
-    pushTurns,
+    webSocketTurns,
     setProactiveSource(source) {
       proactiveSourceRef = source;
     },

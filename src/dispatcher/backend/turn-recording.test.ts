@@ -148,7 +148,7 @@ describe("recordSentTurn", () => {
     expect(b.log.info).not.toHaveBeenCalled();
   });
 
-  it("records only the user half and logs nothing for a push-style turn on a matching token", () => {
+  it("records only the user half and logs nothing for a WebSocket-style turn on a matching token", () => {
     const a = setup();
     recordSentTurn(a.deps, a.log, turnOf({ userHalfOnly: true, spokeText: false }));
     expect(a.entries.map((e) => e.role)).toEqual(["user"]);
@@ -206,7 +206,7 @@ describe("recordSentTurn", () => {
     ]);
   });
 
-  it("a push send records its groups though its half is the user's only", () => {
+  it("a WebSocket send records its groups though its half is the user's only", () => {
     const a = setup();
     recordSentTurn(a.deps, a.log, signalsTurn({ userHalfOnly: true }));
 

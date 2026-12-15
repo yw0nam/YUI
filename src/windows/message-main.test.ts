@@ -12,8 +12,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createMessageBridge, type MessageControlOp } from "../io/bridge/message/message-bridge";
 import type { ReasoningState } from "../io/bridge/reasoning/reasoning-store";
 import { createSettingsBridge, type SettingsBridge } from "../io/bridge/settings-bridge";
-import type { DelegationItem } from "../io/chat/push/push-frames";
-import type { PushSocketState } from "../io/chat/push/push-socket";
+import type { WebSocketClientState } from "../io/chat/websocket/websocket-client";
+import type { DelegationItem } from "../io/chat/websocket/websocket-frames";
 import { setLocale } from "../ui/i18n";
 
 const NOW = 1_789_365_900_000;
@@ -48,10 +48,10 @@ function bubbleEl(): HTMLElement {
 }
 
 /** The pet window answers the ask every mirror sends on creation, then pushes its own updates. */
-function answer(state: PushSocketState, items: DelegationItem[] = []): void {
-  petBridge.onPushStateAsk(() => petBridge.emitPushState(state));
+function answer(state: WebSocketClientState, items: DelegationItem[] = []): void {
+  petBridge.onWebSocketStateAsk(() => petBridge.emitWebSocketState(state));
   petBridge.onDelegationsAsk(() => petBridge.emitDelegations(items));
-  petBridge.emitPushState(state);
+  petBridge.emitWebSocketState(state);
   petBridge.emitDelegations(items);
 }
 
@@ -104,7 +104,7 @@ it("mounts the plate and the delegation chip in the plate's row", async () => {
   expect(children.map((el) => el.className.split(" ")[0])).toEqual(["yui-plate", "yui-deleg"]);
 }, 15_000);
 
-const READY: PushSocketState = {
+const READY: WebSocketClientState = {
   kind: "ready",
   chat_id: "yui-3f9a2c1d",
   base_url: "http://127.0.0.1:8646",
@@ -134,7 +134,7 @@ it.each<[string, () => Promise<void>, { label: string; lost: boolean; hidden: bo
       await boot();
       answer({ kind: "reconnecting", delay_ms: 4_000 });
       await vi.waitFor(() => expect(isLost()).toBe(true));
-      petBridge.emitPushState(READY);
+      petBridge.emitWebSocketState(READY);
       petBridge.emitDelegations([]);
       await vi.waitFor(() => expect(isLost()).toBe(false));
     },
@@ -145,7 +145,7 @@ it.each<[string, () => Promise<void>, { label: string; lost: boolean; hidden: bo
     "stays bare until the pet window answers where the socket stands",
     async () => {
       let asked = false;
-      petBridge.onPushStateAsk(() => {
+      petBridge.onWebSocketStateAsk(() => {
         asked = true;
       });
       await boot();
@@ -162,7 +162,7 @@ it.each<[string, () => Promise<void>, { label: string; lost: boolean; hidden: bo
 });
 
 // The window reads the pet window's states, not the chat protocol in storage.
-it("shows the lost pill even where storage names a non-push protocol", async () => {
+it("shows the lost pill even where storage names a non-WebSocket protocol", async () => {
   localStorage.setItem("yui.endpoints", JSON.stringify({ chat_api: "chat_completions" }));
   await boot();
 
@@ -199,7 +199,7 @@ it("shows the mirrored reasoning, closed, at the top of the bubble", async () =>
   );
 });
 
-it("shows the bubble for reasoning before any push state arrives, while the delegation chip still waits", async () => {
+it("shows the bubble for reasoning before any WebSocket state arrives, while the delegation chip still waits", async () => {
   await boot();
 
   answerReasoning({ text: "too early", live: true });
@@ -216,7 +216,7 @@ it("keeps the reasoning when the transport disconnects, and hides the delegation
   await vi.waitFor(() => expect(chipEl().hidden).toBe(false));
   await vi.waitFor(() => expect(thinkEl().hidden).toBe(false));
 
-  petBridge.emitPushState({ kind: "disconnected" });
+  petBridge.emitWebSocketState({ kind: "disconnected" });
   await vi.waitFor(() => expect(chipEl().hidden).toBe(true));
   expect(chipEl().classList.contains("is-lost")).toBe(false);
 

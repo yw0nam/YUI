@@ -55,7 +55,7 @@ describe("resolveCard", () => {
   });
 
   it.each([
-    ["push", settings],
+    ["websocket", settings],
     ["chat_completions", { ...settings, send_card: false }],
   ] as const)("is null on %s or with the switch off", (chatApi, s) => {
     expect(resolveCard({ ...base, settings: s, chatApi })).toBeNull();

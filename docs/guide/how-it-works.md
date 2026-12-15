@@ -19,7 +19,7 @@ flowchart TB
   brain -.->|"yui_run"| yui
 ```
 
-YUI sends the brain what happened — over the Push WebSocket, or as a Chat Completions request — and turns the answer into a face, a voice and gestures.
+YUI sends the brain what happened — over the WebSocket, or as a Chat Completions request — and turns the answer into a face, a voice and gestures.
 
 ## One turn
 
@@ -47,4 +47,4 @@ The brain decides whether to speak and what to say. YUI renders whatever arrives
 
 - [Client Context](../reference/client-context.md): the per-turn block YUI sends.
 - [Client Tools](../reference/client-tools.md): the tools the brain calls.
-- [Push transport](../reference/push-transport.md): the contract for a backend that speaks first.
+- [WebSocket transport](../reference/websocket-transport.md): the contract for a backend that speaks first.

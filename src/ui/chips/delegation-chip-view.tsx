@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
-import type { DelegationItem } from "../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { DelegationRows } from "./delegation-rows-view";

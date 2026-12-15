@@ -1,4 +1,4 @@
-// Push frames, the text and turn frame size caps, and the trimming that keeps an outbound frame under the text cap.
+// WebSocket frames, the text and turn frame size caps, and the trimming that keeps an outbound frame under the text cap.
 export type Frame = { type: string; [field: string]: unknown };
 export type Segment = { cues: unknown[]; speech: string };
 

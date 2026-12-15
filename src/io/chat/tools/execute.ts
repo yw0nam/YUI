@@ -1,4 +1,4 @@
-/** The one bounded execute the request transports' runClientCall and the push consumer both call. */
+/** The one bounded execute the request transports' runClientCall and the WebSocket consumer both call. */
 
 import { createLogger } from "../../../logger";
 import { type ClientTool, type ClientToolResult, toolFailed, toolResultText } from "./client-tools";

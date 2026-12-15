@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { DelegationItem } from "../../chat/push/push-frames";
+import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import {
   createDelegationHistory,
   DELEGATION_HISTORY_MAX_ITEMS,

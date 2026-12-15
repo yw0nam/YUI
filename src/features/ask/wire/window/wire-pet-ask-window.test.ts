@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
-import type { AskFrame } from "../../../../io/chat/push/push-frames";
+import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { setLocale } from "../../../../ui/i18n";
 import type { AskOp } from "../../io/bridge/ask-bridge";
 import { wirePetAskWindow } from "./wire-pet-ask-window";

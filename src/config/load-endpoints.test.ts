@@ -79,11 +79,11 @@ describe("loadConfig — endpoints chat_api", () => {
     expect(cfg.endpoints.chat_api).toBe("chat_completions");
   });
 
-  it("chat_api: preserves push as-is", async () => {
+  it("chat_api: preserves websocket as-is", async () => {
     const map = goodFixture();
-    map["endpoints.json"] = { ...baseEndpoints(), chat_api: "push" };
+    map["endpoints.json"] = { ...baseEndpoints(), chat_api: "websocket" };
     const cfg = await loadConfig({ read: readerOf(map) });
-    expect(cfg.endpoints.chat_api).toBe("push");
+    expect(cfg.endpoints.chat_api).toBe("websocket");
   });
 
   it("undefined when chat_api is missing (optional; the default belongs to the layer above)", async () => {

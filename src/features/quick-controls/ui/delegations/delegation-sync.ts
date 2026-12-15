@@ -1,5 +1,5 @@
 /** Minute refresh timer that follows the running delegated items. */
-import type { DelegationItem } from "../../../../io/chat/push/push-frames";
+import type { DelegationItem } from "../../../../io/chat/websocket/websocket-frames";
 import { DELEGATION_REFRESH_MS } from "../../../../ui/chips/delegation-rows";
 
 interface DelegationSyncDeps {

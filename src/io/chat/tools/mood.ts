@@ -18,7 +18,7 @@ const DESCRIPTION =
 /** The beat-only ids, which never become a lasting Mood. */
 const BEATS = ["surprised", "thinking", "curious"];
 
-/** Turns whose committed call is kept, so overlapping push turns stay apart. */
+/** Turns whose committed call is kept, so overlapping WebSocket turns stay apart. */
 const TURNS_KEPT = 8;
 
 type Checked =
