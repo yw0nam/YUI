@@ -259,6 +259,18 @@ describe("createSettingsStores", () => {
     localStorage.clear();
   });
 
+  it("persists the express-motion selection under yui.express_motions", () => {
+    localStorage.clear();
+    const stores = createSettingsStores();
+
+    stores.expressMotionSettings.setEnabled("dance", false);
+
+    expect(localStorage.getItem("yui.express_motions")).toBe(
+      JSON.stringify({ disabled: ["dance"] }),
+    );
+    localStorage.clear();
+  });
+
   it("persists the per-character motion settings under yui.motion_settings", () => {
     localStorage.clear();
     const stores = createSettingsStores();
