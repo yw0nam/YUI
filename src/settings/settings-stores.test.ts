@@ -215,16 +215,11 @@ describe("createSettingsStores", () => {
     expect(broadcastSyncStores(stores)).toContain(stores.threadReactionsSettings);
   });
 
-  it("broadcasts the express-motion selection so both windows curate the same vocabulary", () => {
-    const stores = createSettingsStores();
-
-    expect(broadcastSyncStores(stores)).toContain(stores.expressMotionSettings);
-  });
-
-  it("broadcasts the per-character motion settings and the device-wide custom motion library", () => {
+  it("broadcasts the motion stores so every window shares the same catalog and settings", () => {
     const stores = createSettingsStores();
     const broadcast = broadcastSyncStores(stores);
 
+    expect(broadcast).toContain(stores.expressMotionSettings);
     expect(broadcast).toContain(stores.motionSettings);
     expect(broadcast).toContain(stores.userMotions);
   });
@@ -274,7 +269,6 @@ describe("createSettingsStores", () => {
   it("persists the per-character motion settings under yui.motion_settings", () => {
     localStorage.clear();
     const stores = createSettingsStores();
-    expect(stores.motionSettings).toBeDefined();
 
     stores.motionSettings.setOverride("happy", "cli1");
 
@@ -290,7 +284,6 @@ describe("createSettingsStores", () => {
   it("persists the custom motion library under yui.user_motions", () => {
     localStorage.clear();
     const stores = createSettingsStores();
-    expect(stores.userMotions).toBeDefined();
 
     stores.userMotions.add(
       [{ clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" }],

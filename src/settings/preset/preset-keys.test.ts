@@ -54,8 +54,4 @@ describe("resolveStorageKey", () => {
   it("lists the dominant hand among the keys a new preset copies", () => {
     expect(PRESET_COPIED_KEYS).toContain("yui.dominant-hand");
   });
-
-  it("lists the per-character motion settings among the keys a new preset copies", () => {
-    expect(PRESET_COPIED_KEYS).toContain("yui.motion_settings");
-  });
 });

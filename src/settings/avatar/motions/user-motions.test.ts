@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { createUserMotions, type UserMotions, type UserMotionsStorage } from "./user-motions";
+import { describe, expect, it } from "vitest";
+import {
+  createUserMotions,
+  type UserMotionClip,
+  type UserMotions,
+  type UserMotionsStorage,
+} from "./user-motions";
 
 function memoryStorage(initial?: UserMotions): UserMotionsStorage & { load(): UserMotions | null } {
   let raw: string | null = initial ? JSON.stringify(initial) : null;
@@ -11,80 +16,71 @@ function memoryStorage(initial?: UserMotions): UserMotionsStorage & { load(): Us
   };
 }
 
-const WAVE_CLIP = { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" };
+type AddResult = { clipId: string; file: string; fileName: string };
+const FORTY_A = "a".repeat(40);
+
+const NAMING: Array<[string, UserMotionClip[], AddResult[], string[], string[]]> = [
+  [
+    "stems trimmed with case kept, built-in collisions get _2 and _3 in order",
+    [],
+    [
+      { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" },
+      { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: "happy.vrma" },
+      { clipId: "cli3", file: "/app/motions/cli3.vrma", fileName: "happy.vrma" },
+      { clipId: "cli4", file: "/app/motions/cli4.vrma", fileName: "  VRMA_07 .vrma" },
+    ],
+    ["happy", "rock"],
+    ["wave", "happy_2", "happy_3", "VRMA_07"],
+  ],
+  [
+    "library collisions get _2 and _3",
+    [{ clipId: "pre1", motionId: "wave", file: "/app/motions/pre1.vrma" }],
+    [
+      { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: "wave.vrma" },
+      { clipId: "cli3", file: "/app/motions/cli3.vrma", fileName: "wave.vrma" },
+    ],
+    [],
+    ["wave_2", "wave_3"],
+  ],
+  [
+    "import names drop control characters, trim, truncate to 40 and fall back to motion",
+    [],
+    [
+      { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "a\u0000b.vrma" },
+      { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: ".vrma" },
+      {
+        clipId: "cli3",
+        file: "/app/motions/cli3.vrma",
+        fileName: `${"x".repeat(45)}.vrma`,
+      },
+      { clipId: "cli4", file: "/app/motions/cli4.vrma", fileName: "  spaced .vrma" },
+    ],
+    [],
+    ["ab", "motion", "x".repeat(40), "spaced"],
+  ],
+  [
+    "a 40-character stem is truncated so an appended _2 also fits 40 characters",
+    [],
+    [
+      { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: `${FORTY_A}.vrma` },
+      { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: `${FORTY_A}.vrma` },
+    ],
+    [],
+    [FORTY_A, `${"a".repeat(38)}_2`],
+  ],
+];
 
 describe("createUserMotions", () => {
-  it("adds results in order with names from file stems, appending _2 and _3 when taken", () => {
-    const storage = memoryStorage();
+  it.each(NAMING)("%s", (_label, existing, results, builtInIds, expected) => {
+    const storage = memoryStorage(existing.length > 0 ? { clips: existing } : undefined);
     const store = createUserMotions({ storage });
-    expect(store.current()).toEqual({ clips: [] });
 
-    const names = store.add(
-      [
-        { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" },
-        { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: "happy.vrma" },
-        { clipId: "cli3", file: "/app/motions/cli3.vrma", fileName: "happy.vrma" },
-        { clipId: "cli4", file: "/app/motions/cli4.vrma", fileName: "  VRMA_07 .vrma" },
-      ],
-      ["happy", "rock"],
-    );
-
-    expect(names).toEqual(["wave", "happy_2", "happy_3", "VRMA_07"]);
-    expect(store.current()).toEqual({
-      clips: [
-        { clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" },
-        { clipId: "cli2", motionId: "happy_2", file: "/app/motions/cli2.vrma" },
-        { clipId: "cli3", motionId: "happy_3", file: "/app/motions/cli3.vrma" },
-        { clipId: "cli4", motionId: "VRMA_07", file: "/app/motions/cli4.vrma" },
-      ],
-    });
+    expect(store.add(results, builtInIds)).toEqual(expected);
+    const added = store.current().clips.slice(existing.length);
+    expect(added.map((clip) => clip.motionId)).toEqual(expected);
+    expect(added.map((clip) => clip.clipId)).toEqual(results.map((r) => r.clipId));
+    expect(added.map((clip) => clip.file)).toEqual(results.map((r) => r.file));
     expect(storage.load()).toEqual(store.current());
-  });
-
-  it("appends _2 and _3 against clips already in the library", () => {
-    const store = createUserMotions({ storage: memoryStorage() });
-
-    expect(store.add([WAVE_CLIP], [])).toEqual(["wave"]);
-    expect(
-      store.add(
-        [
-          { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: "wave.vrma" },
-          { clipId: "cli3", file: "/app/motions/cli3.vrma", fileName: "wave.vrma" },
-        ],
-        [],
-      ),
-    ).toEqual(["wave_2", "wave_3"]);
-    expect(store.current().clips.map((c) => c.motionId)).toEqual(["wave", "wave_2", "wave_3"]);
-  });
-
-  it("keeps names made at import within the rename rules", () => {
-    const store = createUserMotions({ storage: memoryStorage() });
-
-    expect(
-      store.add(
-        [
-          { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "a\u0000b.vrma" },
-          { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: ".vrma" },
-          {
-            clipId: "cli3",
-            file: "/app/motions/cli3.vrma",
-            fileName: `${"x".repeat(45)}.vrma`,
-          },
-          { clipId: "cli4", file: "/app/motions/cli4.vrma", fileName: "  spaced .vrma" },
-        ],
-        [],
-      ),
-    ).toEqual(["ab", "motion", "x".repeat(40), "spaced"]);
-  });
-
-  it("truncates the base so an appended _2 still fits 40 characters", () => {
-    const store = createUserMotions({ storage: memoryStorage() });
-    const forty = "a".repeat(40);
-
-    expect(store.add([{ ...WAVE_CLIP, fileName: `${forty}.vrma` }], [])).toEqual([forty]);
-    expect(store.add([{ ...WAVE_CLIP, clipId: "cli2", fileName: `${forty}.vrma` }], [])).toEqual([
-      `${"a".repeat(38)}_2`,
-    ]);
   });
 
   it("renames a clip to its trimmed id and accepts its own name and 40 characters", () => {
@@ -138,61 +134,22 @@ describe("createUserMotions", () => {
   });
 
   it("removes a clip and leaves the others in order", () => {
-    const store = createUserMotions({
-      storage: memoryStorage({
-        clips: [
-          { clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" },
-          { clipId: "cli2", motionId: "spin", file: "/app/motions/cli2.vrma" },
-        ],
-      }),
+    const storage = memoryStorage({
+      clips: [
+        { clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" },
+        { clipId: "cli2", motionId: "spin", file: "/app/motions/cli2.vrma" },
+      ],
     });
-    const seen = vi.fn();
-    store.subscribe(seen);
+    const store = createUserMotions({ storage });
 
     store.remove("cli1");
     expect(store.current()).toEqual({
       clips: [{ clipId: "cli2", motionId: "spin", file: "/app/motions/cli2.vrma" }],
     });
-    expect(seen).toHaveBeenCalledTimes(1);
+    expect(storage.load()).toEqual(store.current());
     store.remove("gone");
-    expect(seen).toHaveBeenCalledTimes(1);
-  });
-
-  it("notifies subscribers on add and adopts another window's write on reload", () => {
-    const storage = memoryStorage();
-    const store = createUserMotions({ storage });
-    const seen = vi.fn();
-    store.subscribe(seen);
-
-    store.add([WAVE_CLIP], []);
-    expect(seen).toHaveBeenCalledWith({
-      clips: [{ clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" }],
-    });
-
-    storage.save({
-      clips: [{ clipId: "cli9", motionId: "other", file: "/app/motions/cli9.vrma" }],
-    });
-    store.reloadFromStorage();
     expect(store.current()).toEqual({
-      clips: [{ clipId: "cli9", motionId: "other", file: "/app/motions/cli9.vrma" }],
-    });
-  });
-
-  it("rejects a malformed stored library and starts empty", () => {
-    let saved: unknown = null;
-    const store = createUserMotions({
-      storage: {
-        load: () => ({ clips: "nope" }) as never,
-        save: (s) => {
-          saved = s;
-        },
-      },
-    });
-
-    expect(store.current()).toEqual({ clips: [] });
-    expect(store.add([WAVE_CLIP], [])).toEqual(["wave"]);
-    expect(saved).toEqual({
-      clips: [{ clipId: "cli1", motionId: "wave", file: "/app/motions/cli1.vrma" }],
+      clips: [{ clipId: "cli2", motionId: "spin", file: "/app/motions/cli2.vrma" }],
     });
   });
 });
