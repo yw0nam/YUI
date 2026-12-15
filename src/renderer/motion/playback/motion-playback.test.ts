@@ -1068,13 +1068,14 @@ describe("createMotionPlayback — a clip override", () => {
     await flush();
     expect(motion.current()?.vrma_path).toBe(IDLE_PATH);
 
-    motion.playMotion({ id: "idle", clip: PREVIEW_PATH });
+    const claim = motion.playMotion({ id: "idle", clip: PREVIEW_PATH });
     await flush();
     expect(motion.current()?.vrma_path).toBe(PREVIEW_PATH);
 
     motion.step({ dt: 1.5 });
     await flush();
     expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["idle", IDLE_PATH]);
+    expect(claim?.isActive()).toBe(false);
   });
 
   it("plays the entry's authored clip when the named clip fails to load", async () => {
