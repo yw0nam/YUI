@@ -9,7 +9,8 @@ import {
 } from "../../../config/load-test-helpers";
 import { validateMotions } from "../../../config/validators/motions";
 import type { MotionRegistry } from "../../../contract";
-import { agentTriggerableMotionIds, deriveExpressVocabulary } from "./express-vocabulary";
+import { agentTriggerableMotionIds } from "../../../settings/avatar/motions/motion-catalog";
+import { deriveExpressVocabulary } from "./express-vocabulary";
 
 describe("agentTriggerableMotionIds", () => {
   function motions(): MotionRegistry {
