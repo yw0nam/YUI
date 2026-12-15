@@ -14,7 +14,7 @@ The backend agent picks from the motions in the [agent vocabulary](#agent-vocabu
 - the thinking pose
 - the perch states
 
-Each family has a sub-section under [Top-level motions](#top-level-motions); sources and the client-side switches sit below the catalog.
+Each family has a sub-section under [Top-level motions](#top-level-motions); sources and the client-side switches sit below the catalog. A user adds their own `.vrma` clips from the app as [custom motions](#custom-motions).
 
 ## Naming convention
 
@@ -335,7 +335,7 @@ They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` 
 
 A `false` entry stays renderable locally but is kept out of the agent-facing motion vocabulary on every transport, as are all `reactive` and `ambient` entries: the declared tool's `motion_id` enum and the WebSocket `vocabulary` frames. The agent therefore never selects it.
 
-The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_lively, dance, sulk`.
+The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_lively, dance, sulk`, plus every custom motion. Each character can switch any of them out on Settings › Body › Motions; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
 
 | motion | why it is out of the vocabulary |
 |---|---|
@@ -356,23 +356,21 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 
 ## Playback settings
 
-### Idle selection
+### Motions on Body
 
-The Motion and desktop page lists the idle pools in three collapsible groups, Close, Neutral and Distant (가까움, 보통, 멀어짐), one per closeness. Each clip carries an on/off switch, and a clip in two groups is one setting. The selection is a localStorage overlay (`yui.idle_motions`, the disabled set keyed by variant file path), and `configs/motions.json` is never written.
+Settings › Body › Motions sets every motion choice for the character the settings window edits. Each character keeps its own choices in `yui.motion_settings`; a new character made from another copies them. `configs/motions.json` is never written.
 
-The ambient cycle picks only from the enabled clips of the pool for the current closeness and re-reads the selection on every rotation, so a change lands after the playing variant finishes its cycle. The pool's `vrma_path` (`calm.vrma`) is the fallback baseline and cannot be disabled.
+- **A place with one clip** (a head pat at one closeness, a pickup, a settings visit clip) plays its default clip or a custom motion the user picks with Change. The custom clip keeps the place's playback policy: its loop, priority, grounding and root locks.
+- **A place whose clips rotate** (`idle` per closeness, and every entry with `variants`) lists its built-in clips and the custom motions added to it, each with an on/off switch. The rotation picks only from the switched-on clips. With every clip off, the place plays the entry's own `vrma_path`.
+- **A motion the agent may pick** carries a switch that keeps it in or out of the [agent vocabulary](#agent-vocabulary). It is a vocabulary filter, not a render gate: a cue naming a switched-off motion still plays.
+
+Play beside any clip makes her play it once on the Settings stage and then return to what she was doing. Play is off while she has stepped aside or her window is closed.
 
 ### Closeness
 
 The closeness (`closer`, `neutral` or `distant` in the config) is the one the character's relation toward the user gives, and neutral while the Relations switch is off.
 
 A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat, tap or idle rotation, and a playing clip is never cut.
-
-### Expression selection
-
-Each agent-selectable motion carries an on/off switch on the Motion and desktop page, grouped by category. The selection is a localStorage overlay (`yui.express_motions`, the disabled set keyed by motion id), and `configs/motions.json` is never written.
-
-It narrows the vocabulary carried in WebSocket frames and in the `motion_id` enum of the declared `generate_express` tool schema, on both request transports. Turning every motion off drops `motion_id` from that schema. It is a vocabulary filter, not a render gate: a cue naming a deselected motion still plays.
 
 ### Vertical root lock
 
@@ -404,6 +402,16 @@ The clips sink without it because `createVRMAnimationClip` scales only the hips 
 
 ### Missing-clip fallback
 
-A motion whose clip fails to load (missing or invalid `.vrma` for the live VRM) plays its entry's `fallback` once when one is set and registered. If the fallback fails too, or none is set, the motion recovers to `idle`.
+A motion whose clip fails to load (missing or invalid `.vrma` for the live VRM) plays its default clip first when a custom motion had replaced it, then its entry's `fallback` once when one is set and registered. If the fallback fails too, or none is set, the motion recovers to `idle`. A clip in a rotation that failed once is skipped by every later pick, so the rotation keeps playing its other clips.
 
 A fallback never chains to its own fallback, so `A → B → A` cannot happen. The renderer force-commits what it plays, so the failed id never pins controller state or blocks a later idle by priority. `fallback` names another registered motion id and may not name the entry's own id.
+
+## Custom motions
+
+A user adds `.vrma` clips ([VRM Animation](https://vrm.dev/en/vrma/)) next to the built-in motions from Settings › Body › Motions › Add from file…, several at once. Each file is checked as a self-contained VRM Animation (glTF binary version 2 with the `VRMC_vrm_animation` extension, at least one animation, no external files, at most 64 MiB) and copied into the app data folder's `motions/`; a refused file is named with its reason, and the other files are still added.
+
+A custom motion is a new motion id that plays once (`kind: oneshot`, `loop: false`, `priority: 70`, `interrupt_policy: replace`). Its name is its id: it starts as the file name, gets `_2` or `_3` when another motion already has that id, and can be renamed. The agent sees only that name, so name a clip for what it shows (`greeting`, `peace_sign`). A custom motion joins the agent vocabulary at once, and the user can also use it in place of a built-in clip or add it to a rotation.
+
+The list of custom motions is shared by every character (`yui.user_motions`); where each character uses them is that character's own choice. Deleting a custom motion deletes its file; places that used it play their default clip again. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
+
+From a source checkout, a clip can still ship as a built-in motion: see [Add a motion](add-a-motion.md).

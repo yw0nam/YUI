@@ -846,7 +846,7 @@ generate_express({
 | Field | Use |
 |---|---|
 | `emotion_id` | facial expression |
-| `motion_id` | body motion |
+| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off on Settings › Body › Motions |
 | `voice` | voice direction, in the shape the active TTS provider declares |
 
 While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id` and `voice` still apply.
