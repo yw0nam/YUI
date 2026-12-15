@@ -14,6 +14,7 @@ export const PRESET_COPIED_KEYS: readonly string[] = [
   "yui.vrm",
   "yui.dominant-hand",
   "yui.camera",
+  "yui.motion_settings",
   "yui.filler",
   "yui.tts-params",
 ];

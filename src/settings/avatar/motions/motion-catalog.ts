@@ -44,14 +44,104 @@ export function agentTriggerableMotionIds(motions: MotionRegistry): string[] {
 }
 
 /** The catalog pool at `closeness`: its own list, else the plain variants, else the baseline alone. */
-export function idleCatalog(_pool: IdleVariantPool, _closeness: Closeness): readonly string[] {
-  return [];
+export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readonly string[] {
+  const closenessPool = closeness === "neutral" ? undefined : pool.closeness_variants?.[closeness];
+  return closenessPool ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
+}
+
+function ownList(record: Record<string, string[]>, key: string): readonly string[] {
+  return Object.hasOwn(record, key) ? (record[key] ?? []) : [];
 }
 
 export function projectMotionCatalog(
-  _builtIn: MotionRegistry,
-  _clips: readonly ResolvedClip[],
-  _settings: MotionSettings,
+  builtIn: MotionRegistry,
+  clips: readonly ResolvedClip[],
+  settings: MotionSettings,
 ): MotionCatalog {
-  return { registry: {}, agentMotionIds: [], groups: {} };
+  const clipById = new Map<string, ResolvedClip>();
+  for (const clip of clips) clipById.set(clip.clipId, clip);
+
+  const registryById = new Map<string, MotionRegistryEntry>();
+  for (const [id, entry] of Object.entries(builtIn)) {
+    registryById.set(id, { ...entry });
+  }
+
+  const customClipIdByMotionId = new Map<string, string>();
+  for (const clip of clips) {
+    if (registryById.has(clip.motionId)) continue;
+    registryById.set(clip.motionId, {
+      vrma_path: clip.url,
+      kind: "oneshot",
+      loop: false,
+      priority: 70,
+      interrupt_policy: "replace",
+    });
+    customClipIdByMotionId.set(clip.motionId, clip.clipId);
+  }
+
+  for (const [entryId, clipId] of Object.entries(settings.clipOverrides)) {
+    if (!Object.hasOwn(builtIn, entryId)) continue;
+    const clip = clipById.get(clipId);
+    if (!clip) continue;
+    const builtInEntry = builtIn[entryId];
+    if (!builtInEntry) continue;
+    if (builtInEntry.variants !== undefined || builtInEntry.closeness_variants !== undefined) {
+      continue;
+    }
+    const entry = registryById.get(entryId);
+    if (!entry) continue;
+    entry.vrma_path = clip.url;
+    entry.default_vrma_path = builtInEntry.vrma_path;
+  }
+
+  const groupEntries: Array<[string, VariantGroupView]> = [];
+  const projectGroup = (
+    groupKey: string,
+    entryId: string,
+    builtInPaths: readonly string[],
+  ): string[] => {
+    const addedIds = ownList(settings.addedVariants, groupKey);
+    const disabled = ownList(settings.disabledVariants, groupKey);
+    const members: VariantGroupMember[] = builtInPaths.map((path) => ({
+      ref: path,
+      url: path,
+      source: "builtin",
+      on: !disabled.includes(path),
+    }));
+    for (const clipId of addedIds) {
+      const clip = clipById.get(clipId);
+      if (!clip) continue;
+      members.push({
+        ref: clip.clipId,
+        url: clip.url,
+        source: "custom",
+        on: !disabled.includes(clip.clipId),
+      });
+    }
+    groupEntries.push([groupKey, { entryId, members }]);
+    return members.filter((member) => member.on).map((member) => member.url);
+  };
+
+  for (const [entryId, builtInEntry] of Object.entries(builtIn)) {
+    const entry = registryById.get(entryId);
+    if (!entry || builtInEntry.variants === undefined) continue;
+    entry.variants = projectGroup(entryId, entryId, builtInEntry.variants);
+    if (entryId !== "idle") continue;
+    for (const [closenessKey, pool] of Object.entries(builtInEntry.closeness_variants ?? {})) {
+      const urls = projectGroup(`idle.${closenessKey}`, entryId, pool);
+      entry.closeness_variants = {
+        ...(entry.closeness_variants ?? {}),
+        [closenessKey]: urls,
+      };
+    }
+  }
+
+  const registry = Object.fromEntries(registryById) as MotionRegistry;
+  const agentMotionIds = agentTriggerableMotionIds(registry).filter((motionId) => {
+    if (Object.hasOwn(builtIn, motionId)) return !settings.agentDisabled.includes(motionId);
+    const clipId = customClipIdByMotionId.get(motionId);
+    return clipId === undefined || !settings.agentDisabled.includes(clipId);
+  });
+
+  return { registry, agentMotionIds, groups: Object.fromEntries(groupEntries) };
 }

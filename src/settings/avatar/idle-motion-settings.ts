@@ -9,19 +9,17 @@
  * whatever storage holds, so the missing-clip fallback always has a variant to recover to.
  */
 
-import type { Closeness, MotionRegistryEntry } from "../../contract/types";
+import type { Closeness } from "../../contract/types";
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
+import { type IdleVariantPool, idleCatalog } from "./motions/motion-catalog";
+
+export type { IdleVariantPool };
+export { idleCatalog };
 
 export interface IdleMotionSettings {
   /** Variant file paths the user turned off. Paths outside the catalog are ignored on read. */
   disabled: string[];
 }
-
-/** The catalog side of the overlay — the `idle` entry of configs/motions.json. */
-export type IdleVariantPool = Pick<
-  MotionRegistryEntry,
-  "vrma_path" | "variants" | "closeness_variants"
->;
 
 export type IdleMotionStorage = PersistedStorage<IdleMotionSettings>;
 
@@ -29,12 +27,6 @@ function isValidSettings(v: unknown): v is IdleMotionSettings {
   if (v === null || typeof v !== "object") return false;
   const { disabled } = v as Record<string, unknown>;
   return Array.isArray(disabled) && disabled.every((p) => typeof p === "string");
-}
-
-/** The catalog pool at `closeness`: its own list, else the plain variants, else the baseline alone. */
-export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readonly string[] {
-  const closenessPool = closeness === "neutral" ? undefined : pool.closeness_variants?.[closeness];
-  return closenessPool ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
 }
 
 /**

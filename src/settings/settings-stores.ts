@@ -28,6 +28,11 @@ import {
 } from "./avatar/idle-motion-settings";
 import { createLipsyncSettings, localStorageLipsyncStorage } from "./avatar/lipsync-settings";
 import {
+  createMotionSettings,
+  localStorageMotionSettingsStorage,
+} from "./avatar/motions/motion-settings";
+import { createUserMotions, localStorageUserMotionsStorage } from "./avatar/motions/user-motions";
+import {
   createAgentNotifySettings,
   localStorageAgentNotifyStorage,
 } from "./backend/agent-notify-settings";
@@ -263,6 +268,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const expressMotionSettings = createExpressMotionSettings({
     storage: localStorageExpressMotionStorage(),
   });
+  // Device-wide custom motion clip library shared by every character.
+  const userMotions = createUserMotions({ storage: localStorageUserMotionsStorage() });
+  // Per-character motion overrides and switches over the built-in and custom clips.
+  const motionSettings = createMotionSettings({ storage: localStorageMotionSettingsStorage() });
   // Relations on/off. Default ON. Device-wide: every preset's relations follow one switch.
   const relationsSwitch = createRelationsSwitch();
   // Mood on/off. Default ON. Device-wide: every preset's Mood follows one switch.
@@ -325,6 +334,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     guardrailsSettings,
     idleMotionSettings,
     expressMotionSettings,
+    userMotions,
+    motionSettings,
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
@@ -393,6 +404,8 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   guardrailsSettings: "broadcast",
   idleMotionSettings: "broadcast",
   expressMotionSettings: "broadcast",
+  userMotions: "broadcast",
+  motionSettings: "broadcast",
   relationsSwitch: "broadcast",
   moodSwitch: "broadcast",
   unifiedChatSwitch: "broadcast",
