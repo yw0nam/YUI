@@ -66,6 +66,8 @@ function makePlayback(
   motions: MotionRegistry = registry,
   heldPosture: () => "sitting" | "peeking" | null = () => null,
 ) {
+  /** Paths whose load failed; the real library never refetches one. */
+  const dead = new Set<string>();
   const clips = {
     load: vi.fn(
       async (
@@ -73,14 +75,18 @@ function makePlayback(
         _rootLockY?: boolean,
         _rootKeepXz?: boolean,
         _mirror?: boolean,
-      ): Promise<THREE.AnimationClip | null> => new THREE.AnimationClip(path, 1, []),
+      ): Promise<THREE.AnimationClip | null> => {
+        const clip = loadImpl ? await loadImpl(path) : new THREE.AnimationClip(path, 1, []);
+        if (!clip) dead.add(path);
+        return clip;
+      },
     ),
+    isDead: (path: string) => dead.has(path),
   };
-  if (loadImpl) clips.load.mockImplementation(loadImpl);
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const vrm = { scene: new THREE.Object3D() } as unknown as VRM;
   const motion = createMotionPlayback({
-    clips: clips as Pick<ClipLibrary, "load">,
+    clips: clips as Pick<ClipLibrary, "load" | "isDead">,
     registry: motions,
     heldPosture,
     log,
@@ -799,7 +805,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
       "a request with no registry",
       async () => {
         const motion = createMotionPlayback({
-          clips: { load: vi.fn() },
+          clips: { load: vi.fn(), isDead: vi.fn(() => false) },
           registry: undefined,
           heldPosture: () => null,
           log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -1007,5 +1013,106 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
     const idleLoads = clips.load.mock.calls.filter(([path]) => path === IDLE_PATH);
     expect(idleLoads.length).toBeGreaterThanOrEqual(1);
     expect(idleLoads.at(-1)?.[3]).toBe(false);
+  });
+});
+
+describe("createMotionPlayback — a clip override", () => {
+  const PREVIEW_PATH = "/motions/custom/twirl.vrma";
+  const HAPPY_PATH = "/motions/happy.vrma";
+  const DELETED_PATH = "/motions/custom/deleted.vrma";
+  const DANCE_DEAD_PATH = "/motions/dance_dead.vrma";
+  const DANCE_A_PATH = "/motions/dance_a.vrma";
+  const DANCE_B_PATH = "/motions/dance_b.vrma";
+
+  const overrideRegistry: MotionRegistry = {
+    ...registry,
+    // What the catalog projects for a one-clip place changed to a custom clip whose file is gone.
+    happy: {
+      vrma_path: DELETED_PATH,
+      default_vrma_path: HAPPY_PATH,
+      kind: "oneshot",
+      loop: false,
+      priority: 70,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+    dance: {
+      vrma_path: DANCE_A_PATH,
+      variants: [DANCE_DEAD_PATH, DANCE_A_PATH, DANCE_B_PATH],
+      variant_policy: "sequential",
+      kind: "state",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "replace",
+      fade_ms: 0,
+    },
+  };
+
+  it("plays the exact clip a signal names, once", async () => {
+    const { motion, vrm } = makePlayback(undefined, overrideRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "wave", clip: PREVIEW_PATH });
+    await flush();
+    expect(motion.current()?.vrma_path).toBe(PREVIEW_PATH);
+
+    motion.step({ dt: 1.5 });
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+  });
+
+  it("returns to the motion that played before the clip once it ends", async () => {
+    const { motion, vrm } = makePlayback(undefined, overrideRegistry);
+    motion.onVrmLoaded(vrm);
+    await flush();
+    expect(motion.current()?.vrma_path).toBe(IDLE_PATH);
+
+    const claim = motion.playMotion({ id: "idle", clip: PREVIEW_PATH });
+    await flush();
+    expect(motion.current()?.vrma_path).toBe(PREVIEW_PATH);
+
+    motion.step({ dt: 1.5 });
+    await flush();
+    expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["idle", IDLE_PATH]);
+    expect(claim?.isActive()).toBe(false);
+  });
+
+  it("plays the entry's authored clip when the named clip fails to load", async () => {
+    const { motion, clips, vrm } = makePlayback(
+      async (path) => (path === DELETED_PATH ? null : new THREE.AnimationClip(path, 1, [])),
+      overrideRegistry,
+    );
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "happy", clip: DELETED_PATH });
+    await flush();
+
+    expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["happy", HAPPY_PATH]);
+    expect(clips.load.mock.calls.some(([path]) => path === HAPPY_PATH)).toBe(true);
+  });
+
+  it("skips a variant member whose clip failed, so the rotation keeps playing the others", async () => {
+    const { motion, clips, vrm } = makePlayback(
+      async (path) => (path === DANCE_DEAD_PATH ? null : new THREE.AnimationClip(path, 1, [])),
+      overrideRegistry,
+    );
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    motion.playMotion({ id: "dance" }); // the rotation's first variant is the dead clip
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+
+    motion.playMotion({ id: "dance" });
+    await flush();
+    motion.step({ dt: 1.5 }); // cycle finishes rotate through the remaining members
+    await flush();
+    motion.step({ dt: 1.5 });
+    await flush();
+
+    expect([motion.current()?.id, motion.current()?.vrma_path]).toEqual(["dance", DANCE_B_PATH]);
+    expect(clips.load.mock.calls.filter(([path]) => path === DANCE_DEAD_PATH)).toHaveLength(1);
   });
 });

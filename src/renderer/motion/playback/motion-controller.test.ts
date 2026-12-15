@@ -999,6 +999,7 @@ describe("needsRestartOnPoolChange()", () => {
     root_keep_xz: false,
     grounded: false,
     mirror: false,
+    transient: false,
     ...over,
   });
 
@@ -1062,6 +1063,7 @@ describe("shouldRestartIdle()", () => {
     root_keep_xz: false,
     grounded: false,
     mirror: false,
+    transient: false,
     ...over,
   });
   const before = ["/motions/calm.vrma"];
@@ -1121,5 +1123,18 @@ describe("the restart shouldRestartIdle asks for — an explicit baseline reques
     enabled = ["/motions/calm.vrma", "/motions/idle_04.vrma"];
 
     expect(mc.request(null).action).toBe("ignore");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §13  resolve() — the clip override
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("resolve() — a set clip plays exactly that clip, once", () => {
+  it("returns the named clip instead of a variant pick, without looping", () => {
+    // rng 0 would pick idle_01 if the variant pick still ran.
+    const mc = createMotionController(variantRegistry, { rng: () => 0 });
+    const r = mc.resolve({ id: "idle", clip: "/motions/mine.vrma" });
+    expect([r!.vrma_path, r!.loop, r!.cycle]).toEqual(["/motions/mine.vrma", false, false]);
   });
 });

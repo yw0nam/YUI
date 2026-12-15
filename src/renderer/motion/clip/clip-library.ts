@@ -25,6 +25,8 @@ export interface ClipLibrary {
     rootKeepXz?: boolean,
     mirror?: boolean,
   ): Promise<THREE.AnimationClip | null>;
+  /** Whether this path already failed to load and is never refetched. */
+  isDead(vrmaPath: string): boolean;
   duration(id: string): number | null;
   travelY(id: string): number | null;
   travelAt(id: string, timeS: number): number | null;
@@ -166,6 +168,7 @@ export function createClipLibrary(deps: {
     load(vrmaPath, rootLockY = false, rootKeepXz = false, mirror = false) {
       return loadClip(vrmaPath, mirror, rootLockY, rootKeepXz);
     },
+    isDead: (vrmaPath) => deadClips.isDead(vrmaPath),
     duration(id) {
       const key = registryClipKey(id);
       const clip = key ? clipCache.get(key) : undefined;
