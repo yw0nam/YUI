@@ -46,14 +46,18 @@ const SETTERS: SetterCase[] = [
     EMPTY,
   ],
   [
-    "adds a variant once and clears its switch-off",
+    "adds a variant once without touching its switch-off",
     { ...EMPTY, disabledVariants: { dance: ["cli1"] } },
     (s) => {
       s.addVariant("dance", "cli2");
       s.addVariant("dance", "cli1");
       s.addVariant("dance", "cli1");
     },
-    { ...EMPTY, addedVariants: { dance: ["cli2", "cli1"] } },
+    {
+      ...EMPTY,
+      addedVariants: { dance: ["cli2", "cli1"] },
+      disabledVariants: { dance: ["cli1"] },
+    },
   ],
   [
     "removes a variant and its switch-off, leaving the other members",

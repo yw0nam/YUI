@@ -5,6 +5,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../../persisted-store";
+import { ownList } from "./motion-catalog";
 
 export interface MotionSettings {
   clipOverrides: Record<string, string>;
@@ -51,74 +52,13 @@ function parseMotionSettings(v: unknown): MotionSettings | null {
   return { clipOverrides, addedVariants, disabledVariants, agentDisabled };
 }
 
-function stringArraysEqual(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((value, i) => value === b[i]);
-}
-
-function recordsEqual<T>(
-  a: Record<string, T>,
-  b: Record<string, T>,
-  equal: (left: T, right: T) => boolean,
-): boolean {
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && equal(a[key] as T, b[key] as T))
-  );
-}
-
-function settingsEqual(a: MotionSettings, b: MotionSettings): boolean {
-  return (
-    recordsEqual(a.clipOverrides, b.clipOverrides, (left, right) => left === right) &&
-    recordsEqual(a.addedVariants, b.addedVariants, stringArraysEqual) &&
-    recordsEqual(a.disabledVariants, b.disabledVariants, stringArraysEqual) &&
-    stringArraysEqual(a.agentDisabled, b.agentDisabled)
-  );
-}
-
-function cloneRecord<T>(record: Record<string, T>, copy: (value: T) => T): Record<string, T> {
-  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, copy(value)]));
-}
-
-function cloneMotionSettings(s: MotionSettings): MotionSettings {
-  return {
-    clipOverrides: { ...s.clipOverrides },
-    addedVariants: cloneRecord(s.addedVariants, (list) => [...list]),
-    disabledVariants: cloneRecord(s.disabledVariants, (list) => [...list]),
-    agentDisabled: [...s.agentDisabled],
-  };
-}
-
-function ownList(record: Record<string, string[]>, key: string): string[] {
-  return Object.hasOwn(record, key) ? [...(record[key] ?? [])] : [];
-}
-
-function updateRecord<T>(
-  record: Record<string, T>,
-  key: string,
-  value: T | null,
-): Record<string, T> {
-  const entries: Array<[string, T]> = [];
-  let found = false;
-  for (const [k, v] of Object.entries(record)) {
-    if (k !== key) {
-      entries.push([k, v]);
-      continue;
-    }
-    found = true;
-    if (value !== null) entries.push([key, value]);
-  }
-  if (!found && value !== null) entries.push([key, value]);
-  return Object.fromEntries(entries);
-}
-
 export function createMotionSettings(opts?: { storage?: MotionSettingsStorage }) {
   const core = createPersistedStore<MotionSettings>({
     storage: opts?.storage,
     defaults: { clipOverrides: {}, addedVariants: {}, disabledVariants: {}, agentDisabled: [] },
     parse: parseMotionSettings,
-    equals: settingsEqual,
-    clone: cloneMotionSettings,
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    clone: structuredClone,
   });
 
   return {
@@ -127,79 +67,65 @@ export function createMotionSettings(opts?: { storage?: MotionSettingsStorage })
 
     setOverride(entryId: string, clipId: string | null): void {
       core.update((current) => {
-        const next = cloneMotionSettings(current);
-        next.clipOverrides = updateRecord(current.clipOverrides, entryId, clipId);
-        return next;
+        if (clipId !== null) {
+          return { ...current, clipOverrides: { ...current.clipOverrides, [entryId]: clipId } };
+        }
+        const clipOverrides = { ...current.clipOverrides };
+        delete clipOverrides[entryId];
+        return { ...current, clipOverrides };
       });
     },
 
     addVariant(groupKey: string, clipId: string): void {
       core.update((current) => {
         const added = ownList(current.addedVariants, groupKey);
-        const nextAdded = added.includes(clipId) ? added : [...added, clipId];
-        const disabled = ownList(current.disabledVariants, groupKey).filter(
-          (ref) => ref !== clipId,
-        );
-        const next = cloneMotionSettings(current);
-        next.addedVariants = updateRecord(current.addedVariants, groupKey, nextAdded);
-        next.disabledVariants = updateRecord(
-          current.disabledVariants,
-          groupKey,
-          disabled.length > 0 ? disabled : null,
-        );
-        return next;
+        if (added.includes(clipId)) return current;
+        return {
+          ...current,
+          addedVariants: { ...current.addedVariants, [groupKey]: [...added, clipId] },
+        };
       });
     },
 
     removeVariant(groupKey: string, clipId: string): void {
       core.update((current) => {
         const added = ownList(current.addedVariants, groupKey).filter((id) => id !== clipId);
+        const addedVariants = { ...current.addedVariants };
+        if (added.length > 0) addedVariants[groupKey] = added;
+        else delete addedVariants[groupKey];
         const disabled = ownList(current.disabledVariants, groupKey).filter(
           (ref) => ref !== clipId,
         );
-        const next = cloneMotionSettings(current);
-        next.addedVariants = updateRecord(
-          current.addedVariants,
-          groupKey,
-          added.length > 0 ? added : null,
-        );
-        next.disabledVariants = updateRecord(
-          current.disabledVariants,
-          groupKey,
-          disabled.length > 0 ? disabled : null,
-        );
-        return next;
+        const disabledVariants = { ...current.disabledVariants };
+        if (disabled.length > 0) disabledVariants[groupKey] = disabled;
+        else delete disabledVariants[groupKey];
+        return { ...current, addedVariants, disabledVariants };
       });
     },
 
     setVariantOn(groupKey: string, ref: string, on: boolean): void {
       core.update((current) => {
         const disabled = ownList(current.disabledVariants, groupKey);
-        const nextDisabled = on
+        const next = on
           ? disabled.filter((item) => item !== ref)
           : disabled.includes(ref)
-            ? [...disabled]
+            ? disabled
             : [...disabled, ref];
-        const next = cloneMotionSettings(current);
-        next.disabledVariants = updateRecord(
-          current.disabledVariants,
-          groupKey,
-          nextDisabled.length > 0 ? nextDisabled : null,
-        );
-        return next;
+        const disabledVariants = { ...current.disabledVariants };
+        if (next.length > 0) disabledVariants[groupKey] = next;
+        else delete disabledVariants[groupKey];
+        return { ...current, disabledVariants };
       });
     },
 
     setAgentEnabled(ref: string, on: boolean): void {
       core.update((current) => {
-        const nextDisabled = on
+        const next = on
           ? current.agentDisabled.filter((id) => id !== ref)
           : current.agentDisabled.includes(ref)
-            ? [...current.agentDisabled]
+            ? current.agentDisabled
             : [...current.agentDisabled, ref];
-        const next = cloneMotionSettings(current);
-        next.agentDisabled = nextDisabled;
-        return next;
+        return { ...current, agentDisabled: next };
       });
     },
 

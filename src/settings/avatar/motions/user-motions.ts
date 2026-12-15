@@ -67,32 +67,13 @@ function parseUserMotions(v: unknown): UserMotions | null {
   };
 }
 
-function clipsEqual(a: UserMotions, b: UserMotions): boolean {
-  return (
-    a.clips.length === b.clips.length &&
-    a.clips.every((clip, i) => {
-      const other = b.clips[i];
-      return (
-        other !== undefined &&
-        clip.clipId === other.clipId &&
-        clip.motionId === other.motionId &&
-        clip.file === other.file
-      );
-    })
-  );
-}
-
-function cloneUserMotions(v: UserMotions): UserMotions {
-  return { clips: v.clips.map((clip) => ({ ...clip })) };
-}
-
 export function createUserMotions(opts?: { storage?: UserMotionsStorage }) {
   const core = createPersistedStore<UserMotions>({
     storage: opts?.storage,
     defaults: { clips: [] },
     parse: parseUserMotions,
-    equals: clipsEqual,
-    clone: cloneUserMotions,
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    clone: structuredClone,
   });
 
   return {

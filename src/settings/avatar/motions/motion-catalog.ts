@@ -49,18 +49,20 @@ export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readon
   return closenessPool ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
 }
 
-function ownList(record: Record<string, string[]>, key: string): readonly string[] {
-  return Object.hasOwn(record, key) ? (record[key] ?? []) : [];
+/** Own-key list lookup, so ids such as `constructor` never read Object.prototype. */
+export function ownList(record: Record<string, string[]>, key: string): string[] {
+  return Object.hasOwn(record, key) ? [...(record[key] ?? [])] : [];
 }
 
-export function projectMotionCatalog(
+function projectRegistry(
   builtIn: MotionRegistry,
   clips: readonly ResolvedClip[],
   settings: MotionSettings,
-): MotionCatalog {
-  const clipById = new Map<string, ResolvedClip>();
-  for (const clip of clips) clipById.set(clip.clipId, clip);
-
+  clipById: ReadonlyMap<string, ResolvedClip>,
+): {
+  registryById: Map<string, MotionRegistryEntry>;
+  customClipIdByMotionId: Map<string, string>;
+} {
   const registryById = new Map<string, MotionRegistryEntry>();
   for (const [id, entry] of Object.entries(builtIn)) {
     registryById.set(id, { ...entry });
@@ -94,6 +96,15 @@ export function projectMotionCatalog(
     entry.default_vrma_path = builtInEntry.vrma_path;
   }
 
+  return { registryById, customClipIdByMotionId };
+}
+
+function projectGroups(
+  builtIn: MotionRegistry,
+  registryById: Map<string, MotionRegistryEntry>,
+  settings: MotionSettings,
+  clipById: ReadonlyMap<string, ResolvedClip>,
+): Record<string, VariantGroupView> {
   const groupEntries: Array<[string, VariantGroupView]> = [];
   const projectGroup = (
     groupKey: string,
@@ -136,12 +147,38 @@ export function projectMotionCatalog(
     }
   }
 
-  const registry = Object.fromEntries(registryById) as MotionRegistry;
-  const agentMotionIds = agentTriggerableMotionIds(registry).filter((motionId) => {
+  return Object.fromEntries(groupEntries);
+}
+
+function projectAgentMotionIds(
+  builtIn: MotionRegistry,
+  registry: MotionRegistry,
+  customClipIdByMotionId: ReadonlyMap<string, string>,
+  settings: MotionSettings,
+): string[] {
+  return agentTriggerableMotionIds(registry).filter((motionId) => {
     if (Object.hasOwn(builtIn, motionId)) return !settings.agentDisabled.includes(motionId);
     const clipId = customClipIdByMotionId.get(motionId);
     return clipId === undefined || !settings.agentDisabled.includes(clipId);
   });
+}
 
-  return { registry, agentMotionIds, groups: Object.fromEntries(groupEntries) };
+export function projectMotionCatalog(
+  builtIn: MotionRegistry,
+  clips: readonly ResolvedClip[],
+  settings: MotionSettings,
+): MotionCatalog {
+  const clipById = new Map<string, ResolvedClip>();
+  for (const clip of clips) clipById.set(clip.clipId, clip);
+
+  const { registryById, customClipIdByMotionId } = projectRegistry(
+    builtIn,
+    clips,
+    settings,
+    clipById,
+  );
+  const groups = projectGroups(builtIn, registryById, settings, clipById);
+  const registry = Object.fromEntries(registryById) as MotionRegistry;
+  const agentMotionIds = projectAgentMotionIds(builtIn, registry, customClipIdByMotionId, settings);
+  return { registry, agentMotionIds, groups };
 }
