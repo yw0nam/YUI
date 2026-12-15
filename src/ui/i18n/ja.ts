@@ -439,6 +439,8 @@ const ja: Record<string, string> = {
   "active_hours.end_aria": "終了時刻",
   "active_hours.pace_aria": "話しかける頻度",
   "active_hours.remove_aria": "時間帯を削除",
+  "active_hours.link_lead": "すべてのキャラクター共通：",
+  "active_hours.link": "話しかけ › 話しかける頻度",
   "base_pace.title": "話しかける頻度",
   "base_pace.foot": "時間帯のあいさつは、どの頻度でも決めた時刻のままです。",
   "base_pace.link_lead": "キャラクターと時間帯ごとに：",
@@ -715,6 +717,7 @@ const ja: Record<string, string> = {
   "message_window.sub": "吹き出しと入力欄を自由に置ける別ウィンドウに移します",
   "message_window.aria": "メッセージウィンドウを分離",
   "message_window.locked_unified": "統合チャットを表示している間はオフです",
+  "message_window.locked_unified_link": "みんなで › 統合チャット",
 
   // history tab
   "history.current": "現在の会話",

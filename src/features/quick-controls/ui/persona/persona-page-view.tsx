@@ -22,6 +22,7 @@ export function PersonaPageView({
   speakerSelection,
   inspectPresetVrm,
   log,
+  openProactive,
   refresh,
   sources,
   openDrop,
@@ -37,6 +38,8 @@ export function PersonaPageView({
   speakerSelection: Parameters<typeof CardSection>[0]["speakerSelection"];
   inspectPresetVrm: CardIoPorts["inspectPresetVrm"];
   log: Logger;
+  /** Selects the Proactive page, where the device-wide pace multiplies these spans. */
+  openProactive(): void;
   refresh(): void;
   /** Subscriptions held while the page is mounted; each returns its release. */
   sources: readonly ((() => () => void) | undefined)[];
@@ -61,6 +64,7 @@ export function PersonaPageView({
           agentSettings={agentSettings}
           getPersona={getPersona}
           log={log}
+          openProactive={openProactive}
         />
       )}
       <CardSection

@@ -436,6 +436,8 @@ const en: Record<string, string> = {
   "active_hours.end_aria": "End time",
   "active_hours.pace_aria": "Pace",
   "active_hours.remove_aria": "Remove time span",
+  "active_hours.link_lead": "For every character:",
+  "active_hours.link": "Proactive › How often she speaks up",
   "base_pace.title": "How often she speaks up",
   "base_pace.foot": "Scheduled greetings keep their times at every pace.",
   "base_pace.link_lead": "Per character and time of day:",
@@ -714,6 +716,7 @@ const en: Record<string, string> = {
   "message_window.sub": "Speech and typing live in a window you can drag anywhere",
   "message_window.aria": "Separate message window",
   "message_window.locked_unified": "Off while the unified chat window shows",
+  "message_window.locked_unified_link": "Together › Unified chat",
 
   // history tab
   "history.current": "Current conversation",

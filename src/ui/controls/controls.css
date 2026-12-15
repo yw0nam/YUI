@@ -155,6 +155,12 @@
   color: var(--yui-accent-ink);
 }
 
+/* The link that follows a lock's reason reads inline with it, in the accent ink. */
+.yui-lock-link {
+  padding: 0;
+  color: var(--yui-accent-ink);
+}
+
 .yui-reset:hover,
 .yui-link-btn:hover,
 .yui-add-btn:hover {

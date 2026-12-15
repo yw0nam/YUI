@@ -437,6 +437,8 @@ const ko: Record<string, string> = {
   "active_hours.end_aria": "종료 시각",
   "active_hours.pace_aria": "말 거는 빈도",
   "active_hours.remove_aria": "시간대 삭제",
+  "active_hours.link_lead": "모든 캐릭터 공통:",
+  "active_hours.link": "말걸기 › 먼저 말 거는 빈도",
   "base_pace.title": "먼저 말 거는 빈도",
   "base_pace.foot": "시간대 인사는 어떤 빈도에서도 정한 시각 그대로예요.",
   "base_pace.link_lead": "캐릭터별 시간대 설정:",
@@ -711,6 +713,7 @@ const ko: Record<string, string> = {
   "message_window.sub": "말풍선과 입력창을 원하는 자리에 두는 창으로 옮깁니다",
   "message_window.aria": "메시지 창 분리",
   "message_window.locked_unified": "통합 채팅창이 떠 있는 동안은 꺼져 있어요",
+  "message_window.locked_unified_link": "함께 › 통합 채팅창",
 
   // history tab
   "history.current": "현재 대화",

@@ -28,3 +28,9 @@
   min-width: 0;
   margin-left: auto;
 }
+
+/* The link to Proactive › How often she speaks up reads inline with its foot line. */
+.yui-hours__link {
+  padding: 0;
+  color: var(--yui-accent-ink);
+}
