@@ -26,8 +26,11 @@ const VRM_ANIMATION_EXTENSION: &str = "VRMC_vrm_animation";
 #[serde(rename_all = "camelCase")]
 pub struct VrmaImportResult {
     pub file_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub clip_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub dest_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
 
