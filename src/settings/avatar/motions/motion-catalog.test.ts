@@ -1,6 +1,14 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { validateMotions } from "../../../config/validators/motions";
 import type { MotionRegistry } from "../../../contract/types";
-import { type MotionCatalog, projectMotionCatalog, type ResolvedClip } from "./motion-catalog";
+import {
+  agentTriggerableMotionIds,
+  type MotionCatalog,
+  projectMotionCatalog,
+  type ResolvedClip,
+} from "./motion-catalog";
 import type { MotionSettings } from "./motion-settings";
 
 const EMPTY: MotionSettings = {
@@ -311,5 +319,81 @@ describe("projectMotionCatalog", () => {
 
   it.each(RULES)("%s", (_name, clips, settings, check) => {
     check(project(clips, settings));
+  });
+});
+
+describe("agentTriggerableMotionIds", () => {
+  function motions(): MotionRegistry {
+    return {
+      idle: {
+        vrma_path: "/motions/idle.vrma",
+        kind: "ambient",
+        loop: true,
+        priority: 10,
+        interrupt_policy: "ignore",
+      },
+      drag: {
+        vrma_path: "/motions/drag.vrma",
+        kind: "reactive",
+        loop: false,
+        priority: 50,
+        interrupt_policy: "replace",
+      },
+      happy: {
+        vrma_path: "/motions/happy.vrma",
+        kind: "oneshot",
+        loop: false,
+        priority: 60,
+        interrupt_policy: "replace",
+      },
+      sit: {
+        vrma_path: "/motions/sit.vrma",
+        kind: "oneshot",
+        loop: false,
+        priority: 60,
+        interrupt_policy: "replace",
+        broker_publish: false,
+      },
+      window_sit: {
+        vrma_path: "/motions/sit_01.vrma",
+        kind: "state",
+        loop: true,
+        priority: 55,
+        interrupt_policy: "replace",
+        broker_publish: false,
+      },
+    };
+  }
+
+  it("excludes reactive, ambient, and broker_publish:false motions", () => {
+    const ids = agentTriggerableMotionIds(motions());
+    expect(ids).not.toContain("drag");
+    expect(ids).not.toContain("idle");
+    expect(ids).not.toContain("sit");
+    expect([...ids].sort()).toEqual(["happy"]);
+  });
+
+  it("excludes a kind:state motion solely via broker_publish:false (window_sit)", () => {
+    const ids = agentTriggerableMotionIds(motions());
+    expect(ids).not.toContain("window_sit");
+  });
+
+  it("returns an empty array for an empty registry", () => {
+    expect(agentTriggerableMotionIds({})).toEqual([]);
+  });
+
+  it("derives from the shipped registry exactly the set docs/guide/motions.md publishes", () => {
+    const m = JSON.parse(readFileSync(resolve(process.cwd(), "configs/motions.json"), "utf-8"));
+    const motions = validateMotions("configs/motions.json", m);
+    expect(agentTriggerableMotionIds(motions).sort()).toEqual([
+      "calm",
+      "dance",
+      "embarrassed",
+      "happy",
+      "idle_lively",
+      "laugh",
+      "sheepish",
+      "sulk",
+    ]);
   });
 });
