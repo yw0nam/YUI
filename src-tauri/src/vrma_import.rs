@@ -21,6 +21,22 @@ const GLB_JSON_CHUNK: u32 = 0x4E4F_534A;
 /// The glTF extension a VRM Animation clip names.
 const VRM_ANIMATION_EXTENSION: &str = "VRMC_vrm_animation";
 
+/// Why a picked file was not imported; the settings window names each one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VrmaImportError {
+    NotVrma,
+    TooLarge,
+    ImportFailed,
+}
+
+impl From<String> for VrmaImportError {
+    /// A read or copy failure the helper reports as text is the generic reason.
+    fn from(_: String) -> Self {
+        Self::ImportFailed
+    }
+}
+
 /// One picked file's outcome; `error` is one of `not_vrma`, `too_large`, `import_failed`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -31,7 +47,7 @@ pub struct VrmaImportResult {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dest_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
+    pub error: Option<VrmaImportError>,
 }
 
 fn motions_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -111,28 +127,28 @@ fn import_into(
     identity: &str,
     reader: impl Read,
     cap: u64,
-) -> Result<(String, PathBuf), String> {
+) -> Result<(String, PathBuf), VrmaImportError> {
     let name = name
         .filter(|name| !name.is_empty())
-        .ok_or_else(|| "not_vrma".to_string())?;
+        .ok_or(VrmaImportError::NotVrma)?;
     let is_vrma = Path::new(name)
         .extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| ext.eq_ignore_ascii_case("vrma"));
     if !is_vrma {
-        return Err("not_vrma".to_string());
+        return Err(VrmaImportError::NotVrma);
     }
     let mut bytes = Vec::new();
     // One byte past the cap tells an oversized source apart before any of it is validated.
     reader
         .take(cap.saturating_add(1))
         .read_to_end(&mut bytes)
-        .map_err(|_| "import_failed".to_string())?;
+        .map_err(|_| VrmaImportError::ImportFailed)?;
     if bytes.len() as u64 > cap {
-        return Err("too_large".to_string());
+        return Err(VrmaImportError::TooLarge);
     }
     if !glb_json(&bytes).is_some_and(is_vrma_json) {
-        return Err("not_vrma".to_string());
+        return Err(VrmaImportError::NotVrma);
     }
     let stem = opaque_stem(identity);
     claim_and_copy(
@@ -147,6 +163,7 @@ fn import_into(
             reserved: &[],
         },
     )
+    .map_err(VrmaImportError::from)
 }
 
 /// One picked source through validation and copy, as the result row the settings window shows.
@@ -169,12 +186,7 @@ async fn import_one(app: &AppHandle, dir: &Path, source: FilePath) -> VrmaImport
         },
         Err(error) => VrmaImportResult {
             file_name,
-            // The picker's own open failures become the UI's generic reason.
-            error: Some(if error == "not_vrma" || error == "too_large" {
-                error
-            } else {
-                "import_failed".to_string()
-            }),
+            error: Some(error),
             clip_id: None,
             dest_path: None,
         },
@@ -266,7 +278,7 @@ mod tests {
         name: Option<&str>,
         bytes: &[u8],
         cap: u64,
-    ) -> Result<(String, PathBuf), String> {
+    ) -> Result<(String, PathBuf), VrmaImportError> {
         import_into(dir, name, "content://media/external/file/42", bytes, cap)
     }
 
@@ -325,7 +337,7 @@ mod tests {
         for (case, bytes) in cases {
             assert_eq!(
                 import(&dir, Some("clip.vrma"), &bytes, 1024 * 1024).unwrap_err(),
-                "not_vrma",
+                VrmaImportError::NotVrma,
                 "{case}"
             );
         }
@@ -338,7 +350,7 @@ mod tests {
         let bytes = glb(VRMA_JSON);
         assert_eq!(
             import(&dir, Some("wave.vrma"), &bytes, bytes.len() as u64 - 1).unwrap_err(),
-            "too_large"
+            VrmaImportError::TooLarge
         );
         assert!(!dir.exists(), "an oversized file leaves nothing behind");
     }
@@ -349,11 +361,39 @@ mod tests {
         let bytes = glb(VRMA_JSON);
         assert_eq!(
             import(&dir, Some("wave.glb"), &bytes, 1024 * 1024).unwrap_err(),
-            "not_vrma"
+            VrmaImportError::NotVrma
         );
         assert_eq!(
             import(&dir, None, &bytes, 1024 * 1024).unwrap_err(),
-            "not_vrma"
+            VrmaImportError::NotVrma
+        );
+    }
+
+    #[test]
+    fn result_serializes_in_the_shape_the_settings_window_reads() {
+        let refused = VrmaImportResult {
+            file_name: "clip.vrma".to_string(),
+            clip_id: None,
+            dest_path: None,
+            error: Some(VrmaImportError::NotVrma),
+        };
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap(),
+            serde_json::json!({"fileName": "clip.vrma", "error": "not_vrma"})
+        );
+        let imported = VrmaImportResult {
+            file_name: "clip.vrma".to_string(),
+            clip_id: Some("1e240".to_string()),
+            dest_path: Some("/data/motions/1e240.vrma".to_string()),
+            error: None,
+        };
+        assert_eq!(
+            serde_json::to_value(&imported).unwrap(),
+            serde_json::json!({
+                "fileName": "clip.vrma",
+                "clipId": "1e240",
+                "destPath": "/data/motions/1e240.vrma"
+            })
         );
     }
 

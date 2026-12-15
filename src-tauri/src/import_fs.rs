@@ -18,11 +18,11 @@ pub(crate) fn app_data_subdir(app: &AppHandle, name: &str) -> Result<PathBuf, St
 }
 
 /// Open `src_path` through the fs plugin and run `import(name, identity, source)` on a blocking thread.
-pub(crate) async fn open_and_import<T: Send + 'static>(
+pub(crate) async fn open_and_import<T: Send + 'static, E: From<String> + Send + 'static>(
     app: AppHandle,
     src_path: FilePath,
-    import: impl FnOnce(Option<String>, String, std::fs::File) -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+    import: impl FnOnce(Option<String>, String, std::fs::File) -> Result<T, E> + Send + 'static,
+) -> Result<T, E> {
     tauri::async_runtime::spawn_blocking(move || {
         let identity = src_path.to_string();
         let name = app.path().file_name(&identity);
@@ -30,14 +30,14 @@ pub(crate) async fn open_and_import<T: Send + 'static>(
         opts.read(true);
         let source = app.fs().open(src_path, opts).map_err(|e| {
             log::error!("open_source_failed error={e}");
-            "source file not found".to_string()
+            E::from("source file not found".to_string())
         })?;
         import(name, identity, source)
     })
     .await
     .map_err(|e| {
         log::error!("import_task_failed error={e}");
-        "import failed".to_string()
+        E::from("import failed".to_string())
     })?
 }
 
