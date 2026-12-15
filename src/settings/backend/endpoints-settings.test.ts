@@ -13,6 +13,7 @@ import type { EndpointsConfig } from "../../contract";
 import type { EndpointOverrides, EndpointsStorage } from "./endpoints-settings";
 import {
   createEndpointsSettings,
+  effectiveChatApi,
   ENDPOINT_FIELD_SPECS,
   ENDPOINT_VALUE_MAX_LEN,
   endpointDefaultsFromConfig,
@@ -481,6 +482,26 @@ describe("createEndpointsSettings — chat_api override", () => {
     storage._data = { ...EMPTY, chat_api: "chat_completions" };
     store.reloadFromStorage();
     expect(store.get().chat_api).toBe("chat_completions");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// effectiveChatApi — the transport in effect
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("effectiveChatApi — the transport in effect", () => {
+  it("no override and no bundled default → chat_completions", () => {
+    expect(effectiveChatApi("", undefined)).toBe("chat_completions");
+  });
+
+  it("a stored 'responses' override is no override, and the bundled value applies", () => {
+    const storage: EndpointsStorage = {
+      load: () => ({ ...EMPTY, chat_api: "responses" }),
+      save: vi.fn(),
+    };
+    const stored = createEndpointsSettings({ storage }).get().chat_api;
+    expect(stored).toBe("");
+    expect(effectiveChatApi(stored, "push")).toBe("push");
   });
 });
 
