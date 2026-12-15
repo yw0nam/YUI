@@ -140,12 +140,19 @@ describe("chat context window row", () => {
 
     const row = input.closest(".yui-row")!;
     expect(row.textContent).toContain("コンテキストウィンドウ");
-    expect(row.textContent).toContain(
-      "Chat Completions では会話履歴をこのサイズに合わせて切り詰め、履歴の使用量バーもこの値を基準にします。空欄なら既定値を使います。",
+    expect(row.querySelector(".yui-row__sub")?.textContent).toBe(
+      "空欄にするとデフォルトを使います",
     );
     expect(row.textContent).toContain("トークン");
     expect(input.placeholder).toBe("200000");
   });
+
+  it("sizes the field for a seven-digit value", () => {
+    build(() => defaults(200000));
+
+    expect(field().dataset.digits).toBe("7");
+  });
+
   it("is cleared by Reset Chat, with the section's other fields", () => {
     endpointsSettings.set({ chat_model_context_window: "8192" });
     build(() => defaults(200000));
