@@ -23,7 +23,7 @@
 
 用意するもの: Apple Silicon搭載のMac、またはWindows x64のPC。ターミナルもコーディングエージェントも必要ありません。
 
-YUIがつなぐ頭脳は2種類です。`push` で接続するエージェント(OpenClawまたはHermes Agent)と、手入力で指定するChat Completionsのサーバーです。
+YUIがつなぐ頭脳は2種類です。`websocket` で接続するエージェント(OpenClawまたはHermes Agent)と、手入力で指定するChat Completionsのサーバーです。
 
 1. [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からインストーラーをダウンロードします。Macなら `.dmg` を選びます。macOS 11以降とSafari 16以降が必要です。アプリの表示にはシステムのWebKitを使うためです。Windowsなら `-setup.exe` か `.msi` を選びます。macOS版はアドホック署名なので、初回起動時は、システム設定 → プライバシーとセキュリティ → このまま開く を選んでください。
 2. YUIを開きます。画面にキャラクターが現れて、まだ接続していないと伝えてきます。**接続する** を選びます。
@@ -89,13 +89,13 @@ YUI自体はモデルを内蔵していないので、何ができるかで頭�
 
 記憶、エージェント自身のペルソナ、会話履歴の検索などはエージェントが持っています。そのため、おすすめの頭脳はこちらです。
 
-YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/guide/write-a-backend.md)を実装すれば参加できます（全フレームは[pushリファレンス](docs/reference/push-transport.md)）。リクエストに答えるだけのエージェントなら、手動で設定したChat Completionsでつなぐこともできます。
+YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)に対応しています。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[WebSocketの通信仕様](docs/guide/write-a-backend.md)を実装すれば参加できます（全フレームは[WebSocketリファレンス](docs/reference/websocket-transport.md)）。リクエストに答えるだけのエージェントなら、手動で設定したChat Completionsでつなぐこともできます。
 
 ### OpenAI互換の任意のエンドポイント
 
 最も手軽に始められます。チャット、アプリで書くペルソナ、ツール呼び出しに対応したモデルなら表情も付きます。
 
-記憶にはエージェントが必要です。頭脳が自分から始めるターン、Askカード、バックエンドのコマンドには、pushで話すエージェントが必要です。
+記憶にはエージェントが必要です。頭脳が自分から始めるターン、Askカード、バックエンドのコマンドには、WebSocketで話すエージェントが必要です。
 
 ### プロバイダー
 
@@ -114,9 +114,9 @@ YUIは現在、[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](inte
 
 | プロバイダー | プロトコル(`chat_api`) | 実行環境 | モデル例 |
 | --- | --- | --- | --- |
-| [OpenClaw](integrations/openclaw/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
-| [Hermes Agent](integrations/hermes/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
-| カスタムエンドポイント | `chat_completions`, `push` | 該当プロトコルに対応した任意のサーバー | `chat_completions` ではツール呼び出し対応モデル |
+| [OpenClaw](integrations/openclaw/README.md) | `websocket` | セルフホスト | エージェント側で使用するモデル |
+| [Hermes Agent](integrations/hermes/README.md) | `websocket` | セルフホスト | エージェント側で使用するモデル |
+| カスタムエンドポイント | `chat_completions`, `websocket` | 該当プロトコルに対応した任意のサーバー | `chat_completions` ではツール呼び出し対応モデル |
 
 #### TTS
 

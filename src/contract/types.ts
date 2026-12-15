@@ -305,7 +305,7 @@ export type SignalGroup = {
   plugin?: string;
 };
 
-// ── Asks (docs/reference/push-transport.md § Asks) ──
+// ── Asks (docs/reference/websocket-transport.md § Asks) ──
 
 export interface AskChoice {
   id: string;
@@ -654,7 +654,7 @@ export interface EndpointsConfig {
   /**
    * Chat protocol for YUI to use: "chat_completions" sends the history on every turn, "websocket"
    * keeps one persistent WebSocket to `<chat_base_url>/ws` and lets the backend speak first
-   * (see docs/reference/push-transport.md). Unset means the bundled value, else "chat_completions".
+   * (see docs/reference/websocket-transport.md). Unset means the bundled value, else "chat_completions".
    */
   chat_api?: ChatApi;
   /** Separate ASR service (OpenAI-compatible) → /audio/transcriptions. `""` = STT off. */

@@ -59,7 +59,7 @@ The Voice page's **Voice tuning** section (`src/features/quick-controls/ui/voice
 
 A schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`. Each property carries a `description`.
 
-The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The base `voiceSpec()` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the push `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
+The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The base `voiceSpec()` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the WebSocket `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
 
 ## 5. List and change voices
 

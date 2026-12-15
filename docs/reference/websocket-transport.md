@@ -1,6 +1,6 @@
-# Push transport
+# WebSocket transport
 
-`chat_api: "push"` keeps one WebSocket open between each pet window and the backend. Both directions of the conversation travel over it: the client sends its turns, and the backend sends finished replies back.
+`chat_api: "websocket"` keeps one WebSocket open between each pet window and the backend. Both directions of the conversation travel over it: the client sends its turns, and the backend sends finished replies back.
 
 A backend author builds an adapter against this contract, and an agent checks a frame against it.
 
@@ -29,13 +29,13 @@ The connection stays open, so a reply arrives without a request. This includes a
 
 A settings or message window runs no socket of its own. It mirrors the socket of the pet window that shares its preset, as `main` does for the active preset.
 
-Push is an optional extension for backends that can deliver without a request.
+WebSocket is an optional extension for backends that can deliver without a request.
 
 Request-scoped features behave the same over the request transport, Chat Completions, where its wire carries the data.
 
-A backend that does not speak push loses none of these features.
+A backend that does not speak the WebSocket transport loses none of these features.
 
-Backend commands are push only. The backend states its own commands in `ready` and answers each one on the same socket. Neither request transport carries a command list or a reply that is not a turn.
+Backend commands are WebSocket only. The backend states its own commands in `ready` and answers each one on the same socket. Neither request transport carries a command list or a reply that is not a turn.
 
 The client renders what arrives and judges nothing.
 
@@ -47,18 +47,18 @@ Each row is one thing a transport carries, and each column is one chat transport
 
 ### What the client sends
 
-| | Chat Completions | Push |
+| | Chat Completions | WebSocket |
 |---|---|---|
 | Screenshot of the turn | `screenshot source:` line and an `image_url` part | `screenshot source:` line, plus the pixels in `turn.images` when the backend states `max_turn_bytes` |
 | Images the user attaches | `image_url` parts | In `turn.images`, after the screenshot, when the backend states `max_turn_bytes`; otherwise None |
 | Client-declared tools and their results ([client-tools.md](client-tools.md)) | `tools[]` on every request | `tool_call` for a tool the client declared in `hello.tools` or a later `tools` frame, answered with `tool_result`; cues arrive in `render` and `speech` segments |
 | Model and `reasoning_effort` sent with the turn | Both; `reasoning_effort` only when the setting is not Default | None |
-| Card (persona text) | First system message | None; a push backend carries its own persona |
+| Card (persona text) | First system message | None; a WebSocket backend carries its own persona |
 | Turn identity | `user`: a random id per turn, the same on every request of the turn | `turn_id` on the `turn` frame |
 
 ### What the backend sends back
 
-| | Chat Completions | Push |
+| | Chat Completions | WebSocket |
 |---|---|---|
 | Server error text on a failed user turn | Status and server text, as listed below | The `message` of the `error` frame, as listed below |
 | Token usage readout | Usage chunk of each request | `usage` of the `turn_end` frame |
@@ -72,11 +72,11 @@ Each row is one thing a transport carries, and each column is one chat transport
 Server error text on a failed user turn, per transport:
 
 - Chat Completions: the status and server text of an HTTP error on the request, except 401 and 403. The status and server text of an error raised while reading the stream, when it carries a status. Generic text otherwise.
-- Push: the `message` of the `error` frame that the turn got before its `turn_end`, with no status. Generic text without one. A backend that does not send `error` frames gives generic text too.
+- WebSocket: the `message` of the `error` frame that the turn got before its `turn_end`, with no status. Generic text without one. A backend that does not send `error` frames gives generic text too.
 
 ### Stop, reset and history
 
-| | Chat Completions | Push |
+| | Chat Completions | WebSocket |
 |---|---|---|
 | Stop | Request aborted | `stop` frame |
 | Session reset | Transcript boundary on the client | `reset` frame |
@@ -433,7 +433,7 @@ For `reasoning`:
 
 An Express cue in a `render` or `speech` segment is `{ emotion_id?, motion_id?, voice?, voice_spec_id? }`: the `generate_express` argument object as defined in [client-context.md](client-context.md).
 
-A backend that sends `voice` sends with it the `voice_spec_id` of the vocabulary it validated against. The client ignores a Push `voice` that carries no string `voice_spec_id` at the merge; otherwise the id travels with the `voice` to synthesis ([client-context.md](client-context.md#what-happens-to-a-voice)).
+A backend that sends `voice` sends with it the `voice_spec_id` of the vocabulary it validated against. The client ignores a WebSocket `voice` that carries no string `voice_spec_id` at the merge; otherwise the id travels with the `voice` to synthesis ([client-context.md](client-context.md#what-happens-to-a-voice)).
 
 Cues render through the same path as a streamed cue.
 
@@ -470,7 +470,7 @@ The hold is sampled on the turn's first admission check (one of those five frame
 
 `turn_end` still closes the turn, clears the decision, and passes `usage` when present to the readout. An evicted id, or an unsolicited frame arriving after `turn_end`, samples the hold afresh.
 
-The Push wire carries no `hold` frame and stays connected during holds. Internal backend scheduler jobs run the model call before outbound delivery, so local playback suppression does not prevent backend spend.
+The WebSocket wire carries no `hold` frame and stays connected during holds. Internal backend scheduler jobs run the model call before outbound delivery, so local playback suppression does not prevent backend spend.
 
 Workflows that want zero-cost deferral before a model runs post to [`POST /signals`](signals-ingress.md), where held signals buffer and drain on clear or on a direct user turn.
 
@@ -858,33 +858,33 @@ The unified chat window runs a Backend command for its one picked recipient thro
 
 A `turn` sent over the socket writes a turn record with `spoke_text: false`.
 
-A `render` writes a `push.render` record with `source`, `turn_id`, the segment count, whether any speech played, and whether speech is still owed when the frame arrives.
+A `render` writes a `websocket.render` record with `source`, `turn_id`, the segment count, whether any speech played, and whether speech is still owed when the frame arrives.
 
 A `render` dropped for a stopped turn is logged as a `render` line with `dropped: "cut_turn"` and `stopped_count`, how many stopped turn ids the client remembers (at most 200).
 
-A `speech` frame writes `push.speech` to the app log with `turn_id` and the segment count. One dropped for a stopped turn also carries `dropped: "cut_turn"` and `stopped_count`.
+A `speech` frame writes `websocket.speech` to the app log with `turn_id` and the segment count. One dropped for a stopped turn also carries `dropped: "cut_turn"` and `stopped_count`.
 
-A `render` or `speech` frame dropped for a held unsolicited turn writes `render` or `push.speech` to the app log with `dropped: "held"` and writes no `push.render` turn record.
+A `render` or `speech` frame dropped for a held unsolicited turn writes `render` or `websocket.speech` to the app log with `dropped: "held"` and writes no `websocket.render` turn record.
 
 ### Waits and what they write
 
-Before the turn's first `render`, a frame wait that reaches the limit writes `network_stall` with `stage: push_wait`. A wait that the socket leaving `ready` ended writes `network_drop` with the same stage.
+Before the turn's first `render`, a frame wait that reaches the limit writes `network_stall` with `stage: websocket_wait`. A wait that the socket leaving `ready` ended writes `network_drop` with the same stage.
 
-After the first `render`, both carry `stage: push_turn_end`, and the turn counts as delivered.
+After the first `render`, both carry `stage: websocket_turn_end`, and the turn counts as delivered.
 
 ### Turn end, error and stop
 
-A `turn_end` writes `push.turn_end` to the app log with `turn_id`.
+A `turn_end` writes `websocket.turn_end` to the app log with `turn_id`.
 
-An `error` frame writes `push.error` with `turn_id` and `message`. One dropped for a stopped or held turn logs `push.error` at debug level with `dropped: "cut_turn"` (and `stopped_count`) or `dropped: "held"` instead.
+An `error` frame writes `websocket.error` with `turn_id` and `message`. One dropped for a stopped or held turn logs `websocket.error` at debug level with `dropped: "cut_turn"` (and `stopped_count`) or `dropped: "held"` instead.
 
-A turn that ends on its `turn_end` after an `error` frame writes no `network_drop` line. A `stop` that went out writes `push.stop` with the number of turns it named.
+A turn that ends on its `turn_end` after an `error` frame writes no `network_drop` line. A `stop` that went out writes `websocket.stop` with the number of turns it named.
 
 ### Tool and frame records
 
-A `tool_status` frame writes `push.tool_status` with `turn_id`, `state` and `tool_id`, and with `call_id` and `kind` when the frame carries them. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
+A `tool_status` frame writes `websocket.tool_status` with `turn_id`, `state` and `tool_id`, and with `call_id` and `kind` when the frame carries them. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
 
-A `tool_status` or `reasoning` frame dropped for a held unsolicited turn writes `push.tool_status` (without `state`) or `push.reasoning` to the app log at debug level with `dropped: "held"`.
+A `tool_status` or `reasoning` frame dropped for a held unsolicited turn writes `websocket.tool_status` (without `state`) or `websocket.reasoning` to the app log at debug level with `dropped: "held"`.
 
 A frame over the size limit is never sent and is dropped unread on arrival. Either case writes `frame_oversize` with `direction`.
 

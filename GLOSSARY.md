@@ -23,16 +23,17 @@ The selected backend — judgment, memory, and the agent loop.
 _Avoid_: server, LLM (as a component name)
 
 **Backend**:
-The service a preset's chat connection talks to: an agent, over the push transport, or a server that speaks Chat Completions, such as an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
+The service a preset's chat connection talks to: an agent, over the WebSocket transport, or a server that speaks Chat Completions, such as an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
 _Avoid_: server, LLM (for the connection's target)
 
 **Agent profile**:
 A backend agent's own home for one persona: a Hermes profile, or an OpenClaw agent with its workspace. It holds the persona file `SOUL.md`, the character's tastes skill and the shared YUI skills.
 _Avoid_: profile (alone, for a Preset, a Card or an agent profile)
 
-**Push transport**:
-The transport `chat_api: "push"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/push-transport.md`.
-_Avoid_: socket mode, streaming API
+**WebSocket transport**:
+The transport `chat_api: "websocket"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/websocket-transport.md`.
+_Avoid_: push, push mode, push socket, socket mode, streaming API
+Sources (read 2026-12-15): Socket.IO client option `transports` value "websocket" (https://socket.io/docs/v4/client-options/); RFC 6455 "The WebSocket Protocol" (https://datatracker.ietf.org/doc/html/rfc6455); MDN `WebSocket` (https://developer.mozilla.org/en-US/docs/Web/API/WebSocket); OpenAI Realtime API "Connect via WebSocket" (https://developers.openai.com/api/docs/guides/realtime-websocket).
 
 **Firing**:
 Client-side detection that a candidate event occurred, the choice of which character receives a turn for it and in what order, and the topic the backend is told to address.
@@ -68,7 +69,7 @@ The gate a trigger passes on arrival and before it takes a turn's slot: a deboun
 _Avoid_: filter, policy, throttle
 
 **Do-not-disturb**:
-The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, and signals, urgent ones included. The dropped cue of a fall she started herself is dropped rather than held: it never waits and never goes out once it is off. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started push turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb: they never write it.
+The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, and signals, urgent ones included. The dropped cue of a fall she started herself is dropped rather than held: it never waits and never goes out once it is off. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started WebSocket turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb: they never write it.
 _Avoid_: quiet mode, mute
 
 **Rest**:
@@ -235,7 +236,7 @@ One outside conversation a producer posts for the user to read, with an id, sour
 _Avoid_: session, ticket, inbox
 
 **Ask**:
-One to four questions held open together for the user, which the backend asks in a character's own chat over the push transport (an `ask` frame). It has an `ask_id`, an optional `title`, and `questions`, each with an `id`, prompt, optional choices, and whether free text is accepted.
+One to four questions held open together for the user, which the backend asks in a character's own chat over the WebSocket transport (an `ask` frame). It has an `ask_id`, an optional `title`, and `questions`, each with an `id`, prompt, optional choices, and whether free text is accepted.
 _Avoid_: prompt, request
 
 **Answer**:
@@ -243,11 +244,11 @@ The user's reply to every question in one Ask: an `answers` map from each questi
 _Avoid_: reply, response
 
 **Settings request**:
-An agent's pending change to settings that need the user's Allow, shown on its own card in the Ask window. Unlike an Ask, the client raises it, not the push transport. The user answers it with a decision: the paths they allow, and an optional note.
+An agent's pending change to settings that need the user's Allow, shown on its own card in the Ask window. Unlike an Ask, the client raises it, not the WebSocket transport. The user answers it with a decision: the paths they allow, and an optional note.
 _Avoid_: permission prompt, approval dialog, access request
 
 **Plugin request**:
-An agent's pending add, update or removal of a plugin that needs the user's Allow, shown on its own card in the Ask window. Like a Settings request, the client raises it, not the push transport. The user answers it with Allow, with the values typed for the card's secrets, or with Deny.
+An agent's pending add, update or removal of a plugin that needs the user's Allow, shown on its own card in the Ask window. Like a Settings request, the client raises it, not the WebSocket transport. The user answers it with Allow, with the values typed for the card's secrets, or with Deny.
 _Avoid_: plugin prompt, install dialog, plugin approval
 
 **Ask window**:
@@ -259,7 +260,7 @@ The pill above a pet window's input while any card waits. It opens her Ask windo
 _Avoid_: pending chip, request chip
 
 **Backend command**:
-A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; push transport only. Its output is a Command reply, never a Turn.
+A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; WebSocket transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
 
 **Skill command**:
@@ -267,7 +268,7 @@ A plugin skill, or the built-in `add-plugin` skill, that the user runs by typing
 _Avoid_: slash command, Backend command
 
 **Command reply**:
-The text a Backend command printed, shown above the input until closed and written to the client log; never spoken and never a Turn. Over push, it travels as a `command_reply` frame.
+The text a Backend command printed, shown above the input until closed and written to the client log; never spoken and never a Turn. Over WebSocket, it travels as a `command_reply` frame.
 _Avoid_: reply panel, Answer
 
 **Waiting Thread**:
@@ -490,7 +491,7 @@ A `.yui` zip that carries one preset to another machine: a manifest, the card, a
 _Avoid_: character bundle, bundle, character file (in code and architecture docs — user-facing UI calls it a character file)
 
 **Card**:
-The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions. Never sent on push. In settings UI, renaming a character or saving its card name keeps `card.name` and the preset name synced so each character has one visible name.
+The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions. Never sent on WebSocket. In settings UI, renaming a character or saving its card name keeps `card.name` and the preset name synced so each character has one visible name.
 _Avoid_: character card (as a YUI term), profile, persona file
 
 **Pronunciation list**:
@@ -498,7 +499,7 @@ The `word=reading` lines on the Listening and bubble page that change how her vo
 _Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:
-The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects an agent or the General page's Replay runs, on an empty session, and recorded as an assistant entry. A preset on push, or with Send card off, has no card to greet from and performs none.
+The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects an agent or the General page's Replay runs, on an empty session, and recorded as an assistant entry. A preset on WebSocket, or with Send card off, has no card to greet from and performs none.
 _Avoid_: first message, opener
 
 **Default voice**:

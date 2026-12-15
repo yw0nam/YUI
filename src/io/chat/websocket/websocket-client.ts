@@ -2,7 +2,7 @@
  * websocket-client — the single WebSocket `chat_api: "websocket"` runs on.
  *
  * Turns go out on it and finished replies arrive on it, so a reply can arrive without a request.
- * The frames, the limits and the reconnect schedule are defined in docs/reference/push-transport.md.
+ * The frames, the limits and the reconnect schedule are defined in docs/reference/websocket-transport.md.
  * The socket renders no judgment: it validates shape and hands every frame to its subscribers.
  */
 

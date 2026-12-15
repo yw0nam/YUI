@@ -1,8 +1,8 @@
 # YUI platform plugin for Hermes Agent
 
-Connects a YUI client to a Hermes gateway over the push transport: one WebSocket that carries
+Connects a YUI client to a Hermes gateway over the WebSocket transport: one WebSocket that carries
 turns in and finished replies out. The contract both sides speak is
-[`docs/reference/push-transport.md`](../../../../docs/reference/push-transport.md).
+[`docs/reference/websocket-transport.md`](../../../../docs/reference/websocket-transport.md).
 
 ## Layout
 
@@ -31,7 +31,7 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
   route. A client must present it in its `hello` frame; with no key set, any `hello` on a loopback
   host is accepted.
 - An upgrade from a web page outside the YUI app and loopback origins is refused with HTTP 403,
-  key or not ([push transport § Origin](../../../../docs/reference/push-transport.md#origin)).
+  key or not ([WebSocket transport § Origin](../../../../docs/reference/websocket-transport.md#origin)).
 - It makes no outbound network request and runs no shell command. A tool the client declares runs
   in the YUI client; the plugin only forwards the call over the socket and returns the result.
 - It registers one tool, `generate_express`, and hooks on the agent's answer stream, tool calls,

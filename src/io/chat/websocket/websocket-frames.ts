@@ -232,7 +232,7 @@ function questionsReadable(questions: unknown): boolean {
   return ids.size === questions.length;
 }
 
-/** The field that makes an ask frame unreadable, or null: the Ask fields of push-transport.md and an `expires_at` that is absent or finite. */
+/** The field that makes an ask frame unreadable, or null: the Ask fields of websocket-transport.md and an `expires_at` that is absent or finite. */
 export function askFrameFault(v: Record<string, unknown>): string | null {
   const ask = v.ask;
   if (ask === null || typeof ask !== "object" || Array.isArray(ask)) return "ask";

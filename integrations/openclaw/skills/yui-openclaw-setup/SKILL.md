@@ -1,6 +1,6 @@
 ---
 name: yui-openclaw-setup
-description: "Install, configure or repair the OpenClaw channel plugin (openclaw-yui) that connects an OpenClaw agent to the YUI desktop app over its push socket, from a YUI release tag. Triggers on a first setup of YUI with OpenClaw, a client that cannot connect to the socket port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no client tools."
+description: "Install, configure or repair the OpenClaw channel plugin (openclaw-yui) that connects an OpenClaw agent to the YUI desktop app over its WebSocket, from a YUI release tag. Triggers on a first setup of YUI with OpenClaw, a client that cannot connect to the socket port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no client tools."
 license: PolyForm-Noncommercial-1.0.0
 ---
 

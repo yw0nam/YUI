@@ -35,7 +35,7 @@ globalThis.YUI_MAP =
     {"from":"commands","to":"gateway","label":"built-in registry and slash confirmation resolution"}
   ],
   "nodes": [
-    {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The client on the push transport: one WebSocket per chat_id, frames in both directions."},
+    {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The client on the WebSocket transport: one WebSocket per chat_id, frames in both directions."},
     {"id":"gateway","module":"gateway","label":"Hermes gateway","external":true,"paths":[],"role":"The gateway process: loads the plugin, runs the agent per session, calls the platform adapter, fires the hooks and runs the registered tools."},
     {"id":"entry","module":"registration","label":"register","paths":["integrations/hermes/platform/yui/__init__.py"],"role":"register(ctx): hands the hooks, generate_express, the tool context and the YuiAdapter factory to the gateway; the platform hint and the readiness probes."},
     {"id":"setup","module":"registration","label":"setup","paths":["integrations/hermes/platform/yui/src/setup"],"role":"Writes the platform's config and a new key for hermes yui setup and the gateway wizard, and prints the key for hermes yui key."},

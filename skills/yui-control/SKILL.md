@@ -76,7 +76,7 @@ character's own task space `yui-<preset>`, so one character's tabs are not anoth
 
 Reading pages, searching, and filling a draft are yours to do. Before anything irreversible
 — sending a message or an email, submitting a form, deleting data, paying — stop and ask the
-user, with a push Ask or a plain confirmation, and act only on their yes. Screenshots come
+user, with a WebSocket Ask or a plain confirmation, and act only on their yes. Screenshots come
 back as image handles, and you see them only when the script returns them. A script stops at
 25 s, and the last four screenshots are kept.
 

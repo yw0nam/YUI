@@ -25,7 +25,7 @@ On a chat turn that answers "Not connected yet", the **Connect** button opens **
 
 | Key | Shipped default | Purpose |
 | --- | --- | --- |
-| `chat_api` | `chat_completions` | Chat protocol: `chat_completions` or `push`. |
+| `chat_api` | `chat_completions` | Chat protocol: `chat_completions` or `websocket`. |
 | `chat_base_url` | unset | API root or WebSocket base. See the list below the table. |
 | `chat_model` | unset | Model ID sent to the backend |
 | `chat_model_context_window` | `200000` | Token window: the length the client-side transcript is trimmed to |
@@ -34,14 +34,14 @@ On a chat turn that answers "Not connected yet", the **Connect** button opens **
 The meaning of `chat_base_url` depends on the mode:
 
 - `chat_completions` mode: the API root, including `/v1`. The client appends `/chat/completions`.
-- `push` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
+- `websocket` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
 
 In the Connection page's chat section, a provider preset (OpenClaw, Hermes Agent, or Custom) sets the endpoint. The agent presets fill in:
 
 - `chat_base_url`, their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
-- The protocol `push`.
+- The protocol `websocket`.
 
-Who keeps the conversation: the client on Chat Completions, the backend on push. [Push transport](../reference/push-transport.md#what-each-chat-transport-carries) lists what each transport carries, row by row.
+Who keeps the conversation: the client on Chat Completions, the backend on WebSocket. [WebSocket transport](../reference/websocket-transport.md#what-each-chat-transport-carries) lists what each transport carries, row by row.
 
 ### Chat Completions
 
@@ -77,9 +77,9 @@ The **Reasoning effort** control offers `Default`, `None`, `Minimal`, `Low` and 
 
 Any other value is sent as the top-level `reasoning_effort` on Chat Completions.
 
-The control appears in Chat Completions mode. On push it stays in place, disabled, with a line under it that says the backend decides how long to think on push.
+The control appears in Chat Completions mode. On WebSocket it stays in place, disabled, with a line under it that says the backend decides how long to think on WebSocket.
 
-The **Card** section works the same way: its fields stay in place, disabled, with a reason line, because a push backend uses its own persona. **Import…**, **Export preset (.yui)**, and **Export card only (PNG)…** stay usable.
+The **Card** section works the same way: its fields stay in place, disabled, with a reason line, because a WebSocket backend uses its own persona. **Import…**, **Export preset (.yui)**, and **Export card only (PNG)…** stay usable.
 
 ## Voice
 

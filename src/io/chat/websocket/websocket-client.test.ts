@@ -2,7 +2,7 @@
  * websocket-client.test.ts — the one WebSocket `chat_api: "websocket"` runs on.
  *
  * Covers the handshake, the reconnect schedule, the outbound frames and the inbound dispatch
- * described in docs/reference/push-transport.md.
+ * described in docs/reference/websocket-transport.md.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

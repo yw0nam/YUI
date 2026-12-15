@@ -40,22 +40,22 @@ The backend can pick all 10 emotions and from the enabled expression motions (8 
 | History and message window | History on the device with every Signal, and an optional message window |
 | Unified chat window | One window for every open character, with a cast row |
 | Threads | Outside conversations from coding agents, read in the Threads window; the Waiting for you chip marks those that need you, and Attach to chat hands one to her with your next send |
-| Ask window | A push backend's question in her own window beside her, answered by choice or text; a timed one shows the time left |
+| Ask window | A WebSocket backend's question in her own window beside her, answered by choice or text; a timed one shows the time left |
 
 ## Backend
 
 | Feature | What it does |
 | --- | --- |
-| Chat protocols | Push for an agent (OpenClaw, Hermes Agent), or Chat Completions, set on Connection ([push transport](../reference/push-transport.md)) |
+| Chat protocols | WebSocket for an agent (OpenClaw, Hermes Agent), or Chat Completions, set on Connection ([WebSocket transport](../reference/websocket-transport.md)) |
 | Expression cues | `generate_express` for emotion, motion, and voice direction ([contract](../reference/client-context.md)) |
 | Browser tool | Web pages in ego lite, in a task space per character, from the official `browser` plugin |
 | Provider presets | OpenClaw and Hermes Agent, and a custom endpoint set by hand on Chat Completions |
 | Per-turn context | The time, the frontmost app, a screenshot, posture, and the last outcome ([format](../reference/client-context.md)) |
 | Silence | An empty reply or a bare `[SILENT]` token, taken as a silent turn |
-| Delegated tasks | On push, a chip for background work, with saved history |
-| Backend commands | Slash commands a push backend offers, run from the text input |
+| Delegated tasks | On WebSocket, a chip for background work, with saved history |
+| Backend commands | Slash commands a WebSocket backend offers, run from the text input |
 | Agent setup | The Connection page connects OpenClaw or Hermes Agent through a copied setup prompt |
-| Reasoning effort | How deeply the model thinks, set on Connection; a push backend decides it itself |
+| Reasoning effort | How deeply the model thinks, set on Connection; a WebSocket backend decides it itself |
 
 ## Proactive and context
 

@@ -80,7 +80,7 @@ const BACKEND_CONTRACT: DocGroup = {
   items: [
     { text: 'Client Context', link: '/reference/client-context' },
     { text: 'Client Tools', link: '/reference/client-tools' },
-    { text: 'Push transport', link: '/reference/push-transport' },
+    { text: 'WebSocket transport', link: '/reference/websocket-transport' },
     { text: 'Signals Ingress', link: '/reference/signals-ingress' },
     { text: 'Threads', link: '/reference/threads' },
   ],

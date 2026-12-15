@@ -1,10 +1,10 @@
 # OpenClaw integration
 
-[OpenClaw](https://docs.openclaw.ai) is one optional backend for YUI. The OpenClaw channel plugin, [`openclaw-yui`](channel/README.md), serves the push transport: the app connects to a loopback WebSocket, and the plugin runs each chat as an OpenClaw session. Tested with OpenClaw 2026.11.12.
+[OpenClaw](https://docs.openclaw.ai) is one optional backend for YUI. The OpenClaw channel plugin, [`openclaw-yui`](channel/README.md), serves the WebSocket transport: the app connects to a loopback WebSocket, and the plugin runs each chat as an OpenClaw session. Tested with OpenClaw 2026.11.12.
 
 ## Protocol
 
-The OpenClaw channel plugin speaks the [push transport](../../docs/reference/push-transport.md). Its default socket is port 18647 at `/ws` (`channel/src/channel/account.ts:6`). Each YUI chat has its own OpenClaw session. The app sends no persona card on push, so the agent supplies the persona. The channel adds YUI's speaking rules to the agent turns whose replies OpenClaw delivers to a YUI chat: replies, heartbeats, and cron and subagent announces. The rules ask for plain spoken words, one `generate_express` call per reply when the tool is there, and long work handed to a subagent (`channel/src/channel/speaking-rules.ts`, through OpenClaw's `agentPrompt.inboundFormattingHints`). A `message` tool send from another channel's turn does not get them.
+The OpenClaw channel plugin speaks the [WebSocket transport](../../docs/reference/websocket-transport.md). Its default socket is port 18647 at `/ws` (`channel/src/channel/account.ts:6`). Each YUI chat has its own OpenClaw session. The app sends no persona card on WebSocket, so the agent supplies the persona. The channel adds YUI's speaking rules to the agent turns whose replies OpenClaw delivers to a YUI chat: replies, heartbeats, and cron and subagent announces. The rules ask for plain spoken words, one `generate_express` call per reply when the tool is there, and long work handed to a subagent (`channel/src/channel/speaking-rules.ts`, through OpenClaw's `agentPrompt.inboundFormattingHints`). A `message` tool send from another channel's turn does not get them.
 
 ## Setup
 
@@ -18,10 +18,10 @@ After the gateway restarts, run `openclaw config get channels.yui.key` in your o
 
 ## What works
 
-- Turns: a user turn goes to the chat's OpenClaw session, and the reply comes back as push frames.
+- Turns: a user turn goes to the chat's OpenClaw session, and the reply comes back as WebSocket frames.
 - Client tools on a YUI chat's run: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_search_files`, `yui_write_file`, `yui_edit_file`, `yui_exec`, `yui_run` and `body_action`. Runs in other channels do not see them (`clientTools` in `registerClientTools`, `channel/src/tools/register.ts`).
 - Replies the agent starts on its own reach the chat as backend-started speech. A cron announcement sent to a `yui:<chat_id>` target and a sub-agent completion were both measured on the Codex runtime (2026-12-01, `gpt-6.1-terra`): each arrived as a `render` under an `openclaw-<ms>-<n>` turn id, and the sub-agent completion carried the child's result.
-- An OpenClaw automation or cron job that targets `--channel yui --to yui:<chat_id>` delivers its text straight to that chat over Push, which is how [yui-routine](../../skills/yui-routine/SKILL.md) check-ins arrive. A script that should wait quietly in YUI's buffers during Rest or Focus posts to `POST /signals` instead ([signals-ingress.md](../../docs/reference/signals-ingress.md)).
+- An OpenClaw automation or cron job that targets `--channel yui --to yui:<chat_id>` delivers its text straight to that chat over WebSocket, which is how [yui-routine](../../skills/yui-routine/SKILL.md) check-ins arrive. A script that should wait quietly in YUI's buffers during Rest or Focus posts to `POST /signals` instead ([signals-ingress.md](../../docs/reference/signals-ingress.md)).
 - `delegations` and `tool_status` frames for a turn that starts a sub-agent or calls a tool.
 - Asks: however an agent's `ask_user` question reaches the channel — as an outbound payload or the
   turn's own delivery — the plugin sends it as one `ask` frame, resolves the record with the first
@@ -48,10 +48,10 @@ The answer authority is the chat the Ask went to. Any client holding the account
 ## Security and cost
 
 - The socket key lets a client send turns into the agent. Keep the socket on loopback. The channel plugin refuses to serve any other host without a key (`channel/src/channel/account.ts:47-50`).
-- The cost of a turn on the push route was not measured.
+- The cost of a turn on the WebSocket route was not measured.
 
 ## Pointers
 
 - The OpenClaw channel plugin: [channel/README.md](channel/README.md)
 - The channel plugin's architecture map: [channel/docs/map.js](channel/docs/map.js)
-- What each chat transport carries: [docs/reference/push-transport.md](../../docs/reference/push-transport.md)
+- What each chat transport carries: [docs/reference/websocket-transport.md](../../docs/reference/websocket-transport.md)

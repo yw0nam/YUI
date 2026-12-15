@@ -57,7 +57,7 @@ globalThis.YUI_MAP =
     {"from":"asks","to":"question-gateway","label":"question.get, question.resolve over the loopback client"}
   ],
   "nodes": [
-    {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The desktop app on the push transport: one WebSocket per chat_id, frames in both directions."},
+    {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The desktop app on the WebSocket transport: one WebSocket per chat_id, frames in both directions."},
     {"id":"gateway","module":"gateway","label":"OpenClaw gateway","external":true,"paths":[],"role":"The gateway process: loads the plugin, runs each chat's session, calls the channel's outbound and start hooks, and runs the registered tools and hooks."},
     {"id":"entry","module":"entry","label":"index","paths":["integrations/openclaw/channel/src/index.ts"],"role":"defineChannelPluginEntry: the channel object, the client tools and the activity hooks handed to OpenClaw."},
     {"id":"channel/plugin","module":"channel","label":"channel object","paths":["integrations/openclaw/channel/src/channel/plugin.ts"],"role":"The ChannelPlugin object: config, messaging target, the speaking rules, questionInputMode buttons, the approval capability, outbound sendText and sendPayload, and the gateway startAccount."},
@@ -75,7 +75,7 @@ globalThis.YUI_MAP =
     {"id":"turns/images","module":"turns","label":"turn images","paths":["integrations/openclaw/channel/src/turns/images.ts"],"role":"A turn's image data URLs saved into the media store as the files its run reads as image input."},
     {"id":"turns/dispatch","module":"turns","label":"dispatch","paths":["integrations/openclaw/channel/src/turns/dispatch.ts"],"role":"One message into a chat's own OpenClaw session: the route, the ingress admission, the context with its media, and dispatch."},
     {"id":"turns/reset","module":"turns","label":"reset","paths":["integrations/openclaw/channel/src/turns/reset.ts"],"role":"Dispatches the session's reset trigger as a command, with its acknowledgement unspoken."},
-    {"id":"replies/replies","module":"replies","label":"replies","paths":["integrations/openclaw/channel/src/replies/replies.ts"],"role":"Push frames for a chat's replies: speech sentences, render, turn ends, and the ids of runs the backend starts."},
+    {"id":"replies/replies","module":"replies","label":"replies","paths":["integrations/openclaw/channel/src/replies/replies.ts"],"role":"WebSocket frame for a chat's replies: speech sentences, render, turn ends, and the ids of runs the backend starts."},
     {"id":"replies/stream","module":"replies","label":"reply stream","paths":["integrations/openclaw/channel/src/replies/stream.ts"],"role":"One run's cumulative reply snapshots: the sentences each one finishes and the text not yet said."},
     {"id":"replies/sentences","module":"replies","label":"sentences","paths":["integrations/openclaw/channel/src/replies/sentences.ts"],"role":"Cuts reply text into sentences at terminators and newlines, each terminator kept with its sentence."},
     {"id":"express/tool","module":"express","label":"generate_express","paths":["integrations/openclaw/channel/src/express/tool.ts"],"role":"The generate_express tool of one chat: its schema carries the chat's vocabulary and voice schema, and each call leaves its cues waiting."},

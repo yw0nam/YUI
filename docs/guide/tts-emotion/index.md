@@ -6,15 +6,15 @@
 
 Voice direction is the `voice` field of a `generate_express` cue: per-sentence direction for the TTS voice, in the shape the active TTS provider declares. It is separate from `emotion_id`, the VRM face blendshape. A happy face and a whispered line can fire at the same time.
 
-The model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas. On push, it arrives as a frame.
+The model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas. On WebSocket, it arrives as a frame.
 
 YUI hands it to the TTS provider beside the sentence. It is never spoken or shown in the speech bubble.
 
-In push mode the cue arrives in the `segments[].cues` of `render` and `speech` frames, and the client sends the vocabulary in its `hello` and `vocabulary` frames ([push transport](../../reference/push-transport.md)).
+In WebSocket mode the cue arrives in the `segments[].cues` of `render` and `speech` frames, and the client sends the vocabulary in its `hello` and `vocabulary` frames ([WebSocket transport](../../reference/websocket-transport.md)).
 
 ## The declared voice schema
 
-Each provider adapter declares its voice schema: the fields `voice` accepts, a description for each, and the bounds. The client publishes it in the tool definition, and in the push `hello` and `vocabulary` frames as `voice_schema` with a `voice_spec_id`.
+Each provider adapter declares its voice schema: the fields `voice` accepts, a description for each, and the bounds. The client publishes it in the tool definition, and in the WebSocket `hello` and `vocabulary` frames as `voice_schema` with a `voice_spec_id`.
 
 A provider that takes no per-sentence direction declares no schema. The tool then has no `voice` property, and the client drops every `voice` a call carries.
 

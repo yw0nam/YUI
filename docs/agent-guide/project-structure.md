@@ -41,7 +41,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   src/                               # The client source, in import order: contract, tauri-env, logger, config, renderer, settings, io, dispatcher, ambient, ui, features, app, and windows
     app/                             # Composes the pet window from the layers below
       card-io/                       # The card's file steps bound to a preset registry
-      turn/                          # The path of a turn: sources, voice, and push
+      turn/                          # The path of a turn: sources, voice, and WebSocket
         vocabulary/                  # The express vocabulary every consumer declares
         websocket/                   # WebSocket client wiring and its stores
         voice/                       # Voice input and speech playback wiring
@@ -80,7 +80,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
-      turn/                          # The turn's shared state: identity, output, the quoted trigger, push-stop, and the render of a finished turn
+      turn/                          # The turn's shared state: identity, output, the quoted trigger, websocket-stop, and the render of a finished turn
       backend/                       # The backend side of a turn: the caller, the stream attempt, the client context, and how the reply settles and records
       sources/                       # The firing sources: typed and spoken user input, and each surface's self-started candidates
         gesture/                     # Tap, drag-hold, and window-drop firing sources
@@ -147,7 +147,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset; create-app-window.ts creates each one through the shell's label policy
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
-      bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam
+      bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, WebSocket state, and the inbox seam
         core/                          # The cross-window bus every bridge here is built on
         message/                       # The pet ↔ message window bus and its remote half
         delegations/                   # The backend's background-work list, live and persisted
@@ -396,14 +396,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
     yui-dev/                         # Skills for a coding agent that extends YUI: `skills/yui-plugin` (BUILD.md, CONTRIBUTE.md) and `skills/yui-wake-character`
     yui-notify/                      # Coding-agent Threads plugin installed from the `yui` marketplace: Claude Code and Codex hooks and `skills/setup`
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
-    hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
-      README.md                      # Hermes Agent integration (Push setup and profile)
+    hermes/                          # The Hermes Agent adapter: setup docs and the gateway's websocket-transport plugin
+      README.md                      # Hermes Agent integration (WebSocket setup and profile)
       persona/                       # The placement page that puts a built agent profile on a Hermes profile, and examples/yui, the agent profile built from the default Japanese card
-      platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
+      platform/                      # Hermes gateway websocket-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
-    openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
+    openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the WebSocket transport, the integration notes, and the connection setup skill
       README.md                      # OpenClaw integration: the plugin route, what works, security and cost
-      channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the push-transport socket, turns into OpenClaw sessions, replies out as push frames
+      channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the WebSocket client, turns into OpenClaw sessions, replies out as WebSocket frames
       persona/                       # The placement page that puts a built agent profile on an OpenClaw agent, and examples/yui, the agent profile built from the default Japanese card
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
@@ -414,7 +414,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
     yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
-    yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over push or `/signals`, daily goals and dated reflections in the agent's own memory
+    yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over WebSocket or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)
   docs/                              # Design source of truth
     agent-guide/architecture/        # Architecture map of the client
