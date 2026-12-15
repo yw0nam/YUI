@@ -403,7 +403,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the WebSocket transport, the integration notes, and the connection setup skill
       README.md                      # OpenClaw integration: the plugin route, what works, security and cost
-      channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the WebSocket client, turns into OpenClaw sessions, replies out as WebSocket frames
+      channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the WebSocket server, turns into OpenClaw sessions, replies out as WebSocket frames
       persona/                       # The placement page that puts a built agent profile on an OpenClaw agent, and examples/yui, the agent profile built from the default Japanese card
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL

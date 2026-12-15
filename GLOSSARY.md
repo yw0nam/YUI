@@ -33,6 +33,7 @@ _Avoid_: profile (alone, for a Preset, a Card or an agent profile)
 **WebSocket transport**:
 The transport `chat_api: "websocket"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/websocket-transport.md`.
 _Avoid_: push, push mode, push socket, socket mode, streaming API
+
 Sources (read 2026-12-15): Socket.IO client option `transports` value "websocket" (https://socket.io/docs/v4/client-options/); RFC 6455 "The WebSocket Protocol" (https://datatracker.ietf.org/doc/html/rfc6455); MDN `WebSocket` (https://developer.mozilla.org/en-US/docs/Web/API/WebSocket); OpenAI Realtime API "Connect via WebSocket" (https://developers.openai.com/api/docs/guides/realtime-websocket).
 
 **Firing**:
