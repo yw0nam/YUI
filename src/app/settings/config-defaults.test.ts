@@ -41,8 +41,8 @@ describe("quickControlsConfigDefaults", () => {
       stt_language: "",
     });
     expect(d.getDefaultChatApi()).toBe("websocket");
-    expect(d.getIdlePool()).toEqual({ kind: "ambient" });
-    expect(d.getExpressMotions()).toEqual(["wave"]);
+    expect(d).not.toHaveProperty("getIdlePool");
+    expect(d).not.toHaveProperty("getExpressMotions");
   });
 
   it("falls back when the config has not loaded", () => {
@@ -53,7 +53,7 @@ describe("quickControlsConfigDefaults", () => {
     expect(d.getEndpointDefaults()).toBeUndefined();
     expect(d.getSttServerDefaults()).toBeUndefined();
     expect(d.getDefaultChatApi()).toBeUndefined();
-    expect(d.getIdlePool()).toBeUndefined();
-    expect(d.getExpressMotions()).toEqual([]);
+    expect(d).not.toHaveProperty("getIdlePool");
+    expect(d).not.toHaveProperty("getExpressMotions");
   });
 });

@@ -1,0 +1,264 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AppConfig, ConfigSection } from "../../config/load";
+import type { Closeness, MotionRegistry } from "../../contract";
+import type { MotionPreview } from "../../io/bridge/settings-bridge";
+import type { Renderer } from "../../renderer";
+import { createMotionSettings } from "../../settings/avatar/motions/motion-settings";
+import { createUserMotions } from "../../settings/avatar/motions/user-motions";
+import { wireMotionCatalog } from "./wire-motion-catalog";
+
+const BUILT_IN: MotionRegistry = {
+  idle: {
+    vrma_path: "/motions/calm.vrma",
+    variants: ["/motions/calm.vrma", "/motions/idle_01.vrma"],
+    closeness_variants: {
+      closer: ["/motions/calm.vrma", "/motions/idle_14.vrma"],
+      distant: ["/motions/calm.vrma"],
+    },
+    kind: "ambient",
+    loop: true,
+    priority: 10,
+    interrupt_policy: "ignore",
+  },
+  happy: {
+    vrma_path: "/motions/happy.vrma",
+    kind: "oneshot",
+    loop: false,
+    priority: 70,
+    interrupt_policy: "replace",
+  },
+};
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+type ClipInput = { clipId: string; file: string; fileName: string };
+
+async function build(
+  opts: {
+    clips?: ClipInput[];
+    configure?: (settings: ReturnType<typeof createMotionSettings>) => void;
+    away?: boolean;
+  } = {},
+) {
+  const calls: string[] = [];
+  const setMotionRegistry = vi.fn<(registry: MotionRegistry) => void>(() => {
+    calls.push("setMotionRegistry");
+  });
+  const setIdleVariants = vi.fn<(paths: readonly string[]) => void>(() => {
+    calls.push("setIdleVariants");
+  });
+  const playMotion = vi.fn<Renderer["playMotion"]>(() => null);
+  const userMotions = createUserMotions();
+  if (opts.clips) userMotions.add(opts.clips, Object.keys(BUILT_IN));
+  const motionSettings = createMotionSettings();
+  opts.configure?.(motionSettings);
+
+  let cfg = { motions: BUILT_IN, emotionRegistry: { neutral: {} } } as unknown as AppConfig;
+  const configListeners = new Set<(cfg: AppConfig, changed: ReadonlySet<ConfigSection>) => void>();
+  const config = {
+    get: () => cfg,
+    subscribe: (cb: (cfg: AppConfig, changed: ReadonlySet<ConfigSection>) => void) => {
+      configListeners.add(cb);
+      return () => configListeners.delete(cb);
+    },
+  };
+
+  let closeness: Closeness = "neutral";
+  const closenessListeners = new Set<() => void>();
+  const getCloseness = () => closeness;
+  const subscribeCloseness = (cb: () => void) => {
+    closenessListeners.add(cb);
+    return () => closenessListeners.delete(cb);
+  };
+
+  let away = opts.away ?? false;
+  const previewListeners = new Set<(preview: MotionPreview) => void>();
+  const onMotionPreview = vi.fn((cb: (preview: MotionPreview) => void) => {
+    previewListeners.add(cb);
+    return () => previewListeners.delete(cb);
+  });
+
+  const teardowns: Array<() => void> = [];
+  const wiring = await wireMotionCatalog({
+    config,
+    userMotions,
+    motionSettings,
+    getCloseness,
+    subscribeCloseness,
+    renderer: { setIdleVariants, setMotionRegistry, playMotion },
+    onMotionPreview,
+    isAway: () => away,
+    register: (dispose) => {
+      teardowns.push(dispose);
+    },
+  });
+
+  return {
+    wiring,
+    calls,
+    setMotionRegistry,
+    setIdleVariants,
+    playMotion,
+    onMotionPreview,
+    userMotions,
+    motionSettings,
+    changeMotions(motions: MotionRegistry) {
+      cfg = { ...cfg, motions };
+      for (const cb of configListeners) cb(cfg, new Set<ConfigSection>(["motions"]));
+    },
+    changeOther() {
+      cfg = { ...cfg, emotionRegistry: { neutral: {}, happy: {} } };
+      for (const cb of configListeners) cb(cfg, new Set<ConfigSection>(["emotionRegistry"]));
+    },
+    setCloseness(next: Closeness) {
+      closeness = next;
+      for (const cb of closenessListeners) cb();
+    },
+    setAway(next: boolean) {
+      away = next;
+    },
+    preview(preview: MotionPreview) {
+      for (const cb of previewListeners) cb(preview);
+    },
+    dispose() {
+      for (const teardown of teardowns.splice(0)) teardown();
+    },
+  };
+}
+
+describe("wireMotionCatalog", () => {
+  it("applies the projected idle variants before the motion registry at boot and exposes the agent ids", async () => {
+    const h = await build();
+
+    expect(h.calls).toEqual(["setIdleVariants", "setMotionRegistry"]);
+    expect(h.setIdleVariants).toHaveBeenCalledExactlyOnceWith([
+      "/motions/calm.vrma",
+      "/motions/idle_01.vrma",
+    ]);
+    expect(h.setMotionRegistry).toHaveBeenCalledExactlyOnceWith(BUILT_IN);
+    expect(h.wiring.agentMotionIds()).toEqual(["happy"]);
+  });
+
+  it("re-sets the registry, the idle list and the vocabulary when the library or motion settings change", async () => {
+    const h = await build();
+    const heard = vi.fn();
+    h.wiring.subscribe(heard);
+
+    h.userMotions.add(
+      [{ clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" }],
+      ["idle", "happy"],
+    );
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(2);
+    expect(h.setIdleVariants).toHaveBeenCalledTimes(2);
+    expect(h.wiring.agentMotionIds()).toEqual(["happy", "wave"]);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(h.setMotionRegistry.mock.calls.at(-1)![0].wave?.vrma_path).toBe(
+      "/app/motions/cli1.vrma",
+    );
+
+    h.motionSettings.setOverride("happy", "cli1");
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(3);
+    expect(h.setIdleVariants).toHaveBeenCalledTimes(3);
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(h.setMotionRegistry.mock.calls.at(-1)![0].happy).toEqual({
+      vrma_path: "/app/motions/cli1.vrma",
+      default_vrma_path: "/motions/happy.vrma",
+      kind: "oneshot",
+      loop: false,
+      priority: 70,
+      interrupt_policy: "replace",
+    });
+  });
+
+  it("does not re-set the registry when only the vocabulary, closeness or an unrelated config section changes", async () => {
+    const h = await build();
+    const heard = vi.fn();
+    h.wiring.subscribe(heard);
+
+    h.motionSettings.setAgentEnabled("happy", false);
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(1);
+    expect(h.setIdleVariants).toHaveBeenCalledTimes(2);
+    expect(h.wiring.agentMotionIds()).toEqual([]);
+    expect(heard).toHaveBeenCalledTimes(1);
+
+    h.setCloseness("closer");
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(1);
+    expect(h.setIdleVariants).toHaveBeenLastCalledWith([
+      "/motions/calm.vrma",
+      "/motions/idle_14.vrma",
+    ]);
+    expect(heard).toHaveBeenCalledTimes(1);
+
+    h.changeOther();
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(1);
+    expect(h.setIdleVariants).toHaveBeenCalledTimes(3);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-applies when the motions config section changes and ignores other config sections", async () => {
+    const h = await build();
+
+    h.changeMotions({
+      ...BUILT_IN,
+      wave: {
+        vrma_path: "/motions/wave.vrma",
+        kind: "oneshot",
+        loop: false,
+        priority: 70,
+        interrupt_policy: "replace",
+      },
+    });
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(2);
+    expect(h.setIdleVariants).toHaveBeenCalledTimes(2);
+    expect(h.setMotionRegistry.mock.calls.at(-1)![0].wave?.vrma_path).toBe("/motions/wave.vrma");
+
+    h.changeOther();
+    await settle();
+
+    expect(h.setMotionRegistry).toHaveBeenCalledTimes(2);
+    expect(h.setIdleVariants).toHaveBeenCalledTimes(2);
+  });
+
+  it("plays a preview only for a known clip of a registered entry and while she is not away", async () => {
+    const h = await build({
+      clips: [
+        { clipId: "cli1", file: "/app/motions/cli1.vrma", fileName: "wave.vrma" },
+        { clipId: "cli2", file: "/app/motions/cli2.vrma", fileName: "spin.vrma" },
+      ],
+      configure: (settings) => {
+        settings.setOverride("happy", "cli1");
+        settings.addVariant("idle", "cli2");
+      },
+    });
+
+    h.preview({ id: "happy", clip: "/app/motions/cli1.vrma" });
+    h.preview({ id: "happy", clip: "/motions/happy.vrma" });
+    h.preview({ id: "idle", clip: "/motions/idle_01.vrma" });
+    h.preview({ id: "idle", clip: "/app/motions/cli2.vrma" });
+    h.preview({ id: "spin", clip: "/app/motions/cli2.vrma" });
+    h.preview({ id: "missing", clip: "/motions/happy.vrma" });
+    h.preview({ id: "happy", clip: "/motions/other.vrma" });
+    h.setAway(true);
+    h.preview({ id: "happy", clip: "/motions/happy.vrma" });
+
+    expect(h.playMotion.mock.calls).toEqual([
+      [{ id: "happy", clip: "/app/motions/cli1.vrma" }],
+      [{ id: "happy", clip: "/motions/happy.vrma" }],
+      [{ id: "idle", clip: "/motions/idle_01.vrma" }],
+      [{ id: "idle", clip: "/app/motions/cli2.vrma" }],
+      [{ id: "spin", clip: "/app/motions/cli2.vrma" }],
+    ]);
+  });
+});

@@ -143,6 +143,11 @@ const rows: Record<keyof typeof channels, Row> = {
     delivered: ["pet"],
   },
   MouthPreview: { name: "yui://mouth-preview", scope: "preset", ...same(0.3) },
+  MotionPreview: {
+    name: "yui://motion-preview",
+    scope: "preset",
+    ...same({ id: "happy", clip: "/motions/happy.vrma" }),
+  },
   RelationPreview: {
     name: "yui://relation-preview",
     scope: "preset",
@@ -278,6 +283,16 @@ describe("every channel", () => {
 
   it.each([
     ["MouthPreview", undefined, [[null]]],
+    [
+      "MotionPreview",
+      { id: "happy", clip: "/motions/happy.vrma" },
+      [[{ id: "happy", clip: "/motions/happy.vrma" }]],
+    ],
+    ["MotionPreview", { id: "", clip: "/motions/happy.vrma" }, []],
+    ["MotionPreview", { id: "happy", clip: "" }, []],
+    ["MotionPreview", { id: "happy", clip: 7 }, []],
+    ["MotionPreview", { id: "happy" }, []],
+    ["MotionPreview", null, []],
     ["RelationPreview", { from: "none", to: "warm" }, [[{ from: "none", to: "warm" }]]],
     ["RelationPreview", { from: "warm", to: "none" }, [[{ from: "warm", to: "none" }]]],
     ["RelationPreview", "warm", []],

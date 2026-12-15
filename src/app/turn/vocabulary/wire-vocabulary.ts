@@ -6,7 +6,6 @@ import {
   type ExpressVocabulary,
 } from "../../../io/chat/vocabulary/express-vocabulary";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
-import type { ExpressMotionSettings } from "../../../settings/avatar/express-motion-settings";
 
 export interface VocabularyWiring {
   /** The renderable vocabulary from the live config, the motion selection and the adapter's voice spec. */
@@ -23,13 +22,13 @@ export function wireVocabulary(deps: {
   getEndpoints: () => EndpointsConfig;
   /** The Voice page's provider and model edits land here, not in the disk config. */
   endpointsSettings: { subscribe(cb: () => void): () => void };
-  /** Curates the motion vocabulary; a change is announced. */
-  expressMotionSettings: {
-    get(): ExpressMotionSettings;
+  /** Carries the agent motion ids; a change is announced. */
+  motionCatalog: {
+    agentMotionIds(): readonly string[];
     subscribe(cb: () => void): () => void;
   };
 }): VocabularyWiring {
-  const { getConfig, getEndpoints, endpointsSettings, expressMotionSettings } = deps;
+  const { getConfig, getEndpoints, endpointsSettings, motionCatalog } = deps;
   const listeners = new Set<() => void>();
   const announce = (): void => {
     for (const cb of [...listeners]) cb();
@@ -39,12 +38,10 @@ export function wireVocabulary(deps: {
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
       ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
-      { expressMotions: expressMotionSettings.get() },
+      motionCatalog.agentMotionIds(),
     );
   };
 
-  // The selection is broadcast-synced, so this fires for the settings window's edit too.
-  const unsubscribeExpressMotions = expressMotionSettings.subscribe(announce);
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
 
   return {
@@ -55,7 +52,6 @@ export function wireVocabulary(deps: {
       return () => listeners.delete(cb);
     },
     dispose: () => {
-      unsubscribeExpressMotions();
       unsubscribeEndpoints();
     },
   };

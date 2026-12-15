@@ -4,16 +4,16 @@ import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../
 import type { ConfigStore } from "../../config/store";
 import { createConfigStore } from "../../config/store";
 import type { GuardrailsConfig } from "../../config/validators/guardrails";
-import type { Closeness, EndpointsConfig } from "../../contract";
+import type { EndpointsConfig } from "../../contract";
 import { createSettingsSecretProvider } from "../../io/chat/secret-provider";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";
-import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings";
 import { mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import { mergeGuardrails } from "../../settings/backend/guardrails-settings";
 import { mergeSttServer } from "../../settings/backend/stt-server-settings";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
+
 import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
 import { devKeyFallback } from "./dev-key-fallback";
 import type { wireVrmSelection } from "./wire-avatar";
@@ -66,8 +66,8 @@ export function createPetConfig(deps: {
 }
 
 /**
- * Config hot-reload → live surfaces: per-section re-apply of emotions, motions, guardrails,
- * hotkeys, the express vocabulary, and the avatar. Returns the subscription's own disposer for the
+ * Config hot-reload → live surfaces: per-section re-apply of emotions, guardrails, hotkeys,
+ * the express vocabulary, and the avatar. Returns the subscription's own disposer for the
  * composer to register.
  */
 export function wireConfigReload(deps: {
@@ -76,15 +76,11 @@ export function wireConfigReload(deps: {
     Renderer,
     | "setEmotionRegistry"
     | "setFaceHoldMs"
-    | "setIdleVariants"
-    | "setMotionRegistry"
     | "setFraming"
     | "setGaze"
     | "setHitTestThreshold"
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
-  idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get">;
-  getCloseness: () => Closeness;
   getGuardrails: () => GuardrailsConfig;
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
@@ -96,17 +92,6 @@ export function wireConfigReload(deps: {
 }): () => void {
   return deps.config.subscribe((cfg, changed) => {
     if (changed.has("emotionRegistry")) deps.renderer.setEmotionRegistry(cfg.emotionRegistry);
-    if (changed.has("motions")) {
-      // The enabled pool is catalog ∩ overlay, so a new catalog needs the intersection redone.
-      // Applied before the registry — as at boot — so the baseline it replays already honors it.
-      const idlePool = cfg.motions.idle;
-      if (idlePool) {
-        deps.renderer.setIdleVariants(
-          enabledIdleVariants(idlePool, deps.idleMotionSettings.get(), deps.getCloseness()),
-        );
-      }
-      deps.renderer.setMotionRegistry(cfg.motions);
-    }
     if (changed.has("guardrails")) {
       deps.configured.guardrails.setConfig(deps.getGuardrails());
       deps.surfaces.setAttachmentLimits(cfg.guardrails.attachments);

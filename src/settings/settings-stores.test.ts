@@ -65,8 +65,6 @@ describe("createSettingsStores", () => {
       "entranceSettings",
       "hintSettings",
       "guardrailsSettings",
-      "idleMotionSettings",
-      "expressMotionSettings",
       "userMotions",
       "motionSettings",
       "relationsSwitch",
@@ -219,7 +217,6 @@ describe("createSettingsStores", () => {
     const stores = createSettingsStores();
     const broadcast = broadcastSyncStores(stores);
 
-    expect(broadcast).toContain(stores.expressMotionSettings);
     expect(broadcast).toContain(stores.motionSettings);
     expect(broadcast).toContain(stores.userMotions);
   });
@@ -251,18 +248,6 @@ describe("createSettingsStores", () => {
 
     expect(broadcastSyncStores(stores)).toContain(stores.bubbleDisplaySettings);
     expect(localStorage.getItem("yui.bubble-display")).toBe(JSON.stringify({ mode: "voice_only" }));
-    localStorage.clear();
-  });
-
-  it("persists the express-motion selection under yui.express_motions", () => {
-    localStorage.clear();
-    const stores = createSettingsStores();
-
-    stores.expressMotionSettings.setEnabled("dance", false);
-
-    expect(localStorage.getItem("yui.express_motions")).toBe(
-      JSON.stringify({ disabled: ["dance"] }),
-    );
     localStorage.clear();
   });
 

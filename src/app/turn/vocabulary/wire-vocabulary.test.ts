@@ -31,12 +31,12 @@ const IRODORI: EndpointsConfig = {
   tts_model: "irodori-tts",
 };
 
-/** The endpoints store and the motion selection a window passes down, both observable. */
+/** The endpoints store and the motion catalog a window passes down, both observable. */
 function harness(initial: EndpointsConfig) {
   let endpoints = initial;
-  let disabled: string[] = [];
+  let agentIds: readonly string[] = ["wave"];
   const endpointListeners = new Set<() => void>();
-  const motionListeners = new Set<() => void>();
+  const catalogListeners = new Set<() => void>();
   const handle = wireVocabulary({
     getConfig: () => CFG,
     getEndpoints: () => endpoints,
@@ -46,11 +46,11 @@ function harness(initial: EndpointsConfig) {
         return () => endpointListeners.delete(cb);
       },
     },
-    expressMotionSettings: {
-      get: () => ({ disabled }),
+    motionCatalog: {
+      agentMotionIds: () => agentIds,
       subscribe(cb) {
-        motionListeners.add(cb);
-        return () => motionListeners.delete(cb);
+        catalogListeners.add(cb);
+        return () => catalogListeners.delete(cb);
       },
     },
   });
@@ -60,15 +60,15 @@ function harness(initial: EndpointsConfig) {
       endpoints = { ...endpoints, ...next };
       for (const cb of endpointListeners) cb();
     },
-    setDisabled(next: string[]) {
-      disabled = next;
-      for (const cb of motionListeners) cb();
+    setAgentMotionIds(next: readonly string[]) {
+      agentIds = next;
+      for (const cb of catalogListeners) cb();
     },
-    changeExpressMotions() {
-      for (const cb of motionListeners) cb();
+    changeAgentMotionIds() {
+      for (const cb of catalogListeners) cb();
     },
     endpointListeners: () => endpointListeners.size,
-    motionListeners: () => motionListeners.size,
+    catalogListeners: () => catalogListeners.size,
   };
 }
 
@@ -96,13 +96,13 @@ describe("wireVocabulary", () => {
     expect(handle.vocabulary().voice).toBeNull();
   });
 
-  it("derives the motion vocabulary against the live expression-motion selection", () => {
-    const { handle, setDisabled } = harness(IRODORI);
-    expect(handle.vocabulary().motionIds).toContain("wave");
+  it("derives the motion vocabulary from the catalog's agent motion ids", () => {
+    const { handle, setAgentMotionIds } = harness(IRODORI);
+    expect(handle.vocabulary().motionIds).toEqual(["wave"]);
 
-    setDisabled(["wave"]);
+    setAgentMotionIds(["wave", "dance"]);
 
-    expect(handle.vocabulary().motionIds).not.toContain("wave");
+    expect(handle.vocabulary().motionIds).toEqual(["wave", "dance"]);
   });
 
   it("announces on a config change", () => {
@@ -115,30 +115,30 @@ describe("wireVocabulary", () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it("announces when the expression-motion selection changes", () => {
-    const { handle, changeExpressMotions } = harness(IRODORI);
+  it("announces when the catalog's agent motion ids change", () => {
+    const { handle, changeAgentMotionIds } = harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
 
-    changeExpressMotions();
+    changeAgentMotionIds();
 
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it("dispose unsubscribes the endpoints store and the selection", () => {
-    const { handle, setEndpoints, changeExpressMotions, endpointListeners, motionListeners } =
+  it("dispose unsubscribes the endpoints store and the catalog", () => {
+    const { handle, setEndpoints, changeAgentMotionIds, endpointListeners, catalogListeners } =
       harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
     expect(endpointListeners()).toBe(1);
-    expect(motionListeners()).toBe(1);
+    expect(catalogListeners()).toBe(1);
 
     handle.dispose();
 
     expect(endpointListeners()).toBe(0);
-    expect(motionListeners()).toBe(0);
+    expect(catalogListeners()).toBe(0);
     setEndpoints({ tts_model: "tts-1" });
-    changeExpressMotions();
+    changeAgentMotionIds();
     expect(heard).not.toHaveBeenCalled();
   });
 });
