@@ -1,4 +1,4 @@
-// rule-test: a chat API compared with "push" goes through isPushApi; the rule is met by fixing the code, never by loosening this test (scripts/ci/rule-tests.sh).
+// rule-test: a chat API compared with "websocket" goes through isPushApi; the rule is met by fixing the code, never by loosening this test (scripts/ci/rule-tests.sh).
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -18,17 +18,18 @@ const matches = (source: string): string[] =>
   );
 
 describe("push-api concept rule", () => {
-  it("matches a chat API compared with push in either operand order", () => {
-    expect(matches('if (endpoints.chat_api !== "push") return null;')).toEqual([
-      'chat_api !== "push"',
+  it("matches a chat API compared with websocket in either operand order", () => {
+    expect(matches('if (endpoints.chat_api !== "websocket") return null;')).toEqual([
+      'chat_api !== "websocket"',
     ]);
-    expect(matches('const on = "push" !== chat.api;')).toEqual(['"push" !== chat.api']);
+    expect(matches('const on = "websocket" !== chat.api;')).toEqual(['"websocket" !== chat.api']);
   });
 
   it.each([
-    ['other.api === "push"', "another concept's api field"],
-    ['if (action === "push") return;', "an action name"],
-    ["const line = 'api === \"push\"';", "quoted code"],
+    ['other.api === "websocket"', "another concept's api field"],
+    ['if (action === "websocket") return;', "an action name"],
+    ["const line = 'api === \"websocket\"';", "quoted code"],
+    ['const on = api.connected && scheme === "websocket";', "a connected api and a scheme"],
   ])("does not match %s (%s)", (source) => {
     expect(matches(source)).toEqual([]);
   });

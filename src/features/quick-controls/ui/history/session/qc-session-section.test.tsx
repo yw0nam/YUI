@@ -251,7 +251,7 @@ describe("createQuickControls — session section delegated list", () => {
       pushSocket: ReturnType<typeof fakePushSocket>,
     ) {
       const endpointsSettings = createEndpointsSettings();
-      endpointsSettings.set({ chat_api: "push" });
+      endpointsSettings.set({ chat_api: "websocket" });
       return track(
         createQuickControls({
           ...defaultQcArgs(mount),

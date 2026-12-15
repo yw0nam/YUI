@@ -380,7 +380,10 @@ describe("createConnectionPage — Set it by hand", () => {
       tab.entered();
       await tick();
 
-      await pickOption(tab.el.querySelector(".yui-chat-type")!, "Push · persistent connection");
+      await pickOption(
+        tab.el.querySelector(".yui-chat-type")!,
+        "WebSocket · persistent connection",
+      );
       await tick();
 
       expect(deps.calls[0]?.init.signal).toBeInstanceOf(AbortSignal);

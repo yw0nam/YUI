@@ -85,8 +85,8 @@ describe("createConnectionPage — the page", () => {
 
   it.each([
     ["no server", "", "", false],
-    ["an agent's OpenClaw push server", OC_URL, "push", false],
-    ["an agent's Hermes push server", HM_URL, "push", false],
+    ["an agent's OpenClaw push server", OC_URL, "websocket", false],
+    ["an agent's Hermes push server", HM_URL, "websocket", false],
     ["another server", "http://localhost:8643/v1", "", true],
   ])("with %s set, Set it by hand opens: %s", (_, url, api, open) => {
     expect(setup(url, api).hand().open).toBe(open);
@@ -100,8 +100,8 @@ describe("createConnectionPage — the page", () => {
       ["models"],
     ],
     ["another server: the chat fields' read", "http://localhost:8643/v1", "", ["models"]],
-    ["an agent's OpenClaw push server: nothing", OC_URL, "push", []],
-    ["an agent's Hermes push server: nothing", HM_URL, "push", []],
+    ["an agent's OpenClaw push server: nothing", OC_URL, "websocket", []],
+    ["an agent's Hermes push server: nothing", HM_URL, "websocket", []],
   ])("entering the page on %s sends one request at most", async (_, url, api, sent) => {
     const s = setup(url, api, "AIza-good");
 
@@ -145,7 +145,7 @@ describe("createConnectionPage — the page", () => {
   });
 
   it("focusKey() opens the closed Set it by hand disclosure and focuses the chat key in it", () => {
-    const s = setup(OC_URL, "push");
+    const s = setup(OC_URL, "websocket");
     expect(s.hand().open).toBe(false);
 
     act(() => s.page.focusKey());

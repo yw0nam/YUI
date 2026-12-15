@@ -212,7 +212,7 @@ describe("createQuickControls — reasoning-effort row", () => {
     }
 
     it("disables the effort segment on the push transport with its reason, keeps the locale picker", () => {
-      endpointsSettings.set({ chat_api: "push" });
+      endpointsSettings.set({ chat_api: "websocket" });
       const qc = buildQc();
       qc.open();
 
@@ -220,7 +220,7 @@ describe("createQuickControls — reasoning-effort row", () => {
       expect(effortSec.hidden).toBe(false);
       expect(disabled()).toBe(true);
       expect(reason.hidden).toBe(false);
-      expect(reason.textContent).toContain("푸시에서는 얼마나 생각할지 백엔드가 정해요.");
+      expect(reason.textContent).toContain("WebSocket에서는 얼마나 생각할지 백엔드가 정해요.");
       expect(localeRow.hidden).toBe(false);
 
       act(() => qc.dispose());
@@ -232,7 +232,7 @@ describe("createQuickControls — reasoning-effort row", () => {
       qc.open();
       const { reason, disabled } = agentControls(qc);
 
-      act(() => endpointsSettings.set({ chat_api: "push" }));
+      act(() => endpointsSettings.set({ chat_api: "websocket" }));
       expect([disabled(), reason.hidden]).toEqual([true, false]);
 
       act(() => endpointsSettings.set({ chat_api: "chat_completions" }));
@@ -242,7 +242,7 @@ describe("createQuickControls — reasoning-effort row", () => {
     });
 
     it("disables the segment when the bundled default transport is push", () => {
-      const qc = buildQc({ getDefaultChatApi: () => "push" });
+      const qc = buildQc({ getDefaultChatApi: () => "websocket" });
       qc.open();
 
       expect(agentControls(qc).disabled()).toBe(true);
@@ -252,7 +252,7 @@ describe("createQuickControls — reasoning-effort row", () => {
 
     it("keeps the stored effort while the control is disabled", () => {
       agentSettings.setReasoningEffort("medium");
-      endpointsSettings.set({ chat_api: "push" });
+      endpointsSettings.set({ chat_api: "websocket" });
       const qc = buildQc();
       qc.open();
 

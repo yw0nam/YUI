@@ -1,5 +1,5 @@
 /**
- * backend-caller.push.test.ts — the push transport (chat_api: "push").
+ * backend-caller.push.test.ts — the push transport (chat_api: "websocket").
  *
  * The turn goes out as one frame on the WebSocket and the call stays open until that turn's
  * `turn_end`, so the app shows the turn running for as long as the backend works on it. The frame
@@ -46,7 +46,7 @@ function scheduleEnv(): BusEnvelope {
   };
 }
 
-const PUSH_CONFIG: EndpointsConfig = { ...CONFIG, chat_api: "push" };
+const PUSH_CONFIG: EndpointsConfig = { ...CONFIG, chat_api: "websocket" };
 
 let turnOutput: ReturnType<typeof makeTurnOutput>;
 let logger: Logger;

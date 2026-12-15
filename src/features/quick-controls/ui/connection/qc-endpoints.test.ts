@@ -713,7 +713,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     return qc.el.querySelector<HTMLButtonElement>(".yui-chat-type")!;
   }
 
-  it("renders an interactive Chat-API dropdown (chat_completions/push) in the Chat section", async () => {
+  it("renders an interactive Chat-API dropdown (chat_completions/websocket) in the Chat section", async () => {
     const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
@@ -726,7 +726,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(sel.disabled).toBe(false);
     expect(await optionNames(sel)).toEqual([
       "Chat Completions · 기록을 YUI가 보냄",
-      "Push · 연결 유지",
+      "WebSocket · 연결 유지",
     ]);
 
     act(() => qc.dispose());
@@ -741,7 +741,7 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   it("reflects the effective chat_api on the dropdown: override wins over the default", () => {
     endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "push" });
+    const qc = buildQc({ getDefaultChatApi: () => "websocket" });
     qc.open();
     expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
@@ -755,7 +755,7 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it("selecting 'chat_completions' persists the override and updates the summary hint", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "push" });
+    const qc = buildQc({ getDefaultChatApi: () => "websocket" });
     qc.open();
 
     await pickOption(chatTypeSelect(qc), "Chat Completions · 기록을 YUI가 보냄");
@@ -799,7 +799,7 @@ describe("createQuickControls — endpoints + API keys", () => {
   it.each([
     ["OpenClaw", "http://127.0.0.1:18647"],
     ["Hermes Agent", "http://127.0.0.1:8646"],
-  ] as const)("selecting the %s preset fills its socket address and switches the chat type to push", async (name, url) => {
+  ] as const)("selecting the %s preset fills its socket address and switches the chat type to WebSocket", async (name, url) => {
     endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
     const qc = buildQc();
     qc.open();
@@ -809,7 +809,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(endpointsSettings.get()).toMatchObject({
       chat_base_url: url,
       chat_model: "",
-      chat_api: "push",
+      chat_api: "websocket",
     });
     expect(chatUrlInput(qc).value).toBe(url);
     expect(chatPresetSelect(qc).textContent).toBe(name);
@@ -819,7 +819,7 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it.each([
-    ["push", "OpenClaw"],
+    ["websocket", "OpenClaw"],
     ["chat_completions", "직접 입력"],
   ])("the OpenClaw address on %s reads %s", (api, shown) => {
     endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: api });
@@ -889,7 +889,7 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it("selecting Custom leaves the chat base URL untouched", async () => {
-    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: "push" });
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: "websocket" });
     const qc = buildQc();
     qc.open();
 

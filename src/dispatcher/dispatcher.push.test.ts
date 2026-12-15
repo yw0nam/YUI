@@ -25,7 +25,7 @@ import {
 import { createPushTurns, type PushTurns } from "./turn/push-turn";
 import { createTurnLog } from "./turn/turn";
 
-const PUSH_CONFIG: EndpointsConfig = { ...CONFIG, chat_api: "push" };
+const PUSH_CONFIG: EndpointsConfig = { ...CONFIG, chat_api: "websocket" };
 
 const PEEK_CONFIG: PeekConfig = {
   side_out_frac: 0.28,

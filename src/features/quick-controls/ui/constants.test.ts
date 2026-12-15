@@ -44,7 +44,7 @@ describe("chatPresetOf", () => {
       "http://127.0.0.1:8647",
       "http://127.0.0.1:9000",
       "not a url",
-    ].map((url) => chatPresetOf("push", url)?.id);
+    ].map((url) => chatPresetOf("websocket", url)?.id);
 
     // 8647 is another Hermes profile's port, so it names no preset.
     expect(ids).toEqual([

@@ -1,5 +1,5 @@
 /**
- * push-socket.test.ts — the one WebSocket `chat_api: "push"` runs on.
+ * push-socket.test.ts — the one WebSocket `chat_api: "websocket"` runs on.
  *
  * Covers the handshake, the reconnect schedule, the outbound frames and the inbound dispatch
  * described in docs/reference/push-transport.md.

@@ -171,13 +171,13 @@ describe("createQuickControls — card section", () => {
   it("on push shows the body, disables the switch with its reason and every card field, keeps the name and the file buttons", () => {
     agentSettings.updateCard({ alternate_greetings: ["hey"] }, persona.cards.en);
     agentSettings.setSendCard(false);
-    build({ getDefaultChatApi: () => "push" });
+    build({ getDefaultChatApi: () => "websocket" });
     expect(visible(".yui-card-body")).toBe(true);
     expect(visible(".yui-group--switch")).toBe(true);
     expect(enabled(".yui-card-switch")).toBe(false);
     expect(visible(".yui-card .yui-push-reason")).toBe(true);
     expect(sec().querySelector(".yui-push-reason")!.textContent).toContain(
-      "On push the backend uses its own persona; this card, greetings included, is not used.",
+      "On WebSocket the backend uses its own persona; this card, greetings included, is not used.",
     );
     expect(
       [
@@ -200,7 +200,7 @@ describe("createQuickControls — card section", () => {
 
   it("keeps Reset to default on push with an own card", () => {
     agentSettings.updateCard({ description: "mine" }, persona.cards.en);
-    build({ getDefaultChatApi: () => "push" });
+    build({ getDefaultChatApi: () => "websocket" });
     expect(visible(".yui-reset")).toBe(true);
   });
 
@@ -212,7 +212,7 @@ describe("createQuickControls — card section", () => {
       visible(".yui-card .yui-push-reason"),
       enabled('[data-card-field="description"]'),
     ]).toEqual([false, true]);
-    act(() => endpointsSettings.set({ chat_api: "push" }));
+    act(() => endpointsSettings.set({ chat_api: "websocket" }));
     expect([
       visible(".yui-card .yui-push-reason"),
       enabled('[data-card-field="description"]'),

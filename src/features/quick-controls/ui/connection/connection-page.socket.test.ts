@@ -118,7 +118,7 @@ describe("createConnectionPage — the socket path", () => {
     ["Hermes Agent", "http://192.168.1.5:8646", 8646],
     ["OpenClaw", "http://192.168.1.5:18647", 18647],
   ])("a push connection on another host keeps %s: its socket path, that host and its port", async (name, url, port) => {
-    const s = build({ url, api: "push", key: "k-1", initial: { kind: "connecting" } });
+    const s = build({ url, api: "websocket", key: "k-1", initial: { kind: "connecting" } });
 
     expect(s.text('.yui-setup__choice [role="radio"][aria-checked="true"]')).toEqual([name]);
     expect(s.text(".yui-agent__wait-text")).toEqual([
@@ -130,7 +130,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.clip.writes[0]).toContain(`Use port ${port}.`);
     s.connectWith("k-2");
 
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: url });
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "websocket", chat_base_url: url });
     expect(s.chatKeySettings.get().apiKey).toBe("k-2");
   });
 
@@ -155,7 +155,10 @@ describe("createConnectionPage — the socket path", () => {
     s.connectWith(" gw-key-1 ");
 
     expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
+    expect(s.endpointsSettings.get()).toMatchObject({
+      chat_api: "websocket",
+      chat_base_url: HM_URL,
+    });
     expect(s.text(".yui-agent__wait")).toEqual([WAITING]);
   });
 
@@ -168,7 +171,10 @@ describe("createConnectionPage — the socket path", () => {
     s.connectWith(" gw-key-1 ");
 
     expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
+    expect(s.endpointsSettings.get()).toMatchObject({
+      chat_api: "websocket",
+      chat_base_url: HM_URL,
+    });
   });
 
   it("with another server configured, picking OpenClaw on the socket path says connecting replaces it", () => {
@@ -223,7 +229,7 @@ describe("createConnectionPage — the socket path", () => {
   });
 
   it("Connect with the key already stored on a ready socket at that address shows connected with no wait", () => {
-    const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
+    const s = build({ url: HM_URL, api: "websocket", key: "k-1", initial: ready(HM_URL) });
     s.click("Change");
 
     s.connectWith("k-1");
@@ -239,7 +245,7 @@ describe("createConnectionPage — the socket path", () => {
   it("after a 4401, Connect with the same key reconnects now and the ready that follows connects", () => {
     const s = build({
       url: HM_URL,
-      api: "push",
+      api: "websocket",
       key: "k-1",
       initial: { kind: "failed", code: 4401 },
     });
@@ -255,7 +261,7 @@ describe("createConnectionPage — the socket path", () => {
   it("Connect with a changed key on the address in use connects on the ready after the write's connecting", () => {
     const s = build({
       url: HM_URL,
-      api: "push",
+      api: "websocket",
       key: "k-old",
       initial: ready(HM_URL),
       wired: true,
@@ -273,7 +279,7 @@ describe("createConnectionPage — the socket path", () => {
   it("a ready left from the previous key does not complete the new wait; one after a fresh attempt does", () => {
     const s = build({
       url: HM_URL,
-      api: "push",
+      api: "websocket",
       key: "k-old",
       initial: { kind: "reconnecting", delay_ms: 1000 },
     });
@@ -366,7 +372,10 @@ describe("createConnectionPage — the socket path", () => {
 
     s.connectWith("gw-key-1");
 
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
+    expect(s.endpointsSettings.get()).toMatchObject({
+      chat_api: "websocket",
+      chat_base_url: HM_URL,
+    });
     expect(s.text(".yui-agent__wait-text")).toEqual([
       "She connects to Hermes Agent once her window is open.",
     ]);
@@ -376,7 +385,7 @@ describe("createConnectionPage — the socket path", () => {
   it("entering with push set and its socket not ready shows Hermes Agent picked with the waiting line", () => {
     const s = build({
       url: HM_URL,
-      api: "push",
+      api: "websocket",
       key: "k-1",
       initial: { kind: "reconnecting", delay_ms: 2000 },
     });
@@ -391,7 +400,7 @@ describe("createConnectionPage — the socket path", () => {
   ])("a push address no preset names (%s) picks no agent and counts as none", (url) => {
     const s = build({
       url,
-      api: "push",
+      api: "websocket",
       key: "k-1",
       initial: { kind: "connecting" },
     });
@@ -434,7 +443,10 @@ describe("createConnectionPage — the socket path", () => {
     s.port.emit(ready(OC_URL));
 
     expect(s.onConnected).toHaveBeenCalledOnce();
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: OC_URL });
+    expect(s.endpointsSettings.get()).toMatchObject({
+      chat_api: "websocket",
+      chat_base_url: OC_URL,
+    });
     expect(s.text(".yui-connected__group .yui-row__label")).toEqual(["OpenClaw"]);
     expect(s.text(".yui-connected__done")).toEqual(["Connected. You can start talking now."]);
   });
@@ -456,13 +468,16 @@ describe("createConnectionPage — the socket path", () => {
   });
 
   it("push with no address draws no waiting line, and Connect writes the preset's address with the pasted key", () => {
-    const s = build({ api: "push" });
+    const s = build({ api: "websocket" });
     s.pick("Hermes Agent");
 
     expect(s.shown(".yui-agent__wait")).toEqual([]);
     s.connectWith("gw-key-1");
 
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
+    expect(s.endpointsSettings.get()).toMatchObject({
+      chat_api: "websocket",
+      chat_base_url: HM_URL,
+    });
     expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
     expect(s.text(".yui-agent__wait")).toEqual([WAITING]);
   });

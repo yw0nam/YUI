@@ -110,14 +110,14 @@ describe("createQuickControls — push mode", () => {
 
     await pickOption(qc.el.querySelector(".yui-chat-preset")!, "Hermes Agent");
 
-    expect(endpointsSettings.get().chat_api).toBe("push");
+    expect(endpointsSettings.get().chat_api).toBe("websocket");
     expect(endpointsSettings.get().chat_base_url).toBe("http://127.0.0.1:8646");
 
     act(() => qc.dispose());
   });
 
   it("shows Hermes Agent as the selected provider at its socket address on push", () => {
-    endpointsSettings.set({ chat_api: "push", chat_base_url: "http://127.0.0.1:8646" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: "http://127.0.0.1:8646" });
     const qc = buildQc();
     qc.open();
 
@@ -130,9 +130,9 @@ describe("createQuickControls — push mode", () => {
     const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
-    await pickOption(qc.el.querySelector(".yui-chat-type")!, "Push · persistent connection");
+    await pickOption(qc.el.querySelector(".yui-chat-type")!, "WebSocket · persistent connection");
 
-    expect(endpointsSettings.get().chat_api).toBe("push");
+    expect(endpointsSettings.get().chat_api).toBe("websocket");
 
     act(() => qc.dispose());
   });
@@ -144,14 +144,14 @@ describe("createQuickControls — push mode", () => {
   }
 
   it("disables the chat model input in push mode and says why under it", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
     qc.open();
 
     expect(modelRow(qc).hidden).toBe(false);
     expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
     expect(modelReason(qc).hidden).toBe(false);
-    expect(modelReason(qc).textContent).toContain("The backend picks the model on push.");
+    expect(modelReason(qc).textContent).toContain("The backend picks the model on WebSocket.");
 
     act(() => qc.dispose());
   });
@@ -167,7 +167,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("enables the model input again when the mode leaves push", async () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
     qc.open();
     expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
@@ -184,7 +184,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("the reason's link opens Set it by hand on Connection and focuses the chat type, keeping push", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
     qc.open({ page: "persona" });
 
@@ -195,7 +195,7 @@ describe("createQuickControls — push mode", () => {
     expect(document.activeElement).toBe(qc.el.querySelector(".yui-chat-type"));
     // Focus only: the select's popup stays shut.
     expect(document.querySelector('[role="listbox"]')).toBeNull();
-    expect(endpointsSettings.get().chat_api).toBe("push");
+    expect(endpointsSettings.get().chat_api).toBe("websocket");
 
     act(() => qc.dispose());
   });
@@ -212,7 +212,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("hides the status line in push mode when no socket is wired", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
     qc.open();
 
@@ -222,7 +222,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("names the conversation the socket is connected under", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -237,7 +237,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("shows how long until the next attempt while reconnecting", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "reconnecting", delay_ms: 4_000 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -249,7 +249,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("names the refused key as the reason, instead of the bare close code", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "failed", code: 4401 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -264,7 +264,7 @@ describe("createQuickControls — push mode", () => {
   // ── Reconnect button ───────────────────────────────────────────────────────
 
   it("offers Reconnect in the refused state", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "failed", code: 4401 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -276,7 +276,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("opens the socket when Reconnect is pressed", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "failed", code: 4401 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -289,7 +289,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("offers Connect now while a reconnect waits", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "reconnecting", delay_ms: 8_000 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -301,7 +301,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("skips the wait when Connect now is pressed", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "reconnecting", delay_ms: 8_000 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -314,7 +314,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("offers no button while the socket is connecting", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "connecting" };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -325,7 +325,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("offers no button once the socket is ready", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -336,7 +336,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("drops the button again when the socket comes back", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     state = { kind: "reconnecting", delay_ms: 1_000 };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
@@ -350,7 +350,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("follows the socket as its state changes while the panel is open", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
     expect(statusEl(qc).textContent).toContain(t("svc.chat_status_offline"));
@@ -367,7 +367,7 @@ describe("createQuickControls — push mode", () => {
   });
 
   it("drops its socket subscription on dispose", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
     act(() => qc.dispose());
@@ -378,7 +378,7 @@ describe("createQuickControls — push mode", () => {
   // ── Start fresh ────────────────────────────────────────────────────────────
 
   it("sends a reset frame when the conversation is reset in push mode", () => {
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc({ pushSocket: pushSocket(), ...sessionArgs() });
     qc.open();
 

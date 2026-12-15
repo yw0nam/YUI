@@ -7,7 +7,7 @@ const loaded = {
     guardrails: { rate_limit: { tier2_max: 7, urgent_max: 8 } },
     screen: { settle_ms: 400 },
     endpoints: {
-      chat_api: "push",
+      chat_api: "websocket",
       chat_base_url: "http://x",
       stt_base_url: "http://stt/v1",
       stt_model: "w",
@@ -40,7 +40,7 @@ describe("quickControlsConfigDefaults", () => {
       stt_model: "w",
       stt_language: "",
     });
-    expect(d.getDefaultChatApi()).toBe("push");
+    expect(d.getDefaultChatApi()).toBe("websocket");
     expect(d.getIdlePool()).toEqual({ kind: "ambient" });
     expect(d.getExpressMotions()).toEqual(["wave"]);
   });

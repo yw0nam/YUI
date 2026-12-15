@@ -1193,7 +1193,7 @@ describe("wirePushMode", () => {
     disconnect = vi.fn<() => void>();
     chipCreate = vi.fn<() => void>();
     chipDispose = vi.fn<() => void>();
-    endpoints = { chat_api: "push", chat_base_url: "http://localhost:8646" };
+    endpoints = { chat_api: "websocket", chat_base_url: "http://localhost:8646" };
     endpointsSettings = fakeMotionSettings();
     chatKeySettings = fakeMotionSettings();
   });
@@ -1222,7 +1222,7 @@ describe("wirePushMode", () => {
     endpoints.chat_api = "chat_completions";
     wireMode();
 
-    endpoints.chat_api = "push";
+    endpoints.chat_api = "websocket";
     endpointsSettings.change();
 
     expect(connect).toHaveBeenCalledTimes(1);
@@ -1315,7 +1315,7 @@ describe("wirePushMode", () => {
     endpoints.chat_api = "chat_completions";
     wireMode();
 
-    endpoints.chat_api = "push";
+    endpoints.chat_api = "websocket";
     endpointsSettings.change();
 
     expect(chipCreate).toHaveBeenCalledTimes(1);

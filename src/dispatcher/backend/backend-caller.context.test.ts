@@ -790,7 +790,7 @@ describe("backend_caller — context wording overrides", () => {
     const pushTurns = createPushTurns();
     const sentFrames: PushTurnFrame[] = [];
     const pushCaller = createBackendCaller({
-      config: { ...CONFIG, chat_api: "push" },
+      config: { ...CONFIG, chat_api: "websocket" },
       renderer: { applyDirective: vi.fn() } as never,
       getApiKey: async () => "k",
       getFetch: async () => undefined,

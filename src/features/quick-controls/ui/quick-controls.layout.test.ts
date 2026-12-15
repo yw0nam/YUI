@@ -246,7 +246,7 @@ describe("createQuickControls — settings layout", () => {
 
   it("renders the Unified chat row on a push preset", () => {
     const endpointsSettings = createEndpointsSettings();
-    endpointsSettings.set({ chat_api: "push" });
+    endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildFullQc({ endpointsSettings, unifiedChatSwitch: createFlagSettings(false) });
     qc.open({ page: "together" });
 

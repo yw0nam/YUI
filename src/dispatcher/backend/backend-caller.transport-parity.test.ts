@@ -58,7 +58,7 @@ function callerFor(chatApi: EndpointsConfig["chat_api"]) {
       append: (entry) => appended.push(entry),
       sessionToken: () => "s",
     },
-    ...(chatApi === "push"
+    ...(chatApi === "websocket"
       ? {
           pushTurn: (frame: PushTurnFrame) => {
             frames.push(frame);
@@ -87,7 +87,7 @@ async function runAll(env: BusEnvelope): Promise<Pair> {
   await callerFor("chat_completions").call(turnOf(env, 7));
   const chat = script.spy.mock.calls[0]![1].messages;
 
-  await callerFor("push").call(turnOf(env, 7));
+  await callerFor("websocket").call(turnOf(env, 7));
 
   return { chat, push: frames[0]!, appended };
 }
