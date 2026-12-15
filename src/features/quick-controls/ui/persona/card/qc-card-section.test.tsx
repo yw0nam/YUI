@@ -206,7 +206,7 @@ describe("createQuickControls — card section", () => {
 
   it("follows a live transport change without reopening", () => {
     const endpointsSettings = createEndpointsSettings();
-    act(() => endpointsSettings.set({ chat_api: "responses" }));
+    act(() => endpointsSettings.set({ chat_api: "chat_completions" }));
     build({ endpointsSettings });
     expect([
       visible(".yui-card .yui-push-reason"),
@@ -217,7 +217,7 @@ describe("createQuickControls — card section", () => {
       visible(".yui-card .yui-push-reason"),
       enabled('[data-card-field="description"]'),
     ]).toEqual([true, false]);
-    act(() => endpointsSettings.set({ chat_api: "responses" }));
+    act(() => endpointsSettings.set({ chat_api: "chat_completions" }));
     expect([
       visible(".yui-card .yui-push-reason"),
       enabled('[data-card-field="description"]'),

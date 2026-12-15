@@ -28,7 +28,6 @@ import { subscribeUserCloseness, userCloseness } from "../../settings/relations/
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
-import { t } from "../../ui/i18n";
 import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
 import type { ConversationStores } from "../settings/conversation-stores";
 import {
@@ -185,7 +184,6 @@ export async function wireTurnCore(
   });
   const {
     contextHistory,
-    sessionStore,
     sessionDiagnostics,
     chatHistoryStore,
     signalHistoryStore,
@@ -272,7 +270,6 @@ export async function wireTurnCore(
     getConfig: () => config.get(),
     getSecret: (name) => config.secrets.get(name),
     getFetch: () => selectFetch(),
-    sessionStore,
     onUsage,
     chatHistoryStore,
     signalHistoryStore,
@@ -313,7 +310,6 @@ export async function wireTurnCore(
     appendTurnRecord: (record) => appendRecord(record),
     candidates: phase1.candidates,
     isDeferringProactive: deps.isDeferringProactive,
-    t,
     register,
   });
   const { dispatcher, guardrails, pacer, turnFeed } = turnWiring;

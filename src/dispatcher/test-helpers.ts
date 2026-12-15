@@ -260,8 +260,8 @@ export function droppedEnv(): BusEnvelope {
   };
 }
 
-export function completedEvent(env: ControlEnvelope, responseId = "resp_new"): ChatStreamEvent {
-  return { type: "completed", envelope: env, responseId };
+export function completedEvent(env: ControlEnvelope): ChatStreamEvent {
+  return { type: "completed", envelope: env };
 }
 
 export function deltaEvent(text: string): ChatStreamEvent {

@@ -6,7 +6,7 @@
 
 import { trimTrailingSlashes } from "../../config/server-url";
 import { TTS_PROVIDERS } from "../../config/tts-provider";
-import type { EndpointsConfig } from "../../contract";
+import { CHAT_APIS, type ChatApi, type EndpointsConfig, isChatApi } from "../../contract";
 import {
   createOverrideRecordSettings,
   localStorageStore,
@@ -33,10 +33,6 @@ export interface EndpointOverrides {
 }
 
 export type EndpointsStorage = PersistedStorage<EndpointOverrides>;
-
-/** Valid chat_api values that mergeEndpoints applies. Anything else (including empty) means no override. */
-const VALID_CHAT_APIS = ["responses", "chat_completions", "push"] as const;
-export type ChatTransport = (typeof VALID_CHAT_APIS)[number];
 
 interface EndpointFieldBase {
   key: keyof EndpointOverrides;
@@ -82,7 +78,7 @@ export const ENDPOINT_FIELD_SPECS = [
   // No resetGroup: no reset button clears this today (the "chat" service reset only clears
   // chat_base_url/chat_model/chat_api) — see endpoints-settings.test.ts's resetGroup pin test.
   { key: "chat_model_context_window", kind: "posInt", resetGroup: undefined },
-  { key: "chat_api", kind: "enum", enum: VALID_CHAT_APIS, resetGroup: "chat" },
+  { key: "chat_api", kind: "enum", enum: CHAT_APIS, resetGroup: "chat" },
   { key: "tts_provider", kind: "enum", enum: TTS_PROVIDERS, resetGroup: "tts" },
 ] as const satisfies readonly EndpointFieldSpec[];
 
@@ -208,10 +204,10 @@ export function createEndpointsSettings(opts?: { storage?: EndpointsStorage }) {
   });
 }
 
-/** The chat transport in effect: a valid override, else a valid bundled default, else Responses. */
-export function effectiveChatApi(override: string, bundled: string | undefined): ChatTransport {
-  if (isOneOf(VALID_CHAT_APIS, override)) return override;
-  return bundled !== undefined && isOneOf(VALID_CHAT_APIS, bundled) ? bundled : "responses";
+/** The chat transport in effect: a valid override, else a valid bundled default, else Chat Completions. */
+export function effectiveChatApi(override: string, bundled: string | undefined): ChatApi {
+  if (isChatApi(override)) return override;
+  return isChatApi(bundled) ? bundled : "chat_completions";
 }
 
 /** `presetId`'s stored chat_api override, coerced as the store coerces it; "" when it has none. */

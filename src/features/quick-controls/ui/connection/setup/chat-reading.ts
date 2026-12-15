@@ -1,5 +1,6 @@
 /** The chat connection the stores hold, as the guided part reads it: which server it is and what names it. */
 
+import type { ChatApi } from "../../../../../contract";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {
@@ -8,14 +9,13 @@ import {
   GEMINI_PRESET,
 } from "../../../../../settings/backend/chat-provider-presets";
 import {
-  type ChatTransport,
   type createEndpointsSettings,
   type EndpointOverrides,
   effectiveChatApi,
 } from "../../../../../settings/backend/endpoints-settings";
 
 export interface ChatReading {
-  api: ChatTransport;
+  api: ChatApi;
   /** The effective chat address, "" when none is set. */
   url: string;
   model: string;

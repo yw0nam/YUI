@@ -24,7 +24,6 @@ import type { RelationPreview } from "../../../contract/types";
 import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import type { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import type { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
-import type { createSessionStore } from "../../../io/chat/conversation/session-store";
 import type { createSignalHistoryStore } from "../../../io/chat/conversation/signal-history-store";
 import type { ServerCheck } from "../../../io/chat/models/server-check";
 import type { DelegationItem } from "../../../io/chat/push/push-frames";
@@ -141,7 +140,6 @@ type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 type VrmSelectionStore = ReturnType<typeof createVrmSelection>;
 type SpeakerSelectionStore = ReturnType<typeof createSpeakerSelection>;
 type SessionDiagnosticsStore = ReturnType<typeof createSessionDiagnosticsStore>;
-type SessionStore = ReturnType<typeof createSessionStore>;
 type ChatHistoryStore = ReturnType<typeof createChatHistoryStore>;
 type SignalHistoryStore = ReturnType<typeof createSignalHistoryStore>;
 
@@ -259,8 +257,6 @@ interface QuickControlsOptions {
   delegations?: DelegationsPanelPort;
   /** Session diagnostics (context usage · last compression), read by the occupancy readout. */
   sessionDiagnostics?: SessionDiagnosticsStore;
-  /** Current session id pointer. "Start fresh" clears it along with diagnostics. */
-  sessionStore?: SessionStore;
   /** Unified conversation transcript. Feeds the History tab; "Start fresh" closes the running session in it. */
   transcript?: Pick<ChatHistoryStore, "startNewSession" | "current" | "subscribe">;
   /** Signal records. Feed the History tab beside the turns they ran in. */
@@ -438,7 +434,6 @@ export function createQuickControls({
   announceSessionReset,
   delegations,
   sessionDiagnostics,
-  sessionStore,
   transcript,
   signalHistory,
   fillerSettings,
@@ -576,7 +571,6 @@ export function createQuickControls({
         transcript,
         signalHistory,
         sessionDiagnostics,
-        sessionStore,
         announceSessionReset,
         clearLocalAccess,
         pushSocket,

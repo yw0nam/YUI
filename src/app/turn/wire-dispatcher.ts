@@ -51,7 +51,6 @@ import { targetLabels } from "../../settings/relations/relation-targets";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { applyToolStatus } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
-import { showChainResetNotice } from "../../ui/notices/chain-reset-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import { wireGuardrailsOverrides } from "../cross-window/wire-window-sync";
 import type { ConversationStores } from "../settings/conversation-stores";
@@ -104,7 +103,6 @@ export function wireDispatcher(deps: {
   getConfig: () => AppConfig;
   getSecret: (name: string) => Promise<string | undefined>;
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;
-  sessionStore: ConversationStores["sessionStore"];
   /** The session readout's usage consumer, shared with the push transport. */
   onUsage: (usage: Usage) => void;
   chatHistoryStore: ConversationStores["chatHistoryStore"];
@@ -154,7 +152,6 @@ export function wireDispatcher(deps: {
   isDeferringProactive?: CreateDeps["isDeferringProactive"];
   /** Records one line per self-started candidate when it ended. */
   candidates: CandidateRecorder;
-  t: (key: string, vars?: Record<string, string | number>) => string;
   register: (teardown: () => void) => void;
 }): {
   dispatcher: Dispatcher;
@@ -177,7 +174,6 @@ export function wireDispatcher(deps: {
     getConfig,
     getSecret,
     getFetch,
-    sessionStore,
     onUsage,
     chatHistoryStore,
     signalHistoryStore,
@@ -212,7 +208,6 @@ export function wireDispatcher(deps: {
     turnNotice,
     appendTurnRecord,
     candidates,
-    t,
     register,
   } = deps;
 
@@ -257,11 +252,6 @@ export function wireDispatcher(deps: {
     renderer,
     getApiKey: () => getSecret(CHAT_API_KEY_SECRET),
     getFetch,
-    getPreviousResponseId: () => sessionStore.get() ?? undefined,
-    getPendingToolOutputs: () => sessionStore.outputs(),
-    onResponseId: (id, outputs) => sessionStore.set(id, outputs),
-    onResponseIdInvalid: () => sessionStore.clear(),
-    onChainReset: () => showChainResetNotice({ surfaces, t }),
     transcript: chatHistoryStore,
     addressedTo: deps.addressedTo,
     signalHistory: signalHistoryStore,

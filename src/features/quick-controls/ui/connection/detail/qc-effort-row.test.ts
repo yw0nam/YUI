@@ -227,7 +227,7 @@ describe("createQuickControls — reasoning-effort row", () => {
     });
 
     it("follows a live transport change in both directions", () => {
-      endpointsSettings.set({ chat_api: "responses" });
+      endpointsSettings.set({ chat_api: "chat_completions" });
       const qc = buildQc();
       qc.open();
       const { reason, disabled } = agentControls(qc);
@@ -235,7 +235,7 @@ describe("createQuickControls — reasoning-effort row", () => {
       act(() => endpointsSettings.set({ chat_api: "push" }));
       expect([disabled(), reason.hidden]).toEqual([true, false]);
 
-      act(() => endpointsSettings.set({ chat_api: "responses" }));
+      act(() => endpointsSettings.set({ chat_api: "chat_completions" }));
       expect([disabled(), reason.hidden]).toEqual([false, true]);
 
       act(() => qc.dispose());

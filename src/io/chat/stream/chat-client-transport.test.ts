@@ -13,13 +13,13 @@ import {
 } from "./chat-client";
 import { streamChatForTest as streamChat } from "./test-helpers";
 
-// ── openai SDK mock (same pattern as chat-client.test.ts) ──────────────────
+// ── openai SDK mock ─────────────────────────────────────────────────────────
 const capturedOpts: any[] = [];
 const createMock = vi.fn();
 vi.mock("openai", () => ({
   default: vi.fn((opts: any) => {
     capturedOpts.push(opts);
-    return { responses: { create: createMock } };
+    return { chat: { completions: { create: createMock } } };
   }),
 }));
 
@@ -42,24 +42,18 @@ async function collect(gen: AsyncGenerator<ChatStreamEvent>): Promise<ChatStream
 
 const CONFIG: EndpointsConfig = {
   chat_base_url: "http://localhost:8643/v1",
+  chat_api: "chat_completions",
   stt_base_url: "http://localhost:5517",
   tts_base_url: "http://localhost:8092",
 };
 
 const req = (over: Partial<ChatRequest> = {}): ChatRequest => ({
-  input: [{ role: "user", content: "hi" }],
+  messages: [{ role: "user", content: "hi" }],
   ...over,
 });
 
 const completed = (text: string): any => ({
-  type: "response.completed",
-  response: {
-    id: "resp_1",
-    status: "completed",
-    output: [
-      { type: "message", id: "msg_1", role: "assistant", content: [{ type: "output_text", text }] },
-    ],
-  },
+  choices: [{ index: 0, delta: { content: text }, finish_reason: "stop" }],
 });
 
 // ── transport seam tests ─────────────────────────────────────────────────────
@@ -97,7 +91,7 @@ describe("streamChat — fetch injection seam (D-TAURI-FETCH)", () => {
     );
 
     const final = events.find((e) => e.type === "completed");
-    expect(final!.type === "completed" && final!.envelope.speech_text).toBe("");
+    expect(final!.type === "completed" && final!.envelope.speech_text).toBe("hello");
   });
 });
 

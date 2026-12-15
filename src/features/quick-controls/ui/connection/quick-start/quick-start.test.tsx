@@ -361,7 +361,6 @@ describe("the free key — connected", () => {
     const s = setup(undefined, {
       url: GEMINI_PRESET.url,
       model: "models/custom",
-      chatApi: "responses",
       key: "AIza-old",
     });
 
@@ -372,7 +371,7 @@ describe("the free key — connected", () => {
     expect(s.endpointsSettings.get()).toMatchObject({
       chat_base_url: GEMINI_PRESET.url,
       chat_model: "models/custom",
-      chat_api: "responses",
+      chat_api: "",
     });
     expect(s.proactiveSettings.get().enabled).toBe(true);
     expect(s.scheduleSettings.get().enabled).toBe(true);

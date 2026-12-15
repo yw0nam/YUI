@@ -1204,7 +1204,7 @@ describe("wirePushMode", () => {
   });
 
   it("stays down in the other protocol modes", () => {
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     wireMode();
 
     expect(connect).not.toHaveBeenCalled();
@@ -1241,7 +1241,7 @@ describe("wirePushMode", () => {
   it("disconnects when the user leaves push mode", () => {
     wireMode();
 
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     endpointsSettings.change();
 
     expect(disconnect).toHaveBeenCalledTimes(1);
@@ -1275,7 +1275,7 @@ describe("wirePushMode", () => {
   });
 
   it("ignores a key edit while the mode is not push", () => {
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     wireMode();
     chatKeySettings.change();
 
@@ -1285,7 +1285,7 @@ describe("wirePushMode", () => {
 
   it("does not disconnect twice when the mode is left and left again", () => {
     wireMode();
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     endpointsSettings.change();
     endpointsSettings.change();
 
@@ -1298,7 +1298,7 @@ describe("wirePushMode", () => {
   });
 
   it("never creates the chip in the other protocol modes", () => {
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     wireMode();
 
     expect(chipCreate).not.toHaveBeenCalled();
@@ -1325,7 +1325,7 @@ describe("wirePushMode", () => {
   it("disposes the chip when the user leaves push mode", () => {
     wireMode();
 
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     endpointsSettings.change();
 
     expect(chipDispose).toHaveBeenCalledTimes(1);
@@ -1351,7 +1351,7 @@ describe("wirePushMode", () => {
 
   it("does not dispose the chip again on teardown once the mode already left push", () => {
     const dispose = wireMode();
-    endpoints.chat_api = "responses";
+    endpoints.chat_api = "chat_completions";
     endpointsSettings.change();
     dispose();
 

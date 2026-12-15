@@ -359,8 +359,6 @@ describe("backend_caller — structured logging", () => {
   });
 });
 
-// ── previous_response_id threading (OpenAI Responses conversation state) ────────
-
 describe("backend_caller — transcript recording", () => {
   function makeTranscript() {
     const entries: ChatHistoryEntry[] = [];
@@ -372,31 +370,7 @@ describe("backend_caller — transcript recording", () => {
     };
   }
 
-  it("successful user-triggered turn (Responses mode) → user + assistant appended in order", async () => {
-    const transcript = makeTranscript();
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      transcript,
-    });
-    script.events = [completedEvent({ speech_text: "안녕!" })];
-    await caller.call(turnOf(userEnv("안녕")));
-    expect(transcript.append).toHaveBeenCalledTimes(2);
-    expect(transcript.append).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ role: "user", text: "안녕" }),
-    );
-    expect(transcript.append).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ role: "assistant", text: "안녕!" }),
-    );
-  });
-
-  it("successful user-triggered turn (CC mode) → user + assistant appended too", async () => {
+  it("successful user-triggered turn → user + assistant appended in order", async () => {
     const transcript = makeTranscript();
     caller = createBackendCaller({
       config: { ...CONFIG, chat_api: "chat_completions" },
@@ -407,7 +381,7 @@ describe("backend_caller — transcript recording", () => {
       turnOutput,
       transcript,
     });
-    script.events = [completedEvent({ speech_text: "네" }, "")];
+    script.events = [completedEvent({ speech_text: "네" })];
     await caller.call(turnOf(userEnv("질문")));
     expect(transcript.append).toHaveBeenCalledTimes(2);
     expect(transcript.append).toHaveBeenNthCalledWith(
@@ -539,7 +513,7 @@ describe("backend_caller — session reset while a turn is in flight", () => {
     turnOutput.speak.mockImplementation(() => {
       store.startNewSession(100);
     });
-    script.events = [completedEvent({ speech_text: "답변" }, "")];
+    script.events = [completedEvent({ speech_text: "답변" })];
     return caller.call(turnOf(userEnv("질문")));
   }
 
@@ -586,7 +560,7 @@ describe("backend_caller — session reset while a turn is in flight", () => {
     turnOutput.speak.mockImplementation(() => {
       otherWindow.startNewSession(100);
     });
-    script.events = [completedEvent({ speech_text: "답변" }, "")];
+    script.events = [completedEvent({ speech_text: "답변" })];
     await caller.call(turnOf(userEnv("질문")));
 
     expect(saved).toEqual([
@@ -606,51 +580,12 @@ describe("backend_caller — session reset while a turn is in flight", () => {
       turnOutput,
       transcript: store,
     });
-    script.events = [completedEvent({ speech_text: "답변" }, "")];
+    script.events = [completedEvent({ speech_text: "답변" })];
     await caller.call(turnOf(userEnv("질문")));
 
     expect(store.entriesAfterLastBoundary()).toEqual([
       expect.objectContaining({ role: "user", text: "질문" }),
       expect.objectContaining({ role: "assistant", text: "답변" }),
     ]);
-  });
-});
-
-// ── onResponseId empty-string guard (CC completed events carry responseId:"") ──
-
-describe("backend_caller — onResponseId empty-string guard", () => {
-  it("responseId '' (Responses mode) → onResponseId NOT called", async () => {
-    const onResponseId = vi.fn();
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      onResponseId,
-    });
-    script.events = [completedEvent({ speech_text: "hi" }, "")];
-    await caller.call(turnOf(userEnv()));
-    expect(onResponseId).not.toHaveBeenCalled();
-  });
-
-  it("CC mode → previous_response_id snapshot/persist logic skipped entirely", async () => {
-    const onResponseId = vi.fn();
-    caller = createBackendCaller({
-      config: { ...CONFIG, chat_api: "chat_completions" },
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      getPreviousResponseId: () => "resp_prev",
-      onResponseId,
-    });
-    script.events = [completedEvent({ speech_text: "hi" }, "")];
-    await caller.call(turnOf(userEnv()));
-    const [, request] = script.spy.mock.calls[0];
-    expect("previous_response_id" in request).toBe(false);
-    expect(onResponseId).not.toHaveBeenCalled();
   });
 });

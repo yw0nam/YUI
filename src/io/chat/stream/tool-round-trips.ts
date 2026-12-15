@@ -8,7 +8,7 @@
 
 import type { ControlEnvelope, ExpressArgs } from "../../../contract";
 import type { ClientToolRegistry, ClientToolResult } from "../tools/client-tools";
-import type { ChatRequest, ChatStreamEvent, ToolOutputItem } from "./chat-client";
+import type { ChatRequest, ChatStreamEvent } from "./chat-client";
 import { runClientCall, shouldAnswer } from "./client-tool-run";
 import {
   boundarySeparator,
@@ -40,7 +40,7 @@ export type WireRoundEvent<W> =
       wire: W;
     }
   | { type: "in_band_error"; message: string }
-  | { type: "round_end"; responseId: string; emitTurnSpeechDone?: true };
+  | { type: "round_end"; emitTurnSpeechDone?: true };
 
 interface RoundContext {
   readonly index: number;
@@ -54,7 +54,6 @@ export interface StreamWireAdapter<W> {
     readonly roundText: string;
     readonly executed: readonly ExecutedCall<W>[];
   }): void;
-  unansweredOutputs?(executed: readonly ExecutedCall<W>[]): ToolOutputItem[] | undefined;
 }
 
 /**
@@ -168,14 +167,7 @@ export async function* runToolRoundTrips<W>(
             if (event.emitTurnSpeechDone) yield { type: "speech_done", text: speech_text };
             const envelope: ControlEnvelope = { speech_text };
             normalizeExpressIntoEnvelope(envelope, express);
-            // Calls nobody answered leave the response unchainable until their outputs go with its id.
-            const toolOutputs = adapter.unansweredOutputs?.(executed);
-            yield {
-              type: "completed",
-              envelope,
-              responseId: event.responseId,
-              ...(toolOutputs && toolOutputs.length > 0 ? { toolOutputs } : {}),
-            };
+            yield { type: "completed", envelope };
             return;
           }
         }

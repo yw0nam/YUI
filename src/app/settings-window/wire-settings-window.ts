@@ -158,8 +158,7 @@ export async function wireSettingsWindow(deps: {
     unifiedChatSwitch,
   } = settingsStores;
   // Quick Controls' session reset and History tab read the same instances the sync reloads.
-  const { sessionStore, sessionDiagnostics, chatHistoryStore, signalHistoryStore } =
-    conversationStores;
+  const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
   const voiceInputStatus = createVoiceInputStatus();
   const sourceProvider = resolveScreenSourceProvider();
 
@@ -331,7 +330,6 @@ export async function wireSettingsWindow(deps: {
       expressMotionSettings,
       plugins: mcpHost && { host: mcpHost, manage: mcpHostManage },
       sessionDiagnostics,
-      sessionStore,
       transcript: chatHistoryStore,
       signalHistory: signalHistoryStore,
       bubbleDisplaySettings,

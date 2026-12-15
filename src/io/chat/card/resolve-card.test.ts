@@ -45,8 +45,8 @@ describe("resolveCard", () => {
   it("a default card follows the UI language and an own card does not", () => {
     const own = { ...EMPTY_CARD, name: "Mira", first_mes: "Evening." };
     const greetingIn = (locale: "en" | "ja", card: typeof own | null) =>
-      resolveCard({ ...base, settings: { ...settings, card }, locale, chatApi: "responses" })?.card
-        .first_mes;
+      resolveCard({ ...base, settings: { ...settings, card }, locale, chatApi: "chat_completions" })
+        ?.card.first_mes;
     expect([greetingIn("en", null), greetingIn("ja", null)]).toEqual([
       "Hi, {{user}}.",
       "こんにちは、{{user}}。",
@@ -56,7 +56,7 @@ describe("resolveCard", () => {
 
   it.each([
     ["push", settings],
-    ["responses", { ...settings, send_card: false }],
+    ["chat_completions", { ...settings, send_card: false }],
   ] as const)("is null on %s or with the switch off", (chatApi, s) => {
     expect(resolveCard({ ...base, settings: s, chatApi })).toBeNull();
   });

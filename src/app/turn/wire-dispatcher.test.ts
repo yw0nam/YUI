@@ -148,7 +148,6 @@ describe("wireDispatcher", () => {
       getConfig: () => ({}) as never,
       getSecret: () => Promise.resolve(undefined),
       getFetch: () => Promise.resolve(undefined),
-      sessionStore: {} as never,
       onUsage: () => {},
       chatHistoryStore: {} as never,
       signalHistoryStore: {} as never,
@@ -193,7 +192,6 @@ describe("wireDispatcher", () => {
       showVoiceError,
       turnNotice,
       appendTurnRecord: vi.fn(),
-      t: (key: string) => key,
       register,
       onTurnDropped,
     });
@@ -243,7 +241,7 @@ describe("wireDispatcher", () => {
       chat_base_url: "http://localhost:8642",
       stt_base_url: "",
       tts_base_url: "",
-      chat_api: "responses",
+      chat_api: "chat_completions",
       broker_base_url: "http://localhost:3201/mcp",
     } as EndpointsConfig,
   ])("declares generate_express without avatar tools for endpoints %j", (endpoints) => {

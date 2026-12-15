@@ -13,9 +13,9 @@ import type { EndpointsConfig } from "../../contract";
 import type { EndpointOverrides, EndpointsStorage } from "./endpoints-settings";
 import {
   createEndpointsSettings,
-  effectiveChatApi,
   ENDPOINT_FIELD_SPECS,
   ENDPOINT_VALUE_MAX_LEN,
+  effectiveChatApi,
   endpointDefaultsFromConfig,
   isValidEndpointUrl,
   localStorageEndpointsStorage,
@@ -393,13 +393,6 @@ describe("mergeEndpoints", () => {
     expect(out.chat_api).toBe("chat_completions");
   });
 
-  it("applies chat_api = 'responses'", () => {
-    const base = baseConfig();
-    base.chat_api = "chat_completions";
-    const out = mergeEndpoints(base, { ...EMPTY, chat_api: "responses" });
-    expect(out.chat_api).toBe("responses");
-  });
-
   it("applies chat_api = 'push'", () => {
     const base = baseConfig();
     base.chat_api = "chat_completions";
@@ -409,16 +402,16 @@ describe("mergeEndpoints", () => {
 
   it("ignores an empty chat_api override (keeps base default)", () => {
     const base = baseConfig();
-    base.chat_api = "responses";
+    base.chat_api = "push";
     const out = mergeEndpoints(base, { ...EMPTY, chat_api: "" });
-    expect(out.chat_api).toBe("responses");
+    expect(out.chat_api).toBe("push");
   });
 
   it("ignores an unknown chat_api override (keeps base default)", () => {
     const base = baseConfig();
-    base.chat_api = "responses";
+    base.chat_api = "push";
     const out = mergeEndpoints(base, { ...EMPTY, chat_api: "graphql" });
-    expect(out.chat_api).toBe("responses");
+    expect(out.chat_api).toBe("push");
   });
 
   // ── tts_provider / tts_model override ──
@@ -569,7 +562,7 @@ describe("ENDPOINT_FIELD_SPECS", () => {
   it("assigns kind 'enum' to chat_api with its valid-value list", () => {
     const chatApi = ENDPOINT_FIELD_SPECS.find((s) => s.key === "chat_api")!;
     expect(chatApi.kind).toBe("enum");
-    expect(chatApi.enum).toEqual(["responses", "chat_completions", "push"]);
+    expect(chatApi.enum).toEqual(["chat_completions", "push"]);
   });
 
   it("assigns kind 'enum' to tts_provider with every provider", () => {

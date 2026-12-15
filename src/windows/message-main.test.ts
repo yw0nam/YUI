@@ -163,7 +163,7 @@ it.each<[string, () => Promise<void>, { label: string; lost: boolean; hidden: bo
 
 // The window reads the pet window's states, not the chat protocol in storage.
 it("shows the lost pill even where storage names a non-push protocol", async () => {
-  localStorage.setItem("yui.endpoints", JSON.stringify({ chat_api: "responses" }));
+  localStorage.setItem("yui.endpoints", JSON.stringify({ chat_api: "chat_completions" }));
   await boot();
 
   answer({ kind: "reconnecting", delay_ms: 4_000 });

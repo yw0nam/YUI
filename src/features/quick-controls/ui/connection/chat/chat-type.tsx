@@ -4,9 +4,9 @@
  */
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { CHAT_APIS, type ChatApi } from "../../../../../contract";
 import { Select } from "../../../../../ui/controls/select";
 import { t } from "../../../../../ui/i18n";
-import { CHAT_APIS, type ChatApi } from "../../constants";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import "./chat-type.css";
 

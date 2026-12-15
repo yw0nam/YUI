@@ -16,10 +16,6 @@ import {
   localStorageSessionDiagnosticsStorage,
 } from "../../io/chat/conversation/session-diagnostics";
 import {
-  createSessionStore,
-  localStorageSessionStorage,
-} from "../../io/chat/conversation/session-store";
-import {
   createSignalHistoryStore,
   localStorageSignalHistoryStorage,
 } from "../../io/chat/conversation/signal-history-store";
@@ -35,11 +31,10 @@ export function createConversationStores() {
   const contextHistory = createContextHistory({
     storage: localStorageContextHistory(),
   });
-  // Session continuity: rotating response.id pointer plus usage diagnostics, synced cross-window.
-  const sessionStore = createSessionStore(localStorageSessionStorage());
+  // Usage diagnostics for the context readout, synced cross-window.
   const sessionDiagnostics = createSessionDiagnosticsStore(localStorageSessionDiagnosticsStorage());
-  // Unified conversation transcript — both protocol modes append, and only CC mode pulls its
-  // outbound share from here. "Start new conversation" writes a session boundary instead of erasing it.
+  // Unified conversation transcript — every turn appends to it, and the chat transport sends from it.
+  // "Start new conversation" writes a session boundary instead of erasing it.
   const chatHistoryStore = createChatHistoryStore({ storage: localStorageChatHistoryStorage() });
   // Per-turn signal records, kept per preset beside the transcript so History folds them into its sessions.
   const signalHistoryStore = createSignalHistoryStore({
@@ -55,7 +50,6 @@ export function createConversationStores() {
 
   return {
     contextHistory,
-    sessionStore,
     sessionDiagnostics,
     chatHistoryStore,
     signalHistoryStore,

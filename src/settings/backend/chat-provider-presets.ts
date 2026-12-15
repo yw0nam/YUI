@@ -1,4 +1,4 @@
-import type { ChatTransport } from "./endpoints-settings";
+import type { ChatApi } from "../../contract";
 
 // Chat provider presets (Connection tab, chat section) — selecting one autofills chat_base_url with the
 // provider's OpenAI-compatible path, the chat_model, the chat protocol, or a combination. Brand names
@@ -27,7 +27,7 @@ export interface ChatProviderPreset {
   /** Autofilled chat_model. Absent where the user picks the model. */
   model?: string;
   /** Protocol the provider speaks. Absent where the provider speaks the current one. */
-  chatApi?: ChatTransport;
+  chatApi?: ChatApi;
   /** Present for an agent the Connection page connects. */
   agent?: ChatAgentSocket;
 }

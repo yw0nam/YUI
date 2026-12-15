@@ -97,9 +97,9 @@ describe("createConnectionPage — the page", () => {
   it.each([
     ["the free key's server: its stored-key check", GEMINI_PRESET.url, "", ["models"]],
     [
-      "a Responses server set by hand: the chat fields' read",
+      "a server set by hand: the chat fields' read",
       "http://localhost:8643/v1",
-      "responses",
+      "chat_completions",
       ["models"],
     ],
     ["another server: the chat fields' read", "http://localhost:8643/v1", "", ["models"]],
@@ -115,7 +115,7 @@ describe("createConnectionPage — the page", () => {
   });
 
   it("a revisit with Set it by hand open sends the chat fields' read alone", async () => {
-    const s = setup("http://localhost:8643/v1", "responses", "k-1");
+    const s = setup("http://localhost:8643/v1", "chat_completions", "k-1");
     act(() => {
       s.hand().open = true;
     });

@@ -1,6 +1,5 @@
-/** Pure encoders for the Responses input of a turn: the tagged client_context block, the user item, and the items around it. */
+/** The outbound turn: its framed client_context block, the user's text, and the item a size check measures. */
 import type { InputContext } from "../../contract";
-import type { ChatRequest, ToolOutputItem } from "../../io/chat/stream/chat-client";
 import { frameClientContext } from "../../io/chat/stream/client-context-frame";
 import type { BusEnvelope } from "../core/event-bus";
 import { backgroundMarker } from "./background-marker";
@@ -34,41 +33,12 @@ export function buildTurnInput(
   };
 }
 
-/** One Responses user item: the input array has no system slot, so the context blocks ride inside the turn ahead of the utterance. */
-export function encodeInput(turnInput: TurnInput, postHistory = ""): ChatRequest["input"] {
-  const text = [
-    ...(postHistory
-      ? ["<post_history_instructions>", postHistory, "</post_history_instructions>"]
-      : []),
-    turnInput.framedClientContext,
-    "",
-    turnInput.requestText,
-  ].join("\n");
-  const userContent = turnInput.images.length
-    ? [
-        ...turnInput.images.map((image_url) => ({ type: "input_image", image_url })),
-        { type: "input_text", text },
-      ]
-    : text;
-
-  return [{ role: "user", content: userContent }];
-}
-
-/**
- * The whole Responses input of one attempt: the stored response's pending tool outputs on a
- * continuing chain, or the session's greetings on a fresh one, then the user items.
- */
-export function composeResponsesInput(input: {
-  userItems: ChatRequest["input"];
-  pendingOutputs: readonly ToolOutputItem[];
-  greetingReplay: readonly string[];
-  freshChain: boolean;
-}): ChatRequest["input"] {
-  const { userItems, pendingOutputs, greetingReplay, freshChain } = input;
+/** The turn's user item, text only: what a Skill turn's size is measured on, images beside it. */
+export function encodeInput(turnInput: TurnInput): { role: "user"; content: string }[] {
   return [
-    ...(freshChain
-      ? greetingReplay.map((content) => ({ role: "assistant", content }))
-      : pendingOutputs),
-    ...(userItems as unknown[]),
+    {
+      role: "user",
+      content: [turnInput.framedClientContext, "", turnInput.requestText].join("\n"),
+    },
   ];
 }

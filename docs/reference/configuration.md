@@ -68,7 +68,7 @@ Any model that calls tools works, such as [`gpt-5-mini`](https://platform.openai
 
 A model that stops on its cue calls without speaking gets the tool results back and re-requests, so the turn still reaches speech in up to eight round trips. A model that speaks alongside its cues finishes in one request.
 
-See [CC mode transport](../reference/client-context.md#cc-mode-transport-chat-completions) and [Tool-call round trip](../reference/client-tools.md#tool-call-round-trip).
+See [The messages array](../reference/client-context.md#the-messages-array) and [Tool-call round trip](../reference/client-tools.md#tool-call-round-trip).
 
 ### Responses (Option B)
 

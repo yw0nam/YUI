@@ -1,29 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { composeResponsesInput } from "./request-input";
+import { encodeInput } from "./request-input";
 
-const USER = [{ role: "user", content: "hi" }];
-const PENDING = [{ type: "function_call_output" as const, call_id: "call_1", output: "ok" }];
-
-describe("composeResponsesInput", () => {
-  it("continuing a chain: pending outputs, then user; no greeting", () => {
+describe("encodeInput", () => {
+  it("is the framed client_context block, a blank line, then the text the turn sends", () => {
     expect(
-      composeResponsesInput({
-        userItems: USER,
-        pendingOutputs: PENDING,
-        greetingReplay: ["Hello."],
-        freshChain: false,
+      encodeInput({
+        framedClientContext: "<client_context>\ntime: now\n</client_context>",
+        userText: undefined,
+        requestText: "(I just poked you)",
+        images: [],
       }),
-    ).toEqual([...PENDING, ...USER]);
+    ).toEqual([
+      {
+        role: "user",
+        content: "<client_context>\ntime: now\n</client_context>\n\n(I just poked you)",
+      },
+    ]);
   });
 
-  it("a fresh chain: greeting, then user", () => {
+  it("leaves the images out: the skill size check measures the text alone", () => {
     expect(
-      composeResponsesInput({
-        userItems: USER,
-        pendingOutputs: [],
-        greetingReplay: ["Hello."],
-        freshChain: true,
+      encodeInput({
+        framedClientContext: "<client_context>\ntime: now\n</client_context>",
+        userText: "look",
+        requestText: "look",
+        images: ["data:image/png;base64,AAA"],
       }),
-    ).toEqual([{ role: "assistant", content: "Hello." }, ...USER]);
+    ).toEqual([
+      {
+        role: "user",
+        content: "<client_context>\ntime: now\n</client_context>\n\nlook",
+      },
+    ]);
   });
 });

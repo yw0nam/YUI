@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * chat-type.test.tsx — the chat type row tells the three types apart: the popup carries the
- * long names, the closed trigger and the summary hint show the short name, and the description
- * line follows the selection.
+ * chat-type.test.tsx — the chat type row tells the two types apart: the popup carries the long
+ * names, the closed trigger and the summary hint show the short name, and the description line
+ * follows the selection.
  */
 import { readFileSync } from "node:fs";
 import { fireEvent } from "@testing-library/react";
@@ -20,20 +20,18 @@ import { createConnectionPage } from "../connection-page";
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ORDER = ["chat_completions", "responses", "push"] as const;
+const ORDER = ["chat_completions", "push"] as const;
 const LONG = {
   en: {
     chat_completions: "Chat Completions · YUI sends the history",
-    responses: "Responses · the server keeps the history",
     push: "Push · persistent connection",
   },
   ko: {
     chat_completions: "Chat Completions · 기록을 YUI가 보냄",
-    responses: "Responses · 기록을 서버가 보관",
     push: "Push · 연결 유지",
   },
 } as const;
-const SHORT = { chat_completions: "Chat Completions", responses: "Responses", push: "Push" };
+const SHORT = { chat_completions: "Chat Completions", push: "Push" };
 
 describe("chat type row", () => {
   let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
@@ -90,7 +88,7 @@ describe("chat type row", () => {
     const tab = build("en");
     const select = q(tab.el, ".yui-chat-type");
     const desc = q(tab.el, ".yui-chat-type__desc");
-    const expected = { chat_completions: "Ollama", responses: "OpenAI", push: "speak first" };
+    const expected = { chat_completions: "Ollama", push: "speak first" };
     for (const api of ORDER) {
       if (select.textContent !== SHORT[api]) await pickOption(select, LONG.en[api]);
       expect(select.textContent).toBe(SHORT[api]);
@@ -110,7 +108,7 @@ describe("chat type row", () => {
       const tab = build(locale);
       const select = q(tab.el, ".yui-chat-type");
       for (const api of ORDER) {
-        if (api !== "responses") await pickOption(select, t(`svc.chat_option_${api}`));
+        await pickOption(select, t(`svc.chat_option_${api}`));
         const desc = q(tab.el, ".yui-chat-type__desc");
         expect(desc.querySelectorAll("a")).toHaveLength(0);
         expect(desc.textContent).not.toContain("{agent}");
@@ -122,7 +120,7 @@ describe("chat type row", () => {
   it("the fade class leaves when its animation ends, so the next change replays it", async () => {
     const tab = build("en");
     const desc = q(tab.el, ".yui-chat-type__desc");
-    await pickOption(q(tab.el, ".yui-chat-type"), LONG.en.chat_completions);
+    await pickOption(q(tab.el, ".yui-chat-type"), LONG.en.push);
     expect(desc.classList.contains("is-swapping")).toBe(true);
     fireEvent.animationEnd(desc);
     expect(desc.classList.contains("is-swapping")).toBe(false);

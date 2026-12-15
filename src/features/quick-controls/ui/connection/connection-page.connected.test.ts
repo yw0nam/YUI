@@ -75,8 +75,8 @@ describe("createConnectionPage — connected", () => {
       },
     ],
     [
-      "a Responses server no preset names",
-      { url: "http://127.0.0.1:18789/v1", api: "responses", model: "openclaw/main" },
+      "a server no preset names",
+      { url: "http://127.0.0.1:18789/v1", api: "chat_completions", model: "openclaw/main" },
       {
         row: ["127.0.0.1:18789", "openclaw/main at 127.0.0.1:18789"],
         status: [],
@@ -270,7 +270,7 @@ describe("createConnectionPage — connected", () => {
       act(() =>
         s.endpointsSettings.set({
           chat_base_url: "http://127.0.0.1:18789/v1",
-          chat_api: "responses",
+          chat_api: "chat_completions",
           chat_model: "m",
         }),
       );

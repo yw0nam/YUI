@@ -1,9 +1,8 @@
 /**
  * Chat client — thin ADAPTER over the official `openai` SDK.
  *
- * `streamChat` builds the SDK client and routes to the transport selected by `config.chat_api`:
- * Responses (responses-stream.ts) or Chat Completions (chat-completions-stream.ts). Both map the
- * wire onto `ChatStreamEvent`.
+ * `streamChat` builds the SDK client and maps the Chat Completions stream (chat-completions-stream.ts)
+ * onto `ChatStreamEvent`.
  *
  * Transport: Tauri webview gets CORS bypass + SSE streaming via the fetch injected by tauri-plugin-cors-fetch
  *   (plugin-http cannot stream SSE). `selectFetch()` chooses fetch per environment and injects it into
@@ -12,7 +11,6 @@
 
 import OpenAI from "openai";
 
-import type { ResponseInputItem } from "openai/resources/responses/responses";
 import type {
   ControlEnvelope,
   EndpointsConfig,
@@ -24,10 +22,6 @@ import { isTauri } from "../../../tauri-env";
 import type { ClientToolRegistry } from "../tools/client-tools";
 import type { CCMessage } from "./chat-completions";
 import { streamChatCompletions } from "./chat-completions-stream";
-import { streamResponses } from "./responses-stream";
-
-/** The result of a function call the model never saw answered — the next turn sends it with the response id. */
-export type ToolOutputItem = ResponseInputItem.FunctionCallOutput;
 
 /** Incremental events streamed to client during parsing. */
 export type ChatStreamEvent =
@@ -38,13 +32,7 @@ export type ChatStreamEvent =
   | { type: "express"; args: ExpressArgs }
   | { type: "tool_status"; status: ToolStatus }
   | { type: "usage"; usage: Usage }
-  | {
-      type: "completed";
-      envelope: ControlEnvelope;
-      responseId: string;
-      /** Responses only: outputs for the final response's calls that got no round trip. */
-      toolOutputs?: ToolOutputItem[];
-    }
+  | { type: "completed"; envelope: ControlEnvelope }
   | { type: "error"; message: string; status?: number }
   /** any wire activity we don't otherwise consume — resets the caller's idle watchdog without ending "thinking". */
   | { type: "keepalive" };
@@ -66,19 +54,13 @@ function makeClient(opts: ConstructorParameters<typeof OpenAI>[0]): OpenAI {
 }
 
 export interface ChatRequest {
-  /** OpenAI-compatible input (messages / input items). Includes InputContext encoding. */
-  input: unknown;
-  /** Server-side conversation state (Responses API). */
-  previous_response_id?: string;
-  /** Responses reasoning.effort / Chat Completions top-level reasoning_effort. Omitted if unset. */
+  /** Top-level reasoning_effort. Omitted if unset. */
   reasoning_effort?: "none" | "minimal" | "low" | "medium";
-  /** instructions runtime override. Non-empty takes precedence over config.chat_instructions. Responses only (CC already in messages). */
-  instructions?: string;
   /** Mid-flight abort. */
   signal?: AbortSignal;
   /** The turn this request belongs to; handed to every client tool call it runs. */
   turnId?: string;
-  /** Chat Completions mode: pre-assembled messages (chat-completions.buildCCMessages). Used when config.chat_api==="chat_completions". */
+  /** Pre-assembled messages (chat-completions.buildCCMessages). */
   messages?: CCMessage[];
 }
 
@@ -106,33 +88,7 @@ export async function selectFetch(): Promise<typeof globalThis.fetch | undefined
   return undefined;
 }
 
-/**
- * Selects baseURL. Tauri uses absolute URLs directly via cors-fetch. Dev web sends the request through
- * the dev server's `/__backend` mount (scripts/dev-backend-proxy.mjs), which forwards it to the configured
- * host and port without CORS preflight. Prod web passes the URL through unchanged. Chat Completions mode
- * returns the configured URL in every environment.
- */
-export function selectChatBaseUrl(
-  configuredBaseUrl: string,
-  env?: { isTauri?: boolean; isDev?: boolean; origin?: string },
-  chatApi?: EndpointsConfig["chat_api"],
-): string {
-  if (chatApi === "chat_completions") return configuredBaseUrl;
-
-  const g = globalThis as { location?: { origin?: string } };
-  const tauriRuntime = env?.isTauri ?? isTauri();
-  const isDev = env?.isDev ?? import.meta.env?.DEV;
-  const origin = env?.origin ?? g.location?.origin;
-
-  if (tauriRuntime) return configuredBaseUrl;
-  if (isDev && origin) {
-    const { protocol, host, pathname } = new URL(configuredBaseUrl);
-    return `${origin}/__backend/${protocol.slice(0, -1)}/${host}${pathname}`;
-  }
-  return configuredBaseUrl;
-}
-
-/** Builds the SDK client and routes to the transport `config.chat_api` selects. */
+/** Builds the SDK client and streams one turn over Chat Completions. */
 export async function* streamChat(
   config: EndpointsConfig,
   request: ChatRequest,
@@ -141,10 +97,10 @@ export async function* streamChat(
   // Abort immediately without hang if signal already aborted.
   if (request.signal?.aborted) return;
 
-  // SDK appends /responses after baseURL, so baseURL is the API root (e.g., .../v1).
+  // The SDK appends /chat/completions after baseURL, so baseURL is the API root (e.g., .../v1).
   // Unset apiKey defaults to unauthenticated placeholder.
   const clientOpts: ConstructorParameters<typeof OpenAI>[0] = {
-    baseURL: selectChatBaseUrl(config.chat_base_url, undefined, config.chat_api),
+    baseURL: config.chat_base_url,
     apiKey: opts.apiKey ?? "yui-local-placeholder",
     dangerouslyAllowBrowser: true,
   };
@@ -153,9 +109,5 @@ export async function* streamChat(
   }
   const client = makeClient(clientOpts);
 
-  if (config.chat_api === "chat_completions") {
-    yield* streamChatCompletions(client, config, request, opts.tools);
-    return;
-  }
-  yield* streamResponses(client, config, request, opts.tools);
+  yield* streamChatCompletions(client, config, request, opts.tools);
 }

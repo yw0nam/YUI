@@ -5,7 +5,6 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatHistoryStore } from "../../../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../../../io/chat/conversation/session-store";
 import type { DelegationItem } from "../../../../../io/chat/push/push-frames";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
@@ -135,7 +134,6 @@ describe("createQuickControls — session section delegated list", () => {
       createQuickControls({
         ...defaultQcArgs(mount),
         transcript: createChatHistoryStore(),
-        sessionStore: createSessionStore(),
         sessionDiagnostics: createSessionDiagnosticsStore(),
         delegations,
       }),
@@ -258,7 +256,6 @@ describe("createQuickControls — session section delegated list", () => {
         createQuickControls({
           ...defaultQcArgs(mount),
           transcript: createChatHistoryStore(),
-          sessionStore: createSessionStore(),
           sessionDiagnostics: createSessionDiagnosticsStore(),
           endpointsSettings,
           delegations,
@@ -407,7 +404,6 @@ describe("createQuickControls — session section delegated list", () => {
 describe("createQuickControls — session section", () => {
   let mount: HTMLElement;
   let sessionDiagnostics: ReturnType<typeof createSessionDiagnosticsStore>;
-  let sessionStore: ReturnType<typeof createSessionStore>;
 
   beforeEach(() => {
     let rafId = 0;
@@ -419,7 +415,6 @@ describe("createQuickControls — session section", () => {
     mount = document.createElement("div");
     document.body.appendChild(mount);
     sessionDiagnostics = createSessionDiagnosticsStore();
-    sessionStore = createSessionStore();
     try {
       globalThis.localStorage?.clear();
     } catch {
@@ -441,7 +436,6 @@ describe("createQuickControls — session section", () => {
         ...defaultQcArgs(mount),
         transcript: createChatHistoryStore(),
         sessionDiagnostics,
-        sessionStore,
         ...extra,
       }),
     );

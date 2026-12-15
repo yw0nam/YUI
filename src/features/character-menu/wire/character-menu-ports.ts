@@ -84,7 +84,6 @@ export function createCharacterMenuPorts(deps: {
     swapSpeaker(option: SpeakerOption): Promise<void>;
   };
   conversation: {
-    sessionStore: ResetInput["sessionStore"];
     sessionDiagnostics: ResetInput["sessionDiagnostics"];
     chatHistoryStore: ResetInput["transcript"];
   };
@@ -136,7 +135,6 @@ export function createCharacterMenuPorts(deps: {
       reset: () =>
         resetConversation({
           transcript: deps.conversation.chatHistoryStore,
-          sessionStore: deps.conversation.sessionStore,
           sessionDiagnostics: deps.conversation.sessionDiagnostics,
           stopTurn: deps.stopTurn,
           clearLocalAccess: deps.clearLocalAccess,

@@ -6,7 +6,6 @@ import type { AvatarOption } from "../../../config/validators/avatar/types";
 import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
-import { createSessionStore } from "../../../io/chat/conversation/session-store";
 import type { DelegationItem } from "../../../io/chat/push/push-frames";
 import type {
   createSpeakerSelection,
@@ -318,7 +317,6 @@ describe("createQuickControls — construction and disposal", () => {
       messageWindowSettings,
       voiceStatus,
       transcript: createChatHistoryStore(),
-      sessionStore: createSessionStore(),
       sessionDiagnostics: createSessionDiagnosticsStore(),
       ...(opts.delegations ? { delegations: opts.delegations } : {}),
       ...(opts.refreshVoiceList ? { refreshVoiceList: opts.refreshVoiceList } : {}),

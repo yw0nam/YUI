@@ -713,8 +713,8 @@ describe("createQuickControls — endpoints + API keys", () => {
     return qc.el.querySelector<HTMLButtonElement>(".yui-chat-type")!;
   }
 
-  it("renders an interactive Chat-API dropdown (responses/chat_completions/push) in the Chat section", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+  it("renders an interactive Chat-API dropdown (chat_completions/push) in the Chat section", async () => {
+    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
     qc.open();
 
     const sel = chatTypeSelect(qc);
@@ -726,7 +726,6 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(sel.disabled).toBe(false);
     expect(await optionNames(sel)).toEqual([
       "Chat Completions · 기록을 YUI가 보냄",
-      "Responses · 기록을 서버가 보관",
       "Push · 연결 유지",
     ]);
 
@@ -742,21 +741,21 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   it("reflects the effective chat_api on the dropdown: override wins over the default", () => {
     endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "push" });
     qc.open();
     expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
   });
 
-  it("falls back to 'responses' when no override and no default is available", () => {
+  it("falls back to 'chat_completions' when no override and no default is available", () => {
     const qc = buildQc();
     qc.open();
-    expect(chatTypeSelect(qc).textContent).toBe("Responses");
+    expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
     act(() => qc.dispose());
   });
 
   it("selecting 'chat_completions' persists the override and updates the summary hint", async () => {
-    const qc = buildQc({ getDefaultChatApi: () => "responses" });
+    const qc = buildQc({ getDefaultChatApi: () => "push" });
     qc.open();
 
     await pickOption(chatTypeSelect(qc), "Chat Completions · 기록을 YUI가 보냄");
@@ -764,17 +763,6 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const hint = qc.el.querySelector<HTMLElement>(".yui-chat-summary-hint")!;
     expect(hint.textContent).toBe("Chat Completions");
-
-    act(() => qc.dispose());
-  });
-
-  it("selecting 'responses' toggles back and persists the override", async () => {
-    endpointsSettings.set({ chat_api: "chat_completions" });
-    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
-    qc.open();
-
-    await pickOption(chatTypeSelect(qc), "Responses · 기록을 서버가 보관");
-    expect(endpointsSettings.get().chat_api).toBe("responses");
 
     act(() => qc.dispose());
   });
