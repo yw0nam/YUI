@@ -1,8 +1,8 @@
 //! Bring-your-own `.vrma` clip import: the picker, the VRM Animation check, and the copy into `<app_data_dir>/motions/`.
 
 use crate::import_fs::{
-    app_data_subdir, claim_and_copy, ensure_within, open_and_import, sanitize_stem, short_hash,
-    ClaimTarget, SniffKind,
+    app_data_subdir, claim_and_copy, ensure_within, open_and_import, sanitize_stem, ClaimTarget,
+    SniffKind,
 };
 use serde::Serialize;
 use std::io::{Cursor, Read};
@@ -54,15 +54,15 @@ fn motions_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app_data_subdir(app, "motions")
 }
 
-/// An opaque hex stem no earlier import of the same file can reuse (identity, clock, process counter).
-fn opaque_stem(identity: &str) -> String {
+/// A time-ordered hex stem unique per process: clock nanos then a counter, so no id comes back.
+fn opaque_stem() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|since| since.as_nanos())
         .unwrap_or_default();
-    let count = COUNTER.fetch_add(1, Ordering::Relaxed);
-    short_hash(&format!("{identity}\n{nanos}\n{count}"))
+    let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{nanos:x}{counter:04x}")
 }
 
 /// The JSON chunk of a GLB 2 container whose declared length and chunk bounds all fit `bytes`.
@@ -150,7 +150,7 @@ fn import_into(
     if !glb_json(&bytes).is_some_and(is_vrma_json) {
         return Err(VrmaImportError::NotVrma);
     }
-    let stem = opaque_stem(identity);
+    let stem = opaque_stem();
     claim_and_copy(
         Cursor::new(bytes),
         &ClaimTarget {
@@ -289,12 +289,12 @@ mod tests {
         let (clip_id, dest) = import(&dir, Some("wave.vrma"), &bytes, 1024 * 1024).unwrap();
         assert_eq!(dest, dir.join(format!("{clip_id}.vrma")));
         assert_eq!(std::fs::read(&dest).unwrap(), bytes);
-        assert!(clip_id.len() <= 6, "{clip_id}");
-        assert!(clip_id.chars().all(|c| c.is_ascii_hexdigit()), "{clip_id}");
+        assert!(!clip_id.is_empty());
+        assert_eq!(sanitize_stem(&clip_id), clip_id);
         let (second, _) = import(&dir, Some("wave.vrma"), &bytes, 1024 * 1024).unwrap();
         assert_ne!(
             second, clip_id,
-            "a deleted clip's id is never handed out again"
+            "two imports of the same file get different ids"
         );
         std::fs::remove_dir_all(dir.parent().unwrap()).ok();
     }
