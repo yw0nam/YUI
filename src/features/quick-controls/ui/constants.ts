@@ -32,8 +32,8 @@ export const SEG_LABEL_KEYS: Record<ReasoningEffort, string> = {
 };
 
 // Endpoints section: text-input fields, derived from the endpoint and STT server field tables
-// (url/string-kind rows only — enum/posInt-kind fields render as a dropdown or devtools input
-// elsewhere, not as a labeled text row here). If url=true, live validation with isValidEndpointUrl.
+// (url/string-kind rows only — enum-kind fields have their own select and posInt-kind fields their
+// own NumberRow, not a labeled text row here). If url=true, live validation with isValidEndpointUrl.
 interface EndpointFieldDef {
   key: keyof EndpointOverrides | keyof SttServerOverrides;
   labelKey: string;

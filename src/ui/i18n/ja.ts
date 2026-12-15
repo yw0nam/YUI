@@ -250,10 +250,6 @@ const ja: Record<string, string> = {
   "devtools.inspector.turns_aria": "最近のターン",
   "devtools.inspector.empty_title": "送信済みのコンテキストはまだありません",
   "devtools.inspector.empty_sub": "成功したターンがここに表示されます。",
-  "devtools.advanced.limits": "上限",
-  "devtools.advanced.context_window_label": "コンテキストウィンドウ（トークン）",
-  "devtools.advanced.context_window_sub": "空欄の場合は同梱のエンドポイント設定を使用",
-  "devtools.advanced.context_window_default": "デフォルト",
   "devtools.advanced.wording_heading": "クライアントコンテキストの文言",
   "devtools.advanced.wording_note":
     "<client_context> 内の説明文を調整します。固定のパーサー接頭辞と trigger: user message は変更されません。",
@@ -794,6 +790,10 @@ const ja: Record<string, string> = {
   "svc.chat_preset_label": "プロバイダー",
   "svc.chat_preset_aria": "チャットサービス選択",
   "svc.chat_preset_custom": "カスタム",
+  "svc.chat_context_window_label": "コンテキストウィンドウ",
+  "svc.chat_context_window_sub":
+    "Chat Completions では会話履歴をこのサイズに合わせて切り詰め、履歴の使用量バーもこの値を基準にします。空欄なら既定値を使います。",
+  "svc.chat_context_window_unit": "トークン",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI 互換",
   "svc.stt_type": "OpenAI 互換",

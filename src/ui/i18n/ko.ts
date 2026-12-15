@@ -249,10 +249,6 @@ const ko: Record<string, string> = {
   "devtools.inspector.turns_aria": "최근 턴",
   "devtools.inspector.empty_title": "아직 전송된 컨텍스트가 없어요",
   "devtools.inspector.empty_sub": "성공한 턴이 여기에 표시돼요.",
-  "devtools.advanced.limits": "제한",
-  "devtools.advanced.context_window_label": "컨텍스트 창(토큰)",
-  "devtools.advanced.context_window_sub": "비워 두면 내장 엔드포인트 설정을 사용해요",
-  "devtools.advanced.context_window_default": "기본값",
   "devtools.advanced.wording_heading": "클라이언트 컨텍스트 문구",
   "devtools.advanced.wording_note":
     "<client_context> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
@@ -790,6 +786,10 @@ const ko: Record<string, string> = {
   "svc.chat_preset_label": "제공자",
   "svc.chat_preset_aria": "채팅 서비스 선택",
   "svc.chat_preset_custom": "직접 입력",
+  "svc.chat_context_window_label": "컨텍스트 창",
+  "svc.chat_context_window_sub":
+    "Chat Completions에서는 대화 기록을 이 크기에 맞춰 잘라 보내고, 기록의 사용량 막대도 이 값을 기준으로 해요. 비워 두면 기본값을 써요.",
+  "svc.chat_context_window_unit": "토큰",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI 호환",
   "svc.stt_type": "OpenAI 호환",

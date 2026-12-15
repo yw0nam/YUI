@@ -4,7 +4,6 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContextHistory } from "../../../io/chat/conversation/context-history";
 import { createContextWordingSettings } from "../../../settings/backend/context-wording-settings";
-import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createDevtoolsShell } from "./shell";
 
@@ -18,7 +17,6 @@ describe("Advanced Settings", () => {
     const created = createDevtoolsShell({
       mount: document.querySelector("#app")!,
       history: createContextHistory(),
-      endpointsSettings: createEndpointsSettings(),
       contextWordingSettings,
       loadMotionPreview: vi.fn(async () => ({ dispose: vi.fn() })),
     });
