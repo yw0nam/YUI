@@ -9,6 +9,7 @@
  * The Tauri API is injectable — tests verify the branching without hitting the real @tauri-apps/api.
  */
 
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { isTauri } from "../tauri-env";
 
 /** Minimal API surface needed to resolve Tauri bundle resources. */
@@ -96,4 +97,16 @@ export async function resolveUserFileSrc(
   if (!runtimeIsTauri()) return absPath; // dev/browser: serve the absolute fs path as-is
   const tauri = await (opts.tauri ?? defaultTauri)();
   return tauri.convertFileSrc(absPath);
+}
+
+/** Synchronous form of resolveUserFileSrc for boot wiring that cannot await Tauri's API loader. */
+export function resolveUserFileSrcSync(
+  absPath: string,
+  opts: { isTauri?: () => boolean; convertFileSrc?: (path: string) => string } = {},
+): string {
+  if (DANGEROUS_SCHEME.test(absPath)) return "";
+  if (SAFE_USER_SRC_SCHEME.test(absPath)) return absPath;
+  if (isAbsoluteUrl(absPath) && !WINDOWS_DRIVE.test(absPath)) return "";
+  if (!(opts.isTauri ?? isTauri)()) return absPath;
+  return (opts.convertFileSrc ?? convertFileSrc)(absPath);
 }

@@ -18,7 +18,6 @@ import {
 import { createThemeSettings, localStorageThemeStorage } from "./appearance/theme-settings";
 import { createCameraSettings, localStorageCameraStorage } from "./avatar/camera-settings";
 import { createDominantHandSettings } from "./avatar/dominant-hand-settings";
-
 import { createLipsyncSettings, localStorageLipsyncStorage } from "./avatar/lipsync-settings";
 import {
   createMotionSettings,

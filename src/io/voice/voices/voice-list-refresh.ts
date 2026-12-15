@@ -43,9 +43,12 @@ export function createVoiceListRefresh(deps: {
   speakerSelection: SpeakerManifestTarget;
   /** Re-uploads a user voice's local clip to the server (bumping its revision). */
   reuploadUserVoice?: (option: SpeakerOption) => Promise<void>;
+  /** Provider adapters; defaults to the app's four. */
+  adapters?: typeof TTS_ADAPTERS;
   log: Logger;
 }): () => Promise<VoiceListOutcome> {
   const { getEndpoints, getApiKey, speakerSelection, reuploadUserVoice, log } = deps;
+  const adapterMap = deps.adapters ?? TTS_ADAPTERS;
   // Discards a stale (out-of-order) resolution so it can't clobber a newer manifest — the triggers
   // (boot, endpoints hot-reload, panel open) fire with no sequencing between them.
   let generation = 0;
@@ -57,7 +60,7 @@ export function createVoiceListRefresh(deps: {
       const eps = getEndpoints();
       if (!eps?.tts_base_url) return { kind: "skipped" };
       const provider = ttsProviderOf(eps);
-      const adapter = TTS_ADAPTERS[provider];
+      const adapter = adapterMap[provider];
       const endpoint = adapter.voiceIdEndpoint(eps.tts_base_url);
       const scope = `${provider}\n${endpoint ?? ""}`;
       // Clear the previous scope's voices before the owner moves, so no subscriber sees them under it.

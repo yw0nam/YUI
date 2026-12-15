@@ -40,7 +40,6 @@ import type { ScreenSourceProvider } from "../../../io/window/capture/screen-sou
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
 import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
-
 import type { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
 import type { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
 import type { createAgentSettings } from "../../../settings/backend/agent-settings";

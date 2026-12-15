@@ -1,19 +1,16 @@
 /** Applies the character's projected motion catalog to the pet renderer and plays settings previews. */
-import { resolveUserFileSrc } from "../../config/asset-url";
 import type { ConfigStore } from "../../config/store";
 import type { Closeness } from "../../contract";
 import type { MotionPreview } from "../../io/bridge/settings-bridge";
-import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import {
   idleCatalog,
   type MotionCatalog,
+  previewClips,
   projectMotionCatalog,
 } from "../../settings/avatar/motions/motion-catalog";
 import type { MotionSettingsStore } from "../../settings/avatar/motions/motion-settings";
 import type { UserMotionsStore } from "../../settings/avatar/motions/user-motions";
-
-const log = createLogger("motion-catalog");
 
 export interface MotionCatalogWiring {
   /** The agent motion ids of the current projection, in catalog order. */
@@ -28,38 +25,32 @@ export interface MotionCatalogDeps {
   motionSettings: Pick<MotionSettingsStore, "current" | "subscribe">;
   getCloseness: () => Closeness;
   subscribeCloseness: (cb: () => void) => () => void;
+  /** Resolves one clip's app-data path to a webview URL synchronously for boot. */
+  resolveClipUrl: (file: string) => string;
   renderer: Pick<Renderer, "setIdleVariants" | "setMotionRegistry" | "playMotion">;
   onMotionPreview: (cb: (preview: MotionPreview) => void) => () => void;
   isAway: () => boolean;
   register: (dispose: () => void) => void;
 }
 
-export async function wireMotionCatalog(deps: MotionCatalogDeps): Promise<MotionCatalogWiring> {
+export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring {
   let catalog: MotionCatalog | null = null;
-  let clipUrls: ReadonlySet<string> = new Set();
   let registryJson: string | null = null;
-  let disposed = false;
-  let revision = 0;
   const listeners = new Set<() => void>();
 
-  const applyCatalog = async (notify: boolean): Promise<void> => {
-    const mine = ++revision;
-    const clips = await Promise.all(
-      deps.userMotions.current().clips.map(async (clip) => ({
-        ...clip,
-        url: await resolveUserFileSrc(clip.file),
-      })),
-    );
-    if (disposed || mine !== revision) return;
+  const applyCatalog = (notify: boolean): void => {
+    const clips = deps.userMotions.current().clips.map((clip) => ({
+      ...clip,
+      url: deps.resolveClipUrl(clip.file),
+    }));
     const projected = projectMotionCatalog(
       deps.config.get().motions,
       clips,
       deps.motionSettings.current(),
     );
     catalog = projected;
-    clipUrls = new Set(clips.map((clip) => clip.url));
     const idle = projected.registry.idle;
-    if (idle) deps.renderer.setIdleVariants(idleCatalog(idle, deps.getCloseness()));
+    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
     const serialized = JSON.stringify(projected.registry);
     if (serialized !== registryJson) {
       registryJson = serialized;
@@ -70,14 +61,9 @@ export async function wireMotionCatalog(deps: MotionCatalogDeps): Promise<Motion
     }
   };
 
-  const refresh = (): void => {
-    void applyCatalog(true).catch((err) =>
-      log.warn("motion_catalog_refresh_failed", { error: String(err) }),
-    );
-  };
+  const refresh = (): void => applyCatalog(true);
 
-  await applyCatalog(false);
-
+  // Subscribe before the first apply so a change during startup is not missed.
   const offConfig = deps.config.subscribe((_cfg, changed) => {
     if (changed.has("motions")) refresh();
   });
@@ -85,28 +71,18 @@ export async function wireMotionCatalog(deps: MotionCatalogDeps): Promise<Motion
   const offSettings = deps.motionSettings.subscribe(refresh);
   const offCloseness = deps.subscribeCloseness(() => {
     const idle = catalog?.registry.idle;
-    if (idle) deps.renderer.setIdleVariants(idleCatalog(idle, deps.getCloseness()));
+    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
   });
   const offPreview = deps.onMotionPreview((preview) => {
     if (deps.isAway()) return;
     const current = catalog;
-    if (!current || !Object.hasOwn(current.registry, preview.id)) return;
-    const entry = current.registry[preview.id];
-    if (!entry) return;
-    const known = new Set<string>([entry.vrma_path]);
-    if (entry.default_vrma_path !== undefined) known.add(entry.default_vrma_path);
-    for (const group of Object.values(current.groups)) {
-      if (group.entryId !== preview.id) continue;
-      for (const member of group.members) known.add(member.url);
-    }
-    for (const url of clipUrls) known.add(url);
-    if (!known.has(preview.clip)) return;
+    if (!current || !previewClips(current, preview.id).includes(preview.clip)) return;
     deps.renderer.playMotion({ id: preview.id, clip: preview.clip });
   });
 
+  applyCatalog(false);
+
   deps.register(() => {
-    disposed = true;
-    revision++;
     offConfig();
     offMotions();
     offSettings();

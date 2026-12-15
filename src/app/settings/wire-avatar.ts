@@ -28,13 +28,16 @@ import {
 import { createTtsServerCheck } from "../../io/voice/voices/tts-server-check";
 import { migrateUserVoiceIds } from "../../io/voice/voices/voice-id-migration";
 import {
+  pickVoiceFile,
   removeUserVoice as removeUserVoiceFile,
   renameUserVoice,
+  takeDroppedVoiceFile,
 } from "../../io/voice/voices/voice-import";
 import {
   createVoiceImportFlow,
   type PickedVoiceImport,
   type VoiceImportDetails,
+  type VoiceImportIo,
 } from "../../io/voice/voices/voice-import-flow";
 import {
   createVoiceListRefresh,
@@ -132,6 +135,18 @@ export function createEffectiveEndpoints(deps: {
   };
 }
 
+/** The voice file operations and provider adapters the speaker selection composes. */
+export type VoiceSpeakerIo = VoiceImportIo;
+
+const defaultVoiceIo: VoiceSpeakerIo = {
+  pickVoiceFile,
+  takeDroppedVoiceFile,
+  removeUserVoice: removeUserVoiceFile,
+  renameUserVoice,
+  removeOrphanImport,
+  adapters: TTS_ADAPTERS,
+};
+
 export function wireSpeakerSelection(deps: {
   /** Effective endpoints, or null while a best-effort config load has not finished. */
   getEndpoints: () => {
@@ -141,6 +156,7 @@ export function wireSpeakerSelection(deps: {
   } | null;
   /** Resolves the TTS server key (Bearer). Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;
+  io?: VoiceSpeakerIo;
   log: Logger;
   broadcastSettings: () => void;
 }): {
@@ -173,6 +189,8 @@ export function wireSpeakerSelection(deps: {
   migrateVoiceIds: () => Promise<void>;
 } {
   const { getEndpoints, getApiKey, log, broadcastSettings } = deps;
+  const io = deps.io ?? defaultVoiceIo;
+  const adapters = io.adapters;
   // Speaker selection store. Starts with an empty fallback since config is not loaded yet —
   // the panel is needed early. After config loads, refreshVoiceList injects the server-reported
   // voice list and default.
@@ -194,20 +212,20 @@ export function wireSpeakerSelection(deps: {
     const eps = getEndpoints();
     if (!eps?.tts_base_url) throw new Error(`voice ${action} requires tts_base_url`);
     const provider = ttsProviderOf(eps);
-    const adapter = TTS_ADAPTERS[provider];
+    const adapter = adapters[provider];
     const op = pick(adapter);
     if (!op) throw new Error(`TTS provider "${provider}" has no voice ${action}`);
     return { baseUrl: eps.tts_base_url, provider, op };
   };
   const liveAdapter = (): TtsProviderAdapter | undefined => {
     const eps = getEndpoints();
-    return eps ? ttsAdapterOf(eps) : undefined;
+    return eps ? ttsAdapterOf(eps, adapters) : undefined;
   };
   const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
   const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.canReuploadVoice);
   const canPasteVoiceId = (): boolean => {
     const eps = getEndpoints();
-    return eps ? ttsAdapterOf(eps).takesPastedVoiceId(eps.tts_base_url) : false;
+    return eps ? ttsAdapterOf(eps, adapters).takesPastedVoiceId(eps.tts_base_url) : false;
   };
   // Re-upload the reference clip — server-side force-refresh only, does not change the selection.
   const refreshSpeaker = async (option: SpeakerOption): Promise<void> => {
@@ -250,6 +268,7 @@ export function wireSpeakerSelection(deps: {
           speakerSelection.addUserOption(option);
         },
       },
+      io,
       log,
     });
   // Deletes the server-side voice; a user-imported one also drops its local clip. A user voice with
@@ -260,7 +279,7 @@ export function wireSpeakerSelection(deps: {
     const { baseUrl, op: remove } = voiceServer("delete", (a) => a.removeVoice);
     const f = await selectFetch();
     await remove({ baseUrl, id, fetch: f, getApiKey, logger: log });
-    if (option?.source === "user") await removeUserVoiceFile(id);
+    if (option?.source === "user") await io.removeUserVoice(id);
   };
   // Announce cross-window so the speaker picked in this window reflects in the settings-window UI.
   speakerSelection.subscribe(broadcastSettings);
@@ -271,12 +290,14 @@ export function wireSpeakerSelection(deps: {
     getApiKey,
     speakerSelection,
     reuploadUserVoice: refreshSpeaker,
+    adapters,
     log,
   });
   const checkTtsServer = createTtsServerCheck({
     getEndpoints,
     getApiKey: async () => getApiKey?.(),
     refreshVoiceList,
+    adapters,
   });
   return {
     speakerSelection,
@@ -295,8 +316,8 @@ export function wireSpeakerSelection(deps: {
     migrateVoiceIds: () =>
       migrateUserVoiceIds({
         speakerSelection,
-        renameUserVoice,
-        removeUserVoice: removeUserVoiceFile,
+        renameUserVoice: io.renameUserVoice,
+        removeUserVoice: io.removeUserVoice,
         log,
       }),
   };
@@ -313,6 +334,7 @@ export function wireAvatarSelection(deps: {
   endpointsSettings: Pick<SettingsStores["endpointsSettings"], "subscribe">;
   ttsKeySettings: Pick<SettingsStores["ttsKeySettings"], "subscribe">;
   config: Pick<ConfigStore, "subscribe">;
+  io?: VoiceSpeakerIo;
   log: Logger;
   broadcastSettings: () => void;
   register: (dispose: () => void) => void;
@@ -326,6 +348,7 @@ export function wireAvatarSelection(deps: {
   const speaker = wireSpeakerSelection({
     getEndpoints,
     getApiKey: deps.getTtsKey,
+    io: deps.io,
     log,
     broadcastSettings,
   });
@@ -352,9 +375,11 @@ export function wireAvatarSelection(deps: {
 /** Applies the avatar's face, framing, gaze, hit test and VRM manifest; motions live in wire-motion-catalog. */
 export function applyAvatarConfig(deps: {
   cfg: AppConfig;
-  renderer: Renderer;
+  renderer: Pick<
+    Renderer,
+    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
+  >;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
-  [extra: string]: unknown;
 }): void {
   const { cfg, renderer, vrmSelection } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);

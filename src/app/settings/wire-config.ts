@@ -13,7 +13,6 @@ import { mergeGuardrails } from "../../settings/backend/guardrails-settings";
 import { mergeSttServer } from "../../settings/backend/stt-server-settings";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
-
 import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
 import { devKeyFallback } from "./dev-key-fallback";
 import type { wireVrmSelection } from "./wire-avatar";

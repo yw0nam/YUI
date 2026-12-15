@@ -120,8 +120,18 @@ export interface TurnCore {
   /** Loads the vocabulary, routes the WebSocket client, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
-    motionCatalog?: MotionCatalogWiring;
+    motionCatalog: MotionCatalogWiring;
   }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[]; cutTurn: () => string[] }>;
+}
+
+/** The modules wireTurnCore composes; a test substitutes them to isolate the turn core. */
+export interface TurnCoreCollaborators {
+  wireVoice?: typeof wireTurnVoice;
+  wireDispatcher?: typeof wireDispatcher;
+  wireVocabulary?: typeof wireVocabulary;
+  applyAvatarConfig?: typeof applyAvatarConfig;
+  wirePlayback?: typeof wirePlayback;
+  wireWebSocketTransport?: typeof wireWebSocketTransport;
 }
 
 /**
@@ -157,10 +167,19 @@ export async function wireTurnCore(
     readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
     /** Holds self-fired/proactive turns in waiting while true (launch Entrance). */
     isDeferringProactive?: () => boolean;
+    collaborators?: TurnCoreCollaborators;
     register: (dispose: () => void) => void;
     ensureActive: () => void;
   },
 ): Promise<TurnCore> {
+  const {
+    wireVoice = wireTurnVoice,
+    wireDispatcher: createDispatcher = wireDispatcher,
+    wireVocabulary: createVocabulary = wireVocabulary,
+    applyAvatarConfig: applyAvatar = applyAvatarConfig,
+    wirePlayback: connectPlayback = wirePlayback,
+    wireWebSocketTransport: connectWebSocketTransport = wireWebSocketTransport,
+  } = deps.collaborators ?? {};
   const {
     config,
     renderer,
@@ -222,7 +241,7 @@ export async function wireTurnCore(
     },
     emitSpeechOnset: phase1.emitSpeechOnset,
   });
-  const turnVoice = wireTurnVoice({
+  const turnVoice = wireVoice({
     renderer,
     surfaces,
     voiceInputStatus,
@@ -260,7 +279,7 @@ export async function wireTurnCore(
       getEndpoints().chat_model_context_window ?? null,
     );
 
-  const turnWiring = wireDispatcher({
+  const turnWiring = createDispatcher({
     onTurnDropped: deps.onTurnDropped,
     presenceSettings: settings.presenceSettings,
     bus,
@@ -322,7 +341,7 @@ export async function wireTurnCore(
     voiceInput.setStt(sttVad);
   }
   ensureActive();
-  applyAvatarConfig({
+  applyAvatar({
     cfg,
     renderer,
     vrmSelection,
@@ -345,18 +364,18 @@ export async function wireTurnCore(
     setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),
     async connect(hooks) {
-      const published = wireVocabulary({
+      const published = createVocabulary({
         getConfig: config.get,
         getEndpoints,
         endpointsSettings: settings.endpointsSettings,
-        motionCatalog: hooks.motionCatalog!,
+        motionCatalog: hooks.motionCatalog,
       });
       vocabulary = published;
       register(published.dispose);
       // The socket advertises the same vocabulary the tools declare; it diffs before it sends.
       register(published.subscribe(() => webSocketClient?.sendVocabulary()));
       if (webSocketClient) {
-        register(wirePlayback({ socket: webSocketClient, previousTurn }));
+        register(connectPlayback({ socket: webSocketClient, previousTurn }));
         register(wireAskSession({ socket: webSocketClient, asks: deps.asks }));
         register(
           wireBackendCommands({
@@ -366,7 +385,7 @@ export async function wireTurnCore(
           }),
         );
         register(
-          wireWebSocketTransport({
+          connectWebSocketTransport({
             socket: webSocketClient,
             tools: createClientToolRegistry(deps.windowTools ?? []),
             turnOutput: voice.turnOutput,
