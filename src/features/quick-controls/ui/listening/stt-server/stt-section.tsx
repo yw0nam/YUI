@@ -2,7 +2,7 @@
 
 import { type Ref, useImperativeHandle, useRef } from "react";
 import type { EndpointsConfig } from "../../../../../contract";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import type { Logger } from "../../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import {

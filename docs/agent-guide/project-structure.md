@@ -117,7 +117,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads/                       # The Threads window's own state
       panels/                        # Panel and window state
     io/                              # I/O layer: chat, voice, window and OS seams
-      chat/                            # The chat I/O: the transports, client tools, vocabulary, card, conversation state, models, records, and the last emotion
+      chat/                            # The chat I/O: the transports, client tools, vocabulary, card, conversation state, records, and the last emotion
         stream/                        # Streaming model calls and the silence filter
           tool-results/                # Tool results encoded for each request transport
         push/                          # The push transport's turn and reply WebSocket
@@ -128,8 +128,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
-        models/                        # The chat server's model list
         record/                        # The turn-record JSONL log
+      http/                            # The shared HTTP helpers: the environment's fetch, the model list read, and the server check
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)

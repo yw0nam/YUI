@@ -5,12 +5,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
-import {
-  type ChatRequest,
-  type ChatStreamEvent,
-  type StreamChatOptions,
-  selectFetch,
-} from "./chat-client";
+import { selectFetch } from "../../http/select-fetch";
+import type { ChatRequest, ChatStreamEvent, StreamChatOptions } from "./chat-client";
 import { streamChatForTest as streamChat } from "./test-helpers";
 
 // ── openai SDK mock ─────────────────────────────────────────────────────────

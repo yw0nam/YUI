@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // chat-client fake: wireSpeakerSelection's fetch selection never hits the network.
 const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
-vi.mock("../../io/chat/stream/chat-client", () => ({ selectFetch }));
+vi.mock("../../io/http/select-fetch", () => ({ selectFetch }));
 
 // Voices-API fakes — wireSpeakerSelection's refreshVoiceList exercises listVoices;
 // commitVoiceImport and refreshSpeaker (tests below) exercise upsertVoice directly.

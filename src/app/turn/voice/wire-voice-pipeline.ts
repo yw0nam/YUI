@@ -4,8 +4,8 @@ import type { EndpointsConfig, UtteranceIdentity } from "../../../contract";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnLog } from "../../../dispatcher/turn/turn";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
-import { selectFetch } from "../../../io/chat/stream/chat-client";
+import { selectFetch } from "../../../io/http/select-fetch";
+import type { ServerCheck } from "../../../io/http/server-check";
 import { createFillerAudioCache } from "../../../io/voice/filler/filler-audio-cache";
 import { createFillerLoop, type FillerLoop } from "../../../io/voice/filler/filler-loop";
 import {

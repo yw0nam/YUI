@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { EndpointsConfig } from "../../../../../contract";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters";
 import { checkFishKey } from "../../../../../io/voice/voices/fish-key-check";
 import type { createSpeakerSelection } from "../../../../../io/voice/voices/speaker-selection";

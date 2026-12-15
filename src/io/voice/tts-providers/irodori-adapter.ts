@@ -1,7 +1,7 @@
 /** Irodori: a local server's /v1/audio speech endpoint and its reference voices. */
 
 import type { VoiceSchema } from "../../../contract";
-import type { ServerFailure } from "../../chat/models/server-check";
+import type { ServerFailure } from "../../http/server-check";
 import {
   deleteVoice,
   listVoices,

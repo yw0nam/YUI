@@ -2,7 +2,7 @@
  * Maps the model-list read's phase plus the model text to the status line's view — pure, no DOM.
  */
 
-import type { ModelListResult } from "../../../../../io/chat/models/reader";
+import type { ModelListResult } from "../../../../../io/http/reader";
 import { t } from "../../../../../ui/i18n";
 import { failureView, type StatusView } from "../../sections/status-line/status-view";
 

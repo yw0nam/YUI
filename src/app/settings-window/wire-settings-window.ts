@@ -10,7 +10,7 @@ import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import { createMirroredDelegations } from "../../io/bridge/delegations/delegations-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
-import { selectFetch } from "../../io/chat/stream/chat-client";
+import { selectFetch } from "../../io/http/select-fetch";
 import { createMcpHost, mcpHostManage } from "../../io/mcp-host/mcp-host";
 import { createSttServerCheck } from "../../io/voice/stt-server-check";
 import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";

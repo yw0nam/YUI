@@ -9,8 +9,8 @@
 import { ttsProviderOf } from "../../../config/tts-provider";
 import type { TtsProviderName } from "../../../contract";
 import type { Logger } from "../../../logger";
-import type { ServerCheck } from "../../chat/models/server-check";
-import { selectFetch } from "../../chat/stream/chat-client";
+import { selectFetch } from "../../http/select-fetch";
+import type { ServerCheck } from "../../http/server-check";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import type { SpeakerOption, SpeakerOwner } from "./speaker-selection";
 

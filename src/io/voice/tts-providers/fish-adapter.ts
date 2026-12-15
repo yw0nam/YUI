@@ -1,7 +1,7 @@
 /** Fish Audio: the /model voice API and the /v1/tts speech endpoint. */
 
 import type { VoiceSchema } from "../../../contract";
-import type { ServerFailure } from "../../chat/models/server-check";
+import type { ServerFailure } from "../../http/server-check";
 import { deleteFishVoice, listFishVoices, upsertFishVoice } from "../voices/fish-voices";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {

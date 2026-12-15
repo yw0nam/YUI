@@ -14,6 +14,7 @@
     "src/io/bridge",
     "src/io/chat",
     "src/io/guide",
+    "src/io/http",
     "src/io/image",
     "src/io/locks",
     "src/io/mcp-host",

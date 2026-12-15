@@ -8,7 +8,7 @@ import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import { TTS_PROVIDERS } from "../../../../../config/tts-provider";
 import type { EndpointsConfig } from "../../../../../contract";
 import { isChatConfigured } from "../../../../../dispatcher/backend/backend-caller";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters";
 import type { createSpeakerSelection } from "../../../../../io/voice/voices/speaker-selection";
 import type { Logger } from "../../../../../logger";

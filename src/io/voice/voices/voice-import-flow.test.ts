@@ -24,7 +24,7 @@ vi.mock("./fish-voices", () => ({
 }));
 
 const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
-vi.mock("../../chat/stream/chat-client", () => ({ selectFetch }));
+vi.mock("../../http/select-fetch", () => ({ selectFetch }));
 
 const {
   pickVoiceFile,

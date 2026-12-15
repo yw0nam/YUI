@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { TtsProviderName } from "../../../contract";
 
 const { selectFetch } = vi.hoisted(() => ({
-  selectFetch: vi.fn<typeof import("../../chat/stream/chat-client").selectFetch>(),
+  selectFetch: vi.fn<typeof import("../../http/select-fetch").selectFetch>(),
 }));
-vi.mock("../../chat/stream/chat-client", () => ({ selectFetch }));
+vi.mock("../../http/select-fetch", () => ({ selectFetch }));
 
 import { createTtsServerCheck } from "./tts-server-check";
 import type { VoiceListOutcome } from "./voice-list-refresh";

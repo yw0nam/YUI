@@ -4,7 +4,7 @@
  */
 
 import { type Ref, useEffect, useImperativeHandle, useState } from "react";
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { StatusLine } from "../status-line/status-line";
 import type { StatusView } from "../status-line/status-view";
 import { serverLineView } from "./server-line-view";

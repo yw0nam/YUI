@@ -8,7 +8,7 @@ import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../contract";
-import type { ServerCheck } from "../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../io/http/server-check";
 import type { Logger } from "../../../../logger";
 import {
   type BubbleDisplaySettingsStore,

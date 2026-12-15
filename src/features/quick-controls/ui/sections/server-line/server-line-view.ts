@@ -1,6 +1,6 @@
 /** Maps one server check to the status line's view — pure, no DOM. */
 
-import type { ServerCheck } from "../../../../../io/chat/models/server-check";
+import type { ServerCheck } from "../../../../../io/http/server-check";
 import { t } from "../../../../../ui/i18n";
 import { failureView, type StatusView } from "../status-line/status-view";
 

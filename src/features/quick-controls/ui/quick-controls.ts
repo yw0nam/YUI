@@ -25,8 +25,8 @@ import type { createVrmSelection } from "../../../io/assets/vrm-selection";
 import type { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import type { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
 import type { createSignalHistoryStore } from "../../../io/chat/conversation/signal-history-store";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
 import type { DelegationItem } from "../../../io/chat/push/push-frames";
+import type { ServerCheck } from "../../../io/http/server-check";
 import type { McpHost, McpHostManage } from "../../../io/mcp-host/mcp-host";
 import type {
   createSpeakerSelection,

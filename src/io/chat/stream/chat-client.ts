@@ -5,8 +5,8 @@
  * onto `ChatStreamEvent`.
  *
  * Transport: Tauri webview gets CORS bypass + SSE streaming via the fetch injected by tauri-plugin-cors-fetch
- *   (plugin-http cannot stream SSE). `selectFetch()` chooses fetch per environment and injects it into
- *   `StreamChatOptions.fetch` for the SDK. dev/browser use global fetch.
+ *   (plugin-http cannot stream SSE); `selectFetch` in `src/io/http/` picks it per environment and the
+ *   caller passes it into `StreamChatOptions.fetch`. dev/browser use global fetch.
  */
 
 import OpenAI from "openai";
@@ -18,7 +18,6 @@ import type {
   ToolStatus,
   Usage,
 } from "../../../contract";
-import { isTauri } from "../../../tauri-env";
 import type { ClientToolRegistry } from "../tools/client-tools";
 import type { CCMessage } from "./chat-completions";
 import { streamChatCompletions } from "./chat-completions-stream";
@@ -74,18 +73,6 @@ export interface StreamChatOptions {
   fetch?: typeof globalThis.fetch;
   /** Client-declared tools; an empty registry declares none and makes no round trip. */
   tools: ClientToolRegistry;
-}
-
-/**
- * Selects fetch per environment. Tauri webview uses `fetchCORS` injected by tauri-plugin-cors-fetch
- * (CORS bypass + SSE streaming). Browser/vitest undefined → global fetch.
- */
-export async function selectFetch(): Promise<typeof globalThis.fetch | undefined> {
-  const g = globalThis as { fetchCORS?: unknown };
-  if (isTauri()) {
-    if (typeof g.fetchCORS === "function") return g.fetchCORS as typeof globalThis.fetch;
-  }
-  return undefined;
 }
 
 /** Builds the SDK client and streams one turn over Chat Completions. */
