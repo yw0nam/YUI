@@ -8,6 +8,7 @@ Embodied desktop-pet frontend (the body) for the selected backend agent (the bra
 - Anything the user sees or feels is named with a plain word that a reader, a non-native English reader too, understands without the code. Measurement and engineering words (band, tier, slot, bucket) are not used for it.
 - Each definition says, in plain words, what the user sees.
 - Internal implementation names that no user sees are outside this rule.
+- A technical concept (a transport, a protocol, a config key or value, an API, a type) takes the term established products and specs use for the same thing, found by a web search before the term is added or renamed. Its entry cites the sources. A word the repo coins, or one that names a single property of the concept, is not used.
 
 ## Language
 
