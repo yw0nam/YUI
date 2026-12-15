@@ -82,7 +82,7 @@ fn glb_json(bytes: &[u8]) -> Option<&[u8]> {
     let json = bytes.get(20..20usize.checked_add(json_len)?)?;
     let mut at = 20usize.checked_add(json_len)?;
     while at < bytes.len() {
-        at = at.checked_add(8 + le_u32(at)? as usize)?;
+        at = at.checked_add(8usize.checked_add(le_u32(at)? as usize)?)?;
     }
     (at == bytes.len()).then_some(json)
 }
