@@ -191,6 +191,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         segment/                     # The Segment
         check-line/                  # The checking, error and fade lines of a key or server check
         row/                         # The settings row and its stacked variant
+        armed-remove/                # Shared two-step remove arm hook (4 s expiry, outside click, Escape)
+        rename-input/                # Shared inline rename input with Enter/Escape/blur commit and optional error line
       ref-mount/                     # The host a React view gives a vanilla piece
       copy-text/                     # Copies text to the clipboard, and keeps the text the clipboard refused for the caller to draw
       react-root/                    # Mounts a React root inside one error boundary, one or more per window, the fallback a root with a title shows after a render error, and the draw store a facade renders its view from
@@ -261,8 +263,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
             gain/                      # Mouth gain
-            idle-motion/               # Ambient idle pool
-            express-motion/            # Express motion vocabulary
           connection/                  # The Connection page, rendered with React
             setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
             agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
@@ -360,6 +360,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The window's cast row, dialogue box, composer, recipient routing and per-preset commands; the cast row and `@` list render with React
           commands/                  # The unified composer's per-preset backend commands and their reply routing
         wire/                        # Main's wiring of the window: opening it while shown, its close, and the open-cast resolver
+      user-motions/                  # Settings › Body › Motions: custom motions library UI and per-character overrides, variant groups and conversation switches
+        index.ts                     # The slice's base entry: the Motions section facade and port types
+        settings-window.ts           # The settings window's entry: adapts config, preset and store ports into the Motions section
+        ui/                          # Custom motions rows, import/delete hooks, situation accordion and variant group controls
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions

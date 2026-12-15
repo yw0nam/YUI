@@ -4,6 +4,10 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 ## v0.9.0
 
+### Highlights
+
+- **Custom motions.** Add your own `.vrma` clips from Settings › Body › Motions, preview them on her, and use them in place of her built-in clips, in her idle rotation, or as motions the agent picks in conversation ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
+
 ### Breaking changes
 
 | Change | What you do |
@@ -13,6 +17,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | The Responses transport (`chat_api: "responses"`) is removed, with its chain-reset notice. A stored `responses` setting falls back to Chat Completions. | Connect an agent over WebSocket, or set a Chat Completions server by hand. |
 | The chat transport formerly called Push is now named WebSocket: `chat_api: "push"` is refused, and the value is `chat_api: "websocket"`. A stored `push` setting falls back to the bundled transport, so an agent user picks the agent again on the Connection page once. | Pick OpenClaw or Hermes Agent again on the Connection page. Set `chat_api` to `"websocket"` in `configs/endpoints.json` only if you set it by hand. |
 | The dev server's `/__backend` proxy is removed. Dev builds call the chat backend directly. | Let the backend accept the browser's cross-origin requests when you run `pnpm dev`. |
+| The Idle motion and Expression motion sections leave Settings › Motion and desktop. Their switches are now set per character on Settings › Body › Motions, and switches set before are not kept. | Turn off again, on each character's Body › Motions, any idle clip or agent motion you had turned off. |
 
 ## v0.8.1
 

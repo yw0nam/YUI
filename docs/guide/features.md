@@ -14,7 +14,7 @@ Everything YUI does, grouped by area. [What she can do](capabilities.md) covers 
 | Camera | Auto-framing, zoom with the wheel, orbit with Shift+drag, and a reset to the front view |
 | Relations | Her feelings toward you and the other characters, set by hand or by the backend |
 
-The backend can pick all 10 emotions and from the enabled expression motions (8 shipped). Each emotion has a fallback.
+The backend can pick all 10 emotions and the motions each character allows (8 shipped, plus the user's custom motions). Each emotion has a fallback.
 
 ## Desktop pet
 

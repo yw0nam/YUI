@@ -18,15 +18,12 @@ import {
 import { createThemeSettings, localStorageThemeStorage } from "./appearance/theme-settings";
 import { createCameraSettings, localStorageCameraStorage } from "./avatar/camera-settings";
 import { createDominantHandSettings } from "./avatar/dominant-hand-settings";
-import {
-  createExpressMotionSettings,
-  localStorageExpressMotionStorage,
-} from "./avatar/express-motion-settings";
-import {
-  createIdleMotionSettings,
-  localStorageIdleMotionStorage,
-} from "./avatar/idle-motion-settings";
 import { createLipsyncSettings, localStorageLipsyncStorage } from "./avatar/lipsync-settings";
+import {
+  createMotionSettings,
+  localStorageMotionSettingsStorage,
+} from "./avatar/motions/motion-settings";
+import { createUserMotions, localStorageUserMotionsStorage } from "./avatar/motions/user-motions";
 import {
   createAgentNotifySettings,
   localStorageAgentNotifyStorage,
@@ -255,14 +252,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const guardrailsSettings = createGuardrailsSettings({
     storage: localStorageGuardrailsStorage(),
   });
-  // Per-variant on/off overlay over the read-only ambient idle pool in configs/motions.json.
-  const idleMotionSettings = createIdleMotionSettings({
-    storage: localStorageIdleMotionStorage(),
-  });
-  // Per-motion on/off overlay curating the agent-selectable vocabulary declared to the backend.
-  const expressMotionSettings = createExpressMotionSettings({
-    storage: localStorageExpressMotionStorage(),
-  });
+  // Device-wide custom motion clip library shared by every character.
+  const userMotions = createUserMotions({ storage: localStorageUserMotionsStorage() });
+  // Per-character motion overrides and switches over the built-in and custom clips.
+  const motionSettings = createMotionSettings({ storage: localStorageMotionSettingsStorage() });
   // Relations on/off. Default ON. Device-wide: every preset's relations follow one switch.
   const relationsSwitch = createRelationsSwitch();
   // Mood on/off. Default ON. Device-wide: every preset's Mood follows one switch.
@@ -323,8 +316,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     entranceSettings,
     hintSettings,
     guardrailsSettings,
-    idleMotionSettings,
-    expressMotionSettings,
+    userMotions,
+    motionSettings,
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
@@ -391,8 +384,8 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   entranceSettings: "broadcast",
   hintSettings: "local",
   guardrailsSettings: "broadcast",
-  idleMotionSettings: "broadcast",
-  expressMotionSettings: "broadcast",
+  userMotions: "broadcast",
+  motionSettings: "broadcast",
   relationsSwitch: "broadcast",
   moodSwitch: "broadcast",
   unifiedChatSwitch: "broadcast",

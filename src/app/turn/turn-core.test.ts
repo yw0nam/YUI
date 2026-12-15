@@ -12,65 +12,61 @@ const { createSttEngine, voiceDeps } = vi.hoisted(() => ({
   voiceDeps: [] as Array<Parameters<typeof import("./voice/wire-voice").wireTurnVoice>[0]>,
 }));
 
-vi.mock("./voice/wire-voice", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./voice/wire-voice")>();
-  type TurnVoice = ReturnType<typeof actual.wireTurnVoice>;
-  return {
-    ...actual,
-    wireTurnVoice: (deps: (typeof voiceDeps)[number]): TurnVoice => {
-      voiceDeps.push(deps);
-      return {
-        voice: {
-          speechPlayback: speechPlayback as unknown as TurnVoice["voice"]["speechPlayback"],
-          turnOutput: {} as TurnVoice["voice"]["turnOutput"],
-          speakFailure: () => {},
-          resumeThinking: () => {},
-          filler: { pause: () => {}, resume: () => {} },
-          onSynthFailure: () => () => {},
-          onTtsReach: () => () => {},
-          reconnectTts: async () => true,
-          voiceAvailable: () => true,
-          createSttEngine: createSttEngine as unknown as TurnVoice["voice"]["createSttEngine"],
-          dispose: () => {},
-          onUtteranceStart: () => () => {},
-          onUtteranceEnd: () => () => {},
-        },
-        voiceInput: { setStt: () => {} } as unknown as TurnVoice["voiceInput"],
-        voiceErrorDwell: { show: () => {} } as unknown as TurnVoice["voiceErrorDwell"],
-        turnLog: {} as TurnVoice["turnLog"],
-        previousTurn: {} as TurnVoice["previousTurn"],
-        quotedTurn: {} as TurnVoice["quotedTurn"],
-        webSocketTurns: webSocketTurns as unknown as TurnVoice["webSocketTurns"],
-        setProactiveSource: () => {},
-        setStrolling: () => {},
-      };
-    },
-  };
-});
-vi.mock("./vocabulary/wire-vocabulary", () => ({
-  wireVocabulary: () => ({
-    vocabulary: () => ({}),
-    onConfigChange: () => {},
-    subscribe: () => () => {},
-    dispose: () => {},
-  }),
-}));
-vi.mock("./wire-dispatcher", () => ({
-  wireDispatcher: () => ({ dispatcher, toolPanels: { speechOwed() {} }, setPeek: () => {} }),
-}));
-vi.mock("../settings/wire-avatar", () => ({ applyAvatarConfig: () => {} }));
-vi.mock("./websocket/playback", () => ({ wirePlayback: () => () => {} }));
-vi.mock("./websocket/wire-websocket", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./websocket/wire-websocket")>()),
-  wireWebSocketTransport: () => () => {},
-}));
-
 import type { AttachedThread } from "../../contract";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import { createUserInputSource } from "../../dispatcher/sources/user-input-source";
 import type { ThreadsAttachRequest, UserTurnRouted } from "../../io/bridge/settings-bridge";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
-import { type TurnCorePhase1, wireTurnCore } from "./turn-core";
+import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn-core";
+
+type WireTurnVoice = typeof import("./voice/wire-voice").wireTurnVoice;
+
+const motionCatalog = { agentMotionIds: () => [], subscribe: () => () => {} };
+
+const collaborators: TurnCoreCollaborators = {
+  wireVoice: ((deps: Parameters<WireTurnVoice>[0]) => {
+    voiceDeps.push(deps);
+    return {
+      voice: {
+        speechPlayback,
+        turnOutput: {},
+        speakFailure: () => {},
+        resumeThinking: () => {},
+        filler: { pause: () => {}, resume: () => {} },
+        onSynthFailure: () => () => {},
+        onTtsReach: () => () => {},
+        reconnectTts: async () => true,
+        voiceAvailable: () => true,
+        createSttEngine,
+        dispose: () => {},
+        onUtteranceStart: () => () => {},
+        onUtteranceEnd: () => () => {},
+      },
+      voiceInput: { setStt: () => {} },
+      voiceErrorDwell: { show: () => {} },
+      turnLog: {},
+      previousTurn: {},
+      quotedTurn: {},
+      webSocketTurns,
+      setProactiveSource: () => {},
+      setStrolling: () => {},
+    };
+  }) as unknown as WireTurnVoice,
+  wireVocabulary: (() => ({
+    vocabulary: () => ({}),
+    onConfigChange: () => {},
+    subscribe: () => () => {},
+    dispose: () => {},
+  })) as unknown as TurnCoreCollaborators["wireVocabulary"],
+  wireDispatcher: (() => ({
+    dispatcher,
+    toolPanels: { speechOwed() {} },
+    setPeek: () => {},
+  })) as unknown as TurnCoreCollaborators["wireDispatcher"],
+  applyAvatarConfig: () => {},
+  wirePlayback: () => () => {},
+  wireWebSocketTransport: () => () => {},
+};
 
 function wire(over: Partial<TurnCorePhase1> = {}) {
   let onStop: () => void = () => {};
@@ -112,6 +108,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     asks: { put: () => {}, remove: () => {} },
     hold: { held: () => false, suspended: () => false, subscribe: () => () => {} },
     readSkill: async () => "",
+    collaborators,
     register: (teardown) => teardowns.push(teardown),
     ensureActive: () => {},
   });
@@ -124,7 +121,7 @@ describe("wireTurnCore", () => {
     const core = await h.core;
     const onStop = h.stop;
 
-    const { stopTurn } = await core.connect({ onSubmit: () => {} });
+    const { stopTurn } = await core.connect({ onSubmit: () => {}, motionCatalog });
     onStop();
 
     expect(dispatcher.cancel).toHaveBeenCalledOnce();
@@ -135,7 +132,7 @@ describe("wireTurnCore", () => {
   it("stops the turn the same way when the unified window asks every window to stop", async () => {
     const h = wire();
     const core = await h.core;
-    await core.connect({ onSubmit: () => {} });
+    await core.connect({ onSubmit: () => {}, motionCatalog });
     dispatcher.cancel.mockClear();
     speechPlayback.interrupt.mockClear();
 
@@ -157,7 +154,7 @@ describe("wireTurnCore", () => {
       settings: { vadSettings: { get: () => ({ bargeIn: true }) } } as never,
     });
     const core = await h.core;
-    await core.connect({ onSubmit: () => {} });
+    await core.connect({ onSubmit: () => {}, motionCatalog });
     const voice = voiceDeps.at(-1)!;
 
     voice.submitVoice("hi");
@@ -188,7 +185,7 @@ describe("wireTurnCore", () => {
       } as never,
     });
     const core = await h.core;
-    await core.connect({ onSubmit: () => {} });
+    await core.connect({ onSubmit: () => {}, motionCatalog });
 
     h.stopFromUnified();
 
@@ -255,7 +252,7 @@ describe("wireTurnCore", () => {
           isInputOpen: () => open,
         } as never,
       });
-      await (await h.core).connect({ onSubmit: () => {} });
+      await (await h.core).connect({ onSubmit: () => {}, motionCatalog });
       return {
         toggle: (thread: AttachedThread) => request({ op: "toggle", thread }),
         remove: (thread: AttachedThread) => request({ op: "remove", thread }),

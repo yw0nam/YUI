@@ -10,6 +10,8 @@ const COMMANDS: &[&str] = &[
     "capture_screen_at",
     "import_vrm_file",
     "remove_user_vrm",
+    "import_vrma_files",
+    "remove_user_vrma",
     "import_voice_file",
     "remove_user_voice",
     "rename_user_voice",

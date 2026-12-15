@@ -21,6 +21,7 @@ describe("resolveStorageKey", () => {
     ["yui.tts-params", "yui.ab12cd34.tts-params"],
     ["yui.dominant-hand", "yui.ab12cd34.dominant-hand"],
     ["yui.camera", "yui.ab12cd34.camera"],
+    ["yui.motion_settings", "yui.ab12cd34.motion_settings"],
     ["yui.relations", "yui.ab12cd34.relations"],
     ["yui.greeting-pending", "yui.ab12cd34.greeting-pending"],
     ["yui.active-hours", "yui.ab12cd34.active-hours"],

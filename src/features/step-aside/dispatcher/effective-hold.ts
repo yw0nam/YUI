@@ -1,5 +1,7 @@
 /** The one hold a pet window reads: Rest, Step aside, presentation and the OS screen lock. */
 
+import { isStepAsideAway } from "../io/step-aside-client";
+
 export interface HoldSource<T> {
   get(): T;
   subscribe(cb: (value: T) => void): () => void;
@@ -26,10 +28,7 @@ export function createEffectiveHold(deps: {
   away: HoldSource<AwayState>;
   lock: HoldSource<boolean>;
 }): EffectiveHold {
-  const away = (): boolean => {
-    const state = deps.away.get();
-    return state.manual || state.presentation;
-  };
+  const away = (): boolean => isStepAsideAway(deps.away.get());
   const suspended = (): boolean => away() || deps.lock.get();
   const held = (): boolean => suspended() || deps.rest.get();
 

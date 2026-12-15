@@ -70,6 +70,8 @@ interface PersistedStore<T> {
   current(): T;
   /** Adopt `next` if changed: equals-check → persist → notify. */
   commit(next: T): void;
+  /** Reload from storage, apply `fn` to the fresh state and commit it when changed. */
+  update(fn: (current: T) => T): void;
   /** Re-read storage; adopt+notify when changed. Does not re-persist. */
   reloadFromStorage(): void;
   subscribe(cb: (s: T) => void): () => void;
@@ -99,6 +101,38 @@ export function createPersistedStore<T>(cfg: PersistedStoreConfig<T>): Persisted
     for (const cb of subscribers) cb(copy);
   }
 
+  function commit(next: T): void {
+    if (equals(state, next)) return;
+    state = next;
+    try {
+      storage?.save(clone(state));
+    } catch {
+      // Keep in-memory state when storage is unavailable
+    }
+    notify();
+  }
+
+  // Reload when another window updates storage — notify only when the value actually changed.
+  function reloadFromStorage(): void {
+    if (!storage) return;
+    let loaded: T | null;
+    try {
+      loaded = storage.load();
+    } catch {
+      return;
+    }
+    const next = parse(loaded);
+    if (next === null) return;
+    if (equals(state, next)) return;
+    state = clone(next);
+    notify();
+  }
+
+  function update(fn: (current: T) => T): void {
+    reloadFromStorage();
+    commit(fn(state));
+  }
+
   return {
     get(): T {
       return clone(state);
@@ -108,32 +142,9 @@ export function createPersistedStore<T>(cfg: PersistedStoreConfig<T>): Persisted
       return state;
     },
 
-    commit(next: T): void {
-      if (equals(state, next)) return;
-      state = next;
-      try {
-        storage?.save(clone(state));
-      } catch {
-        // Keep in-memory state when storage is unavailable
-      }
-      notify();
-    },
-
-    // Reload when another window updates storage — notify only when the value actually changed.
-    reloadFromStorage(): void {
-      if (!storage) return;
-      let loaded: T | null;
-      try {
-        loaded = storage.load();
-      } catch {
-        return;
-      }
-      const next = parse(loaded);
-      if (next === null) return;
-      if (equals(state, next)) return;
-      state = clone(next);
-      notify();
-    },
+    commit,
+    update,
+    reloadFromStorage,
 
     subscribe(cb: (s: T) => void): () => void {
       subscribers.add(cb);

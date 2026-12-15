@@ -15,8 +15,6 @@ import type {
 import type { PickedVoiceImport } from "../../../io/voice/voices/voice-import-flow";
 import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
 import { createBubbleDisplaySettings } from "../../../settings/appearance/bubble-display-settings";
-import { createExpressMotionSettings } from "../../../settings/avatar/express-motion-settings";
-import { createIdleMotionSettings } from "../../../settings/avatar/idle-motion-settings";
 import { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
 import { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
 import { createAgentSettings } from "../../../settings/backend/agent-settings";
@@ -66,12 +64,6 @@ const SCREEN_DEFAULTS = {
   long_session_ms: 2_700_000,
 };
 
-const IDLE_POOL = {
-  vrma_path: "/motions/calm.vrma",
-  variants: ["/motions/calm.vrma", "/motions/idle_01.vrma"],
-};
-const EXPRESS_VOCAB = ["happy", "laugh"];
-
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -100,10 +92,6 @@ describe("createQuickControls — settings layout", () => {
     return createQuickControls({
       ...defaultQcArgs(mount),
       fillerSettings: createFillerSettings(),
-      idleMotionSettings: createIdleMotionSettings(),
-      getIdlePool: () => IDLE_POOL,
-      expressMotionSettings: createExpressMotionSettings(),
-      getExpressMotions: () => EXPRESS_VOCAB,
       onResetViewpoint: vi.fn(),
       screenSettings: createFlagSettings(false),
       screenKnobSettings: createScreenKnobSettings(),
@@ -190,8 +178,6 @@ describe("createQuickControls — settings layout", () => {
       "motion",
       [
         ".yui-lipsync-gain__slider",
-        ".yui-idle-motion",
-        ".yui-express-motion",
         ".yui-gaze-switch",
         ".yui-climb-switch",
         ".yui-fall-switch",
@@ -257,7 +243,7 @@ describe("createQuickControls — settings layout", () => {
     qc.dispose();
   });
 
-  it("renders no <details> except Set it by hand on Connection and Voice, the filler's, the card's, the Proactive page's disclosures and the Motion page's three idle groups", () => {
+  it("renders no <details> except Set it by hand on Connection and Voice, the filler's, the card's, and the Proactive page's disclosures", () => {
     const qc = buildFullQc();
     qc.open();
 
@@ -274,9 +260,6 @@ describe("createQuickControls — settings layout", () => {
       ["yui-panel-react", "fold"],
       ["yui-panel-react", "fold"],
       ["yui-panel-react", "more"],
-      ["yui-panel-motion", ""],
-      ["yui-panel-motion", ""],
-      ["yui-panel-motion", ""],
     ]);
 
     qc.dispose();

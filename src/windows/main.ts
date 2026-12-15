@@ -72,7 +72,6 @@ import {
 import { presetIdForWindow } from "../settings/preset/active-preset";
 import { readBoundPresetId } from "../settings/preset/bound-preset";
 import { windowLabel } from "../settings/preset/pet-windows";
-import { userCloseness } from "../settings/relations/user-closeness";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
 import { createStatusLabel } from "../ui/chips/status-label";
 import { createTurnNotice } from "../ui/chips/turn-notice";
@@ -380,6 +379,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       onSettingsStage: windowBridge.onSettingsStage,
       emitSettingsStageAsk: windowBridge.emitSettingsStageAsk,
       onRelationPreview: windowBridge.onRelationPreview,
+      onMotionPreview: windowBridge.onMotionPreview,
       bridgeListening: windowBridge.listening,
       characterMenu: windowBridge,
       menuHost: {
@@ -506,12 +506,6 @@ async function bootstrap(): Promise<BootstrapHandle> {
         config,
         renderer,
         surfaces,
-        idleMotionSettings: settingsStores.idleMotionSettings,
-        getCloseness: () =>
-          userCloseness({
-            relations: conversationStores.relationsStore,
-            relationsSwitch: settingsStores.relationsSwitch,
-          }),
         getGuardrails: petConfig.getGuardrails,
         configured,
         vrm,

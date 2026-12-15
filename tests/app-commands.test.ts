@@ -58,13 +58,14 @@ describe("app command permissions", () => {
       "step_aside",
       "step_aside_resume",
       "step_aside_presentation",
-      "step_aside_state",
       "screen_lock_state",
       "set_tray_click_through",
     ];
     for (const command of commands) {
       expect(granting(`allow-${command.replaceAll("_", "-")}`)).toEqual(["step-aside.json"]);
     }
+    // Settings windows read the state too, to turn Play off on Body › Motions while she has stepped aside.
+    expect(granting("allow-step-aside-state")).toEqual(["settings.json", "step-aside.json"]);
     const stepAside = JSON.parse(read("src-tauri/capabilities/step-aside.json")) as {
       windows: string[];
     };

@@ -6,7 +6,10 @@ import {
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
 import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
+import { createStepAsideClient } from "../../features/step-aside";
+import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
+import { importVrmaFiles, removeUserVrma } from "../../io/assets/vrma-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import { createMirroredDelegations } from "../../io/bridge/delegations/delegations-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
@@ -151,8 +154,8 @@ export async function wireSettingsWindow(deps: {
     bubbleDisplaySettings,
     oneVoiceSettings,
     messageWindowSettings,
-    idleMotionSettings,
-    expressMotionSettings,
+    userMotions,
+    motionSettings,
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
@@ -215,6 +218,24 @@ export async function wireSettingsWindow(deps: {
       getPersona: quickControlsConfigDefaults(config).getPersona,
     }),
   });
+  const stepAside = createStepAsideClient();
+  register(stepAside.dispose);
+  const motionsSection =
+    userMotions && motionSettings
+      ? createSettingsMotionsSection({
+          config,
+          userMotions,
+          motionSettings,
+          agentSettings,
+          presetRegistry,
+          petWindows,
+          editedPresetId: presetIdForWindow(),
+          importVrmaFiles,
+          removeUserVrma,
+          onPreview: bridge.emitMotionPreview,
+          stepAside,
+        })
+      : undefined;
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -325,8 +346,6 @@ export async function wireSettingsWindow(deps: {
       sttKeySettings,
       ttsKeySettings,
       ...quickControlsConfigDefaults(config),
-      idleMotionSettings,
-      expressMotionSettings,
       plugins: mcpHost && { host: mcpHost, manage: mcpHostManage },
       sessionDiagnostics,
       transcript: chatHistoryStore,
@@ -349,6 +368,7 @@ export async function wireSettingsWindow(deps: {
       onReplayFirstConversation: bridge.emitFirstConversationReplay,
       onOpenDevtools: bridge.emitOpenDevtools,
       localAccessSection,
+      motionsSection,
       clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
     });
   };
