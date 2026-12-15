@@ -6,6 +6,7 @@ import type { Renderer } from "../../renderer";
 import {
   idleCatalog,
   type MotionCatalog,
+  previewClips,
   projectMotionCatalog,
 } from "../../settings/avatar/motions/motion-catalog";
 import type { MotionSettingsStore } from "../../settings/avatar/motions/motion-settings";
@@ -34,7 +35,6 @@ export interface MotionCatalogDeps {
 
 export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring {
   let catalog: MotionCatalog | null = null;
-  let clipUrls: ReadonlySet<string> = new Set();
   let registryJson: string | null = null;
   const listeners = new Set<() => void>();
 
@@ -49,7 +49,6 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       deps.motionSettings.current(),
     );
     catalog = projected;
-    clipUrls = new Set(clips.map((clip) => clip.url));
     const idle = projected.registry.idle;
     deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
     const serialized = JSON.stringify(projected.registry);
@@ -77,17 +76,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
   const offPreview = deps.onMotionPreview((preview) => {
     if (deps.isAway()) return;
     const current = catalog;
-    if (!current || !Object.hasOwn(current.registry, preview.id)) return;
-    const entry = current.registry[preview.id];
-    if (!entry) return;
-    const known = new Set<string>([entry.vrma_path]);
-    if (entry.default_vrma_path !== undefined) known.add(entry.default_vrma_path);
-    for (const group of Object.values(current.groups)) {
-      if (group.entryId !== preview.id) continue;
-      for (const member of group.members) known.add(member.url);
-    }
-    for (const url of clipUrls) known.add(url);
-    if (!known.has(preview.clip)) return;
+    if (!current || !previewClips(current, preview.id).includes(preview.clip)) return;
     deps.renderer.playMotion({ id: preview.id, clip: preview.clip });
   });
 

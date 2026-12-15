@@ -291,6 +291,7 @@ describe("wireMotionCatalog", () => {
     h.preview({ id: "spin", clip: "/app/motions/cli2.vrma" });
     h.preview({ id: "missing", clip: "/motions/happy.vrma" });
     h.preview({ id: "happy", clip: "/motions/other.vrma" });
+    h.preview({ id: "happy", clip: "/app/motions/cli2.vrma" });
     h.setAway(true);
     h.preview({ id: "happy", clip: "/motions/happy.vrma" });
 

@@ -50,8 +50,17 @@ export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readon
 }
 
 /** The clips an entry may preview: its own clip, its default clip, and its groups' members. */
-export function previewClips(_catalog: MotionCatalog, _id: string): string[] {
-  return ["stub"];
+export function previewClips(catalog: MotionCatalog, id: string): string[] {
+  if (!Object.hasOwn(catalog.registry, id)) return [];
+  const entry = catalog.registry[id];
+  if (!entry) return [];
+  const clips = new Set<string>([entry.vrma_path]);
+  if (entry.default_vrma_path !== undefined) clips.add(entry.default_vrma_path);
+  for (const group of Object.values(catalog.groups)) {
+    if (group.entryId !== id) continue;
+    for (const member of group.members) clips.add(member.url);
+  }
+  return [...clips];
 }
 
 /** Own-key list lookup, so ids such as `constructor` never read Object.prototype. */
