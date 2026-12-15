@@ -1,6 +1,6 @@
 /** Settings › Body › Motions facade: custom motions, per-character overrides, variant groups and agent switches. */
 
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import type { MotionRegistry } from "../../../contract/types";
 import type { VrmaImportResult } from "../../../io/assets/vrma-import";
 import type { MotionPreview } from "../../../io/bridge/settings-bridge";
@@ -8,6 +8,7 @@ import type { MotionSettingsStore } from "../../../settings/avatar/motions/motio
 import type { UserMotionsStore } from "../../../settings/avatar/motions/user-motions";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
+import { MotionsSection } from "./motions-section-view";
 
 export interface StepAsideReader {
   get(): { manual: boolean; presentation: boolean };
@@ -38,6 +39,6 @@ export interface MotionsSectionDeps {
   characterName(): string;
 }
 
-export function createMotionsSection(_deps: MotionsSectionDeps): () => ReactNode {
-  return () => null;
+export function createMotionsSection(deps: MotionsSectionDeps): () => ReactNode {
+  return () => createElement(MotionsSection, deps);
 }

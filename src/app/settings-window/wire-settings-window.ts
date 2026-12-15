@@ -6,7 +6,10 @@ import {
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
 import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
+import { createStepAsideClient } from "../../features/step-aside";
+import { createMotionsSection } from "../../features/user-motions";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
+import { importVrmaFiles, removeUserVrma } from "../../io/assets/vrma-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import { createMirroredDelegations } from "../../io/bridge/delegations/delegations-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
@@ -31,6 +34,7 @@ import { createUnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
+import { presetDisplayName } from "../../ui/preset-display-name";
 import { createImportGate } from "../card-io/import-gate";
 import { wireCardIo } from "../card-io/wire-card-io";
 import type { Disposers } from "../disposers";
@@ -151,6 +155,8 @@ export async function wireSettingsWindow(deps: {
     bubbleDisplaySettings,
     oneVoiceSettings,
     messageWindowSettings,
+    userMotions,
+    motionSettings,
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
@@ -213,6 +219,41 @@ export async function wireSettingsWindow(deps: {
       getPersona: quickControlsConfigDefaults(config).getPersona,
     }),
   });
+  const stepAside = createStepAsideClient();
+  register(stepAside.dispose);
+  const editedPresetId = presetIdForWindow();
+  const motionsSection =
+    userMotions && motionSettings
+      ? createMotionsSection({
+          getBuiltInMotions: () => {
+            try {
+              return config.get().motions;
+            } catch {
+              return {};
+            }
+          },
+          userMotions,
+          motionSettings,
+          importVrmaFiles,
+          removeUserVrma,
+          onPreview: bridge.emitMotionPreview,
+          stepAside,
+          presetRegistry,
+          petWindows,
+          editedPresetId,
+          characterName: () => {
+            const state = presetRegistry.get();
+            const entry = state.list.find((e) => e.id === editedPresetId) ?? {
+              id: editedPresetId,
+              name: editedPresetId,
+            };
+            return presetDisplayName(entry, {
+              card: agentSettings?.current().card,
+              persona: quickControlsConfigDefaults(config).getPersona(),
+            });
+          },
+        })
+      : undefined;
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -345,6 +386,7 @@ export async function wireSettingsWindow(deps: {
       onReplayFirstConversation: bridge.emitFirstConversationReplay,
       onOpenDevtools: bridge.emitOpenDevtools,
       localAccessSection,
+      motionsSection,
       clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
     });
   };

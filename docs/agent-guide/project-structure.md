@@ -261,8 +261,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
             gain/                      # Mouth gain
-            idle-motion/               # Ambient idle pool
-            express-motion/            # Express motion vocabulary
           connection/                  # The Connection page, rendered with React
             setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
             agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
@@ -360,6 +358,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The window's cast row, dialogue box, composer, recipient routing and per-preset commands; the cast row and `@` list render with React
           commands/                  # The unified composer's per-preset backend commands and their reply routing
         wire/                        # Main's wiring of the window: opening it while shown, its close, and the open-cast resolver
+      user-motions/                  # Settings › Body › Motions: custom motions library UI and per-character overrides, variant groups and conversation switches
+        index.ts                     # The settings window's entry: the Motions section facade and port types
+        ui/                          # Custom motions rows, inline rename, armed delete, situation accordion and variant group controls
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions

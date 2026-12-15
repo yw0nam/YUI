@@ -26,6 +26,7 @@ export interface BodyPageViewProps {
 
 export function BodyPageView({
   vrm,
+  motionsSection,
   dominantHand,
   relations,
   onResetView,
@@ -35,6 +36,7 @@ export function BodyPageView({
   return (
     <>
       <VrmSection {...vrm} revision={revision} />
+      {motionsSection?.()}
       {dominantHand && <DominantHandRow dominantHand={dominantHand} log={log} />}
       {relations && <RelationsEditSection {...relations} />}
       {onResetView && <ViewpointRow onReset={onResetView} log={log} />}

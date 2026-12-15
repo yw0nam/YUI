@@ -282,7 +282,9 @@ describe("createMotionsSection", () => {
       fireEvent.keyDown(input!, { key: "Enter" });
     });
     expect(within(host).queryByRole("textbox", { name: "Custom motion name" })).not.toBeNull();
-    expect(within(host).queryByRole("alert")?.textContent).toBe("Enter a name up to 40 characters.");
+    expect(within(host).queryByRole("alert")?.textContent).toBe(
+      "Enter a name up to 40 characters.",
+    );
 
     // Refuses a built-in or sibling motion id.
     act(() => {
