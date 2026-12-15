@@ -141,11 +141,12 @@ export function createMotionPlayback(deps: {
   /** Completes `id` via controller.finish, notifies listeners, and plays the next motion unless replaced. */
   function completeMotion(id: string, fadeMs?: number): void {
     if (!controller) return;
+    const finishing = controller.current();
     const decision = controller.finish(id);
     controller.commit(decision);
     if (decision.action !== "play") return;
-    // A cycle rotation keeps its clip; any other finish hands the body to something else.
-    if (decision.motion.id !== id) activeClaim = null;
+    // A cycle rotation keeps its clip; a transient override's claim ends with its clip.
+    if (decision.motion.id !== id || finishing?.transient) activeClaim = null;
     const next = fadeMs !== undefined ? { ...decision.motion, fade_ms: fadeMs } : decision.motion;
     emitMotionChange({ type: "ended", id, reason: "finished" });
     if (controller.current() !== decision.motion) return;
