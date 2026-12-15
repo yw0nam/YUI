@@ -30,15 +30,11 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 - Two client presets that talk to two personas need one Hermes profile, one port, and one key per persona; each preset's chat server URL and key point at its own profile.
 - The [daily briefing skill](../../skills/yui-daily-briefing/SKILL.md) reads `SKILL_DIR`, `YUI_BRIEFING_SPOOL`, and `YUI_BRIEFING_LINK` from the environment its shell commands run in. On Hermes, set them in the profile's `.env` and list the three names under `terminal.env_passthrough` in the profile's `config.yaml`.
 
-## Responses mode (api-server)
+## Expression cues (api-server)
 
-Deprecated: the Responses route is removed from YUI in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Push is the route for Hermes Agent.
+The api-server forwards no client tools and no `generate_express` cues: its `/v1/chat/completions` emits a `hermes.tool.progress` telemetry event instead of `tool_calls`, because the api-server does not pass a request's tools to its model. Push mode is the route that carries expression cues.
 
-Responses mode is the call-per-turn route: set `"chat_api": "responses"` and `chat_base_url` to the Hermes api-server, `http://localhost:8643` by default. The api-server key is its `API_SERVER_KEY` environment variable, sent as `Authorization: Bearer` from the chat key (a settings override, else `VITE_YUI_CHAT_KEY` in `.env.local`). A local Hermes runs unauthenticated by default, so an empty key is normal and sends no header.
-
-The api-server forwards no client tools and no `generate_express` cues: its `/v1/chat/completions` emits a `hermes.tool.progress` telemetry event instead of `tool_calls`, and Responses carries no cues either, because the api-server does not pass a request's tools to its model. Push mode is the route that carries them.
-
-The browser dev build sends Responses-mode chat through the dev server's same-origin mount, which forwards to the configured chat base URL and removes the `Origin` header. The api-server serves a request without `Origin` and rejects an `Origin` that is not in `API_SERVER_CORS_ORIGINS`, so the dev server needs no entry there.
+A browser build calls the api-server directly, so the api-server must list the build's origin in `API_SERVER_CORS_ORIGINS`: it rejects an `Origin` that is not listed.
 
 ## Pointers
 

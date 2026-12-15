@@ -25,28 +25,27 @@ On a chat turn that answers "Not connected yet", the **Connect** button opens **
 
 | Key | Shipped default | Purpose |
 | --- | --- | --- |
-| `chat_api` | `chat_completions` | Chat protocol: `chat_completions`, `responses`, or `push`. `responses` is deprecated, removed in v0.9.0, [#2499](https://github.com/yw0nam/YUI/issues/2499). Without the key, `responses` applies. |
+| `chat_api` | `chat_completions` | Chat protocol: `chat_completions` or `push`. |
 | `chat_base_url` | unset | API root or WebSocket base. See the list below the table. |
 | `chat_model` | unset | Model ID sent to the backend |
-| `chat_model_context_window` | `200000` | Token window: what Responses mode displays, and the length the client-side transcript is trimmed to in Chat Completions mode |
-| `chat_instructions` | expression prompt | System-level nudge on how to use `generate_express`; appended to the card and sent as `instructions` on Responses or as the first system message on Chat Completions |
+| `chat_model_context_window` | `200000` | Token window: the length the client-side transcript is trimmed to |
+| `chat_instructions` | expression prompt | System-level nudge on how to use `generate_express`; appended to the card and sent as the first system message on Chat Completions |
 
 The meaning of `chat_base_url` depends on the mode:
 
-- `chat_completions` and `responses` modes: the API root, including `/v1`. The client appends `/chat/completions` or `/responses`.
+- `chat_completions` mode: the API root, including `/v1`. The client appends `/chat/completions`.
 - `push` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
 
-In the Connection page's chat section, a provider preset (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent) sets the endpoint. The OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Each preset fills in:
+In the Connection page's chat section, a provider preset (OpenClaw, Hermes Agent, or Custom) sets the endpoint. The agent presets fill in:
 
-- Each preset autofills `chat_base_url`. The agent presets fill their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
-- Google Gemini also fills `chat_model`.
-- OpenClaw and Hermes Agent set the protocol to `push`.
+- `chat_base_url`, their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
+- The protocol `push`.
 
-Who keeps the conversation: the client on Chat Completions, the server on Responses, the backend on push. [Push transport](../reference/push-transport.md#what-each-chat-transport-carries) lists what each transport carries, row by row.
+Who keeps the conversation: the client on Chat Completions, the backend on push. [Push transport](../reference/push-transport.md#what-each-chat-transport-carries) lists what each transport carries, row by row.
 
-### Chat Completions (Option A)
+### Chat Completions
 
-Any tool-calling OpenAI-compatible `/v1/chat/completions` endpoint drives expression on its own.
+Any tool-calling OpenAI-compatible `/v1/chat/completions` endpoint drives expression on its own. On the Connection page, **Set it by hand** takes its URL and model; the same keys can be set in `configs/endpoints.json`.
 
 The client declares `generate_express` with the emotion, motion and voice vocabulary baked into the tool schema, runs the call locally, returns the result, and keeps the transcript client-side, trimmed to `chat_model_context_window`.
 
@@ -70,41 +69,15 @@ A model that stops on its cue calls without speaking gets the tool results back 
 
 See [The messages array](../reference/client-context.md#the-messages-array) and [Tool-call round trip](../reference/client-tools.md#tool-call-round-trip).
 
-### Responses (Option B)
-
-Deprecated, removed in v0.9.0 ([#2499](https://github.com/yw0nam/YUI/issues/2499)). Chat Completions and push stay.
-
-Any backend that serves the OpenAI Responses API (`/v1/responses`).
-
-The client declares `generate_express` on every request and runs the call locally. It then sends a follow-up request that re-sends the input items plus the call and its result. The in-turn round trip therefore does not depend on the server keeping responses.
-
-Across turns the client chains on `previous_response_id`. A server that answers 404 for the stored id gets one retry without it, and the conversation context resets.
-
-1. Stand up the backend agent with the Responses API served.
-2. Hand the agent the cue contract so it understands how to drive the character:
-   - With Hermes: create a profile, add `docs/reference/client-context.md` to that profile's context, and instruct it to remember the contract.
-   - With other agents: include the contents of `docs/reference/client-context.md` in the system prompt or context.
-3. In `configs/endpoints.json`, set:
-
-   ```json
-   "chat_api": "responses",
-   "chat_base_url": "http://localhost:8643/v1",
-   "chat_model": "<model id>"
-   ```
-
-   The client appends `/responses` to `chat_base_url` itself.
-
-Backend capability varies. A plain OpenAI-compatible server such as vLLM speaks standard tool-call streaming. The Hermes Agent API server never surfaces tool calls, so Hermes drives expression on push only.
-
 ### Reasoning effort
 
 The **Reasoning effort** control offers `Default`, `None`, `Minimal`, `Low` and `Medium`, the depth of thought before an answer.
 
 `Default` is the starting value. It sends no effort, so the model's own default applies. Under `Default`, a model that rejects some values (GPT-OSS rejects `none`) still answers.
 
-Any other value is sent: on Responses as `reasoning.effort`, on Chat Completions as the top-level `reasoning_effort`.
+Any other value is sent as the top-level `reasoning_effort` on Chat Completions.
 
-The control appears in Chat Completions and Responses modes. On push it stays in place, disabled, with a line under it that says the backend decides how long to think on push.
+The control appears in Chat Completions mode. On push it stays in place, disabled, with a line under it that says the backend decides how long to think on push.
 
 The **Card** section works the same way: its fields stay in place, disabled, with a reason line, because a push backend uses its own persona. **Import…**, **Export preset (.yui)**, and **Export card only (PNG)…** stay usable.
 

@@ -2,6 +2,17 @@
 
 Releases are listed newest first, and older releases are on [GitHub Releases](https://github.com/yw0nam/YUI/releases).
 
+## v0.9.0
+
+### Breaking changes
+
+| Change | What you do |
+| --- | --- |
+| The OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are removed. A stored URL of one of them connects as Custom on Chat Completions, with its address and model kept. | To connect an agent, pick OpenClaw or Hermes Agent on the Connection page. For any other server, choose **Set it by hand** and keep Custom on Chat Completions. |
+| The free Gemini key under **No agent yet** is removed. | Install an agent from the install guides that **No agent yet** lists, or set a Chat Completions server by hand. |
+| The Responses transport (`chat_api: "responses"`) is removed, with its chain-reset notice. A stored `responses` setting falls back to Chat Completions. | Connect an agent over push, or set a Chat Completions server by hand. |
+| The dev server's `/__backend` proxy is removed. Dev builds call the chat backend directly. | Let the backend accept the browser's cross-origin requests when you run `pnpm dev`. |
+
 ## v0.8.1
 
 ### Highlights

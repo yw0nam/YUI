@@ -129,7 +129,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
-      http/                            # The shared HTTP helpers: the environment's fetch, the model list read, and the server check
+      http/                            # The shared HTTP helpers: the environment's fetch, the request deadline, the model list read, and the server check
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
@@ -268,7 +268,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
               socket/                  # The socket path
             connected/                 # The connected state
-            quick-start/               # The no-agent path and the free Gemini key
             detail/                    # The chat fields under Set it by hand, rendered with React
             chat/                      # The Chat section of the Connection page, its model list, and its model status
           delegations/                 # The delegated list's sync, which lives with the panel and not with a page
@@ -398,7 +397,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     yui-notify/                      # Coding-agent Threads plugin installed from the `yui` marketplace: Claude Code and Codex hooks and `skills/setup`
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
-      README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
+      README.md                      # Hermes Agent integration (Push setup and profile)
       persona/                       # The placement page that puts a built agent profile on a Hermes profile, and examples/yui, the agent profile built from the default Japanese card
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls

@@ -63,7 +63,7 @@ The rules of the subset are in [`client-context.md` § Voice schema](../referenc
 
 ## 5. List and change voices
 
-`listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[] }`, or a `ServerFailure` from `src/io/chat/models/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.
+`listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[] }`, or a `ServerFailure` from `src/io/http/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.
 
 Four members are optional:
 
@@ -71,7 +71,7 @@ Four members are optional:
 - `removeVoice` deletes a voice.
 - Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does.
 - Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI at a custom URL; it names the endpoint whose own pasted IDs apply.
-- `checkHealth` answers through `checkServer` in `src/io/chat/models/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
+- `checkHealth` answers through `checkServer` in `src/io/http/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
 
 `src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesPastedVoiceId(baseUrl)` to show or hide paste, and `keepsVoiceId` to show or hide re-upload.
 

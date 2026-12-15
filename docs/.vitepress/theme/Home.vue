@@ -130,7 +130,7 @@ onMounted(() => {
             <div>
               <h3 class="h3">Any backend, embodied</h3>
               <p>
-                Chat Completions, the Responses API, or a push WebSocket.
+                Chat Completions or a push WebSocket.
                 Emotion, motion and voice direction arrive as
                 <code>generate_express</code> cues beside the reply, so she
                 reacts instead of just answering.
@@ -208,7 +208,7 @@ onMounted(() => {
           <div>
             <b>Chat backend</b>
             <span
-              >Any OpenAI-compatible endpoint, a Responses API agent, or a push
+              >Any OpenAI-compatible endpoint, or a push
               WebSocket.</span
             >
           </div>
