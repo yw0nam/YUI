@@ -38,7 +38,7 @@ const KINDS = [
   "bridge",
   "user",
 ];
-const TRANSPORTS = ["shared", "request", "push"];
+const TRANSPORTS = ["shared", "request", "websocket"];
 const MODULE_KINDS = ["module", "shell", "external", "person"];
 const SHAPE = {
   zones: { id: "string", title: "string", note: "string" },
@@ -255,7 +255,7 @@ export function checkMap(map, files, scope = MAPS[0]) {
         if (step[end] !== undefined && !moduleIds.has(step[end]))
           problems.push(`references: ${name} ${end} ${step[end]} has no module`);
       }
-      if (step.transport !== undefined && !["request", "push"].includes(step.transport))
+      if (step.transport !== undefined && !["request", "websocket"].includes(step.transport))
         problems.push(`enums: ${name} transport ${step.transport} is invalid`);
       for (const id of step.edges) {
         const edge = exchanges.get(id);
