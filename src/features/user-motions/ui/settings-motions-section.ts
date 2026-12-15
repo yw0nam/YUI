@@ -12,7 +12,7 @@ import type { createAgentSettings } from "../../../settings/backend/agent-settin
 import { isCharacterWindowOpen, type PetWindows } from "../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
 import { presetDisplayName } from "../../../ui/preset-display-name";
-import { createMotionsSection } from "./motions-section";
+import { type ClipFetch, createMotionsSection } from "./motions-section";
 
 export interface StepAsideAwayPort {
   isAway(): boolean;
@@ -31,6 +31,7 @@ export interface SettingsMotionsSectionDeps {
   removeUserVrma(clipId: string): Promise<void>;
   onPreview(preview: MotionPreview): void;
   stepAside: StepAsideAwayPort;
+  fetchClip?: ClipFetch;
 }
 
 function readBuiltInMotions(config: Pick<ConfigStore, "get">): MotionRegistry {
@@ -57,6 +58,7 @@ export function createSettingsMotionsSection(deps: SettingsMotionsSectionDeps): 
     importVrmaFiles: deps.importVrmaFiles,
     removeUserVrma: deps.removeUserVrma,
     onPreview: deps.onPreview,
+    fetchClip: deps.fetchClip,
     previewGate: {
       isAway: deps.stepAside.isAway,
       isWindowOpen: () =>

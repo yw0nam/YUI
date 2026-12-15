@@ -1401,6 +1401,8 @@ const ja: Record<string, string> = {
   "motions.delete_used_one": "{place}で使用中 · 削除するとデフォルトに戻ります",
   "motions.delete_used_many": "{place}ほか{more}か所で使用中 · 削除するとデフォルトに戻ります",
   "motions.delete_error": "ファイルを削除できませんでした。もう一度お試しください。",
+  "motions.file_missing": "ファイルが見つかりません",
+  "motions.missing_plays_default": "ファイルなし · デフォルトを再生",
   "motions.import_not_vrma": "{file}: 有効な.vrmaファイルではありません",
   "motions.import_too_large": "{file}: ファイルが大きすぎます",
   "motions.import_failed": "{file}: ファイルをコピーできませんでした",

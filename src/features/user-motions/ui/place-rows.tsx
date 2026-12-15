@@ -24,6 +24,7 @@ export interface OneClipPlaceRowProps {
   entryId: string;
   label: string;
   overrideClip: UserMotionClip | undefined;
+  overrideMissing: boolean;
   playUrl: string;
   clips: readonly UserMotionClip[];
   agentSelectable: boolean;
@@ -40,6 +41,7 @@ export function OneClipPlaceRow({
   entryId,
   label,
   overrideClip,
+  overrideMissing,
   playUrl,
   clips,
   agentSelectable,
@@ -62,8 +64,18 @@ export function OneClipPlaceRow({
     <div className="yui-motions__place-row" data-motion-place={entryId}>
       <div className="yui-motions__place-main">
         <span className="yui-motions__place-title">{label}</span>
-        <span className={clsx("yui-motions__clip", overrideClip !== undefined && "is-custom")}>
-          {overrideClip ? overrideClip.motionId : t("motions.default")}
+        <span
+          className={clsx(
+            "yui-motions__clip",
+            overrideClip !== undefined && !overrideMissing && "is-custom",
+            overrideMissing && "is-missing",
+          )}
+        >
+          {overrideMissing
+            ? t("motions.missing_plays_default")
+            : overrideClip
+              ? overrideClip.motionId
+              : t("motions.default")}
         </span>
       </div>
       <div className="yui-motions__place-acts">
@@ -111,6 +123,7 @@ export interface VariantGroupBlockProps {
   onToggle(): void;
   clips: readonly UserMotionClip[];
   clipById: ReadonlyMap<string, UserMotionClip>;
+  missingClipIds: ReadonlySet<string>;
   agentSelectable: boolean;
   agentEnabled: boolean;
   playDisabled: boolean;
@@ -131,6 +144,7 @@ export function VariantGroupBlock({
   onToggle,
   clips,
   clipById,
+  missingClipIds,
   agentSelectable,
   agentEnabled,
   playDisabled,
@@ -186,20 +200,28 @@ export function VariantGroupBlock({
               member.source === "custom"
                 ? (clipById.get(member.ref)?.motionId ?? member.ref)
                 : fileStem(member.ref);
+            const memberMissing = member.source === "custom" && missingClipIds.has(member.ref);
             return (
               <div
                 key={`${member.source}:${member.ref}`}
                 className="yui-motions__member"
                 data-member-ref={member.ref}
               >
-                <span className="yui-motions__member-name">{label}</span>
+                <div className="yui-motions__member-main">
+                  <span className="yui-motions__member-name">{label}</span>
+                  {memberMissing && (
+                    <span className="yui-motions__sub yui-motions__sub--danger">
+                      {t("motions.file_missing")}
+                    </span>
+                  )}
+                </div>
                 <div className="yui-motions__member-acts">
-                  <Tip text={playTip}>
+                  <Tip text={memberMissing ? t("motions.file_missing") : playTip}>
                     <button
                       type="button"
                       className="yui-motions__play"
                       aria-label={t("motions.play_aria", { name: label })}
-                      disabled={playDisabled}
+                      disabled={playDisabled || memberMissing}
                       onClick={() => onPlay(group.entryId, member.url)}
                     >
                       <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
@@ -258,6 +280,7 @@ export function VariantGroupBlock({
 export interface CustomConversationRowProps {
   clip: UserMotionClip;
   clipUrl: string;
+  missing: boolean;
   agentEnabled: boolean;
   playDisabled: boolean;
   playTip: string;
@@ -268,6 +291,7 @@ export interface CustomConversationRowProps {
 export function CustomConversationRow({
   clip,
   clipUrl,
+  missing,
   agentEnabled,
   playDisabled,
   playTip,
@@ -278,15 +302,17 @@ export function CustomConversationRow({
     <div className="yui-motions__place-row" data-custom-agent={clip.clipId}>
       <div className="yui-motions__place-main">
         <span className="yui-motions__place-title">{clip.motionId}</span>
-        <span className="yui-motions__sub">{t("motions.custom_agent_sub")}</span>
+        <span className={clsx("yui-motions__sub", missing && "yui-motions__sub--danger")}>
+          {missing ? t("motions.file_missing") : t("motions.custom_agent_sub")}
+        </span>
       </div>
       <div className="yui-motions__place-acts">
-        <Tip text={playTip}>
+        <Tip text={missing ? t("motions.file_missing") : playTip}>
           <button
             type="button"
             className="yui-motions__play"
             aria-label={t("motions.play_aria", { name: clip.motionId })}
-            disabled={playDisabled}
+            disabled={playDisabled || missing}
             onClick={() => onPlay(clip.motionId, clipUrl)}
           >
             <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />

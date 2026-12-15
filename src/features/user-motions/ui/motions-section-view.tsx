@@ -29,6 +29,7 @@ import type { MotionsSectionDeps } from "./motions-section";
 import { SituationGroup } from "./situation-group";
 import { useCustomMotionDelete } from "./use-custom-motion-delete";
 import { useCustomMotionImport } from "./use-custom-motion-import";
+import { useMissingClips } from "./use-missing-clips";
 import "./motions-section.css";
 
 export function MotionsSection({
@@ -40,6 +41,7 @@ export function MotionsSection({
   onPreview,
   previewGate,
   characterName,
+  fetchClip,
 }: MotionsSectionDeps) {
   const library = useSyncExternalStore(userMotions.subscribe, userMotions.current);
   const settings = useSyncExternalStore(motionSettings.subscribe, motionSettings.current);
@@ -63,6 +65,7 @@ export function MotionsSection({
     urlByClipId.set(clip.clipId, clip.url);
   }
   const catalog = projectMotionCatalog(builtIn, resolvedClips, settings);
+  const missingClipIds = useMissingClips(resolvedClips, fetchClip);
 
   const deletion = useCustomMotionDelete({
     validIds: library.clips.map((c) => c.clipId),
@@ -143,6 +146,7 @@ export function MotionsSection({
                 armed={deletion.armedId === clip.clipId}
                 armKey={deletion.armKey(clip.clipId)}
                 removing={deletion.removingId === clip.clipId}
+                missing={missingClipIds.has(clip.clipId)}
                 usedPlaces={usagePlacesForClip(clip.clipId, builtIn, settings, catalog)}
                 playDisabled={playDisabled}
                 playTip={playTip}
@@ -236,6 +240,7 @@ export function MotionsSection({
               clips={library.clips}
               clipById={clipById}
               urlByClipId={urlByClipId}
+              missingClipIds={missingClipIds}
               playDisabled={playDisabled}
               playTip={playTip}
               onPlay={playClip}

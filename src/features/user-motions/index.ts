@@ -1,4 +1,5 @@
 export {
+  type ClipFetch,
   createMotionsSection,
   type MotionPreviewGate,
   type MotionsSectionDeps,

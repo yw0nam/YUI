@@ -1381,6 +1381,8 @@ const ko: Record<string, string> = {
   "motions.delete_used_one": "{place}에서 사용 중 · 삭제하면 기본값으로 돌아가요",
   "motions.delete_used_many": "{place} 외 {more}곳에서 사용 중 · 삭제하면 기본값으로 돌아가요",
   "motions.delete_error": "파일을 삭제하지 못했어요. 다시 시도해 주세요.",
+  "motions.file_missing": "파일을 찾을 수 없어요",
+  "motions.missing_plays_default": "파일 없음 · 기본값 재생",
   "motions.import_not_vrma": "{file}: 올바른 .vrma 파일이 아니에요",
   "motions.import_too_large": "{file}: 파일이 너무 커요",
   "motions.import_failed": "{file}: 파일을 복사하지 못했어요",

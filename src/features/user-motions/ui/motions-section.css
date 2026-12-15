@@ -527,6 +527,15 @@
   font-weight: 500;
 }
 
+.yui-motions__clip.is-missing {
+  color: var(--yui-danger);
+  white-space: normal;
+}
+
+.yui-motions__row.is-missing .yui-motions__remove {
+  opacity: 1;
+}
+
 .yui-motions__place-acts {
   display: flex;
   flex-wrap: wrap;
@@ -618,9 +627,14 @@
   padding: 0.4rem 0.875rem 0.4rem 0;
 }
 
-.yui-motions__member-name {
+.yui-motions__member-main {
   flex: 1 1 7rem;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.yui-motions__member-name {
   font-size: var(--yui-fs-body);
   color: var(--yui-text);
   overflow: hidden;

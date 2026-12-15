@@ -22,6 +22,7 @@ export interface CustomMotionRowProps {
   armed: boolean;
   armKey: number;
   removing: boolean;
+  missing: boolean;
   /** Places where this character uses this clip; shown while delete is armed. */
   usedPlaces: readonly string[];
   playDisabled: boolean;
@@ -46,6 +47,7 @@ export function CustomMotionRow({
   armed,
   armKey,
   removing,
+  missing,
   usedPlaces,
   playDisabled,
   playTip,
@@ -100,22 +102,28 @@ export function CustomMotionRow({
   }
 
   const usedSub = armed ? formatUsedSub(usedPlaces) : null;
+  const subLine = usedSub ?? (missing ? t("motions.file_missing") : null);
+  const rowPlayDisabled = playDisabled || missing;
+  const rowPlayTip = missing ? t("motions.file_missing") : playTip;
 
   return (
-    <li className={clsx("yui-motions__row", armed && "is-remove-armed")} data-clip-id={clip.clipId}>
+    <li
+      className={clsx("yui-motions__row", armed && "is-remove-armed", missing && "is-missing")}
+      data-clip-id={clip.clipId}
+    >
       <div className="yui-motions__main">
         <span className="yui-motions__name">{clip.motionId}</span>
-        {usedSub !== null && (
-          <span className="yui-motions__sub yui-motions__sub--danger">{usedSub}</span>
+        {subLine !== null && (
+          <span className="yui-motions__sub yui-motions__sub--danger">{subLine}</span>
         )}
       </div>
       <div className="yui-motions__acts">
-        <Tip text={playTip}>
+        <Tip text={rowPlayTip}>
           <button
             type="button"
             className="yui-motions__play"
             aria-label={t("motions.play_aria", { name: clip.motionId })}
-            disabled={playDisabled}
+            disabled={rowPlayDisabled}
             onClick={() => onPlay(clip.motionId, clipUrl)}
           >
             <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />

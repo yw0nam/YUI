@@ -1394,6 +1394,8 @@ const en: Record<string, string> = {
   "motions.delete_used_one": "Used in {place} · returns to Default",
   "motions.delete_used_many": "Used in {place} and {more} more · returns to Default",
   "motions.delete_error": "Could not delete this file. Try again.",
+  "motions.file_missing": "File missing",
+  "motions.missing_plays_default": "File missing · plays the default",
   "motions.import_not_vrma": "{file}: not a valid .vrma file",
   "motions.import_too_large": "{file}: file is too large",
   "motions.import_failed": "{file}: could not copy file",

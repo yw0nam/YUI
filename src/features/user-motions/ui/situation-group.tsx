@@ -32,6 +32,7 @@ export interface SituationGroupProps {
   clips: readonly UserMotionClip[];
   clipById: ReadonlyMap<string, UserMotionClip>;
   urlByClipId: ReadonlyMap<string, string>;
+  missingClipIds: ReadonlySet<string>;
   playDisabled: boolean;
   playTip: string;
   onPlay(id: string, clip: string): void;
@@ -59,6 +60,7 @@ export function SituationGroup({
   clips,
   clipById,
   urlByClipId,
+  missingClipIds,
   playDisabled,
   playTip,
   onPlay,
@@ -117,6 +119,7 @@ export function SituationGroup({
                     onToggle={() => onToggleVariant(groupKey)}
                     clips={clips}
                     clipById={clipById}
+                    missingClipIds={missingClipIds}
                     agentSelectable={isAgent}
                     agentEnabled={!settings.agentDisabled.includes(entryId)}
                     playDisabled={playDisabled}
@@ -135,7 +138,10 @@ export function SituationGroup({
               ? settings.clipOverrides[entryId]
               : undefined;
             const overrideClip = overrideId ? clipById.get(overrideId) : undefined;
-            const playUrl = catalog.registry[entryId]?.vrma_path ?? builtInEntry.vrma_path;
+            const overrideMissing = overrideClip ? missingClipIds.has(overrideClip.clipId) : false;
+            const playUrl = overrideMissing
+              ? builtInEntry.vrma_path
+              : (catalog.registry[entryId]?.vrma_path ?? builtInEntry.vrma_path);
 
             return (
               <OneClipPlaceRow
@@ -143,6 +149,7 @@ export function SituationGroup({
                 entryId={entryId}
                 label={placeLabel(entryId)}
                 overrideClip={overrideClip}
+                overrideMissing={overrideMissing}
                 playUrl={playUrl}
                 clips={clips}
                 agentSelectable={agentBuiltIns.has(entryId)}
@@ -161,6 +168,7 @@ export function SituationGroup({
               key={clip.clipId}
               clip={clip}
               clipUrl={urlByClipId.get(clip.clipId) ?? clip.file}
+              missing={missingClipIds.has(clip.clipId)}
               agentEnabled={!settings.agentDisabled.includes(clip.clipId)}
               playDisabled={playDisabled}
               playTip={playTip}
