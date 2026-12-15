@@ -141,7 +141,9 @@ const ko: Record<string, string> = {
 
   // status label (screen & capture)
   "screen.watching": "화면 변화 감지 중",
+  "screen.action_open_page": "말걸기 열기",
   "capture.watching": "화면 보는 중",
+  "capture.action_open_page": "권한 열기",
   "capture.blocked": "화면 기록 차단됨",
   "capture.action_screen_settings": "화면 기록 설정 열기",
   "status.resting_until": "쉬는 중 · {time}까지",
