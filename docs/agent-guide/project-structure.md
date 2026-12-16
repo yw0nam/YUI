@@ -48,7 +48,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       stage/                         # What is bound to the pet window's stage and overlay
       dev/                           # DEV-only console handles
       cross-window/                  # State the windows share
-      dnd/                           # Do-not-disturb wiring: the root marker that holds the urgent chip's pulse, and the tray's Do Not Disturb check
+      dnd/                           # Do-not-disturb wiring: the root marker that holds the urgent chip's pulse, and the tray's Rest check
       tray/                          # System tray menu label sync with the active UI language
       controls/                      # The pet window's summonable control surface
       settings/                      # Selections and conversation state applied to the running app

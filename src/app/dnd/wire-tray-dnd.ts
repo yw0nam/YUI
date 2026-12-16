@@ -1,4 +1,4 @@
-/** Main only: keeps the tray's Do Not Disturb check on a running Rest or Focus, and turns a click into End now or Until I turn it off; a no-op off Tauri. */
+/** Main only: keeps the tray's Rest check on a running Rest or Focus, and turns a click into End now or Until I turn it off; a no-op off Tauri. */
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { WindowActiveHours } from "../../features/active-hours";

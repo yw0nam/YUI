@@ -67,7 +67,7 @@ Every key, click, and menu that moves her.
 
 | Item | What it does |
 | --- | --- |
-| Tray menu | Step aside or Resume (the first item), Do Not Disturb (a check that mirrors the Character menu's Rest), Click-through (a check), Settings…, Terminal, and Quit YUI |
+| Tray menu | Step aside or Resume (the first item), Rest (a check that follows the Character menu's Rest), Click-through (a check), Settings…, Terminal, and Quit YUI |
 | Waiting for you chip | Threads that wait for you; tap it to open the Threads window |
 | Status label | The tool she is running; a moon while Do not disturb is on |
 | Signal pill | One per Signal group; tap it for details, the cross dismisses it, and **+N** unfolds the rest |
@@ -80,7 +80,7 @@ Every key, click, and menu that moves her.
 | Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and the message, Character menu and Ask windows she has open, leave the screen where they stand; she stops moving and talking, and her own turns wait |
 | Resume | The tray's first item while she has stepped aside, or `CmdOrCtrl+Shift+Y`: she comes back where she was |
 
-Step aside does not change Do Not Disturb, and it is not kept when YUI restarts. On Windows, **Step aside in presentations** on the Motion and desktop page also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
+Step aside does not start or end a Rest, and it is not kept when YUI restarts. On Windows, **Step aside in presentations** on the Motion and desktop page also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
 
 When the screen locks she stops moving and talking until it unlocks, and her windows stay where they are.
 
