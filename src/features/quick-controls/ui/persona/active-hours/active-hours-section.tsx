@@ -1,4 +1,4 @@
-/** The Active hours editor: the span rows, the add action, and Reset to default; any edit writes the whole list. */
+/** The Active hours editor: the span rows, the add action, Reset to default, and the link to Proactive; any edit writes the whole list. */
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
@@ -18,12 +18,15 @@ export function ActiveHoursSection({
   agentSettings,
   getPersona,
   log,
+  openProactive,
 }: {
   store: Pick<ActiveHoursSettingsStore, "current" | "subscribe" | "setSpans" | "reset">;
   agentSettings: Pick<ReturnType<typeof createAgentSettings>, "current" | "subscribe">;
   /** The bundled config's default cards; undefined until the config loads. */
   getPersona?: () => PersonaConfig | undefined;
   log: Logger;
+  /** Selects the Proactive page, where the device-wide pace multiplies these spans. */
+  openProactive(): void;
 }) {
   const edited = useSyncExternalStore(store.subscribe, () => store.current().spans);
   const userCard = useSyncExternalStore(
@@ -106,6 +109,12 @@ export function ActiveHoursSection({
         </div>
       </div>
       <p className="yui-sec__foot">{t("active_hours.foot")}</p>
+      <p className="yui-sec__foot">
+        {t("active_hours.link_lead")}{" "}
+        <button className="yui-link-btn yui-page-link" type="button" onClick={openProactive}>
+          {t("active_hours.link")}
+        </button>
+      </p>
     </div>
   );
 }

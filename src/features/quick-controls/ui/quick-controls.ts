@@ -625,6 +625,8 @@ export function createQuickControls({
     ttsParamsSettings,
     messageWindowSettings,
     unifiedShown,
+    // Runs on a click, after the tab rail exists.
+    openTogether: () => tabs.current?.select("together"),
     speakerSelection,
     swapSpeaker,
     refreshSpeaker,
@@ -658,6 +660,8 @@ export function createQuickControls({
     exportCardPng,
     inspectPresetVrm,
     subscribeFileDrop: drops.card,
+    // Runs on a click, after the tab rail exists.
+    openProactive: () => tabs.current?.select("react"),
     log,
   });
 

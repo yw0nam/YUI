@@ -13,7 +13,6 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
 <link rel="stylesheet" href="../../src/ui/controls/tooltip/tooltip.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
-<link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/pace/pace-section.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/workflows/workflow-list.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/cue-list/cue-list.css">
 <link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
@@ -331,12 +330,12 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
       <div class="yui-sec">${head(T.paceTitle)}
         <div class="yui-group"><div class="yui-stack">${paceSeg()}</div></div>
         <p class="yui-sec__foot">${T.paceFoot}</p>
-        <p class="yui-sec__foot">${T.linkLead} <button class="yui-link-btn yui-base-pace__link" type="button">${T.link}</button></p>
+        <p class="yui-sec__foot">${T.linkLead} <button class="yui-link-btn yui-page-link yui-base-pace__link" type="button">${T.link}</button></p>
       </div>`;
   const paceSecAfter = () => `
       <div class="yui-sec">${head(T.paceTitle)}${paceSeg()}${dayStrip()}
         <p class="yui-sec__foot">${prop("Scheduled greetings keep their times at every pace.")}</p>
-        <p class="yui-sec__foot">${T.linkLead} <button class="yui-link-btn yui-base-pace__link" type="button">${T.link}</button></p>
+        <p class="yui-sec__foot">${T.linkLead} <button class="yui-link-btn yui-page-link yui-base-pace__link" type="button">${T.link}</button></p>
       </div>`;
 
   // ── Advanced ──

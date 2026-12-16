@@ -22,6 +22,7 @@ export interface VoicePage extends PageView {
 function messageWindowRow(
   settings: MessageWindowSettingsStore | undefined,
   unifiedShown: UnifiedShown | undefined,
+  openTogether: (() => void) | undefined,
 ): VoicePageViewProps["messageWindow"] {
   // The browser dev build has one window, so there is nothing to pop the surfaces into.
   if (!settings || !isTauri()) return undefined;
@@ -33,6 +34,10 @@ function messageWindowRow(
     },
     lock: unifiedShown && {
       reasonKey: "message_window.locked_unified",
+      link: openTogether && {
+        labelKey: "message_window.locked_unified_link",
+        onClick: openTogether,
+      },
       get: unifiedShown.get,
       subscribe: (cb) => unifiedShown.subscribe(() => cb()),
     },
@@ -47,6 +52,8 @@ export function createVoicePage(
       messageWindowSettings?: MessageWindowSettingsStore;
       /** Whether the unified chat window shows; the message window row is locked off meanwhile. */
       unifiedShown?: UnifiedShown;
+      /** Selects the Together page, where the Unified chat switch the lock follows lives. */
+      openTogether?: () => void;
     },
 ): VoicePage {
   const {
@@ -54,6 +61,7 @@ export function createVoicePage(
     ttsParamsSettings,
     messageWindowSettings,
     unifiedShown,
+    openTogether,
     log,
     server,
     ...speaker
@@ -63,7 +71,7 @@ export function createVoicePage(
   const props = {
     fillerSettings,
     ttsParamsSettings,
-    messageWindow: messageWindowRow(messageWindowSettings, unifiedShown),
+    messageWindow: messageWindowRow(messageWindowSettings, unifiedShown, openTogether),
     log,
     speaker: { ...speaker, log, audition },
     server: { ...server, log, handle },

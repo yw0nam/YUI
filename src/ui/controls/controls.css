@@ -155,6 +155,12 @@
   color: var(--yui-accent-ink);
 }
 
+/* A link to another settings page reads inline with its line, in the accent ink. */
+.yui-page-link {
+  padding: 0;
+  color: var(--yui-accent-ink);
+}
+
 .yui-reset:hover,
 .yui-link-btn:hover,
 .yui-add-btn:hover {

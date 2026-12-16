@@ -469,10 +469,32 @@ describe("createQuickControls — toggles", () => {
 describe("createQuickControls — message-window row", () => {
   let mount: HTMLElement;
 
+  /** A unified-shown source a test flips; `set` notifies the row through its subscription. */
+  function fakeUnifiedShown(initial: boolean) {
+    let shown = initial;
+    const listeners = new Set<(shown: boolean) => void>();
+    return {
+      shown: {
+        get: () => shown,
+        subscribe: (cb: (shown: boolean) => void) => {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
+        },
+      },
+      set(next: boolean): void {
+        shown = next;
+        act(() => {
+          for (const cb of listeners) cb(next);
+        });
+      },
+    };
+  }
+
   beforeEach(() => {
     mount = document.createElement("div");
     document.body.appendChild(mount);
     (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    setLocale("en");
   });
 
   afterEach(() => {
@@ -529,6 +551,48 @@ describe("createQuickControls — message-window row", () => {
     });
     qc.open();
     expect(qc.el.querySelector(".yui-message-window-switch")).toBeNull();
+    qc.dispose();
+  });
+
+  it("locked, gives the reason and a link to Together, which the link selects", () => {
+    const qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      messageWindowSettings: createMessageWindowSettings(),
+      unifiedShown: fakeUnifiedShown(true).shown,
+    });
+    qc.open();
+
+    const sw = qc.el.querySelector<HTMLButtonElement>(".yui-message-window-switch")!;
+    const row = sw.closest<HTMLElement>(".yui-row")!;
+    expect(row.querySelector(".yui-row__sub")!.textContent).toBe(
+      "Off while the unified chat window shows Together › Unified chat",
+    );
+    expect(sw.disabled).toBe(true);
+
+    const link = row.querySelector<HTMLButtonElement>(".yui-page-link")!;
+    act(() => link.click());
+    expect(qc.selectedTab()).toBe("together");
+    qc.dispose();
+  });
+
+  it("shows its own sub line and no link until the unified chat window shows", () => {
+    const unified = fakeUnifiedShown(false);
+    const qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      messageWindowSettings: createMessageWindowSettings(),
+      unifiedShown: unified.shown,
+    });
+    qc.open();
+
+    const row = qc.el
+      .querySelector<HTMLButtonElement>(".yui-message-window-switch")!
+      .closest<HTMLElement>(".yui-row")!;
+    const sub = () => row.querySelector(".yui-row__sub")!.textContent;
+    expect(sub()).toBe("Speech and typing live in a window you can drag anywhere");
+    expect(row.querySelector(".yui-link-btn")).toBeNull();
+
+    unified.set(true);
+    expect(sub()).toBe("Off while the unified chat window shows Together › Unified chat");
     qc.dispose();
   });
 });

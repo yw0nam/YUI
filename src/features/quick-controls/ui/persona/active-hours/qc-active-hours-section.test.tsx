@@ -3,9 +3,9 @@
  * active-hours-section.test.tsx — the Persona page's Active hours editor.
  *
  * Pins the rows the section renders from the spans in use (the card's until
- * edited) with the next-day mark on a span that wraps midnight, and the pace
+ * edited) with the next-day mark on a span that wraps midnight, the pace
  * edit that writes the whole list back to the per-character store with Reset
- * to default beside the section title.
+ * to default beside the section title, and the link to Proactive.
  */
 
 import { fireEvent } from "@testing-library/react";
@@ -158,6 +158,16 @@ describe("createQuickControls — active hours", () => {
     fireEvent.click(reset);
     expect(store.get().spans).toBeNull();
     expect(reset.hidden).toBe(true);
+  });
+
+  it("links to Proactive › How often she speaks up, which selects the Proactive page", () => {
+    build();
+    const link = qc.el.querySelector<HTMLButtonElement>(".yui-hours .yui-page-link");
+    expect(link?.parentElement?.textContent).toBe(
+      "For every character: Proactive › How often she speaks up",
+    );
+    fireEvent.click(link!);
+    expect(qc.selectedTab()).toBe("react");
   });
 
   it("renders nothing without the active hours store", () => {

@@ -48,6 +48,8 @@ export function createPersonaPage(deps: {
   inspectPresetVrm: CardIoPorts["inspectPresetVrm"];
   /** This window's file drag events; absent outside Tauri, and then no drop cover. */
   subscribeFileDrop?: SubscribeFileDrop;
+  /** Selects the Proactive page, where the device-wide pace multiplies the card's spans. */
+  openProactive(): void;
   log: Logger;
 }): PersonaPage {
   const { agentSettings, endpointsSettings, registry } = deps;
