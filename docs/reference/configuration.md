@@ -90,9 +90,9 @@ The **Card** section works the same way: its fields stay in place, disabled, wit
 | `stt_base_url` | unset | STT server base URL |
 | `stt_model` | unset | `model` sent to the STT server; omitted when unset |
 | `stt_language` | unset | `language` sent to the STT server, an ISO-639-1 code such as `ja`; omitted when unset or `auto`, and the server detects the language |
-| `tts_provider` | `irodori` | TTS engine at `tts_base_url`: `irodori`, `openai`, `fish`, or `qwen3-tts` |
+| `tts_provider` | `irodori` | TTS engine at `tts_base_url`: `irodori`, `openai`, `fish`, `qwen3-tts`, or `style-bert-vits2` |
 | `tts_base_url` | unset | TTS server root without `/v1` |
-| `tts_model` | `irodori-tts` | Model sent to the TTS server: the request's `model` field for Irodori, OpenAI and Qwen3-TTS (it must match the server's configured name), or a `model` HTTP header for Fish (an S2-family id) |
+| `tts_model` | `irodori-tts` | The request's `model` field for Irodori, OpenAI and Qwen3-TTS, the `model` header for Fish (an S2-family id), or the model folder name for Style-Bert-VITS2 |
 | `tts_speaker` | unset | Voice id the client starts with when the server lists it, until another is picked in the panel |
 | `tts_default_voices` | `en` Shinobu, `ja` Tokai Teio, `ko` Sylvia | One `{ "id", "name" }` per app language, each a Fish Audio voice; when the key is present, all three languages need a non-blank `id` and `name` |
 | `tts_max_inflight` | `3` | Concurrent TTS synthesis requests. If omitted, YUI uses `1`. |
@@ -112,6 +112,8 @@ The values are per character in `yui.tts-params`, copied when a character is mad
 | Fish Audio | `speed` | `prosody.speed` | number | 0.5–2.0 | 1.0 |
 | Fish Audio | `temperature` | `temperature` | number | 0–1 | 0.7 |
 | Fish Audio | `top_p` | `top_p` | number | 0–1 | 0.7 |
+| Style-Bert-VITS2 | `style_weight` | `style_weight` | number | 0–20 | 1.0 |
+| Style-Bert-VITS2 | `length` | `length` | number | 0.1–2.0 | 1.0 |
 | Qwen3-TTS Base | `speed` | `speed` | number | 0.25–4.0 | 1.0 |
 | OpenAI | `speed` | `speed` | number | 0.5–2.0 | 1.0 |
 
@@ -149,6 +151,14 @@ For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice p
 Importing and re-uploading voices is off for this provider; a pasted voice ID is removed from the local list only. YUI sends the spoken text as `input` and sends the voice's `instructions` beside it. Its synthesis parameter is `speed` (see [Voice](#voice)).
 
 The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, `ash`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, and `shimmer`.
+
+### Style-Bert-VITS2
+
+Choose `style-bert-vits2` for the [Style-Bert-VITS2 FastAPI server](https://github.com/litagin02/Style-Bert-VITS2/blob/2.7.0/server_fastapi.py). Set `tts_base_url` to the server root (default `http://localhost:5000`) and `tts_model` to a model folder name (default `jvnv-F1-jp`).
+
+The Voice page lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`. The server supplies the language and the `Neutral` style.
+
+For sentences longer than the default 100 characters, set `server.limit` to `-1` in the server's `config.yml` and restart the server.
 
 ### Qwen3-TTS
 

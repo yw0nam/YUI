@@ -155,7 +155,7 @@ describe("validateEndpoints — chat_model / chat_instructions / chat_api", () =
 
 describe("validateEndpoints — tts_provider", () => {
   it("accepts every provider, fish included", () => {
-    for (const p of ["irodori", "openai", "fish", "qwen3-tts"]) {
+    for (const p of ["irodori", "openai", "fish", "qwen3-tts", "style-bert-vits2"]) {
       expect(validateEndpoints(FILE, baseRaw({ tts_provider: p })).tts_provider).toBe(p);
     }
   });

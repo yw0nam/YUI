@@ -6,7 +6,7 @@ Speech out and speech in are two separate services. Both are optional.
 
 ## Speak
 
-1. On **Voice**, the **Voice server** section at the top holds the TTS server. Pick a **Provider** under **Set it by hand**: Irodori, OpenAI, Fish Audio, or Qwen3-TTS. The line under the section says whether the TTS server answers. **Reconnect** checks again.
+1. On **Voice**, the **Voice server** section at the top holds the TTS server. Pick a **Provider** under **Set it by hand**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. The line under the section says whether the TTS server answers. **Reconnect** checks again.
 2. Enter the **TTS API key** if the service needs one.
 3. On **Voice**, turn on **Voice output** and pick a voice from the list. **Preview** plays a sample for a voice with a reference clip.
 
@@ -35,11 +35,17 @@ The **Voice server** section works before a chat server is connected. Until a vo
 3. Choose **Upload voice**. YUI selects the new voice. Select another row to change voices. To replace a reference, import again under the same name and supply its consent ID. The server's registration policy controls replacement.
 4. To delete a voice from the server, choose **Delete** on its row and confirm.
 
+### Use Style-Bert-VITS2
+
+1. Start [Style-Bert-VITS2](https://github.com/litagin02/Style-Bert-VITS2)'s `server_fastapi.py` with a trained model. Under **Set it by hand**, pick **Style-Bert-VITS2**. The default URL is `http://localhost:5000`.
+2. Set **TTS model** to the model's folder name (default `jvnv-F1-jp`). Pick a speaker from that model's list. If the saved speaker is missing, YUI uses the first speaker in the list.
+3. Each sentence uses the server's default `Neutral` style. **Style weight** controls its strength. Raising **Length** slows speech. Both settings default to 1.
+
 ### Voice tuning
 
-Once a voice server is set, the **Voice tuning** section under the speaker list has one row for each setting of the active provider: **Speed**, **Temperature**, **Top P**, and **Steps**. Speed sets how fast she speaks, Temperature how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
+Once a voice server is set, the **Voice tuning** section under the speaker list has one row for each setting of the active provider. Speed sets how fast she speaks, Temperature how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
 
-The line under the title names the provider, and the rows are that provider's: Fish Audio has Speed, Temperature and Top P; Irodori has Speed and Steps; OpenAI and Qwen3-TTS have Speed alone.
+Fish Audio has Speed, Temperature and Top P. Irodori has Speed and Steps. OpenAI and Qwen3-TTS have Speed alone. Style-Bert-VITS2 has Style weight and Length.
 
 A row shows the character's stored value or the provider's default. **Reset to default** appears beside the title once a value differs from its default, and returns every row of the active provider to its default. Each provider keeps its own values, and each character keeps its own. A change applies from her next sentence.
 
@@ -80,6 +86,7 @@ The STT address, model, and language are one setting for every character.
 | Irodori | TTS | An Irodori TTS server on port 8088, and the model `irodori-tts` |
 | OpenAI | TTS | An OpenAI key, and the model `gpt-4o-mini-tts` |
 | Fish Audio | TTS | A Fish Audio key, and the model `s2.1-pro-free` |
+| Style-Bert-VITS2 | TTS | A running FastAPI server with a model and a speaker |
 | Qwen3-TTS | TTS | vLLM-Omni serving a Qwen3-TTS Base checkpoint and an uploaded reference voice |
 | OpenAI-compatible | STT | A server URL that includes `/v1`, plus a model such as `whisper-large-v3-turbo` on a hosted API |
 

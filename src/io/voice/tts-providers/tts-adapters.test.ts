@@ -6,6 +6,43 @@ import { TTS_ADAPTERS } from "./tts-adapters";
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
 describe("TTS_ADAPTERS", () => {
+  it("lists Style-Bert-VITS2 speakers by model folder on Unix and Windows servers", async () => {
+    const adapter = TTS_ADAPTERS["style-bert-vits2"];
+    const fetchMock = vi.fn<FetchFn>(async () =>
+      Response.json({
+        "0": { config_path: "D:\\voices\\F2\\config.json", spk2id: { Hana: 0, Kai: 1 } },
+        "1": { config_path: "voices/jvnv-F1-jp/config.json", spk2id: { Rei: 0 } },
+      }),
+    );
+    const conn = {
+      baseUrl: "http://localhost:5000/",
+      getApiKey: async () => "k",
+      fetch: fetchMock as typeof fetch,
+    };
+    await expect(adapter.listVoices(conn)).resolves.toEqual({
+      kind: "ok",
+      voices: [{ id: "Rei" }],
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5000/models/info",
+      expect.objectContaining({ headers: { Authorization: "Bearer k" } }),
+    );
+    await expect(adapter.listVoices({ ...conn, model: "F2" })).resolves.toEqual({
+      kind: "ok",
+      voices: [{ id: "Hana" }, { id: "Kai" }],
+    });
+    await expect(adapter.listVoices({ ...conn, model: "0" })).resolves.toEqual({
+      kind: "ok",
+      voices: [],
+    });
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    await expect(adapter.listVoices(conn)).resolves.toEqual({ kind: "unreachable" });
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ "1": { config_path: "jvnv-F1-jp/config.json", spk2id: null } }),
+    );
+    await expect(adapter.listVoices(conn)).resolves.toEqual({ kind: "malformed" });
+  });
+
   it("registers a Base reference with the supplied consent recording and transcript", async () => {
     const adapter = TTS_ADAPTERS["qwen3-tts"];
     const fetchMock = vi.fn<FetchFn>(async (url) =>

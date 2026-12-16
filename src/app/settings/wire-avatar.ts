@@ -151,6 +151,7 @@ export function wireSpeakerSelection(deps: {
   /** Effective endpoints, or null while a best-effort config load has not finished. */
   getEndpoints: () => {
     tts_base_url?: string;
+    tts_model?: string;
     tts_speaker?: string;
     tts_provider?: TtsProviderName;
   } | null;

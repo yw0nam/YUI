@@ -44,6 +44,51 @@ function okResponse(buf: ArrayBuffer): Response {
   } as unknown as Response;
 }
 
+describe("Style-Bert-VITS2", () => {
+  const adapter = TTS_ADAPTERS["style-bert-vits2"];
+
+  it("posts the named model, speaker and tuning in the query without cue direction", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => new Response(new Uint8Array([7])));
+    expect(adapter.voiceSpec({ model: "My model" })).toBeNull();
+    const output = await adapter.synthesize(
+      {
+        baseUrl: "http://localhost:5000/",
+        model: "My model",
+        voice: "A & B",
+        params: { style_weight: 1.5, length: 0.9 },
+        getApiKey: async () => "k",
+        fetch: fetchMock as typeof fetch,
+      },
+      "Hi? 你好",
+      undefined,
+      { voice: { style: "Happy" } },
+    );
+    expect(new Uint8Array(output)).toEqual(new Uint8Array([7]));
+    const [url, init] = fetchMock.mock.calls[0];
+    expect([url, init.method, init.headers, init.body]).toEqual([
+      "http://localhost:5000/voice?text=Hi%3F+%E4%BD%A0%E5%A5%BD&model_name=My+model&speaker_name=A+%26+B&style_weight=1.5&length=0.9",
+      "POST",
+      { Authorization: "Bearer k" },
+      undefined,
+    ]);
+  });
+
+  it("uses the default model and sends a sentence once even at the server's length limit", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () =>
+      Response.json(
+        { detail: [{ type: "string_too_long", loc: ["query", "text"], ctx: { max_length: 2 } }] },
+        { status: 422 },
+      ),
+    );
+    await expect(
+      adapter.synthesize({ baseUrl: "http://local", fetch: fetchMock as typeof fetch }, "Long"),
+    ).rejects.toThrow("HTTP 422");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "http://local/voice?text=Long&model_name=jvnv-F1-jp&style_weight=1&length=1",
+    ]);
+  });
+});
+
 describe("Qwen3-TTS Base", () => {
   it("synthesizes with the selected reference and speed and declares no cue direction", async () => {
     const adapter = TTS_ADAPTERS["qwen3-tts"];

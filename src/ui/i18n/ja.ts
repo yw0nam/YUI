@@ -60,6 +60,10 @@ const ja: Record<string, string> = {
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "声の調整",
   "voice_tuning.note": "{provider} の設定です。プロバイダーごとに別々に保存されます。",
+  "voice_tuning.style_weight.label": "スタイルの強さ",
+  "voice_tuning.style_weight.sub": "スタイルの強さです。まずは 1.0 から試してください。",
+  "voice_tuning.length.label": "音声の長さ",
+  "voice_tuning.length.sub": "大きいほどゆっくり話します。1.0 が標準です。",
   "voice_tuning.speed.label": "速度",
   "voice_tuning.speed.sub": "話す速さです。1.0 が標準です。",
   "voice_tuning.temperature.label": "Temperature",

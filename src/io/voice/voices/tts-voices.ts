@@ -18,6 +18,7 @@ export interface VoiceEntry {
 
 export interface VoicesRequestOptions {
   baseUrl: string;
+  model?: string;
   fetch?: typeof fetch;
   /** Resolves the TTS server key (Bearer) per request. Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;
