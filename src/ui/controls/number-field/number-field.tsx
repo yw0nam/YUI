@@ -14,6 +14,8 @@ export interface NumberFieldProps {
   max?: number;
   /** Shown while the field is empty. */
   placeholder?: string;
+  /** The widest value's digit count, which sets the field's width; 3 when left out. */
+  digits?: 4 | 5 | 7;
   /** The committed value: a blur after typing, Enter, or a step. */
   onCommit(value: number | null): void;
   /** What sits after the input in the field box, such as a unit. */
@@ -26,6 +28,7 @@ export function NumberField({
   min,
   max,
   placeholder,
+  digits,
   onCommit,
   children,
 }: NumberFieldProps) {
@@ -43,6 +46,7 @@ export function NumberField({
       <BaseNumberField.Input
         className="yui-num-input"
         placeholder={placeholder}
+        data-digits={digits}
         onKeyDown={(event) => {
           if (event.key === "Home" || event.key === "End") {
             // Base UI jumps to the bound and commits it; leave the caret move to the browser.

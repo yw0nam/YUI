@@ -7,7 +7,6 @@ import "../ui/controls/controls.css";
 import { wireDevtoolsSync } from "../app/cross-window/wire-cross-window";
 import { createConversationStores } from "../app/settings/conversation-stores";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
-import { createConfigStore } from "../config/store";
 import { createDevtoolsShell } from "../features/devtools";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
@@ -38,14 +37,7 @@ async function bootstrap(): Promise<void> {
   });
   const conversationStores = createConversationStores();
   const { contextHistory } = conversationStores;
-  const { endpointsSettings, contextWordingSettings } = settingsStores;
-  const config = createConfigStore();
-  let defaultContextWindow: number | undefined;
-  try {
-    defaultContextWindow = (await config.load()).endpoints.chat_model_context_window;
-  } catch (error) {
-    log.warn("config_load_failed", { error: String(error) });
-  }
+  const { contextWordingSettings } = settingsStores;
 
   const labelWindow = () => {
     document.documentElement.lang = getLocale();
@@ -56,9 +48,7 @@ async function bootstrap(): Promise<void> {
   const shell = createDevtoolsShell({
     mount,
     history: contextHistory,
-    endpointsSettings,
     contextWordingSettings,
-    defaultContextWindow,
   });
   const {
     bridge,

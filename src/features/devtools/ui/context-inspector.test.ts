@@ -7,7 +7,6 @@ import {
   createContextHistory,
 } from "../../../io/chat/conversation/context-history";
 import { createContextWordingSettings } from "../../../settings/backend/context-wording-settings";
-import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createDevtoolsShell } from "./shell";
 
@@ -31,7 +30,6 @@ describe("Context Inspector", () => {
     shell = createDevtoolsShell({
       mount: document.querySelector("#app")!,
       history,
-      endpointsSettings: createEndpointsSettings(),
       contextWordingSettings: createContextWordingSettings(),
       loadMotionPreview: vi.fn(async () => ({ dispose: vi.fn() })),
     });

@@ -37,6 +37,10 @@
   --yui-num-digits: 5;
 }
 
+.yui-num-input[data-digits="7"] {
+  --yui-num-digits: 7;
+}
+
 .yui-num-input:hover {
   border-color: var(--yui-edge);
 }

@@ -4,7 +4,6 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContextHistory } from "../../../io/chat/conversation/context-history";
 import { createContextWordingSettings } from "../../../settings/backend/context-wording-settings";
-import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createDevtoolsShell } from "./shell";
 
@@ -13,32 +12,17 @@ import { createDevtoolsShell } from "./shell";
 describe("Advanced Settings", () => {
   let shell: ReturnType<typeof createDevtoolsShell> | null = null;
 
-  async function openAdvanced(
-    endpoints = createEndpointsSettings(),
-    contextWordingSettings = createContextWordingSettings(),
-  ) {
+  async function openAdvanced(contextWordingSettings = createContextWordingSettings()) {
     document.body.innerHTML = '<div id="app"></div>';
     const created = createDevtoolsShell({
       mount: document.querySelector("#app")!,
       history: createContextHistory(),
-      endpointsSettings: endpoints,
       contextWordingSettings,
       loadMotionPreview: vi.fn(async () => ({ dispose: vi.fn() })),
     });
     shell = created;
     await act(() => created.activate("advanced"));
     return { created, contextWordingSettings };
-  }
-
-  /** The Advanced panel shown, and its context-window input, asserted before a case types in it. */
-  async function contextWindow(
-    endpoints = createEndpointsSettings(),
-    label = "Context window (tokens)",
-  ) {
-    await openAdvanced(endpoints);
-    const input = screen.queryByLabelText<HTMLInputElement>(label);
-    expect(input).not.toBeNull();
-    return input!;
   }
 
   beforeEach(() => setLocale("en"));
@@ -48,60 +32,19 @@ describe("Advanced Settings", () => {
     document.body.innerHTML = "";
   });
 
-  it("writes the context window once on blur, not on each keystroke, and an emptied field as empty", async () => {
-    const endpoints = createEndpointsSettings();
-    const writes: string[] = [];
-    endpoints.subscribe(() => writes.push(endpoints.get().chat_model_context_window));
-    const input = await contextWindow(endpoints);
+  it("shows no context window field or Limits heading", async () => {
+    await openAdvanced();
 
-    act(() => input.focus());
-    fireEvent.input(input, { target: { value: "6" } });
-    fireEvent.input(input, { target: { value: "64000" } });
-    expect(writes).toEqual([]);
-
-    act(() => input.blur());
-    expect(writes).toEqual(["64000"]);
-
-    act(() => input.focus());
-    fireEvent.input(input, { target: { value: "" } });
-    act(() => input.blur());
-    expect(writes).toEqual(["64000", ""]);
+    expect(screen.queryByLabelText("Context window (tokens)")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Limits" })).toBeNull();
   });
 
   it("renders localized heading, labels, sub-lines, and placeholders", async () => {
     setLocale("ja");
-    const input = await contextWindow(
-      createEndpointsSettings(),
-      "コンテキストウィンドウ（トークン）",
-    );
+    await openAdvanced();
 
-    expect(document.body.textContent).toContain("上限");
     expect(document.body.textContent).toContain("クライアントコンテキストの文言");
     expect(screen.queryByRole("textbox", { name: "アプリ切り替えトリガー見出し" })).not.toBeNull();
-    expect(input.placeholder).toBe("デフォルト");
-  });
-
-  it("shows an outside change of the context window while the field holds no draft", async () => {
-    const endpoints = createEndpointsSettings();
-    const input = await contextWindow(endpoints);
-
-    act(() => endpoints.set({ chat_model_context_window: "128000" }));
-
-    expect(input.value).toBe("128000");
-  });
-
-  it("keeps a typed context-window draft over an outside change and commits it on blur", async () => {
-    const endpoints = createEndpointsSettings();
-    const input = await contextWindow(endpoints);
-
-    act(() => input.focus());
-    fireEvent.input(input, { target: { value: "64000" } });
-    act(() => endpoints.set({ chat_model_context_window: "128000" }));
-    expect(input.value).toBe("64000");
-
-    act(() => input.blur());
-    expect(input.value).toBe("64000");
-    expect(endpoints.get().chat_model_context_window).toBe("64000");
   });
 
   it("renders all 14 context-wording fields grouped under Triggers and Status & waiting with locked prefixes and default placeholders", async () => {
@@ -146,7 +89,7 @@ describe("Advanced Settings", () => {
 
   it("preserves trailing space and newline in the raw draft while persisting trimmed overrides, with live Edited and Reset to default", async () => {
     const wording = createContextWordingSettings();
-    await openAdvanced(createEndpointsSettings(), wording);
+    await openAdvanced(wording);
 
     const row = screen.getByRole("group", { name: "Cue note wording" });
     const textarea = within(row).getByRole<HTMLTextAreaElement>("textbox", {
@@ -167,7 +110,7 @@ describe("Advanced Settings", () => {
 
   it("inserts a clicked {{var}} chip at the cursor selection and restores focus and caret", async () => {
     const wording = createContextWordingSettings();
-    await openAdvanced(createEndpointsSettings(), wording);
+    await openAdvanced(wording);
 
     const textarea = screen.getByRole<HTMLTextAreaElement>("textbox", {
       name: "App switched trigger headline",
@@ -190,7 +133,7 @@ describe("Advanced Settings", () => {
 
   it("warns without blocking when an unknown or spaced placeholder is typed", async () => {
     const wording = createContextWordingSettings();
-    await openAdvanced(createEndpointsSettings(), wording);
+    await openAdvanced(wording);
 
     const row = screen.getByRole("group", { name: "Cue note wording" });
     const textarea = within(row).getByRole<HTMLTextAreaElement>("textbox", {
@@ -207,7 +150,7 @@ describe("Advanced Settings", () => {
 
   it("resets all overrides and clears drafts on Reset all and on external store resets", async () => {
     const wording = createContextWordingSettings();
-    await openAdvanced(createEndpointsSettings(), wording);
+    await openAdvanced(wording);
 
     const cue = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Cue note wording" });
     const waited = screen.getByRole<HTMLTextAreaElement>("textbox", {

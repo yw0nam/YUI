@@ -592,17 +592,17 @@ describe("ENDPOINT_FIELD_SPECS — resetGroup (endpoint-form.ts per-service rese
       .map((s) => s.key)
       .sort();
 
-  it("chat reset group is chat_base_url + chat_model + chat_api", () => {
-    expect(bySvc("chat")).toEqual(["chat_api", "chat_base_url", "chat_model"].sort());
+  it("chat reset group is chat_base_url + chat_model + chat_model_context_window + chat_api", () => {
+    expect(bySvc("chat")).toEqual([
+      "chat_api",
+      "chat_base_url",
+      "chat_model",
+      "chat_model_context_window",
+    ]);
   });
 
   it("tts reset group is tts_base_url + tts_model + tts_provider", () => {
     expect(bySvc("tts")).toEqual(["tts_base_url", "tts_model", "tts_provider"].sort());
-  });
-
-  it("chat_model_context_window carries no resetGroup (no reset button clears it today)", () => {
-    const spec = ENDPOINT_FIELD_SPECS.find((s) => s.key === "chat_model_context_window")!;
-    expect(spec.resetGroup).toBeUndefined();
   });
 });
 

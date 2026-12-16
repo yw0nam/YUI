@@ -5,7 +5,6 @@ import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import type { createContextHistory } from "../../../io/chat/conversation/context-history";
 import type { ContextWordingSettingsStore } from "../../../settings/backend/context-wording-settings";
-import type { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import type { TabsHandle } from "../../../ui/controls/tabs";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { type DevtoolsSection, DevtoolsWindow } from "./devtools-window";
@@ -17,9 +16,7 @@ const defaultLoadMotionPreview: LoadMotionPreview = async (view) =>
 interface DevtoolsShellOptions {
   mount: HTMLElement;
   history: ReturnType<typeof createContextHistory>;
-  endpointsSettings: ReturnType<typeof createEndpointsSettings>;
   contextWordingSettings: ContextWordingSettingsStore;
-  defaultContextWindow?: number;
   /** Loads the motion preview into the Motion panel's view, on the panel's first activation; defaults to the preview module. */
   loadMotionPreview?: LoadMotionPreview;
 }
@@ -37,9 +34,7 @@ export function createDevtoolsShell(options: DevtoolsShellOptions): {
     createElement(DevtoolsWindow, {
       tabs,
       history: options.history,
-      endpoints: options.endpointsSettings,
       contextWordingSettings: options.contextWordingSettings,
-      defaultContextWindow: options.defaultContextWindow,
       motion,
     }),
     { name: "devtools", title: "root_fallback.devtools_title" },

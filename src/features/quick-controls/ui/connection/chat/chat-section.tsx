@@ -1,7 +1,7 @@
 /**
  * Chat section of "Set it by hand": the chat protocol and provider preset selects, the URL, the
- * model field with the server's ids, the key, and the status line that the WebSocket client's state or
- * the model-list read fills.
+ * model field with the server's ids, the context window, the key, and the status line that the
+ * WebSocket client's state or the model-list read fills.
  */
 
 import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
@@ -34,6 +34,7 @@ import { hostOf } from "../../sections/server-line/host";
 import { StatusLine, webSocketStatusView } from "../../sections/status-line/status-line";
 import { WebSocketReason } from "../../sections/websocket-reason/websocket-reason";
 import { ChatTypeRow, chatTypeName } from "./chat-type";
+import { ContextWindowRow } from "./context-window-row";
 import { ModelField } from "./model-field";
 import { createModelRead, modelReadAction } from "./model-read";
 import { type ModelStatusPhase, modelStatusView } from "./model-status";
@@ -220,6 +221,10 @@ export function ChatSection({
               onBlur={() => form.commitDirty()}
             />
           }
+        />
+        <ContextWindowRow
+          endpointsSettings={endpointsSettings}
+          placeholder={defaults?.chat_model_context_window}
         />
         <KeyRow
           idPrefix="chatkey"

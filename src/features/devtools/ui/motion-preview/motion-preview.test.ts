@@ -7,7 +7,6 @@ import type { AvatarConfig } from "../../../../config/validators/avatar/types";
 import type { EmotionRegistry, MotionRegistry } from "../../../../contract";
 import { createContextHistory } from "../../../../io/chat/conversation/context-history";
 import { createContextWordingSettings } from "../../../../settings/backend/context-wording-settings";
-import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { createDevtoolsShell } from "../shell";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -74,7 +73,6 @@ function mountShell() {
   const created = createDevtoolsShell({
     mount: document.querySelector("#app")!,
     history: createContextHistory(),
-    endpointsSettings: createEndpointsSettings(),
     contextWordingSettings: createContextWordingSettings(),
     loadMotionPreview: (view) =>
       mountMotionPreview(view, {

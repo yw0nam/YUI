@@ -75,9 +75,7 @@ export const ENDPOINT_FIELD_SPECS = [
   { key: "tts_base_url", kind: "url", labelKey: "endpoints.tts_base_url.label", resetGroup: "tts" },
   { key: "tts_model", kind: "string", labelKey: "endpoints.tts_model.label", resetGroup: "tts" },
   { key: "chat_model", kind: "string", labelKey: "endpoints.chat_model.label", resetGroup: "chat" },
-  // No resetGroup: no reset button clears this today (the "chat" service reset only clears
-  // chat_base_url/chat_model/chat_api) — see endpoints-settings.test.ts's resetGroup pin test.
-  { key: "chat_model_context_window", kind: "posInt", resetGroup: undefined },
+  { key: "chat_model_context_window", kind: "posInt", resetGroup: "chat" },
   { key: "chat_api", kind: "enum", enum: CHAT_APIS, resetGroup: "chat" },
   { key: "tts_provider", kind: "enum", enum: TTS_PROVIDERS, resetGroup: "tts" },
 ] as const satisfies readonly EndpointFieldSpec[];
