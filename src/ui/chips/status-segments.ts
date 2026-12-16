@@ -210,7 +210,10 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "screen",
       tabIndex: 0,
-      onIconClick: () => onOpenSettings?.("react"),
+      action: onOpenSettings && {
+        label: t("screen.action_open_page"),
+        onClick: () => onOpenSettings("react"),
+      },
     });
   }
   if (captureOn) {
@@ -221,7 +224,10 @@ export function buildStatusSegments({
       detail: label,
       expanded: expanded === "capture",
       tabIndex: 0,
-      onIconClick: () => onOpenSettings?.(),
+      action: onOpenSettings && {
+        label: t("capture.action_open_page"),
+        onClick: () => onOpenSettings("perms"),
+      },
     });
   }
   if (voice.visible) {

@@ -27,7 +27,7 @@ export interface StatusSegmentDraw {
   voiceState?: VoiceInputState;
   voiceToggle?: boolean;
   toolState?: ToolMark;
-  /** Own click action on the icon button (screen watch, capture, voice toggle); absent means click reveals detail. */
+  /** Own click action on the icon button (the voice toggle); absent means click reveals detail. */
   onIconClick?: () => void;
   action?: StatusSegmentAction;
 }

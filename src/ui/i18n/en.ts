@@ -142,7 +142,9 @@ const en: Record<string, string> = {
 
   // status label (screen & capture)
   "screen.watching": "Watching screen changes",
+  "screen.action_open_page": "Open Proactive",
   "capture.watching": "Watching your screen",
+  "capture.action_open_page": "Open Permissions",
   "capture.blocked": "Screen recording blocked",
   "capture.action_screen_settings": "Open screen settings",
   "status.resting_until": "Resting · until {time}",

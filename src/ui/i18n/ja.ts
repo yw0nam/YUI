@@ -142,7 +142,9 @@ const ja: Record<string, string> = {
 
   // status label (screen & capture)
   "screen.watching": "画面の変化を見守り中",
+  "screen.action_open_page": "「話しかけ」を開く",
   "capture.watching": "画面を見ています",
+  "capture.action_open_page": "権限を開く",
   "capture.blocked": "画面収録の許可なし",
   "capture.action_screen_settings": "画面収録の設定を開く",
   "status.resting_until": "休憩中 · {time}まで",
