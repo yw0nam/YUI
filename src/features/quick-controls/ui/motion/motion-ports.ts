@@ -18,6 +18,7 @@ export interface ExcludedAppsPort {
   add(app: string): void;
   remove(app: string): void;
   includes(app: string): boolean;
+  isFull(): boolean;
 }
 
 export interface MotionPorts {
@@ -80,6 +81,7 @@ export function createMotionPorts(deps: {
       add: excludedAppsSettings.add,
       remove: excludedAppsSettings.remove,
       includes: excludedAppsSettings.includes,
+      isFull: excludedAppsSettings.isFull,
       subscribe: whileOpen((cb) => excludedAppsSettings.subscribe(() => cb())),
     },
     listOpenApps: deps.listOpenApps ?? (async () => []),

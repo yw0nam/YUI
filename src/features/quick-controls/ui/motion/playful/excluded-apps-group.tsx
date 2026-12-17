@@ -11,9 +11,6 @@ import { PLUS_GLYPH } from "../../glyphs";
 import type { MotionPorts } from "../motion-ports";
 import "./playful-section.css";
 
-/** The excluded-apps store's cap. */
-const MAX_APPS = 64;
-
 export interface ExcludedAppsGroupProps {
   excludedApps: MotionPorts["excludedApps"];
   listOpenApps: MotionPorts["listOpenApps"];
@@ -53,7 +50,7 @@ export function ExcludedAppsGroup({
 
   const excludedKeys = new Set(apps.map((app) => app.toLowerCase()));
   const picks = openApps.filter((app) => !excludedKeys.has(app.toLowerCase()));
-  const atCap = apps.length >= MAX_APPS;
+  const atCap = excludedApps.isFull();
 
   function submit(event: SyntheticEvent<HTMLFormElement>): void {
     event.preventDefault();

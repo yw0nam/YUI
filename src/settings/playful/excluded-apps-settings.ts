@@ -63,6 +63,9 @@ export function createExcludedAppsSettings(opts?: { storage?: PersistedStorage<s
       if (key.length === 0) return false;
       return core.current().some((existing) => existing.toLowerCase() === key);
     },
+    isFull(): boolean {
+      return core.current().length >= MAX_APPS;
+    },
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,
     dispose: core.dispose,
