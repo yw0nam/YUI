@@ -721,7 +721,7 @@ export function createSpeechBubble(
       voiceAvailable: isVoiceAvailable(),
       progress: lineProgress(),
       hasActions: actionsShown,
-      hasLink: revealsVoiceOnly(),
+      hasLinkOrBlock: revealsVoiceOnly(),
       backlogOpen: keptOpen,
     });
     if (decision === "reveal") {

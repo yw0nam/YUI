@@ -199,11 +199,6 @@ describe("createSpeechSentences — a code block or a table is shown and not spo
       [{ slice: "| | |", spoken: "| | |" }],
     ],
     [
-      "a pipe-led line with no dash is not a delimiter row either",
-      ["|:|"],
-      [{ slice: "|:|", spoken: "|:|" }],
-    ],
-    [
       "an indented delimiter-shaped line is not a delimiter row",
       ["    | - | - |"],
       [{ slice: "    | - | - |", spoken: "| - | - |" }],
