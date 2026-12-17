@@ -75,7 +75,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
-        gaze/                        # Cursor-gaze math and its three.js apply layer
+        gaze/                        # Cursor-gaze math, eye-saccade math, and the three.js apply layer
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
@@ -86,7 +86,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
-      liveliness/                    # Tier 1 idle-life engine and its cue math
+      liveliness/                    # Tier 1 idle-life engine and its cue math; switches the eye saccades
       availability/                  # The four readiness meanings a staging reads before it starts
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
