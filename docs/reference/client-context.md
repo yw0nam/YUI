@@ -687,7 +687,7 @@ The departed window's title is not carried. A title the user has already left is
 
 ### Playful UI
 
-The playful UI turns have no user utterance. Their etiquette gates run in the producer before the event fires, so an admitted event goes out at once.
+The playful UI turns have no user utterance. Both families skip pacing, do-not-disturb holds, and presence waits (`waitClass: "now"`, `expiry: "none"`). They still count against the hourly cap, take source debounce, and wait behind an in-flight call, speech, or Entrance.
 
 #### UI resisted
 
@@ -697,9 +697,9 @@ trigger: ui resisted; the character playfully pushed away <action>
 
 `proactive.ui_resisted` fires when the user's first click on a resisted control, such as `Quit` or `Rest`, does not execute it. The character's playful response is the backend's judgment.
 
-The `ClientContext` field is `trigger.ui_resisted?: { action }`. `action` names the control the character pushed away, through the sanitization above.
+The `ClientContext` field is `trigger.ui_resisted?: { action }`. `action` names the control the character pushed away, through the sanitization above. A waited item reads `waited: ui resisted; the character playfully pushed away <action> came up <age>, at <HH:MM> local`.
 
-On Chat Completions, the user message is `(you playfully pushed away my button)`. The bubble's quote slot shows no trigger line for it.
+On Chat Completions, the user message is `(you playfully pushed away my button)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
 
 #### UI control changed
 
@@ -709,9 +709,9 @@ trigger: ui control changed; the user changed <control> to <value>
 
 `proactive.ui_control_changed` fires when the user changes one of the character's controls, such as muting her, lowering the proactive pace, toggling click-through, swapping her body, or stopping her speech mid-way.
 
-The `ClientContext` field is `trigger.ui_control_changed?: { control, value }`. `control` names the control and `value` is its new value, both through the sanitization above. A number or boolean value renders as text.
+The `ClientContext` field is `trigger.ui_control_changed?: { control, value }`. `control` names the control and `value` is its new value, both through the sanitization above. A number or boolean value renders as text. A waited item reads `waited: ui control changed; the user changed <control> to <value> came up <age>, at <HH:MM> local`.
 
-On Chat Completions, the user message is `(I just changed one of your controls)`. The bubble's quote slot shows no trigger line for it.
+On Chat Completions, the user message is `(I just changed one of your controls)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
 
 ### Signals
 

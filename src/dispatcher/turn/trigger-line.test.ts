@@ -230,7 +230,7 @@ describe("triggerLineOf", () => {
     expect(
       triggerLineOf(
         envOf({
-          source: "timer_scheduler",
+          source: "os_event_watcher",
           event_name: eventName,
           payload,
         }),

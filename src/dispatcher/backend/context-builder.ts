@@ -330,6 +330,8 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
+  const uiResisted = uiResistedOf(env);
+  const uiControlChanged = uiControlChangedOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   return {
     kind: triggerKind(env),
@@ -339,6 +341,8 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(screen ? { screen } : {}),
     ...(addressed ? { addressed } : {}),
     ...(relation ? { relation } : {}),
+    ...(uiResisted ? { ui_resisted: uiResisted } : {}),
+    ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
   };
 }

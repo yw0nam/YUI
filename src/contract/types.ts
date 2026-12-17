@@ -502,7 +502,15 @@ export interface TriggerMeta {
 /** One member a bundle carried, projected like a trigger with its own fire time. */
 export type WaitedItem = Pick<
   TriggerMeta,
-  "kind" | "cue" | "milestone" | "addressed" | "screen" | "idle_elapsed_min" | "relation"
+  | "kind"
+  | "cue"
+  | "milestone"
+  | "addressed"
+  | "screen"
+  | "idle_elapsed_min"
+  | "relation"
+  | "ui_resisted"
+  | "ui_control_changed"
 > & {
   /** Epoch ms of the member's own fire. */
   at: number;

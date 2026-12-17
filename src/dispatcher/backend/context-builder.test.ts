@@ -652,6 +652,28 @@ describe("buildClientContext — waited members", () => {
     ]);
   });
 
+  it("preserves playful UI fields on waited members", () => {
+    const resisted: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_resisted",
+      ts: 7,
+      payload: { action: "quit" },
+    };
+    const changed: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_control_changed",
+      ts: 8,
+      payload: { control: "voice_muted", value: "muted" },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([resisted, changed]));
+
+    expect(client.trigger.waited).toEqual([
+      { kind: "proactive", at: 7, ui_resisted: { action: "quit" } },
+      { kind: "proactive", at: 8, ui_control_changed: { control: "voice_muted", value: "muted" } },
+    ]);
+  });
+
   it("keeps an empty waited list, and omits both fields without one", () => {
     expect(buildClientContext(CTX, bundleEnv([])).trigger.waited).toEqual([]);
 

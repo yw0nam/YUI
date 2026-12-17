@@ -381,6 +381,23 @@ function waitedLines(
   if (item.relation) {
     return [`waited: ${relationBody(item.relation)} came up ${age}, at ${clock}`];
   }
+  if (item.ui_resisted) {
+    const action = oneLine(item.ui_resisted.action);
+    if (action) {
+      return [
+        `waited: ui resisted; the character playfully pushed away ${action} came up ${age}, at ${clock}`,
+      ];
+    }
+  }
+  if (item.ui_control_changed) {
+    const control = oneLine(item.ui_control_changed.control);
+    const value = oneLine(item.ui_control_changed.value);
+    if (control && value) {
+      return [
+        `waited: ui control changed; the user changed ${control} to ${value} came up ${age}, at ${clock}`,
+      ];
+    }
+  }
   return [`waited: ${item.kind} came up ${age}, at ${clock}`];
 }
 
@@ -405,6 +422,9 @@ function renderTrigger(
     nowMs - trigger.at >= 60_000
       ? ` (${ageOf(trigger.at, nowMs)})`
       : "";
+  const uiResistedAction = trigger.ui_resisted ? oneLine(trigger.ui_resisted.action) : "";
+  const uiControl = trigger.ui_control_changed ? oneLine(trigger.ui_control_changed.control) : "";
+  const uiValue = trigger.ui_control_changed ? oneLine(trigger.ui_control_changed.value) : "";
 
   if (trigger.screen) {
     lines.push(
@@ -447,13 +467,13 @@ function renderTrigger(
     );
   } else if (trigger.focus) {
     lines.push(`trigger: ${focusBody(trigger.focus)}${waitedAge}`);
-  } else if (trigger.ui_resisted) {
+  } else if (uiResistedAction) {
     lines.push(
-      `trigger: ui resisted; the character playfully pushed away ${oneLine(trigger.ui_resisted.action)}${waitedAge}`,
+      `trigger: ui resisted; the character playfully pushed away ${uiResistedAction}${waitedAge}`,
     );
-  } else if (trigger.ui_control_changed) {
+  } else if (uiControl && uiValue) {
     lines.push(
-      `trigger: ui control changed; the user changed ${oneLine(trigger.ui_control_changed.control)} to ${oneLine(trigger.ui_control_changed.value)}${waitedAge}`,
+      `trigger: ui control changed; the user changed ${uiControl} to ${uiValue}${waitedAge}`,
     );
   } else if (trigger.kind === "user") {
     const addressed =

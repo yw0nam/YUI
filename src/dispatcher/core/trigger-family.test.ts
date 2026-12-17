@@ -52,6 +52,15 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
   });
 
   it.each([
+    "proactive.ui_resisted",
+    "proactive.ui_control_changed",
+  ] as const)("keeps a timer_scheduler cue named %s as an idle cue", (eventName) => {
+    expect(
+      resolveTriggerFamily({ source: "timer_scheduler", event_name: eventName, payload: {} }),
+    ).toBe("idle_cue");
+  });
+
+  it.each([
     "ui_resisted",
     "ui_control_changed",
   ] as const)("%s delivers immediately without pacing, do-not-disturb hold, or presence wait", (family) => {

@@ -181,14 +181,14 @@ export function resolveTriggerFamily(
   if (n.startsWith("addressed.")) return "addressed";
   if (n.startsWith("relation.")) return "relation_shift";
   if (n.startsWith("focus.")) return "focus_ended";
-  if (n === "proactive.ui_resisted") return "ui_resisted";
-  if (n === "proactive.ui_control_changed") return "ui_control_changed";
   if (n.startsWith("signals.")) {
     if (env.source === "urgent_signal_source") return "signals_urgent";
     return env.source === "os_event_watcher" ? "signals_thread_reaction" : "signals_timer_batch";
   }
   if (n.startsWith("proactive.")) {
     if (env.source === "os_event_watcher") {
+      if (n === "proactive.ui_resisted") return "ui_resisted";
+      if (n === "proactive.ui_control_changed") return "ui_control_changed";
       // by_user is internal routing only; context-builder never serializes it.
       return n === "proactive.dropped" && env.payload?.by_user === false
         ? "self_fall_dropped"
