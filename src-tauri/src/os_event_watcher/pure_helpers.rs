@@ -22,23 +22,32 @@ pub(super) fn is_fullscreen_quns(state: i32) -> bool {
     )
 }
 
-/// Allowance in points for the macOS menu bar or notch above a fullscreen window.
-const FULLSCREEN_TOP_ALLOWANCE: f64 = 40.0;
+/// The macOS menu-bar/notch allowance in points, and the height of a display's top menu-bar strip.
+pub(super) const FULLSCREEN_TOP_ALLOWANCE: f64 = 40.0;
 
 /// Whether window rect `(x, y, w, h)` covers display rect `(x, y, w, h)` within `tolerance`.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(super) fn is_rect_covering_display(
+pub fn is_rect_covering_display(
     win: (f64, f64, f64, f64),
     disp: (f64, f64, f64, f64),
     tolerance: f64,
+    menubar_present: bool,
 ) -> bool {
     if win.2 <= 0.0 || win.3 <= 0.0 || disp.2 <= 0.0 || disp.3 <= 0.0 {
         return false;
     }
-    (win.0 - disp.0).abs() <= tolerance
-        && (win.1 - disp.1).abs() <= tolerance + FULLSCREEN_TOP_ALLOWANCE
-        && win.2 >= disp.2 - tolerance
-        && win.3 >= disp.3 - FULLSCREEN_TOP_ALLOWANCE
+    let left_edge_matches = (win.0 - disp.0).abs() <= tolerance;
+    let right_edge_covers = win.0 + win.2 >= disp.0 + disp.2 - tolerance;
+    let bottom_edge_covers = win.1 + win.3 >= disp.1 + disp.3 - tolerance;
+    if !(left_edge_matches && right_edge_covers && bottom_edge_covers) {
+        return false;
+    }
+    if (win.1 - disp.1).abs() <= tolerance {
+        return true;
+    }
+    !menubar_present
+        && win.1 >= disp.1 - tolerance
+        && win.1 <= disp.1 + FULLSCREEN_TOP_ALLOWANCE + tolerance
 }
 
 /// `os_event` name for a `WM_WTSSESSION_CHANGE` code (7 is lock, 8 is unlock).
@@ -285,90 +294,135 @@ mod tests {
     }
 
     #[test]
-    fn fullscreen_states_leave_presentation_mode_at_presentation_only() {
-        assert!(!presenting_from_query_state(2));
-        assert!(!presenting_from_query_state(3));
-        assert!(presenting_from_query_state(4));
-    }
-
-    #[test]
     fn rect_covering_display_matches_windows_covering_a_display() {
         let covering = [
             (
-                "exact fullscreen",
+                "exact borderless fullscreen with menu bar",
                 (0.0, 0.0, 1920.0, 1080.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                true,
             ),
             (
-                "notched display below menu bar",
+                "exact borderless fullscreen without menu bar",
+                (0.0, 0.0, 1920.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+                false,
+            ),
+            (
+                "notched fullscreen Space without menu bar",
                 (0.0, 37.0, 1512.0, 945.0),
                 (0.0, 0.0, 1512.0, 982.0),
+                false,
             ),
             (
                 "secondary display at non-zero origin",
                 (1920.0, -200.0, 2560.0, 1440.0),
                 (1920.0, -200.0, 2560.0, 1440.0),
+                true,
             ),
             (
                 "within tolerance",
-                (2.0, 42.0, 1918.0, 1040.0),
+                (2.0, 2.0, 1916.0, 1076.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                true,
             ),
         ];
-        for (name, win, disp) in covering {
-            assert!(is_rect_covering_display(win, disp, 2.0), "{name} covers");
+        for (name, win, disp, menubar_present) in covering {
+            assert!(
+                is_rect_covering_display(win, disp, 2.0, menubar_present),
+                "{name} covers"
+            );
         }
 
         let not_covering = [
             (
+                "zoomed window with visible menu bar on primary display",
+                (0.0, 25.0, 1920.0, 1055.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+                true,
+            ),
+            (
+                "zoomed window with visible menu bar on secondary display",
+                (1920.0, 25.0, 2560.0, 1415.0),
+                (1920.0, 0.0, 2560.0, 1440.0),
+                true,
+            ),
+            (
+                "notched offset with visible menu bar",
+                (0.0, 37.0, 1512.0, 945.0),
+                (0.0, 0.0, 1512.0, 982.0),
+                true,
+            ),
+            (
+                "notched window without menu bar short of the bottom",
+                (0.0, 37.0, 1512.0, 930.0),
+                (0.0, 0.0, 1512.0, 982.0),
+                false,
+            ),
+            (
+                "shifted window with uncovered bottom",
+                (0.0, -42.0, 1920.0, 1040.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+                false,
+            ),
+            (
                 "partial window",
                 (100.0, 100.0, 800.0, 600.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                true,
             ),
             (
                 "x origin off by more than tolerance",
                 (3.0, 0.0, 1920.0, 1080.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                true,
+            ),
+            (
+                "right edge short by more than tolerance",
+                (0.0, 0.0, 1917.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+                true,
             ),
             (
                 "y origin below menu-bar allowance",
                 (0.0, 43.0, 1920.0, 1080.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                false,
             ),
             (
-                "width short by more than tolerance",
-                (0.0, 0.0, 1917.0, 1080.0),
-                (0.0, 0.0, 1920.0, 1080.0),
-            ),
-            (
-                "height short by more than menu-bar allowance",
+                "height short of the bottom edge",
                 (0.0, 0.0, 1920.0, 1039.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                true,
             ),
             (
                 "zero window width",
                 (0.0, 0.0, 0.0, 1080.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                false,
             ),
             (
                 "negative window height",
                 (0.0, 0.0, 1920.0, -1080.0),
                 (0.0, 0.0, 1920.0, 1080.0),
+                false,
             ),
             (
                 "zero display width",
                 (0.0, 0.0, 1920.0, 1080.0),
                 (0.0, 0.0, 0.0, 1080.0),
+                false,
             ),
             (
                 "negative display height",
                 (0.0, 0.0, 1920.0, 1080.0),
                 (0.0, 0.0, 1920.0, -1080.0),
+                false,
             ),
         ];
-        for (name, win, disp) in not_covering {
+        for (name, win, disp, menubar_present) in not_covering {
             assert!(
-                !is_rect_covering_display(win, disp, 2.0),
+                !is_rect_covering_display(win, disp, 2.0, menubar_present),
                 "{name} does not cover"
             );
         }

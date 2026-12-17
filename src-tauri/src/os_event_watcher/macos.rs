@@ -261,10 +261,11 @@ pub struct ScreenRect {
     pub height: f64,
 }
 
-/// One enumerated on-screen window: rect (points), owner pid/name, optional window name.
+/// One enumerated on-screen window: rect (points), layer, owner pid/name, optional window name.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowRect {
     pub rect: ScreenRect,
+    pub layer: i32,
     pub pid: i32,
     pub name: Option<String>,
     pub owner_name: Option<String>,
@@ -300,7 +301,7 @@ pub(super) fn platform_windows() -> Vec<WindowAtPoint> {
 pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     enumerate(K_CG_WINDOW_LIST_OPTION_INCLUDING_WINDOW, window_number)
         .into_iter()
-        .next()
+        .find(|w| w.layer == 0)
         .map(window_rect_to_at_point)
 }
 
@@ -322,14 +323,16 @@ fn window_rect_to_at_point(w: WindowRect) -> WindowAtPoint {
 /// Enumerates on-screen windows into `WindowRect`s in CGWindowBounds space
 /// (points, top-left origin), preserving CGWindowList front-to-back order.
 ///
-/// Filter: skips chrome layers (menu bar / Dock / wallpaper) by dropping any
-/// window whose `kCGWindowLayer` != 0 — normal app windows live at layer 0;
-/// system chrome sits at non-zero layers. Own-pid exclusion is left to callers.
+/// Keeps only layer-0 app windows; system chrome sits at other layers.
 fn enumerate_windows() -> Vec<WindowRect> {
     enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID)
+        .into_iter()
+        .filter(|w| w.layer == 0)
+        .collect()
 }
 
 /// `enumerate_windows` for any `CGWindowListCopyWindowInfo` option and reference window.
+/// Returns every on-screen layer; callers filter layer 0 for app windows or layer 24 for the menu bar.
 fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowRect> {
     let windows = unsafe { CGWindowListCopyWindowInfo(option, relative_to) };
     if windows.is_null() {
@@ -346,7 +349,7 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
             continue;
         }
 
-        // Layer: keep only normal app windows (layer 0); skip Dock/menu/desktop.
+        // Layer: normal app windows are at 0; the menu bar is at 24.
         let layer = unsafe {
             let v = CFDictionaryGetValue(dict, kCGWindowLayer);
             if v.is_null() {
@@ -362,9 +365,6 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
             }
             out
         };
-        if layer != 0 {
-            continue;
-        }
 
         // Owner pid.
         let pid = unsafe {
@@ -433,6 +433,7 @@ fn enumerate(option: CGWindowListOption, relative_to: CGWindowID) -> Vec<WindowR
 
         collected.push(WindowRect {
             rect,
+            layer,
             pid,
             name,
             owner_name,
@@ -449,26 +450,43 @@ pub(super) fn platform_idle_ms() -> Option<u64> {
     Some(os_idle_ms())
 }
 
-/// Owner app and title of the frontmost user window, `(None, None)` when none.
-pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
-    let own_pid = std::process::id() as i32;
-    let foreign = super::pure_helpers::filter_listed(platform_windows(), own_pid, None);
-    match super::pure_helpers::first_user_window(foreign, process_base_name) {
-        Some(w) => (w.owner_name, w.name),
-        None => (None, None),
-    }
-}
-
 /// Tolerance in points between a window rect and its display's bounds.
 const FULLSCREEN_TOLERANCE: f64 = 2.0;
 
-/// True when the frontmost user window covers its display.
-pub fn is_frontmost_fullscreen() -> bool {
+/// CoreGraphics window layer of the menu bar.
+const MENU_BAR_WINDOW_LAYER: i32 = 24;
+
+/// Frontmost user window and whether it covers its display, from one window-list snapshot.
+pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
     let own_pid = std::process::id() as i32;
-    let foreign = super::pure_helpers::filter_listed(platform_windows(), own_pid, None);
-    let Some(window) = super::pure_helpers::first_user_window(foreign, process_base_name) else {
-        return false;
+    let listed = super::pure_helpers::filter_listed(
+        windows
+            .iter()
+            .filter(|w| w.layer == 0)
+            .cloned()
+            .map(window_rect_to_at_point)
+            .collect(),
+        own_pid,
+        None,
+    );
+    let Some(frontmost) = super::pure_helpers::first_user_window(listed, process_base_name) else {
+        return super::FrontmostSample {
+            app: None,
+            title: None,
+            fullscreen: false,
+        };
     };
+    let fullscreen = window_covers_display(&frontmost, &windows);
+    super::FrontmostSample {
+        app: frontmost.owner_name,
+        title: frontmost.name,
+        fullscreen,
+    }
+}
+
+/// True when the frontmost window covers the display it intersects.
+fn window_covers_display(window: &WindowAtPoint, windows: &[WindowRect]) -> bool {
     // The display query needs CGDisplay::main() to initialise the window-server connection.
     let _ = CGDisplay::main();
     let rect = CGRect::new(
@@ -482,16 +500,31 @@ pub fn is_frontmost_fullscreen() -> bool {
         return false;
     }
     let bounds = CGDisplay::new(displays[0]).bounds();
+    let display = (
+        bounds.origin.x,
+        bounds.origin.y,
+        bounds.size.width,
+        bounds.size.height,
+    );
     super::pure_helpers::is_rect_covering_display(
         (window.x, window.y, window.width, window.height),
-        (
-            bounds.origin.x,
-            bounds.origin.y,
-            bounds.size.width,
-            bounds.size.height,
-        ),
+        display,
         FULLSCREEN_TOLERANCE,
+        menu_bar_present_on(windows, display),
     )
+}
+
+/// True when a layer-24 menu-bar window overlaps the display's top strip.
+fn menu_bar_present_on(windows: &[WindowRect], display: (f64, f64, f64, f64)) -> bool {
+    let (disp_x, disp_y, disp_w, _) = display;
+    let strip_bottom = disp_y + super::pure_helpers::FULLSCREEN_TOP_ALLOWANCE;
+    windows.iter().any(|w| {
+        w.layer == MENU_BAR_WINDOW_LAYER
+            && w.rect.x < disp_x + disp_w
+            && w.rect.x + w.rect.width > disp_x
+            && w.rect.y < strip_bottom
+            && w.rect.y + w.rect.height > disp_y
+    })
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

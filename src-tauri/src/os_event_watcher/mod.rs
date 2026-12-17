@@ -57,7 +57,8 @@ pub struct OsEventData {
     /// Presentation mode reported by the OS (Windows).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presenting: Option<bool>,
-    /// The frontmost user window covers its display.
+    /// True when the frontmost user window covers its display (macOS) or Windows
+    /// reports a fullscreen/busy/presentation notification state (`QUNS 2|3|4`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fullscreen: Option<bool>,
 }
@@ -181,20 +182,20 @@ mod windows;
 
 #[cfg(target_os = "macos")]
 use macos::{
-    is_frontmost_fullscreen, platform_frontmost, platform_idle_ms, platform_lbutton_is_down,
-    platform_windows,
+    platform_idle_ms, platform_lbutton_is_down, platform_windows, sample_frontmost_and_fullscreen,
 };
 
 #[cfg(target_os = "windows")]
 use windows::{
-    is_frontmost_fullscreen, platform_frontmost, platform_idle_ms, platform_lbutton_is_down,
-    platform_windows,
+    platform_idle_ms, platform_lbutton_is_down, platform_windows, sample_frontmost_and_fullscreen,
 };
 
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-#[allow(dead_code)] // no fullscreen probe outside desktop platforms
-fn is_frontmost_fullscreen() -> bool {
-    false
+/// One poll's frontmost user window and full-screen state.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) struct FrontmostSample {
+    pub app: Option<String>,
+    pub title: Option<String>,
+    pub fullscreen: bool,
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -210,10 +211,11 @@ fn polling_loop(app: AppHandle) {
 
         // Idle tick, emitted every poll interval.
         let idle = platform_idle_ms();
-        let (frontmost_app, frontmost_title) = platform_frontmost();
+        let frontmost = sample_frontmost_and_fullscreen();
+        let fullscreen = frontmost.fullscreen;
         // Cap at the sampler so the IPC payload and the witness log share one bound.
-        let frontmost_app = witness::cap_text(frontmost_app);
-        let frontmost_title = witness::cap_text(frontmost_title);
+        let frontmost_app = witness::cap_text(frontmost.app);
+        let frontmost_title = witness::cap_text(frontmost.title);
         let sample = Sample {
             app: frontmost_app.clone(),
             window_title: frontmost_title.clone(),
@@ -230,7 +232,7 @@ fn polling_loop(app: AppHandle) {
                     frontmost_app,
                     frontmost_title,
                     presenting: None,
-                    fullscreen: Some(is_frontmost_fullscreen()),
+                    fullscreen: Some(fullscreen),
                 },
             },
         );

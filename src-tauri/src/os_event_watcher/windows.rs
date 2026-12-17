@@ -103,7 +103,11 @@ struct PhysicalWindow {
 /// Converts a physical-pixel window rect into the logical-point
 /// `WindowAtPoint` the frontend expects (Tauri logical =
 /// physical / scale_factor, scale_factor = monitor effective dpi / 96).
-fn physical_window_to_at_point(w: &PhysicalWindow) -> Option<WindowAtPoint> {
+/// The owner name is passed in so the conversion itself makes no FFI calls.
+fn physical_window_to_at_point(
+    w: &PhysicalWindow,
+    owner_name: Option<String>,
+) -> Option<WindowAtPoint> {
     if w.dpi == 0 {
         return None;
     }
@@ -118,7 +122,7 @@ fn physical_window_to_at_point(w: &PhysicalWindow) -> Option<WindowAtPoint> {
         width,
         height,
         name: w.name.clone(),
-        owner_name: process_base_name(w.pid as u32),
+        owner_name,
         pid: w.pid,
         window_number: w.window_number,
         threads_window: false,
@@ -183,6 +187,16 @@ pub fn is_frontmost_fullscreen() -> bool {
     }
 }
 
+/// Frontmost foreground window and full-screen state for one poll.
+pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
+    let (app, title) = platform_frontmost();
+    super::FrontmostSample {
+        app,
+        title,
+        fullscreen: is_frontmost_fullscreen(),
+    }
+}
+
 /// Executable base name of `pid`, read via `QueryFullProcessImageNameW`.
 fn process_base_name(pid: u32) -> Option<String> {
     if pid == 0 {
@@ -220,7 +234,7 @@ fn executable_base_name(path: &str) -> Option<String> {
 pub(super) fn platform_windows() -> Vec<WindowAtPoint> {
     enumerate_windows()
         .iter()
-        .filter_map(physical_window_to_at_point)
+        .filter_map(|w| physical_window_to_at_point(w, process_base_name(w.pid as u32)))
         .collect()
 }
 
@@ -240,13 +254,14 @@ pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     }
     let mut pid: u32 = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    physical_window_to_at_point(&PhysicalWindow {
+    let window = PhysicalWindow {
         rect: extended_frame_bounds(hwnd)?,
         pid: pid as i32,
         name: window_title(hwnd),
         window_number,
         dpi: window_monitor_dpi(hwnd),
-    })
+    };
+    physical_window_to_at_point(&window, process_base_name(pid))
 }
 
 /// True when `hwnd`'s window class matches the shell-chrome blocklist.
@@ -598,7 +613,7 @@ mod tests {
     #[test]
     fn physical_to_at_point_96_dpi_identity() {
         let w = phys_window(100, 200, 900, 800, 96);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, None).unwrap();
         assert!((p.x - 100.0).abs() < 1e-9);
         assert!((p.y - 200.0).abs() < 1e-9);
         assert!((p.width - 800.0).abs() < 1e-9);
@@ -608,7 +623,7 @@ mod tests {
     #[test]
     fn physical_to_at_point_144_dpi_is_1_5x_scale() {
         let w = phys_window(0, 0, 1200, 900, 144);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, None).unwrap();
         assert!((p.width - 800.0).abs() < 1e-9);
         assert!((p.height - 600.0).abs() < 1e-9);
     }
@@ -616,7 +631,7 @@ mod tests {
     #[test]
     fn physical_to_at_point_192_dpi_is_2x_scale() {
         let w = phys_window(0, 0, 1600, 1200, 192);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, None).unwrap();
         assert!((p.width - 800.0).abs() < 1e-9);
         assert!((p.height - 600.0).abs() < 1e-9);
     }
@@ -624,14 +639,15 @@ mod tests {
     #[test]
     fn physical_to_at_point_zero_dpi_returns_none() {
         let w = phys_window(0, 0, 100, 100, 0);
-        assert!(physical_window_to_at_point(&w).is_none());
+        assert!(physical_window_to_at_point(&w, None).is_none());
     }
 
     #[test]
-    fn physical_to_at_point_preserves_name_pid_window_number() {
+    fn physical_to_at_point_preserves_name_owner_pid_window_number() {
         let w = phys_window(0, 0, 100, 100, 96);
-        let p = physical_window_to_at_point(&w).unwrap();
+        let p = physical_window_to_at_point(&w, Some("notepad".into())).unwrap();
         assert_eq!(p.name, Some("Notepad".into()));
+        assert_eq!(p.owner_name, Some("notepad".into()));
         assert_eq!(p.pid, 1234);
         assert_eq!(p.window_number, 42);
     }
