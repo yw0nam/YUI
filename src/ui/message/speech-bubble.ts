@@ -218,7 +218,7 @@ export function createSpeechBubble(
         // Measure before updating — don't yank down a user who has scrolled up to read.
         const pin = isPinnedToEnd();
         paint();
-        if (voiceOnly.revealIf(hasRenderedLink())) {
+        if (voiceOnly.revealIf(revealsVoiceOnly())) {
           revealVoiceHidden();
           return;
         }
@@ -277,6 +277,7 @@ export function createSpeechBubble(
   }
 
   const hasRenderedLink = (): boolean => bubbleText.querySelector("a[href]") !== null;
+  const revealsVoiceOnly = (): boolean => hasRenderedLink() || paging.isScrollMode();
   const lineProgress = () => ({ streaming, deferred, turnHeld, revealHeld });
 
   // Keeps the wrapper hidden or in the Backlog pill-only state while Voice only suppresses the reply.
@@ -720,7 +721,7 @@ export function createSpeechBubble(
       voiceAvailable: isVoiceAvailable(),
       progress: lineProgress(),
       hasActions: actionsShown,
-      hasLink: hasRenderedLink(),
+      hasLink: revealsVoiceOnly(),
       backlogOpen: keptOpen,
     });
     if (decision === "reveal") {
