@@ -976,13 +976,9 @@ describe("Character menu channel", () => {
 
     expect(received.mock.calls).toEqual([
       [{ type: "action", id: "main#1", action: "quit" }],
-      ...[
-        "quit",
-        "step_aside",
-        "turn-off",
-        "rest",
-        "reset",
-      ].map((action) => [{ type: "resisted", id: "main#1", action }]),
+      ...["quit", "step_aside", "turn-off", "rest", "reset"].map((action) => [
+        { type: "resisted", id: "main#1", action },
+      ]),
     ]);
   });
 

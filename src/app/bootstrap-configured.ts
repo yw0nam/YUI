@@ -23,6 +23,7 @@ import {
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
+  quitApp,
   wireCharacterMenu,
 } from "../features/character-menu";
 import type { Entrance } from "../features/entrance";
@@ -33,6 +34,7 @@ import {
   type PetLocalAccessClient,
   wirePetFileDrop,
 } from "../features/local-access";
+import { wirePlayful } from "../features/playful";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -456,6 +458,22 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    const playful = wirePlayful({
+      bus,
+      settings,
+      clickThroughSettings: phase1.clickThroughSettings,
+      vrmSelection: phase1.vrm.vrmSelection,
+      speakerSelection: phase1.speaker.speakerSelection,
+      activeHours: phase1.activeHours,
+      stepAside,
+      frontmostTracker,
+      activeMood,
+      relations: phase1.conversation.relationsStore,
+      config,
+      renderer,
+      surfaces,
+    });
+    register(playful.dispose);
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
     if (isTauri()) {
       register(
@@ -788,6 +806,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         hitTest: () => config.get().avatar.hit_test,
         bridge: phase1.characterMenu,
         isTauri,
+        onResisted: playful.handleResisted,
         subscribeRest: phase1.activeHours.subscribeRest,
         subscribeAttitude: relationShift.subscribeShown,
         ports: createCharacterMenuPorts({
@@ -808,6 +827,9 @@ const realFactories: ConfiguredBootstrapFactories = {
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
           clearLocalAccess: () => localAccess.clearCaller(),
+          getResistibleActions: playful.getResistibleActions,
+          quitApp,
+          notice: phase1.turnNotice,
         }),
       }),
     );

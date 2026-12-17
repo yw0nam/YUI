@@ -616,7 +616,6 @@ it("sets clickThrough and closes the menu when Click-through is picked", async (
   expect(menu.isOpen()).toBe(false);
 });
 
-
 const statusRegion = () => mount.querySelector(".yui-cmenu__sr-status");
 const sure = () => mount.querySelector(".yui-cmenu__sure");
 

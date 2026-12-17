@@ -106,6 +106,7 @@ function wired() {
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
+    quit: vi.fn(),
   };
   teardowns.push(
     wireCharacterMenu({

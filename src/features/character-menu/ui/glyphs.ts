@@ -61,6 +61,7 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
   terminal: { attrs: GLYPH_ATTRS, paths: TERMINAL_PATHS },
   reset: icon('<path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5 4.5v3.7h3.7"/>'),
   off: icon('<path d="M12 4v7.5"/><path d="M7.3 6.6a7 7 0 1 0 9.4 0"/>'),
+  quit: icon('<path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>'),
   out: icon('<path d="M13.5 5H19v5.5"/><path d="m19 5-8 8"/><path d="M17 13.5V19H5V7h5.5"/>'),
 };
 

@@ -15,3 +15,4 @@ export {
   type PlayfulGateInput,
   type ResistibleAction,
 } from "./dispatcher/playful-gate";
+export { type PlayfulWiring, type WirePlayfulDeps, wirePlayful } from "./wire/wire-playful";

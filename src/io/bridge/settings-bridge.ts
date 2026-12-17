@@ -7,7 +7,13 @@
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
 import type { AttachedThread, GuideKey, ScreenRect, SkillCall } from "../../contract";
-import { type Attitude, isAttitude, type RelationPreview } from "../../contract/types";
+import {
+  type Attitude,
+  isAttitude,
+  isResistibleAction,
+  type RelationPreview,
+  type ResistibleAction,
+} from "../../contract/types";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
@@ -163,6 +169,8 @@ export interface MenuState {
   waiting: number;
   /** Her attitude toward the user; null while Relations are off. */
   attitude: Attitude | "none" | null;
+  /** The picks this open may resist; absent when none. */
+  resistibleActions?: readonly ResistibleAction[];
 }
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
@@ -173,7 +181,7 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "body" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "stepAside" | "reset" | "turnOff"; value?: undefined };
+  | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined };
 
 /** One exchange between a pet window and the Character menu window; `id` (`<pet label>#<n>`) names the open. */
 export type CharacterMenu =
@@ -199,6 +207,7 @@ export type CharacterMenu =
   | { type: "close"; id: string }
   | { type: "shown"; id: string }
   | ({ type: "action"; id: string } & CharacterMenuAction)
+  | { type: "resisted"; id: string; action: ResistibleAction }
   | { type: "closed"; id: string; refocus: boolean };
 
 /** The unified chat window's error action, Backend command or Command reply close for one preset. */
@@ -257,10 +266,16 @@ function menuState(v: unknown): MenuState | undefined {
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
   const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
+  const { resistibleActions } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
+  if (
+    resistibleActions !== undefined &&
+    !(Array.isArray(resistibleActions) && resistibleActions.every(isResistibleAction))
+  )
+    return undefined;
   return {
     talk,
     rest,
@@ -274,6 +289,9 @@ function menuState(v: unknown): MenuState | undefined {
     pace,
     waiting,
     attitude,
+    ...(resistibleActions === undefined
+      ? {}
+      : { resistibleActions: resistibleActions as ResistibleAction[] }),
   } as MenuState;
 }
 
@@ -307,6 +325,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   threads: isThreadsTab,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
+  quit: (v) => v === undefined,
 };
 
 /** The message rebuilt from its fields, or undefined when one is outside the contract. */
@@ -359,6 +378,8 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
         ...(value === undefined ? {} : { value }),
       } as CharacterMenu;
     }
+    case "resisted":
+      return isResistibleAction(m.action) ? { type: "resisted", id, action: m.action } : undefined;
     case "closed":
       return isBool(m.refocus) ? { type: "closed", id, refocus: m.refocus } : undefined;
     default:

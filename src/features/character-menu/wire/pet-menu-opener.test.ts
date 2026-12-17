@@ -81,6 +81,7 @@ function wired() {
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
+    quit: vi.fn(),
   };
   const opener = createPetMenuOpener({
     label: "main",
@@ -301,7 +302,6 @@ it("lets her go when the menu window does not answer in 2 s, and closes a late s
     [OPEN, { type: "close", id: "main#1" }],
   ]);
 });
-
 
 it("passes the open's session id to the ports on open and on each state refresh", async () => {
   const { emitted, rightClick, deliver, readIds } = wired();

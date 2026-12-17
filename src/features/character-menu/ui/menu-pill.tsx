@@ -40,9 +40,11 @@ interface MenuPillProps {
   item: MenuItem;
   /** `confirm` draws the item's Sure?/Cancel row; `measure` shows every check and On text. */
   variant?: "pill" | "confirm" | "measure";
+  /** Draws the one-shot resistance spring. */
+  resisted?: boolean;
 }
 
-export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
+export function MenuPill({ item, variant = "pill", resisted = false }: MenuPillProps) {
   if (variant === "confirm") return <ConfirmRow item={item} />;
   if (item.role === "divider")
     return (
@@ -71,6 +73,7 @@ export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
         (item.role === "toggle" || item.role === "list") && item.on === true && "is-on",
         item.role === "back" && "is-back",
         item.role === "danger" && "is-danger",
+        resisted && "is-resisted",
       )}
       data-id={item.id}
       role={
