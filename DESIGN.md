@@ -285,7 +285,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below.
+The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below. A reply longer than the box shows one page of whole sentences at a time, turned by the voice, with a still chevron in the bottom padding while more pages follow.
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`
