@@ -168,6 +168,7 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   // ── Cursor gaze (head/eye tracking) ───────────────────────────────────
   // Owns the damped gaze state + head/neck/lookAt apply; steps each frame in the rAF loop.
+  const gazeShiftHooks = new Set<() => void>();
   const gaze: CursorGaze = createCursorGaze({
     camera,
     getVrm: () => currentVrm,
@@ -176,6 +177,15 @@ export function createRenderer(options: RendererOptions): Renderer {
     log,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
+    onGazeShift: () => {
+      for (const fn of gazeShiftHooks) {
+        try {
+          fn();
+        } catch (err) {
+          log.error("gaze_shift_hook_error", { error: String(err) });
+        }
+      }
+    },
   });
 
   // Cached mount rect (viewport-relative) for client→stage-local conversion
@@ -336,6 +346,12 @@ export function createRenderer(options: RendererOptions): Renderer {
         tickHooks.delete(fn);
       };
     },
+    onGazeShift(fn) {
+      gazeShiftHooks.add(fn);
+      return () => {
+        gazeShiftHooks.delete(fn);
+      };
+    },
     onBoneOffsets(fn) {
       offsetHooks.add(fn);
       return () => {
@@ -445,6 +461,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setGazeEnabled(enabled) {
       gaze.setEnabled(enabled);
+    },
+    setGazeSaccades(enabled) {
+      gaze.setSaccadesEnabled(enabled);
     },
     setGazeCursor(pos) {
       gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));

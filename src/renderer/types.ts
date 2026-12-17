@@ -75,6 +75,11 @@ export interface Renderer {
    * use `onBoneOffsets` for one. Returns unregister function.
    */
   onTick(fn: TickFn): () => void;
+  /**
+   * Register a listener called inside the gaze step, after the tick hooks of that frame,
+   * when the shaped gaze target jumps by at least shiftDeg. Returns unregister function.
+   */
+  onGazeShift(fn: () => void): () => void;
   /** Adds rotations on top of what the motion wrote each frame, after the mixer and before cursor gaze. */
   onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
@@ -298,6 +303,11 @@ export interface Renderer {
    * gaze eases back to neutral (no snap) and the motion/eyes are left untouched once settled.
    */
   setGazeEnabled(enabled: boolean): void;
+  /**
+   * Enable/disable the ambient eye saccades at runtime. Disabled ⇒ the eye offset eases
+   * back to the gaze value.
+   */
+  setGazeSaccades(enabled: boolean): void;
   /**
    * Latest OS-cursor position in the pet window's client CSS px — e.g. MouseEvent.
    * clientX/clientY; null = unavailable. Converted internally to stage-local
