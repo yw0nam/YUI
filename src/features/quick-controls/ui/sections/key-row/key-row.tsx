@@ -32,9 +32,12 @@ export function KeyRow({
   log,
   commit,
   onCommitted,
+  emptySubKey,
 }: {
   /** Stamps the ids and the i18n keys: `chatkey`, `ttskey`, `sttkey`. */
   idPrefix: string;
+  /** The i18n key of the sub line while no key is saved, in place of `<idPrefix>.sub_default`. */
+  emptySubKey?: string;
   store: ApiKeySettingsStore;
   log: Logger;
   commit: Ref<KeyRowCommit>;
@@ -81,7 +84,7 @@ export function KeyRow({
       className="yui-input-row yui-chatkey"
       htmlFor={`yui-${idPrefix}-input`}
       label={t(`${idPrefix}.label`)}
-      sub={t(apiKey ? `${idPrefix}.sub_override` : `${idPrefix}.sub_default`)}
+      sub={t(apiKey ? `${idPrefix}.sub_override` : (emptySubKey ?? `${idPrefix}.sub_default`))}
       data-key-prefix={idPrefix}
     >
       <div className="yui-input-wrap yui-chatkey__wrap">

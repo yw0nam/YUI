@@ -795,6 +795,7 @@ const en: Record<string, string> = {
   // chat API key
   "chatkey.label": "Chat API key",
   "chatkey.sub_default": "No key saved. Leave empty if none is needed",
+  "chatkey.sub_websocket": "No key saved. The backend needs a key on WebSocket.",
   "chatkey.sub_override": "Saved on this device. Clear to return to the original key",
   "chatkey.show": "Show key",
   "chatkey.hide": "Hide key",
