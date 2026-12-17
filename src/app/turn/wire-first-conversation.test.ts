@@ -43,6 +43,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       return {
         pushSentence: () => 0,
         setCue: vi.fn(),
+        takeCue: () => null,
         end: () => {
           if (over.endsInsideSpeak) opts.onPlaybackEnd?.();
         },

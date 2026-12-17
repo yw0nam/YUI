@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import aiohttp
 import pytest
-from aiohttp.test_utils import TestClient, TestServer
+from aiohttp.test_utils import TestClient, TestServer, unused_port
 from gateway_stub import (
     APPROVAL_OBSERVERS,
     APPROVAL_RESOLVED,
@@ -36,7 +36,7 @@ from yui.src.activity import delegations, reasoning, reports, tool_status, usage
 from yui.src.express import tools
 from yui.src.speech import speech
 from yui.src.tools import registry
-from yui.src.transport.adapter import NOTICE_MARKER, YuiAdapter, is_loopback
+from yui.src.transport.adapter import NOTICE_MARKER, YuiAdapter
 from yui.src.transport.frames import MAX_FRAME_BYTES, MAX_TURN_BYTES, fit_frame
 from yui.src.turns import state
 
@@ -173,6 +173,13 @@ async def test_a_wrong_key_closes_the_socket_and_says_nothing(client):
     assert message.data == 4401
 
 
+async def test_an_empty_key_on_a_keyless_socket_closes_with_4401(keyless):
+    ws = await hello(keyless, key="")
+    message = await recv_raw(ws)
+    assert message.type is aiohttp.WSMsgType.CLOSE
+    assert message.data == 4401
+
+
 async def test_the_key_comes_from_hermes_secret_route_when_the_config_has_none(monkeypatch):
     monkeypatch.setitem(STUB_SECRETS, "YUI_PLATFORM_KEY", "scoped-key")
     served = TestClient(TestServer(YuiAdapter(FakeConfig()).build_app()))
@@ -219,15 +226,9 @@ async def test_a_hello_with_no_chat_id_is_turned_away(client):
         "legacy_header",
     ],
 )
-async def test_a_browser_origin_outside_the_allowlist_is_refused(keyless, headers):
+async def test_a_browser_origin_outside_the_allowlist_is_refused(client, headers):
     with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
-        await keyless.ws_connect("/ws", headers=headers)
-    assert refused.value.status == 403
-
-
-async def test_a_keyed_socket_still_refuses_a_browser_origin_outside_the_allowlist(client):
-    with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
-        await client.ws_connect("/ws", headers={"Origin": "https://evil.example"})
+        await client.ws_connect("/ws", headers=headers)
     assert refused.value.status == 403
 
 
@@ -243,9 +244,9 @@ async def test_a_keyed_socket_still_refuses_a_browser_origin_outside_the_allowli
         "TAURI://LOCALHOST",
     ],
 )
-async def test_a_webview_or_loopback_origin_opens_the_socket(keyless, origin):
-    ws = await keyless.ws_connect("/ws", headers={"Origin": origin})
-    await ws.send_json({"type": "hello", "key": "", "chat_id": CHAT, "vocabulary": VOCABULARY})
+async def test_a_webview_or_loopback_origin_opens_the_socket(client, origin):
+    ws = await client.ws_connect("/ws", headers={"Origin": origin})
+    await ws.send_json({"type": "hello", "key": KEY, "chat_id": CHAT, "vocabulary": VOCABULARY})
     assert (await recv(ws))["type"] == "ready"
     await ws.close()
 
@@ -1595,19 +1596,15 @@ async def test_an_oversize_render_loses_its_trailing_segments(client, adapter):
     assert 0 < len(frame["segments"]) < 300
 
 
-def test_only_a_loopback_host_needs_no_key():
-    assert is_loopback("127.0.0.1") is True
-    assert is_loopback("localhost") is True
-    assert is_loopback("::1") is True
-    assert is_loopback("0.0.0.0") is False
-    assert is_loopback("example.invalid") is False
-
-
-async def test_binding_past_loopback_without_a_key_is_refused():
-    refused = YuiAdapter(FakeConfig(host="0.0.0.0"))
-    assert await refused.connect() is False
-    assert refused.fatal is not None
-    assert refused.fatal[0] == "no_key"
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1", "0.0.0.0"])
+async def test_a_start_without_a_key_is_refused(host):
+    refused = YuiAdapter(FakeConfig(host=host, port=unused_port()))
+    try:
+        assert await refused.connect() is False
+        assert refused.fatal is not None
+        assert refused.fatal[0] == "no_key"
+    finally:
+        await refused.disconnect()
 
 
 async def test_a_reply_finished_while_the_client_is_away_arrives_on_reconnect(client, adapter):

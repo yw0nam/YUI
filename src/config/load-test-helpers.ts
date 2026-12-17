@@ -32,6 +32,13 @@ export function avatarFixture(): AvatarConfig {
       eyeMaxDeg: 25,
       headNeckSplit: 0.6,
       smooth: 10,
+      saccadeMinS: 0.8,
+      saccadeMaxS: 2.5,
+      saccadeYawDeg: 4,
+      saccadePitchDeg: 2.5,
+      saccadeTrackedDeg: 1.2,
+      saccadeSmooth: 16,
+      shiftDeg: 30,
     },
     tap: {
       spam_count: 4,

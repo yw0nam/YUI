@@ -1870,6 +1870,20 @@ describe("Voice only mode (character window)", () => {
     }).toEqual({ hidden: false, visible: true });
   });
 
+  it("reveals in Voice only when the reply holds a fenced code block", () => {
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Checking… ");
+    vi.advanceTimersByTime(50);
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+
+    s.pushSpeech("\n```\nconst x = 1;\n```");
+    vi.advanceTimersByTime(50);
+    expect({
+      hidden: bubble().hidden,
+      visible: bubble().classList.contains("is-visible"),
+    }).toEqual({ hidden: false, visible: true });
+  });
+
   it("always shows asides, greetings and app notices in Voice only", () => {
     s.beginSpeech(REPLY);
     s.pushSpeech("Hidden reply.");
@@ -1930,6 +1944,20 @@ describe("Voice only mode (character window)", () => {
 
     vi.advanceTimersByTime(DWELL / 2);
     expect(bubble().classList.contains("is-receding")).toBe(true);
+  });
+
+  it("keeps a reply holding a code block shown when switching into Voice only", () => {
+    setMode("recede");
+    s.beginSpeech(REPLY);
+    s.pushSpeech("```\nconst x = 1;\n```");
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    setMode("voice_only");
+    expect({
+      visible: bubble().classList.contains("is-visible"),
+      receded: bubble().classList.contains("is-receded"),
+    }).toEqual({ visible: true, receded: false });
   });
 
   it("does not hide a line already revealed by Voice only fallback on mode switch, and resets that guard on the next line", () => {

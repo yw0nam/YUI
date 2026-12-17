@@ -194,6 +194,20 @@ export interface GazeKnobs {
   headNeckSplit: number;
   /** Exponential damping rate (1/s) for k = 1-exp(-smooth·dt). */
   smooth: number;
+  /** Shortest wait between saccades (seconds). */
+  saccadeMinS: number;
+  /** Longest wait between saccades (seconds). */
+  saccadeMaxS: number;
+  /** Largest rest saccade yaw offset (degrees). */
+  saccadeYawDeg: number;
+  /** Largest rest saccade pitch offset (degrees). */
+  saccadePitchDeg: number;
+  /** Largest saccade offset on both axes while a target is tracked (degrees). */
+  saccadeTrackedDeg: number;
+  /** Exponential damping rate (1/s) for the saccade offset. */
+  saccadeSmooth: number;
+  /** Gaze-target jump in one step that counts as a gaze shift (degrees). */
+  shiftDeg: number;
 }
 
 /** One Entry set: the backend emotions it answers and the entry clips it picks from. */

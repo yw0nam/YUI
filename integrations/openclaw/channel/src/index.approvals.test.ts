@@ -1,7 +1,7 @@
 // Cases: an OpenClaw exec or plugin approval delivered to a YUI chat as one Ask, and its answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { approvalGateway as gateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, READY, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, KEY, MINTED, READY, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/approval-gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/approval-gateway-runtime")>();
@@ -20,7 +20,7 @@ afterEach(async () => {
 beforeEach(() => gateway.reset());
 
 const EXPIRES = Date.now() + 120_000;
-const HELLO_ASK = { type: "hello", chat_id: CHAT, accepts: ["error", "ask", "ask_end"] };
+const HELLO_ASK = { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error", "ask", "ask_end"] };
 const ORIGIN = { turnSourceChannel: "yui", turnSourceTo: `yui:${CHAT}`, turnSourceAccountId: "default" };
 
 const execRequest = (request: Record<string, unknown> = {}): Record<string, any> => ({
@@ -129,7 +129,7 @@ describe("an answer to an open approval Ask", () => {
   });
 
   it("refuses an answer from another chat and leaves the Ask open", async () => {
-    const other = await yui?.ready({ type: "hello", chat_id: "yui-other", accepts: ["error", "ask", "ask_end"] });
+    const other = await yui?.ready({ type: "hello", chat_id: "yui-other", key: KEY, accepts: ["error", "ask", "ask_end"] });
     await other?.send({ type: "answer", ask_id: "exec-1", answers: { q1: { choice: "allow-once" } } });
     await untilSettled();
     expect(gateway.calls).toEqual([]);
@@ -196,7 +196,7 @@ describe("an approval Ask that ends elsewhere", () => {
 describe("an approval on a chat that does not accept ask", () => {
   it("opens no Ask and leaves the approval text to the fallback", async () => {
     yui = await startYui();
-    const client = await yui.ready({ type: "hello", chat_id: CHAT, accepts: ["error"] });
+    const client = await yui.ready({ type: "hello", chat_id: CHAT, key: KEY, accepts: ["error"] });
     await yui.approvals.request(execRequest());
     expect(await client.take(1, 100)).toEqual([]);
     expect(

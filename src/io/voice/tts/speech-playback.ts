@@ -32,18 +32,11 @@ import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
 import {
   createTtsPipeline,
+  mergeCues,
   type SpokenSplit,
   type TtsPipeline,
   type TtsPipelineOptions,
 } from "./tts-pipeline";
-
-/** Two cues as one. A later value wins the field it carries; an empty value never overrides. */
-function mergeCues(base: ExpressArgs | null, next: ExpressArgs): ExpressArgs {
-  const merged: ExpressArgs = { ...base };
-  if (next.emotion_id) merged.emotion_id = next.emotion_id;
-  if (next.motion_id) merged.motion_id = next.motion_id;
-  return merged;
-}
 
 /** An unvoiced line keeps its reading time at the bubble's 15 characters a second, with this floor for short lines. */
 const UNVOICED_LINE_MIN_MS = 1500;
@@ -217,6 +210,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       renderer.showFace({ id: cue.emotion_id as EmotionId }).releaseAfterHold();
     }
     if (cue.motion_id) cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
+  }
+
+  /** Applies a cue with no speech behind it, parking it while a motion is held. */
+  function queueSilentCue(cue: ExpressArgs): void {
+    // Segments of one frame park together, the way a segment's own cues merge before they arrive.
+    if (motionHeld) heldSilentCue = mergeCues(heldSilentCue, cue);
+    else applySilentCue(cue);
   }
 
   // A break-off: her speech waits at a sentence boundary, one aside line plays, then the queue plays on.
@@ -473,6 +473,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     muted = false;
     mutedReported = false;
     if (open === null) return;
+    // A backend utterance's untaken cue plays as a silent cue once its playback ends.
+    if (open.identity !== undefined) {
+      const cue = pipeline.takeCue();
+      if (cue && (cue.emotion_id || cue.motion_id)) {
+        (open.drained ??= []).push(() => queueSilentCue(cue));
+      }
+    }
     // Keep the bubble until playback ends — onPlaybackEnd releases it via finishSpeech.
     const display = open.displayIdentity;
     emit(() => surfaces.endSpeech({ defer: true }, display));
@@ -515,9 +522,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       }
     },
     silentCue(cue) {
-      // Segments of one frame park together, the way a segment's own cues merge before they arrive.
-      if (motionHeld) heldSilentCue = mergeCues(heldSilentCue, cue);
-      else applySilentCue(cue);
+      queueSilentCue(cue);
     },
     holdMotion(held) {
       if (held) {

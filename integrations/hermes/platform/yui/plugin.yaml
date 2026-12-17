@@ -30,6 +30,6 @@ provides_hooks:
 requires_env: []
 optional_env:
   - name: YUI_PLATFORM_KEY
-    description: "Key the client must present in its hello frame. Required before exposing the port beyond loopback."
-    prompt: "YUI chat API key (or empty for loopback-only)"
+    description: "Key the client must present in its hello frame. The platform refuses to start without it."
+    prompt: "YUI chat API key"
     password: true

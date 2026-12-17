@@ -147,15 +147,15 @@ Every frame is one JSON object with a `type` field. The client sends `hello` fir
 
 ### Origin
 
-A web page the user opens can reach a loopback listener, so the backend checks the `Origin` header of every `/ws` upgrade, with or without a key. A refused upgrade gets HTTP `403` before the socket opens, and the backend logs a warning with its `Origin` value.
+A web page the user opens can reach a loopback listener. The backend needs a key: it refuses to start without one. It also checks the `Origin` header of every `/ws` upgrade. A refused upgrade gets HTTP `403` before the socket opens, and the backend logs a warning with its `Origin` value.
 
 | Upgrade | Answer |
 |---|---|
-| No `Origin` header (a client that is not a browser) | accepted; the `hello` key rule still applies |
+| No `Origin` header (a client that is not a browser) | accepted; the `hello` key check still applies |
 | One `Origin`, matched ignoring ASCII case: `tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`, or `http://` or `https://` with host `localhost`, `127.0.0.1` or `[::1]` and an optional port | accepted |
 | Any other `Origin`, `null`, two `Origin` headers, or a `Sec-WebSocket-Origin` header | `403` |
 
-The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so on a keyless backend the key is what keeps it out.
+The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so the key is what keeps it out.
 
 ### Reconnect
 
@@ -219,7 +219,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 | Field | Value |
 |---|---|
 | `version` | The app's release, such as `0.8.2`. Optional |
-| `key` | The chat API key. It travels in this frame because the browser WebSocket API carries only the URL |
+| `key` | The chat API key, required by the backend. It travels in this frame because the browser WebSocket API carries only the URL |
 | `chat_id` | The conversation the backend keeps state under. Generated once per installation, stored in settings, and reused on every connection |
 | `accepts` | The frame types the client reads beyond the base set ([what it covers](#what-accepts-covers)) |
 | `vocabulary` | What the client renders currently: `emotion_ids`, `motion_ids`, `voice_schema` and `voice_spec_id`. Both voice keys are always present; both are `null` when the provider or model takes no voice direction |
@@ -263,7 +263,7 @@ When it is absent, `turn` frames are capped at 256 KiB and carry no images.
 
 The frame may carry `commands`, the Backend commands the client offers when the user types `/`. See [Backend commands](#backend-commands).
 
-The backend closes the socket with code `4401` on a wrong key and sends nothing. The client holds that close as a failed state and stops retrying.
+The backend closes the socket with code `4401` on a wrong or missing key and sends nothing. The client holds that close as a failed state and stops retrying.
 
 ### `vocabulary` (client → backend)
 

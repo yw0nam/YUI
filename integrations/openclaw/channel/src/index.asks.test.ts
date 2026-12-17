@@ -1,7 +1,7 @@
 // Cases: a core `ask_user` question presented as an Ask, and the sends that fall back to text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionGateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, gate, READY, render, startYui, turn, turnEnd, until, type DispatchParams, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, KEY, MINTED, gate, READY, render, startYui, turn, turnEnd, until, type DispatchParams, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/gateway-runtime")>();
@@ -36,7 +36,7 @@ async function untilSettled(): Promise<void> {
 }
 
 const EXPIRES = 1893456000000;
-const HELLO_ASK = { type: "hello", chat_id: CHAT, accepts: ["error", "ask", "ask_end"] };
+const HELLO_ASK = { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error", "ask", "ask_end"] };
 
 const singleSelect = {
   id: "rec-single",
@@ -210,7 +210,7 @@ describe("an answer to an open Ask", () => {
 
 describe("a question that cannot be an Ask reaches the chat as text", () => {
   it.each([
-    ["a hello without ask in accepts", { type: "hello", chat_id: CHAT, accepts: ["error"] } as Frame, questionPayload("rec-single")],
+    ["a hello without ask in accepts", { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error"] } as Frame, questionPayload("rec-single")],
     ["a question record that cannot be read", HELLO_ASK, questionPayload("rec-missing")],
     ["a payload that names no question", HELLO_ASK, { text: "Pick one" }],
   ])("%s takes the text path", async (_name, hello, payload) => {
@@ -322,7 +322,7 @@ describe("reset of a chat's Asks", () => {
   ])("cancels the open question on reset for %s and closes the Ask", async (_name, accepts, expected) => {
     questionGateway.records.set(singleSelect.id, singleSelect);
     yui = await startYui();
-    const client = await yui.ready({ type: "hello", chat_id: CHAT, accepts });
+    const client = await yui.ready({ type: "hello", chat_id: CHAT, key: KEY, accepts });
     await yui.sendPayload(questionPayload(singleSelect.id));
     await client.take(1);
     await client.send({ type: "reset" });
@@ -403,7 +403,7 @@ describe("a question the turn's own delivery carries", () => {
 
   it.each([
     ["a chat that accepts ask presents the question and sends no text", HELLO_ASK, questionPayload(singleSelect.id), [singleSelectFrame, turnEnd("1")]],
-    ["a chat that does not accept ask gets the text in its turn", { type: "hello", chat_id: CHAT, accepts: ["error"] }, questionPayload(singleSelect.id), [render("1", ["Pick one"]), turnEnd("1")]],
+    ["a chat that does not accept ask gets the text in its turn", { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error"] }, questionPayload(singleSelect.id), [render("1", ["Pick one"]), turnEnd("1")]],
     ["a tool delivery that names no question sends nothing", HELLO_ASK, { text: "Working" }, [turnEnd("1")]],
   ])("%s", async (_name, hello, payload, expected) => {
     toolPayload = payload;

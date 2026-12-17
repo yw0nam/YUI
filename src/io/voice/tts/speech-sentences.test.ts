@@ -49,6 +49,200 @@ describe("createSpeechSentences — slices beside the spoken text", () => {
   });
 });
 
+describe("createSpeechSentences — a code block or a table is shown and not spoken", () => {
+  const CLOSED_FENCE: SpeechSentence[] = [
+    { slice: "Before.", spoken: "Before." },
+    { slice: "\n```\n", spoken: "" },
+    { slice: "code\n", spoken: "" },
+    { slice: "```\n", spoken: "" },
+    { slice: "After.", spoken: "After." },
+  ];
+
+  const CLOSED_FENCE_TEXT = "✨Before.\n```\ncode\n```\nAfter.";
+
+  it.each<[string, string[], SpeechSentence[], string?]>([
+    [
+      "a closed backtick fence between two sentences",
+      [CLOSED_FENCE_TEXT],
+      CLOSED_FENCE,
+      "Before.\n```\ncode\n```\nAfter.",
+    ],
+    ["the same text one character per delta", [...CLOSED_FENCE_TEXT], CLOSED_FENCE],
+    [
+      "a tilde fence",
+      ["Before.\n~~~\ncode\n~~~\nAfter."],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\n~~~\n", spoken: "" },
+        { slice: "code\n", spoken: "" },
+        { slice: "~~~\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a fence indented three spaces",
+      ["Before.\n   ```\ncode\n   ```\nAfter."],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\n   ```\n", spoken: "" },
+        { slice: "code\n", spoken: "" },
+        { slice: "   ```\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "an unclosed fence at the end",
+      ["Before.\n```\ncode"],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\n```\n", spoken: "" },
+        { slice: "code", spoken: "" },
+      ],
+    ],
+    [
+      "a table between two sentences, then a blank line",
+      ["Before.\n| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n\nAfter."],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\n| a | b |\n", spoken: "" },
+        { slice: "| - | - |\n", spoken: "" },
+        { slice: "| 1 | 2 |\n", spoken: "" },
+        { slice: "| 3 | 4 |\n", spoken: "" },
+        { slice: "\nAfter.", spoken: "After." },
+      ],
+    ],
+    [
+      "a header with no leading pipe is spoken",
+      ["Before.\nName | Age\n| --- | --- |\n| A | 1 |\nAfter."],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\nName | Age", spoken: "Name | Age" },
+        { slice: "\n| --- | --- |\n", spoken: "" },
+        { slice: "| A | 1 |\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "prose directly after a table row with no blank line",
+      ["| a |\n| - |\n| 1 |\nAfter."],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a fence directly after a table row",
+      ["| a |\n| - |\n| 1 |\n```\ncode\n```\nAfter."],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |\n", spoken: "" },
+        { slice: "```\n", spoken: "" },
+        { slice: "code\n", spoken: "" },
+        { slice: "```\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a fence whose info string holds a pipe, directly after a table row",
+      ["| a |\n| - |\n| 1 |\n```js | x\ncode\n```\nAfter."],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |\n", spoken: "" },
+        { slice: "```js | x\n", spoken: "" },
+        { slice: "code\n", spoken: "" },
+        { slice: "```\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a CRLF fence",
+      ["Before.\r\n```\r\ncode\r\n```\r\nAfter."],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\r\n```\r\n", spoken: "" },
+        { slice: "code\r\n", spoken: "" },
+        { slice: "```\r\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a CRLF table",
+      ["| a | b |\r\n| - | - |\r\n| 1 | 2 |\r\n\r\nAfter."],
+      [
+        { slice: "| a | b |\r\n", spoken: "" },
+        { slice: "| - | - |\r\n", spoken: "" },
+        { slice: "| 1 | 2 |\r\n", spoken: "" },
+        { slice: "\r\nAfter.", spoken: "After." },
+      ],
+    ],
+    [
+      "a delimiter row whose cell count differs from its header",
+      ["| a | b |\n| - |\n| 1 | 2 |\nAfter."],
+      [
+        { slice: "| a | b |", spoken: "| a | b |" },
+        { slice: "\n| - |", spoken: "| - |" },
+        { slice: "\n| 1 | 2 |", spoken: "| 1 | 2 |" },
+        { slice: "\nAfter.", spoken: "After." },
+      ],
+    ],
+    [
+      "a delimiter row as the first line",
+      ["| - | - |\n| 1 | 2 |"],
+      [
+        { slice: "| - | - |", spoken: "| - | - |" },
+        { slice: "\n| 1 | 2 |", spoken: "| 1 | 2 |" },
+      ],
+    ],
+    [
+      "a one-column table",
+      ["| a |\n| - |\n| 1 |"],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |", spoken: "" },
+      ],
+    ],
+    [
+      "a pipe-led line with no dash is not a delimiter row",
+      ["| | |"],
+      [{ slice: "| | |", spoken: "| | |" }],
+    ],
+    [
+      "an indented delimiter-shaped line is not a delimiter row",
+      ["    | - | - |"],
+      [{ slice: "    | - | - |", spoken: "| - | - |" }],
+    ],
+    [
+      "backticks closed on one line are inline text",
+      ["```foo``` is inline."],
+      [{ slice: "```foo``` is inline.", spoken: "```foo``` is inline." }],
+    ],
+    [
+      "a pipe-led line with no delimiter row after it",
+      ["| a | b |"],
+      [{ slice: "| a | b |", spoken: "| a | b |" }],
+    ],
+    [
+      "a list item and a horizontal rule",
+      ["- milk\n---"],
+      [
+        { slice: "- milk", spoken: "- milk" },
+        { slice: "\n---", spoken: "---" },
+      ],
+    ],
+  ])("%s", (_label, deltas, expected, joined) => {
+    const sentences = cut(...deltas);
+    expect(sentences).toEqual(expected);
+    if (joined !== undefined) {
+      expect(sentences.map((sentence) => sentence.slice).join("")).toBe(joined);
+    }
+  });
+});
+
 describe("createSpeechSentences — the held rest", () => {
   it("reports the spoken text no sentence has closed yet", () => {
     const line = createSpeechSentences();

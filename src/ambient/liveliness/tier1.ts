@@ -101,6 +101,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   let mql: MediaQueryList | null = null;
   const onReduceChange = (e: MediaQueryListEvent): void => {
     reduce = e.matches;
+    if (started) renderer.setGazeSaccades(!reduce);
   };
 
   function resolveCaps(vrm: VRM): Caps {
@@ -223,6 +224,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       if (started) return;
       started = true;
       reduce = prefersReducedMotion();
+      renderer.setGazeSaccades(!reduce);
       try {
         if (typeof matchMedia === "function") {
           mql = matchMedia("(prefers-reduced-motion: reduce)");
@@ -241,6 +243,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     },
     stop() {
       started = false;
+      renderer.setGazeSaccades(false);
       if (unsubTick) {
         unsubTick();
         unsubTick = null;
