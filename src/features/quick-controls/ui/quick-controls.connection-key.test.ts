@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * quick-controls.connection-key.test.ts — a request to focus the chat key lands on the key field
- * under "Set it by hand".
+ * under "Set it by hand", and the key row says whether the connection needs a key.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { defaultQcArgs } from "./test-helpers";
 const settle = () => new Promise<void>((r) => setTimeout(r, 0));
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
 
-describe("createQuickControls — the chat key focus", () => {
+describe("createQuickControls — the chat key", () => {
   let mount: HTMLElement;
 
   beforeEach(() => {
@@ -58,6 +58,25 @@ describe("createQuickControls — the chat key focus", () => {
     expect(hand().open).toBe(true);
     expect(document.activeElement?.id).toBe("yui-chatkey-input");
     expect(document.activeElement?.closest("[hidden]")).toBeNull();
+
+    qc.dispose();
+  });
+
+  it.each([
+    ["a WebSocket backend", "websocket", "No key saved. The backend needs a key on WebSocket."],
+    [
+      "a Chat Completions server",
+      "chat_completions",
+      "No key saved. Leave empty if none is needed",
+    ],
+  ] as const)("with %s and no key saved, the key row says whether a key is needed", (_, api, line) => {
+    const args = defaultQcArgs(mount);
+    args.endpointsSettings.set({ chat_api: api, chat_base_url: "http://localhost:8643/v1" });
+    const qc = createQuickControls({ ...args, getFetch: async () => async () => models() });
+    qc.open({ page: "conn" });
+
+    const row = qc.el.querySelector<HTMLElement>('[data-key-prefix="chatkey"]')!;
+    expect(row.querySelector(".yui-row__sub")?.textContent).toBe(line);
 
     qc.dispose();
   });
