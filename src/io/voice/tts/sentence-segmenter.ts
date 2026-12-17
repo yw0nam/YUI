@@ -1,6 +1,8 @@
-/** Cuts a text stream into sentences on Intl.Segmenter's UAX #29 cuts, merging a cut that runs on. */
-/** Known limit: an English abbreviation outside the title list — "p. 55", "Mt. Fuji", a single-letter initial — is still cut. */
-/** Known limit: a period followed by a space and a lowercase word does not cut — "Use v2. then restart." is one sentence. */
+/**
+ * Cuts a text stream into sentences on Intl.Segmenter's UAX #29 cuts, merging a cut that runs on.
+ * Known limit: an English abbreviation outside the title list — "p. 55", "Mt. Fuji", a single-letter initial — is still cut.
+ * Known limit: a period followed by a space and a lowercase word does not cut — "Use v2. then restart." is one sentence.
+ */
 
 interface SentenceSegmenter {
   push(text: string): string[];
@@ -13,8 +15,8 @@ const SEGMENTER = new Intl.Segmenter(undefined, { granularity: "sentence" });
 const TITLES = /(?:^|[\s"'(「『])(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs)\.$/;
 const LIST_MARKER = /^\d{1,3}[.)]$/;
 const ELLIPSIS_END = /(?:\.{3,}|…+|⋯+)$/;
-const OPENERS = "「『（(";
-const CLOSERS = "」』）)";
+const OPENERS = "「『（";
+const CLOSERS = "」』）";
 const LETTER = /\p{L}/u;
 
 function depth(text: string): number {
