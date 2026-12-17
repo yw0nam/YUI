@@ -520,6 +520,11 @@ export interface PlaybackOutcome {
   failed: boolean;
 }
 
+/** One sentence of a line on the sink: its clip started (with its length), ended, or was skipped unheard. `sentence` is the index the pipeline gave it. */
+export type SentencePlayback =
+  | { sentence: number; type: "start"; durationMs: number }
+  | { sentence: number; type: "end" | "skip" };
+
 /** The last turn that tried to speak, as the client remembers it. */
 export interface PreviousTurn {
   turn_id?: string;
