@@ -15,7 +15,9 @@ export type Tier2TriggerFamily =
   | "signals_urgent"
   | "addressed"
   | "relation_shift"
-  | "focus_ended";
+  | "focus_ended"
+  | "ui_resisted"
+  | "ui_control_changed";
 
 /** What do-not-disturb does to a family: lets it through, holds it for later, or drops it for good. */
 export type DndPolicy = "pass" | "hold" | "drop";
@@ -148,6 +150,20 @@ export const FAMILY_RULES = {
     waitClass: "room",
     expiry: "none",
   },
+  ui_resisted: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
+  ui_control_changed: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
 } satisfies Record<Tier2TriggerFamily, FamilyRules>;
 
 /**
@@ -165,6 +181,8 @@ export function resolveTriggerFamily(
   if (n.startsWith("addressed.")) return "addressed";
   if (n.startsWith("relation.")) return "relation_shift";
   if (n.startsWith("focus.")) return "focus_ended";
+  if (n === "proactive.ui_resisted") return "ui_resisted";
+  if (n === "proactive.ui_control_changed") return "ui_control_changed";
   if (n.startsWith("signals.")) {
     if (env.source === "urgent_signal_source") return "signals_urgent";
     return env.source === "os_event_watcher" ? "signals_thread_reaction" : "signals_timer_batch";

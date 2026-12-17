@@ -447,6 +447,14 @@ function renderTrigger(
     );
   } else if (trigger.focus) {
     lines.push(`trigger: ${focusBody(trigger.focus)}${waitedAge}`);
+  } else if (trigger.ui_resisted) {
+    lines.push(
+      `trigger: ui resisted; the character playfully pushed away ${oneLine(trigger.ui_resisted.action)}${waitedAge}`,
+    );
+  } else if (trigger.ui_control_changed) {
+    lines.push(
+      `trigger: ui control changed; the user changed ${oneLine(trigger.ui_control_changed.control)} to ${oneLine(trigger.ui_control_changed.value)}${waitedAge}`,
+    );
   } else if (trigger.kind === "user") {
     const addressed =
       trigger.mention === "everyone"

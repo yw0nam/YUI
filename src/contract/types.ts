@@ -478,6 +478,10 @@ export interface TriggerMeta {
   relation?: { from: Attitude; to: Attitude; direction: "rose" | "fell" };
   /** focus.ended — a Focus choice the user started ended by timer or End now. */
   focus?: { planned_min: number; elapsed_min: number; ended_early: boolean };
+  /** proactive.ui_resisted — the character playfully pushed away the user's click on a control. */
+  ui_resisted?: { action: string };
+  /** proactive.ui_control_changed — the user changed one of the character's controls. */
+  ui_control_changed?: { control: string; value: string };
   /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */

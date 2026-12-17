@@ -109,7 +109,14 @@ interface Projection {
   /** When the envelope's `signals` payload reaches the trigger. */
   readonly signals: "always" | "tap_bored" | "waited_only";
   /** The one trigger field this family's payload fills, besides the cue. */
-  readonly field?: "milestone" | "screen" | "addressed" | "relation" | "focus";
+  readonly field?:
+    | "milestone"
+    | "screen"
+    | "addressed"
+    | "relation"
+    | "focus"
+    | "ui_resisted"
+    | "ui_control_changed";
 }
 
 const TRIGGER_PROJECTION = {
@@ -127,6 +134,8 @@ const TRIGGER_PROJECTION = {
   addressed: { kind: "addressed", signals: "waited_only", field: "addressed" },
   relation_shift: { kind: "relation", signals: "waited_only", field: "relation" },
   focus_ended: { kind: "focus", signals: "waited_only", field: "focus" },
+  ui_resisted: { kind: "proactive", signals: "waited_only", field: "ui_resisted" },
+  ui_control_changed: { kind: "proactive", signals: "waited_only", field: "ui_control_changed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
 
 function projectionOf(env: BusEnvelope): Projection | undefined {
@@ -227,6 +236,26 @@ function screenOf(env: BusEnvelope): TriggerMeta["screen"] | undefined {
       : {}),
     dwell_min: payload.dwell_min,
   };
+}
+
+/** A prompt text field: strings pass through, other scalars stringify, and absent or blank values give none. */
+function promptText(value: unknown): string | undefined {
+  if (typeof value === "string") return value.trim() === "" ? undefined : value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return undefined;
+}
+
+function uiResistedOf(env: BusEnvelope): TriggerMeta["ui_resisted"] | undefined {
+  if (fieldOf(env) !== "ui_resisted") return undefined;
+  const action = promptText(env.payload?.action);
+  return action === undefined ? undefined : { action };
+}
+
+function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"] | undefined {
+  if (fieldOf(env) !== "ui_control_changed") return undefined;
+  const control = promptText(env.payload?.control);
+  const value = promptText(env.payload?.value);
+  return control === undefined || value === undefined ? undefined : { control, value };
 }
 
 function resolveTimezone(): string {
@@ -341,6 +370,8 @@ export function buildClientContext(
   const addressed = addressedOf(env);
   const relation = relationOf(env);
   const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
+  const uiResisted = uiResistedOf(env);
+  const uiControlChanged = uiControlChangedOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -375,6 +406,8 @@ export function buildClientContext(
       ...(addressed ? { addressed } : {}),
       ...(relation ? { relation } : {}),
       ...(focus ? { focus } : {}),
+      ...(uiResisted ? { ui_resisted: uiResisted } : {}),
+      ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
   };
