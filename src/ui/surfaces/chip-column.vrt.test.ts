@@ -107,9 +107,14 @@ function build({ urgent = true, namePlate = false } = {}) {
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  // Entrances (the chips' fades and slides) end here; the endless ones run on.
+  // Entrances (the chips' fades and slides) end here; the endless ones (the bubble's 3px bob) hold at their start, so a measure does not depend on when it runs.
   for (const animation of document.getAnimations()) {
-    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) animation.finish();
+    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) {
+      animation.finish();
+      continue;
+    }
+    animation.pause();
+    animation.currentTime = 0;
   }
   await new Promise(requestAnimationFrame);
 }
