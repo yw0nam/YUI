@@ -398,7 +398,7 @@ describe("wireVoicePipeline", () => {
   it("a cue's voice reaches the next sentence's request body and not the one after", async () => {
     const state = setup();
     state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
-    state.voice.turnOutput.speak("hello. bye.", IDENTITY);
+    state.voice.turnOutput.speak("hello. Bye.", IDENTITY);
 
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     const bodies = synthCalls().map(([, init]) => JSON.parse(init.body as string));
@@ -602,11 +602,11 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(
       () => new Promise<Response>((resolve) => pending.push(resolve)),
     );
-    state.voice.turnOutput.speak("one. two.", IDENTITY);
+    state.voice.turnOutput.speak("one. Two.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
 
     state.setEndpoints(endpoints({ tts_max_inflight: 3 }));
-    state.voice.turnOutput.speak("three. four.", IDENTITY);
+    state.voice.turnOutput.speak("three. Four.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(3));
     for (const resolve of pending) resolve(okResponse());
 
@@ -787,6 +787,7 @@ describe("wireVoicePipeline", () => {
 
     state.setBargeIn(true);
     state.voice.turnOutput.delta("여기 있어.", IDENTITY);
+    state.voice.turnOutput.end();
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
     expect(state.voice.turnOutput.hasOutstandingSpeech()).toBe(true);
 

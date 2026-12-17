@@ -382,6 +382,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     const h = setup({ maxInflight: 2 });
     h.sp.setCue({ emotion_id: "happy" });
     h.sp.onSpeechDelta("Hello. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await h.startClip();
     await h.finishClip();
 
@@ -400,6 +401,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     const h = setup({ maxInflight: 2 });
     h.sp.setCue({ emotion_id: "happy" });
     h.sp.onSpeechDelta("First. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await h.startClip();
     await h.finishClip();
 
@@ -414,6 +416,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     const h = setup({ maxInflight: 2 });
     h.sp.setCue({ emotion_id: "happy" });
     h.sp.onSpeechDelta("First. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await h.startClip();
     await h.finishClip();
 
@@ -429,6 +432,7 @@ describe("createSpeechPlayback — speech's own face", () => {
     h.sp.speakAside("Aside.");
     h.sp.setCue({ emotion_id: "happy" });
     h.sp.onSpeechDelta("Reply. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await settle();
     h.synth.requests[0]?.answer(false);
     h.synth.requests[1]?.answer(false);
@@ -483,6 +487,7 @@ describe("createSpeechPlayback — audio owed", () => {
     const h = setup();
 
     h.sp.onSpeechDelta("Hello. ", ID);
+    h.sp.onSpeechDelta("Next", ID);
     expect(h.owed.at(-1)).toBe(true);
 
     await h.playClip();
@@ -883,6 +888,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
   it("interrupt cuts the clip, closes the bubble at once, and the next reply speaks on", async () => {
     const h = setup();
     h.sp.onSpeechDelta("Old. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await h.startClip();
 
     h.sp.interrupt();
@@ -890,7 +896,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
     expect(h.sink.state.stops).toBe(1);
     expect(h.bubble).toEqual({
       open: false,
-      text: "Old. ",
+      text: "Old. \n",
       ended: true,
       finished: false,
       aside: false,
@@ -909,6 +915,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
       began: ID,
       identity: ID,
     });
+    h.sp.onSpeechEnd();
     expect(h.synth.texts()).toEqual(["Old.", "New."]);
   });
 
@@ -926,6 +933,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
   it("abort cuts the clip, closes the bubble at once, and speaks nothing after", async () => {
     const h = setup();
     h.sp.onSpeechDelta("Partial. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await h.startClip();
 
     h.sp.abort();
@@ -933,7 +941,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
     expect(h.sink.state.stops).toBe(1);
     expect(h.bubble).toEqual({
       open: false,
-      text: "Partial. ",
+      text: "Partial. \n",
       ended: true,
       finished: false,
       aside: false,
@@ -1292,6 +1300,7 @@ describe("createSpeechPlayback — break-off", () => {
   it("drops the interrupted line's parked calls when the break-off has nothing left to say", async () => {
     const h = setup();
     h.sp.onSpeechDelta("One.", ID);
+    h.sp.onSpeechDelta("\n", ID);
     await h.playClip();
     const turn = h.sp.breakOff();
     expect(await turn.held).toBe("held");

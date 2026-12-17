@@ -96,6 +96,7 @@ describe("createTtsPipeline — ordered playback", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
     pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(3);
 
@@ -126,6 +127,7 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const pipe = createTtsPipeline({ synth, sink });
 
     pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.end();
     await tick();
     // Only synth #1 is dispatched; #2/#3 wait in the queue.
     expect(resolvers).toHaveLength(1);
@@ -150,6 +152,7 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
     pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(3);
     expect(peakConcurrency()).toBe(3);
@@ -164,6 +167,7 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const pipe = createTtsPipeline({ synth, sink });
 
     pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(1);
 
@@ -264,6 +268,7 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: () => 3 });
 
     pipe.pushTextDelta("First. Second. Third.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(3);
     expect(peakConcurrency()).toBe(3);
@@ -280,6 +285,7 @@ describe("createTtsPipeline — synth concurrency cap", () => {
 
     // First batch with cap 1: only one synth dispatches.
     pipe.pushTextDelta("One. Two.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(1);
     expect(peakConcurrency()).toBe(1);
@@ -298,6 +304,7 @@ describe("createTtsPipeline — synth concurrency cap", () => {
     // Raise the cap, then submit a second batch — the new value is honored.
     cap = 3;
     pipe.pushTextDelta("Three. Four. Five.", true);
+    pipe.end();
     await tick();
     expect(resolvers).toHaveLength(5); // 2 from batch one + 3 from batch two
     expect(peakConcurrency()).toBe(3);
@@ -315,6 +322,7 @@ describe("createTtsPipeline — voice direction", () => {
 
     pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" }, voice_spec_id: "3fa9c1" });
     pipe.pushTextDelta("Can you hear me?", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     expect(inputs).toEqual(["Can you hear me?"]);
     expect(synthOpts[0]).toEqual({
@@ -331,7 +339,9 @@ describe("createTtsPipeline — voice direction", () => {
 
     pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" } });
     pipe.pushTextDelta("One. ", true);
+    pipe.pushTextDelta("\n", true);
     pipe.pushTextDelta("Two. ", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
 
     expect(synthOpts[0]?.voice).toEqual({ caption: "落ち着いた低めの声で。" });
@@ -345,8 +355,10 @@ describe("createTtsPipeline — voice direction", () => {
 
     pipe.setCue({ voice: { caption: "明るく弾んだ声で。" } });
     pipe.pushTextDelta("One. ", true);
+    pipe.pushTextDelta("\n", true);
     pipe.setCue({ voice: { tags: ["👂"] } });
     pipe.pushTextDelta("Two. ", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
 
     expect(synthOpts[0]?.voice).toEqual({ caption: "明るく弾んだ声で。" });
@@ -362,6 +374,7 @@ describe("createTtsPipeline — voice direction", () => {
 
     pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" } });
     pipe.pushTextDelta("Hello.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     expect(synthOpts[0]?.voice).toEqual({ caption: "落ち着いた低めの声で。" });
 
@@ -379,12 +392,12 @@ describe("createTtsPipeline — end() flush", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("Complete. trailing remainder", true);
+    pipe.pushTextDelta("Complete. Trailing remainder", true);
     await tick();
     expect(inputs).toEqual(["Complete."]);
     pipe.end();
     await tick();
-    expect(inputs).toEqual(["Complete.", "trailing remainder"]);
+    expect(inputs).toEqual(["Complete.", "Trailing remainder"]);
   });
 });
 
@@ -396,6 +409,7 @@ describe("createTtsPipeline — error resilience", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
     pipe.pushTextDelta("A. B. C.", true);
+    pipe.end();
     await tick();
 
     resolvers[0].reject(new Error("synth boom"));
@@ -457,6 +471,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
     const pipe = createTtsPipeline({ synth, sink, onPlaybackEnd });
 
     pipe.pushTextDelta("Only one. ", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -572,6 +587,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
 
     // Turn N: one sentence, end() called while its only chunk is still playing.
     pipe.pushTextDelta("First.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -582,6 +598,7 @@ describe("createTtsPipeline — onPlaybackEnd signal", () => {
 
     // Turn N+1's first delta arrives before turn N's chunk finishes playing.
     pipe.pushTextDelta("Second.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
 
     // Turn N's chunk finishes — its onPlaybackEnd must fire now, not be dropped.
@@ -684,8 +701,10 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
 
     pipe.setCue({ emotion_id: "happy", motion_id: "dance", voice: { tags: ["😆"] } });
     pipe.pushTextDelta("Hello.", true);
+    pipe.pushTextDelta("\n", true);
     pipe.setCue({ emotion_id: "curious", voice: { caption: "wondering" } });
     pipe.pushTextDelta("World.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     expect(resolvers).toHaveLength(2);
 
@@ -722,6 +741,7 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     });
 
     pipe.pushTextDelta("No cue here.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -744,7 +764,9 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
 
     pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
     pipe.pushTextDelta("First.", true);
+    pipe.pushTextDelta("\n", true);
     pipe.pushTextDelta(" Second.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     expect(resolvers).toHaveLength(2);
 
@@ -768,7 +790,9 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
 
     pipe.setCue({ voice: { tags: ["😆"] } });
     pipe.pushTextDelta("Cued.", true);
+    pipe.pushTextDelta("\n", true);
     pipe.pushTextDelta(" Uncued.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
     expect(synthOpts[0]?.voice).toEqual({ tags: ["😆"] });
     expect(synthOpts[1]).toBeUndefined();
@@ -790,7 +814,9 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
 
     pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
     pipe.pushTextDelta("Will fail.", true);
+    pipe.pushTextDelta("\n", true);
     pipe.pushTextDelta(" Will play.", true);
+    pipe.pushTextDelta("\n", true);
     await tick();
 
     resolvers[0].reject(new Error("synth boom"));
@@ -814,6 +840,7 @@ describe("createTtsPipeline — dispose()", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
     pipe.pushTextDelta("One. Two.", true);
+    pipe.end();
     await tick();
     expect(signals[0]).toBeInstanceOf(AbortSignal);
 
@@ -1096,6 +1123,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Hello world.", true);
+    pipe.end();
     await tick();
 
     expect(logger.debug).toHaveBeenCalledWith(
@@ -1112,6 +1140,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Sentence one.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1129,6 +1158,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Will fail.", true);
+    pipe.end();
     await tick();
     resolvers[0].reject(new Error("network error"));
     await tick();
@@ -1146,6 +1176,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Will be disposed.", true);
+    pipe.end();
     await tick();
     pipe.dispose();
     resolvers[0].reject(new Error("aborted"));
@@ -1161,6 +1192,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Play me.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1180,6 +1212,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Amplitude test.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1199,6 +1232,7 @@ describe("createTtsPipeline — observability logging seam", () => {
     const pipe = createTtsPipeline({ synth, sink, logger });
 
     pipe.pushTextDelta("Silent clip.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1379,6 +1413,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const pipe = createTtsPipeline({ synth, sink });
 
     pipe.pushTextDelta("First. Second.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1392,6 +1427,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 2, logger: makeLogger() });
 
     pipe.pushTextDelta("Will fail. Will play.", true);
+    pipe.end();
     await tick();
     resolvers[0].reject(new Error("synth down"));
     resolvers[1].resolve(bufFor(1));
@@ -1406,6 +1442,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 2, logger: makeLogger() });
 
     pipe.pushTextDelta("Will play. Will fail.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     resolvers[1].reject(new Error("synth down"));
@@ -1420,6 +1457,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 4, logger: makeLogger() });
 
     pipe.pushTextDelta("One. Two. Three. Four.", true);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     resolvers[1].reject(new Error("synth down"));
@@ -1440,12 +1478,12 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Complete. trailing remainder", true);
+    pipe.pushTextDelta("Complete. Trailing remainder", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
 
-    expect(pipe.spokenSplit()).toEqual({ spoken: "Complete.", unspoken: "trailing remainder" });
+    expect(pipe.spokenSplit()).toEqual({ spoken: "Complete.", unspoken: "Trailing remainder" });
   });
 
   it("backend text that never closed a sentence is unspoken with nothing submitted at all", () => {
@@ -1487,6 +1525,7 @@ describe("createTtsPipeline — spokenSplit", () => {
     const pipe = createTtsPipeline({ synth, sink });
 
     pipe.pushTextDelta("Filler sentence.", false);
+    pipe.end();
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
@@ -1550,10 +1589,13 @@ describe("createTtsPipeline — Irodori request bodies", () => {
 
     pipe.setCue(null);
     pipe.pushTextDelta("おはよう。", true);
+    pipe.end();
     pipe.setCue({ voice: { tags: ["😆", "😆"] } });
     pipe.pushTextDelta("やったー！", true);
+    pipe.end();
     pipe.setCue({ voice: { caption: "囁くような小さな声で。" } });
     pipe.pushTextDelta("おやすみ。", true);
+    pipe.end();
     pipe.setCue({ voice: { tags: ["👂"], caption: "落ち着いた低めの声で、丁寧に。" } });
     pipe.pushTextDelta("ここにいるよ。", true);
     pipe.end();

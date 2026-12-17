@@ -24,6 +24,7 @@ it("types a voiced line at 40 ms per character before synthesis completes", () =
   });
   try {
     playback.onSpeechDelta("Hello world. ", { turn_id: "1", event_name: "user.text_submitted" });
+    playback.onSpeechDelta("\n", { turn_id: "1", event_name: "user.text_submitted" });
     expect(synth).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(5 * 40);
     expect(mount.querySelector(".yui-bubble__text")?.textContent).toBe("Hello");
