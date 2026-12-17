@@ -59,18 +59,10 @@ export function wireYuiRun(deps: {
       name: deps.name,
     }),
     rows,
+    runWrite: deps.runAsAgent,
   });
-  const runAsAgent = deps.runAsAgent;
-  const settingsPort =
-    runAsAgent === undefined
-      ? settings
-      : {
-          read: settings.read,
-          write: (patch: object, why: string | undefined, signal: AbortSignal) =>
-            runAsAgent(() => settings.write(patch, why, signal)),
-        };
   return {
-    settings: settingsPort,
+    settings,
     state: createStateApi({
       startedAt: async () => invoke<number>("app_started_at"),
       lastTogether: () => deps.lastTogether.get().at,
