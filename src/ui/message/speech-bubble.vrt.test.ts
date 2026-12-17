@@ -4,6 +4,9 @@ import "../../styles.css";
 import "./message-window.css";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
+import { createQuoteSlot } from "./quote-slot";
+import { createSpeechBubble } from "./speech-bubble";
+import { createUserQuote } from "./user-quote";
 
 beforeEach(() => {
   document.body.innerHTML =
@@ -72,18 +75,49 @@ it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/
   ]).toEqual(["22px", "20px", "18px", "20px"]);
   expect(Math.round(600 - bubbleRect.bottom)).toBe(48);
 
-  // Long reply: click to complete typing immediately, verify 24vh cap (144px in 600px window) and scrollable.
+  // Long prose reply: pages inside the 24vh cap (144px in 600px window) with no scroll,
+  // showing the chevron until the last page and never shrinking between pages.
+  let allShownCount = 0;
   shown = new Promise<void>((resolve) => {
-    allShown = resolve;
+    allShown = () => {
+      allShownCount += 1;
+      resolve();
+    };
   });
   surfaces.beginSpeech();
   surfaces.pushSpeech("Long line ".repeat(60));
   surfaces.endSpeech();
   box.click();
+
+  const page0Height = Math.round(box.getBoundingClientRect().height);
+  expect(page0Height).toBeLessThanOrEqual(146);
+  expect(bubble.classList.contains("is-paged")).toBe(true);
+  expect(bubble.classList.contains("is-scrollable")).toBe(false);
+  expect(box.getAttribute("tabindex")).toBe("0");
+  expect(box.querySelector(".yui-bubble__more")?.classList.contains("is-on")).toBe(true);
+  expect(allShownCount).toBe(0);
+
+  // Turn through the remaining unvoiced pages by clicking; height never shrinks.
+  for (let i = 0; i < 30 && allShownCount === 0; i++) {
+    box.click();
+    expect(Math.round(box.getBoundingClientRect().height)).toBeGreaterThanOrEqual(page0Height);
+    expect(Math.round(box.getBoundingClientRect().height)).toBeLessThanOrEqual(146);
+  }
+  await shown;
+  expect(box.querySelector(".yui-bubble__more")?.classList.contains("is-on")).toBe(false);
+
+  // Reply with a fenced code block: stays inside the 24vh cap and scrolls as today.
+  shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech(`Here is the snippet:\n\n\`\`\`ts\n${"const value = 1;\n".repeat(16)}\`\`\``);
+  surfaces.endSpeech();
+  box.click();
   await shown;
 
-  const longBoxRect = box.getBoundingClientRect();
-  expect(Math.round(longBoxRect.height)).toBeLessThanOrEqual(146);
+  const codeBoxRect = box.getBoundingClientRect();
+  expect(Math.round(codeBoxRect.height)).toBeLessThanOrEqual(146);
   expect(bubble.classList.contains("is-scrollable")).toBe(true);
 
   surfaces.dispose();
@@ -175,6 +209,150 @@ it("keeps Voice only hidden while speaking and reveals the fallback bubble clean
   expect(rect.right).toBeLessThanOrEqual(400);
   expect(rect.height).toBeGreaterThan(40);
   expect(rect.height).toBeLessThan(200);
+
+  surfaces.dispose();
+});
+
+it("pages voiced sentences by playback end, clamps quote on page 1 only, and restores parked pages", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  await document.fonts.ready;
+
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+  const root = document.createElement("div");
+  root.className = "yui-ui";
+  root.innerHTML =
+    '<div class="yui-bubble" hidden></div><span class="yui-bubble__sr" role="status" aria-live="polite"></span>';
+  mount.appendChild(root);
+
+  const bubbleEl = root.querySelector<HTMLElement>(".yui-bubble")!;
+  const bubbleSr = root.querySelector<HTMLElement>(".yui-bubble__sr")!;
+  let allShownCount = 0;
+  const bubble = createSpeechBubble(
+    { root, bubbleEl, bubbleSr },
+    {
+      compact: true,
+      display: () => "keep",
+      onAllShown: () => {
+        allShownCount += 1;
+      },
+    },
+  );
+  expect(typeof bubble.speechPlayback).toBe("function");
+
+  const quoteSlot = createQuoteSlot(bubble.quote);
+  const userQuote = createUserQuote({ slot: quoteSlot, bubble });
+  const box = bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!;
+
+  userQuote.show({
+    text: "What can I make tonight with eggs and leftover rice in the fridge when I am tired?",
+    images: 0,
+    via: "text",
+  });
+  bubble.beginSpeech();
+  const sentences = [
+    "With eggs and leftover rice, fried rice is the fastest thing you can make tonight. ",
+    "Heat the pan until it is properly hot, and be generous with the oil. ",
+    "Pour the beaten egg in first, and add the rice while the egg is still half set. ",
+    "Cold rice clumps, so give it thirty seconds in the microwave before it goes in.",
+  ];
+  sentences.forEach((s, i) => {
+    bubble.pushSpeech(s, undefined, i);
+  });
+  bubble.endSpeech({ defer: true });
+
+  // Whole reply is announced once in the screen-reader mirror.
+  expect(bubbleSr.textContent).toBe(sentences.join("").trimEnd());
+  expect(bubbleEl.classList.contains("is-paged")).toBe(true);
+  expect(bubbleEl.classList.contains("is-quote-tight")).toBe(true);
+  expect(getComputedStyle(bubble.quote).display).not.toBe("none");
+
+  // First click completes page 0; second click does NOT turn because sentence 0 is voiced.
+  box.click();
+  const page0Text = bubble.text.textContent ?? "";
+  expect(page0Text.length).toBeLessThan(sentences.join("").length);
+  expect(box.querySelector(".yui-bubble__more")?.classList.contains("is-on")).toBe(true);
+  box.click();
+  expect(bubble.text.textContent).toBe(page0Text);
+
+  // Voice ends page 0's last sentence -> turns to page 1; quote hides on page 2+.
+  const page0LastIdx = sentences.reduce(
+    (last, s, i) => (page0Text.includes(s.trim()) ? i : last),
+    0,
+  );
+  bubble.speechPlayback({ sentence: page0LastIdx, type: "end" });
+  box.click();
+  const page1Text = bubble.text.textContent ?? "";
+  expect(page1Text).not.toBe(page0Text);
+  expect(getComputedStyle(bubble.quote).display).toBe("none");
+  expect(allShownCount).toBe(0);
+
+  // Park via aside and restoreSpeech -> restores page 1 whole and continues paging on playback.
+  bubble.beginSpeech(undefined, { aside: true, parks: "new" });
+  bubble.pushSpeech("One moment.");
+  bubble.endSpeech();
+  box.click();
+  expect(bubble.text.textContent).toBe("One moment.");
+
+  allShownCount = 0;
+  bubble.restoreSpeech();
+  expect(bubble.text.textContent).toBe(page1Text);
+  expect(getComputedStyle(bubble.quote).display).toBe("none");
+
+  // Finish remaining sentences to reach the last page and fire onAllShown once.
+  for (let i = page0LastIdx + 1; i < sentences.length; i++) {
+    bubble.speechPlayback({ sentence: i, type: "end" });
+    box.click();
+  }
+  expect(allShownCount).toBe(1);
+
+  userQuote.dispose();
+  quoteSlot.dispose();
+  bubble.dispose();
+  root.remove();
+});
+
+it("turns unvoiced pages with Enter and Space when focused and leaves tabindex unset on one-page replies", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(".yui-bubble__text")!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Fits on one page.");
+  surfaces.endSpeech();
+  expect(box.getAttribute("tabindex")).toBeNull();
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech(
+    Array.from(
+      { length: 8 },
+      (_, i) => `Sentence ${i + 1} is moderately long to fill the box cleanly. `,
+    ).join(""),
+  );
+  surfaces.endSpeech();
+  expect(box.getAttribute("tabindex")).toBe("0");
+
+  box.focus();
+  box.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+  const page0 = text.textContent ?? "";
+  expect(page0.length).toBeGreaterThan(0);
+
+  box.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  );
+  box.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  );
+  expect(text.textContent).not.toBe(page0);
 
   surfaces.dispose();
 });

@@ -447,6 +447,45 @@ describe("createBubblePages", () => {
     expect(pager.click()).toBe("none");
   });
 
+  it("ignores click on a voiced typed page between clips (previous end, next not started)", () => {
+    const clock = createFakeClock();
+    const pager = createBubblePages({ fits: budgetFit(16), scheduler: clock });
+
+    // Page 0 holds sentences 0 and 1; page 1 holds sentence 2.
+    pager.add("One.", 0);
+    pager.add(" Two.", 1);
+    pager.add("Third sentence.", 2);
+    pager.typed();
+
+    // Sentence 0 finished playing and sentence 1 has not started yet: no clip plays, yet page 0 is voiced.
+    pager.playback({ sentence: 0, type: "start", durationMs: 400 });
+    pager.playback({ sentence: 0, type: "end" });
+
+    expect(pager.click()).toBe("none");
+    expect(pager.state().page).toBe(0);
+  });
+
+  it("sets allTyped on the last page after deferred ended while keeping earlier voiced pages under voice control", () => {
+    const clock = createFakeClock();
+    const pager = createBubblePages({ fits: budgetFit(12), scheduler: clock });
+
+    pager.add("First one.", 0);
+    pager.add("Second one.", 1);
+    pager.ended({ defer: true });
+    pager.typed();
+
+    // Stream ended, but playback is deferred: page 0 stays voiced (no reading hold, click does not turn).
+    clock.advance(5000);
+    expect(pager.click()).toBe("none");
+    expect(pager.state()).toMatchObject({ page: 0, allTyped: false });
+
+    // Voice ends sentence 0 -> turns to the last page; once typed, allTyped is true even before playback finishes.
+    pager.playback({ sentence: 0, type: "end" });
+    expect(pager.state()).toMatchObject({ page: 1, raw: "Second one.", allTyped: false });
+    pager.typed();
+    expect(pager.state().allTyped).toBe(true);
+  });
+
   it("switches the filling page to a scroll page on a fenced code block or table while keeping earlier pages", () => {
     const clock = createFakeClock();
     const pager = createBubblePages({ fits: budgetFit(16), scheduler: clock });
