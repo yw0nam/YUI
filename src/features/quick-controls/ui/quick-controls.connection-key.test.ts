@@ -63,7 +63,7 @@ describe("createQuickControls — the chat key", () => {
   });
 
   it.each([
-    ["a WebSocket backend", "websocket", "No key saved. The backend needs a key on WebSocket."],
+    ["a WebSocket backend", "websocket", "No key saved. The backend needs a key on WebSocket"],
     [
       "a Chat Completions server",
       "chat_completions",
