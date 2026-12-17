@@ -1613,12 +1613,12 @@ describe("createTtsPipeline — spokenSplit", () => {
 
     pipe.pushSentence("One.", true);
     pipe.pushSentence("Two.", true);
-    pipe.pushSentence("Three. tail", true);
+    pipe.pushSentence("Three.", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
 
-    expect(pipe.spokenSplit()).toEqual({ spoken: "One.", unspoken: "Two. Three. tail" });
+    expect(pipe.spokenSplit()).toEqual({ spoken: "One.", unspoken: "Two. Three." });
   });
 
   it("an untracked tail is reported nowhere", () => {

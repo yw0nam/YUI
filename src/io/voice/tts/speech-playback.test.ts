@@ -550,8 +550,16 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
     h.sp.onSpeechDelta("b", ID);
     h.sp.onSpeechDelta("c", ID);
 
-    // A sentence the segmenter still holds is not typed.
-    expect(h.bubble.text).toBe("");
+    // A sentence the segmenter still holds is not typed, so the line is open with no text yet.
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "",
+      ended: false,
+      finished: false,
+      aside: false,
+      began: ID,
+      identity: ID,
+    });
     expect(h.synth.texts()).toEqual([]);
 
     h.sp.onSpeechEnd();
@@ -583,17 +591,6 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
     ]);
   });
 
-  it("keeps a link whose label holds a sentence end in one sentence on both sides", () => {
-    const h = setup({ maxInflight: 2 });
-    h.sp.onSpeech("Read [Docs. More](https://a.b/c). Then go.", ID);
-
-    expect(h.synth.texts()).toEqual(["Read Docs. More.", "Then go."]);
-    expect(h.pushes.map(([text]) => text)).toEqual([
-      "Read [Docs. More](https://a.b/c).",
-      " Then go.",
-    ]);
-  });
-
   it("reports each sentence's start with its clip's duration, then its end, in order", async () => {
     const h = setup({ durationMs: 1500 });
     h.sp.onSpeech("One. Two.", ID);
@@ -616,6 +613,18 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
     await h.startClip(true);
 
     expect(h.playbacks).toEqual([{ sentence: 0, type: "skip" }]);
+  });
+
+  it("reports no end for a clip the interrupt cut, and none on the next line", async () => {
+    const h = setup();
+    h.sp.onSpeech("One here. Two here.", ID);
+    await h.startClip();
+    h.sp.interrupt();
+    h.sp.onSpeechDelta("Later.", ID);
+    h.sp.onSpeechEnd();
+    await settle();
+
+    expect(h.playbacks).toEqual([{ sentence: 0, type: "start", durationMs: 1000 }]);
   });
 
   it("reports skip for a sentence whose sink returns without starting the clip", async () => {
@@ -1740,6 +1749,44 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
       ["start", b],
       ["complete", undefined, a],
       ["complete", undefined, b],
+    ]);
+  });
+
+  it("joins the held tail to the sentences the cut left unplayed, one space apart", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("One. Two. Three. tail", ID);
+    await h.startClip();
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "One.", unspoken: "Two. Three. tail" }, ID],
+    ]);
+  });
+
+  it("counts the text a link cut holds as unspoken, its spacing untouched", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Hi. Read [定義。見て](https://a.b/c).", ID);
+    await h.startClip();
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "Hi.", unspoken: "Read 定義。見て." }, ID],
+    ]);
+  });
+
+  it("counts an untracked line's held text in no report", async () => {
+    const h = setup();
+    h.sp.onSpeech("A.", ID);
+    await h.startClip();
+    // A client line opens on the cut reply's slipstream and says nothing the reply owns.
+    h.sp.onSpeechDelta("잠깐만", undefined);
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "A.", unspoken: "" }, ID],
     ]);
   });
 

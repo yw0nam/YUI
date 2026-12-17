@@ -824,8 +824,15 @@ describe("speech stream", () => {
       op: { op: "quote", quote: { text: "x", via: "text", images: 0, threads: [7] } },
     },
     { preset: "yui", op: { op: "push", text: 7 } },
+    { preset: "yui", op: { op: "push", text: "x", sentence: -1 } },
+    { preset: "yui", op: { op: "push", text: "x", sentence: 1.5 } },
     { preset: "yui", op: { op: "playback", event: { sentence: "2", type: "end" } } },
     { preset: "yui", op: { op: "playback", event: { sentence: 2, type: "start" } } },
+    { preset: "yui", op: { op: "playback", event: { sentence: 2, type: "start", durationMs: -1 } } },
+    {
+      preset: "yui",
+      op: { op: "playback", event: { sentence: 2, type: "start", durationMs: Infinity } },
+    },
     { preset: "yui", op: { op: "quote", quote: { text: "x", via: "fax", images: 0 } } },
     {
       preset: "yui",
