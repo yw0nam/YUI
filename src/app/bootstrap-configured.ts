@@ -339,6 +339,23 @@ const realFactories: ConfiguredBootstrapFactories = {
       enabled: () => settings.moodSwitch.get().enabled,
       subscribeEnabled: settings.moodSwitch.subscribe,
     });
+    const playful = wirePlayful({
+      bus,
+      isMain: phase1.menuHost.boundId === null,
+      settings,
+      clickThroughSettings: phase1.clickThroughSettings,
+      vrmSelection: phase1.vrm.vrmSelection,
+      speakerSelection: phase1.speaker.speakerSelection,
+      activeHours: phase1.activeHours,
+      stepAside,
+      frontmostTracker,
+      activeMood,
+      relations: phase1.conversation.relationsStore,
+      config,
+      renderer,
+      surfaces,
+    });
+    register(playful.dispose);
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
@@ -368,6 +385,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         together: phase1.conversation.togetherStore,
         vrm: phase1.vrm,
         speaker: phase1.speaker,
+        runAsAgent: playful.runSuppressed,
       }),
       localAccess: {
         client: localAccess,
@@ -458,22 +476,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
-    const playful = wirePlayful({
-      bus,
-      settings,
-      clickThroughSettings: phase1.clickThroughSettings,
-      vrmSelection: phase1.vrm.vrmSelection,
-      speakerSelection: phase1.speaker.speakerSelection,
-      activeHours: phase1.activeHours,
-      stepAside,
-      frontmostTracker,
-      activeMood,
-      relations: phase1.conversation.relationsStore,
-      config,
-      renderer,
-      surfaces,
-    });
-    register(playful.dispose);
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
     if (isTauri()) {
       register(

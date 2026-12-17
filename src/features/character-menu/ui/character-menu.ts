@@ -2,6 +2,7 @@
 
 import "./character-menu.css";
 import { createElement } from "react";
+import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { ResistibleAction } from "../../../contract/types";
 import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
@@ -87,9 +88,7 @@ export function createCharacterMenu(deps: {
 } {
   const { mount, actions } = deps;
   const now = deps.now ?? Date.now;
-  const reducedMotion =
-    deps.reducedMotion ??
-    (() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+  const reducedMotion = deps.reducedMotion ?? prefersReducedMotion;
   const store = createMenuDraw();
   const view = mountReactRoot(mount, createElement(MenuView, { store }), {
     name: "character-menu",
@@ -105,6 +104,7 @@ export function createCharacterMenu(deps: {
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
   const resistedOnce = new Set<string>();
+  const bypassConfirmOnce = new Set<string>();
   const resistGuardUntil = new Map<string, number>();
   let resistedPill: string | null = null;
   let statusAnnouncement = "";
@@ -240,6 +240,7 @@ export function createCharacterMenu(deps: {
     const resistible = (state.resistibleActions ?? []).includes(id as ResistibleAction);
     if (resistible && !resistedOnce.has(id) && !reducedMotion()) {
       resistedOnce.add(id);
+      if (id === "reset" || id === "turn-off" || id === "quit") bypassConfirmOnce.add(id);
       resistGuardUntil.set(id, now() + RESIST_GUARD_MS);
       resistedPill = viaKeyboard ? null : id;
       statusAnnouncement = viaKeyboard
@@ -251,15 +252,17 @@ export function createCharacterMenu(deps: {
       return;
     }
     if (resistedOnce.has(id) && now() < (resistGuardUntil.get(id) ?? 0)) return;
-    const direct = resistedOnce.has(id);
+    const direct = bypassConfirmOnce.has(id);
     resistedPill = null;
     statusAnnouncement = "";
     if (direct) {
+      bypassConfirmOnce.delete(id);
       if (id === "quit") {
         closeThen(actions.quit);
         return;
       }
       if (id === "reset") {
+        confirm = null;
         actions.reset();
         render();
         focusId(id);
@@ -332,6 +335,11 @@ export function createCharacterMenu(deps: {
 
   function onKeydown(e: KeyboardEvent): void {
     if (phase !== "open") return;
+    // Holding Enter or Space must not repeat a pick past the resist guard.
+    if (e.repeat && (e.key === "Enter" || e.key === " " || e.key === "Space")) {
+      e.preventDefault();
+      return;
+    }
     const active = document.activeElement;
     const rowEl = active?.closest(".yui-cmenu__col > *") ?? null;
     const cols = columnsByX();
@@ -444,6 +452,7 @@ export function createCharacterMenu(deps: {
     list = null;
     confirm = null;
     resistedOnce.clear();
+    bypassConfirmOnce.clear();
     resistGuardUntil.clear();
     resistedPill = null;
     statusAnnouncement = "";

@@ -764,3 +764,82 @@ it("resists once on each open", async () => {
 
   expect(actions.resisted).toHaveBeenCalledTimes(2);
 });
+
+it("morphs Reset chat into Sure?/Cancel on a third click after the direct second click", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()?.textContent).toBe("Sure?");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
+  expect(actions.reset).toHaveBeenCalledTimes(2);
+});
+
+it("clears an open Quit confirm when a resisted Reset chat executes directly", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+  tap("quit");
+  expect(sure()?.textContent).toBe("Sure?");
+
+  tap("reset");
+  advance(320);
+  tap("reset");
+
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Cancel", () => mount.querySelector<HTMLButtonElement>(".yui-cmenu__cancel")?.click()],
+  ["Escape", () => press("Escape")],
+])("restores the Quit pill on %s while confirming without quitting", async (_name, dismiss) => {
+  const { menu, actions } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  expect(sure()?.textContent).toBe("Sure?");
+
+  dismiss();
+
+  expect(sure()).toBeNull();
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(menu.isOpen()).toBe(true);
+  expect(focused()).toBe("quit");
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it("ignores repeated Enter and Space keydowns so a held key cannot auto-quit", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["quit"] });
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+  click("quit");
+  advance(320);
+
+  for (const key of ["Enter", " "]) {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  }
+
+  expect(actions.quit).not.toHaveBeenCalled();
+  expect(menu.isOpen()).toBe(true);
+});

@@ -101,7 +101,7 @@ export function createCharacterMenuPorts(deps: {
   /** Exits the app through the Tauri command. */
   quitApp?: () => Promise<void> | void;
   /** The pet window's failure notice store. */
-  notice?: Pick<TurnNoticeStore, "show">;
+  notice?: Pick<TurnNoticeStore, "show" | "clear">;
 }): { read(sessionId?: string): MenuState; actions: MenuActions } {
   const { host, stores, surfaces, vrm, speaker } = deps;
   const isWebSocket = () =>
@@ -164,7 +164,11 @@ export function createCharacterMenuPorts(deps: {
           .then(() => deps.quitApp?.())
           .catch((err) => {
             log.warn("quit_failed", { error: String(err) });
-            deps.notice?.show({ message: t("character_menu.quit_failed") });
+            const notice = deps.notice;
+            notice?.show({
+              message: t("character_menu.quit_failed"),
+              action: { label: t("boot.error_dismiss"), onClick: () => notice.clear() },
+            });
           });
       },
     },

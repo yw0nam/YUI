@@ -44,21 +44,33 @@ export function wireYuiRun(deps: {
   together: { read(nowMs: number): TogetherReading | null };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
+  /** Runs the agent's settings write so control-store observers stay silent. */
+  runAsAgent?: <T>(fn: () => Promise<T> | T) => Promise<T>;
 }): YuiRunWindowPorts {
   const monitors = createTauriScreenSourceProvider();
   const rows = selectionRows({
     vrm: selectionPort(deps.vrm.vrmSelection, deps.vrm.swapVrm),
     speaker: selectionPort(deps.speaker.speakerSelection, deps.speaker.swapSpeaker),
   });
-  return {
-    settings: createSettingsApi({
-      stores: deps.stores,
-      request: createSettingsRequest({
-        asks: deps.asks,
-        name: deps.name,
-      }),
-      rows,
+  const settings = createSettingsApi({
+    stores: deps.stores,
+    request: createSettingsRequest({
+      asks: deps.asks,
+      name: deps.name,
     }),
+    rows,
+  });
+  const runAsAgent = deps.runAsAgent;
+  const settingsPort =
+    runAsAgent === undefined
+      ? settings
+      : {
+          read: settings.read,
+          write: (patch: object, why: string | undefined, signal: AbortSignal) =>
+            runAsAgent(() => settings.write(patch, why, signal)),
+        };
+  return {
+    settings: settingsPort,
     state: createStateApi({
       startedAt: async () => invoke<number>("app_started_at"),
       lastTogether: () => deps.lastTogether.get().at,

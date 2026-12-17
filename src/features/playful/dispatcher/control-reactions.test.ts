@@ -375,6 +375,57 @@ describe("createControlReactions", () => {
     ]);
   });
 
+  it("suppresses emissions while runSuppressed is active, keeps snapshots fresh and handles nesting", async () => {
+    const h = setup();
+    await h.reactions.runSuppressed(async () => {
+      h.emitClickThrough(true);
+      h.emitPace("low");
+      await h.reactions.runSuppressed(() => {
+        h.pressStop();
+      });
+      h.emitTts(false);
+    });
+
+    expect(h.pushes).toEqual([]);
+    // The stores changed while suppressed, so the same state again is no new change.
+    h.emitClickThrough(true);
+    h.emitPace("low");
+    h.emitTts(false);
+    expect(h.pushes).toEqual([]);
+    h.emitClickThrough(false);
+    h.emitClickThrough(true);
+    expect(h.pushes).toEqual([envelope("click_through", "on", 5_000)]);
+  });
+
+  it("works without the device-wide stores when bound windows omit them", () => {
+    const deps: ControlReactionsDeps = {
+      playfulGate: {
+        canEmitControlReaction: () => true,
+        markControlReaction: () => {},
+      },
+      bus: { push: () => true },
+      speakerSelection: {
+        getActiveId: () => "voice-a",
+        subscribe: () => () => {},
+      },
+      clickThrough: {
+        get: () => ({ enabled: false }),
+        subscribe: () => () => {},
+      },
+      vrmSelection: {
+        getActiveId: () => "body-a",
+        subscribe: () => () => {},
+      },
+      onExplicitStop: () => () => {},
+      mood: () => null,
+      attitude: () => "neutral",
+    };
+
+    const reactions = createControlReactions(deps);
+
+    expect(() => reactions.dispose()).not.toThrow();
+  });
+
   it("unsubscribes every store listener and the explicit Stop callback on dispose", () => {
     const h = setup();
     h.pressStop();

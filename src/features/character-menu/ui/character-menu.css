@@ -6,6 +6,7 @@
 }
 
 .yui-cmenu {
+  --yui-cmenu-resist-dur: 320ms;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -293,12 +294,14 @@
 
 /* Under reduced motion the same states only fade. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduced-motion="true"]) .yui-cmenu__col--left .yui-cmenu__pill.is-resisted {
-    animation: yui-cmenu-resist-left 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  .yui-cmenu__col--left .yui-cmenu__pill.is-resisted {
+    animation: yui-cmenu-resist-left var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
+      both;
   }
 
-  :root:not([data-reduced-motion="true"]) .yui-cmenu__col--right .yui-cmenu__pill.is-resisted {
-    animation: yui-cmenu-resist-right 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  .yui-cmenu__col--right .yui-cmenu__pill.is-resisted {
+    animation: yui-cmenu-resist-right var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
+      both;
   }
 
   .yui-cmenu__col.is-out {

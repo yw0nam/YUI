@@ -1,8 +1,8 @@
-/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers and the resisted pick's face and trigger. */
+/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers and the resisted pick's reaction. */
 
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
-import type { EmotionId, FrontmostState, ResistibleAction } from "../../../contract";
+import type { FrontmostState, ResistibleAction } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
@@ -11,10 +11,13 @@ import { userAttitude } from "../../../settings/relations/user-closeness";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import { type ControlReactionsDeps, createControlReactions } from "../dispatcher/control-reactions";
-import { createPlayfulGate, type PlayfulGate } from "../dispatcher/playful-gate";
+import { createPlayfulGate } from "../dispatcher/playful-gate";
+import { createResistedReaction } from "../dispatcher/resisted-reaction";
 
 export interface WirePlayfulDeps {
   bus: Pick<EventBus, "push">;
+  /** Main's pet window observes the device-wide stores; bound windows observe only their own. */
+  isMain: boolean;
   settings: Pick<
     SettingsStores,
     | "playfulReactionsSettings"
@@ -45,11 +48,12 @@ export interface WirePlayfulDeps {
 }
 
 export interface PlayfulWiring {
-  gate: PlayfulGate;
   /** The picks the open menu session may resist now. */
   getResistibleActions(sessionId: string): readonly ResistibleAction[];
   /** The menu's first pick on a resisted action: record it, show a sulky face and fire the trigger. */
   handleResisted(sessionId: string, action: ResistibleAction): void;
+  /** Runs agent-driven writes with control reactions muted. */
+  runSuppressed<T>(fn: () => Promise<T> | T): Promise<T>;
   dispose(): void;
 }
 
@@ -75,10 +79,14 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     playfulGate: gate,
     bus: deps.bus,
     speakerSelection: deps.speakerSelection,
-    ttsSettings: deps.settings.ttsSettings,
-    basePaceSettings: deps.settings.basePaceSettings,
     clickThrough: deps.clickThroughSettings,
     vrmSelection: deps.vrmSelection,
+    ...(deps.isMain
+      ? {
+          ttsSettings: deps.settings.ttsSettings,
+          basePaceSettings: deps.settings.basePaceSettings,
+        }
+      : {}),
     onExplicitStop: (cb) => {
       let active = true;
       deps.surfaces.onStop(() => {
@@ -96,23 +104,18 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
       }),
     now,
   });
+  const resistedReaction = createResistedReaction({
+    playfulGate: gate,
+    bus: deps.bus,
+    face: deps.renderer,
+    mood: deps.activeMood,
+    now,
+  });
 
   return {
-    gate,
     getResistibleActions: (sessionId) => gate.getResistibleActions(sessionId),
-    handleResisted(sessionId, action) {
-      const at = now();
-      if (!gate.markResisted(sessionId, action, at)) return;
-      const mood = deps.activeMood.read(at)?.emotion_id;
-      const emotion: EmotionId = mood === "sad" || mood === "embarrassed" ? mood : "angry";
-      deps.renderer.showFace({ id: emotion }).releaseAfterHold();
-      deps.bus.push({
-        source: "os_event_watcher",
-        event_name: "proactive.ui_resisted",
-        ts: at,
-        payload: { action },
-      });
-    },
+    handleResisted: resistedReaction.handleResisted,
+    runSuppressed: reactions.runSuppressed,
     dispose() {
       reactions.dispose();
     },

@@ -65,11 +65,11 @@ it("quits through the injected app command", async () => {
   await vi.waitFor(() => expect(quitApp).toHaveBeenCalledOnce());
 });
 
-it("shows the tray notice when the quit command rejects", async () => {
+it("shows a dismissible tray notice when the quit command rejects", async () => {
   const quitApp = vi.fn(async () => {
     throw new Error("ipc down");
   });
-  const notice = { show: vi.fn() };
+  const notice = { show: vi.fn(), clear: vi.fn() };
   const ports = portsWith({ quitApp, notice });
 
   expect(ports.actions.quit).toBeTypeOf("function");
@@ -77,6 +77,10 @@ it("shows the tray notice when the quit command rejects", async () => {
   await vi.waitFor(() =>
     expect(notice.show).toHaveBeenCalledExactlyOnceWith({
       message: "Could not quit YUI. Use Quit YUI in the system tray.",
+      action: { label: "Dismiss", onClick: expect.any(Function) },
     }),
   );
+  const shown = notice.show.mock.calls[0]![0] as { action: { onClick(): void } };
+  shown.action.onClick();
+  expect(notice.clear).toHaveBeenCalledOnce();
 });

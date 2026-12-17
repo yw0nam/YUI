@@ -14,11 +14,13 @@ export interface ControlReactionsDeps {
     getActiveId(): string;
     subscribe(cb: (active: { id: string }, cause: SelectionChangeCause) => void): () => void;
   };
-  ttsSettings: {
+  /** A device-wide store: only the main window observes it, so a user edit emits once. */
+  ttsSettings?: {
     get(): { enabled: boolean };
     subscribe(cb: (state: { enabled: boolean }) => void): () => void;
   };
-  basePaceSettings: {
+  /** A device-wide store: only the main window observes it, so a user edit emits once. */
+  basePaceSettings?: {
     get(): { pace: BasePace };
     subscribe(cb: (state: { pace: BasePace }) => void): () => void;
   };
@@ -37,11 +39,17 @@ export interface ControlReactionsDeps {
   now?: () => number;
 }
 
-export function createControlReactions(deps: ControlReactionsDeps): { dispose(): void } {
+export function createControlReactions(deps: ControlReactionsDeps): {
+  dispose(): void;
+  /** Runs agent-driven writes with emissions muted; snapshots still advance. */
+  runSuppressed<T>(fn: () => Promise<T> | T): Promise<T>;
+} {
   const now = deps.now ?? Date.now;
   const unsubscribes: Array<() => void> = [];
+  let suppressed = 0;
 
   function emit(control: ControlReactionKind, value: string, at: number): void {
+    if (suppressed > 0) return;
     if (!deps.playfulGate.canEmitControlReaction(control, at)) return;
     const pushed = deps.bus.push({
       source: "os_event_watcher",
@@ -68,23 +76,29 @@ export function createControlReactions(deps: ControlReactionsDeps): { dispose():
     }),
   );
 
-  let ttsEnabled = deps.ttsSettings.get().enabled;
-  unsubscribes.push(
-    deps.ttsSettings.subscribe(({ enabled }) => {
-      const previous = ttsEnabled;
-      ttsEnabled = enabled;
-      if (previous && !enabled) emit("voice_muted", "muted", now());
-    }),
-  );
+  if (deps.ttsSettings) {
+    const ttsSettings = deps.ttsSettings;
+    let ttsEnabled = ttsSettings.get().enabled;
+    unsubscribes.push(
+      ttsSettings.subscribe(({ enabled }) => {
+        const previous = ttsEnabled;
+        ttsEnabled = enabled;
+        if (previous && !enabled) emit("voice_muted", "muted", now());
+      }),
+    );
+  }
 
-  let basePace = deps.basePaceSettings.get().pace;
-  unsubscribes.push(
-    deps.basePaceSettings.subscribe(({ pace }) => {
-      const previous = basePace;
-      basePace = pace;
-      if (previous !== "low" && pace === "low") emit("pace_less", "low", now());
-    }),
-  );
+  if (deps.basePaceSettings) {
+    const basePaceSettings = deps.basePaceSettings;
+    let basePace = basePaceSettings.get().pace;
+    unsubscribes.push(
+      basePaceSettings.subscribe(({ pace }) => {
+        const previous = basePace;
+        basePace = pace;
+        if (previous !== "low" && pace === "low") emit("pace_less", "low", now());
+      }),
+    );
+  }
 
   let clickThrough = deps.clickThrough.get().enabled;
   unsubscribes.push(
@@ -117,6 +131,14 @@ export function createControlReactions(deps: ControlReactionsDeps): { dispose():
     dispose() {
       for (const off of unsubscribes) off();
       unsubscribes.length = 0;
+    },
+    async runSuppressed(fn) {
+      suppressed += 1;
+      try {
+        return await fn();
+      } finally {
+        suppressed -= 1;
+      }
     },
   };
 }
