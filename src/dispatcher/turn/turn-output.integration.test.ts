@@ -154,8 +154,8 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
   it("streamed turn — interrupt precedes the first delta, the first delta ends thinking, end fires once and speak never does, sentences reach the synth in order", async () => {
     script.events = [
       deltaEvent("Hi. "),
-      deltaEvent("there."),
-      completedEvent({ speech_text: "Hi. there." }),
+      deltaEvent("There."),
+      completedEvent({ speech_text: "Hi. There." }),
     ];
     const caller = createBackendCaller({
       config: CONFIG,
@@ -183,7 +183,7 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
     for (const resolve of resolvers) resolve(new Uint8Array([1]).buffer);
     await vi.waitFor(() => expect(played.length).toBe(2));
 
-    expect(synthCalls).toEqual(["Hi.", "there."]);
+    expect(synthCalls).toEqual(["Hi.", "There."]);
   });
 
   it("delta-less turn (completed only, non-empty speech_text) — speak fires, end does not", async () => {

@@ -392,12 +392,12 @@ describe("createTtsPipeline — end() flush", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.pushTextDelta("Complete. trailing remainder", true);
+    pipe.pushTextDelta("Complete. Trailing remainder", true);
     await tick();
     expect(inputs).toEqual(["Complete."]);
     pipe.end();
     await tick();
-    expect(inputs).toEqual(["Complete.", "trailing remainder"]);
+    expect(inputs).toEqual(["Complete.", "Trailing remainder"]);
   });
 });
 
@@ -1478,12 +1478,12 @@ describe("createTtsPipeline — spokenSplit", () => {
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.pushTextDelta("Complete. trailing remainder", true);
+    pipe.pushTextDelta("Complete. Trailing remainder", true);
     await tick();
     resolvers[0].resolve(bufFor(0));
     await tick();
 
-    expect(pipe.spokenSplit()).toEqual({ spoken: "Complete.", unspoken: "trailing remainder" });
+    expect(pipe.spokenSplit()).toEqual({ spoken: "Complete.", unspoken: "Trailing remainder" });
   });
 
   it("backend text that never closed a sentence is unspoken with nothing submitted at all", () => {

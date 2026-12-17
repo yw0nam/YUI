@@ -1,5 +1,6 @@
 /** Cuts a text stream into sentences on Intl.Segmenter's UAX #29 cuts, merging a cut that runs on. */
 /** Known limit: an English abbreviation outside the title list — "p. 55", "Mt. Fuji", a single-letter initial — is still cut. */
+/** Known limit: a period followed by a space and a lowercase word does not cut — "Use v2. then restart." is one sentence. */
 
 interface SentenceSegmenter {
   push(text: string): string[];
