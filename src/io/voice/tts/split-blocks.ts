@@ -19,88 +19,42 @@ export interface BlockSplitter {
 }
 
 const marked = new Marked();
+const FENCE_RUN = /^ {0,3}(`+|~+)(.*)$/;
+const DELIMITER_CHARS = /^(?! {4})[ |: -]*$/;
 
-function withoutCR(text: string): string {
-  return text.endsWith("\r") ? text.slice(0, -1) : text;
+const withoutCR = (text: string): string => (text.endsWith("\r") ? text.slice(0, -1) : text);
+const indent = (text: string): number => text.match(/^ */)![0].length;
+
+const isTable = (header: string, delimiter: string): boolean =>
+  marked.lexer(`${header}\n${delimiter}\n`)[0]?.type === "table";
+
+function fenceRun(text: string): { char: string; length: number; rest: string } | null {
+  const match = FENCE_RUN.exec(withoutCR(text));
+  return match ? { char: match[1][0], length: match[1].length, rest: match[2] } : null;
 }
 
-function isTable(header: string, delimiter: string): boolean {
-  return marked.lexer(`${header}\n${delimiter}\n`)[0]?.type === "table";
-}
-
-function leadingSpaces(text: string): number {
-  let n = 0;
-  while (n < text.length && text[n] === " ") n++;
-  return n;
-}
-
-/** The fence an opening line names, or null when it does not open one. */
 function fenceOpening(text: string): { char: string; length: number } | null {
-  const clean = withoutCR(text);
-  const spaces = leadingSpaces(clean);
-  if (spaces > 3) return null;
-  const rest = clean.slice(spaces);
-  const char = rest[0];
-  if (char !== "`" && char !== "~") return null;
-  let length = 0;
-  while (length < rest.length && rest[length] === char) length++;
-  if (length < 3) return null;
-  const info = rest.slice(length);
-  if (char === "`" && info.includes("`")) return null;
-  return { char, length };
-}
-
-/** True while the line could still become a fence opener once it ends. */
-function couldOpenFence(text: string): boolean {
-  const clean = withoutCR(text);
-  const spaces = leadingSpaces(clean);
-  if (spaces > 3) return false;
-  const rest = clean.slice(spaces);
-  if (rest === "") return true;
-  const char = rest[0];
-  if (char !== "`" && char !== "~") return false;
-  let length = 0;
-  while (length < rest.length && rest[length] === char) length++;
-  return length >= 3 || length === rest.length;
+  const fence = fenceRun(text);
+  return fence && fence.length >= 3 && !(fence.char === "`" && fence.rest.includes("`"))
+    ? fence
+    : null;
 }
 
 function closesFence(text: string, char: string, length: number): boolean {
-  const clean = withoutCR(text);
-  const spaces = leadingSpaces(clean);
-  if (spaces > 3) return false;
-  const rest = clean.slice(spaces);
-  let run = 0;
-  while (run < rest.length && rest[run] === char) run++;
-  if (run < length) return false;
-  for (let i = run; i < rest.length; i++) if (rest[i] !== " ") return false;
-  return true;
+  const fence = fenceRun(text);
+  return !!fence && fence.char === char && fence.length >= length && /^ *$/.test(fence.rest);
 }
 
-/** True while the line could still become a pipe-led row. */
-function couldLeadPipe(text: string): boolean {
+function couldOpenFence(text: string): boolean {
   const clean = withoutCR(text);
-  const spaces = leadingSpaces(clean);
-  if (spaces > 3) return false;
-  return spaces === clean.length || clean[spaces] === "|";
+  const fence = fenceRun(clean);
+  if (fence === null) return /^ {0,3}$/.test(clean);
+  return fence.length >= 3 || clean.length === indent(clean) + fence.length;
 }
 
-function leadsPipe(text: string): boolean {
-  const clean = withoutCR(text);
-  const spaces = leadingSpaces(clean);
-  return spaces <= 3 && clean[spaces] === "|";
-}
-
-/** True while the line could still become a table delimiter row. */
-function couldBeDelimiter(text: string): boolean {
-  const clean = withoutCR(text);
-  const spaces = leadingSpaces(clean);
-  if (spaces > 3) return false;
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    if (ch !== "|" && ch !== "-" && ch !== ":" && ch !== " ") return false;
-  }
-  return true;
-}
+const couldLeadPipe = (text: string): boolean => /^ {0,3}(?:\||$)/.test(withoutCR(text));
+const leadsPipe = (text: string): boolean => /^ {0,3}\|/.test(withoutCR(text));
+const couldBeDelimiter = (text: string): boolean => DELIMITER_CHARS.test(withoutCR(text));
 
 function isDelimiter(text: string): boolean {
   const clean = withoutCR(text);
@@ -108,13 +62,11 @@ function isDelimiter(text: string): boolean {
 }
 
 export function createBlockSplitter(): BlockSplitter {
-  let mode: "none" | "fence" | "table" = "none";
+  let state: "start" | "held" | "pass" | "fence" | "table" = "start";
   let fenceChar = "";
   let fenceLength = 0;
   // The current line, held back at a line start or inside a block.
   let line = "";
-  let holding = false;
-  let atLineStart = true;
   // A completed pipe-led line, held one more line to see whether the next is a delimiter row.
   let pendingHeader: { content: string; newline: string } | null = null;
   // The last completed line passed through as speech: the header candidate when none is held.
@@ -122,14 +74,9 @@ export function createBlockSplitter(): BlockSplitter {
 
   function addPart(out: BlockPart[], text: string, spoken: boolean): void {
     if (text === "") return;
-    if (spoken) {
-      const last = out[out.length - 1];
-      if (last?.spoken) {
-        last.text += text;
-        return;
-      }
-    }
-    out.push({ text, spoken });
+    const last = out[out.length - 1];
+    if (spoken && last?.spoken) last.text += text;
+    else out.push({ text, spoken });
   }
 
   function addBlock(out: BlockPart[], text: string): void {
@@ -137,179 +84,129 @@ export function createBlockSplitter(): BlockSplitter {
     lastSpokenLine = null;
   }
 
-  function noteSpokenLine(content: string): void {
+  function addSpeechLine(out: BlockPart[], content: string, newline: string): void {
+    addPart(out, `${content}${newline}`, true);
     lastSpokenLine = withoutCR(content).trim() === "" ? null : content;
   }
 
-  function releaseHeader(out: BlockPart[], spoken: boolean): void {
+  function releaseHeader(out: BlockPart[], spoken = true): void {
     if (pendingHeader === null) return;
     const { content, newline } = pendingHeader;
     pendingHeader = null;
-    if (spoken) {
-      addPart(out, `${content}${newline}`, true);
-      noteSpokenLine(content);
-    } else {
-      addBlock(out, `${content}${newline}`);
-    }
+    if (spoken) addSpeechLine(out, content, newline);
+    else addBlock(out, `${content}${newline}`);
   }
 
   function finishLine(out: BlockPart[], content: string, newline: string): void {
     const opening = fenceOpening(content);
     if (isDelimiter(content)) {
-      const header =
-        pendingHeader !== null ? withoutCR(pendingHeader.content) : withoutCR(lastSpokenLine ?? "");
-      if (isTable(header, withoutCR(content))) {
+      const header = pendingHeader?.content ?? lastSpokenLine ?? "";
+      if (isTable(withoutCR(header), withoutCR(content))) {
         releaseHeader(out, false);
         addBlock(out, `${content}${newline}`);
-        mode = "table";
+        state = "table";
       } else {
-        releaseHeader(out, true);
-        addPart(out, `${content}${newline}`, true);
-        noteSpokenLine(content);
+        releaseHeader(out);
+        addSpeechLine(out, content, newline);
       }
       return;
     }
     if (opening !== null) {
-      releaseHeader(out, true);
+      releaseHeader(out);
       addBlock(out, `${content}${newline}`);
-      mode = "fence";
+      state = "fence";
       fenceChar = opening.char;
       fenceLength = opening.length;
       return;
     }
-    if (leadsPipe(content)) {
-      releaseHeader(out, true);
-      pendingHeader = { content, newline };
-      return;
-    }
-    releaseHeader(out, true);
-    addPart(out, `${content}${newline}`, true);
-    noteSpokenLine(content);
-  }
-
-  function couldHold(text: string): boolean {
-    return couldOpenFence(text) || couldLeadPipe(text) || couldBeDelimiter(text);
-  }
-
-  function stepNone(out: BlockPart[], ch: string): void {
-    if (ch === "\n") {
-      const content = line;
-      line = "";
-      atLineStart = true;
-      if (holding) {
-        holding = false;
-        finishLine(out, content, "\n");
-      } else {
-        releaseHeader(out, true);
-        addPart(out, "\n", true);
-        noteSpokenLine(content);
-      }
-      return;
-    }
-    if (atLineStart) {
-      atLineStart = false;
-      line = ch;
-      if (!couldHold(ch)) {
-        releaseHeader(out, true);
-        addPart(out, ch, true);
-        return;
-      }
-      holding = true;
-      if (pendingHeader !== null && !couldBeDelimiter(line)) {
-        releaseHeader(out, true);
-      }
-      return;
-    }
-    if (!holding) {
-      line += ch;
-      addPart(out, ch, true);
-      return;
-    }
-    const next = line + ch;
-    if (couldHold(next)) {
-      line = next;
-      if (pendingHeader !== null && !couldBeDelimiter(next)) {
-        releaseHeader(out, true);
-      }
-      return;
-    }
-    holding = false;
-    line = next;
-    releaseHeader(out, true);
-    addPart(out, next, true);
-  }
-
-  function reset(): void {
-    mode = "none";
-    fenceChar = "";
-    fenceLength = 0;
-    line = "";
-    holding = false;
-    atLineStart = true;
-    pendingHeader = null;
-    lastSpokenLine = null;
+    releaseHeader(out);
+    if (leadsPipe(content)) pendingHeader = { content, newline };
+    else addSpeechLine(out, content, newline);
   }
 
   return {
     push(text) {
       const out: BlockPart[] = [];
       for (const ch of text) {
-        if (mode === "fence") {
-          if (ch === "\n") {
-            const content = line;
-            line = "";
+        if (state === "fence" || state === "table") {
+          if (ch !== "\n") {
+            line += ch;
+            continue;
+          }
+          const content = line;
+          line = "";
+          if (state === "fence") {
             addBlock(out, `${content}\n`);
-            if (closesFence(content, fenceChar, fenceLength)) mode = "none";
+            if (closesFence(content, fenceChar, fenceLength)) state = "start";
+          } else if (withoutCR(content).includes("|")) {
+            addBlock(out, `${content}\n`);
           } else {
-            line += ch;
+            state = "start";
+            finishLine(out, content, "\n");
           }
           continue;
         }
-        if (mode === "table") {
-          if (ch === "\n") {
+        if (state === "pass") {
+          if (ch !== "\n") {
+            line += ch;
+            addPart(out, ch, true);
+            continue;
+          }
+          addPart(out, "\n", true);
+          lastSpokenLine = withoutCR(line).trim() === "" ? null : line;
+          line = "";
+          state = "start";
+          continue;
+        }
+        if (ch === "\n") {
+          if (state === "held") {
             const content = line;
             line = "";
-            if (withoutCR(content).includes("|")) {
-              addBlock(out, `${content}\n`);
-            } else {
-              mode = "none";
-              finishLine(out, content, "\n");
-            }
+            state = "start";
+            finishLine(out, content, "\n");
           } else {
-            line += ch;
+            releaseHeader(out);
+            addPart(out, "\n", true);
+            lastSpokenLine = null;
           }
           continue;
         }
-        stepNone(out, ch);
+        const next = state === "start" ? ch : line + ch;
+        if (couldOpenFence(next) || couldLeadPipe(next) || couldBeDelimiter(next)) {
+          line = next;
+          state = "held";
+          if (pendingHeader !== null && !couldBeDelimiter(next)) releaseHeader(out);
+          continue;
+        }
+        line = next;
+        releaseHeader(out);
+        addPart(out, next, true);
+        state = "pass";
       }
       return out;
     },
 
     flush() {
       const out: BlockPart[] = [];
-      if (mode === "fence") {
+      if (state === "fence") {
         if (line !== "") addBlock(out, line);
-      } else if (mode === "table") {
-        if (line !== "") {
-          const content = line;
-          line = "";
-          if (withoutCR(content).includes("|")) {
-            addBlock(out, content);
-          } else {
-            mode = "none";
-            finishLine(out, content, "");
-          }
-        }
-      } else if (holding) {
+      } else if (state === "table" && line !== "") {
+        if (withoutCR(line).includes("|")) addBlock(out, line);
+        else finishLine(out, line, "");
+      } else if (state === "held") {
         const content = line;
         line = "";
-        holding = false;
         finishLine(out, content, "");
-        releaseHeader(out, true);
+        releaseHeader(out);
       } else {
-        releaseHeader(out, true);
+        releaseHeader(out);
       }
-      reset();
+      state = "start";
+      fenceChar = "";
+      fenceLength = 0;
+      line = "";
+      pendingHeader = null;
+      lastSpokenLine = null;
       return out;
     },
   };
