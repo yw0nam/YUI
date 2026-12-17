@@ -90,20 +90,6 @@ function setup(opts: SetupOptions = {}) {
         typeof app === "string" &&
         state.excluded.some((excluded) => excluded.toLowerCase() === app.trim().toLowerCase()),
     },
-    activeMood: {
-      read: () =>
-        state.mood === null
-          ? null
-          : {
-              emotion_id: state.mood,
-              band: "high",
-              reason: "test",
-              updated_at: 0,
-              floor_at: now.value + 60_000,
-            },
-    },
-    relationsSwitch,
-    relationsStore: { current: relationCurrent },
     getConfig: () => ({
       resist_cooldown_ms: COOLDOWN_MS,
       control_reaction_cooldown_ms: COOLDOWN_MS,

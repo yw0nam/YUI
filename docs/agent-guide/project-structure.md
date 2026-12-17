@@ -244,7 +244,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
           permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
-      playful/                       # Playful reactions: menu resistance and fourth-wall control reactions, both behind one etiquette and mood gate, and the pet window that wires them
+      playful/                       # Playful reactions: menu resistance and fourth-wall control reactions, both behind one etiquette and cooldown gate, and the pet window that wires them
         dispatcher/                  # The playful gate, the resisted reaction, and the control-reaction observer that pushes ui_control_changed
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import

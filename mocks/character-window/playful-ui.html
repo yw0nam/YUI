@@ -851,7 +851,7 @@ html, body {
           <td><code>Step aside</code>, <code>Rest</code>, <code>Turn off</code> (<code>bound</code>), <code>Reset chat</code></td>
           <td>1st click resists once (Max-1 per menu open + 30 min cooldown); 2nd click executes directly (bypassing <code>Sure?</code> for resisted danger items).</td>
           <td>Normal action or inline <code>Sure?</code> / <code>Cancel</code> on <code>Turn off</code> &amp; <code>Reset chat</code>.</td>
-          <td>Cooldown or neutral Attitude skips resistance.</td>
+          <td>Cooldown or an etiquette blocker (reduced motion, DND, fullscreen, excluded app, or Playful reactions OFF) skips resistance.</td>
         </tr>
         <tr>
           <td>Fourth-wall control reactions (<code>Voice: None</code>, <code>Pace: Less</code>, <code>Click-through</code>, <code>Body</code>, explicit <code>Stop</code>)</td>
@@ -1075,7 +1075,7 @@ html, body {
       journey: 'J1 · Quit while sulking',
       title: 'F1 · Character menu More open on main (Mood = angry)',
       shows: 'Main character (400×600) with name plate, hostile attitude hearts, and left column showing More: ‹ Back, Threads (2), Unified chat, Terminal, Reset chat, and the new Quit danger item at bottom.',
-      user: 'Right-clicks the character and opens More while she is sulking (angry / sad / embarrassed / hostile / cold, or happy + close).',
+      user: 'Right-clicks the character and opens More while Playful reactions is on and etiquette/cooldown holds.',
       next: 'Clicking Quit triggers 1-shot Arm-IK push-away instead of jumping straight to Sure? / Cancel.',
       beats: null,
       kind: 'pet',
@@ -1264,7 +1264,7 @@ html, body {
       short: 'F6 · Step aside Push',
       journey: 'J3 · Resist other pills',
       title: 'F6 · Top-level right column: Step aside 1-shot push-away',
-      shows: 'Top-level Character menu flanking her (Body/Voice/Pace/More on left; Talk/Rest/Step aside/Click-through/Listen/Settings on right). Clicking Step aside while happy + close (or sulking) pushes the pill rightward with right-arm Arm-IK.',
+      shows: 'Top-level Character menu flanking her (Body/Voice/Pace/More on left; Talk/Rest/Step aside/Click-through/Listen/Settings on right). Clicking Step aside while the playful gate holds pushes the pill rightward.',
       user: 'Click Step aside below to test 1st-click resistance vs 2nd-click direct Step aside.',
       next: '2nd click immediately steps aside (menu closes, character hides to tray/hotkey).',
       beats: 'Right Arm-IK reach-and-push (320 ms) + 120 ms crossfade back to idle + rightward 320 ms pill spring; input stays live.',

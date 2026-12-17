@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
-import type { Attitude } from "../../../contract/types";
-import type { MoodEmotion } from "../../../settings/mood/mood-store";
 import {
   createPlayfulGate,
-  evaluatePlayfulEtiquette,
   evaluatePlayfulGate,
   type PlayfulGateDeps,
   type PlayfulGateInput,
@@ -25,8 +22,6 @@ function gateInput(overrides: Partial<PlayfulGateInput> = {}): PlayfulGateInput 
     fullscreen: false,
     excludedAppsIncludesFrontmost: false,
     cooldownElapsed: true,
-    mood: "angry",
-    attitude: "neutral",
     ...overrides,
   };
 }
@@ -45,47 +40,6 @@ describe("evaluatePlayfulGate", () => {
     expect(evaluatePlayfulGate({ ...gateInput(), [field]: value })).toBe(false);
     expect(evaluatePlayfulGate(gateInput())).toBe(true);
   });
-
-  it.each<[MoodEmotion | null, Attitude, boolean]>([
-    ["angry", "neutral", true],
-    ["sad", "neutral", true],
-    ["embarrassed", "neutral", true],
-    ["happy", "close", true],
-    ["happy", "warm", false],
-    ["happy", "neutral", false],
-    ["relaxed", "close", false],
-    ["sleepy", "close", false],
-    [null, "cold", true],
-    [null, "hostile", true],
-    [null, "neutral", false],
-    [null, "warm", false],
-    ["relaxed", "neutral", false],
-  ])("mood %s with attitude %s => %s", (mood, attitude, expected) => {
-    expect(evaluatePlayfulGate(gateInput({ mood, attitude }))).toBe(expected);
-  });
-});
-
-describe("evaluatePlayfulEtiquette", () => {
-  it("allows a neutral Mood and Attitude when etiquette holds", () => {
-    expect(evaluatePlayfulEtiquette(gateInput({ mood: null, attitude: "neutral" }))).toBe(true);
-    expect(evaluatePlayfulEtiquette(gateInput({ mood: "relaxed", attitude: "warm" }))).toBe(true);
-  });
-
-  it.each([
-    ["playfulEnabled", false],
-    ["reducedMotion", true],
-    ["dnd", true],
-    ["stepAside", true],
-    ["presenting", true],
-    ["fullscreen", true],
-    ["excludedAppsIncludesFrontmost", true],
-    ["cooldownElapsed", false],
-  ] as const)("blocks when %s is %s, even with an angry Mood", (field, value) => {
-    expect(evaluatePlayfulEtiquette({ ...gateInput({ mood: "angry" }), [field]: value })).toBe(
-      false,
-    );
-    expect(evaluatePlayfulEtiquette(gateInput({ mood: "angry" }))).toBe(true);
-  });
 });
 
 interface GateState {
@@ -97,9 +51,6 @@ interface GateState {
   fullscreen: boolean;
   frontmostApp: string;
   excluded: string[];
-  mood: MoodEmotion | null;
-  relationsEnabled: boolean;
-  relationValue: number;
   config: PlayfulConfig;
   now: number;
 }
@@ -125,9 +76,6 @@ function setup(overrides: Partial<PlayfulGateDeps> = {}) {
     fullscreen: false,
     frontmostApp: "Cursor",
     excluded: [],
-    mood: "angry",
-    relationsEnabled: true,
-    relationValue: 0,
     config: CONFIG,
     now: 1_000,
   };
@@ -144,22 +92,6 @@ function setup(overrides: Partial<PlayfulGateDeps> = {}) {
         typeof app === "string" &&
         state.excluded.some((excluded) => excluded.toLowerCase() === app.trim().toLowerCase()),
     },
-    activeMood: {
-      read: () =>
-        state.mood === null
-          ? null
-          : {
-              emotion_id: state.mood,
-              band: "high",
-              reason: "test",
-              updated_at: 0,
-              floor_at: state.now + 60_000,
-            },
-    },
-    relationsSwitch: { get: () => ({ enabled: state.relationsEnabled }) },
-    relationsStore: {
-      current: () => ({ user: { value: state.relationValue, updated_at: 0, log: [] } }),
-    },
     getConfig: () => state.config,
     now: () => state.now,
     ...overrides,
@@ -170,7 +102,7 @@ function setup(overrides: Partial<PlayfulGateDeps> = {}) {
 const ALL_ACTIONS = ["quit", "step_aside", "turn-off", "rest", "reset"] as const;
 
 describe("createPlayfulGate — resistance", () => {
-  it("lists all five resistible actions while the gate allows", () => {
+  it("lists all five resistible actions whenever etiquette and cooldown hold", () => {
     const { gate } = setup();
     expect(gate.getResistibleActions("menu-1")).toEqual([
       "quit",
@@ -236,27 +168,6 @@ describe("createPlayfulGate — resistance", () => {
     state.config = { ...CONFIG, resist_cooldown_ms: 50 };
     expect(gate.markResisted("menu-1", "rest", state.now)).toBe(true);
   });
-
-  it("takes the attitude from the relations switch and the Relation toward the user", () => {
-    const { state, gate } = setup();
-    state.mood = "happy";
-    state.relationValue = 12;
-    expect(gate.getResistibleActions("menu-1")).toEqual(ALL_ACTIONS);
-    // Value 5 reads as Attitude "warm" (Closeness "closer"), which does not resist.
-    state.relationValue = 5;
-    expect(gate.getResistibleActions("menu-1")).toEqual([]);
-    state.relationValue = 12;
-    state.relationsEnabled = false;
-    expect(gate.getResistibleActions("menu-1")).toEqual([]);
-    state.relationsEnabled = true;
-    state.mood = null;
-    state.relationValue = -4;
-    expect(gate.getResistibleActions("menu-1")).toEqual(ALL_ACTIONS);
-    state.relationValue = 0;
-    expect(gate.getResistibleActions("menu-1")).toEqual([]);
-    state.mood = "sad";
-    expect(gate.getResistibleActions("menu-1")).toEqual(ALL_ACTIONS);
-  });
 });
 
 describe("createPlayfulGate — control reactions", () => {
@@ -273,16 +184,5 @@ describe("createPlayfulGate — control reactions", () => {
     expect(gate.canEmitControlReaction("click_through", 1_010)).toBe(true);
     state.dnd = true;
     expect(gate.canEmitControlReaction("body_swapped", 1_000)).toBe(false);
-  });
-
-  it("lets control reactions fire under a neutral Mood and Attitude", () => {
-    const { state, gate } = setup();
-    state.mood = null;
-    state.relationValue = 0;
-    expect(gate.getResistibleActions("menu-1")).toEqual([]);
-    expect(gate.canEmitControlReaction("voice_muted", 1_000)).toBe(true);
-    state.mood = "relaxed";
-    expect(gate.getResistibleActions("menu-1")).toEqual([]);
-    expect(gate.canEmitControlReaction("pace_less", 1_000)).toBe(true);
   });
 });

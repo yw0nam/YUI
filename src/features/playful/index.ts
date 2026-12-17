@@ -7,9 +7,7 @@ export {
 export {
   type ControlReactionKind,
   createPlayfulGate,
-  evaluatePlayfulEtiquette,
   evaluatePlayfulGate,
-  type PlayfulEtiquetteInput,
   type PlayfulGate,
   type PlayfulGateDeps,
   type PlayfulGateInput,

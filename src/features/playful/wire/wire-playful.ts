@@ -69,9 +69,6 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     fullscreen: () => deps.frontmostTracker.isFullscreen(),
     frontmostApp: () => deps.frontmostTracker.get()?.app,
     excludedApps: deps.settings.excludedAppsSettings,
-    activeMood: deps.activeMood,
-    relationsSwitch: deps.settings.relationsSwitch,
-    relationsStore: deps.relations,
     getConfig: () => deps.config.get().avatar.playful,
     now,
   });
