@@ -40,12 +40,14 @@ function makeVrm(opts: { blink?: boolean; metaVersion?: "0" | "1" } = {}) {
 interface Hooks {
   tick: TickFn | null;
   bones: BoneOffsetFn | null;
+  gazeSaccades: boolean[];
 }
 
 /** Minimal fake renderer that captures onTick(fn) and onBoneOffsets(fn). */
 function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
   let tick: TickFn | null = null;
   let bones: BoneOffsetFn | null = null;
+  const gazeSaccades: boolean[] = [];
   const renderer = {
     onTick: (fn: TickFn) => {
       tick = fn;
@@ -59,12 +61,15 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
         bones = null;
       };
     },
+    setGazeSaccades: (enabled: boolean) => {
+      gazeSaccades.push(enabled);
+    },
     loadVRM: async () => {},
     applyDirective: () => null,
     playMotion: () => {},
     dispose: () => {},
   } as unknown as Renderer;
-  return { renderer, hooks: () => ({ tick, bones }) };
+  return { renderer, hooks: () => ({ tick, bones, gazeSaccades }) };
 }
 
 /** Stands in for the frame's restore: the bone is back at rest before the turn lands on it. */
@@ -243,5 +248,23 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     } finally {
       rand.mockRestore();
     }
+  });
+
+  it("start, reduced-motion change and stop switch the eye saccades in order", () => {
+    const listeners: Array<(e: MediaQueryListEvent) => void> = [];
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: (_type: string, fn: (e: MediaQueryListEvent) => void) => {
+        listeners.push(fn);
+      },
+      removeEventListener: () => {},
+    }));
+    const { renderer, hooks } = makeRenderer();
+    const engine = createTier1Engine(renderer);
+    engine.start();
+    for (const fn of listeners) fn({ matches: true } as MediaQueryListEvent);
+    for (const fn of listeners) fn({ matches: false } as MediaQueryListEvent);
+    engine.stop();
+    expect(hooks().gazeSaccades).toEqual([true, false, true, false]);
   });
 });
