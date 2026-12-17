@@ -361,7 +361,7 @@ The staging at a tool panel when a call of the held kind fails or runs 10 s: she
 _Avoid_: confused loop, error reaction, thinking loop
 
 **Bubble display**:
-The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble with three modes: **Recede** (default: holds after speech, then recedes to the Backlog pill), **Keep until dismissed** (holds until closed), and **Voice only** (hides the character window's reply bubble while voice speaks aloud, revealing it when no voice is available, audio fails or never plays, or the reply carries an action or link; the message and unified windows treat Voice only as Recede).
+The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble with three modes: **Recede** (default: holds after speech, then recedes to the Backlog pill), **Keep until dismissed** (holds until closed), and **Voice only** (hides the character window's reply bubble while voice speaks aloud, revealing it when no voice is available, audio fails or never plays, or the reply carries an action or link, code block or table; the message and unified windows treat Voice only as Recede).
 _Avoid_: bubble persist, keep bubble, silent bubble
 
 **Status label**:
