@@ -51,7 +51,8 @@ export interface BubblePagesSnapshot {
   readonly shown: number;
   readonly quoteClamped: boolean;
   readonly scrollMode: boolean;
-  readonly lineEnded: boolean;
+  readonly streamEnded: boolean;
+  readonly playbackEnded: boolean;
   readonly shownTyped: boolean;
   readonly playback: ReadonlyArray<readonly [number, PlaybackRecord]>;
   readonly playing: ReadonlyArray<number>;
@@ -61,7 +62,7 @@ export interface BubblePages {
   add(text: string, sentence?: number): void;
   playback(event: SentencePlayback): void;
   typed(): void;
-  ended(): void;
+  ended(opts?: { defer?: boolean }): void;
   pointer(over: boolean): void;
   click(): BubblePageClick;
   state(): BubblePageState;
@@ -178,7 +179,8 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
   let shown = 0;
   let quoteClamped = false;
   let scrollMode = false;
-  let lineEnded = false;
+  let streamEnded = false;
+  let playbackEnded = false;
   let shownTyped = false;
   let pointerOver = false;
   let playbackMap = new Map<number, PlaybackRecord>();
@@ -200,7 +202,7 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
       hasMore: shown < pages.length - 1,
       scroll: current?.scroll ?? false,
       typed: shownTyped,
-      allTyped: pages.length > 0 && shown === pages.length - 1 && lineEnded && shownTyped,
+      allTyped: pages.length > 0 && shown === pages.length - 1 && streamEnded && shownTyped,
     };
   }
 
@@ -235,7 +237,7 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
     if (page.lastSentence === undefined) return true;
     const record = playbackMap.get(page.lastSentence);
     if (record?.status === "skip") return true;
-    return lineEnded && record?.status !== "end";
+    return playbackEnded && record?.status !== "end";
   }
 
   function syncTurn(): void {
@@ -251,7 +253,7 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
         continue;
       }
 
-      if (!page.sentenceEnd && record?.status === "start" && !lineEnded) {
+      if (!page.sentenceEnd && record?.status === "start" && !playbackEnded) {
         const due = record.startedAt + record.durationMs * (page.charsThrough / page.sentenceChars);
         const wait = due - scheduler.now();
         if (wait <= 0) {
@@ -422,11 +424,17 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
       emitIfChanged();
     },
 
-    ended() {
-      if (lineEnded) return;
-      lineEnded = true;
-      // Playback of this line is over; any unresolved sentence counts as unvoiced.
-      playing.clear();
+    ended(opts) {
+      const defer = opts?.defer === true;
+      const prevStream = streamEnded;
+      const prevPlayback = playbackEnded;
+      streamEnded = true;
+      if (!defer) {
+        playbackEnded = true;
+        // Playback of this line is over; any unresolved sentence counts as unvoiced.
+        playing.clear();
+      }
+      if (streamEnded === prevStream && playbackEnded === prevPlayback) return;
       syncTurn();
       emitIfChanged();
     },
@@ -454,7 +462,13 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
         emitIfChanged();
         return "complete";
       }
-      if (shown < pages.length - 1 && playing.size === 0) {
+      const page = pages[shown];
+      if (
+        shown < pages.length - 1 &&
+        page !== undefined &&
+        isUnvoiced(page) &&
+        playing.size === 0
+      ) {
         turnTo(shown + 1);
         syncTurn();
         emitIfChanged();
@@ -472,7 +486,8 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
         shown,
         quoteClamped,
         scrollMode,
-        lineEnded,
+        streamEnded,
+        playbackEnded,
         shownTyped,
         playback: [...playbackMap.entries()].map(([k, v]) => [k, { ...v }]),
         playing: [...playing],
@@ -487,7 +502,8 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
       shown = snapshot.shown;
       quoteClamped = snapshot.quoteClamped;
       scrollMode = snapshot.scrollMode;
-      lineEnded = snapshot.lineEnded;
+      streamEnded = snapshot.streamEnded;
+      playbackEnded = snapshot.playbackEnded;
       shownTyped = snapshot.shownTyped;
       playbackMap = new Map(snapshot.playback.map(([k, v]) => [k, { ...v }]));
       playing = new Set(snapshot.playing);
