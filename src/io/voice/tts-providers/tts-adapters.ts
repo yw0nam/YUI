@@ -6,6 +6,7 @@ import { FishAdapter } from "./fish-adapter";
 import { IrodoriAdapter } from "./irodori-adapter";
 import { OpenAiAdapter } from "./openai-adapter";
 import { Qwen3TtsAdapter } from "./qwen3-tts-adapter";
+import { StyleBertVits2Adapter } from "./style-bert-vits2-adapter";
 import type { TtsProviderAdapter } from "./tts-provider-adapter";
 
 export const TTS_ADAPTERS: Record<TtsProviderName, TtsProviderAdapter> = {
@@ -13,6 +14,7 @@ export const TTS_ADAPTERS: Record<TtsProviderName, TtsProviderAdapter> = {
   openai: new OpenAiAdapter(),
   fish: new FishAdapter(),
   "qwen3-tts": new Qwen3TtsAdapter(),
+  "style-bert-vits2": new StyleBertVits2Adapter(),
 };
 
 export function ttsAdapterOf(

@@ -608,7 +608,12 @@ describe("createEffectiveEndpoints", () => {
     });
     const refreshVoiceList = createVoiceListRefresh({
       getEndpoints,
-      speakerSelection: { listUser: () => [], setManifest: () => {}, setOwner: () => {} },
+      speakerSelection: {
+        listUser: () => [],
+        setManifest: () => {},
+        setOwner: () => {},
+        reloadFromStorage: () => {},
+      },
       adapters: testIo.adapters,
       log: noopLog,
     });

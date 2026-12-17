@@ -16,11 +16,11 @@ export interface TtsSynthCallOptions {
   voice_spec_id?: string;
 }
 
-/** The provider-shaped wire request: URL path under the base URL, extra headers, JSON body. */
+/** The provider's path (including any query), extra headers and optional JSON body. */
 export interface SpeechRequest {
   path: string;
   headers?: Record<string, string>;
-  body: Record<string, unknown>;
+  body?: Record<string, unknown>;
 }
 
 /** One tunable synthesis parameter. */
@@ -40,9 +40,8 @@ export interface TtsParamsSpec {
 
 export type TtsParamValues = Record<string, number>;
 
-/** `VoicesRequestOptions` plus the model, voice and parameters of one synthesis. */
+/** `VoicesRequestOptions` plus the voice and parameters of one synthesis. */
 export type TtsSynthesisTarget = VoicesRequestOptions & {
-  model?: string;
   voice?: string;
   params?: TtsParamValues;
 };
@@ -78,6 +77,8 @@ export abstract class TtsProviderAdapter {
   /** true: an upload keeps the caller's voice id. */
   readonly keepsVoiceId: boolean = false;
   readonly requiresConsentId: boolean = false;
+  /** The voice list depends on the selected model even when the endpoint stays the same. */
+  readonly voicesByModel: boolean = false;
   readonly importIdFromName = voiceIdFromName;
   get canReuploadVoice(): boolean {
     return this.keepsVoiceId && !this.requiresConsentId;
@@ -158,11 +159,11 @@ export abstract class TtsProviderAdapter {
         fetchImpl(url, {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            ...(request.body !== undefined ? { "Content-Type": "application/json" } : {}),
             ...request.headers,
             ...(key ? { Authorization: `Bearer ${key}` } : {}),
           },
-          body: JSON.stringify(request.body),
+          ...(request.body !== undefined ? { body: JSON.stringify(request.body) } : {}),
           signal: requestSignal,
         }),
         requestSignal,

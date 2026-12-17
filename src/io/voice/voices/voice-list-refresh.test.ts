@@ -18,6 +18,7 @@ function fakeStore(userOptions: SpeakerOption[] = []) {
   const setManifest = vi.fn();
   return {
     listUser: () => userOptions,
+    reloadFromStorage: vi.fn(),
     setManifest,
     setOwner: vi.fn(),
     _manifest: () => setManifest.mock.calls.at(-1)?.[0],
@@ -25,6 +26,55 @@ function fakeStore(userOptions: SpeakerOption[] = []) {
 }
 
 describe("createVoiceListRefresh", () => {
+  it("uses the endpoint pick across models and falls back to the first available speaker", async () => {
+    let url = "http://local:5000";
+    let model = "A";
+    let picks: Record<string, string> = {};
+    const store = createSpeakerSelection({
+      defaultValue: "",
+      storage: { load: () => null, save: vi.fn() },
+      endpointStorage: {
+        load: () => picks,
+        save: (value) => {
+          picks = value;
+        },
+      },
+    });
+    const refresh = createVoiceListRefresh({
+      getEndpoints: () => ({
+        tts_provider: "style-bert-vits2",
+        tts_base_url: url,
+        tts_model: model,
+      }),
+      speakerSelection: store,
+      log: noopLog,
+    });
+    fetchVoices.mockImplementation(async () =>
+      Response.json({
+        "0": { config_path: "A/config.json", spk2id: { Mina: 0, Kai: 1 } },
+        "1": { config_path: "B/config.json", spk2id: { Nao: 0, Kai: 1 } },
+        "2": { config_path: "C/config.json", spk2id: { Rei: 0, Mio: 1 } },
+      }),
+    );
+    await refresh();
+    store.pin("Kai");
+    model = "B";
+    const pending = refresh();
+    expect(store.getActiveId()).toBe("");
+    await pending;
+    expect(store.getActiveId()).toBe("Kai");
+    model = "C";
+    await refresh();
+    expect(store.getActiveId()).toBe("Rei");
+    model = "A";
+    url = "http://other:5000";
+    await refresh();
+    expect(store.getActiveId()).toBe("Mina");
+    url = "http://local:5000/";
+    await refresh();
+    expect(store.getActiveId()).toBe("Kai");
+  });
+
   it("keeps a Base clip through a failed list and hides it when its server confirms deletion", async () => {
     const baseUrl = "http://localhost:8091";
     const store = createSpeakerSelection({ defaultValue: "" });
@@ -555,8 +605,9 @@ describe("createVoiceListRefresh — fish", () => {
 describe("wireVoiceListAutoRefresh — endpoints override edits refetch the voice list", () => {
   function fakeSettings(initial: {
     tts_base_url?: string;
+    tts_model?: string;
     tts_speaker?: string;
-    tts_provider?: "irodori" | "openai";
+    tts_provider?: "irodori" | "openai" | "style-bert-vits2";
   }) {
     let value = initial;
     const subs = new Set<() => void>();
@@ -572,6 +623,24 @@ describe("wireVoiceListAutoRefresh — endpoints override edits refetch the voic
       get: () => value,
     };
   }
+
+  it("refreshes on model edits only for model-specific voice lists", () => {
+    const settings = fakeSettings({
+      tts_base_url: "http://local",
+      tts_provider: "style-bert-vits2",
+    });
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    wireVoiceListAutoRefresh({
+      subscribe: settings.subscribe,
+      getEndpoints: settings.get,
+      refresh,
+    });
+    settings.set({ ...settings.get(), tts_model: "F2" });
+    expect(refresh).toHaveBeenCalledOnce();
+    settings.set({ ...settings.get(), tts_provider: "openai" });
+    settings.set({ ...settings.get(), tts_model: "tts-1" });
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
 
   it("refreshes when tts_base_url changes", () => {
     const settings = fakeSettings({ tts_base_url: "http://a" });

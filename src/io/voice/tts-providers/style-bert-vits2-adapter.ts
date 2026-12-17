@@ -1,0 +1,55 @@
+/** Style-Bert-VITS2 FastAPI reads its speech parameters from the POST query. */
+
+import { trimTrailingSlashes } from "../../../config/server-url";
+import { listStyleBertVits2Voices } from "../voices/style-bert-vits2-voices";
+import type { VoicesRequestOptions } from "../voices/tts-voices";
+import {
+  type SpeechRequest,
+  type TtsParamsSpec,
+  type TtsParamValues,
+  TtsProviderAdapter,
+} from "./tts-provider-adapter";
+
+export class StyleBertVits2Adapter extends TtsProviderAdapter {
+  readonly displayName = "Style-Bert-VITS2";
+  readonly defaultUrl = "http://localhost:5000";
+  readonly defaultModel = "jvnv-F1-jp";
+  readonly voicesByModel = true;
+  readonly paramsSpec: TtsParamsSpec = {
+    type: "object",
+    properties: {
+      style_weight: { type: "number", minimum: 0, maximum: 20, default: 1 },
+      length: { type: "number", minimum: 0.1, maximum: 2, default: 1 },
+    },
+  };
+
+  voiceIdEndpoint(baseUrl: string | undefined) {
+    if (!baseUrl || !URL.canParse(baseUrl)) return undefined;
+    const url = new URL(baseUrl);
+    return trimTrailingSlashes(`${url.origin}${url.pathname}`);
+  }
+
+  takesPastedVoiceId() {
+    return false;
+  }
+
+  listVoices(opts: VoicesRequestOptions) {
+    return listStyleBertVits2Voices(opts, opts.model || this.defaultModel);
+  }
+
+  protected buildRequest(
+    input: string,
+    _direction: Record<string, unknown> | undefined,
+    parts: { model?: string; voice?: string; params: TtsParamValues },
+  ): SpeechRequest {
+    const query = new URLSearchParams({
+      text: input,
+      model_name: parts.model || this.defaultModel,
+    });
+    if (parts.voice) query.set("speaker_name", parts.voice);
+    for (const [name, value] of Object.entries(this.effectiveParams(parts.params))) {
+      query.set(name, String(value));
+    }
+    return { path: `/voice?${query}` };
+  }
+}

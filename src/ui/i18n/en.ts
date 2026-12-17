@@ -61,6 +61,10 @@ const en: Record<string, string> = {
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "Voice tuning",
   "voice_tuning.note": "{provider}'s settings. Each provider keeps its own.",
+  "voice_tuning.style_weight.label": "Style weight",
+  "voice_tuning.style_weight.sub": "How strongly the style comes through. Start at 1.0.",
+  "voice_tuning.length.label": "Length",
+  "voice_tuning.length.sub": "Higher values slow speech down. 1.0 is normal.",
   "voice_tuning.speed.label": "Speed",
   "voice_tuning.speed.sub": "How fast she speaks. 1.0 is normal.",
   "voice_tuning.temperature.label": "Temperature",

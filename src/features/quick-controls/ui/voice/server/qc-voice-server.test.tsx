@@ -215,12 +215,19 @@ describe("createQuickControls — the Voice server section", () => {
     const select = s.voice.querySelector<HTMLButtonElement>("#yui-svc-tts-provider")!;
 
     expect(select.disabled).toBe(false);
-    expect(await optionNames(select)).toEqual(["Irodori", "OpenAI", "Fish Audio", "Qwen3-TTS"]);
+    expect(await optionNames(select)).toEqual([
+      "Irodori",
+      "OpenAI",
+      "Fish Audio",
+      "Qwen3-TTS",
+      "Style-Bert-VITS2",
+    ]);
     expect(s.voice.querySelector("#yui-ep-tts_model")).not.toBeNull();
     s.qc.dispose();
   });
 
   it.each([
+    ["Style-Bert-VITS2", "style-bert-vits2", "http://localhost:5000", "jvnv-F1-jp"],
     ["Qwen3-TTS", "qwen3-tts", "http://localhost:8091", "Qwen/Qwen3-TTS-12Hz-0.6B-Base"],
     ["Fish Audio", "fish", "https://api.fish.audio", "s2.1-pro-free"],
     ["OpenAI", "openai", "https://api.openai.com", "gpt-4o-mini-tts"],

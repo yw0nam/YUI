@@ -1,6 +1,6 @@
 # Add a TTS provider
 
-A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio and Qwen3-TTS, and each one is a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
+A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio, Qwen3-TTS and Style-Bert-VITS2, each a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
 
 Open the issue first, from the [feature task template](https://github.com/yw0nam/YUI/blob/main/.github/ISSUE_TEMPLATE/feature_task.md), so a maintainer can agree that YUI ships this provider. Provider issues carry the `help wanted` label. To claim one, comment `/take`.
 
@@ -19,9 +19,9 @@ Create `src/io/voice/tts-providers/<provider>-adapter.ts` with one class that ex
 - `displayName`, the label on the picker and in the tuning note;
 - `defaultUrl`, the server root without `/v1`;
 - `defaultModel`, the model the picker fills in;
-- `buildRequest(input, voice, parts)`, which returns the provider's `SpeechRequest`: a `path` under the base URL, optional `headers`, and a JSON `body`.
+- `buildRequest(input, voice, parts)`, which returns a `SpeechRequest` with a `path` under the base URL, optional `headers` and an optional JSON `body`. Style-Bert-VITS2 puts query parameters on the path.
 
-The base class makes the HTTP call. It adds the `Content-Type` header, and `Authorization` only when an API key is set, applies the 30 second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and gates the voice. `buildRequest` receives the sentence, the accepted voice or `undefined`, and `{ model, voice, params }`.
+The base class makes the HTTP call. It adds `Content-Type` for JSON bodies and `Authorization` when an API key is set, applies the 30 second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and gates the voice. `buildRequest` receives the sentence, the accepted voice or `undefined`, and `{ model, voice, params }`.
 
 ```ts
 /** Vox: the /v1/speech endpoint and its built-in voices. */
@@ -70,7 +70,8 @@ Four members are optional:
 - `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does). A provider with `requiresConsentId` gets an explicit upload form. Replacing a reference then requires a new import with its recording ID.
 - `removeVoice` deletes a voice.
 - Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does.
-- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI at a custom URL; it names the endpoint whose own pasted IDs apply.
+- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI does at a custom URL.
+- Set `voicesByModel` to `true` when changing the model changes the speaker list. The selected speaker still belongs to the endpoint.
 - `checkHealth` answers through `checkServer` in `src/io/http/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
 
 `src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesPastedVoiceId(baseUrl)` to show or hide paste, and `keepsVoiceId` to show or hide re-upload.

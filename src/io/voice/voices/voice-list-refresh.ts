@@ -17,6 +17,7 @@ import type { SpeakerOption, SpeakerOwner } from "./speaker-selection";
 /** The endpoints fields this needs, or null when config is not loaded yet. */
 type VoiceListEndpoints = {
   tts_base_url?: string;
+  tts_model?: string;
   tts_speaker?: string;
   tts_provider?: TtsProviderName;
 } | null;
@@ -27,6 +28,7 @@ export type VoiceListOutcome = ServerCheck | { kind: "skipped" };
 /** The slice of the speaker store the refresher touches. */
 interface SpeakerManifestTarget {
   listUser: () => SpeakerOption[];
+  reloadFromStorage: () => void;
   setOwner: (owner: SpeakerOwner) => void;
   setManifest: (manifest: {
     available: SpeakerOption[];
@@ -43,7 +45,7 @@ export function createVoiceListRefresh(deps: {
   speakerSelection: SpeakerManifestTarget;
   /** Re-uploads a user voice's local clip to the server (bumping its revision). */
   reuploadUserVoice?: (option: SpeakerOption) => Promise<void>;
-  /** Provider adapters; defaults to the app's four. */
+  /** Provider adapters; defaults to the app's table. */
   adapters?: typeof TTS_ADAPTERS;
   log: Logger;
 }): () => Promise<VoiceListOutcome> {
@@ -52,32 +54,37 @@ export function createVoiceListRefresh(deps: {
   // Discards a stale (out-of-order) resolution so it can't clobber a newer manifest — the triggers
   // (boot, endpoints hot-reload, panel open) fire with no sequencing between them.
   let generation = 0;
-  // The provider and endpoint whose voices the manifest holds; its voices must not outlive a switch.
+  // A model can change the list without changing the owner of the saved pick.
   let listedScope: string | undefined;
 
   return async function refreshVoiceList(): Promise<VoiceListOutcome> {
     try {
       const eps = getEndpoints();
+      const mine = ++generation;
       if (!eps?.tts_base_url) return { kind: "skipped" };
       const provider = ttsProviderOf(eps);
       const adapter = adapterMap[provider];
       const endpoint = adapter.voiceIdEndpoint(eps.tts_base_url);
-      const scope = `${provider}\n${endpoint ?? ""}`;
+      const model = adapter.voicesByModel ? eps.tts_model || adapter.defaultModel : undefined;
+      const scope = `${provider}\n${endpoint ?? ""}\n${model ?? ""}`;
       // Clear the previous scope's voices before the owner moves, so no subscriber sees them under it.
-      if (listedScope !== undefined && scope !== listedScope) {
+      const changed = listedScope !== undefined && scope !== listedScope;
+      if (changed) {
         speakerSelection.setManifest({ available: [], defaultValue: "" });
         listedScope = scope;
       }
       // User voices belong to the provider (and endpoint) that made them; only the live scope's are listed.
       speakerSelection.setOwner({ provider, endpoint });
+      // Clearing the old model's manifest also clears the in-memory pick.
+      if (changed && model) speakerSelection.reloadFromStorage();
       // Only a copy present when GET starts can be confirmed missing by this response.
       const queried = adapter.requiresConsentId
         ? new Map(speakerSelection.listUser().map((o) => [o.id, o.revision]))
         : undefined;
-      const mine = ++generation;
       const f = await selectFetch();
       const listed = await adapter.listVoices({
         baseUrl: eps.tts_base_url,
+        model,
         fetch: f,
         getApiKey,
         logger: log,
@@ -138,11 +145,7 @@ export function createVoiceListRefresh(deps: {
   };
 }
 
-/**
- * Refetches the voice list when an endpoints-override commit changes the TTS URL, speaker or
- * provider, or the TTS key changes. The override store notifies on every field's commit, so non-TTS edits (chat URL etc)
- * are filtered out here.
- */
+/** Refetch on a voice list change or a new TTS key. */
 export function wireVoiceListAutoRefresh(deps: {
   subscribe: (cb: () => void) => () => void;
   /** The TTS key store's subscription; a server that refused the list may accept the new key. */
@@ -155,7 +158,9 @@ export function wireVoiceListAutoRefresh(deps: {
   const key = (): string | null => {
     try {
       const eps = deps.getEndpoints();
-      return [eps?.tts_base_url, eps?.tts_speaker, eps?.tts_provider].join("\u0000");
+      const model =
+        eps && TTS_ADAPTERS[ttsProviderOf(eps)].voicesByModel ? eps.tts_model : undefined;
+      return [eps?.tts_base_url, eps?.tts_speaker, eps?.tts_provider, model].join("\u0000");
     } catch {
       return null;
     }

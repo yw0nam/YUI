@@ -60,6 +60,10 @@ const ko: Record<string, string> = {
   // voice tuning rows on the Voice page, one provider at a time
   "voice_tuning.title": "목소리 조정",
   "voice_tuning.note": "{provider} 설정이에요. 제공자마다 따로 저장돼요.",
+  "voice_tuning.style_weight.label": "스타일 강도",
+  "voice_tuning.style_weight.sub": "스타일이 드러나는 정도예요. 1.0부터 시작해 보세요.",
+  "voice_tuning.length.label": "음성 길이",
+  "voice_tuning.length.sub": "높을수록 느리게 말해요. 1.0이 보통이에요.",
   "voice_tuning.speed.label": "속도",
   "voice_tuning.speed.sub": "말하는 빠르기예요. 1.0이 보통이에요.",
   "voice_tuning.temperature.label": "Temperature",
