@@ -557,6 +557,8 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 
 For `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, and `focus` turns, there is no user utterance. The agent reads the trigger lines to decide whether and what to say.
 
+Speech text is the words the character says out loud, on every backend: it carries no code blocks and no tables. The client speaks all of it and shows it in a speech bubble a few lines tall, one page of whole sentences at a time.
+
 Firing a turn does not guarantee speech. The client renders whatever text the agent returns. Silence means the agent returns empty or no speech text. Once a character has the turn, no client-side gate decides whether it speaks (firing ≠ judgment).
 
 ::: tip
