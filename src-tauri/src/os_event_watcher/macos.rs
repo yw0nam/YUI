@@ -6,6 +6,8 @@ use super::{
     WindowAtPoint,
 };
 use block2::RcBlock;
+use core_graphics::display::CGDisplay;
+use core_graphics::geometry::{CGPoint, CGRect, CGSize};
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2_foundation::{NSDistributedNotificationCenter, NSNotification, NSString};
@@ -455,6 +457,41 @@ pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
         Some(w) => (w.owner_name, w.name),
         None => (None, None),
     }
+}
+
+/// Tolerance in points between a window rect and its display's bounds.
+const FULLSCREEN_TOLERANCE: f64 = 2.0;
+
+/// True when the frontmost user window covers its display.
+pub fn is_frontmost_fullscreen() -> bool {
+    let own_pid = std::process::id() as i32;
+    let foreign = super::pure_helpers::filter_listed(platform_windows(), own_pid, None);
+    let Some(window) = super::pure_helpers::first_user_window(foreign, process_base_name) else {
+        return false;
+    };
+    // The display query needs CGDisplay::main() to initialise the window-server connection.
+    let _ = CGDisplay::main();
+    let rect = CGRect::new(
+        &CGPoint::new(window.x, window.y),
+        &CGSize::new(window.width, window.height),
+    );
+    let Ok((displays, count)) = CGDisplay::displays_with_rect(rect, 1) else {
+        return false;
+    };
+    if count == 0 {
+        return false;
+    }
+    let bounds = CGDisplay::new(displays[0]).bounds();
+    super::pure_helpers::is_rect_covering_display(
+        (window.x, window.y, window.width, window.height),
+        (
+            bounds.origin.x,
+            bounds.origin.y,
+            bounds.size.width,
+            bounds.size.height,
+        ),
+        FULLSCREEN_TOLERANCE,
+    )
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

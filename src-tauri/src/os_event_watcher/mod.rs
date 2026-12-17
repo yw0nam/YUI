@@ -58,6 +58,7 @@ pub struct OsEventData {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presenting: Option<bool>,
     /// The frontmost user window covers its display.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub fullscreen: Option<bool>,
 }
 
@@ -179,10 +180,22 @@ mod macos;
 mod windows;
 
 #[cfg(target_os = "macos")]
-use macos::{platform_frontmost, platform_idle_ms, platform_lbutton_is_down, platform_windows};
+use macos::{
+    is_frontmost_fullscreen, platform_frontmost, platform_idle_ms, platform_lbutton_is_down,
+    platform_windows,
+};
 
 #[cfg(target_os = "windows")]
-use windows::{platform_frontmost, platform_idle_ms, platform_lbutton_is_down, platform_windows};
+use windows::{
+    is_frontmost_fullscreen, platform_frontmost, platform_idle_ms, platform_lbutton_is_down,
+    platform_windows,
+};
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+#[allow(dead_code)] // no fullscreen probe outside desktop platforms
+fn is_frontmost_fullscreen() -> bool {
+    false
+}
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn polling_loop(app: AppHandle) {
@@ -217,7 +230,7 @@ fn polling_loop(app: AppHandle) {
                     frontmost_app,
                     frontmost_title,
                     presenting: None,
-                    fullscreen: None,
+                    fullscreen: Some(is_frontmost_fullscreen()),
                 },
             },
         );

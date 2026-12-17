@@ -118,7 +118,7 @@ fn physical_window_to_at_point(w: &PhysicalWindow) -> Option<WindowAtPoint> {
         width,
         height,
         name: w.name.clone(),
-        owner_name: None, // Enumerated Windows windows do not resolve app-owner names.
+        owner_name: process_base_name(w.pid as u32),
         pid: w.pid,
         window_number: w.window_number,
         threads_window: false,
@@ -173,6 +173,14 @@ pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
         return (None, None);
     }
     (process_base_name(pid), window_title(hwnd))
+}
+
+/// True when the OS reports a full-screen app or presentation mode.
+pub fn is_frontmost_fullscreen() -> bool {
+    match unsafe { SHQueryUserNotificationState() } {
+        Ok(state) => super::pure_helpers::is_fullscreen_quns(state.0),
+        Err(_) => false,
+    }
 }
 
 /// Executable base name of `pid`, read via `QueryFullProcessImageNameW`.

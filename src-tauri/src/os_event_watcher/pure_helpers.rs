@@ -1,6 +1,8 @@
 //! Pure helpers for idle, frontmost window, listed windows, lock and presentation.
 use super::{epoch_ms, OsEventData, OsEventPayload, WindowAtPoint};
 
+const QUNS_BUSY: i32 = 2;
+const QUNS_RUNNING_D3D_FULL_SCREEN: i32 = 3;
 const QUNS_PRESENTATION_MODE: i32 = 4;
 const WTS_SESSION_LOCK: u32 = 7;
 const WTS_SESSION_UNLOCK: u32 = 8;
@@ -14,9 +16,14 @@ pub(super) fn presenting_from_query_state(state: i32) -> bool {
 /// Full-screen states from a `QUERY_USER_NOTIFICATION_STATE` value: busy, D3D full screen and presentation.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(super) fn is_fullscreen_quns(state: i32) -> bool {
-    let _ = state;
-    false
+    matches!(
+        state,
+        QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE
+    )
 }
+
+/// Allowance in points for the macOS menu bar or notch above a fullscreen window.
+const FULLSCREEN_TOP_ALLOWANCE: f64 = 40.0;
 
 /// Whether window rect `(x, y, w, h)` covers display rect `(x, y, w, h)` within `tolerance`.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -25,8 +32,13 @@ pub(super) fn is_rect_covering_display(
     disp: (f64, f64, f64, f64),
     tolerance: f64,
 ) -> bool {
-    let _ = (win, disp, tolerance);
-    false
+    if win.2 <= 0.0 || win.3 <= 0.0 || disp.2 <= 0.0 || disp.3 <= 0.0 {
+        return false;
+    }
+    (win.0 - disp.0).abs() <= tolerance
+        && (win.1 - disp.1).abs() <= tolerance + FULLSCREEN_TOP_ALLOWANCE
+        && win.2 >= disp.2 - tolerance
+        && win.3 >= disp.3 - FULLSCREEN_TOP_ALLOWANCE
 }
 
 /// `os_event` name for a `WM_WTSSESSION_CHANGE` code (7 is lock, 8 is unlock).
