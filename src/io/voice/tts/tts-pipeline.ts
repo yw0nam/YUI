@@ -13,6 +13,18 @@ import type { VoiceGate } from "./voice-gate";
 /** When synth rejects with this value it's a silent skip — takes the failed-skip path with no error log. */
 export const TTS_SKIP: unique symbol = Symbol("TTS_SKIP");
 
+/** Two cues as one: the later value wins the field it carries; a voice comes from the later cue only. */
+export function mergeCues(base: ExpressArgs | null, next: ExpressArgs): ExpressArgs {
+  const merged: ExpressArgs = {};
+  if (base?.emotion_id) merged.emotion_id = base.emotion_id;
+  if (base?.motion_id) merged.motion_id = base.motion_id;
+  if (next.emotion_id) merged.emotion_id = next.emotion_id;
+  if (next.motion_id) merged.motion_id = next.motion_id;
+  if (next.voice !== undefined) merged.voice = next.voice;
+  if (next.voice_spec_id !== undefined) merged.voice_spec_id = next.voice_spec_id;
+  return merged;
+}
+
 export interface TtsPipelineOptions {
   synth: TtsSynth;
   sink?: AudioSink;
@@ -49,6 +61,8 @@ export interface TtsPipeline {
   /** Submits one closed sentence and returns its index; blank text submits nothing and returns -1. `tracked` marks backend speech. */
   pushSentence(text: string, tracked: boolean): number;
   setCue(cue: ExpressArgs | null): void;
+  /** Returns the untaken pending cue and clears it. */
+  takeCue(): ExpressArgs | null;
   end(): void;
   dispose(): void;
   /** True while a clip plays, submitted sentences wait to play, or an interjected line is owed. */
@@ -437,7 +451,15 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     },
 
     setCue(cue) {
-      pendingCue = cue && (cue.emotion_id || cue.motion_id || cue.voice) ? cue : null;
+      const next = cue && (cue.emotion_id || cue.motion_id || cue.voice) ? cue : null;
+      if (next === null) pendingCue = null;
+      else pendingCue = pendingCue === null ? next : mergeCues(pendingCue, next);
+    },
+
+    takeCue() {
+      const cue = pendingCue;
+      pendingCue = null;
+      return cue;
     },
 
     end() {
