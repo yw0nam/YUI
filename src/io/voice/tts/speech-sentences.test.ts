@@ -147,6 +147,24 @@ describe("createSpeechSentences — a code block or a table is shown and not spo
       ["    | - | - |"],
       [{ slice: "    | - | - |", spoken: "| - | - |" }],
     ],
+    [
+      "backticks closed on one line are inline text",
+      ["```foo``` is inline."],
+      [{ slice: "```foo``` is inline.", spoken: "```foo``` is inline." }],
+    ],
+    [
+      "a pipe-led line with no delimiter row after it",
+      ["| a | b |"],
+      [{ slice: "| a | b |", spoken: "| a | b |" }],
+    ],
+    [
+      "a list item and a horizontal rule",
+      ["- milk\n---"],
+      [
+        { slice: "- milk", spoken: "- milk" },
+        { slice: "\n---", spoken: "---" },
+      ],
+    ],
   ])("%s", (_label, deltas, expected, joined) => {
     const sentences = cut(...deltas);
     expect(sentences).toEqual(expected);

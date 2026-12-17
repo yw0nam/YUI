@@ -754,7 +754,7 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
       ],
     ],
   ])("%s in a reply reaches the bubble and not the voice", (_label, input, texts, pushes) => {
-    const h = setup();
+    const h = setup({ maxInflight: 3 });
     h.sp.onSpeech(input, ID);
 
     expect(h.synth.texts()).toEqual(texts);
