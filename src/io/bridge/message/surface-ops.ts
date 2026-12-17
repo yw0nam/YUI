@@ -90,11 +90,17 @@ export const surfaceOps = {
   ),
   push: entry(
     "pushSpeech",
-    (delta) => ({ delta }),
-    (p, s) => s.pushSpeech(p.delta),
+    (text, _identity, sentence) => (sentence === undefined ? { text } : { text, sentence }),
+    (p, s) => s.pushSpeech(p.text, undefined, p.sentence),
     {
       bubble: true,
     },
+  ),
+  playback: entry(
+    "speechPlayback",
+    (event) => ({ event }),
+    (p, s) => s.speechPlayback(p.event),
+    { bubble: true },
   ),
   end: entry(
     "endSpeech",

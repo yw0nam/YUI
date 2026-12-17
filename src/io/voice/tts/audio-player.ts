@@ -6,11 +6,14 @@ const audioGlobal = globalThis as unknown as {
 };
 
 export interface AudioSink {
-  /** onAmplitude receives the normalized mouth-open value (0..1) every frame; onStart fires once playback starts. */
+  /**
+   * onAmplitude receives the normalized mouth-open value (0..1) every frame; onStart fires once
+   * playback starts, with the clip's decoded length. A sink with no audio device never calls it.
+   */
   play(
     wav: ArrayBuffer,
     onAmplitude?: (mouthOpen: number) => void,
-    onStart?: () => void,
+    onStart?: (durationMs: number) => void,
   ): Promise<void>;
   stop(): void;
 }
@@ -120,7 +123,7 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
         };
 
         source.start();
-        onStart?.();
+        onStart?.(buffer.duration * 1000);
         rafId = requestAnimationFrame(sample);
       });
     },

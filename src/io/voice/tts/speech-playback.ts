@@ -5,7 +5,8 @@
  *  - tts-pipeline onAmplitude → renderer.setMouthOpen  (mouth follows TTS volume)
  *  - tts-pipeline onCuePlay → the sentence's face, held by a lease speech gives back
  *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech + speech's face back
- *  - onSpeechDelta/onSpeechEnd → speech-bubble streaming (fade deferred) + drives the pipeline
+ *  - onSpeechDelta/onSpeechEnd → one sentence at a time: its raw markdown slice to the bubble, its
+ *    spoken text to the pipeline, whose playback position comes back as surfaces.speechPlayback
  *
  * The bubble is held via endSpeech({ defer:true }) and only dwells→fades once playback ends
  * (onPlaybackEnd) through finishSpeech(). Even on turns where audio never plays (TTS disabled/empty
@@ -17,11 +18,18 @@
  * then resumes the queue; a resume line restores the interrupted line before it plays on.
  */
 
-import type { EmotionId, ExpressArgs, PlaybackOutcome, UtteranceIdentity } from "../../../contract";
+import type {
+  EmotionId,
+  ExpressArgs,
+  PlaybackOutcome,
+  SentencePlayback,
+  UtteranceIdentity,
+} from "../../../contract";
 import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
+import { createSentenceSegmenter } from "./sentence-segmenter";
 import { createEmojiStripper } from "./strip-emoji";
-import { createLinkStripper } from "./strip-links";
+import { createLinkStripper, type LinkSpan } from "./strip-links";
 import {
   createTtsPipeline,
   type SpokenSplit,
@@ -53,9 +61,10 @@ interface PlaybackSurfaces {
     identity?: UtteranceIdentity,
     opts?: { aside?: boolean; parks?: "new" | "keep" },
   ): void;
-  pushSpeech(delta: string, identity?: UtteranceIdentity): void;
+  pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
+  speechPlayback(event: SentencePlayback): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. */
   restoreSpeech(): void;
 }
@@ -259,9 +268,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   async function speakLine(line: string, parks: "new" | "keep"): Promise<PlaybackOutcome | "cut"> {
     const began = Date.now();
     surfaces.beginSpeech(undefined, { aside: true, parks });
-    const shown = stripper.push(line);
-    const spoken = links.push(shown) + links.flush();
-    stripper.flush();
+    const shown = createEmojiStripper().push(line);
+    const aside = createLinkStripper();
+    const spoken = aside.push(shown).text + aside.flush().text;
     surfaces.pushSpeech(shown);
     surfaces.endSpeech({ defer: true });
     const pending = pipeline.interject(spoken);
@@ -363,6 +372,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         renderer.setMouthOpen(rms);
       },
       onCuePlay: applyCue,
+      onSentencePlayback: (event) => emit(() => surfaces.speechPlayback(event)),
       onIdle: reportAudioOwed,
       onInterjectEnd: (outcome) => {
         interjectOutcomes.push(outcome);
@@ -387,8 +397,93 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   }
 
   let pipeline = buildPipeline();
-  const stripper = createEmojiStripper();
-  const links = createLinkStripper();
+
+  // The line in, sentence by sentence: the display text it has shown, the spoken text its
+  // segmenter cut, and the raw index of each spoken character, so every sentence carries its
+  // whole markdown slice — a link's `](url)` included — beside the words the voice says.
+  let stripper = createEmojiStripper();
+  let links = createLinkStripper();
+  let segmenter = createSentenceSegmenter();
+  let rawLine = "";
+  let spoken = "";
+  let rawAt: number[] = [];
+  // The spoken index just past the last sentence handled and the raw index just past the last slice.
+  let spokenAt = 0;
+  let sliceAt = 0;
+  let spans: LinkSpan[] = [];
+  // Whether the sentence now being cut is backend speech; a client line's delta marks its own.
+  let lineTracked = false;
+  // A sentence whose cut fell inside a link's label waits here for the sentence it joins.
+  let pending: { text: string; at: number } | null = null;
+
+  function resetLine(): void {
+    stripper = createEmojiStripper();
+    links = createLinkStripper();
+    segmenter = createSentenceSegmenter();
+    rawLine = "";
+    spoken = "";
+    rawAt = [];
+    spokenAt = 0;
+    sliceAt = 0;
+    spans = [];
+    pending = null;
+    lineTracked = false;
+  }
+
+  // Hands the bubble one sentence's raw slice and the voice its spoken text, with the index it gave it.
+  function pushSlice(text: string, start: number, end: number): void {
+    const slice = rawLine.slice(start, end);
+    sliceAt = end;
+    const display = open?.displayIdentity;
+    const index = muted ? -1 : pipeline.pushSentence(text, lineTracked);
+    emit(() => surfaces.pushSpeech(slice, display, index === -1 ? undefined : index));
+  }
+
+  // One closed sentence: its raw slice ends where its last spoken character does, past any link
+  // syntax that belongs with its label; a cut inside a link's label joins the next sentence.
+  function saySentence(spokenSentence: string, last: boolean): void {
+    const at = spoken.indexOf(spokenSentence, spokenAt);
+    spokenAt = at + spokenSentence.length;
+    const endOfSpeech = rawAt[spokenAt - 1] + 1;
+    const text = pending === null ? spokenSentence : `${pending.text} ${spokenSentence}`;
+    const start = pending === null ? sliceAt : pending.at;
+    pending = null;
+    if (!last && spans.some((span) => span.start <= endOfSpeech && endOfSpeech < span.end)) {
+      pending = { text, at: start };
+      return;
+    }
+    let end = endOfSpeech;
+    for (const span of spans) if (span.start <= end && end < span.end) end = span.end;
+    pushSlice(text, start, last ? rawLine.length : end);
+  }
+
+  // The line's rest: a bracket run that never became a link, then the segmenter's held text.
+  function flushSpeech(): void {
+    const tail = links.flush();
+    if (tail.text !== "") {
+      rawAt.push(...tail.raw);
+      spans.push(...tail.links);
+      spoken += tail.text;
+      for (const sentence of segmenter.push(tail.text)) saySentence(sentence, false);
+    }
+    // flush held-back emoji carry (discards it — it's all emoji).
+    stripper.flush();
+    const rest = segmenter.flush();
+    if (rest !== null) saySentence(rest, true);
+    const held = pending;
+    pending = null;
+    if (held) pushSlice(held.text, held.at, rawLine.length);
+  }
+
+  // The unspoken half of a cut: the sentence the segmenter holds and the one waiting on a link.
+  function cutSplit(): SpokenSplit {
+    const split = pipeline.spokenSplit();
+    const tail = [pending?.text, segmenter.peek()].filter(Boolean).join(" ");
+    if (tail !== "" && open?.identity !== undefined) {
+      split.unspoken = split.unspoken === "" ? tail : `${split.unspoken} ${tail}`;
+    }
+    return split;
+  }
 
   // The disposed pipeline never fires the boundaries it held, so the queue drops with the cut report.
   function closeTracked(split: SpokenSplit): boolean {
@@ -410,8 +505,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   }
 
   function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
-    const clean = stripper.push(text);
     if (open === null) {
+      resetLine();
       emit(() => surfaces.beginSpeech(identity, aside ? { aside } : undefined));
       // A muted remainder still shows in the bubble, and stays out of the record.
       open = {
@@ -428,21 +523,23 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         options.onUtteranceEnd?.("interrupted", undefined, snapshot);
       }
     }
-    const display = open.displayIdentity;
-    emit(() => surfaces.pushSpeech(clean, display));
-    if (!muted) pipeline.pushTextDelta(links.push(clean), identity !== undefined);
+    lineTracked = identity !== undefined;
+    const shown = stripper.push(text);
+    rawLine += shown;
+    const stripped = links.push(shown);
+    rawAt.push(...stripped.raw);
+    spans.push(...stripped.links);
+    spoken += stripped.text;
+    for (const sentence of segmenter.push(stripped.text)) saySentence(sentence, false);
     reportAudioOwed();
   }
 
   function end(): void {
-    // a held-back `[…` that never became a link is still spoken.
-    const tail = links.flush();
-    if (tail) pipeline.pushTextDelta(tail, open?.identity !== undefined);
+    // The rest of the line closes its last sentence, so nothing it held is left unspoken.
+    if (open !== null) flushSpeech();
     muted = false;
     mutedReported = false;
     if (open === null) return;
-    // flush held-back emoji carry (discards it — it's all emoji).
-    stripper.flush();
     // Keep the bubble until playback ends — onPlaybackEnd releases it via finishSpeech.
     const display = open.displayIdentity;
     emit(() => surfaces.endSpeech({ defer: true }, display));
@@ -508,10 +605,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     interrupt(opts) {
       cutBreakOff();
-      stripper.reset();
-      links.reset();
       // Read before the dispose below — a disposed pipeline reports nothing.
-      const split = pipeline.spokenSplit();
+      const split = cutSplit();
+      resetLine();
       pipeline.dispose();
       pipeline = buildPipeline();
       // The disposed pipeline never fires its boundary — a callback still waiting on it would
@@ -530,9 +626,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     abort() {
       cutBreakOff();
-      stripper.reset();
-      links.reset();
-      const split = pipeline.spokenSplit();
+      const split = cutSplit();
+      resetLine();
       // Abnormal end: dispose the pipeline + release the held bubble immediately. No rebuild, as there's no next turn.
       pipeline.dispose();
       // No next turn to drain them, and nothing here should still speak.

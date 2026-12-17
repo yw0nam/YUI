@@ -435,7 +435,14 @@ function isStreamOp(v: unknown): v is MessageSurfaceOp {
     case "begin":
       return isOptional(o.aside, isBool) && isOptional(o.parks, (v) => v === "new" || v === "keep");
     case "push":
-      return isString(o.delta);
+      return isString(o.text) && isOptional(o.sentence, isFiniteNumber);
+    case "playback": {
+      if (o.event === null || typeof o.event !== "object") return false;
+      const event = o.event as Record<string, unknown>;
+      if (!isFiniteNumber(event.sentence)) return false;
+      if (event.type === "start") return isFiniteNumber(event.durationMs);
+      return event.type === "end" || event.type === "skip";
+    }
     case "end":
       return isOptional(o.defer, isBool);
     case "finish":
