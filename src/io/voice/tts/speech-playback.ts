@@ -414,11 +414,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     emit(() => surfaces.pushSpeech(sentence.slice, display, index === -1 ? undefined : index));
   }
 
-  // The unspoken half of a cut: the sentences the pipeline never played, then the text still held.
-  // A line that was never backend speech has no report of its own, so its text is dropped with it.
+  // The unspoken half of a cut: the sentences the pipeline never played, then the text a tracked
+  // line still holds; a client line's text belongs to no report, even a queued reply's.
   function cutSplit(): SpokenSplit {
     const split = pipeline.spokenSplit();
-    const tail = sentences.held();
+    const tail = open?.identity === undefined ? "" : sentences.held();
     return tail === ""
       ? split
       : { ...split, unspoken: split.unspoken === "" ? tail : `${split.unspoken} ${tail}` };
