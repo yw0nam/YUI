@@ -138,7 +138,7 @@ export function createBlockSplitter(): BlockSplitter {
           if (state === "fence") {
             addBlock(out, `${content}\n`);
             if (closesFence(content, fenceChar, fenceLength)) state = "start";
-          } else if (withoutCR(content).includes("|")) {
+          } else if (fenceOpening(content) === null && withoutCR(content).includes("|")) {
             addBlock(out, `${content}\n`);
           } else {
             state = "start";
@@ -194,9 +194,7 @@ export function createBlockSplitter(): BlockSplitter {
         if (withoutCR(line).includes("|")) addBlock(out, line);
         else finishLine(out, line, "");
       } else if (state === "held") {
-        const content = line;
-        line = "";
-        finishLine(out, content, "");
+        finishLine(out, line, "");
         releaseHeader(out);
       } else {
         releaseHeader(out);
