@@ -9,7 +9,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { GazeKnobs } from "../../../config/validators/avatar/types";
-import { createCursorGaze, cursorToResidual, type CursorGaze } from "./cursor-gaze";
+import { type CursorGaze, createCursorGaze, cursorToResidual } from "./cursor-gaze";
 
 const RAD2DEG = 180 / Math.PI;
 const noopLog = { error: () => {} };
@@ -302,9 +302,7 @@ describe("createCursorGaze — step()", () => {
 });
 
 describe("createCursorGaze — saccades and gaze shift", () => {
-  function makeGaze(
-    opts: { gaze?: GazeKnobs; rng?: () => number; onGazeShift?: () => void } = {},
-  ) {
+  function makeGaze(opts: { gaze?: GazeKnobs; rng?: () => number; onGazeShift?: () => void } = {}) {
     const fixture = makeFixture();
     const gaze = createCursorGaze({
       camera: fixture.camera,

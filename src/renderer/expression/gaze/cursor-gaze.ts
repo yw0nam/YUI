@@ -17,7 +17,8 @@ import * as THREE from "three";
 import type { GazeKnobs } from "../../../config/validators/avatar/types";
 import type { BoneOffsets } from "../../motion/bone-offsets/bone-offsets";
 import { downPitchSign } from "./bone-pitch";
-import { advanceGaze, type GazeState, NEUTRAL_GAZE, splitHeadNeck } from "./gaze-tracker";
+import { advanceGaze, clampDeg, type GazeState, NEUTRAL_GAZE, splitHeadNeck } from "./gaze-tracker";
+import { advanceSaccade, REST_SACCADE, type SaccadeState } from "./saccade";
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -71,6 +72,10 @@ interface CursorGazeDeps {
   mountWidth(): number;
   /** Mount element height (CSS px) — head screen-projection. */
   mountHeight(): number;
+  /** Random source for saccade target draws; defaults to Math.random. */
+  rng?: () => number;
+  /** Called inside a step when the shaped gaze target jumps by at least shiftDeg. */
+  onGazeShift?: () => void;
 }
 
 export interface CursorGaze {
@@ -99,6 +104,8 @@ export interface CursorGaze {
 
 export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   const { camera, getVrm, log, addRotation, mountWidth, mountHeight } = deps;
+  const rng = deps.rng ?? Math.random;
+  const onGazeShift = deps.onGazeShift;
 
   // ── Cursor gaze (head/eye tracking) state ────────────────────────────────────
   // Thresholds from configs/avatar.json; null until the config arrives (this layer is
@@ -110,6 +117,13 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   let gazeState: GazeState = { ...NEUTRAL_GAZE };
   // True while the damped gaze is still easing toward target — gates the idle frame cap.
   let gazeConverging = false;
+  // Ambient eye saccades: off until Tier 1 switches them on; the state carries the held offset.
+  let saccadesEnabled = false;
+  let saccadeState: SaccadeState = { ...REST_SACCADE };
+  // True when the previous step was live, so lookAt gets one last write at the gaze value.
+  let gazeWasLive = false;
+  // Shaped gaze target of the previous step, for the gaze-shift jump signal.
+  let gazeShiftFrom: { yaw: number; pitch: number } | null = null;
   // Cached head/neck bones for the per-frame nudge (refreshed on load; no per-frame lookup).
   let gazeHeadBone: THREE.Object3D | null = null;
   let gazeNeckBone: THREE.Object3D | null = null;
@@ -207,35 +221,60 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     );
     gazeState = adv.state;
     gazeConverging = adv.converging;
-    if (!adv.active) return; // settled at neutral — leave the motion/eyes untouched.
+
+    const shapedYaw = adv.target.headYaw + adv.target.eyeYaw;
+    const shapedPitch = adv.target.headPitch + adv.target.eyePitch;
+    if (
+      gazeShiftFrom !== null &&
+      Math.hypot(shapedYaw - gazeShiftFrom.yaw, shapedPitch - gazeShiftFrom.pitch) >=
+        gazeConfig.shiftDeg
+    ) {
+      onGazeShift?.();
+    }
+    gazeShiftFrom = { yaw: shapedYaw, pitch: shapedPitch };
+
+    const amplitude = !saccadesEnabled
+      ? { yawDeg: 0, pitchDeg: 0 }
+      : adv.active
+        ? { yawDeg: gazeConfig.saccadeTrackedDeg, pitchDeg: gazeConfig.saccadeTrackedDeg }
+        : { yawDeg: gazeConfig.saccadeYawDeg, pitchDeg: gazeConfig.saccadePitchDeg };
+    saccadeState = advanceSaccade(saccadeState, dt, gazeConfig, amplitude, rng);
+
+    const live = adv.active || saccadeState.yaw !== 0 || saccadeState.pitch !== 0;
+    const writeLookAt = live || gazeWasLive;
+    gazeWasLive = live;
+    if (!writeLookAt) return; // settled at neutral — leave the motion/eyes untouched.
 
     try {
-      const hasNeck = gazeNeckBone !== null;
-      const yawSplit = splitHeadNeck(gazeState.headYaw, gazeConfig.headNeckSplit, hasNeck);
-      const pitchSplit = splitHeadNeck(gazeState.headPitch, gazeConfig.headNeckSplit, hasNeck);
-      if (gazeNeckBone) {
-        gazeDeltaEuler.set(
-          bonePitchSign * pitchSplit.neck * DEG2RAD,
-          yawSplit.neck * DEG2RAD,
-          0,
-          "YXZ",
-        );
-        addRotation(gazeNeckBone, gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
-      }
-      if (gazeHeadBone) {
-        gazeDeltaEuler.set(
-          bonePitchSign * pitchSplit.head * DEG2RAD,
-          yawSplit.head * DEG2RAD,
-          0,
-          "YXZ",
-        );
-        addRotation(gazeHeadBone, gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
+      if (adv.active) {
+        const hasNeck = gazeNeckBone !== null;
+        const yawSplit = splitHeadNeck(gazeState.headYaw, gazeConfig.headNeckSplit, hasNeck);
+        const pitchSplit = splitHeadNeck(gazeState.headPitch, gazeConfig.headNeckSplit, hasNeck);
+        if (gazeNeckBone) {
+          gazeDeltaEuler.set(
+            bonePitchSign * pitchSplit.neck * DEG2RAD,
+            yawSplit.neck * DEG2RAD,
+            0,
+            "YXZ",
+          );
+          addRotation(gazeNeckBone, gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
+        }
+        if (gazeHeadBone) {
+          gazeDeltaEuler.set(
+            bonePitchSign * pitchSplit.head * DEG2RAD,
+            yawSplit.head * DEG2RAD,
+            0,
+            "YXZ",
+          );
+          addRotation(gazeHeadBone, gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
+        }
       }
       // Eyes — applied inside vrm.update (after the head nudge is copied to raw bones).
       if (gazeLookAtReady && currentVrm.lookAt) {
-        currentVrm.lookAt.yaw = gazeState.eyeYaw;
+        currentVrm.lookAt.yaw = clampDeg(gazeState.eyeYaw + saccadeState.yaw, gazeConfig.eyeMaxDeg);
+        const pitch = clampDeg(gazeState.eyePitch + saccadeState.pitch, gazeConfig.eyeMaxDeg);
         // This module's pitch is positive up; three-vrm's lookAt pitch is positive down.
-        currentVrm.lookAt.pitch = -gazeState.eyePitch;
+        currentVrm.lookAt.pitch = pitch === 0 ? 0 : -pitch;
       }
     } catch (err) {
       log.error("step_gaze_apply", { error: String(err) });
@@ -248,7 +287,10 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     gazeNeckBone = vrm.humanoid?.getNormalizedBoneNode("neck") ?? null;
     bonePitchSign = -downPitchSign(vrm);
     gazeState = { ...NEUTRAL_GAZE };
+    saccadeState = { ...REST_SACCADE };
     gazeConverging = false;
+    gazeWasLive = false;
+    gazeShiftFrom = null;
     gazeLookAtReady = vrm.lookAt != null;
     if (vrm.lookAt) vrm.lookAt.autoUpdate = false; // we drive yaw/pitch ourselves each frame.
   }
@@ -261,7 +303,10 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     gazeLookAtReady = false;
     hasWorldTarget = false;
     gazeState = { ...NEUTRAL_GAZE };
+    saccadeState = { ...REST_SACCADE };
     gazeConverging = false;
+    gazeWasLive = false;
+    gazeShiftFrom = null;
   }
 
   return {
@@ -278,7 +323,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       gazeEnabled = enabled;
     },
     setSaccadesEnabled(enabled) {
-      void enabled;
+      saccadesEnabled = enabled;
     },
     setCursorCss(pos) {
       gazeCursor = pos;
