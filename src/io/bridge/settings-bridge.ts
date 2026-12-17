@@ -214,6 +214,8 @@ const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 const isNonEmptyString = (v: unknown): v is string => isString(v) && v !== "";
 const isThreadsTab = (v: unknown): v is ThreadsTab => v === "threads" || v === "terminal";
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNonNegative = (v: unknown): v is number => isFiniteNumber(v) && v >= 0;
+const isSentenceIndex = (v: unknown): v is number => isNonNegative(v) && Number.isInteger(v);
 const isBasePace = (v: unknown): v is BasePace =>
   v !== "off" && (PACES as readonly unknown[]).includes(v);
 
@@ -435,7 +437,14 @@ function isStreamOp(v: unknown): v is MessageSurfaceOp {
     case "begin":
       return isOptional(o.aside, isBool) && isOptional(o.parks, (v) => v === "new" || v === "keep");
     case "push":
-      return isString(o.delta);
+      return isString(o.text) && isOptional(o.sentence, isSentenceIndex);
+    case "playback": {
+      if (o.event === null || typeof o.event !== "object") return false;
+      const event = o.event as Record<string, unknown>;
+      if (!isSentenceIndex(event.sentence)) return false;
+      if (event.type === "start") return isNonNegative(event.durationMs);
+      return event.type === "end" || event.type === "skip";
+    }
     case "end":
       return isOptional(o.defer, isBool);
     case "finish":

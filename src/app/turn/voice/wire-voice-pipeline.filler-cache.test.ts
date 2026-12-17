@@ -67,6 +67,7 @@ const surfaces = {
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
   restoreSpeech: vi.fn(),
+  speechPlayback: vi.fn(),
 };
 
 const readingListeners = new Set<(s: { text: string }) => void>();
@@ -296,10 +297,14 @@ describe("pronunciation list", () => {
     await speak(voice, "秧秧、おはよう。", 1);
 
     expect(synthInputs()).toEqual(["ヤンヤン、おはよう。"]);
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith("秧秧、おはよう。", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
+    expect(surfaces.pushSpeech).toHaveBeenCalledWith(
+      "秧秧、おはよう。",
+      {
+        turn_id: "7",
+        event_name: "user.text_submitted",
+      },
+      0,
+    );
   });
 
   it("reads a prewarmed failure line through the dictionary", async () => {

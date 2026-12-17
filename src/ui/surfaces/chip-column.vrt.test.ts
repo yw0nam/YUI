@@ -34,15 +34,10 @@ afterEach(() => {
 
 /** Three batched signals and, unless left out, two urgent ones; two waiting Threads and one running task. */
 function build({ urgent = true, namePlate = false } = {}) {
-  let allShown!: () => void;
-  const typed = new Promise<void>((resolve) => {
-    allShown = resolve;
-  });
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
     bubbleDisplay: () => "keep",
-    onAllShown: allShown,
     namePlate,
   });
   const mount = surfaces.chipColumn;
@@ -107,28 +102,34 @@ function build({ urgent = true, namePlate = false } = {}) {
     onWindowBlur: async () => () => {},
   });
   disposers.push(surfaces.dispose, signals.dispose, threads.dispose, tasks.dispose, detach);
-  return { surfaces, column: mount, threads, typed, collapsed, model };
+  return { surfaces, column: mount, threads, collapsed, model };
 }
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  // Entrances (the chips' fades and slides) end here; the endless ones run on.
+  // Entrances (the chips' fades and slides) end here; the endless ones (the bubble's 3px bob) hold at their start, so a measure does not depend on when it runs.
   for (const animation of document.getAnimations()) {
-    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) animation.finish();
+    if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) {
+      animation.finish();
+      continue;
+    }
+    animation.pause();
+    animation.currentTime = 0;
   }
   await new Promise(requestAnimationFrame);
 }
 
 type Built = ReturnType<typeof build>;
 
-/** Shows a bubble at its cap and waits until its line is typed. */
-async function showBubble({ surfaces, typed }: Built): Promise<void> {
+/** Shows a bubble at its cap and waits until its first page is typed (a reply this long pages). */
+async function showBubble({ surfaces }: Built): Promise<void> {
   surfaces.beginSpeech();
   surfaces.pushSpeech(
     "- one\n- two\n- three\n- four\n- five\n- six\n- seven\n- eight\n- nine\n- ten",
   );
   surfaces.endSpeech({ defer: true });
-  await typed;
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  while (bubble.classList.contains("is-typing")) await new Promise(requestAnimationFrame);
 }
 
 const shown = (column: HTMLElement): HTMLElement[] =>

@@ -13,12 +13,12 @@ import type {
   AttachedThread,
   DroppedItem,
   PlaybackOutcome,
+  SentencePlayback,
   SkillCall,
   UtteranceIdentity,
 } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/websocket/websocket-frames";
-import { createCoalescingBridge } from "./coalesce-pushes";
 import type {
   CommandReplyState,
   InputDraft,
@@ -67,9 +67,12 @@ export interface RemoteSurfaces {
   ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
-  pushSpeech(delta: string): void;
+  /** One closed sentence, with the number the voice gave it; the identity stays on her side. */
+  pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   endSpeech(opts?: { defer?: boolean }): void;
   finishSpeech(outcome?: PlaybackOutcome): void;
+  /** One sentence of the line started playing, ended, or was skipped unheard. */
+  speechPlayback(event: SentencePlayback): void;
   hideSpeech(): void;
   /** Opens the message window's bubble with the user's message quoted on its first line. */
   quoteUser(quote: UserQuote): void;
@@ -117,10 +120,9 @@ export interface RemoteSurfaces {
 }
 
 export function createRemoteSurfaces(
-  rawBridge: MessageBridge,
+  bridge: MessageBridge,
   opts?: { holdSummon?: boolean },
 ): RemoteSurfaces {
-  const bridge = createCoalescingBridge(rawBridge);
   const log = createLogger("message-remote");
   const submitHandlers: SubmitCallback[] = [];
   const stopHandlers: Array<() => void> = [];
@@ -263,7 +265,6 @@ export function createRemoteSurfaces(
       openSettingsHandlers.push(cb);
     },
     dispose() {
-      bridge.flush();
       unlisten();
       submitHandlers.length = 0;
       commandHandlers.length = 0;

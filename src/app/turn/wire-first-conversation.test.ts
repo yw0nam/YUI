@@ -35,12 +35,13 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
       restoreSpeech: vi.fn(),
+      speechPlayback: vi.fn(),
     },
     pipeline: { synth: () => Promise.reject(new Error("unused")) },
     createPipeline: (opts) => {
       pipeline = opts;
       return {
-        pushTextDelta: vi.fn(),
+        pushSentence: () => 0,
         setCue: vi.fn(),
         end: () => {
           if (over.endsInsideSpeak) opts.onPlaybackEnd?.();

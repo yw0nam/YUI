@@ -95,6 +95,7 @@ export function wireDispatcher(deps: {
     | "beginSpeech"
     | "pushSpeech"
     | "endSpeech"
+    | "speechPlayback"
   >;
   reasoning: Pick<ReasoningStore, "append" | "finish" | "interrupt">;
   getEndpoints: () => EndpointsConfig;

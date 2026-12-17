@@ -291,6 +291,7 @@ export function createUnifiedView(deps: {
         case "begin":
         case "restore":
         case "push":
+        case "playback":
         case "end":
         case "finish":
         case "hide":

@@ -46,6 +46,7 @@ const RECEIVER_METHODS = [
   "beginSpeech",
   "restoreSpeech",
   "pushSpeech",
+  "speechPlayback",
   "endSpeech",
   "finishSpeech",
   "hideSpeech",
@@ -194,9 +195,30 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
   ],
   push: [
     {
+      title: "push a sentence",
+      send: (r) => r.pushSpeech("hello", undefined, 3),
+      wire: { op: "push", text: "hello", sentence: 3 },
+      received: [["pushSpeech", ["hello", undefined, 3]]],
+    },
+    {
+      title: "push text with no sentence number",
       send: (r) => r.pushSpeech("hello"),
-      wire: { op: "push", delta: "hello" },
-      received: [["pushSpeech", ["hello"]]],
+      wire: { op: "push", text: "hello" },
+      received: [["pushSpeech", ["hello", undefined, undefined]]],
+    },
+  ],
+  playback: [
+    {
+      title: "playback start",
+      send: (r) => r.speechPlayback({ sentence: 1, type: "start", durationMs: 1200 }),
+      wire: { op: "playback", event: { sentence: 1, type: "start", durationMs: 1200 } },
+      received: [["speechPlayback", [{ sentence: 1, type: "start", durationMs: 1200 }]]],
+    },
+    {
+      title: "playback end",
+      send: (r) => r.speechPlayback({ sentence: 1, type: "end" }),
+      wire: { op: "playback", event: { sentence: 1, type: "end" } },
+      received: [["speechPlayback", [{ sentence: 1, type: "end" }]]],
     },
   ],
   end: [

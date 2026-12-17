@@ -298,6 +298,61 @@
   border-radius: 999px;
 }
 
+/* Hidden clone of the scroller inside the box used to measure whether a candidate page fits. */
+.yui-bubble .yui-bubble__box > .yui-bubble__scroll.yui-bubble__measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  flex: none;
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  text-wrap: wrap;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+/* A paged box never scrolls and wraps identically to its measuring clone so no measured page clips. */
+.yui-bubble.is-paged .yui-bubble__scroll {
+  overflow: hidden;
+  text-wrap: wrap;
+}
+/* A page change fades the new page in over the fast duration (opacity only under reduced motion). */
+.yui-bubble.is-paged .yui-bubble__text {
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-bubble.is-paged.is-page-swap .yui-bubble__text {
+  opacity: 0;
+  transition: none;
+}
+/* Keyboard focus ring when a paged box takes Enter/Space focus. */
+.yui-bubble__box:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius);
+}
+/* Still chevron in the box's bottom padding while more pages follow and the shown page is typed. */
+.yui-bubble__more {
+  position: absolute;
+  right: 38px;
+  bottom: calc((var(--yui-bubble-pad-bottom) - 12px) / 2);
+  z-index: 3;
+  color: var(--yui-text-mute);
+  line-height: 1;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+  pointer-events: none;
+}
+.yui-bubble__more.is-on {
+  opacity: 1;
+}
+.yui-bubble__more svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
 .yui-bubble.is-visible {
   opacity: 1;
   transform: translateX(-50%) scale(1);
@@ -611,6 +666,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* A paged reply shows the quote slot on page 1 only and clamps its text to one line on overflow. */
+.yui-bubble.is-page-no-quote .yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__quote {
+  display: none;
+}
+.yui-bubble.is-quote-tight .yui-bubble__quote-text,
+.yui-bubble__measure.is-quote-tight .yui-bubble__quote-text {
+  -webkit-line-clamp: 1;
+}
 /* Attached Threads wrap under the line as quiet pills. */
 .yui-bubble__quote:has(.yui-bubble__quote-thread) {
   flex-wrap: wrap;
@@ -637,9 +700,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Alone in the box, the line has nothing to divide from. */
-.yui-bubble__box:has(.yui-bubble__text:empty):not(:has(.yui-bubble__think:not([hidden])))
-.yui-bubble__quote {
+/* Alone in the box, the line has nothing to divide from (excludes the hidden measuring clone). */
+/* biome-ignore format: one-line selector */
+.yui-bubble__scroll:not(.yui-bubble__measure):has(> .yui-bubble__text:empty):not(:has(> .yui-bubble__think:not([hidden])))
+> .yui-bubble__quote {
   margin-bottom: 0;
   padding-bottom: 0;
   border-bottom: 0;
@@ -769,6 +833,10 @@
 /* One caret at a time: the speech caret takes over once the reply streams. */
 .yui-bubble.is-streaming .yui-bubble__think-text.is-live::after {
   content: none;
+}
+/* A paged reply shows the reasoning disclosure on page 1 only. */
+.yui-bubble.is-page-no-quote .yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__think {
+  display: none;
 }
 
 /* ── Backlog — the session's earlier lines above the box; its panel and toggle take their own pointers ── */

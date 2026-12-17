@@ -66,6 +66,7 @@ function setup(): VoicePipeline {
       endSpeech: vi.fn(),
       finishSpeech: vi.fn(),
       restoreSpeech: vi.fn(),
+      speechPlayback: vi.fn(),
     },
     turnLog: createTurnLog(),
     getEndpoints: () => ({

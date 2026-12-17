@@ -45,6 +45,7 @@ const surfaces = {
   endSpeech: vi.fn(),
   finishSpeech: vi.fn(),
   restoreSpeech: vi.fn(),
+  speechPlayback: vi.fn(),
 };
 
 const IDENTITY = { turn_id: "7", event_name: "user.text_submitted" };

@@ -6,6 +6,7 @@
  * stop callbacks register once and fire from whichever side the user types on.
  */
 
+import type { SentencePlayback } from "../../contract";
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
@@ -39,6 +40,7 @@ type SpeechSide = Pick<
   | "pushSpeech"
   | "endSpeech"
   | "finishSpeech"
+  | "speechPlayback"
   | "hideSpeech"
   | "quoteUser"
   | "quoteSignals"
@@ -49,7 +51,13 @@ type SpeechSide = Pick<
 
 type LineSide = Pick<
   Surfaces,
-  "beginSpeech" | "restoreSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "hideSpeech"
+  | "beginSpeech"
+  | "restoreSpeech"
+  | "pushSpeech"
+  | "endSpeech"
+  | "finishSpeech"
+  | "speechPlayback"
+  | "hideSpeech"
 >;
 
 export function createSurfacesRouter({
@@ -76,6 +84,7 @@ export function createSurfacesRouter({
     pushSpeech() {},
     endSpeech() {},
     finishSpeech() {},
+    speechPlayback() {},
     hideSpeech() {},
   };
   const line = (): LineSide =>
@@ -188,6 +197,7 @@ export function createSurfacesRouter({
     pushSpeech: (...args) => line().pushSpeech(...args),
     endSpeech: (...args) => line().endSpeech(...args),
     finishSpeech: (...args) => line().finishSpeech(...args),
+    speechPlayback: (event: SentencePlayback) => line().speechPlayback(event),
     hideSpeech: () => line().hideSpeech(),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,

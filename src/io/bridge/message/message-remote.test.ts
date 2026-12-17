@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { guardrailsFixture } from "../../../config/load-test-helpers";
 import type { MessageBridge, MessageControlOp } from "./message-bridge";
 import { createRemoteSurfaces } from "./message-remote";
@@ -69,15 +69,7 @@ it.each([
   remote.dispose();
 });
 
-describe("the streamed deltas", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
+describe("the streamed sentences", () => {
   function setup() {
     let control!: (op: MessageControlOp) => void;
     const bridge = {
@@ -91,19 +83,19 @@ describe("the streamed deltas", () => {
     return { bridge, remote, ready: () => control({ op: "ready" }) };
   }
 
-  it("sends the held delta on dispose and leaves no timer", () => {
+  it("sends each sentence as its own push, with the number the voice gave it", () => {
     const { bridge, remote } = setup();
-    remote.pushSpeech("a");
-    expect(bridge.emitSurface).not.toHaveBeenCalled();
+    remote.pushSpeech("One.", undefined, 0);
+    remote.pushSpeech(" Two.", undefined, 1);
 
+    expect(vi.mocked(bridge.emitSurface).mock.calls).toEqual([
+      [{ op: "push", text: "One.", sentence: 0 }],
+      [{ op: "push", text: " Two.", sentence: 1 }],
+    ]);
     remote.dispose();
-
-    expect(vi.mocked(bridge.emitSurface).mock.calls).toEqual([[{ op: "push", delta: "a" }]]);
-    vi.advanceTimersByTime(80);
-    expect(bridge.emitSurface).toHaveBeenCalledTimes(1);
   });
 
-  it("sends the held delta before the replay the ready brings", () => {
+  it("sends the push before the replay the ready brings", () => {
     const { bridge, remote, ready } = setup();
     remote.setName("Yui");
     remote.setBusy(true);
@@ -113,7 +105,7 @@ describe("the streamed deltas", () => {
     ready();
 
     expect(vi.mocked(bridge.emitSurface).mock.calls).toEqual([
-      [{ op: "push", delta: "a" }],
+      [{ op: "push", text: "a" }],
       [{ op: "name", name: "Yui" }],
       [{ op: "busy", busy: true }],
     ]);

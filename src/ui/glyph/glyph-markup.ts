@@ -58,6 +58,8 @@ export const SMALL_CROSS_PATHS = '<path d="M7 7l10 10M17 7L7 17"/>';
 
 /** A chevron: a fold that opens to the right. */
 export const CHEVRON_PATHS = '<path d="M9 6l6 6-6 6"/>';
+/** A downward chevron: the speech bubble's more-pages mark. */
+export const CHEVRON_DOWN_PATHS = '<path d="m6 9 6 6 6-6"/>';
 /** The 14px heavier-stroke attributes for the session, delegation and motion row chevrons. */
 export const SMALL_CHEVRON_ATTRS = {
   ...BOLD_ICON_ATTRS,

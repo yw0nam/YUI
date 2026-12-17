@@ -11,6 +11,9 @@ function setup(cast = ["perlica", "natsume"]) {
     beginSpeech: vi.fn(draw("begin")),
     restoreSpeech: vi.fn(draw("restore")),
     pushSpeech: vi.fn(draw("push")),
+    speechPlayback: vi.fn((event: { sentence: number; type: string }) => {
+      drawn.push(`playback:${event.sentence}:${event.type}`);
+    }),
     endSpeech: vi.fn(draw("end")),
     finishSpeech: vi.fn(draw("finish")),
     hideSpeech: vi.fn(draw("hide")),
@@ -29,9 +32,9 @@ describe("createLaneQueue", () => {
   it("buffers a second character's overlapping line and replays it once the first is done", () => {
     const { lanes, drawn } = setup();
     lanes.accept("perlica", { op: "begin" });
-    lanes.accept("perlica", { op: "push", delta: "Hi." });
+    lanes.accept("perlica", { op: "push", text: "Hi." });
     lanes.accept("natsume", { op: "begin" });
-    lanes.accept("natsume", { op: "push", delta: "Yo." });
+    lanes.accept("natsume", { op: "push", text: "Yo." });
     lanes.accept("perlica", { op: "end" });
     expect(drawn).toEqual(["begin", "push:Hi.", "end"]);
     expect(lanes.speaker()).toBe("perlica");
@@ -42,6 +45,32 @@ describe("createLaneQueue", () => {
     expect(drawn).toEqual(["begin", "push:Hi.", "end", "begin", "push:Yo."]);
     expect(lanes.speaker()).toBe("natsume");
     expect(lanes.waiting("natsume")).toBe(false);
+  });
+
+  it("buffers a waiting character's playback with its line and replays it in order", () => {
+    const { lanes, drawn } = setup();
+    lanes.accept("perlica", { op: "begin" });
+    lanes.accept("natsume", { op: "begin" });
+    lanes.accept("natsume", { op: "push", text: "Yo.", sentence: 0 });
+    lanes.accept("natsume", {
+      op: "playback",
+      event: { sentence: 0, type: "start", durationMs: 900 },
+    });
+    lanes.accept("natsume", { op: "playback", event: { sentence: 0, type: "end" } });
+    lanes.accept("perlica", { op: "end" });
+
+    expect(drawn).toEqual(["begin", "end"]);
+
+    lanes.allShown();
+
+    expect(drawn).toEqual([
+      "begin",
+      "end",
+      "begin",
+      "push:Yo.",
+      "playback:0:start",
+      "playback:0:end",
+    ]);
   });
 
   it("holds the box until the line both ended and showed whole", () => {
@@ -125,7 +154,7 @@ describe("createLaneQueue", () => {
     lanes.accept("natsume", { op: "begin" });
 
     lanes.stopAll();
-    lanes.accept("natsume", { op: "push", delta: "late" });
+    lanes.accept("natsume", { op: "push", text: "late" });
 
     expect(drawn).toEqual(["begin", "hide"]);
     expect(lanes.speaker()).toBeNull();
@@ -148,7 +177,7 @@ describe("createLaneQueue", () => {
   it("draws a restore on the speaker's box and drops it once another speaker's line took the box", () => {
     const { lanes, drawn } = setup();
     lanes.accept("perlica", { op: "begin", aside: true, parks: "new" });
-    lanes.accept("perlica", { op: "push", delta: "Wait." });
+    lanes.accept("perlica", { op: "push", text: "Wait." });
     lanes.accept("perlica", { op: "restore" });
     expect(drawn).toEqual(["begin", "push:Wait.", "restore"]);
     expect(lanes.speaker()).toBe("perlica");
@@ -156,7 +185,7 @@ describe("createLaneQueue", () => {
     lanes.accept("perlica", { op: "end" });
     lanes.allShown();
     lanes.accept("natsume", { op: "begin", aside: true, parks: "new" });
-    lanes.accept("natsume", { op: "push", delta: "Yo." });
+    lanes.accept("natsume", { op: "push", text: "Yo." });
     lanes.accept("perlica", { op: "restore" });
     expect(drawn).toEqual(["begin", "push:Wait.", "restore", "end", "begin", "push:Yo."]);
   });
@@ -164,14 +193,14 @@ describe("createLaneQueue", () => {
   it("keeps the box through a resume line until its restored line finishes", () => {
     const { lanes, drawn } = setup();
     lanes.accept("perlica", { op: "begin", aside: true, parks: "new" });
-    lanes.accept("perlica", { op: "push", delta: "Wait." });
+    lanes.accept("perlica", { op: "push", text: "Wait." });
     lanes.accept("perlica", { op: "end", defer: true });
     lanes.accept("perlica", { op: "begin", aside: true, parks: "keep" });
-    lanes.accept("perlica", { op: "push", delta: "Where was I?" });
+    lanes.accept("perlica", { op: "push", text: "Where was I?" });
     lanes.accept("perlica", { op: "end", defer: true });
     lanes.accept("perlica", { op: "restore" });
     lanes.accept("natsume", { op: "begin" });
-    lanes.accept("natsume", { op: "push", delta: "Yo." });
+    lanes.accept("natsume", { op: "push", text: "Yo." });
 
     expect(lanes.speaker()).toBe("perlica");
 
@@ -197,10 +226,10 @@ describe("createLaneQueue", () => {
   it("hands the box on after a break-off's last line finishes with no restore", () => {
     const { lanes } = setup();
     lanes.accept("perlica", { op: "begin", aside: true, parks: "new" });
-    lanes.accept("perlica", { op: "push", delta: "Wait." });
+    lanes.accept("perlica", { op: "push", text: "Wait." });
     lanes.accept("perlica", { op: "end", defer: true });
     lanes.accept("perlica", { op: "begin", aside: true, parks: "keep" });
-    lanes.accept("perlica", { op: "push", delta: "One more thing." });
+    lanes.accept("perlica", { op: "push", text: "One more thing." });
     lanes.accept("perlica", { op: "end", defer: true });
     lanes.accept("natsume", { op: "begin" });
     lanes.allShown();
