@@ -11,16 +11,11 @@ import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
-import { renderMarkdownInline } from "../markdown/markdown";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
-import type { BubblePageState } from "./bubble-pages";
 import { type BubblePagingSnapshot, createBubblePaging } from "./bubble-paging";
 import { clearBubbleClasses, createBubbleRecede } from "./bubble-recede";
 import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
-import { stableMarkdown } from "./stable-markdown";
-import { createStreamingMarkdown } from "./streaming-markdown";
-import { createTypewriter, TYPE_MS_PER_CHAR } from "./typewriter";
 import { createVoiceOnlyVisibility } from "./voice-only";
 
 export interface SpeechBubble {
@@ -96,8 +91,6 @@ const DEFAULT_RECEDE = 700;
 const RECEDE_FALLBACK_MARGIN_MS = 200;
 // Unvoiced reading pace: holds max(dwell, rendered chars / 15 s) after typing ends.
 const READ_CHARS_PER_SEC = 15;
-// Rendering keeps pace with the typing.
-const SPEECH_RENDER_INTERVAL_MS = TYPE_MS_PER_CHAR;
 // If the user is within this many px of the bottom, treat as pinned for auto-scroll.
 const SCROLL_PIN_SLACK_PX = 8;
 
@@ -141,25 +134,10 @@ export function createSpeechBubble(
   // Separate line lifecycle from visibility so Voice only keeps quote/text/sr state while hidden.
   let speechActive = false;
   let streaming = false;
-  let typing = false;
   // Whether the fade is being held by endSpeech({ defer:true }) — finishSpeech() releases it.
   let deferred = false;
   // Whether at least one clip actually played for this line; voiced lines hold dwell, unvoiced lines hold reading time.
   let voiced = false;
-  // The line's markdown as received, and the currently shown page's rendering cursor.
-  let speechRaw = "";
-  let renderedPage = 0;
-  let renderedRaw = "";
-  let renderedClosed = false;
-  let allTypedNotified = false;
-  // The received line's rendering — its stable part while it streams, all of it once it ends.
-  let markdown = createStreamingMarkdown();
-  let lastParseAt = Number.NEGATIVE_INFINITY;
-  let parseTimer: ReturnType<typeof setTimeout> | null = null;
-  // How many characters of the rendered text show.
-  let revealed = 0;
-  let lastRenderAt = Number.NEGATIVE_INFINITY;
-  let renderTimer: ReturnType<typeof setTimeout> | null = null;
   // Whether the user is hovering over or focusing inside the bubble.
   let hovering = false;
   let focusInside = false;
@@ -183,7 +161,6 @@ export function createSpeechBubble(
   let actionsShown = false;
   // The line a parking beginSpeech set aside for restoreSpeech.
   let parked: {
-    raw: string;
     deferred: boolean;
     finished: boolean;
     voiced: boolean;
@@ -232,100 +209,26 @@ export function createSpeechBubble(
     bubbleEl,
     bubbleScroll,
     bubbleQuote,
+    bubbleText,
     measureEl,
-    onChange: (state) => syncPage(state, true),
-  });
-
-  const isReducedMotion = (): boolean =>
-    globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-
-  function syncDraw(paged: boolean, moreShown: boolean): void {
-    const cur = draw.get();
-    if (cur.paged !== paged || cur.moreShown !== moreShown) {
-      draw.set({ paged, moreShown });
-    }
-  }
-
-  function announcementFor(raw: string, shownRaw: string): string {
-    if (raw === "") return "";
-    return raw === shownRaw
-      ? markdown.announcement()
-      : (renderMarkdownInline(raw).textContent ?? "");
-  }
-
-  function syncPage(state: BubblePageState, animateSwap: boolean): void {
-    const closed = state.hasMore || !streaming;
-    if (state.page !== renderedPage) {
-      if (!voiceOnly.isHidden()) paging.recordHeight();
-      renderedPage = state.page;
-      renderedRaw = state.raw;
-      renderedClosed = closed;
-      markdown = createStreamingMarkdown();
-      revealed = 0;
-      lastRenderAt = Number.NEGATIVE_INFINITY;
-      lastParseAt = Number.NEGATIVE_INFINITY;
-      clearRenderTimer();
-      clearParseTimer();
-      bubbleScroll.scrollTop = 0;
-      typing = true;
-      typer.begin();
-      if (voiceOnly.isHidden() || isReducedMotion()) typer.flush();
-      if (!voiceOnly.isHidden()) bubbleEl.classList.add("is-typing");
-      const { paged, moreShown } = paging.syncClasses();
-      syncDraw(paged, moreShown);
-      if (animateSwap && state.page > 0 && !voiceOnly.isHidden()) {
-        bubbleEl.classList.add("is-page-swap");
-        void bubbleText.offsetWidth;
-        bubbleEl.classList.remove("is-page-swap");
-      }
-      parse(closed);
-      if (closed) typer.end();
-    } else {
-      const { paged, moreShown } = paging.syncClasses();
-      syncDraw(paged, moreShown);
-      if (state.raw !== renderedRaw) {
-        renderedRaw = state.raw;
-        if (closed) {
-          renderedClosed = true;
-          parse(true);
-          typer.end();
-        } else {
-          parseThrottled();
+    host: {
+      isHidden: () => voiceOnly.isHidden(),
+      onDraw: (patch) => draw.set(patch),
+      onRender(paint) {
+        // Measure before updating — don't yank down a user who has scrolled up to read.
+        const pin = isPinnedToEnd();
+        paint();
+        if (voiceOnly.revealIf(hasRenderedLink())) {
+          revealVoiceHidden();
+          return;
         }
-      } else if (closed && !renderedClosed) {
-        renderedClosed = true;
-        parse(true);
-        typer.end();
-      }
-    }
-    if (state.allTyped && !allTypedNotified) {
-      allTypedNotified = true;
-      settleIntoDwell();
-      onAllShown?.();
-    }
-  }
-
-  const typer = createTypewriter((count, { done }) => {
-    if (!done) {
-      if (count !== revealed) {
-        revealed = count;
-        renderThrottled();
-      }
-      return;
-    }
-    typing = false;
-    revealed = count;
-    renderSpeech();
-    bubbleEl.classList.remove("is-typing");
-    if (speechRaw === "") {
-      settleIntoDwell();
-      if (!allTypedNotified) {
-        allTypedNotified = true;
+        if (!voiceOnly.isHidden()) scrollBubbleToEnd(pin);
+      },
+      onAllTyped() {
+        settleIntoDwell();
         onAllShown?.();
-      }
-      return;
-    }
-    paging.typed();
+      },
+    },
   });
 
   function clearDwell(): void {
@@ -363,15 +266,13 @@ export function createSpeechBubble(
     turnHeld = false;
     keptOpen = false;
     notifyShown(false);
-    stopTyping();
     paging.stop();
-    lastRenderAt = Number.NEGATIVE_INFINITY;
     cancelShowFrame();
     clearSpeechActions();
     if (recede?.enterPill()) return;
     clearBubbleClasses(bubbleEl);
     bubbleEl.hidden = true;
-    clearLine();
+    paging.clear();
     bubbleQuote.hidden = true;
   }
 
@@ -397,15 +298,8 @@ export function createSpeechBubble(
     recede?.reset();
     bubbleEl.hidden = false;
     bubbleEl.classList.toggle("is-streaming", streaming);
-    if (paging.remeasure(hovering)) {
-      const state = paging.state();
-      renderedPage = -1;
-      renderedRaw = "";
-      renderedClosed = false;
-      allTypedNotified = false;
-      syncPage(state, false);
-    }
-    bubbleEl.classList.toggle("is-typing", typing);
+    paging.remeasure();
+    bubbleEl.classList.toggle("is-typing", paging.isTyping());
     showNextFrame();
     notifyShown(true);
     scrollBubbleToEnd(true);
@@ -448,94 +342,20 @@ export function createSpeechBubble(
     );
   }
 
-  function clearRenderTimer(): void {
-    if (renderTimer !== null) clearTimeout(renderTimer);
-    renderTimer = null;
-  }
-
-  function clearParseTimer(): void {
-    if (parseTimer !== null) clearTimeout(parseTimer);
-    parseTimer = null;
-  }
-
-  // Hands the typewriter the rendered text; a line still streaming renders only what later text cannot change.
-  function parse(final = false): void {
-    clearParseTimer();
-    lastParseAt = performance.now();
-    const source = final ? renderedRaw : stableMarkdown(renderedRaw);
-    const before = revealed;
-    typer.received(markdown.update(source, !final));
-    // A rendering that revealed nothing new (an image has no text) still draws.
-    if (revealed === before) renderThrottled();
-  }
-
-  function parseThrottled(): void {
-    const wait = lastParseAt + SPEECH_RENDER_INTERVAL_MS - performance.now();
-    if (wait <= 0) parse();
-    else parseTimer ??= setTimeout(parse, wait);
-  }
-
-  function renderSpeech(): void {
-    clearRenderTimer();
-    // Measure before updating — don't yank down a user who has scrolled up to read.
-    const pin = isPinnedToEnd();
-    markdown.render(bubbleText, revealed);
-    lastRenderAt = performance.now();
-    if (voiceOnly.revealIf(hasRenderedLink())) {
-      revealVoiceHidden();
-      return;
-    }
-    if (!voiceOnly.isHidden()) {
-      paging.recordHeight();
-      scrollBubbleToEnd(pin);
-    }
-  }
-
-  // The last reveal inside the interval still renders once the interval passes.
-  function renderThrottled(): void {
-    const wait = lastRenderAt + SPEECH_RENDER_INTERVAL_MS - performance.now();
-    if (wait <= 0) renderSpeech();
-    else renderTimer ??= setTimeout(renderSpeech, wait);
-  }
-
-  // Drops the line's typing: no reveal or caret outlives it.
-  function stopTyping(): void {
-    typing = false;
-    typer.stop();
-    clearRenderTimer();
-    clearParseTimer();
-    bubbleEl.classList.remove("is-typing");
-  }
-
-  // Drops the line's text and its rendering.
-  function clearLine(): void {
-    speechRaw = "";
-    renderedPage = 0;
-    renderedRaw = "";
-    renderedClosed = false;
-    allTypedNotified = false;
-    paging.clearClasses();
-    syncDraw(false, false);
-    markdown = createStreamingMarkdown();
-    bubbleText.replaceChildren();
-  }
-
   function beginSpeech(
     identity?: UtteranceIdentity,
     opts?: { aside?: boolean; parks?: "new" | "keep" },
   ): void {
     if (opts?.parks === "new") {
-      parked =
-        speechRaw !== ""
-          ? {
-              raw: speechRaw,
-              deferred,
-              finished: !streaming,
-              voiced,
-              voiceHidden: voiceOnly.isHidden(),
-              pager: paging.snapshot(),
-            }
-          : null;
+      parked = paging.hasText()
+        ? {
+            deferred,
+            finished: !streaming,
+            voiced,
+            voiceHidden: voiceOnly.isHidden(),
+            pager: paging.snapshot(),
+          }
+        : null;
     } else if (opts?.parks !== "keep") {
       parked = null;
     }
@@ -555,26 +375,15 @@ export function createSpeechBubble(
     if (wasRecededOpen) notifyShown(false);
     speechActive = true;
     streaming = true;
-    typing = true;
     deferred = false;
     voiced = false;
     dismissed = false;
     revealHeld = false;
     keptOpen = false;
     bubbleEl.classList.remove("is-held");
-    clearLine();
-    paging.begin(hovering);
-    revealed = 0;
-    lastRenderAt = Number.NEGATIVE_INFINITY;
-    lastParseAt = Number.NEGATIVE_INFINITY;
-    clearRenderTimer();
-    clearParseTimer();
     bubbleSr.textContent = "";
     clearSpeechActions();
-    typer.begin();
-    if (suppress || isReducedMotion()) {
-      typer.flush();
-    }
+    paging.begin({ suppress, paused: hovering || focusInside });
     if (!turnHeld) bubbleQuote.hidden = true;
     if (suppress) {
       enterVoiceHiddenSurface();
@@ -597,37 +406,19 @@ export function createSpeechBubble(
     recede?.reset();
     speechActive = true;
     streaming = !snapshot.finished;
-    typing = false;
     deferred = snapshot.deferred;
     voiced = snapshot.voiced;
     dismissed = false;
-    clearLine();
-    speechRaw = snapshot.raw;
     voiceOnly.beginLine({
       alwaysShow: !snapshot.voiceHidden,
       mode: readDisplay(),
       voiceAvailable: isVoiceAvailable(),
     });
-    paging.restore(snapshot.pager, hovering);
-    const state = paging.state();
-    renderedPage = state.page;
-    renderedRaw = state.raw;
-    renderedClosed = state.hasMore || !streaming;
-    allTypedNotified = state.allTyped;
-    const { paged, moreShown } = paging.syncClasses();
-    syncDraw(paged, moreShown);
-    const rendered = markdown.update(renderedRaw, !renderedClosed);
-    typer.begin();
-    typer.received(rendered);
-    typer.flush();
-    revealed = rendered.length;
-    lastRenderAt = Number.NEGATIVE_INFINITY;
-    lastParseAt = Number.NEGATIVE_INFINITY;
     bubbleEl.classList.remove("is-streaming", "is-typing");
-    renderSpeech();
-    if (renderedClosed) typer.end();
-    else if (renderedRaw !== "") paging.typed();
-    bubbleSr.textContent = announcementFor(speechRaw, renderedRaw);
+    bubbleSr.textContent = paging.restore(snapshot.pager, {
+      streaming,
+      paused: hovering || focusInside,
+    });
     if (voiceOnly.isHidden()) {
       enterVoiceHiddenSurface();
       return;
@@ -650,9 +441,8 @@ export function createSpeechBubble(
       // The fade was about to drop this speech; drop it now so it doesn't return beside the new content.
       cancelFade?.();
       cancelFade = null;
-      stopTyping();
       paging.stop();
-      clearLine();
+      paging.clear();
       speechActive = false;
       streaming = false;
       voiced = false;
@@ -679,7 +469,7 @@ export function createSpeechBubble(
     revealHeld = false;
     if (turnHeld) return;
     if (voiceOnly.isHidden()) {
-      if (!hasContent && speechRaw === "" && !streaming && !deferred) {
+      if (!hasContent && !paging.hasText() && !streaming && !deferred) {
         voiceOnly.clearHidden();
         if (!recede?.isReceded()) hideSpeech();
       }
@@ -687,7 +477,7 @@ export function createSpeechBubble(
     }
     if (bubbleEl.hidden || cancelFade || recede?.isReceding() || deferred) return;
     if (streaming) return;
-    if (!hasContent && speechRaw === "") {
+    if (!hasContent && !paging.hasText()) {
       hideSpeech();
       return;
     }
@@ -697,9 +487,7 @@ export function createSpeechBubble(
   function pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void {
     if (dismissed) return;
     if (!speechActive) beginSpeech(identity);
-    if (text === "") return;
-    speechRaw += text;
-    paging.add(text, sentence);
+    paging.push(text, sentence);
   }
 
   function speechPlayback(event: SentencePlayback): void {
@@ -709,7 +497,7 @@ export function createSpeechBubble(
 
   function endSpeech(opts?: { defer?: boolean }): void {
     if (dismissed || (!speechActive && recede?.isReceded())) return;
-    if (!speechActive && bubbleEl.hidden && speechRaw === "") return;
+    if (!speechActive && bubbleEl.hidden && !paging.hasText()) return;
     streaming = false;
     const pin = isPinnedToEnd();
     if (!voiceOnly.isHidden()) {
@@ -720,25 +508,17 @@ export function createSpeechBubble(
     clearDwell();
     // A deferred line holds the fade until playback ends — finishSpeech() arms the dwell.
     deferred = opts?.defer === true;
-    paging.ended({ defer: deferred });
-    // The line is whole now: render the shown page whole and announce the full line once.
-    if (speechRaw === "") {
-      parse(true);
-      typer.end();
-    } else {
-      syncPage(paging.state(), false);
-    }
-    const announced = announcementFor(speechRaw, renderedRaw);
+    const announced = paging.end(deferred);
     if (bubbleSr.textContent !== announced) bubbleSr.textContent = announced;
     if (!voiceOnly.isHidden()) scrollBubbleToEnd(pin);
-    if (paging.state().allTyped) settleIntoDwell();
+    if (paging.isAllTyped()) settleIntoDwell();
   }
 
   function finishSpeech(outcome?: PlaybackOutcome): void {
     if (!deferred) return;
     deferred = false;
     voiced = outcome?.played === true;
-    paging.ended();
+    paging.finish();
     const decision = voiceOnly.onFinish(outcome);
     if (decision === "reveal") {
       revealVoiceHidden();
@@ -775,8 +555,8 @@ export function createSpeechBubble(
       turnHeld ||
       keptOpen ||
       streaming ||
-      typing ||
-      (speechRaw !== "" && !paging.state().allTyped)
+      paging.isTyping() ||
+      !paging.isAllTyped()
     ) {
       return;
     }
@@ -796,9 +576,7 @@ export function createSpeechBubble(
     keptOpen = false;
     recede?.reset();
     notifyShown(false);
-    stopTyping();
     paging.stop();
-    lastRenderAt = Number.NEGATIVE_INFINITY;
     cancelShowFrame();
     clearBubbleClasses(bubbleEl);
     if (compact) bubbleEl.classList.add("is-dismissing");
@@ -811,7 +589,7 @@ export function createSpeechBubble(
         if (!bubbleEl.classList.contains("is-visible")) {
           bubbleEl.hidden = true;
           bubbleEl.classList.remove("is-dismissing");
-          clearLine();
+          paging.clear();
           bubbleQuote.hidden = true;
         }
       },
@@ -871,22 +649,24 @@ export function createSpeechBubble(
     const pin = isPinnedToEnd();
     bubbleEl.style.setProperty("--yui-bubble-bottom", `${totalOffsetPx}px`);
     bubbleEl.classList.add("is-above-input");
+    paging.recut();
     scrollBubbleToEnd(pin);
   }
 
   function resetPosition(): void {
     bubbleEl.classList.remove("is-above-input");
     bubbleEl.style.removeProperty("--yui-bubble-bottom");
+    paging.recut();
   }
 
   function hasRestorableReply(): boolean {
-    return speechRaw !== "" || !bubbleQuote.hidden;
+    return paging.hasText() || !bubbleQuote.hidden;
   }
 
   // Hovering or focusing catches a recede mid-fade and pauses dwell on an overflowing bubble.
   function onBubbleEnter(): void {
     hovering = true;
-    paging.pointer(true);
+    paging.setPaused(true);
     if (recede?.catch(!keptOpen && hasRestorableReply())) {
       dwellArmed = !streaming && !deferred && !turnHeld && !revealHeld && !hold();
       return;
@@ -895,13 +675,14 @@ export function createSpeechBubble(
   }
   function onBubbleLeave(): void {
     hovering = false;
-    paging.pointer(false);
+    paging.setPaused(focusInside);
     if (focusInside) return;
     recede?.releasePointer();
     if (dwellArmed) armDwell();
   }
   function onBubbleFocusIn(): void {
     focusInside = true;
+    paging.setPaused(true);
     if (recede?.catch(!keptOpen && hasRestorableReply())) {
       dwellArmed = !streaming && !deferred && !turnHeld && !revealHeld && !hold();
       return;
@@ -911,33 +692,23 @@ export function createSpeechBubble(
   function onBubbleFocusOut(event: FocusEvent): void {
     if (bubbleEl.contains(event.relatedTarget as Node | null)) return;
     focusInside = false;
+    paging.setPaused(hovering);
     if (hovering) return;
     recede?.releasePointer();
     if (dwellArmed) armDwell();
   }
 
   // A click or Enter/Space on the box completes typing on the shown page or turns an unvoiced typed page.
-  function activateBox(): void {
-    if (!speechActive || speechRaw === "") return;
-    if (typing) {
-      typer.flush();
-      // A click answers at once, inside the render interval too.
-      if (typing) renderSpeech();
-      return;
-    }
-    paging.click();
-  }
-
   function onBoxClick(event: MouseEvent): void {
-    if ((event.target as Element).closest("a, button, details")) return;
-    activateBox();
+    if (!speechActive || (event.target as Element).closest("a, button, details")) return;
+    paging.activate();
   }
 
   function onBoxKeyDown(event: KeyboardEvent): void {
     if (event.key !== "Enter" && event.key !== " ") return;
-    if ((event.target as Element).closest("a, button, details")) return;
+    if (!speechActive || (event.target as Element).closest("a, button, details")) return;
     event.preventDefault();
-    activateBox();
+    paging.activate();
   }
 
   function onDisplayChange(): void {
@@ -955,7 +726,7 @@ export function createSpeechBubble(
       return;
     }
     if (decision === "hide") {
-      typer.flush();
+      paging.flush();
       enterVoiceHiddenSurface();
       return;
     }
@@ -1005,7 +776,6 @@ export function createSpeechBubble(
   bubbleText.addEventListener("error", onImageError, true);
 
   function dispose(): void {
-    stopTyping();
     paging.dispose();
     clearDwell();
     cancelShowFrame();

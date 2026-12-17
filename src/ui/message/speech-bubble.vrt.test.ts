@@ -238,7 +238,6 @@ it("pages voiced sentences by playback end, clamps quote on page 1 only, and res
       },
     },
   );
-  expect(typeof bubble.speechPlayback).toBe("function");
 
   const quoteSlot = createQuoteSlot(bubble.quote);
   const userQuote = createUserQuote({ slot: quoteSlot, bubble });

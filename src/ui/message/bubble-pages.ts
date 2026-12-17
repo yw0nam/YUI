@@ -33,6 +33,7 @@ export interface BubblePagesOptions {
 }
 
 interface Page {
+  from: number;
   raw: string;
   lastSentence: number | undefined;
   charsThrough: number;
@@ -41,11 +42,17 @@ interface Page {
   scroll: boolean;
 }
 
+interface Entry {
+  readonly text: string;
+  readonly sentence: number | undefined;
+}
+
 type PlaybackRecord =
   | { status: "start"; startedAt: number; durationMs: number }
   | { status: "end" | "skip" };
 
 export interface BubblePagesSnapshot {
+  readonly entries: ReadonlyArray<Entry>;
   readonly pages: ReadonlyArray<Readonly<Page>>;
   readonly accumulatedRaw: string;
   readonly shown: number;
@@ -60,6 +67,7 @@ export interface BubblePagesSnapshot {
 
 export interface BubblePages {
   add(text: string, sentence?: number): void;
+  recut(): void;
   playback(event: SentencePlayback): void;
   typed(): void;
   ended(opts?: { defer?: boolean }): void;
@@ -115,17 +123,30 @@ function splitCut(
   rest: string,
   fits: (raw: string, ctx: BubblePagesFitContext) => boolean,
   ctx: BubblePagesFitContext,
-): number {
+  hint: number,
+): { cut: number; best: number } {
   const spans = markdownInlineSpans(rest);
   const safeGraphemes: number[] = [];
   for (const { index } of GRAPHEME_SEGMENTER.segment(rest)) {
     if (index > 0 && avoidSpan(spans, index) === index) safeGraphemes.push(index);
   }
-  if (safeGraphemes.length === 0) return rest.length;
+  if (safeGraphemes.length === 0) return { cut: rest.length, best: rest.length };
 
   let lo = 0;
   let hi = safeGraphemes.length - 1;
   let bestIdx = -1;
+  // Bracket the page boundary from a small or previous-page estimate so long remainders are not laid out repeatedly.
+  let probe = hint > 0 ? Math.min(hi, hint) : Math.min(hi, 48);
+  let step = hint > 0 ? Math.max(8, hint >> 2) : 48;
+  while (probe <= hi && fits(rest.slice(0, safeGraphemes[probe]), ctx)) {
+    bestIdx = probe;
+    lo = probe + 1;
+    if (probe === hi) break;
+    probe = Math.min(hi, probe + step);
+    step *= 2;
+  }
+  if (probe <= hi && bestIdx < probe) hi = probe - 1;
+
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (fits(rest.slice(0, safeGraphemes[mid]), ctx)) {
@@ -136,7 +157,7 @@ function splitCut(
     }
   }
   // Even the smallest safe prefix overflows: keep it whole to guarantee progress without breaking syntax.
-  if (bestIdx < 0) return safeGraphemes[0];
+  if (bestIdx < 0) return { cut: safeGraphemes[0], best: safeGraphemes[0] };
 
   const best = safeGraphemes[bestIdx];
   const even = Math.ceil(rest.length / Math.ceil(rest.length / best));
@@ -148,16 +169,16 @@ function splitCut(
     }
   }
   const clauseCut = nearestWithin(clauses, best, even);
-  if (clauseCut !== undefined) return clauseCut;
+  if (clauseCut !== undefined) return { cut: clauseCut, best: bestIdx };
 
   const words: number[] = [];
   for (const seg of WORD_SEGMENTER.segment(rest)) {
     if (seg.isWordLike && seg.index > 0) words.push(avoidSpan(spans, seg.index));
   }
   const wordCut = nearestWithin(words, best, even);
-  if (wordCut !== undefined) return wordCut;
+  if (wordCut !== undefined) return { cut: wordCut, best: bestIdx };
 
-  return nearestWithin(safeGraphemes, best, even) ?? best;
+  return { cut: nearestWithin(safeGraphemes, best, even) ?? best, best: bestIdx };
 }
 
 function sameState(a: BubblePageState, b: BubblePageState): boolean {
@@ -174,6 +195,7 @@ function sameState(a: BubblePageState, b: BubblePageState): boolean {
 }
 
 export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOptions): BubblePages {
+  let entries: Entry[] = [];
   let pages: Page[] = [];
   let accumulatedRaw = "";
   let shown = 0;
@@ -335,68 +357,103 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
     }
   }
 
+  function appendEntry(text: string, sentence: number | undefined): void {
+    const entryStart = accumulatedRaw.length;
+    accumulatedRaw += text;
+    if (!scrollMode && hasCodeOrTable(accumulatedRaw)) scrollMode = true;
+
+    if (scrollMode) {
+      if (pages.length === 0) {
+        pages.push({
+          from: entryStart,
+          raw: text,
+          lastSentence: sentence,
+          charsThrough: text.length,
+          sentenceChars: text.length,
+          sentenceEnd: true,
+          scroll: true,
+        });
+      } else {
+        appendToLast(text, sentence, true);
+      }
+      return;
+    }
+
+    if (pages.length > 0) {
+      const last = pages[pages.length - 1];
+      if (fitsOn(last.raw + text, pages.length === 1)) {
+        appendToLast(text, sentence, false);
+        return;
+      }
+    }
+
+    let pos = 0;
+    let hint = 0;
+    const total = text.length;
+    while (pos < total) {
+      const first = pages.length === 0;
+      const rest = text.slice(pos);
+      if (fitsOn(rest, first)) {
+        pages.push({
+          from: entryStart + pos,
+          raw: rest,
+          lastSentence: sentence,
+          charsThrough: total,
+          sentenceChars: total,
+          sentenceEnd: true,
+          scroll: false,
+        });
+        pos = total;
+      } else {
+        const { cut, best } = splitCut(rest, fits, { first, clamped: quoteClamped }, hint);
+        hint = best;
+        const partStart = entryStart + pos;
+        pos += cut;
+        pages.push({
+          from: partStart,
+          raw: rest.slice(0, cut),
+          lastSentence: sentence,
+          charsThrough: pos,
+          sentenceChars: total,
+          sentenceEnd: pos === total,
+          scroll: false,
+        });
+      }
+    }
+  }
+
   return {
     add(text, sentence) {
       if (text === "") return;
-      accumulatedRaw += text;
-      if (!scrollMode && hasCodeOrTable(accumulatedRaw)) scrollMode = true;
+      entries.push({ text, sentence });
+      appendEntry(text, sentence);
+      syncTurn();
+      emitIfChanged();
+    },
 
-      if (scrollMode) {
-        if (pages.length === 0) {
-          pages.push({
-            raw: text,
-            lastSentence: sentence,
-            charsThrough: text.length,
-            sentenceChars: text.length,
-            sentenceEnd: true,
-            scroll: true,
-          });
-        } else {
-          appendToLast(text, sentence, true);
-        }
-        syncTurn();
-        emitIfChanged();
-        return;
-      }
+    recut() {
+      if (disposed || entries.length === 0) return;
+      const prevPage = pages[shown];
+      const prevFrom = prevPage?.from ?? 0;
+      const prevRaw = prevPage?.raw ?? "";
+      const prevTyped = shownTyped;
 
-      if (pages.length > 0) {
-        const last = pages[pages.length - 1];
-        if (fitsOn(last.raw + text, pages.length === 1)) {
-          appendToLast(text, sentence, false);
-          syncTurn();
-          emitIfChanged();
-          return;
-        }
-      }
+      resetHold();
+      pages = [];
+      accumulatedRaw = "";
+      quoteClamped = false;
+      scrollMode = false;
+      for (const entry of entries) appendEntry(entry.text, entry.sentence);
 
-      let pos = 0;
-      const total = text.length;
-      while (pos < total) {
-        const first = pages.length === 0;
-        const rest = text.slice(pos);
-        if (fitsOn(rest, first)) {
-          pages.push({
-            raw: rest,
-            lastSentence: sentence,
-            charsThrough: total,
-            sentenceChars: total,
-            sentenceEnd: true,
-            scroll: false,
-          });
-          pos = total;
-        } else {
-          const cut = splitCut(rest, fits, { first, clamped: quoteClamped });
-          pos += cut;
-          pages.push({
-            raw: rest.slice(0, cut),
-            lastSentence: sentence,
-            charsThrough: pos,
-            sentenceChars: total,
-            sentenceEnd: pos === total,
-            scroll: false,
-          });
-        }
+      let nextShown = 0;
+      for (let i = 0; i < pages.length; i++) {
+        if (pages[i]!.from <= prevFrom) nextShown = i;
+        else break;
       }
+      shown = nextShown;
+      const nextRaw = pages[shown]?.raw ?? "";
+      shownTyped = prevTyped && (nextRaw === prevRaw || prevRaw.startsWith(nextRaw));
+
       syncTurn();
       emitIfChanged();
     },
@@ -481,6 +538,7 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
 
     snapshot() {
       return {
+        entries: entries.map((entry) => ({ ...entry })),
         pages: pages.map((page) => ({ ...page })),
         accumulatedRaw,
         shown,
@@ -497,6 +555,7 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
     restore(snapshot) {
       resetHold();
       disposed = false;
+      entries = snapshot.entries.map((entry) => ({ ...entry }));
       pages = snapshot.pages.map((page) => ({ ...page }));
       accumulatedRaw = snapshot.accumulatedRaw;
       shown = snapshot.shown;

@@ -612,7 +612,7 @@ describe("createBubblePages", () => {
 
     // Budget shrinks to 14 -> part 0 cuts at 8 ("aaaaaaa,"), due at 100 + 3000 * (8/30) = 900 (200 ms from t = 700).
     budget = 14;
-    (pager as { recut?: () => void }).recut?.();
+    pager.recut();
     expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaa," });
 
     clock.advance(199);
@@ -643,7 +643,26 @@ describe("createBubblePages", () => {
 
     // Shrink budget to 8 -> each sentence gets its own page; s2 ended so shown lands on s3 (page 3).
     budget = 8;
-    (pager as { recut?: () => void }).recut?.();
+    pager.recut();
     expect(pager.state()).toMatchObject({ page: 3, raw: "Fourth. " });
+  });
+
+  it("appends a table delimiter row to the page holding its header row even when it overflows", () => {
+    const clock = createFakeClock();
+    const pager = createBubblePages({ fits: budgetFit(16), scheduler: clock });
+
+    // Page 0 holds intro + table header (16 chars); delimiter row would overflow onto page 1 if not scroll mode.
+    pager.add("Intro.\n", 0);
+    pager.add("a | b\n", 1);
+    expect(pager.state()).toMatchObject({ page: 0, raw: "Intro.\na | b\n", scroll: false });
+
+    pager.add("- | -\n", 2);
+    pager.add("1 | 2\n", 3);
+    expect(pager.state()).toMatchObject({
+      page: 0,
+      raw: "Intro.\na | b\n- | -\n1 | 2\n",
+      scroll: true,
+      hasMore: false,
+    });
   });
 });

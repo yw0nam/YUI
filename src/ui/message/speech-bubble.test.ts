@@ -2027,7 +2027,6 @@ describe("speechPlayback and numbered sentences", () => {
   it("accepts numbered pushSpeech and speechPlayback, waiting for endSpeech and typing before onAllShown", () => {
     const onAllShown = vi.fn();
     const bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: DWELL, onAllShown });
-    expect(typeof bubble.speechPlayback).toBe("function");
 
     bubble.beginSpeech();
     bubble.pushSpeech("First sentence.", undefined, 0);
