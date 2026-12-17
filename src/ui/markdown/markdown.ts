@@ -110,6 +110,10 @@ export function markdownBlocks(
   });
 }
 
+export function hasCodeOrTable(_text: string): boolean {
+  return undefined as unknown as boolean;
+}
+
 function sanitize(html: string): HTMLSpanElement {
   installHooks();
   const container = document.createElement("span");
