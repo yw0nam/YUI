@@ -393,6 +393,48 @@ it("re-cuts paged prose without clipping when liftAboveInput shrinks the cap", a
   surfaces.dispose();
 });
 
+it("re-fits a parked paged line restored after the cap shrank while it was parked", async () => {
+  await page.viewport(400, 800);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const scroll = document.querySelector<HTMLElement>(".yui-bubble__scroll")!;
+
+  surfaces.beginSpeech();
+  for (let i = 1; i <= 12; i++) {
+    surfaces.pushSpeech(`Sentence ${i} fills the compact bubble nicely across lines. `);
+  }
+  surfaces.endSpeech({ defer: true });
+  box.click();
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight + 1);
+
+  // A break-off line parks the paged line; the input opens and shrinks the cap while it is parked.
+  surfaces.beginSpeech(undefined, { aside: true, parks: "new" });
+  surfaces.pushSpeech("One moment.");
+  surfaces.endSpeech({ defer: true });
+  surfaces.summonInput();
+  await new Promise((r) => setTimeout(r, 40));
+
+  surfaces.restoreSpeech();
+  await new Promise((r) => setTimeout(r, 40));
+
+  expect(document.querySelector<HTMLElement>(".yui-bubble__text")!.textContent).toContain(
+    "Sentence 1",
+  );
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight + 1);
+  // The 20vh cap with the input open (160px at 800px tall); an old min-height would hold the box above it.
+  expect(Math.round(box.getBoundingClientRect().height)).toBeLessThanOrEqual(162);
+
+  surfaces.dispose();
+});
+
 it("hides the reasoning disclosure after page 1 so later pages do not clip", async () => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = "dawn";
