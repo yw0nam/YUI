@@ -955,6 +955,56 @@ describe("Character menu channel", () => {
     expect(received.mock.calls).toEqual([[message]]);
   });
 
+  it("delivers Quit and a resisted report for every resistible action, dropping values and non-resistible actions", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "quit" } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "quit",
+      value: true,
+    } as never);
+    for (const action of ["quit", "step_aside", "turn-off", "rest", "reset"]) {
+      pet.emitCharacterMenu({ type: "resisted", id: "main#1", action } as never);
+    }
+    pet.emitCharacterMenu({
+      type: "resisted",
+      id: "main#1",
+      action: "click_through",
+    } as never);
+
+    expect(received.mock.calls).toEqual([
+      [{ type: "action", id: "main#1", action: "quit" }],
+      ...[
+        "quit",
+        "step_aside",
+        "turn-off",
+        "rest",
+        "reset",
+      ].map((action) => [{ type: "resisted", id: "main#1", action }]),
+    ]);
+  });
+
+  it("carries resistibleActions in the menu state and drops one with an action outside the contract", () => {
+    const { pet, received } = pair();
+    const state = { ...MENU_STATE, resistibleActions: ["quit", "reset"] };
+
+    pet.emitCharacterMenu({ type: "state", id: "main#1", state } as never);
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, resistibleActions: ["quit", "nope"] },
+    } as never);
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, resistibleActions: "quit" },
+    } as never);
+
+    expect(received.mock.calls).toEqual([[{ type: "state", id: "main#1", state }]]);
+  });
+
   it.each([
     ["none"],
     [null],
