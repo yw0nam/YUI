@@ -137,6 +137,8 @@ const CASES: Array<[name: string, text: string, sentences: string[]]> = [
   ["en-digit-hold", "Done. 5 apples. Next.", ["Done. 5 apples.", "Next."]],
   ["en-newline-punct", "All green. …\n", ["All green.", "…"]],
   ["en-lowercase-continuation", "Use v2. then restart.", ["Use v2. then restart."]],
+  ["en-stray-paren", "I'm sad :( Next one. And another.", ["I'm sad :( Next one.", "And another."]],
+  ["en-ascii-paren", "Wait (a.k.a. foo. Then bar.", ["Wait (a.k.a. foo.", "Then bar."]],
 ];
 
 describe("createSentenceSegmenter — the same sentences whatever the chunk size", () => {
