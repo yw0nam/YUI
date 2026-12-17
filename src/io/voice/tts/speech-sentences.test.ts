@@ -146,6 +146,19 @@ describe("createSpeechSentences — a code block or a table is shown and not spo
       ],
     ],
     [
+      "a fence whose info string holds a pipe, directly after a table row",
+      ["| a |\n| - |\n| 1 |\n```js | x\ncode\n```\nAfter."],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |\n", spoken: "" },
+        { slice: "```js | x\n", spoken: "" },
+        { slice: "code\n", spoken: "" },
+        { slice: "```\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
       "a CRLF fence",
       ["Before.\r\n```\r\ncode\r\n```\r\nAfter."],
       [
