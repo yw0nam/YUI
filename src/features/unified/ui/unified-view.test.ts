@@ -531,9 +531,9 @@ describe("unified view — running replies", () => {
     mount();
 
     stream("perlica", { op: "begin" });
-    stream("perlica", { op: "push", delta: "First." });
+    stream("perlica", { op: "push", text: "First." });
     stream("natsume", { op: "begin" });
-    stream("natsume", { op: "push", delta: "Second." });
+    stream("natsume", { op: "push", text: "Second." });
 
     expect(boxText()).toBe("First.");
     expect(document.querySelector(".yui-plate__name")?.textContent).toBe("Perlica");
@@ -549,7 +549,7 @@ describe("unified view — running replies", () => {
   it("drags the window from the box's name plate", () => {
     mount();
     stream("perlica", { op: "begin" });
-    stream("perlica", { op: "push", delta: "First." });
+    stream("perlica", { op: "push", text: "First." });
 
     document
       .querySelector(".yui-plate")!
@@ -637,7 +637,7 @@ describe("unified view — the backlog", () => {
     };
     mount();
     stream("perlica", { op: "begin" });
-    stream("perlica", { op: "push", delta: "Now." });
+    stream("perlica", { op: "push", text: "Now." });
 
     document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
 
@@ -666,7 +666,7 @@ describe("unified view — the backlog", () => {
     };
     mount();
     stream("default", { op: "begin" });
-    stream("default", { op: "push", delta: "Now." });
+    stream("default", { op: "push", text: "Now." });
 
     document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
 

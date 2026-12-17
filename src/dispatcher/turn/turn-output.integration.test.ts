@@ -82,6 +82,7 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         endSpeech: vi.fn(),
         finishSpeech: vi.fn(),
         restoreSpeech: vi.fn(),
+        speechPlayback: vi.fn(),
       },
       pipeline: { synth: deferred.synth, sink: recorder.sink, maxInflight: () => 5 },
     });

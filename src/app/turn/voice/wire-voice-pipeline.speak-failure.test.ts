@@ -67,6 +67,7 @@ interface SetupSurfaces {
   endSpeech: Mock<Surfaces["endSpeech"]>;
   finishSpeech: Mock<Surfaces["finishSpeech"]>;
   restoreSpeech: Mock<Surfaces["restoreSpeech"]>;
+  speechPlayback: Mock<Surfaces["speechPlayback"]>;
 }
 
 function setup(
@@ -80,6 +81,7 @@ function setup(
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
     restoreSpeech: vi.fn(),
+    speechPlayback: vi.fn(),
   };
   const voice = wireVoicePipeline({
     renderer: {
@@ -178,7 +180,7 @@ describe("speakFailure", () => {
     voice.speakFailure("network_stall");
     await vi.waitFor(() => expect(surfaces.finishSpeech).toHaveBeenCalled());
     expect(surfaces.beginSpeech).toHaveBeenCalled();
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith(TIMEOUT_PHRASE, undefined);
+    expect(surfaces.pushSpeech).toHaveBeenCalledWith(TIMEOUT_PHRASE, undefined, 0);
     expect(mocks.sink.play).not.toHaveBeenCalled();
   });
 });
