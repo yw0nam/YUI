@@ -285,13 +285,16 @@ it("pages voiced sentences by playback end, clamps quote on page 1 only, and res
   const page1Text = bubble.text.textContent ?? "";
   expect(page1Text).not.toBe(page0Text);
   expect(getComputedStyle(bubble.quote).display).toBe("none");
+  expect(allShownCount).toBe(0);
 
   // Park via aside and restoreSpeech -> restores page 1 whole and continues paging on playback.
   bubble.beginSpeech(undefined, { aside: true, parks: "new" });
   bubble.pushSpeech("One moment.");
   bubble.endSpeech();
+  box.click();
   expect(bubble.text.textContent).toBe("One moment.");
 
+  allShownCount = 0;
   bubble.restoreSpeech();
   expect(bubble.text.textContent).toBe(page1Text);
   expect(getComputedStyle(bubble.quote).display).toBe("none");
@@ -329,7 +332,12 @@ it("turns unvoiced pages with Enter and Space when focused and leaves tabindex u
   expect(box.getAttribute("tabindex")).toBeNull();
 
   surfaces.beginSpeech();
-  surfaces.pushSpeech("Sentence one is moderately long to fill the box cleanly. ".repeat(8));
+  surfaces.pushSpeech(
+    Array.from(
+      { length: 8 },
+      (_, i) => `Sentence ${i + 1} is moderately long to fill the box cleanly. `,
+    ).join(""),
+  );
   surfaces.endSpeech();
   expect(box.getAttribute("tabindex")).toBe("0");
 
@@ -338,8 +346,12 @@ it("turns unvoiced pages with Enter and Space when focused and leaves tabindex u
   const page0 = text.textContent ?? "";
   expect(page0.length).toBeGreaterThan(0);
 
-  box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-  box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  box.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  );
+  box.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  );
   expect(text.textContent).not.toBe(page0);
 
   surfaces.dispose();
