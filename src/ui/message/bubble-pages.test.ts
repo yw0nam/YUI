@@ -591,4 +591,59 @@ describe("createBubblePages", () => {
     expect(pager.state().page).toBe(0);
     expect(changes.length).toBe(countBefore);
   });
+
+  it("re-cuts pages when the fit budget shrinks, keeping the shown sentence and preserving split playback timestamps", () => {
+    const clock = createFakeClock(100);
+    let budget = 24;
+    const pager = createBubblePages({
+      fits: (raw) => raw.length <= budget,
+      scheduler: clock,
+    });
+
+    // At budget 24, sentence 0 (30 chars) splits into 20 + 10 across pages 0 and 1.
+    pager.add("aaaaaaaaa,bbbbbbbbb,cccccccccc", 0);
+    pager.add("Next one.", 1);
+    expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaaaa,bbbbbbbbb," });
+
+    // Start sentence 0 at t = 100 (duration 3000 ms) and advance to t = 700 (600 ms elapsed).
+    pager.playback({ sentence: 0, type: "start", durationMs: 3000 });
+    clock.advance(600);
+    expect(pager.state().page).toBe(0);
+
+    // Budget shrinks to 12 -> sentence 0 re-cuts into 10 + 10 + 10; part 0's share is 10/30 of 3000 ms = 1000 ms from original startedAt (t = 100 -> due at t = 1100, i.e. 400 ms from now).
+    budget = 12;
+    (pager as { recut?: () => void }).recut?.();
+    expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaaaa," });
+
+    clock.advance(399);
+    expect(pager.state().page).toBe(0);
+    clock.advance(1);
+    expect(pager.state()).toMatchObject({ page: 1, raw: "bbbbbbbbb," });
+  });
+
+  it("keeps the page holding the shown sentence after recut shrinks earlier pages", () => {
+    const clock = createFakeClock();
+    let budget = 16;
+    const pager = createBubblePages({
+      fits: (raw) => raw.length <= budget,
+      scheduler: clock,
+    });
+
+    // At budget 16: page 0 = "One. Two." (s0, s1), page 1 = "Three. Four." (s2, s3), page 2 = "Five." (s4).
+    pager.add("One.", 0);
+    pager.add(" Two.", 1);
+    pager.add("Three.", 2);
+    pager.add(" Four.", 3);
+    pager.add("Five.", 4);
+
+    // Advance onto page 1 (holding s2 and s3), then finish s2 so s3 is the active sentence.
+    pager.playback({ sentence: 1, type: "end" });
+    expect(pager.state()).toMatchObject({ page: 1, raw: "Three. Four." });
+    pager.playback({ sentence: 2, type: "end" });
+
+    // Shrink budget to 8 -> each sentence gets its own page; s2 ended so shown lands on s3 (page 3).
+    budget = 8;
+    (pager as { recut?: () => void }).recut?.();
+    expect(pager.state()).toMatchObject({ page: 3, raw: " Four." });
+  });
 });

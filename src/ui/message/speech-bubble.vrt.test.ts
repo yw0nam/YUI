@@ -356,3 +356,171 @@ it("turns unvoiced pages with Enter and Space when focused and leaves tabindex u
 
   surfaces.dispose();
 });
+
+it("re-cuts paged prose without clipping when liftAboveInput shrinks the cap", async () => {
+  await page.viewport(400, 800);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const scroll = document.querySelector<HTMLElement>(".yui-bubble__scroll")!;
+
+  surfaces.beginSpeech();
+  for (let i = 1; i <= 12; i++) {
+    surfaces.pushSpeech(`Sentence ${i} fills the compact bubble nicely across lines. `);
+  }
+  surfaces.endSpeech();
+  box.click();
+
+  const beforeText = document.querySelector<HTMLElement>(".yui-bubble__text")!.textContent ?? "";
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight + 1);
+
+  // Opening the input triggers liftAboveInput (.is-above-input), shrinking the cap from 24vh (192px) to 20vh (160px).
+  surfaces.summonInput();
+  await new Promise((r) => setTimeout(r, 40));
+
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight + 1);
+  expect(Math.round(box.getBoundingClientRect().height)).toBeLessThanOrEqual(162);
+  expect(
+    (document.querySelector<HTMLElement>(".yui-bubble__text")!.textContent ?? "").length,
+  ).toBeLessThan(beforeText.length);
+
+  surfaces.dispose();
+});
+
+it("hides the reasoning disclosure after page 1 so later pages do not clip", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const listeners = new Set<(state: { text: string; live: boolean }) => void>();
+  const reasoning = {
+    get: () => ({ text: "Checking the calendar and notes first.", live: false }),
+    subscribe: (cb: (state: { text: string; live: boolean }) => void) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+  };
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    reasoning,
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const scroll = document.querySelector<HTMLElement>(".yui-bubble__scroll")!;
+  const think = document.querySelector<HTMLElement>(".yui-bubble__think")!;
+
+  surfaces.beginSpeech();
+  for (let i = 1; i <= 8; i++) {
+    surfaces.pushSpeech(`Sentence ${i} is long enough to fill multiple pages cleanly. `);
+  }
+  surfaces.endSpeech();
+  box.click();
+
+  expect(getComputedStyle(think).display).not.toBe("none");
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight + 1);
+
+  // Turn to page 2: reasoning disclosure hides so page 2 uses the full scroller height without clipping.
+  box.click();
+  box.click();
+  expect(getComputedStyle(think).display).toBe("none");
+  expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight + 1);
+
+  surfaces.dispose();
+});
+
+it("places the paging chevron inside the bottom padding, clear of text and shown speech actions", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const scroll = document.querySelector<HTMLElement>(".yui-bubble__scroll")!;
+  const more = document.querySelector<HTMLElement>(".yui-bubble__more")!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech(
+    Array.from(
+      { length: 8 },
+      (_, i) => `Sentence ${i + 1} fills the compact bubble cleanly. `,
+    ).join(""),
+  );
+  surfaces.endSpeech();
+  box.click();
+  expect(more.classList.contains("is-on")).toBe(true);
+
+  const boxRect = box.getBoundingClientRect();
+  const scrollRect = scroll.getBoundingClientRect();
+  const moreRect = more.getBoundingClientRect();
+  expect(moreRect.top).toBeGreaterThanOrEqual(scrollRect.bottom);
+  expect(moreRect.bottom).toBeLessThanOrEqual(boxRect.bottom);
+
+  surfaces.showSpeechActions([
+    { label: "Voice server not connected · Reconnect", onClick: () => {} },
+  ]);
+  const actions = document.querySelector<HTMLElement>(".yui-bubble__speech-action")!;
+  const actionsBoxRect = box.getBoundingClientRect();
+  const actionsRect = actions.getBoundingClientRect();
+  const moreWithActionsRect = more.getBoundingClientRect();
+  expect(moreWithActionsRect.top).toBeGreaterThanOrEqual(actionsRect.bottom);
+  expect(moreWithActionsRect.bottom).toBeLessThanOrEqual(actionsBoxRect.bottom);
+
+  surfaces.dispose();
+});
+
+it("pauses the unvoiced reading hold while keyboard focus is inside the box", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(".yui-bubble__text")!;
+
+  // Quote takes ~2 lines so page 0 fits only one short sentence (~16 chars -> 2000ms reading hold floor).
+  surfaces.quoteUser({
+    text: "What should we do after this long task finishes?",
+    images: 0,
+    via: "text",
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Short first one. ");
+  surfaces.pushSpeech("Second sentence overflows page one and lands on page two cleanly. ");
+  surfaces.pushSpeech("Third sentence continues after that.");
+  surfaces.endSpeech();
+  box.click();
+
+  const page0 = text.textContent ?? "";
+  expect(page0).toBe("Short first one.");
+
+  // Focus the box before the 2000ms hold elapses; after 2300ms page 0 must still be shown.
+  box.focus();
+  await new Promise((r) => setTimeout(r, 2300));
+  expect(text.textContent).toBe(page0);
+
+  // Blur resumes the hold and turns to page 1.
+  box.blur();
+  await new Promise((r) => setTimeout(r, 2300));
+  expect(text.textContent).not.toBe(page0);
+
+  surfaces.dispose();
+});
