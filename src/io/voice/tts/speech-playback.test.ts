@@ -715,6 +715,70 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
     expect(h.synth.texts()).toEqual(spoken);
   });
 
+  it.each<
+    [string, string, string[], Array<[string, UtteranceIdentity | undefined, number | undefined]>]
+  >([
+    [
+      "a closed fence",
+      "Before.\n```\ncode\n```\nAfter.",
+      ["Before.", "After."],
+      [
+        ["Before.", ID, 0],
+        ["\n```\n", ID, undefined],
+        ["code\n", ID, undefined],
+        ["```\n", ID, undefined],
+        ["After.", ID, 1],
+      ],
+    ],
+    [
+      "an unclosed fence",
+      "Before.\n```\ncode never ends",
+      ["Before."],
+      [
+        ["Before.", ID, 0],
+        ["\n```\n", ID, undefined],
+        ["code never ends", ID, undefined],
+      ],
+    ],
+    [
+      "a table",
+      "Before.\n| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n\nAfter.",
+      ["Before.", "After."],
+      [
+        ["Before.", ID, 0],
+        ["\n| a | b |\n", ID, undefined],
+        ["| - | - |\n", ID, undefined],
+        ["| 1 | 2 |\n", ID, undefined],
+        ["| 3 | 4 |\n", ID, undefined],
+        ["\nAfter.", ID, 1],
+      ],
+    ],
+  ])("%s in a reply reaches the bubble and not the voice", (_label, input, texts, pushes) => {
+    const h = setup();
+    h.sp.onSpeech(input, ID);
+
+    expect(h.synth.texts()).toEqual(texts);
+    expect(h.pushes).toEqual(pushes);
+  });
+
+  it("a reply that is only a block makes no synth request and ends unvoiced", () => {
+    const h = setup();
+    h.sp.onSpeech("```\ncode\n```", ID);
+
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.outcomes).toEqual([{ played: false, failed: false, boundary: 0 }]);
+  });
+
+  it("a cue set before a block reaches the sentence after it", async () => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "happy" });
+    h.sp.onSpeech("```\ncode\n```\nHello.", ID);
+    await h.startClip();
+
+    expect(h.synth.texts()).toEqual(["Hello."]);
+    expect(h.renderer.events).toEqual(["show:happy"]);
+  });
+
   it("interrupt drops a held bracket run, so it does not leak into the next reply", () => {
     const h = setup();
     h.sp.onSpeechDelta("[abc", ID);
