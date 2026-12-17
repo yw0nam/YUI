@@ -1,6 +1,7 @@
 /** Wires the Character menu into the pet window: a right-click on her opens it in the Character menu window, which sends her picks back here. */
 
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { ResistibleAction } from "../../../contract/types";
 import type { MenuKind, MenuState, SettingsBridge } from "../../../io/bridge/settings-bridge";
 import { focusCurrentWindow } from "../../../io/window/current-window";
 import type { ScreenMonitor, ScreenWindow } from "../../../io/window/geometry/screen-geometry";
@@ -35,6 +36,8 @@ export function wireCharacterMenu(deps: {
   subscribeAttitude(cb: () => void): () => void;
   /** Whether the Character menu window exists: without Tauri a right-click opens nothing. */
   isTauri: () => boolean;
+  /** The menu's first pick on a resisted action; the session names the open. */
+  onResisted?: (sessionId: string, action: ResistibleAction) => void;
 }): () => void {
   const opener = createPetMenuOpener({
     label: deps.label,
@@ -50,6 +53,7 @@ export function wireCharacterMenu(deps: {
     subscribeAttitude: deps.subscribeAttitude,
     emit: deps.bridge.emitCharacterMenu,
     focusWindow: focusCurrentWindow,
+    onResisted: deps.onResisted,
   });
   function onContextMenu(e: MouseEvent): void {
     e.preventDefault();

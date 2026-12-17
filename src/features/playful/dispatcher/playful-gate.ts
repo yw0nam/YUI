@@ -1,12 +1,12 @@
 /** Playful gate: menu resistance and fourth-wall control reactions. */
 
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
-import type { Attitude } from "../../../contract/types";
+import { type Attitude, RESISTIBLE_ACTIONS, type ResistibleAction } from "../../../contract/types";
 import type { ActiveMood, MoodEmotion } from "../../../settings/mood/mood-store";
 import type { Relations } from "../../../settings/relations/relations-store";
 import { userAttitude } from "../../../settings/relations/user-closeness";
 
-export type ResistibleAction = "quit" | "step_aside" | "turn-off" | "rest" | "reset";
+export type { ResistibleAction };
 
 export type ControlReactionKind =
   | "voice_muted"
@@ -30,14 +30,6 @@ export interface PlayfulGateInput extends PlayfulEtiquetteInput {
   mood: MoodEmotion | null;
   attitude: Attitude;
 }
-
-const RESISTIBLE_ACTIONS: readonly ResistibleAction[] = [
-  "quit",
-  "step_aside",
-  "turn-off",
-  "rest",
-  "reset",
-];
 
 /** Etiquette and global holds: any one stops both resistance and control reactions. */
 export function evaluatePlayfulEtiquette(input: PlayfulEtiquetteInput): boolean {

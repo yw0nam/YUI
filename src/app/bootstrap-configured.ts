@@ -23,6 +23,7 @@ import {
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
+  quitApp,
   wireCharacterMenu,
 } from "../features/character-menu";
 import type { Entrance } from "../features/entrance";
@@ -33,6 +34,7 @@ import {
   type PetLocalAccessClient,
   wirePetFileDrop,
 } from "../features/local-access";
+import { wirePlayful } from "../features/playful";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -337,6 +339,23 @@ const realFactories: ConfiguredBootstrapFactories = {
       enabled: () => settings.moodSwitch.get().enabled,
       subscribeEnabled: settings.moodSwitch.subscribe,
     });
+    const playful = wirePlayful({
+      bus,
+      isMain: phase1.menuHost.boundId === null,
+      settings,
+      clickThroughSettings: phase1.clickThroughSettings,
+      vrmSelection: phase1.vrm.vrmSelection,
+      speakerSelection: phase1.speaker.speakerSelection,
+      activeHours: phase1.activeHours,
+      stepAside,
+      frontmostTracker,
+      activeMood,
+      relations: phase1.conversation.relationsStore,
+      config,
+      renderer,
+      surfaces,
+    });
+    register(playful.dispose);
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
@@ -366,6 +385,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         together: phase1.conversation.togetherStore,
         vrm: phase1.vrm,
         speaker: phase1.speaker,
+        runAsAgent: playful.runSuppressed,
       }),
       localAccess: {
         client: localAccess,
@@ -788,6 +808,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         hitTest: () => config.get().avatar.hit_test,
         bridge: phase1.characterMenu,
         isTauri,
+        onResisted: playful.handleResisted,
         subscribeRest: phase1.activeHours.subscribeRest,
         subscribeAttitude: relationShift.subscribeShown,
         ports: createCharacterMenuPorts({
@@ -808,6 +829,9 @@ const realFactories: ConfiguredBootstrapFactories = {
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
           clearLocalAccess: () => localAccess.clearCaller(),
+          getResistibleActions: playful.getResistibleActions,
+          quitApp,
+          notice: phase1.turnNotice,
         }),
       }),
     );

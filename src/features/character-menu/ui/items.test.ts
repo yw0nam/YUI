@@ -175,7 +175,7 @@ it.each([
 });
 
 it.each([
-  ["main", ["back", "threads", "unified", "terminal", "reset"], 2],
+  ["main", ["back", "threads", "unified", "terminal", "reset", "quit"], 2],
   ["bound", ["back", "threads", "unified", "terminal", "reset", "turn-off"], undefined],
 ] as const)("the %s window's More list holds %j", (kind, more, badge) => {
   const items = listItems("more", kind, state({ unified: true }));
@@ -184,8 +184,16 @@ it.each([
   expect(items.find((i) => i.id === "threads")!.badge).toBe(badge);
   expect(items.find((i) => i.id === "unified")!.on).toBe(true);
   expect(items.filter((i) => i.role === "danger").map((i) => i.id)).toEqual(
-    more.filter((id) => id === "reset" || id === "turn-off"),
+    more.filter((id) => id === "reset" || id === "turn-off" || id === "quit"),
   );
+});
+
+it("puts Quit at the bottom of main's More with the power glyph, and only on main", () => {
+  const main = listItems("more", "main", state()).find((i) => i.id === "quit");
+  const bound = listItems("more", "bound", state()).find((i) => i.id === "quit");
+
+  expect(main).toMatchObject({ label: "Quit", glyph: "quit", role: "danger" });
+  expect(bound).toBeUndefined();
 });
 
 it.each([

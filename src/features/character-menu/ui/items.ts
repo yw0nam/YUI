@@ -255,15 +255,22 @@ export function listItems(
     toggle("unified", "character_menu.unified", state.unified),
     { id: "terminal", label: t("terminal.title"), glyph: "terminal", role: "action" },
     { id: "reset", label: t("character_menu.reset"), glyph: "reset", role: "danger" },
-    ...(kind === "bound"
+    ...(kind === "main"
       ? [
+          {
+            id: "quit",
+            label: t("character_menu.quit"),
+            glyph: "quit",
+            role: "danger",
+          } as const,
+        ]
+      : [
           {
             id: "turn-off",
             label: t("character_menu.turn_off"),
             glyph: "off",
             role: "danger",
           } as const,
-        ]
-      : []),
+        ]),
   ];
 }

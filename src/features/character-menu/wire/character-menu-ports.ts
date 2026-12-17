@@ -1,6 +1,6 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
-import { isWebSocketApi } from "../../../contract";
+import { isWebSocketApi, type ResistibleAction } from "../../../contract";
 import type { MenuState, ThreadsTab } from "../../../io/bridge/settings-bridge";
 import { resetConversation } from "../../../io/chat/conversation/reset-conversation";
 import type { WebSocketClient } from "../../../io/chat/websocket/websocket-client";
@@ -15,7 +15,9 @@ import type { FlagSettingsStore } from "../../../settings/persisted-store";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
+import type { TurnNoticeStore } from "../../../ui/chips/turn-notice";
 import type { VoiceInputStatus } from "../../../ui/chips/voice-input-status";
+import { t } from "../../../ui/i18n";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import type { MenuActions } from "../ui/character-menu";
 
@@ -94,14 +96,20 @@ export function createCharacterMenuPorts(deps: {
   threads: Pick<ThreadsClient, "threads"> | null;
   stopTurn: () => void;
   clearLocalAccess?: () => Promise<void> | void;
-}): { read(): MenuState; actions: MenuActions } {
+  /** The picks the open session may resist, read from the playful gate. */
+  getResistibleActions?: (sessionId: string) => readonly ResistibleAction[];
+  /** Exits the app through the Tauri command. */
+  quitApp?: () => Promise<void> | void;
+  /** The pet window's failure notice store. */
+  notice?: Pick<TurnNoticeStore, "show" | "clear">;
+}): { read(sessionId?: string): MenuState; actions: MenuActions } {
   const { host, stores, surfaces, vrm, speaker } = deps;
   const isWebSocket = () =>
     isWebSocketApi(
       effectiveChatApi(stores.endpointsSettings.get().chat_api, deps.getDefaultChatApi()),
     );
   return {
-    read: () => ({
+    read: (sessionId) => ({
       talk: surfaces.isInputOpen(),
       rest: deps.rest(),
       clickThrough: deps.clickThrough.get().enabled,
@@ -114,6 +122,9 @@ export function createCharacterMenuPorts(deps: {
       pace: stores.basePaceSettings.get().pace,
       waiting: deps.threads?.threads().filter(isWaiting).length ?? 0,
       attitude: deps.attitude(),
+      ...(deps.getResistibleActions && sessionId !== undefined
+        ? { resistibleActions: deps.getResistibleActions(sessionId) }
+        : {}),
     }),
     actions: {
       talk: (open) => (open ? surfaces.summonInput() : surfaces.dismissInput()),
@@ -147,6 +158,18 @@ export function createCharacterMenuPorts(deps: {
         }),
       turnOff: () => {
         if (host.boundId !== null) host.petWindows.close(host.boundId);
+      },
+      quit: () => {
+        Promise.resolve()
+          .then(() => deps.quitApp?.())
+          .catch((err) => {
+            log.warn("quit_failed", { error: String(err) });
+            const notice = deps.notice;
+            notice?.show({
+              message: t("character_menu.quit_failed"),
+              action: { label: t("boot.error_dismiss"), onClick: () => notice.clear() },
+            });
+          });
       },
     },
   };

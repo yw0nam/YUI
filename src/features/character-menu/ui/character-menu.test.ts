@@ -21,8 +21,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function build(over: Partial<MenuState> = {}) {
-  const state: MenuState = {
+type Resistible = "quit" | "step_aside" | "turn-off" | "rest" | "reset";
+type TestState = MenuState & { resistibleActions?: readonly Resistible[] };
+
+function build(over: Partial<TestState> = {}) {
+  const state: TestState = {
     talk: false,
     rest: null,
     clickThrough: false,
@@ -56,10 +59,14 @@ function build(over: Partial<MenuState> = {}) {
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
+    quit: vi.fn(() => void order.push("quit")),
+    resisted: vi.fn(),
   };
   const restore = vi.fn(async () => void order.push("restore"));
   let kind: "main" | "bound" = "main";
-  const menu = createCharacterMenu({
+  let now = 1_000_000;
+  let reduced = false;
+  const deps = {
     mount,
     kind: () => kind,
     name: () => "Yui",
@@ -72,16 +79,25 @@ function build(over: Partial<MenuState> = {}) {
     })),
     restore,
     actions,
-    onBlur: (cb) => {
+    onBlur: (cb: () => void) => {
       blur = cb;
       return () => {};
     },
-  });
+    now: () => now,
+    reducedMotion: () => reduced,
+  };
+  const menu = createCharacterMenu(deps);
   menus.push(menu);
   const setKind = (next: "main" | "bound") => {
     kind = next;
   };
-  return { menu, actions, restore, order, state, blur: () => blur(), setKind };
+  const setReduced = (next: boolean) => {
+    reduced = next;
+  };
+  const advance = (ms: number) => {
+    now += ms;
+  };
+  return { menu, actions, restore, order, state, blur: () => blur(), setKind, setReduced, advance };
 }
 
 const labels = (side: "left" | "right") =>
@@ -598,4 +614,232 @@ it("sets clickThrough and closes the menu when Click-through is picked", async (
   expect(menuRoot().hidden).toBe(true);
   await vi.waitFor(() => expect(restore).toHaveBeenCalledOnce());
   expect(menu.isOpen()).toBe(false);
+});
+
+const statusRegion = () => mount.querySelector(".yui-cmenu__sr-status");
+const sure = () => mount.querySelector(".yui-cmenu__sure");
+
+it("resists a pointer pick on Quit once, springs the pill, and executes on the second click after the guard", async () => {
+  const { menu, actions, order, advance } = build({ resistibleActions: ["quit"] });
+  await menu.open();
+  click("more");
+
+  tap("quit");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("quit");
+  expect(pill("quit")?.classList.contains("is-resisted")).toBe(true);
+  expect([menu.isOpen(), actions.quit.mock.calls.length]).toEqual([true, 0]);
+  expect(sure()).toBeNull();
+
+  // A second click inside the 320 ms spring is ignored.
+  tap("quit");
+  expect(actions.quit).not.toHaveBeenCalled();
+
+  advance(320);
+  tap("quit");
+  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  expect(actions.quit).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+});
+
+it("resists a keyboard pick on Quit without moving the pill, pins focus and announces through the live status region", async () => {
+  const { menu, actions, order, advance } = build({ resistibleActions: ["quit"] });
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+
+  // Programmatic activation has no click count, like Enter and Space.
+  click("quit");
+
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("quit");
+  expect(pill("quit")?.classList.contains("is-resisted")).toBe(false);
+  expect(focused()).toBe("quit");
+  const region = statusRegion();
+  expect(region?.getAttribute("role")).toBe("status");
+  expect(region?.textContent).toBe(
+    "Yui playfully pushed back on Quit. Activate again to continue.",
+  );
+  expect(menuRoot().contains(region)).toBe(false);
+  expect(actions.quit).not.toHaveBeenCalled();
+
+  advance(320);
+  click("quit");
+  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  expect(sure()).toBeNull();
+});
+
+it.each([
+  ["when not resistible", false, [] as readonly Resistible[]],
+  ["under reduced motion", true, ["quit"] as readonly Resistible[]],
+])("morphs Quit into Sure?/Cancel with focus on Cancel %s", async (_name, reducedMotion, resistibleActions) => {
+  const { menu, actions, order, setReduced } = build({ resistibleActions });
+  setReduced(reducedMotion);
+  await menu.open();
+  click("more");
+
+  tap("quit");
+
+  expect(actions.resisted).not.toHaveBeenCalled();
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  expect(sure()?.textContent).toBe("Sure?");
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
+  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  expect(sure()).toBeNull();
+});
+
+it("bypasses Sure? for a resisted Reset chat on the second click and keeps More open", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("reset");
+  expect(sure()).toBeNull();
+  advance(320);
+  tap("reset");
+
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+  expect(menu.isOpen()).toBe(true);
+  expect(focused()).toBe("reset");
+});
+
+it("bypasses Sure? for a resisted Turn off on the second click and closes the window", async () => {
+  const { menu, actions, advance, setKind } = build({ resistibleActions: ["turn-off"] });
+  setKind("bound");
+  await menu.open();
+  click("more");
+
+  tap("turn-off");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("turn-off");
+  expect(sure()).toBeNull();
+  advance(320);
+  tap("turn-off");
+
+  await vi.waitFor(() => expect(actions.turnOff).toHaveBeenCalledOnce());
+  expect(sure()).toBeNull();
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("runs a resisted Step aside directly on the second click", async () => {
+  const { menu, actions, restore, order, advance } = build({ resistibleActions: ["step_aside"] });
+  await menu.open();
+
+  tap("step_aside");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("step_aside");
+  expect(actions.stepAside).not.toHaveBeenCalled();
+  advance(320);
+  tap("step_aside");
+
+  await vi.waitFor(() => expect(order).toEqual(["restore", "stepAside"]));
+  expect(restore).toHaveBeenCalledExactlyOnceWith({ refocus: false });
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("opens Rest's list on the second resisted click", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["rest"] });
+  await menu.open();
+
+  tap("rest");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("rest");
+  expect(pill("back")).toBeNull();
+  advance(320);
+  tap("rest");
+
+  expect(pill("back")).not.toBeNull();
+  expect(actions.resisted).toHaveBeenCalledOnce();
+  expect(menu.isOpen()).toBe(true);
+});
+
+it("resists once on each open", async () => {
+  const { menu, actions } = build({ resistibleActions: ["quit"] });
+  await menu.open();
+  click("more");
+  tap("quit");
+  expect(actions.resisted).toHaveBeenCalledTimes(1);
+
+  await menu.close();
+  await menu.open();
+  click("more");
+  tap("quit");
+
+  expect(actions.resisted).toHaveBeenCalledTimes(2);
+});
+
+it("morphs Reset chat into Sure?/Cancel on a third click after the direct second click", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()?.textContent).toBe("Sure?");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
+  expect(actions.reset).toHaveBeenCalledTimes(2);
+});
+
+it("clears an open Quit confirm when a resisted Reset chat executes directly", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+  tap("quit");
+  expect(sure()?.textContent).toBe("Sure?");
+
+  tap("reset");
+  advance(320);
+  tap("reset");
+
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Cancel", () => mount.querySelector<HTMLButtonElement>(".yui-cmenu__cancel")?.click()],
+  ["Escape", () => press("Escape")],
+])("restores the Quit pill on %s while confirming without quitting", async (_name, dismiss) => {
+  const { menu, actions } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  expect(sure()?.textContent).toBe("Sure?");
+
+  dismiss();
+
+  expect(sure()).toBeNull();
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(menu.isOpen()).toBe(true);
+  expect(focused()).toBe("quit");
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it("ignores repeated Enter and Space keydowns so a held key cannot auto-quit", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["quit"] });
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+  click("quit");
+  advance(320);
+
+  for (const key of ["Enter", " "]) {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  }
+
+  expect(actions.quit).not.toHaveBeenCalled();
+  expect(menu.isOpen()).toBe(true);
 });

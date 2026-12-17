@@ -33,6 +33,7 @@ const STATE = {
   pace: "normal" as const,
   waiting: 0,
   attitude: null,
+  resistibleActions: [] as string[],
 };
 const KNOBS = {
   hysteresis_margin_px: 12,
@@ -60,6 +61,8 @@ function wired() {
   const restListeners = new Set<() => void>();
   const emitted: unknown[] = [];
   const focusWindow = vi.fn(async () => {});
+  const readIds: string[] = [];
+  const onResisted = vi.fn<(id: string, action: string) => void>();
   const locomotion = {
     hold: vi.fn(),
     abortTravel: vi.fn(async () => {}),
@@ -78,6 +81,7 @@ function wired() {
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
+    quit: vi.fn(),
   };
   const opener = createPetMenuOpener({
     label: "main",
@@ -93,7 +97,13 @@ function wired() {
       nameTop: OPEN.nameTop,
       chest: OPEN.chest,
     }),
-    ports: { read: () => state as typeof STATE, actions },
+    ports: {
+      read: (id?: string) => {
+        readIds.push(id ?? "");
+        return state as typeof STATE;
+      },
+      actions,
+    },
     subscribeRest: (cb: () => void) => {
       restListeners.add(cb);
       return () => restListeners.delete(cb);
@@ -101,6 +111,7 @@ function wired() {
     subscribeAttitude: () => () => {},
     emit: (message) => void emitted.push(message),
     focusWindow,
+    onResisted,
   } as Parameters<typeof createPetMenuOpener>[0]);
   teardowns.push(opener.dispose);
   const rightClick = () => void opener.open();
@@ -121,6 +132,8 @@ function wired() {
     setState,
     restChanged,
     focusWindow,
+    readIds,
+    onResisted,
     deliver: (message: unknown) => opener.receive(message as CharacterMenu),
   };
 }
@@ -288,4 +301,27 @@ it("lets her go when the menu window does not answer in 2 s, and closes a late s
     false,
     [OPEN, { type: "close", id: "main#1" }],
   ]);
+});
+
+it("passes the open's session id to the ports on open and on each state refresh", async () => {
+  const { emitted, rightClick, deliver, readIds } = wired();
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  deliver({ type: "shown", id: "main#1" });
+
+  expect(readIds).toEqual(["main#1", "main#1"]);
+});
+
+it("marks a resisted pick on the pet and sends the state the gate leaves", async () => {
+  const { emitted, rightClick, deliver, setState, onResisted } = wired();
+  setState({ ...STATE, resistibleActions: ["quit"] });
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  deliver({ type: "shown", id: "main#1" });
+  onResisted.mockImplementation(() => setState({ ...STATE }));
+
+  deliver({ type: "resisted", id: "main#1", action: "quit" });
+
+  expect(onResisted).toHaveBeenCalledExactlyOnceWith("main#1", "quit");
+  expect(emitted.at(-1)).toEqual({ type: "state", id: "main#1", state: { ...STATE } });
 });

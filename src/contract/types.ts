@@ -698,6 +698,15 @@ export interface EndpointsConfig {
   chat_model_context_window?: number;
 }
 
+/** A Character menu pick the playful gate may resist once per menu open. */
+export const RESISTIBLE_ACTIONS = ["quit", "step_aside", "turn-off", "rest", "reset"] as const;
+
+export type ResistibleAction = (typeof RESISTIBLE_ACTIONS)[number];
+
+export function isResistibleAction(v: unknown): v is ResistibleAction {
+  return (RESISTIBLE_ACTIONS as readonly unknown[]).includes(v);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ── Client-only geometry (window-sit perch) ──
 // Outside backend contract — pure render input not carried in generate_express / ControlEnvelope.
