@@ -65,11 +65,11 @@ The rules of the subset are in [`client-context.md` § Voice schema](../referenc
 
 `listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[] }`, or a `ServerFailure` from `src/io/http/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.
 
-Four members are optional:
+Optional members:
 
 - `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does). A provider with `requiresConsentId` gets an explicit upload form. Replacing a reference then requires a new import with its recording ID.
 - `removeVoice` deletes a voice.
-- Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does.
+- Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does. By default it returns `true` whenever `voiceIdEndpoint(baseUrl)` returns an endpoint, so a local server that scopes picks per endpoint without pasted IDs overrides it to `false` (as `qwen3-tts-adapter.ts` and `style-bert-vits2-adapter.ts` do).
 - Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI does at a custom URL.
 - Set `voicesByModel` to `true` when changing the model changes the speaker list. The selected speaker still belongs to the endpoint.
 - `checkHealth` answers through `checkServer` in `src/io/http/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
