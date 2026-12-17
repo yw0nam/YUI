@@ -111,6 +111,14 @@ export function markdownBlocks(
 }
 
 const INLINE_SYNTAX = new Set(["link", "image", "strong", "em", "del", "codespan", "escape"]);
+// Conservative check beside the marked setup: false whenever Markdown could produce anything beyond a single plain paragraph.
+const MARKDOWN_OR_INDENTED =
+  /^(?: {4}|\t)|[*_`[\]<>~\\#\r\n|&]|^\s*(?:[-+=]|[0-9]+[.)])\s|^\s*-{3,}\s*$|https?:\/\/|www\.|@/i;
+
+/** True when `text` renders under `renderMarkdownInline` as a single plain paragraph with no inline or block Markdown. */
+export function isPlainProse(text: string): boolean {
+  return text !== "" && !MARKDOWN_OR_INDENTED.test(text);
+}
 
 /** True when `text` holds a fenced code block or a table under the bubble's Markdown grammar. */
 export function hasCodeOrTable(text: string): boolean {

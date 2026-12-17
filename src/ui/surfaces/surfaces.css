@@ -313,9 +313,10 @@
   -webkit-mask-image: none;
 }
 
-/* A paged box never scrolls: every page is cut to fit. */
+/* A paged box never scrolls and wraps identically to its measuring clone so no measured page clips. */
 .yui-bubble.is-paged .yui-bubble__scroll {
   overflow: hidden;
+  text-wrap: wrap;
 }
 /* A page change fades the new page in over the fast duration (opacity only under reduced motion). */
 .yui-bubble.is-paged .yui-bubble__text {

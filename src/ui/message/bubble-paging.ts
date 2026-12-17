@@ -1,7 +1,7 @@
 /** Owns paged speech rendering for the bubble: DOM measurement, cap-change re-cutting, streaming Markdown and typewriter. */
 
 import type { SentencePlayback } from "../../contract";
-import { renderMarkdownInline } from "../markdown/markdown";
+import { isPlainProse, renderMarkdownInline } from "../markdown/markdown";
 import {
   type BubblePageState,
   type BubblePages,
@@ -72,8 +72,6 @@ interface MeasureBatch {
 const SPEECH_RENDER_INTERVAL_MS = TYPE_MS_PER_CHAR;
 // Subpixel rounding slack so a three-line floor at 140% text fits its computed max-height.
 const MEASURE_SLACK_PX = 0.5;
-// Any text matching Markdown syntax or autolink tokens takes the full Markdown renderer in fits().
-const MARKDOWN_HINT = /[*_`[\]<>~\\#\n|]|^\s*(?:[-+]|[0-9]+[.)])\s|https?:\/\/|www\.|@/i;
 
 const BROWSER_SCHEDULER: BubblePagesScheduler = {
   now: () => performance.now(),
@@ -121,6 +119,7 @@ export function createBubblePaging({
   let maxScrollHeight = 0;
   let unmeasured = false;
   let silent = false;
+  let stopped = true;
   let disposed = false;
   let appliedMeasureWidth = 0;
   let lastLayout = { width: 0, cap: 0, fontSize: 0 };
@@ -288,7 +287,7 @@ export function createBubblePaging({
       batch.prefixKind = wantPrefix;
     }
     measureEl.classList.toggle("is-quote-tight", first && clamped);
-    if (!MARKDOWN_HINT.test(raw)) {
+    if (isPlainProse(raw)) {
       measurePlainP.textContent = raw;
       if (
         measureTextWrap.firstChild !== measurePlainSpan ||
@@ -398,6 +397,7 @@ export function createBubblePaging({
   }
 
   function stop(): void {
+    stopped = true;
     cancelRecutFrame();
     typing = false;
     typer.stop();
@@ -409,7 +409,7 @@ export function createBubblePaging({
   }
 
   function recutNow(force: boolean): void {
-    if (disposed || speechRaw === "" || host.isHidden() || bubbleEl.hidden) return;
+    if (disposed || stopped || speechRaw === "" || host.isHidden() || bubbleEl.hidden) return;
     const layout = readLayout(bubbleScroll);
     if (!(layout.width > 0) || !(layout.cap > 0)) return;
     if (
@@ -441,7 +441,14 @@ export function createBubblePaging({
   }
 
   function scheduleRecut(): void {
-    if (disposed || recutFrame !== null || speechRaw === "" || host.isHidden() || bubbleEl.hidden) {
+    if (
+      disposed ||
+      stopped ||
+      recutFrame !== null ||
+      speechRaw === "" ||
+      host.isHidden() ||
+      bubbleEl.hidden
+    ) {
       return;
     }
     recutFrame = requestAnimationFrame(() => {
@@ -471,6 +478,7 @@ export function createBubblePaging({
       pager.dispose();
       cancelRecutFrame();
       clear();
+      stopped = false;
       streaming = true;
       unmeasured = false;
       pager = makePager();
@@ -543,6 +551,7 @@ export function createBubblePaging({
       pager.dispose();
       cancelRecutFrame();
       clear();
+      stopped = false;
       speechRaw = snapshot.speechRaw;
       streaming = nextStreaming;
       maxScrollHeight = snapshot.maxScrollHeight;

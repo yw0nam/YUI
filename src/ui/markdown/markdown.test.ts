@@ -10,8 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as markdown from "./markdown";
-import { hasCodeOrTable, renderMarkdownInline } from "./markdown";
+import { hasCodeOrTable, isPlainProse, renderMarkdownInline } from "./markdown";
 
 describe("renderMarkdownInline — full markdown", () => {
   // ── inline emphasis / code ─────────────────────────────────
@@ -254,7 +253,6 @@ describe("isPlainProse", () => {
     ["HTML entity", "Cats &amp; dogs", false],
     ["empty string", "", false],
   ])("classifies %s", (_name, input, expected) => {
-    const check = (markdown as { isPlainProse?: (s: string) => boolean }).isPlainProse;
-    expect(check?.(input)).toBe(expected);
+    expect(isPlainProse(input)).toBe(expected);
   });
 });
