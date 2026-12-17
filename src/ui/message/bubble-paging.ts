@@ -43,6 +43,8 @@ export interface BubblePaging {
   isTyping(): boolean;
   isPaged(): boolean;
   isAllTyped(): boolean;
+  /** True once the whole reply holds a fenced code block or a table. */
+  isScrollMode(): boolean;
   stop(): void;
   clear(): void;
   snapshot(): BubblePagingSnapshot;
@@ -447,6 +449,7 @@ export function createBubblePaging({
     isTyping: renderer.isTyping,
     isPaged: () => isPaged(),
     isAllTyped: () => speechRaw === "" || pager.state().allTyped,
+    isScrollMode: () => pager.isScrollMode(),
     stop,
     clear,
     snapshot() {

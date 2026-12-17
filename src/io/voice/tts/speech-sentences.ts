@@ -3,13 +3,14 @@
  */
 
 import { createSentenceSegmenter } from "./sentence-segmenter";
+import { type BlockPart, createBlockSplitter } from "./split-blocks";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper, type LinkSpan } from "./strip-links";
 
 export interface SpeechSentence {
   /** The raw markdown, a link's `](url)` kept with its label. */
   slice: string;
-  /** The words the voice says: the link labels only, no emoji. */
+  /** The words the voice says: the link labels only, no emoji. Empty for a unit that is shown and not spoken. */
   spoken: string;
 }
 
@@ -22,8 +23,16 @@ export interface SpeechSentences {
   held(): string;
 }
 
-export function createSpeechSentences(): SpeechSentences {
-  const stripper = createEmojiStripper();
+interface Run {
+  push(text: string): SpeechSentence[];
+  flush(): SpeechSentence[];
+  held(): string;
+  /** The display text no sentence has claimed yet. */
+  tail(): string;
+}
+
+// One stretch of spoken text cut into sentences; a block starts a fresh run.
+function createRun(): Run {
   const links = createLinkStripper();
   const segmenter = createSentenceSegmenter();
 
@@ -62,9 +71,8 @@ export function createSpeechSentences(): SpeechSentences {
 
   return {
     push(delta) {
-      const shown = stripper.push(delta);
-      rawLine += shown;
-      const stripped = links.push(shown);
+      rawLine += delta;
+      const stripped = links.push(delta);
       rawAt.push(...stripped.raw);
       spans.push(...stripped.links);
       spoken += stripped.text;
@@ -89,8 +97,6 @@ export function createSpeechSentences(): SpeechSentences {
           if (closed) out.push(closed);
         }
       }
-      // The emoji carry is all emoji: it is shown nowhere and said nowhere.
-      stripper.flush();
       const rest = segmenter.flush();
       const closed = rest === null ? null : take(rest, true);
       if (closed) out.push(closed);
@@ -109,6 +115,48 @@ export function createSpeechSentences(): SpeechSentences {
 
     held() {
       return spoken.slice(returnedAt).trim();
+    },
+
+    tail() {
+      return rawLine.slice(sliceAt);
+    },
+  };
+}
+
+export function createSpeechSentences(): SpeechSentences {
+  const stripper = createEmojiStripper();
+  const splitter = createBlockSplitter();
+  let run = createRun();
+
+  function consume(part: BlockPart, out: SpeechSentence[]): void {
+    if (part.spoken) {
+      out.push(...run.push(part.text));
+      return;
+    }
+    out.push(...run.flush());
+    out.push({ slice: run.tail() + part.text, spoken: "" });
+    run = createRun();
+  }
+
+  return {
+    push(delta) {
+      const out: SpeechSentence[] = [];
+      for (const part of splitter.push(stripper.push(delta))) consume(part, out);
+      return out;
+    },
+
+    flush() {
+      const out: SpeechSentence[] = [];
+      // The emoji carry is all emoji: it is shown nowhere and said nowhere.
+      const rest = stripper.flush();
+      for (const part of splitter.push(rest)) consume(part, out);
+      for (const part of splitter.flush()) consume(part, out);
+      out.push(...run.flush());
+      return out;
+    },
+
+    held() {
+      return run.held();
     },
   };
 }

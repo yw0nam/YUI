@@ -18,7 +18,7 @@ export interface VoiceOnlyContext {
 export interface VoiceOnlyModeChangeInput extends VoiceOnlyContext {
   progress: LineProgress;
   hasActions: boolean;
-  hasLink: boolean;
+  hasLinkOrBlock: boolean;
   backlogOpen: boolean;
 }
 
@@ -87,7 +87,7 @@ export function createVoiceOnlyVisibility(): VoiceOnlyVisibility {
       }
       return "keep-hidden";
     },
-    onModeChange({ mode, voiceAvailable, progress, hasActions, hasLink, backlogOpen }) {
+    onModeChange({ mode, voiceAvailable, progress, hasActions, hasLinkOrBlock, backlogOpen }) {
       if (mode !== "voice_only") {
         if (hidden && isInProgress(progress)) {
           hidden = false;
@@ -103,7 +103,7 @@ export function createVoiceOnlyVisibility(): VoiceOnlyVisibility {
         !alwaysShow &&
         voiceAvailable &&
         !hasActions &&
-        !hasLink &&
+        !hasLinkOrBlock &&
         !backlogOpen
       ) {
         hidden = true;

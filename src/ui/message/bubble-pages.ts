@@ -74,6 +74,8 @@ export interface BubblePages {
   pointer(over: boolean): void;
   click(): BubblePageClick;
   state(): BubblePageState;
+  /** True once the reply holds a fenced code block or a table. */
+  isScrollMode(): boolean;
   snapshot(): BubblePagesSnapshot;
   restore(snapshot: BubblePagesSnapshot): void;
   dispose(): void;
@@ -535,6 +537,10 @@ export function createBubblePages({ fits, scheduler, onChange }: BubblePagesOpti
     },
 
     state: readState,
+
+    isScrollMode() {
+      return scrollMode;
+    },
 
     snapshot() {
       return {
