@@ -24,7 +24,7 @@ Every key, click, and menu that moves her.
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |
-| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Unified chat, Terminal, Reset chat, Turn off for another character) |
+| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Unified chat, Terminal, Reset chat, then Quit on the main character or Turn off on another character) |
 
 ## Text input
 
