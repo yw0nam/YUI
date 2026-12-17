@@ -10,6 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as markdown from "./markdown";
 import { hasCodeOrTable, renderMarkdownInline } from "./markdown";
 
 describe("renderMarkdownInline — full markdown", () => {
@@ -233,5 +234,27 @@ describe("hasCodeOrTable", () => {
     ["a paragraph starting with a pipe that is not a table", "| not a table", false],
   ])("detects %s", (_name, input, expected) => {
     expect(hasCodeOrTable(input)).toBe(expected);
+  });
+});
+
+describe("isPlainProse", () => {
+  it.each([
+    ["plain English prose", "Just plain prose, with commas and periods.", true],
+    ["plain Japanese prose", "卵と残りご飯があるなら、今夜は炒飯がいちばん早いよ。", true],
+    ["plain Korean prose", "계란이랑 남은 밥이 있으면 오늘 저녁은 볶음밥이 제일 빨라.", true],
+    ["4-space indented code", "    const x = 1;", false],
+    ["tab-indented code", "\tconst x = 1;", false],
+    ["bold markdown", "Say **hi** now", false],
+    ["inline code", "Run `pnpm test`", false],
+    ["markdown link", "See [docs](https://example.com)", false],
+    ["heading", "# Title", false],
+    ["unordered list", "- one", false],
+    ["ordered list", "1. first", false],
+    ["autolink URL", "Visit https://example.com today", false],
+    ["HTML entity", "Cats &amp; dogs", false],
+    ["empty string", "", false],
+  ])("classifies %s as plain=%s", (_name, input, expected) => {
+    const check = (markdown as { isPlainProse?: (s: string) => boolean }).isPlainProse;
+    expect(check?.(input)).toBe(expected);
   });
 });

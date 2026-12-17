@@ -523,3 +523,86 @@ it("pauses the unvoiced reading hold while keyboard focus is inside the box", as
 
   surfaces.dispose();
 });
+
+it("wraps paged text identically to measurement with zero clipping across Japanese and English pages", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const scroll = document.querySelector<HTMLElement>(".yui-bubble__scroll")!;
+  const measure = document.querySelector<HTMLElement>(".yui-bubble__measure")!;
+
+  const ja300 =
+    "ちなみに冷蔵庫にキムチが残っているなら、ご飯と一緒に炒めてから卵でとじると、味つけをほとんど足さなくてもちゃんとした一皿になるし、洗い物もフライパンひとつで済むから、疲れている日にはそっちのほうが楽かもしれないよ。さらにねぎを少し散らしてごま油を垂らすと香りも立って、温かいスープを添えれば夜食にもちょうどいいし、明日の朝に少し残しておいておにぎりにするのもおすすめだから、今夜は無理せず手早く作ってゆっくり休もうね。本当にそれがいちばんいいと思うし、食べ終わったらさっきの作業の続きを一緒に片づけてから、今日は早めに寝るようにしようね。それなら明日の朝もすっきり起きられるはずだよ。おやすみなさいまた明日。".slice(
+      0,
+      300,
+    );
+  const enLong =
+    "With eggs and leftover rice, fried rice is the fastest thing you can make tonight. Heat the pan until it is properly hot, and be generous with the oil. Pour the beaten egg in first, and add the rice while the egg is still half set. Cold rice clumps, so give it thirty seconds in the microwave before it goes in. Season with salt and pepper, then run a little soy sauce down the side of the pan at the end. If you have spring onion, add it just before you turn off the heat so the smell stays.";
+
+  for (const reply of [ja300, enLong]) {
+    surfaces.beginSpeech();
+    surfaces.pushSpeech(reply);
+    surfaces.endSpeech();
+    let pages = 0;
+    for (let i = 0; i < 20; i++) {
+      box.click();
+      pages += 1;
+      expect(getComputedStyle(scroll).textWrap).toBe(getComputedStyle(measure).textWrap);
+      expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.clientHeight);
+      if (!box.querySelector(".yui-bubble__more")?.classList.contains("is-on")) break;
+      box.click();
+    }
+    expect(pages).toBeGreaterThan(1);
+  }
+
+  surfaces.dispose();
+});
+
+it("does not re-cut or re-render a stopped pager after hideSpeech when layout or text scale changes", async () => {
+  await page.viewport(400, 800);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+  });
+  await document.fonts.ready;
+
+  try {
+    const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+    const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+    const text = document.querySelector<HTMLElement>(".yui-bubble__text")!;
+
+    surfaces.beginSpeech();
+    for (let i = 1; i <= 12; i++) {
+      surfaces.pushSpeech(`Sentence ${i} fills the compact bubble nicely across lines. `);
+    }
+    surfaces.endSpeech();
+    box.click();
+    const shownBeforeHide = text.textContent ?? "";
+
+    // hideSpeech stops the pager while the wrapper stays unhidden during its fade-out.
+    surfaces.hideSpeech();
+    expect(bubble.hidden).toBe(false);
+
+    // Cap and text-scale changes while stopped must not re-cut or mutate the fading bubble.
+    surfaces.summonInput();
+    document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    expect(text.textContent).toBe(shownBeforeHide);
+    expect(bubble.classList.contains("is-typing")).toBe(false);
+  } finally {
+    document.documentElement.style.removeProperty("--yui-text-scale");
+    surfaces.dispose();
+  }
+});
