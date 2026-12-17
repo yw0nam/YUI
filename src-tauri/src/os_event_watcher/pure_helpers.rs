@@ -11,6 +11,24 @@ pub(super) fn presenting_from_query_state(state: i32) -> bool {
     state == QUNS_PRESENTATION_MODE
 }
 
+/// Full-screen states from a `QUERY_USER_NOTIFICATION_STATE` value: busy, D3D full screen and presentation.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(super) fn is_fullscreen_quns(state: i32) -> bool {
+    let _ = state;
+    false
+}
+
+/// Whether window rect `(x, y, w, h)` covers display rect `(x, y, w, h)` within `tolerance`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(super) fn is_rect_covering_display(
+    win: (f64, f64, f64, f64),
+    disp: (f64, f64, f64, f64),
+    tolerance: f64,
+) -> bool {
+    let _ = (win, disp, tolerance);
+    false
+}
+
 /// `os_event` name for a `WM_WTSSESSION_CHANGE` code (7 is lock, 8 is unlock).
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(super) fn session_event_name(code: u32) -> Option<&'static str> {
@@ -229,6 +247,118 @@ mod tests {
 
         for polls in [1, 5, 50] {
             assert!(presentation_event(Some(false), polls, false).is_none());
+        }
+    }
+
+    // ── full-screen detection ────────────────────────────────────────────────
+
+    #[test]
+    fn fullscreen_query_state_is_busy_d3d_or_presentation_only() {
+        let mapped: Vec<(i32, bool)> = (0..=7)
+            .map(|state| (state, is_fullscreen_quns(state)))
+            .collect();
+        assert_eq!(
+            mapped,
+            vec![
+                (0, false),
+                (1, false),
+                (2, true),
+                (3, true),
+                (4, true),
+                (5, false),
+                (6, false),
+                (7, false),
+            ]
+        );
+    }
+
+    #[test]
+    fn fullscreen_states_leave_presentation_mode_at_presentation_only() {
+        assert!(!presenting_from_query_state(2));
+        assert!(!presenting_from_query_state(3));
+        assert!(presenting_from_query_state(4));
+    }
+
+    #[test]
+    fn rect_covering_display_matches_windows_covering_a_display() {
+        let covering = [
+            (
+                "exact fullscreen",
+                (0.0, 0.0, 1920.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "notched display below menu bar",
+                (0.0, 37.0, 1512.0, 945.0),
+                (0.0, 0.0, 1512.0, 982.0),
+            ),
+            (
+                "secondary display at non-zero origin",
+                (1920.0, -200.0, 2560.0, 1440.0),
+                (1920.0, -200.0, 2560.0, 1440.0),
+            ),
+            (
+                "within tolerance",
+                (2.0, 42.0, 1918.0, 1040.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+        ];
+        for (name, win, disp) in covering {
+            assert!(is_rect_covering_display(win, disp, 2.0), "{name} covers");
+        }
+
+        let not_covering = [
+            (
+                "partial window",
+                (100.0, 100.0, 800.0, 600.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "x origin off by more than tolerance",
+                (3.0, 0.0, 1920.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "y origin below menu-bar allowance",
+                (0.0, 43.0, 1920.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "width short by more than tolerance",
+                (0.0, 0.0, 1917.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "height short by more than menu-bar allowance",
+                (0.0, 0.0, 1920.0, 1039.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "zero window width",
+                (0.0, 0.0, 0.0, 1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "negative window height",
+                (0.0, 0.0, 1920.0, -1080.0),
+                (0.0, 0.0, 1920.0, 1080.0),
+            ),
+            (
+                "zero display width",
+                (0.0, 0.0, 1920.0, 1080.0),
+                (0.0, 0.0, 0.0, 1080.0),
+            ),
+            (
+                "negative display height",
+                (0.0, 0.0, 1920.0, 1080.0),
+                (0.0, 0.0, 1920.0, -1080.0),
+            ),
+        ];
+        for (name, win, disp) in not_covering {
+            assert!(
+                !is_rect_covering_display(win, disp, 2.0),
+                "{name} does not cover"
+            );
         }
     }
 

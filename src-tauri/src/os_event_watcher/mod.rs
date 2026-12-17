@@ -57,6 +57,8 @@ pub struct OsEventData {
     /// Presentation mode reported by the OS (Windows).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presenting: Option<bool>,
+    /// The frontmost user window covers its display.
+    pub fullscreen: Option<bool>,
 }
 
 /// Returns current epoch milliseconds.
@@ -215,6 +217,7 @@ fn polling_loop(app: AppHandle) {
                     frontmost_app,
                     frontmost_title,
                     presenting: None,
+                    fullscreen: None,
                 },
             },
         );
@@ -329,6 +332,30 @@ mod tests {
             v,
             json!({ "event_name": "os_presentation_mode", "ts": 123, "data": { "presenting": true } })
         );
+    }
+
+    #[test]
+    fn data_serialises_fullscreen_and_omits_none() {
+        let omitted = serde_json::to_value(OsEventData {
+            frontmost_app: Some("Safari".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(omitted, json!({ "frontmost_app": "Safari" }));
+
+        let on = serde_json::to_value(OsEventData {
+            fullscreen: Some(true),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(on, json!({ "fullscreen": true }));
+
+        let off = serde_json::to_value(OsEventData {
+            fullscreen: Some(false),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(off, json!({ "fullscreen": false }));
     }
 
     #[test]
