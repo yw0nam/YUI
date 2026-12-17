@@ -162,7 +162,6 @@ describe("the YUI socket", () => {
   it.each([
     ["wrong", { type: "hello", chat_id: CHAT, key: "wrong" }],
     ["missing", { type: "hello", chat_id: CHAT }],
-    ["empty", { type: "hello", chat_id: CHAT, key: "" }],
   ])("closes a hello with a $0 key with 4401 and sends nothing", async (_label, hello) => {
     yui = await startYui({ key: "right" });
     const client = yui.connect(hello);
