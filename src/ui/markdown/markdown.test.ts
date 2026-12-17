@@ -253,7 +253,7 @@ describe("isPlainProse", () => {
     ["autolink URL", "Visit https://example.com today", false],
     ["HTML entity", "Cats &amp; dogs", false],
     ["empty string", "", false],
-  ])("classifies %s as plain=%s", (_name, input, expected) => {
+  ])("classifies %s", (_name, input, expected) => {
     const check = (markdown as { isPlainProse?: (s: string) => boolean }).isPlainProse;
     expect(check?.(input)).toBe(expected);
   });

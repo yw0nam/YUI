@@ -580,6 +580,7 @@ it("does not re-cut or re-render a stopped pager after hideSpeech when layout or
   try {
     const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
     const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+    const scroll = document.querySelector<HTMLElement>(".yui-bubble__scroll")!;
     const text = document.querySelector<HTMLElement>(".yui-bubble__text")!;
 
     surfaces.beginSpeech();
@@ -589,16 +590,19 @@ it("does not re-cut or re-render a stopped pager after hideSpeech when layout or
     surfaces.endSpeech();
     box.click();
     const shownBeforeHide = text.textContent ?? "";
+    const minHeightBeforeHide = scroll.style.minHeight;
+    expect(minHeightBeforeHide).not.toBe("");
 
     // hideSpeech stops the pager while the wrapper stays unhidden during its fade-out.
     surfaces.hideSpeech();
     expect(bubble.hidden).toBe(false);
 
-    // Cap and text-scale changes while stopped must not re-cut or mutate the fading bubble.
+    // Cap and text-scale changes while stopped must not run recutNow or reset minHeight on the fading bubble.
     surfaces.summonInput();
     document.documentElement.style.setProperty("--yui-text-scale", "1.4");
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+    expect(scroll.style.minHeight).toBe(minHeightBeforeHide);
     expect(text.textContent).toBe(shownBeforeHide);
     expect(bubble.classList.contains("is-typing")).toBe(false);
   } finally {
