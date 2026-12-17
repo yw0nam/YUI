@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { SentencePlayback } from "../../../contract";
+import type { ExpressArgs, SentencePlayback } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
@@ -377,6 +377,25 @@ describe("createTtsPipeline — voice direction", () => {
 
     expect(synthOpts[0]?.voice).toEqual({ caption: "明るく弾んだ声で。" });
     expect(synthOpts[1]?.voice).toEqual({ tags: ["👂"] });
+  });
+
+  it("merges an untaken pending cue into the next cue, dropping the earlier voice", async () => {
+    const { synth, resolvers, synthOpts } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy", voice: { caption: "明るく弾んだ声で。" } });
+    pipe.setCue({ motion_id: "wave" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+
+    expect(synthOpts[0]).toBeUndefined();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+    expect(cuePlays).toEqual([{ emotion_id: "happy", motion_id: "wave" }]);
+    finish();
+    await tick();
   });
 
   // setCue drops a cue with nothing renderable in it; a voice alone is renderable.

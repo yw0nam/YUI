@@ -820,6 +820,40 @@ describe("createSpeechPlayback — cues", () => {
     expect(h.renderer.released).toEqual(released);
   });
 
+  it("merges a cue placed before a block with the next cue on the sentence after it", async () => {
+    const h = setup();
+    h.sp.setCue({ motion_id: "wave" });
+    h.sp.onSpeechDelta("```\ncode\n```\n", ID);
+    h.sp.setCue({ emotion_id: "happy" });
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.synth.texts()).toEqual(["Hello."]);
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: ["show:happy", "motion:wave"],
+      motion: "wave",
+    });
+  });
+
+  it("applies a cue left after a block as a silent cue when the utterance's playback ends", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Hello. ", ID);
+    h.sp.onSpeechDelta("\n", ID);
+    h.sp.setCue({ emotion_id: "happy" });
+    h.sp.onSpeechDelta("```\ncode\n```\n", ID);
+    h.sp.onSpeechEnd();
+
+    await h.startClip();
+    expect(h.renderer.events).toEqual([]);
+
+    await h.finishClip();
+    expect(h.renderer.events).toEqual(["show:happy", "hold:happy"]);
+
+    h.sp.onSpeech("Next.", ID);
+    await h.startClip();
+    expect(h.renderer.events).toEqual(["show:happy", "hold:happy"]);
+  });
+
   it.each<
     [string, ExpressArgs | null, { held?: boolean }, { events: string[]; motion: string | null }]
   >([
