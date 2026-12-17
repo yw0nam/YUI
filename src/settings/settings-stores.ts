@@ -73,6 +73,10 @@ import {
   type PersistedStorage,
 } from "./persisted-store";
 import { createLastTogetherSettings } from "./presence/last-together-settings";
+import {
+  createExcludedAppsSettings,
+  localStorageExcludedAppsStorage,
+} from "./playful/excluded-apps-settings";
 import { createRelationsSwitch } from "./relations/relations-switch";
 import { createRestSettings, localStorageRestStorage } from "./rest/rest-settings";
 import {
@@ -269,6 +273,14 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const contextWordingSettings = createContextWordingSettings({
     storage: localStorageContextWordingStorage(),
   });
+  // Device-wide Playful reactions switch (menu resistance and control reactions). Default ON.
+  const playfulReactionsSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.playful-reactions"),
+  });
+  // Device-wide excluded apps: playful reactions pause while any of these is frontmost.
+  const excludedAppsSettings = createExcludedAppsSettings({
+    storage: localStorageExcludedAppsStorage(),
+  });
 
   return {
     screenshotSettings,
@@ -323,6 +335,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     unifiedChatSwitch,
     lastTogetherSettings,
     contextWordingSettings,
+    playfulReactionsSettings,
+    excludedAppsSettings,
   };
 }
 
@@ -391,6 +405,8 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   unifiedChatSwitch: "broadcast",
   lastTogetherSettings: "local",
   contextWordingSettings: "broadcast",
+  playfulReactionsSettings: "broadcast",
+  excludedAppsSettings: "broadcast",
 };
 
 /** Stores that reload on a remote signal — the `storage` event and a bridge settings-changed alike. */

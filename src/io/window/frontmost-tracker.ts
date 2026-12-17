@@ -12,6 +12,8 @@ import type { OsEventPayload } from "./tauri-listen";
 interface FrontmostTracker {
   onTick: (payload: OsEventPayload) => void;
   get: () => FrontmostState | undefined;
+  isFullscreen: () => boolean;
+  isPresenting: () => boolean;
 }
 
 // Same order as the watcher's idle threshold: a clear longer than this is a real
@@ -56,5 +58,7 @@ export function createFrontmostTracker(): FrontmostTracker {
       lastKnown = state;
     },
     get: () => state,
+    isFullscreen: () => undefined as unknown as boolean,
+    isPresenting: () => undefined as unknown as boolean,
   };
 }
