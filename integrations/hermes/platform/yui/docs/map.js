@@ -72,7 +72,7 @@ globalThis.YUI_MAP =
     {"id":"frame-playback","from":"client","to":"transport/adapter","carries":"playback {turn_id, ended: failed}","kind":"websocket","transport":"websocket"},
     {"id":"frame-tool-result","from":"client","to":"transport/adapter","carries":"tool_result {id, result, images}","kind":"websocket","transport":"websocket"},
     {"id":"frame-ready","from":"transport/adapter","to":"client","carries":"ready {chat_id, version, max_turn_bytes: 4 MiB, commands?} when command_reply is accepted","kind":"websocket","transport":"websocket"},
-    {"id":"frame-close","from":"transport/adapter","to":"client","carries":"close 4401 on a wrong key or no chat_id; close 4409 to the socket a second hello replaces","kind":"websocket","transport":"websocket"},
+    {"id":"frame-close","from":"transport/adapter","to":"client","carries":"close 4401 on a wrong or missing key or no chat_id; close 4409 to the socket a second hello replaces","kind":"websocket","transport":"websocket"},
     {"id":"frame-speech","from":"transport/adapter","to":"client","carries":"speech {turn_id, segments: one sentence with its cues}","kind":"websocket","transport":"websocket"},
     {"id":"frame-render","from":"transport/adapter","to":"client","carries":"render {turn_id, source: hermes, segments, reasoning}","kind":"websocket","transport":"websocket"},
     {"id":"frame-turn-end","from":"transport/adapter","to":"client","carries":"turn_end {turn_id, usage}","kind":"websocket","transport":"websocket"},
@@ -173,7 +173,7 @@ globalThis.YUI_MAP =
       "title": "Handshake",
       "steps": [
         {"from":"client","label":"hello with version, key, chat_id, accepts, vocabulary and tools","edges":["frame-hello"],"to":"adapter"},
-        {"from":"adapter","label":"A wrong key or no chat_id closes the socket with 4401 and sends nothing","edges":["frame-close"],"to":"client"},
+        {"from":"adapter","label":"A wrong or missing key or no chat_id closes the socket with 4401 and sends nothing","edges":["frame-close"],"to":"client"},
         {"from":"adapter","label":"The socket becomes the chat's; the vocabulary is stored","edges":["adapter-state","adapter-gate"]},
         {"from":"adapter","label":"A replaced socket's pending calls answer client disconnected","edges":["adapter-pending"],"to":"client-tools"},
         {"from":"adapter","label":"The first chat becomes the home channel","edges":["adapter-home"],"to":"gateway"},

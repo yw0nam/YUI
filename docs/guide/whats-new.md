@@ -18,6 +18,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | The chat transport formerly called Push is now named WebSocket: `chat_api: "push"` is refused, and the value is `chat_api: "websocket"`. A stored `push` setting falls back to the bundled transport, so an agent user picks the agent again on the Connection page once. | Pick OpenClaw or Hermes Agent again on the Connection page. Set `chat_api` to `"websocket"` in `configs/endpoints.json` only if you set it by hand. |
 | The dev server's `/__backend` proxy is removed. Dev builds call the chat backend directly. | Let the backend accept the browser's cross-origin requests when you run `pnpm dev`. |
 | The Idle motion and Expression motion sections leave Settings › Motion and desktop. Their switches are now set per character on Settings › Body › Motions, and switches set before are not kept. | Turn off again, on each character's Body › Motions, any idle clip or agent motion you had turned off. |
+| A Hermes or OpenClaw backend with no key refuses to start, on a loopback address too. | Hermes: run `hermes -p <profile> yui setup`, restart the gateway, and paste the output of `hermes -p <profile> yui key` on the Connection page. OpenClaw: set `channels.yui.key`, restart the gateway, and paste that key. |
 
 ## v0.8.1
 

@@ -13,7 +13,6 @@ import asyncio
 import concurrent.futures
 import contextlib
 import hmac
-import ipaddress
 import itertools
 import json
 import logging
@@ -98,16 +97,6 @@ def build_message_text(client_context: str, text: str) -> str:
     """The client_context block, then the utterance — the shape every YUI transport sends."""
     parts = [part for part in (client_context.strip(), text.strip()) if part]
     return "\n\n".join(parts)
-
-
-def is_loopback(host: str) -> bool:
-    """A host only this machine can reach, so a missing key exposes nothing."""
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 # The Tauri webview origins and loopback http(s) on any port.
@@ -225,9 +214,11 @@ class YuiAdapter(BasePlatformAdapter):
         return app
 
     async def connect(self, *, is_reconnect: bool = False) -> bool:
-        if not self._key and not is_loopback(self.host):
-            logger.error("yui: refusing to serve %s without a key", self.host)
-            self._set_fatal_error("no_key", f"YUI needs a key before serving {self.host}", retryable=False)
+        if not self._key:
+            logger.error("yui: refusing to serve without a key")
+            self._set_fatal_error(
+                "no_key", "YUI needs a key before serving: run hermes yui setup", retryable=False
+            )
             return False
         self._loop = asyncio.get_running_loop()
         delegations.set_notifier(self.notify_delegations)
@@ -327,7 +318,7 @@ class YuiAdapter(BasePlatformAdapter):
         if frame.get("type") != "hello":
             return ""
         chat_id = str(frame.get("chat_id") or "").strip()
-        if not chat_id or (self._key and not hmac.compare_digest(str(frame.get("key") or ""), self._key)):
+        if not chat_id or not self._key or not hmac.compare_digest(str(frame.get("key") or ""), self._key):
             logger.warning("yui: refused a hello for chat %r", chat_id)
             await ws.close(code=CLOSE_UNAUTHORIZED, message=b"unauthorized")
             return ""

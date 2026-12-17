@@ -232,6 +232,8 @@ export function ChatSection({
           log={log}
           commit={keyCommit}
           onCommitted={onChatCommit}
+          // A WebSocket backend refuses to serve without a key, so the row does not call it optional there.
+          emptySubKey={webSocket ? "chatkey.sub_websocket" : undefined}
         />
         <StatusLine
           view={view}

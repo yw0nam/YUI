@@ -61,7 +61,7 @@ globalThis.YUI_MAP =
     {"id":"gateway","module":"gateway","label":"OpenClaw gateway","external":true,"paths":[],"role":"The gateway process: loads the plugin, runs each chat's session, calls the channel's outbound and start hooks, and runs the registered tools and hooks."},
     {"id":"entry","module":"entry","label":"index","paths":["integrations/openclaw/channel/src/index.ts"],"role":"defineChannelPluginEntry: the channel object, the client tools and the activity hooks handed to OpenClaw."},
     {"id":"channel/plugin","module":"channel","label":"channel object","paths":["integrations/openclaw/channel/src/channel/plugin.ts"],"role":"The ChannelPlugin object: config, messaging target, the speaking rules, questionInputMode buttons, the approval capability, outbound sendText and sendPayload, and the gateway startAccount."},
-    {"id":"channel/account","module":"channel","label":"account","paths":["integrations/openclaw/channel/src/channel/account.ts"],"role":"Reads channels.yui into host, port and key, and refuses a host beyond loopback without a key."},
+    {"id":"channel/account","module":"channel","label":"account","paths":["integrations/openclaw/channel/src/channel/account.ts"],"role":"Reads channels.yui into host, port and key, and refuses an account without a key."},
     {"id":"channel/speaking-rules","module":"channel","label":"speaking rules","paths":["integrations/openclaw/channel/src/channel/speaking-rules.ts"],"role":"YUI's speaking rules: plain spoken text, one generate_express per reply when the tool is there, long work to a subagent."},
     {"id":"channel/target","module":"channel","label":"target","paths":["integrations/openclaw/channel/src/channel/target.ts"],"role":"The yui:<chat_id> target: its test and the chat a target names."},
     {"id":"channel/approval-capability","module":"channel","label":"approval capability","paths":["integrations/openclaw/channel/src/channel/approval-capability.ts"],"role":"The channel’s exec and plugin approvals: availability, presentation, delivery to a chat’s Asks, actor authorization and the gateway resolve."},
@@ -104,7 +104,7 @@ globalThis.YUI_MAP =
     {"id":"frame-in","from":"client","to":"transport/server","carries":"turn, stop, reset, tool_result, vocabulary, tools","kind":"websocket","transport":"websocket"},
     {"id":"frame-ready","from":"transport/chats","to":"client","carries":"ready {chat_id, version, max_turn_bytes: 4 MiB}, then the frames held for the chat","kind":"websocket","transport":"websocket"},
     {"id":"frame-out","from":"transport/chats","to":"client","carries":"speech, render, turn_end, error, tool_call, tool_status, delegations, and the frames a chat’s other modules hold","kind":"websocket","transport":"websocket"},
-    {"id":"frame-close","from":"transport/server","to":"client","carries":"close 4401 for a wrong key, 1008 for a first frame that is not hello; 4409 to the socket a second hello replaces","kind":"websocket","transport":"websocket"},
+    {"id":"frame-close","from":"transport/server","to":"client","carries":"close 4401 for a wrong or missing key, 1008 for a first frame that is not hello; 4409 to the socket a second hello replaces","kind":"websocket","transport":"websocket"},
     {"id":"greet","from":"transport/server","to":"transport/chats","carries":"greet(chatId, socket, hello), declare(chatId, frame), leave(chatId, socket)","kind":"call","transport":"websocket"},
     {"id":"onframe-turns","from":"transport/server","to":"turns/turns","carries":"onFrame: turn, stop and reset frames","kind":"callback","transport":"websocket","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"onframe-calls","from":"transport/server","to":"tools/calls","carries":"onFrame: tool_result, stop and reset frames","kind":"callback","transport":"websocket","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
@@ -157,7 +157,7 @@ globalThis.YUI_MAP =
     {"id":"start-replies","from":"gateway/start-account","to":"replies/replies","carries":"new Replies(chats)","kind":"call","transport":"websocket"},
     {"id":"start-running","from":"gateway/start-account","to":"gateway/running","carries":"track(accountId, {turns, asks, questions, log, tools})","kind":"call","transport":"websocket"},
     {"id":"start-attach","from":"gateway/start-account","to":"activity/hub","carries":"attachActivity(accountId, {find, send, delegations})","kind":"call","transport":"websocket"},
-    {"id":"start-refusal","from":"gateway/start-account","to":"channel/account","carries":"refusal(account): a host beyond loopback without a key","kind":"call","transport":"websocket"},
+    {"id":"start-refusal","from":"gateway/start-account","to":"channel/account","carries":"refusal(account): an account without a key","kind":"call","transport":"websocket"},
     {"id":"outbound-running","from":"gateway/outbound","to":"gateway/running","carries":"runningAccount(accountId)","kind":"call","transport":"websocket"},
     {"id":"outbound-turns","from":"gateway/outbound","to":"turns/turns","carries":"turns.outbound(chatId, text, sessionKey)","kind":"call","transport":"websocket"},
     {"id":"outbound-target","from":"gateway/outbound","to":"channel/target","carries":"chatOf(target)","kind":"call","transport":"websocket"},
@@ -189,7 +189,7 @@ globalThis.YUI_MAP =
       "title": "Handshake",
       "steps": [
         {"from":"client","label":"hello with version, key, chat_id, accepts, vocabulary and tools","edges":["frame-hello"],"to":"socket"},
-        {"from":"socket","label":"A wrong key, or a first frame that is not hello, closes the socket and sends nothing","edges":["frame-close"],"to":"client"},
+        {"from":"socket","label":"A wrong or missing key, or a first frame that is not hello, closes the socket and sends nothing","edges":["frame-close"],"to":"client"},
         {"from":"socket","label":"The socket becomes the chat's; a socket it replaces closes with 4409","edges":["greet"],"to":"socket"},
         {"from":"socket","label":"ready, then the frames held for the chat","edges":["frame-ready"],"to":"client"}
       ]

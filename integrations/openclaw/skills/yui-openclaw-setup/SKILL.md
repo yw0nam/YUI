@@ -177,7 +177,7 @@ Say this to the user, in your words:
 | The install refuses an arbitrary npm source | The user has not trusted it, or `--force` is missing | Step 1 |
 | YUI keeps saying it is waiting | The gateway was not restarted, or the plugin is not installed | Step 4, then step 1's list |
 | The log holds `yui: could not listen on 127.0.0.1:<port>` | Another program holds the port | Do not stop it. Find it with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, tell the user what holds it, and offer another port: `openclaw config set channels.yui.port <n>`. The user sets the same port in YUI under **Set it by hand**. Then steps 4 and 5 |
-| The log holds `yui: refusing to serve <host> without channels.yui.key` | The host is not loopback and no key is set | Set `channels.yui.host` to `127.0.0.1` or provision a key (step 2), then steps 4 and 5 |
+| The log holds `yui: refusing to serve without channels.yui.key` | No key is set | Provision a key (step 2), then steps 4 and 5 |
 | The log holds `yui: refused a hello for chat`, and the socket closes with `4401` | The key pasted in YUI differs from the gateway's | The user runs the step 6 command again and pastes the key it prints. Nothing changes on the gateway |
 | The character replies, but no expression changes, and no client tool runs | An allowlist leaves the tools out, or `tools.alsoAllow` lacks the names | Step 3 |
 | The character cannot see the screen, or says it cannot | `tools.alsoAllow` lacks `yui_look_screen` | Step 3 |

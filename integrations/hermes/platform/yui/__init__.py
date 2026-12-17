@@ -31,7 +31,7 @@ def check_requirements() -> bool:
 
 
 def validate_config(config) -> bool:
-    """Host and port have defaults; nothing is required."""
+    """Host and port have defaults; the key is checked when the platform starts."""
     return True
 
 
