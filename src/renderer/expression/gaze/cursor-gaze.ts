@@ -89,6 +89,8 @@ export interface CursorGaze {
   setConfig(next: GazeKnobs): void;
   /** Enable/disable head+eye tracking at runtime. Disabled ⇒ eased back to neutral. */
   setEnabled(enabled: boolean): void;
+  /** Enable/disable the ambient eye saccades. */
+  setSaccadesEnabled(enabled: boolean): void;
   /** Latest window-local CSS px cursor position; null = unavailable (eases back to neutral). */
   setCursorCss(pos: { x: number; y: number } | null): void;
   /** World-space target point (panel centre); wins over the cursor and works when Follow cursor is off. */
@@ -274,6 +276,9 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     },
     setEnabled(enabled) {
       gazeEnabled = enabled;
+    },
+    setSaccadesEnabled(enabled) {
+      void enabled;
     },
     setCursorCss(pos) {
       gazeCursor = pos;

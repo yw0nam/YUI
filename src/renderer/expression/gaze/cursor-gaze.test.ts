@@ -9,7 +9,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { GazeKnobs } from "../../../config/validators/avatar/types";
-import { createCursorGaze, cursorToResidual } from "./cursor-gaze";
+import { createCursorGaze, cursorToResidual, type CursorGaze } from "./cursor-gaze";
 
 const RAD2DEG = 180 / Math.PI;
 const noopLog = { error: () => {} };
@@ -298,6 +298,134 @@ describe("createCursorGaze — step()", () => {
     expect(head.quaternion.equals(new THREE.Quaternion())).toBe(true);
     expect(neck.quaternion.equals(new THREE.Quaternion())).toBe(true);
     expect(gaze.isConverging()).toBe(false);
+  });
+});
+
+describe("createCursorGaze — saccades and gaze shift", () => {
+  function makeGaze(
+    opts: { gaze?: GazeKnobs; rng?: () => number; onGazeShift?: () => void } = {},
+  ) {
+    const fixture = makeFixture();
+    const gaze = createCursorGaze({
+      camera: fixture.camera,
+      getVrm: () => fixture.vrm,
+      gaze: opts.gaze ?? GAZE,
+      log: noopLog,
+      addRotation,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+      rng: opts.rng,
+      onGazeShift: opts.onGazeShift,
+    });
+    gaze.onVrmLoaded(fixture.vrm);
+    return { ...fixture, gaze };
+  }
+
+  const stepGaze = (
+    gaze: CursorGaze,
+    fixture: Pick<Fixture, "head" | "neck">,
+    n: number,
+    dt = 0.05,
+  ): void => {
+    for (let i = 0; i < n; i++) {
+      fixture.head.quaternion.identity();
+      fixture.neck.quaternion.identity();
+      gaze.step(dt);
+    }
+  };
+
+  it("at rest, ambient saccades stay within rest bounds, move the eyes, and never converge", () => {
+    const { vrm, gaze } = makeGaze({ rng: () => 0.9 });
+    gaze.setSaccadesEnabled(true);
+    let maxYaw = 0;
+    let maxPitch = 0;
+    let converging = false;
+    for (let i = 0; i < 200; i++) {
+      gaze.step(0.05);
+      maxYaw = Math.max(maxYaw, Math.abs(vrm.lookAt!.yaw));
+      maxPitch = Math.max(maxPitch, Math.abs(vrm.lookAt!.pitch));
+      converging = converging || gaze.isConverging();
+    }
+    expect(maxYaw).toBeGreaterThan(0);
+    expect(maxYaw).toBeLessThanOrEqual(4);
+    expect(maxPitch).toBeGreaterThan(0);
+    expect(maxPitch).toBeLessThanOrEqual(2.5);
+    expect(converging).toBe(false);
+  });
+
+  it("a tracked world target clamps a positive saccade at eyeMaxDeg and shows a negative one", () => {
+    const positive = makeGaze({ gaze: { ...GAZE, eyeMaxDeg: 15 }, rng: () => 1 });
+    positive.gaze.setEnabled(false);
+    positive.gaze.setWorldTarget(new THREE.Vector3(1, 1.5, 0));
+    positive.gaze.setSaccadesEnabled(true);
+    stepGaze(positive.gaze, positive, 120);
+    expect(positive.vrm.lookAt!.yaw).toBeCloseTo(15, 5);
+
+    const negative = makeGaze({ gaze: { ...GAZE, eyeMaxDeg: 15 }, rng: () => 0 });
+    negative.gaze.setEnabled(false);
+    negative.gaze.setWorldTarget(new THREE.Vector3(1, 1.5, 0));
+    negative.gaze.setSaccadesEnabled(true);
+    stepGaze(negative.gaze, negative, 120);
+    expect(negative.vrm.lookAt!.yaw).toBeCloseTo(13.8, 5);
+  });
+
+  it("cursor gaze composes the saccade on top of the settled eye value", () => {
+    const { vrm, gaze } = makeGaze({ rng: () => 0 });
+    gaze.setCursorCss({ x: 560, y: 300 });
+    for (let i = 0; i < 120; i++) gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(6, 5);
+    gaze.setSaccadesEnabled(true);
+    for (let i = 0; i < 60; i++) gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(4.8, 5);
+  });
+
+  it("switching saccades off mid-offset returns lookAt to the gaze value and stops writing", () => {
+    const { vrm, gaze } = makeGaze({ rng: () => 1 });
+    gaze.setSaccadesEnabled(true);
+    for (let i = 0; i < 10; i++) gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(4, 5);
+    gaze.setSaccadesEnabled(false);
+    for (let i = 0; i < 60; i++) gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBe(0);
+    expect(vrm.lookAt!.pitch).toBe(0);
+    vrm.lookAt!.yaw = 42;
+    gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBe(42);
+  });
+
+  it("a far world target fires the gaze-shift callback once, a slow sweep none, and a reload none", () => {
+    let shifts = 0;
+    const world = makeGaze({ onGazeShift: () => shifts++ });
+    stepGaze(world.gaze, world, 3);
+    world.gaze.setWorldTarget(new THREE.Vector3(1, 1.5, 0));
+    stepGaze(world.gaze, world, 120);
+    expect(shifts).toBe(1);
+
+    shifts = 0;
+    const cursor = makeGaze({ onGazeShift: () => shifts++ });
+    cursor.gaze.setCursorCss({ x: 400, y: 300 });
+    for (let i = 0; i < 100; i++) {
+      cursor.gaze.setCursorCss({ x: 400 + i * 2, y: 300 });
+      stepGaze(cursor.gaze, cursor, 1);
+    }
+    expect(shifts).toBe(0);
+
+    shifts = 0;
+    world.gaze.onVrmLoaded(world.vrm);
+    stepGaze(world.gaze, world, 120);
+    expect(shifts).toBe(0);
+  });
+
+  it("setConfig with a smaller amplitude damps the held offset within the new bound", () => {
+    const { vrm, gaze } = makeGaze({ rng: () => 1 });
+    gaze.setSaccadesEnabled(true);
+    for (let i = 0; i < 40; i++) gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(4, 5);
+    expect(vrm.lookAt!.pitch).toBeCloseTo(-2.5, 5);
+    gaze.setConfig({ ...GAZE, saccadeYawDeg: 2, saccadePitchDeg: 1.5 });
+    for (let i = 0; i < 80; i++) gaze.step(0.05);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(2, 5);
+    expect(vrm.lookAt!.pitch).toBeCloseTo(-1.5, 5);
   });
 });
 

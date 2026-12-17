@@ -195,6 +195,13 @@ describe("advanceGaze — per-frame state advance + gating", () => {
     }
     expect(s).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
   });
+
+  it("returns the shaped target, neutral when disabled", () => {
+    const enabled = advanceGaze(NEUTRAL_GAZE, engaged, CFG, DT);
+    expect(enabled.target).toEqual({ headYaw: 21.25, headPitch: 0, eyeYaw: 21.25, eyePitch: 0 });
+    const disabled = advanceGaze(NEUTRAL_GAZE, { ...engaged, enabled: false }, CFG, DT);
+    expect(disabled.target).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
+  });
 });
 
 describe("splitHeadNeck", () => {
