@@ -1776,6 +1776,23 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
     ]);
   });
 
+  it.each([
+    ["interrupt", (sp: SpeechPlayback) => sp.interrupt()],
+    ["abort", (sp: SpeechPlayback) => sp.abort()],
+  ] as const)("%s leaves a client line's held text out of the reply's report", async (_label, stop) => {
+    const h = setup();
+    h.sp.onSpeech("Backend says this.", ID);
+    await h.startClip();
+    // A client line carries no identity: the cast states the one runtime state the type forbids.
+    h.sp.onSpeechDelta("Client phrase tail", undefined as unknown as UtteranceIdentity);
+    stop(h.sp);
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "Backend says this.", unspoken: "" }, ID],
+    ]);
+  });
+
   it("leaves a line that was never backend speech out of every report", async () => {
     const h = setup();
     h.sp.speakAside("잠깐만 기다려.");
