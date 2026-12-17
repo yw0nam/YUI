@@ -30,9 +30,11 @@ fixtures.client.hello.version = VERSION;
 fixtures.backend.ready.version = VERSION;
 
 export const CHAT = "yui-3f9a2c1d";
+/** The key every test YUI account serves with unless it passes its own. */
+export const KEY = "test-key";
 // The session OpenClaw gives a YUI chat under dmScope "per-account-channel-peer" (measured on 2026.11.12).
 export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
-export const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
+export const HELLO = { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error"] };
 export const READY = { type: "ready", chat_id: CHAT, max_turn_bytes: 4_194_304, version: VERSION };
 /** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
 export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
@@ -183,7 +185,7 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
   const port = await freePort();
   // The loopback gateway the plugin's question client reads from the handed config.
   const cfg: OpenClawConfig = {
-    channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } },
+    channels: { yui: { port, key: options.key ?? KEY } },
     gateway: { port: 18799, auth: { mode: "token", token: "test-token" } },
   };
   const plugin = entry.channelPlugin as any;
