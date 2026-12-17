@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BusEnvelope } from "./event-bus";
-import { resolveTriggerFamily } from "./trigger-family";
+import { familyRulesOf, resolveTriggerFamily } from "./trigger-family";
 
 describe("resolveTriggerFamily — the producer splits an event family", () => {
   it.each([
@@ -38,5 +38,29 @@ describe("resolveTriggerFamily — a fall she started herself", () => {
         payload,
       }),
     ).toBe(family);
+  });
+});
+
+describe("resolveTriggerFamily — playful UI triggers", () => {
+  it.each([
+    ["proactive.ui_resisted", "ui_resisted"],
+    ["proactive.ui_control_changed", "ui_control_changed"],
+  ] as const)("%s maps to %s", (eventName, family) => {
+    expect(
+      resolveTriggerFamily({ source: "os_event_watcher", event_name: eventName, payload: {} }),
+    ).toBe(family);
+  });
+
+  it.each([
+    "ui_resisted",
+    "ui_control_changed",
+  ] as const)("%s delivers immediately without pacing, do-not-disturb hold, or presence wait", (family) => {
+    expect(familyRulesOf(family)).toEqual({
+      paced: false,
+      dnd: "pass",
+      waitsForPresence: false,
+      waitClass: "now",
+      expiry: "none",
+    });
   });
 });

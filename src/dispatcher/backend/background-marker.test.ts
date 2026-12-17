@@ -38,3 +38,14 @@ describe("backgroundMarker — signals markers", () => {
     expect(backgroundMarker({ source, event_name: eventName }, {} as TriggerMeta)).toBe(marker);
   });
 });
+
+describe("backgroundMarker — playful UI markers", () => {
+  it.each([
+    ["proactive.ui_resisted", "(you playfully pushed away my button)"],
+    ["proactive.ui_control_changed", "(I just changed one of your controls)"],
+  ] as const)("playful UI marker for %s", (eventName, marker) => {
+    expect(
+      backgroundMarker({ source: "os_event_watcher", event_name: eventName }, {} as TriggerMeta),
+    ).toBe(marker);
+  });
+});
