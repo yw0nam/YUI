@@ -1,7 +1,8 @@
-/** Owns paged speech rendering for the bubble: DOM measurement, cap-change re-cutting, streaming Markdown and typewriter. */
+/** Bridges the speech-bubble pager to DOM measurement, cap-change observers, the page renderer and snapshot restore. */
 
 import type { SentencePlayback } from "../../contract";
 import { isPlainProse, renderMarkdownInline } from "../markdown/markdown";
+import { createBubblePageRenderer } from "./bubble-page-renderer";
 import {
   type BubblePageState,
   type BubblePages,
@@ -10,9 +11,6 @@ import {
   type BubblePagesSnapshot,
   createBubblePages,
 } from "./bubble-pages";
-import { stableMarkdown } from "./stable-markdown";
-import { createStreamingMarkdown } from "./streaming-markdown";
-import { createTypewriter, TYPE_MS_PER_CHAR } from "./typewriter";
 
 export interface BubblePagingSnapshot {
   readonly pager: BubblePagesSnapshot;
@@ -68,8 +66,6 @@ interface MeasureBatch {
   lastResult: boolean;
 }
 
-// Rendering keeps pace with the typing.
-const SPEECH_RENDER_INTERVAL_MS = TYPE_MS_PER_CHAR;
 // Subpixel rounding slack so a three-line floor at 140% text fits its computed max-height.
 const MEASURE_SLACK_PX = 0.5;
 
@@ -109,29 +105,17 @@ export function createBubblePaging({
 }: BubblePagingOptions): BubblePaging {
   let speechRaw = "";
   let streaming = false;
-  let typing = false;
-  let renderedPage = 0;
-  let renderedRaw = "";
-  let renderedClosed = false;
-  let allTypedNotified = false;
-  let lastPaged = false;
-  let lastMoreShown = false;
-  let maxScrollHeight = 0;
-  let unmeasured = false;
-  let silent = false;
   let stopped = true;
   let disposed = false;
+  let unmeasured = false;
+  let silent = false;
+  let maxScrollHeight = 0;
   let appliedMeasureWidth = 0;
   let lastLayout = { width: 0, cap: 0, fontSize: 0 };
   let batch: MeasureBatch | null = null;
   let recutFrame: number | null = null;
-
-  let markdown = createStreamingMarkdown();
-  let lastParseAt = Number.NEGATIVE_INFINITY;
-  let parseTimer: ReturnType<typeof setTimeout> | null = null;
-  let revealed = 0;
-  let lastRenderAt = Number.NEGATIVE_INFINITY;
-  let renderTimer: ReturnType<typeof setTimeout> | null = null;
+  let cursor = { page: 0, raw: "", closed: false, allTypedNotified: false };
+  let lastDraw = { paged: false, moreShown: false };
 
   // Reusable nodes for measuring plain prose without re-running marked + DOMPurify on each probe.
   const measureTextWrap = document.createElement("span");
@@ -139,16 +123,6 @@ export function createBubblePaging({
   const measurePlainSpan = document.createElement("span");
   const measurePlainP = document.createElement("p");
   measurePlainSpan.append(measurePlainP);
-
-  function clearRenderTimer(): void {
-    if (renderTimer !== null) clearTimeout(renderTimer);
-    renderTimer = null;
-  }
-
-  function clearParseTimer(): void {
-    if (parseTimer !== null) clearTimeout(parseTimer);
-    parseTimer = null;
-  }
 
   function recordHeight(): void {
     if (host.isHidden()) return;
@@ -160,71 +134,28 @@ export function createBubblePaging({
     }
   }
 
-  function renderSpeech(): void {
-    clearRenderTimer();
-    lastRenderAt = performance.now();
-    host.onRender(() => {
-      markdown.render(bubbleText, revealed);
-      recordHeight();
-    });
-  }
-
-  function renderThrottled(): void {
-    const wait = lastRenderAt + SPEECH_RENDER_INTERVAL_MS - performance.now();
-    if (wait <= 0) renderSpeech();
-    else renderTimer ??= setTimeout(renderSpeech, wait);
-  }
-
-  function parse(final = false): void {
-    clearParseTimer();
-    lastParseAt = performance.now();
-    const source = final ? renderedRaw : stableMarkdown(renderedRaw);
-    const before = revealed;
-    typer.received(markdown.update(source, !final));
-    // A rendering that revealed nothing new (an image has no text) still draws.
-    if (revealed === before) renderThrottled();
-  }
-
-  function parseThrottled(): void {
-    const wait = lastParseAt + SPEECH_RENDER_INTERVAL_MS - performance.now();
-    if (wait <= 0) parse();
-    else parseTimer ??= setTimeout(parse, wait);
-  }
-
-  const typer = createTypewriter((count, { done }) => {
-    if (!done) {
-      if (count !== revealed) {
-        revealed = count;
-        renderThrottled();
+  const renderer = createBubblePageRenderer({
+    bubbleEl,
+    bubbleScroll,
+    bubbleText,
+    isHidden: host.isHidden,
+    onRender(paint) {
+      host.onRender(() => {
+        paint();
+        recordHeight();
+      });
+    },
+    onTyped() {
+      if (speechRaw === "") {
+        if (!cursor.allTypedNotified) {
+          cursor.allTypedNotified = true;
+          host.onAllTyped();
+        }
+        return;
       }
-      return;
-    }
-    typing = false;
-    revealed = count;
-    renderSpeech();
-    bubbleEl.classList.remove("is-typing");
-    if (speechRaw === "") {
-      if (!allTypedNotified) {
-        allTypedNotified = true;
-        host.onAllTyped();
-      }
-      return;
-    }
-    pager.typed();
+      pager.typed();
+    },
   });
-
-  function resetPageTyping(whole: boolean): void {
-    markdown = createStreamingMarkdown();
-    revealed = 0;
-    lastRenderAt = Number.NEGATIVE_INFINITY;
-    lastParseAt = Number.NEGATIVE_INFINITY;
-    clearRenderTimer();
-    clearParseTimer();
-    typing = !whole;
-    typer.begin();
-    if (whole) typer.flush();
-    bubbleEl.classList.toggle("is-typing", !whole && !host.isHidden());
-  }
 
   function withMeasureBatch<T>(fn: () => T): T {
     if (batch !== null) return fn();
@@ -321,10 +252,9 @@ export function createBubblePaging({
   }
 
   function emitDraw(paged: boolean, moreShown: boolean): void {
-    if (paged === lastPaged && moreShown === lastMoreShown) return;
-    lastPaged = paged;
-    lastMoreShown = moreShown;
-    host.onDraw({ paged, moreShown });
+    if (paged === lastDraw.paged && moreShown === lastDraw.moreShown) return;
+    lastDraw = { paged, moreShown };
+    host.onDraw(lastDraw);
   }
 
   function syncClasses(state: BubblePageState): void {
@@ -337,74 +267,66 @@ export function createBubblePaging({
 
   function syncPage(state: BubblePageState, animateSwap: boolean, forceRender: boolean): void {
     const closed = state.hasMore || !streaming;
-    if (state.page !== renderedPage) {
+    if (state.page !== cursor.page) {
       recordHeight();
-      renderedPage = state.page;
-      renderedRaw = state.raw;
-      renderedClosed = closed;
-      bubbleScroll.scrollTop = 0;
+      cursor = {
+        page: state.page,
+        raw: state.raw,
+        closed,
+        allTypedNotified: cursor.allTypedNotified,
+      };
       syncClasses(state);
-      resetPageTyping(state.typed || host.isHidden() || isReducedMotion());
-      if (animateSwap && state.page > 0 && !host.isHidden()) {
-        bubbleEl.classList.add("is-page-swap");
-        void bubbleText.offsetWidth;
-        bubbleEl.classList.remove("is-page-swap");
-      }
-      parse(closed);
-      if (closed) typer.end();
+      renderer.swap(state.raw, {
+        closed,
+        whole: state.typed || host.isHidden() || isReducedMotion(),
+        animate: animateSwap && state.page > 0 && !host.isHidden(),
+      });
     } else {
       syncClasses(state);
-      const rawChanged = state.raw !== renderedRaw;
-      const closingNow = closed && !renderedClosed;
+      const rawChanged = state.raw !== cursor.raw;
+      const closingNow = closed && !cursor.closed;
       if (rawChanged || closingNow || forceRender) {
-        renderedRaw = state.raw;
-        if (closingNow) renderedClosed = true;
-        if (state.typed) typer.flush();
-        if (closed || forceRender || (rawChanged && state.typed)) parse(closed);
-        else parseThrottled();
-        if (closed) typer.end();
+        cursor.raw = state.raw;
+        if (closingNow) cursor.closed = true;
+        renderer.update(state.raw, {
+          closed,
+          whole: state.typed,
+          immediate: closed || forceRender || (rawChanged && state.typed),
+        });
       }
     }
-    if (state.allTyped && !allTypedNotified) {
-      allTypedNotified = true;
+    if (state.allTyped && !cursor.allTypedNotified) {
+      cursor.allTypedNotified = true;
       host.onAllTyped();
     }
   }
 
   function announcement(): string {
     if (speechRaw === "") return "";
-    return speechRaw === renderedRaw
-      ? markdown.announcement()
+    return speechRaw === cursor.raw
+      ? renderer.announcement()
       : (renderMarkdownInline(speechRaw).textContent ?? "");
-  }
-
-  function clearClasses(): void {
-    maxScrollHeight = 0;
-    bubbleScroll.style.minHeight = "";
-    bubbleEl.classList.remove("is-paged", "is-quote-tight", "is-page-no-quote", "is-page-swap");
   }
 
   function clear(): void {
     speechRaw = "";
-    renderedPage = 0;
-    renderedRaw = "";
-    renderedClosed = false;
-    allTypedNotified = false;
-    clearClasses();
+    cursor = { page: 0, raw: "", closed: false, allTypedNotified: false };
+    maxScrollHeight = 0;
+    bubbleScroll.style.minHeight = "";
+    bubbleEl.classList.remove("is-paged", "is-quote-tight", "is-page-no-quote");
     emitDraw(false, false);
-    markdown = createStreamingMarkdown();
-    bubbleText.replaceChildren();
+    renderer.clear();
+  }
+
+  function cancelRecutFrame(): void {
+    if (recutFrame !== null) cancelAnimationFrame(recutFrame);
+    recutFrame = null;
   }
 
   function stop(): void {
     stopped = true;
     cancelRecutFrame();
-    typing = false;
-    typer.stop();
-    clearRenderTimer();
-    clearParseTimer();
-    lastRenderAt = Number.NEGATIVE_INFINITY;
-    bubbleEl.classList.remove("is-typing");
+    renderer.stop();
     pager.dispose();
   }
 
@@ -432,10 +354,7 @@ export function createBubblePaging({
       silent = false;
     }
     if (wasUnmeasured) {
-      renderedPage = -1;
-      renderedRaw = "";
-      renderedClosed = false;
-      allTypedNotified = false;
+      cursor = { page: -1, raw: "", closed: false, allTypedNotified: false };
     }
     syncPage(pager.state(), false, true);
   }
@@ -455,11 +374,6 @@ export function createBubblePaging({
       recutFrame = null;
       recutNow(false);
     });
-  }
-
-  function cancelRecutFrame(): void {
-    if (recutFrame !== null) cancelAnimationFrame(recutFrame);
-    recutFrame = null;
   }
 
   const resizeObserver =
@@ -483,8 +397,7 @@ export function createBubblePaging({
       unmeasured = false;
       pager = makePager();
       pager.pointer(paused);
-      resetPageTyping(suppress || isReducedMotion());
-      typing = true;
+      renderer.begin(suppress || isReducedMotion());
     },
     push(text, sentence) {
       if (text === "") return;
@@ -498,8 +411,7 @@ export function createBubblePaging({
       streaming = false;
       pager.ended({ defer });
       if (speechRaw === "") {
-        parse(true);
-        typer.end();
+        renderer.update("", { closed: true, whole: false, immediate: true });
       } else {
         syncPage(pager.state(), false, false);
       }
@@ -513,10 +425,8 @@ export function createBubblePaging({
     },
     activate() {
       if (speechRaw === "") return;
-      if (typing) {
-        typer.flush();
-        // A click answers at once, inside the render interval too.
-        if (typing) renderSpeech();
+      if (renderer.isTyping()) {
+        renderer.flushNow();
         return;
       }
       pager.click();
@@ -530,11 +440,9 @@ export function createBubblePaging({
       cancelRecutFrame();
       recutNow(true);
     },
-    flush() {
-      typer.flush();
-    },
+    flush: renderer.flush,
     hasText: () => speechRaw !== "",
-    isTyping: () => typing,
+    isTyping: renderer.isTyping,
     isPaged: () => isPaged(),
     isAllTyped: () => speechRaw === "" || pager.state().allTyped,
     stop,
@@ -565,19 +473,15 @@ export function createBubblePaging({
         silent = false;
       }
       const state = pager.state();
-      renderedPage = state.page;
-      renderedRaw = state.raw;
-      renderedClosed = state.hasMore || !streaming;
-      allTypedNotified = state.allTyped;
+      const closed = state.hasMore || !streaming;
+      cursor = { page: state.page, raw: state.raw, closed, allTypedNotified: state.allTyped };
       if (maxScrollHeight > 0 && (state.hasMore || state.page > 0)) {
         bubbleScroll.style.minHeight = `${maxScrollHeight}px`;
       }
       syncClasses(state);
-      resetPageTyping(true);
-      parse(renderedClosed);
-      if (renderedClosed) typer.end();
-      else if (renderedRaw !== "") pager.typed();
-      renderSpeech();
+      renderer.swap(state.raw, { closed, whole: true, animate: false });
+      if (!closed && state.raw !== "") pager.typed();
+      renderer.renderNow();
       return announcement();
     },
     dispose() {
