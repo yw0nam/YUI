@@ -4,7 +4,7 @@ import type { Attitude } from "../../../contract/types";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
-import type { PlayfulGate } from "./playful-gate";
+import type { ControlReactionKind, PlayfulGate } from "./playful-gate";
 
 export interface ControlReactionsDeps {
   playfulGate: Pick<PlayfulGate, "canEmitControlReaction" | "markControlReaction">;
@@ -35,6 +35,82 @@ export interface ControlReactionsDeps {
   now?: () => number;
 }
 
-export function createControlReactions(_deps: ControlReactionsDeps): { dispose(): void } {
-  return { dispose() {} };
+export function createControlReactions(deps: ControlReactionsDeps): { dispose(): void } {
+  const now = deps.now ?? Date.now;
+  const unsubscribes: Array<() => void> = [];
+
+  function emit(control: ControlReactionKind, value: string, at: number): void {
+    if (!deps.playfulGate.canEmitControlReaction(control, at)) return;
+    deps.playfulGate.markControlReaction(control, at);
+    deps.bus.push({
+      source: "os_event_watcher",
+      event_name: "proactive.ui_control_changed",
+      ts: at,
+      payload: {
+        control,
+        value,
+        mood: deps.mood(),
+        attitude: deps.attitude(),
+      },
+    });
+  }
+
+  let speakerId = deps.speakerSelection.getActiveId();
+  unsubscribes.push(
+    deps.speakerSelection.subscribe((active) => {
+      const previous = speakerId;
+      speakerId = active.id;
+      if (previous !== "" && active.id === "") emit("voice_muted", "muted", now());
+    }),
+  );
+
+  let ttsEnabled = deps.ttsSettings.get().enabled;
+  unsubscribes.push(
+    deps.ttsSettings.subscribe(({ enabled }) => {
+      const previous = ttsEnabled;
+      ttsEnabled = enabled;
+      if (previous && !enabled) emit("voice_muted", "muted", now());
+    }),
+  );
+
+  let basePace = deps.basePaceSettings.get().pace;
+  unsubscribes.push(
+    deps.basePaceSettings.subscribe(({ pace }) => {
+      const previous = basePace;
+      basePace = pace;
+      if (previous !== "low" && pace === "low") emit("pace_less", "low", now());
+    }),
+  );
+
+  let clickThrough = deps.clickThrough.get().enabled;
+  unsubscribes.push(
+    deps.clickThrough.subscribe(({ enabled }) => {
+      const previous = clickThrough;
+      clickThrough = enabled;
+      if (!previous && enabled) emit("click_through", "on", now());
+    }),
+  );
+
+  // The first active id is the boot snapshot; only an id change after it swaps the body.
+  let bodyId = deps.vrmSelection.getActiveId();
+  unsubscribes.push(
+    deps.vrmSelection.subscribe((active) => {
+      if (active.id === bodyId) return;
+      bodyId = active.id;
+      emit("body_swapped", active.id, now());
+    }),
+  );
+
+  unsubscribes.push(
+    deps.onStopTurns(() => {
+      emit("speech_stopped", "stopped", now());
+    }),
+  );
+
+  return {
+    dispose() {
+      for (const off of unsubscribes) off();
+      unsubscribes.length = 0;
+    },
+  };
 }

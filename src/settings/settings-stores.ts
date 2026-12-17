@@ -72,11 +72,11 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "./persisted-store";
-import { createLastTogetherSettings } from "./presence/last-together-settings";
 import {
   createExcludedAppsSettings,
   localStorageExcludedAppsStorage,
 } from "./playful/excluded-apps-settings";
+import { createLastTogetherSettings } from "./presence/last-together-settings";
 import { createRelationsSwitch } from "./relations/relations-switch";
 import { createRestSettings, localStorageRestStorage } from "./rest/rest-settings";
 import {
@@ -274,7 +274,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     storage: localStorageContextWordingStorage(),
   });
   // Device-wide Playful reactions switch (menu resistance and control reactions). Default ON.
-  const playfulReactionsSettings = createFlagSettings(false, {
+  const playfulReactionsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.playful-reactions"),
   });
   // Device-wide excluded apps: playful reactions pause while any of these is frontmost.

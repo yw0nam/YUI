@@ -17,6 +17,7 @@ export interface OsEventPayload {
     frontmost_app?: string | null;
     frontmost_title?: string | null;
     presenting?: boolean | null;
+    fullscreen?: boolean | null;
   };
 }
 

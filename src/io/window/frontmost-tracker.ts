@@ -26,9 +26,16 @@ export function createFrontmostTracker(): FrontmostTracker {
   // does not restart since; a clear past RESTORE_GRACE_MS is a real absence.
   let lastKnown: FrontmostState | undefined;
   let clearedAt: number | undefined;
+  let fullscreen = false;
+  let presenting = false;
   return {
     onTick(payload) {
+      if (payload.event_name === "os_presentation_mode") {
+        if (typeof payload.data.presenting === "boolean") presenting = payload.data.presenting;
+        return;
+      }
       if (payload.event_name !== "os_idle_tick") return;
+      if (typeof payload.data.fullscreen === "boolean") fullscreen = payload.data.fullscreen;
       const app = payload.data.frontmost_app ?? undefined;
       const windowTitle = payload.data.frontmost_title ?? undefined;
       if (app === undefined && windowTitle === undefined) {
@@ -58,7 +65,7 @@ export function createFrontmostTracker(): FrontmostTracker {
       lastKnown = state;
     },
     get: () => state,
-    isFullscreen: () => undefined as unknown as boolean,
-    isPresenting: () => undefined as unknown as boolean,
+    isFullscreen: () => fullscreen,
+    isPresenting: () => presenting,
   };
 }
