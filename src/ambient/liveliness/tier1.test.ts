@@ -267,4 +267,15 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     engine.stop();
     expect(hooks().gazeSaccades).toEqual([true, false, true, false]);
   });
+
+  it("start under reduced motion leaves the eye saccades off", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { renderer, hooks } = makeRenderer();
+    createTier1Engine(renderer).start();
+    expect(hooks().gazeSaccades).toEqual([false]);
+  });
 });

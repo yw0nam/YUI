@@ -154,8 +154,9 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
    * Projects the head bone through the camera to its screen position, then maps the
    * cursor's screen offset from it directly to a yaw/pitch residual (see cursorToResidual),
    * damps toward the shaped targets, then adds the head/neck turn through addRotation and
-   * sets the eye yaw/pitch. Additive over whatever motion is playing. No-op (no bone writes)
-   * once settled.
+   * sets the eye yaw/pitch plus the ambient saccade offset. Additive over whatever motion is
+   * playing. Head and neck are written only while the gaze is active; lookAt is written while the
+   * gaze or a saccade offset is live, and once more on the step after.
    */
   function step(dt: number): void {
     const currentVrm = getVrm();

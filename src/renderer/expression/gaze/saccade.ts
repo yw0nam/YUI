@@ -31,7 +31,7 @@ const SETTLE_EPS_DEG = 0.05;
 export function advanceSaccade(
   prev: SaccadeState,
   dt: number,
-  knobs: GazeKnobs,
+  knobs: Pick<GazeKnobs, "saccadeMinS" | "saccadeMaxS" | "saccadeSmooth">,
   amplitude: { yawDeg: number; pitchDeg: number },
   rng: () => number,
 ): SaccadeState {

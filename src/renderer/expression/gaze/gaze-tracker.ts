@@ -107,7 +107,7 @@ export function gazeTargets(
  * Advance the damped gaze state one frame. Enabled ⇒ damp toward the shaped targets;
  * disabled (or no camera/VRM) ⇒ targets are neutral so the state eases home. Angles
  * within {@link SETTLE_EPS_DEG} of their target snap exactly and stop converging, so a
- * held/neutral gaze is a true no-op (the apply layer skips bone writes when !active).
+ * held/neutral gaze is a true no-op (the apply layer writes no head or neck bone when !active).
  */
 export function advanceGaze(
   prev: GazeState,

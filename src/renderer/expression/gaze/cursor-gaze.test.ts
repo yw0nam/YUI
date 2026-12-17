@@ -332,22 +332,17 @@ describe("createCursorGaze — saccades and gaze shift", () => {
     }
   };
 
-  it("at rest, ambient saccades stay within rest bounds, move the eyes, and never converge", () => {
+  it("at rest, an ambient saccade settles the eyes at its drawn offset and never converges", () => {
+    // rng 0.9 draws 0.8 of the rest amplitude: 3.2 of 4 on yaw, 2 of 2.5 on pitch (lookAt pitch is positive down).
     const { vrm, gaze } = makeGaze({ rng: () => 0.9 });
     gaze.setSaccadesEnabled(true);
-    let maxYaw = 0;
-    let maxPitch = 0;
     let converging = false;
     for (let i = 0; i < 200; i++) {
       gaze.step(0.05);
-      maxYaw = Math.max(maxYaw, Math.abs(vrm.lookAt!.yaw));
-      maxPitch = Math.max(maxPitch, Math.abs(vrm.lookAt!.pitch));
       converging = converging || gaze.isConverging();
     }
-    expect(maxYaw).toBeGreaterThan(0);
-    expect(maxYaw).toBeLessThanOrEqual(4);
-    expect(maxPitch).toBeGreaterThan(0);
-    expect(maxPitch).toBeLessThanOrEqual(2.5);
+    expect(vrm.lookAt!.yaw).toBeCloseTo(3.2, 10);
+    expect(vrm.lookAt!.pitch).toBeCloseTo(-2, 10);
     expect(converging).toBe(false);
   });
 
