@@ -425,6 +425,8 @@ export function createSpeechBubble(
     }
     bubbleEl.hidden = false;
     bubbleEl.classList.add("is-visible");
+    // Its pages were cut for the cap it had when parked; the cap may have moved since.
+    paging.recut();
     showNextFrame();
     notifyShown(true);
     scrollBubbleToEnd(true);

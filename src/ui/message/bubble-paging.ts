@@ -17,6 +17,8 @@ export interface BubblePagingSnapshot {
   readonly speechRaw: string;
   readonly maxScrollHeight: number;
   readonly unmeasured: boolean;
+  /** The box layout its pages were cut for, so a restore under another cap re-cuts. */
+  readonly layout: { width: number; cap: number; fontSize: number };
 }
 
 export interface BubblePagingHost {
@@ -453,6 +455,7 @@ export function createBubblePaging({
         speechRaw,
         maxScrollHeight,
         unmeasured,
+        layout: lastLayout,
       };
     },
     restore(snapshot, { streaming: nextStreaming, paused }) {
@@ -464,6 +467,7 @@ export function createBubblePaging({
       streaming = nextStreaming;
       maxScrollHeight = snapshot.maxScrollHeight;
       unmeasured = snapshot.unmeasured;
+      lastLayout = snapshot.layout;
       pager = makePager();
       silent = true;
       try {
