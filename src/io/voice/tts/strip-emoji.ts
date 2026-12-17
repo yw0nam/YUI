@@ -14,7 +14,6 @@
 interface EmojiStripper {
   push(delta: string): string;
   flush(): string;
-  reset(): void;
 }
 
 // one emoji-class codepoint: Extended_Pictographic or modifier (alternation avoids misleading char class).
@@ -53,10 +52,6 @@ export function createEmojiStripper(): EmojiStripper {
       // carry is all emoji-class codepoints — discard without emitting.
       carry = "";
       return "";
-    },
-
-    reset(): void {
-      carry = "";
     },
   };
 }

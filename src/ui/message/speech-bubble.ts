@@ -6,7 +6,7 @@
  */
 
 import { createElement } from "react";
-import type { PlaybackOutcome, UtteranceIdentity } from "../../contract";
+import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
@@ -28,8 +28,8 @@ export interface SpeechBubble {
   ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
-  /** Append a streaming delta. */
-  pushSpeech(delta: string, identity?: UtteranceIdentity): void;
+  /** Append one closed sentence, with the number the voice gave it. */
+  pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   /**
    * Caret OFF. By default, auto-fades after dwell (also used when the full text arrives at once).
    * When defer=true, the fade is held — the bubble stays until TTS playback ends and finishSpeech() is called.
@@ -37,6 +37,8 @@ export interface SpeechBubble {
   endSpeech(opts?: { defer?: boolean }): void;
   /** Playback ended: a deferred bubble takes its dwell once all of the line shows. */
   finishSpeech(outcome?: PlaybackOutcome): void;
+  /** One sentence of the line started playing, ended, or was skipped unheard. */
+  speechPlayback(event: SentencePlayback): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
@@ -561,10 +563,10 @@ export function createSpeechBubble(
     settleIntoDwell();
   }
 
-  function pushSpeech(delta: string, identity?: UtteranceIdentity): void {
+  function pushSpeech(text: string, identity?: UtteranceIdentity, _sentence?: number): void {
     if (dismissed) return;
     if (!speechActive) beginSpeech(identity);
-    speechRaw += delta;
+    speechRaw += text;
     parseThrottled();
   }
 
@@ -589,6 +591,8 @@ export function createSpeechBubble(
     // Reports done at once when all of it already shows, which settles the bubble into its dwell.
     typer.end();
   }
+
+  function speechPlayback(_event: SentencePlayback): void {}
 
   function finishSpeech(outcome?: PlaybackOutcome): void {
     if (!deferred) return;
@@ -864,6 +868,7 @@ export function createSpeechBubble(
     pushSpeech,
     endSpeech,
     finishSpeech,
+    speechPlayback,
     hideSpeech,
     showSpeechActions,
     reveal,

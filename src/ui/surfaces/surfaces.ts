@@ -13,7 +13,7 @@
  */
 
 import "./surfaces.css";
-import type { PlaybackOutcome, UtteranceIdentity } from "../../contract";
+import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
 import type {
   CommandReplyState,
   SourceLine,
@@ -69,8 +69,8 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
-  /** Append a streaming delta. */
-  pushSpeech(delta: string, identity?: UtteranceIdentity): void;
+  /** Append one closed sentence: its raw markdown text, and the number the voice gave it. */
+  pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   /**
    * Caret OFF. By default, auto-fades after dwell (also used when the full text arrives at once).
    * When defer=true, the fade is held — the bubble stays until TTS playback ends and finishSpeech() is called.
@@ -78,6 +78,8 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
   /** Release a deferred bubble (endSpeech defer) into dwell→recede. No-op if not deferred/hidden. */
   finishSpeech(outcome?: PlaybackOutcome): void;
+  /** One sentence of the line started playing, ended, or was skipped unheard. */
+  speechPlayback(event: SentencePlayback): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */
@@ -265,6 +267,7 @@ export function createSurfaces({
     pushSpeech: bubble.pushSpeech,
     endSpeech: bubble.endSpeech,
     finishSpeech: bubble.finishSpeech,
+    speechPlayback: bubble.speechPlayback,
     hideSpeech: bubble.hideSpeech,
     leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,

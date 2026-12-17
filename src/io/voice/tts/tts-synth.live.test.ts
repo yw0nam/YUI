@@ -47,7 +47,7 @@ describe.skipIf(!LIVE)("tts-synth — LIVE :8088", () => {
     expect(isWav(wav)).toBe(true);
   }, 60_000);
 
-  it("pipeline: multi-sentence → segmentation → real synth → ordered playback (submission order)", async () => {
+  it("pipeline: three sentences → real synth → ordered playback (submission order)", async () => {
     const playedBytes: number[] = [];
     const fakeSink: AudioSink = {
       async play(wav) {
@@ -57,7 +57,9 @@ describe.skipIf(!LIVE)("tts-synth — LIVE :8088", () => {
       stop() {},
     };
     const tts = createTtsPipeline({ synth: liveSynth(), sink: fakeSink });
-    tts.pushTextDelta("First sentence. Second sentence! Third one?", true);
+    tts.pushSentence("First sentence.", true);
+    tts.pushSentence("Second sentence!", true);
+    tts.pushSentence("Third one?", true);
     tts.end();
 
     // Wait (poll) until every synth + playback has finished.

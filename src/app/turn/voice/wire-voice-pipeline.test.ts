@@ -201,6 +201,7 @@ function setup(over: SetupOptions = {}) {
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
     restoreSpeech: vi.fn(),
+    speechPlayback: vi.fn(),
   };
   const getSttApiKey = async () => "stt-key";
   const onVoiceSegment = vi.fn();

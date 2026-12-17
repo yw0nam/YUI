@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { ExpressArgs, UtteranceIdentity } from "../../../contract";
+import type { ExpressArgs, SentencePlayback, UtteranceIdentity } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
@@ -49,7 +49,8 @@ function fakeSynth() {
 }
 
 /** Speakers: a clip plays until the test finishes it; stop() cuts it. */
-function fakeSink() {
+function fakeSink(options: { durationMs?: number; starts?: boolean } = {}) {
+  const { durationMs = 1000, starts = true } = options;
   let clip: { onAmplitude?: (mouthOpen: number) => void; done: () => void } | null = null;
   const state = { stops: 0, plays: 0 };
   function finish(): void {
@@ -60,7 +61,9 @@ function fakeSink() {
   const sink: AudioSink = {
     play: (_wav, onAmplitude, onStart) => {
       state.plays++;
-      onStart?.();
+      // A sink without an AudioContext returns at once and never starts the clip.
+      if (!starts) return Promise.resolve();
+      onStart?.(durationMs);
       return new Promise<void>((done) => {
         clip = { onAmplitude, done };
       });
@@ -147,12 +150,15 @@ function fakeRenderer() {
 
 /**
  * Speech bubble: `began` is the identity beginSpeech received, `identity` the latest one a
- * push or end carried. `ended` is the stream's end; a deferred end stays open until `finished`.
- * `records.calls` is every surface call in order, so a test can read what she showed and when.
+ * push or end carried. `pushes` is every push with the sentence number it carried. `playbacks` is
+ * every playback event, in order. `ended` is the stream's end; a deferred end stays open until
+ * `finished`. `records.calls` is every surface call in order, so a test can read what she showed and when.
  */
 function fakeBubble() {
   const outcomes: Array<{ played: boolean; failed: boolean } | undefined> = [];
   const records = { calls: [] as string[], restores: 0 };
+  const pushes: Array<[string, UtteranceIdentity | undefined, number | undefined]> = [];
+  const playbacks: SentencePlayback[] = [];
   const state = {
     open: false,
     text: "",
@@ -166,6 +172,8 @@ function fakeBubble() {
     state,
     outcomes,
     records,
+    pushes,
+    playbacks,
     surfaces: {
       beginSpeech: (
         identity?: UtteranceIdentity,
@@ -184,10 +192,15 @@ function fakeBubble() {
           identity,
         });
       },
-      pushSpeech: (delta: string, identity?: UtteranceIdentity) => {
-        records.calls.push(`push:${delta}`);
-        state.text += delta;
+      pushSpeech: (text: string, identity?: UtteranceIdentity, sentence?: number) => {
+        records.calls.push(`push:${text}`);
+        pushes.push([text, identity, sentence]);
+        state.text += text;
         state.identity = identity;
+      },
+      speechPlayback: (event: SentencePlayback) => {
+        records.calls.push(`playback:${event.type}`);
+        playbacks.push(event);
       },
       endSpeech: (opts?: { defer?: boolean }, identity?: UtteranceIdentity) => {
         records.calls.push("end");
@@ -209,9 +222,9 @@ function fakeBubble() {
   };
 }
 
-function setup(opts: { maxInflight?: number } = {}) {
+function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boolean } = {}) {
   const synth = fakeSynth();
-  const sink = fakeSink();
+  const sink = fakeSink({ durationMs: opts.durationMs, starts: opts.starts });
   const renderer = fakeRenderer();
   const bubble = fakeBubble();
   const utterances: unknown[][] = [];
@@ -279,6 +292,8 @@ function setup(opts: { maxInflight?: number } = {}) {
     renderer: renderer.state,
     bubble: bubble.state,
     bubbleCalls: bubble.records.calls,
+    pushes: bubble.pushes,
+    playbacks: bubble.playbacks,
     restores: () => bubble.records.restores,
     outcomes: bubble.outcomes,
     utterances,
@@ -535,9 +550,10 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
     h.sp.onSpeechDelta("b", ID);
     h.sp.onSpeechDelta("c", ID);
 
+    // A sentence the segmenter still holds is not typed, so the line is open with no text yet.
     expect(h.bubble).toEqual({
       open: true,
-      text: "abc",
+      text: "",
       ended: false,
       finished: false,
       aside: false,
@@ -558,6 +574,77 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
       identity: ID,
     });
     expect(h.synth.texts()).toEqual(["abc"]);
+  });
+
+  it("cuts the reply at its sentences, the bubble taking each one's raw markdown slice", () => {
+    const h = setup({ maxInflight: 3 });
+    h.sp.onSpeechDelta("Hi the", ID);
+    h.sp.onSpeechDelta('re. See [Docs](https://a.b/c "Intro. More"). ', ID);
+    h.sp.onSpeechDelta("Bye", ID);
+    h.sp.onSpeechEnd();
+
+    expect(h.synth.texts()).toEqual(["Hi there.", "See Docs.", "Bye"]);
+    expect(h.pushes).toEqual([
+      ["Hi there.", ID, 0],
+      [' See [Docs](https://a.b/c "Intro. More").', ID, 1],
+      [" Bye", ID, 2],
+    ]);
+  });
+
+  it("reports each sentence's start with its clip's duration, then its end, in order", async () => {
+    const h = setup({ durationMs: 1500 });
+    h.sp.onSpeech("One. Two.", ID);
+    await h.startClip();
+    await h.finishClip();
+    await h.startClip();
+    await h.finishClip();
+
+    expect(h.playbacks).toEqual([
+      { sentence: 0, type: "start", durationMs: 1500 },
+      { sentence: 0, type: "end" },
+      { sentence: 1, type: "start", durationMs: 1500 },
+      { sentence: 1, type: "end" },
+    ]);
+  });
+
+  it("reports skip, and no start, for a sentence whose synthesis failed", async () => {
+    const h = setup();
+    h.sp.onSpeech("Skip me.", ID);
+    await h.startClip(true);
+
+    expect(h.playbacks).toEqual([{ sentence: 0, type: "skip" }]);
+  });
+
+  it("reports no end for a clip the interrupt cut, and none on the next line", async () => {
+    const h = setup();
+    h.sp.onSpeech("One here. Two here.", ID);
+    await h.startClip();
+    h.sp.interrupt();
+    h.sp.onSpeechDelta("Later.", ID);
+    h.sp.onSpeechEnd();
+    await settle();
+
+    expect(h.playbacks).toEqual([{ sentence: 0, type: "start", durationMs: 1000 }]);
+  });
+
+  it("reports skip for a sentence whose sink returns without starting the clip", async () => {
+    const h = setup({ starts: false });
+    h.sp.onSpeech("Silent.", ID);
+    await h.startClip();
+
+    expect(h.playbacks).toEqual([{ sentence: 0, type: "skip" }]);
+  });
+
+  it("shows a muted line's slices with no sentence number and speaks none of it", () => {
+    const h = setup();
+    h.sp.interrupt({ muteCurrentTurn: true });
+    h.sp.onSpeech("First. Late.", ID);
+
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.pushes).toEqual([
+      ["First.", ID, undefined],
+      [" Late.", ID, undefined],
+    ]);
   });
 
   it("onSpeech opens, fills and ends the bubble in one call, keeping it open while it is spoken", () => {
@@ -896,7 +983,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
     expect(h.sink.state.stops).toBe(1);
     expect(h.bubble).toEqual({
       open: false,
-      text: "Old. \n",
+      text: "Old.",
       ended: true,
       finished: false,
       aside: false,
@@ -905,6 +992,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
     });
 
     h.sp.onSpeechDelta("New.", ID);
+    h.sp.onSpeechDelta("\n", ID);
 
     expect(h.bubble).toEqual({
       open: true,
@@ -941,7 +1029,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
     expect(h.sink.state.stops).toBe(1);
     expect(h.bubble).toEqual({
       open: false,
-      text: "Partial. \n",
+      text: "Partial.",
       ended: true,
       finished: false,
       aside: false,
@@ -1152,8 +1240,11 @@ describe("createSpeechPlayback — break-off", () => {
     await h.finishClip();
     expect(h.bubbleCalls).toEqual([
       "begin",
-      "push:One. Two.",
+      "push:One.",
+      "push: Two.",
       "end",
+      "playback:start",
+      "playback:end",
       "begin:aside:new",
       "push:잠깐만, 이거부터.",
       "end",
@@ -1161,6 +1252,8 @@ describe("createSpeechPlayback — break-off", () => {
       "push:어디까지 말했더라?",
       "end",
       "restore",
+      "playback:start",
+      "playback:end",
       "finish:played",
     ]);
   });
@@ -1366,6 +1459,7 @@ describe("createSpeechPlayback — break-off", () => {
 
       turn.release(() => undefined);
       h.sp.onSpeechDelta("Next.", ID);
+      h.sp.onSpeechDelta(" More.", ID);
 
       await vi.advanceTimersByTimeAsync(3000);
       expect(await said).toBe("spoken");
@@ -1399,7 +1493,13 @@ describe("createSpeechPlayback — break-off", () => {
 
     turn.release(() => undefined);
     await settle();
-    expect(h.bubbleCalls.slice(-4)).toEqual(["restore", "begin", "push:Next.", "end"]);
+    expect(h.bubbleCalls.slice(-5)).toEqual([
+      "restore",
+      "begin",
+      "push:Next.",
+      "end",
+      "playback:start",
+    ]);
   });
 
   it("ends with no resume line and no restore when nothing is queued", async () => {
@@ -1652,6 +1752,55 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
     ]);
   });
 
+  it("joins the held tail to the sentences the cut left unplayed, one space apart", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("One. Two. Three. tail", ID);
+    await h.startClip();
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "One.", unspoken: "Two. Three. tail" }, ID],
+    ]);
+  });
+
+  it("counts the text a link cut holds as unspoken, its spacing untouched", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Hi. Read [定義。見て](https://a.b/c).", ID);
+    await h.startClip();
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "Hi.", unspoken: "Read 定義。見て." }, ID],
+    ]);
+  });
+
+  it.each([
+    ["interrupt", (sp: SpeechPlayback) => sp.interrupt()],
+    ["abort", (sp: SpeechPlayback) => sp.abort()],
+  ] as const)("%s leaves a client line's held text out of the reply's report", async (_label, stop) => {
+    const h = setup();
+    h.sp.onSpeech("Backend says this.", ID);
+    await h.startClip();
+    // A client line carries no identity: the cast states the one runtime state the type forbids.
+    h.sp.onSpeechDelta("Client phrase tail", undefined as unknown as UtteranceIdentity);
+    stop(h.sp);
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "Backend says this.", unspoken: "" }, ID],
+    ]);
+  });
+
+  it("leaves a line that was never backend speech out of every report", async () => {
+    const h = setup();
+    h.sp.speakAside("잠깐만 기다려.");
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([]);
+  });
+
   it("a barge-in interrupt ends the reply and leaves the muted remainder untracked", async () => {
     const h = setup();
     h.sp.onSpeechDelta("Hello. ", ID);
@@ -1773,14 +1922,15 @@ describe("speech display identity", () => {
   ])("keeps the reply identity through %s", (_label, before, ending, closed) => {
     const h = setup();
     before(h.sp);
-    h.sp.onSpeechDelta("Hello", ID);
+    h.sp.onSpeechDelta("Hello.", ID);
+    h.sp.onSpeechDelta("\n", ID);
     expect(h.bubble.identity).toEqual(ID);
 
     ending(h.sp);
 
     expect(h.bubble).toEqual({
       ...closed,
-      text: "Hello",
+      text: "Hello.",
       ended: true,
       aside: false,
       began: ID,

@@ -1,13 +1,12 @@
 /**
- * Segments speech text into sentences → per-sentence TTS → plays in submission-index order.
+ * Per-sentence TTS → plays the submitted sentences in submission-index order.
  * synths run concurrently, but playback stays in submission order even if responses arrive out of order.
  */
 
-import type { ExpressArgs, PlaybackOutcome } from "../../../contract";
+import type { ExpressArgs, PlaybackOutcome, SentencePlayback } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import { type AudioSink, createWebAudioSink } from "./audio-player";
-import { createSentenceSegmenter } from "./sentence-segmenter";
 import type { TtsSynth } from "./tts-synth";
 import type { VoiceGate } from "./voice-gate";
 
@@ -27,8 +26,10 @@ export interface TtsPipelineOptions {
   // `tracked` marks backend speech; `index` is the sentence's submission index.
   onCuePlay?: (cue: ExpressArgs | null, voiced: boolean, tracked: boolean, index: number) => void;
   // Fires when a sentence's synth rejects for real (TTS_SKIP does not count) — the synth request failed.
-  // `tracked` is the sentence's pushTextDelta flag: backend speech, not a client-side phrase.
+  // `tracked` is the sentence's tracked flag: backend speech, not a client-side phrase.
   onSynthFailure?: (tracked: boolean, error: unknown) => void;
+  // Fires when a sentence's clip starts playing, ends, or is never heard; `sentence` is its submission index.
+  onSentencePlayback?: (event: SentencePlayback) => void;
   // Fires once when an interjected line's playback attempt ends: whether its clip reached the sink, and whether it failed.
   onInterjectEnd?: (outcome: PlaybackOutcome) => void;
   // Concurrent-synth cap. Default 1 = serial. The function form is evaluated per drain, reading config lazily.
@@ -45,14 +46,14 @@ export interface SpokenSplit {
 }
 
 export interface TtsPipeline {
-  /** `tracked` marks backend speech; client-side phrases push it false. */
-  pushTextDelta(token: string, tracked: boolean): void;
+  /** Submits one closed sentence and returns its index; blank text submits nothing and returns -1. `tracked` marks backend speech. */
+  pushSentence(text: string, tracked: boolean): number;
   setCue(cue: ExpressArgs | null): void;
   end(): void;
   dispose(): void;
   /** True while a clip plays, submitted sentences wait to play, or an interjected line is owed. */
   hasOutstandingWork(): boolean;
-  /** True while submitted sentences wait to play or the segmenter still holds text. */
+  /** True while submitted sentences wait to play. */
   hasQueuedSpeech(): boolean;
   /** Starts a hold at the next sentence boundary, keeping the voice gate; at most one at a time. */
   hold(): Promise<"held" | "cut">;
@@ -78,7 +79,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     return Number.isFinite(n) ? Math.max(1, n) : 1;
   };
 
-  const segmenter = createSentenceSegmenter();
   const abort = new AbortController();
 
   let pendingCue: ExpressArgs | null = null;
@@ -90,8 +90,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     number,
     { text: string; tracked: boolean; played: boolean; started: boolean; failed: boolean }
   >();
-  // The flag of the most recent push — it owns whatever is still sitting in the segmenter.
-  let tailTracked = false;
   const failed = new Set<number>();
   const cues = new Map<number, ExpressArgs | null>();
   const pending: Array<{ index: number; input: string; opts?: TtsSynthCallOptions }> = [];
@@ -113,7 +111,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   let interjectChain: Promise<unknown> = Promise.resolve();
   const interjectCancels = new Set<() => void>();
   // Submitted-count boundaries queued by end() calls not yet fully played. A new turn's
-  // pushTextDelta can submit more segments before an earlier turn's boundary is reached,
+  // pushSentence can submit more sentences before an earlier turn's boundary is reached,
   // so boundaries are tracked independently — each fires onPlaybackEnd once, in order, as reached.
   const pendingCompletions: number[] = [];
 
@@ -201,6 +199,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             idx,
           );
           cues.delete(idx);
+          if (!disposed) options.onSentencePlayback?.({ sentence: idx, type: "skip" });
           nextToPlay++;
           continue;
         }
@@ -234,8 +233,11 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             if (v > peak) peak = v;
             options.onAmplitude?.(v);
           };
-          await sink.play(wav, onAmp, () => {
+          await sink.play(wav, onAmp, (durationMs) => {
+            // A disposed pipeline's clip no longer belongs to the line on screen.
+            if (disposed) return;
             if (entry) entry.started = true;
+            options.onSentencePlayback?.({ sentence: idx, type: "start", durationMs });
           });
           log.debug("playback", { index: idx, state: "end", peak_mouth: peak });
         } catch (err) {
@@ -244,6 +246,13 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
           log.error("playback", { index: idx, error: String(err) });
         } finally {
           playing = false;
+        }
+        // A clip the sink never started made no sound to end; a cut clip reports nothing.
+        if (!disposed) {
+          options.onSentencePlayback?.({
+            sentence: idx,
+            type: entry?.started === true ? "end" : "skip",
+          });
         }
       }
     } finally {
@@ -287,9 +296,10 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     }
   }
 
-  function submit(sentence: string, tracked: boolean): void {
+  // One sentence into the queue; -1 for text with nothing to say.
+  function submit(sentence: string, tracked: boolean): number {
     const trimmed = sentence.trim();
-    if (!trimmed) return;
+    if (!trimmed) return -1;
     // An aside never takes the backend's pending cue; it waits for the next tracked sentence.
     const cue = tracked ? pendingCue : null;
     if (tracked) pendingCue = null;
@@ -302,6 +312,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     log.debug("synth", { index, chars: trimmed.length });
     pending.push({ index, input: trimmed, opts });
     drainSynth();
+    return index;
   }
 
   // One interjected line: synthesized and played beside the sentence queue, never part of it.
@@ -344,7 +355,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     },
 
     hasQueuedSpeech() {
-      return !disposed && (submitted > nextToPlay || segmenter.peek() !== "");
+      return !disposed && submitted > nextToPlay;
     },
 
     hold() {
@@ -404,10 +415,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       void pump();
     },
 
-    pushTextDelta(token, tracked) {
-      if (disposed) return;
-      tailTracked = tracked;
-      for (const sentence of segmenter.push(token)) submit(sentence, tracked);
+    pushSentence(text, tracked) {
+      if (disposed) return -1;
+      return submit(text, tracked);
     },
 
     spokenSplit() {
@@ -423,8 +433,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         if (entry.played) spoken.push(entry.text);
         else if (index > lastPlayed) unspoken.push(entry.text);
       }
-      const tail = segmenter.peek();
-      if (tail && tailTracked) unspoken.push(tail);
       return { spoken: spoken.join(" "), unspoken: unspoken.join(" ") };
     },
 
@@ -434,8 +442,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
 
     end() {
       if (disposed) return;
-      const rest = segmenter.flush();
-      if (rest) submit(rest, tailTracked);
       pendingCompletions.push(submitted);
       // If there are no chunks to play at all (empty input / all failed), fire completion immediately here.
       maybeFireComplete();

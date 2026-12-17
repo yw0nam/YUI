@@ -126,7 +126,7 @@ it("asks the pet windows to restate themselves, and draws the line a pet window 
   await vi.waitFor(() => expect(asks).toHaveBeenCalledOnce());
 
   petBridge.emitSpeechStream({ preset: "natsume", op: { op: "begin" } });
-  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "push", delta: "Running" } });
+  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "push", text: "Running" } });
 
   await vi.waitFor(() =>
     expect(document.querySelector(".yui-bubble__text")?.textContent).toBe("Running"),
@@ -195,7 +195,7 @@ it("stops following the signals after unload", async () => {
   window.dispatchEvent(new Event("beforeunload"));
 
   petBridge.emitSpeechStream({ preset: "natsume", op: { op: "begin" } });
-  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "push", delta: "After unload." } });
+  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "push", text: "After unload." } });
   await Promise.resolve();
 
   expect(document.querySelector(".yui-bubble__text")?.textContent ?? "").toBe("");

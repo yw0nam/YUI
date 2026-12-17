@@ -64,6 +64,8 @@ export type {
   ScreenRect,
   // Input context
   ScreenSource,
+  // One sentence of a line on the sink: its clip started, ended, or was skipped unheard
+  SentencePlayback,
   SignalEnvelope,
   SignalGroup,
   SignalItem,

@@ -103,20 +103,14 @@ it("delivers command and close only to their named preset", () => {
   remote.dispose();
 });
 
-it("coalesces the deltas it sends to the unified chat window", () => {
-  vi.useFakeTimers();
-  try {
-    const { remote, emitted } = setup();
-    remote.pushSpeech("a");
-    vi.advanceTimersByTime(20);
-    remote.pushSpeech("b");
-    expect(emitted).toEqual([]);
+it("sends each sentence as it arrives, stamped with its preset and its number", () => {
+  const { remote, emitted } = setup();
+  remote.pushSpeech("One.", undefined, 0);
+  remote.pushSpeech(" Two.", undefined, 1);
 
-    vi.advanceTimersByTime(20);
-
-    expect(emitted).toEqual([{ preset: "yui", op: { op: "push", delta: "ab" } }]);
-    remote.dispose();
-  } finally {
-    vi.useRealTimers();
-  }
+  expect(emitted).toEqual([
+    { preset: "yui", op: { op: "push", text: "One.", sentence: 0 } },
+    { preset: "yui", op: { op: "push", text: " Two.", sentence: 1 } },
+  ]);
+  remote.dispose();
 });

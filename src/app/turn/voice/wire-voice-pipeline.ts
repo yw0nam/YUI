@@ -39,7 +39,7 @@ type VoiceRenderer = Pick<
 
 type VoiceSurfaces = Pick<
   Surfaces,
-  "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "restoreSpeech"
+  "beginSpeech" | "pushSpeech" | "endSpeech" | "finishSpeech" | "restoreSpeech" | "speechPlayback"
 >;
 
 interface VoicePipelineDeps {

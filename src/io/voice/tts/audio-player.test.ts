@@ -192,6 +192,14 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
     expect(() => sink.stop()).not.toThrow();
   });
 
+  it("passes onStart the clip's decoded duration in milliseconds", async () => {
+    const onStart = vi.fn();
+    const sink = createWebAudioSink();
+    await sink.play(new Uint8Array([1, 2, 3, 4]).buffer, undefined, onStart);
+
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(100);
+  });
+
   it("invokes onStart only when playback actually starts on the sink", async () => {
     const onStart = vi.fn();
     const sink = createWebAudioSink();
