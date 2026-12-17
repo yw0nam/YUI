@@ -72,6 +72,7 @@ import type { createUserNameSettings } from "../../../settings/identity/user-nam
 import type { MessageWindowSettingsStore } from "../../../settings/panels/message-window-settings";
 import type { PageRequest, SettingsPage } from "../../../settings/panels/settings-pages";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
+import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { presetIdForWindow } from "../../../settings/preset/active-preset";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
@@ -153,6 +154,12 @@ interface QuickControlsOptions {
   idleThrottleSettings: FlagSettingsStore;
   /** Step aside in presentations on/off store, Windows only. */
   stepAsidePresentationsSettings: FlagSettingsStore;
+  /** Device-wide Playful reactions switch (menu resistance and control reactions). */
+  playfulReactionsSettings: FlagSettingsStore;
+  /** Device-wide excluded apps where playful reactions pause while frontmost. */
+  excludedAppsSettings: ExcludedAppsSettings;
+  /** Lists currently open app names for the excluded-apps quick picks; absent lists none. */
+  listOpenApps?: () => Promise<readonly string[]>;
   /** The presentation signal exists on Windows only. */
   windows: boolean;
   /** Proactive speech on/off + cue list store. */
@@ -369,6 +376,9 @@ export function createQuickControls({
   settings,
   idleThrottleSettings,
   stepAsidePresentationsSettings,
+  playfulReactionsSettings,
+  excludedAppsSettings,
+  listOpenApps,
   windows,
   proactiveSettings,
   scheduleSettings,
@@ -586,7 +596,7 @@ export function createQuickControls({
         : undefined,
   });
 
-  // ── Motion page (mouth gain · motion switch rows) ──
+  // ── Motion page (mouth gain · motion switch rows · Playful reactions · excluded apps) ──
   const motionPage = createMotionPage({
     gazeSettings,
     toolPanelsSettings,
@@ -595,6 +605,9 @@ export function createQuickControls({
     entranceSettings,
     idleThrottleSettings,
     stepAsidePresentationsSettings,
+    playfulReactionsSettings,
+    excludedAppsSettings,
+    listOpenApps,
     windows,
     lipsync,
     onPreview: onGainPreview,

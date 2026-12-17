@@ -89,12 +89,8 @@ describe("Playful reactions and excluded apps", () => {
   ) {
     setLocale("en");
     const playfulReactionsSettings = createFlagSettings(opts.playful ?? true);
-    const excludedAppsSettings = createExcludedAppsSettings({
-      storage: {
-        load: () => [...(opts.excluded ?? [])],
-        save: () => {},
-      },
-    });
+    const excludedAppsSettings = createExcludedAppsSettings();
+    for (const app of opts.excluded ?? []) excludedAppsSettings.add(app);
     const listOpenApps = opts.listOpenApps ?? (async () => []);
     const page = renderPage(
       createMotionPage({
@@ -133,9 +129,7 @@ describe("Playful reactions and excluded apps", () => {
     const group = el.querySelector<HTMLElement>(".yui-excluded-apps");
     expect(group).not.toBeNull();
     expect(group!.classList.contains("is-dim")).toBe(false);
-    expect(group!.querySelector(".yui-row__label")?.textContent).toBe(
-      t("playful.excluded_label"),
-    );
+    expect(group!.querySelector(".yui-row__label")?.textContent).toBe(t("playful.excluded_label"));
 
     fireEvent.click(sw!);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
