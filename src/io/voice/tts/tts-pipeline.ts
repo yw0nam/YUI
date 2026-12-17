@@ -199,7 +199,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             idx,
           );
           cues.delete(idx);
-          options.onSentencePlayback?.({ sentence: idx, type: "skip" });
+          if (!disposed) options.onSentencePlayback?.({ sentence: idx, type: "skip" });
           nextToPlay++;
           continue;
         }
@@ -234,6 +234,8 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
             options.onAmplitude?.(v);
           };
           await sink.play(wav, onAmp, (durationMs) => {
+            // A disposed pipeline's clip no longer belongs to the line on screen.
+            if (disposed) return;
             if (entry) entry.started = true;
             options.onSentencePlayback?.({ sentence: idx, type: "start", durationMs });
           });
@@ -245,11 +247,13 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         } finally {
           playing = false;
         }
-        // A clip the sink never started made no sound to end.
-        options.onSentencePlayback?.({
-          sentence: idx,
-          type: entry?.started === true ? "end" : "skip",
-        });
+        // A clip the sink never started made no sound to end; a cut clip reports nothing.
+        if (!disposed) {
+          options.onSentencePlayback?.({
+            sentence: idx,
+            type: entry?.started === true ? "end" : "skip",
+          });
+        }
       }
     } finally {
       pumping = false;
