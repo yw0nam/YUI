@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speech Bubble Paging Mock (#2634)</title>
+<!-- Comparison mock for issue #2634: a long reply in the character-window speech bubble while
+     the voice plays. Three bubbles run the same reply against the same simulated voice:
+     today's, paging, and the whole text with the spoken sentence marked.
+     Links the app's real tokens and component stylesheets; mock-only staging and the proposed
+     #2634 rules live in the <style> block below. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only staging tokens (OKLCH warm neutrals) ── */
+:root {
+  --mock-desk-bg: oklch(0.88 0.012 80);
+  --mock-desk-grid: oklch(0.78 0.015 76 / 0.42);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
+  --mock-bar-bg: oklch(0.35 0.03 60 / 0.08);
+  --mock-bar-on: oklch(0.45 0.12 60 / 0.32);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-bg: oklch(0.22 0.012 72);
+  --mock-desk-grid: oklch(0.32 0.014 72 / 0.35);
+  --mock-win-edge: oklch(0.92 0.01 80 / 0.32);
+  --mock-bar-bg: oklch(0.95 0.01 80 / 0.1);
+  --mock-bar-on: oklch(0.8 0.09 75 / 0.4);
+}
+
+* { box-sizing: border-box; }
+
+/* The root keeps the browser's 16px, as the app's windows do, so every rem-based token is its real size. */
+html { margin: 0; padding: 0; }
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.mock-page {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 24px 20px 72px;
+  display: grid;
+  gap: 18px;
+}
+.mock-header { display: grid; gap: 6px; }
+.mock-eyebrow { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-weight: 500; }
+.mock-header h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 86ch; }
+.mock-page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* ── Control bar ── */
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-bar__group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.mock-bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+.mock-btn[aria-pressed="true"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-seg button:active,
+.mock-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover { background: var(--yui-hover); color: var(--yui-text); }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+
+/* ── Voice timeline ── */
+.mock-timeline {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-timeline__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-timeline__head b { color: var(--yui-text); font-weight: 600; }
+.mock-track {
+  position: relative;
+  height: 62px;
+}
+.mock-track__lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--mock-bar-bg);
+}
+.mock-sent {
+  position: absolute;
+  top: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--mock-bar-on);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.mock-sent.is-now { outline: 2px solid var(--yui-accent); outline-offset: 1px; }
+.mock-cue {
+  position: absolute;
+  top: 0;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.mock-cue.is-now { border-color: var(--yui-accent); color: var(--yui-accent-ink); }
+.mock-late {
+  position: absolute;
+  top: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--yui-danger-faint, oklch(0.6 0.15 28 / 0.22)) 5px 10px);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mock-pagetick {
+  position: absolute;
+  top: 46px;
+  width: 0;
+  border-left: 1px dashed var(--yui-text-mute);
+  height: 16px;
+}
+.mock-pagetick span {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.mock-playhead {
+  position: absolute;
+  top: 16px;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--yui-accent);
+  border-radius: 1px;
+}
+.mock-timeline__note { margin: 0; font-size: var(--yui-fs-sub); color: var(--yui-text-mute); }
+
+/* ── Three character windows ── */
+.mock-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.mock-win-col { display: grid; gap: 8px; width: 400px; }
+.mock-win-col h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-win-col h2 small {
+  display: block;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+}
+.mock-win-col__what { margin: 0; min-height: 6em; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); }
+
+.mock-petwin {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--yui-edge-strong);
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -5px;
+  background: var(--mock-desk-bg);
+  user-select: none;
+}
+.mock-desk-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--mock-desk-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.mock-petwin__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 92%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.mock-root { position: relative; width: 100%; height: 100%; font-size: 16px; line-height: normal; }
+
+/* Pin the 24vh cap to the real 600px window height: 24vh of 600px is 144px. */
+.mock-root .yui-ui {
+  --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines));
+}
+
+.mock-face-crop {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
+  position: relative;
+}
+.mock-face-crop img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* The measuring bubble: laid out like a real one, never seen. */
+.yui-bubble.mock-measure {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.yui-bubble.mock-measure .yui-bubble__float { animation: none; }
+
+/* ── Proposed #2634 rules (paging) ── */
+/* A paged box never scrolls: a page is cut to fit. */
+.yui-bubble.is-paged .yui-bubble__scroll { overflow: hidden; }
+/* A page change: the new page fades in over the fast duration while it types. */
+.yui-bubble.is-paged .yui-bubble__text {
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-bubble.is-paged.is-page-swap .yui-bubble__text {
+  opacity: 0;
+  transition: none;
+}
+/* "More follows" mark: in the box's bottom padding, clear of the outline's rounded corner (radius 34px),
+   so it takes no room from the text and a page is cut without it. */
+.mock-more {
+  position: absolute;
+  right: 38px;
+  bottom: 7px;
+  z-index: 3; /* above the cloud's outline twin */
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+  pointer-events: none;
+}
+.mock-more.is-on { opacity: 1; }
+.mock-more svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  color: var(--yui-text-mute);
+}
+/* A paged reply clamps the quoted user line to one line, so the first page keeps two lines of speech. */
+.yui-bubble.is-quote-tight .yui-bubble__quote-text { -webkit-line-clamp: 1; }
+/* A paged reply clamps the quoted user line to one line, so the first page keeps two lines of speech. */
+.yui-bubble.is-quote-tight .yui-bubble__quote-text { -webkit-line-clamp: 1; }
+@keyframes mock-more-nudge {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(2px); opacity: 0.45; }
+}
+
+/* ── Candidate C: whole text, spoken sentence marked ── */
+.yui-bubble.is-follow .mock-s { color: var(--yui-text-mute); transition: color var(--yui-dur) var(--yui-ease); }
+.yui-bubble.is-follow .mock-s.is-spoken { color: var(--yui-text); }
+
+/* ── Readouts under each window ── */
+.mock-read {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+}
+.mock-read dt { color: var(--yui-text-dim); }
+.mock-read dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.mock-read dd.is-bad { color: var(--yui-danger, oklch(0.5 0.16 28)); }
+.mock-read dd.is-good { color: var(--yui-accent-ink); }
+
+.mock-notes {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  display: grid;
+  gap: 4px;
+  max-width: 100ch;
+}
+.mock-notes b { color: var(--yui-text); font-weight: 600; }
+
+/* ── Reduced motion ── */
+:root.is-reduced .yui-bubble__float,
+:root.is-reduced .yui-bubble__caret,
+:root.is-reduced .yui-plate__dot { animation: none !important; }
+:root.is-reduced .yui-bubble,
+:root.is-reduced .yui-bubble.is-visible,
+:root.is-reduced .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible.is-receding {
+  transform: translateX(-50%) !important;
+}
+:root.is-reduced .yui-bubble.is-visible .yui-cloud__puff { animation-name: yui-cloud-puff-fade !important; }
+</style>
+</head>
+<body>
+<div class="mock-page">
+  <header class="mock-header">
+    <div class="mock-eyebrow">Character window · 400 × 600 · issue #2634</div>
+    <h1>A long reply in the speech bubble while the voice plays</h1>
+    <p class="mock-lede">Three bubbles run the same reply against the same simulated voice. <b>A</b> is today's bubble. <b>B</b> shows one page at a time and turns the page when the voice gets there. <b>C</b> keeps the whole text and marks the sentence being spoken. Expression cues (<code>generate_express</code>) apply at each sentence's playback start in all three, as they do today; only the text differs. Click a bubble to do what a click does in that design.</p>
+  </header>
+
+  <div class="mock-bar" id="bar">
+    <div class="mock-bar__group">
+      <button class="mock-btn" id="btnPlay" type="button">Pause</button>
+      <button class="mock-btn" id="btnRestart" type="button">Restart</button>
+      <div class="mock-seg" data-key="speed" role="group" aria-label="Playback speed">
+        <button type="button" data-v="1">1×</button>
+        <button type="button" data-v="2">2×</button>
+        <button type="button" data-v="4">4×</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Reply</span>
+      <div class="mock-seg" data-key="reply" role="group" aria-label="Reply length">
+        <button type="button" data-v="short">Fits the box</button>
+        <button type="button" data-v="long">Long</button>
+        <button type="button" data-v="run">One very long sentence</button>
+      </div>
+      <div class="mock-seg" data-key="lang" role="group" aria-label="Reply language">
+        <button type="button" data-v="ja">日本語</button>
+        <button type="button" data-v="ko">한국어</button>
+        <button type="button" data-v="en">English</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Voice</span>
+      <div class="mock-seg" data-key="voice" role="group" aria-label="Voice">
+        <button type="button" data-v="on">On</button>
+        <button type="button" data-v="late">One synthesis 3 s late</button>
+        <button type="button" data-v="off">Off</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Turn</span>
+      <div class="mock-seg" data-key="turn" role="group" aria-label="Who started the turn">
+        <button type="button" data-v="self">She started</button>
+        <button type="button" data-v="user">You asked (quoted line)</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">B: mark</span>
+      <div class="mock-seg" data-key="mark" role="group" aria-label="More-follows mark">
+        <button type="button" data-v="chevron">Chevron</button>
+        <button type="button" data-v="count">2 / 4</button>
+        <button type="button" data-v="none">None</button>
+      </div>
+      <span class="mock-bar__lbl">B: click while the voice plays</span>
+      <div class="mock-seg" data-key="click" role="group" aria-label="What a click does in B while the voice plays">
+        <button type="button" data-v="type">Completes the page only</button>
+        <button type="button" data-v="peek">Peeks at the next page</button>
+        <button type="button" data-v="ahead">Turns and stays ahead</button>
+      </div>
+      <span class="mock-bar__lbl">B: no-voice hold</span>
+      <div class="mock-seg" data-key="read" role="group" aria-label="Reading rate of a page with no voice">
+        <button type="button" data-v="15">15 chars/s</button>
+        <button type="button" data-v="8">8 chars/s</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <div class="mock-seg" data-key="theme" role="group" aria-label="Theme">
+        <button type="button" data-v="dawn">Dawn</button>
+        <button type="button" data-v="hearth">Hearth</button>
+      </div>
+      <div class="mock-seg" data-key="scale" role="group" aria-label="Text size">
+        <button type="button" data-v="1">100%</button>
+        <button type="button" data-v="1.4">140%</button>
+      </div>
+      <button class="mock-btn" id="btnRm" type="button" aria-pressed="false">Reduced motion</button>
+    </div>
+  </div>
+
+  <section class="mock-timeline" aria-label="Simulated voice">
+    <div class="mock-timeline__head">
+      <span>Voice: <b id="tlNow">—</b></span>
+      <span>Face and motion cue: <b id="tlCue">—</b></span>
+      <span>Clock: <b id="tlClock">0.0 s</b></span>
+    </div>
+    <div class="mock-track" id="track"></div>
+    <p class="mock-timeline__note" id="tlNote"></p>
+  </section>
+
+  <div class="mock-windows" id="windows"></div>
+
+  <ul class="mock-notes">
+    <li><b>What B changes.</b> A page is the run of whole sentences that fits the box with no scrolling. The first page shows when the reply starts; each later page replaces it when the previous page's last sentence finishes playing. No page waits for its own audio, so a late synthesis delays the voice and never the text (the stall that removed voice-paced typing in #1635).</li>
+    <li><b>What B keeps.</b> Typing at 40 ms per character inside a page, the caret, the box's width and cap, the plate, the Backlog pill, dwell and recede after the last page. A reply that fits the box is today's bubble with nothing added.</li>
+    <li><b>A sentence longer than a page</b> is cut at the clause mark or word start nearest an even share of it, and its page turns at that share of the sentence's playing time. The app knows a clip's length once it is synthesised, not the position inside it, so that turn is an estimate.</li>
+    <li><b>Click in B.</b> The first click shows the rest of the page being typed. While the voice plays, the bar sets the next click: nothing more (the voice alone turns pages), a peek at the next page that returns when the voice starts its next sentence, or a turn that stays ahead until the voice catches up. With no voice a click always turns the page. The voice, the face and the motion keep their own timing in every case.</li>
+    <li><b>No voice in B.</b> A page holds after its typing for its characters ÷ 8 per second, at least 2 s, then turns; the hold waits while the pointer is on the box. The bar also offers 15 per second, the rule the bubble uses today for its last hold. Neither rate has a measured source.</li>
+    <li><b>The quoted line in B</b> shows on the first page only, clamped to one line when the reply has more than one page. At 100% text that leaves two lines of speech on the first page; at 140% it leaves one.</li>
+    <li><b>Box height in B.</b> The box never shrinks between pages, so the outline does not jump at a page turn; a later page that is taller grows it.</li>
+    <li><b>Not shown.</b> The reply arrives whole here. In the app it streams, so a page is cut as sentences arrive. Markdown blocks (lists, code) and speech actions are not in this mock.</li>
+    <li><b>Simulated voice.</b> Sentence length ÷ 5.5 characters per second for Japanese, 6 for Korean, 15 for English, 0.8 s before the first sentence and 0.15 s between sentences. These rates only drive the mock; the real bubble follows the real playback.</li>
+    <li><b>"Spoken sentence on screen"</b> is measured from the layout while the mock runs: the share of the voiced time in which every line of the sentence being spoken is inside the box and typed up to the spoken point. B reaches 100% by how its pages are cut, as long as no click moves it off the voice's page.</li>
+  </ul>
+</div>
+
+<script>
+/* ── Sample replies, one array item per sentence as the TTS segmenter would cut them ── */
+const SAMPLES = {
+  ja: {
+    quote: "卵と残りご飯で、今夜なにか作れる？",
+    short: ["おかえり。", "今日もおつかれさま。"],
+    long: [
+      "卵と残りご飯があるなら、今夜は炒飯がいちばん早いよ。",
+      "まずフライパンをしっかり熱して、油を多めに入れてね。",
+      "溶き卵を先に入れて、半熟のうちにご飯を加えるのがこつ。",
+      "ご飯は冷たいままだとほぐれにくいから、レンジで三十秒だけ温めておくといいよ。",
+      "味つけは塩こしょうと、最後に鍋肌から醤油をひと回し。",
+      "ねぎがあれば、火を止める直前に入れると香りが残るんだ。",
+      "十分もかからないから、食べ終わったらさっきの続きをやろうね。",
+    ],
+    run: [
+      "卵と残りご飯があるなら、今夜は炒飯がいちばん早いよ。",
+      "ちなみに冷蔵庫にキムチが残っているなら、ご飯と一緒に炒めてから卵でとじると、味つけをほとんど足さなくてもちゃんとした一皿になるし、洗い物もフライパンひとつで済むから、疲れている日にはそっちのほうが楽かもしれない。",
+      "どっちにする？",
+    ],
+  },
+  ko: {
+    quote: "계란이랑 남은 밥으로 오늘 저녁에 뭐 만들 수 있어?",
+    short: ["어서 와.", "오늘도 수고했어."],
+    long: [
+      "계란이랑 남은 밥이 있으면 오늘 저녁은 볶음밥이 제일 빨라.",
+      "먼저 팬을 충분히 달구고 기름을 넉넉하게 둘러 줘.",
+      "풀어 둔 계란을 먼저 넣고, 반쯤 익었을 때 밥을 넣는 게 요령이야.",
+      "밥이 차가우면 잘 안 풀어지니까 전자레인지에 삼십 초만 데워 두면 좋아.",
+      "간은 소금이랑 후추로 하고, 마지막에 팬 가장자리로 간장을 한 바퀴 둘러.",
+      "파가 있으면 불 끄기 직전에 넣어야 향이 남아.",
+      "십 분도 안 걸리니까, 다 먹고 나서 아까 하던 거 이어서 하자.",
+    ],
+    run: [
+      "계란이랑 남은 밥이 있으면 오늘 저녁은 볶음밥이 제일 빨라.",
+      "참고로 냉장고에 김치가 남아 있으면 밥이랑 같이 볶다가 계란으로 덮어 주면 간을 거의 안 해도 제대로 된 한 접시가 되고, 설거지도 팬 하나로 끝나니까 피곤한 날에는 그쪽이 더 편할지도 몰라.",
+      "어느 쪽으로 할래?",
+    ],
+  },
+  en: {
+    quote: "What can I make tonight with eggs and leftover rice?",
+    short: ["Welcome back.", "You did well today."],
+    long: [
+      "With eggs and leftover rice, fried rice is the fastest thing you can make tonight.",
+      "Heat the pan until it is properly hot, and be generous with the oil.",
+      "Pour the beaten egg in first, and add the rice while the egg is still half set.",
+      "Cold rice clumps, so give it thirty seconds in the microwave before it goes in.",
+      "Season with salt and pepper, then run a little soy sauce down the side of the pan at the end.",
+      "If you have spring onion, add it just before you turn off the heat so the smell stays.",
+      "It takes less than ten minutes, so let's pick up where we left off after you eat.",
+    ],
+    run: [
+      "With eggs and leftover rice, fried rice is the fastest thing you can make tonight.",
+      "By the way, if there is kimchi left in the fridge, fry it with the rice and fold the egg over it at the end, because then it needs almost no seasoning, it comes out as a proper plate, and the pan is the only thing you have to wash, which might be the easier choice on a tired day.",
+      "Which one sounds better?",
+    ],
+  },
+};
+/* Which sentences carry an expression cue, by reply. Labels only: the cue contract is unchanged. */
+const CUES = {
+  short: { 0: "happy" },
+  long: { 0: "happy", 3: "curious", 6: "happy · wave" },
+  run: { 0: "happy", 1: "curious", 2: "happy" },
+};
+const RATE = { ja: 5.5, ko: 6, en: 15 }; // simulated spoken characters per second
+const TYPE_S = 0.04; // TYPE_MS_PER_CHAR = 40
+const DWELL_S = 5; // --yui-dwell
+const READ_CPS = 15; // the bubble's reading-time rule (A and C; B reads state.read)
+const READ_FLOOR_S = 2; // proposed floor for a page's hold with no voice
+
+const state = {
+  speed: "1", reply: "long", lang: "ja", voice: "on", turn: "self",
+  mark: "chevron", click: "type", read: "8", theme: "dawn", scale: "1",
+  playing: true, reduced: false,
+};
+
+/* ── Cloud outline: cloudPath() from src/ui/cloud/cloud-path.ts, compact options from surfaces.ts ── */
+const CLOUD_MARGIN = 24;
+const RADIUS_JITTER = 0.12;
+const RADIUS_CHANNEL = 0x5bd1e995;
+const round1 = (n) => Math.round(n * 10) / 10;
+function jitterFor(seed, index, spread) {
+  let s = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+  return ((s / 4294967296) * 2 - 1) * spread;
+}
+function roundedOutline(x, y, width, height, radius) {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const points = [];
+  const line = (x0, y0, x1, y1) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+    for (let i = 0; i < n; i++) points.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+  };
+  const arc = (cx, cy, from) => {
+    const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+    for (let i = 0; i < n; i++) {
+      const a = from + ((Math.PI / 2) * i) / n;
+      points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+  };
+  line(x + r, y, x + width - r, y);
+  arc(x + width - r, y + r, -Math.PI / 2);
+  line(x + width, y + r, x + width, y + height - r);
+  arc(x + width - r, y + height - r, 0);
+  line(x + width - r, y + height, x + r, y + height);
+  arc(x + r, y + height - r, Math.PI / 2);
+  line(x, y + height - r, x, y + r);
+  arc(x + r, y + r, Math.PI);
+  return points;
+}
+function cloudPath(width, height, opts = {}) {
+  const { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+  const half = spacing / 2;
+  const radius = half * lift;
+  const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+  if (!(inset > 0)) return "";
+  const pts = roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner);
+  const cumulative = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const a = pts[i % pts.length];
+    const b = pts[i - 1];
+    cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+  }
+  const length = cumulative[cumulative.length - 1];
+  const at = (distance) => {
+    const s = ((distance % length) + length) % length;
+    let i = 1;
+    while (cumulative[i] < s) i++;
+    const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+    const a = pts[i - 1];
+    const b = pts[i % pts.length];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  const chords = [];
+  let total = 0;
+  while (total < length - spacing * 0.5) {
+    const chord = spacing * (1 + jitterFor(seed, chords.length, jitter));
+    chords.push(chord);
+    total += chord;
+  }
+  if (!chords.length) return "";
+  let walked = 0;
+  const walkedPts = chords.map((chord) => {
+    const p = at(walked);
+    walked += chord;
+    return p;
+  });
+  let d = `M${round1(walkedPts[0][0])} ${round1(walkedPts[0][1])}`;
+  walkedPts.forEach((a, i) => {
+    const b = walkedPts[(i + 1) % walkedPts.length];
+    const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+    d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+  });
+  return `${d}Z`;
+}
+/* Keeps the SVGs across a resize, so the puffs' entrance does not replay as lines are typed. */
+function drawCloud(box) {
+  const w = Math.round(box.offsetWidth);
+  const h = Math.round(box.offsetHeight);
+  if (w < 16 || h < 16) return;
+  const m = CLOUD_MARGIN;
+  let svg = box.querySelector(":scope > .yui-cloud");
+  let glow = box.querySelector(":scope > .yui-cloud-glow");
+  if (!svg) {
+    box.insertAdjacentHTML(
+      "afterbegin",
+      `<svg class="yui-cloud" aria-hidden="true"><path class="yui-cloud__shape"/><g class="yui-cloud__tail"><circle class="yui-cloud__puff" r="6"/><circle class="yui-cloud__puff" r="4"/></g></svg>` +
+        `<svg class="yui-cloud-glow" aria-hidden="true"><path class="yui-cloud__line"/></svg>`,
+    );
+    svg = box.querySelector(":scope > .yui-cloud");
+    glow = box.querySelector(":scope > .yui-cloud-glow");
+  }
+  const d = cloudPath(w, h, { x: m, y: m, spacing: 30, corner: 34 });
+  for (const el of [svg, glow]) {
+    el.style.cssText = `left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px`;
+    el.setAttribute("viewBox", `0 0 ${w + 2 * m} ${h + 2 * m}`);
+    el.querySelector("path").setAttribute("d", d);
+  }
+  const [p1, p2] = svg.querySelectorAll(".yui-cloud__puff");
+  p1.setAttribute("cx", round1(m + w * 0.7));
+  p1.setAttribute("cy", round1(m - 5));
+  p2.setAttribute("cx", round1(m + w * 0.7 + 9));
+  p2.setAttribute("cy", round1(m - 17));
+}
+
+/* ── Markup ── */
+const CHEVRON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+const VARIANTS = [
+  { id: "today", title: "A · Today", sub: "types on its own clock, scrolls",
+    what: "The whole reply types at 40 ms per character and the box pins to the end. A click shows the rest of the reply at once." },
+  { id: "paged", title: "B · Paging", sub: "one page, turned by the voice",
+    what: "One page of whole sentences at a time. The page turns when the voice finishes it. A click completes the page being typed; what a click does after that is set in the bar." },
+  { id: "follow", title: "C · Marked sentence", sub: "whole text, box follows the voice",
+    what: "The whole reply types as today, but the box scrolls to the sentence being spoken and the other sentences dim. A click shows the rest of the reply at once." },
+];
+function bubbleHtml(extraClass) {
+  return `
+    <div class="yui-bubble ${extraClass}">
+      <div class="yui-bubble__clearance">
+        <div class="yui-bubble__float">
+          <div class="yui-bubble__frame">
+            <div class="yui-bubble__box" tabindex="0">
+              <div class="yui-bubble__scroll">
+                <div class="yui-bubble__quote" hidden><span class="yui-bubble__quote-who">You</span><span class="yui-bubble__quote-text"></span></div>
+                <span class="yui-bubble__text"><span><p></p></span></span><span class="yui-bubble__caret" aria-hidden="true">|</span>
+              </div>
+              <span class="mock-more" aria-hidden="true"></span>
+            </div>
+            <div class="yui-plate" data-state="responding">
+              <span class="mock-face-crop" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>
+              <span class="yui-plate__name">Yui</span>
+              <span class="yui-plate__dot" aria-hidden="true"></span>
+              <span class="yui-plate__state">Responding</span>
+            </div>
+            <button class="yui-bubble__backlog-toggle" type="button" tabindex="-1">Backlog</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+const windowsEl = document.getElementById("windows");
+windowsEl.innerHTML = VARIANTS.map((v) => `
+  <section class="mock-win-col" data-variant="${v.id}">
+    <h2>${v.title}<small>${v.sub}</small></h2>
+    <p class="mock-win-col__what">${v.what}</p>
+    <div class="mock-petwin">
+      <div class="mock-desk-bg"></div>
+      <img class="mock-petwin__her" src="../../docs/public/shots/pet.png" alt="Yui standing in the character window">
+      <div class="mock-root"><div class="yui-ui">
+        ${bubbleHtml(v.id === "paged" ? "is-paged" : v.id === "follow" ? "is-follow" : "")}
+        ${v.id === "paged" ? bubbleHtml("is-paged mock-measure is-visible") : ""}
+      </div></div>
+    </div>
+    <dl class="mock-read">
+      <dt>Spoken sentence on screen</dt><dd data-r="share">—</dd>
+      <dt>Right now</dt><dd data-r="now">—</dd>
+      <dt>Text ahead of the voice</dt><dd data-r="lead">—</dd>
+      <dt data-r="pageLbl">Page</dt><dd data-r="page">—</dd>
+    </dl>
+  </section>`).join("");
+
+function parts(root) {
+  return {
+    root,
+    box: root.querySelector(".yui-bubble__box"),
+    scroll: root.querySelector(".yui-bubble__scroll"),
+    quote: root.querySelector(".yui-bubble__quote"),
+    quoteText: root.querySelector(".yui-bubble__quote-text"),
+    p: root.querySelector(".yui-bubble__text p"),
+    more: root.querySelector(".mock-more"),
+    plate: root.querySelector(".yui-plate"),
+    plateState: root.querySelector(".yui-plate__state"),
+  };
+}
+const bubbles = {};
+for (const v of VARIANTS) {
+  const col = windowsEl.querySelector(`[data-variant="${v.id}"]`);
+  const b = parts(col.querySelector(".yui-bubble:not(.mock-measure)"));
+  b.id = v.id;
+  b.read = Object.fromEntries([...col.querySelectorAll("[data-r]")].map((el) => [el.dataset.r, el]));
+  bubbles[v.id] = b;
+  new ResizeObserver(() => drawCloud(b.box)).observe(b.box);
+  b.box.addEventListener("click", () => onBoxClick(b));
+  b.box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onBoxClick(b); }
+  });
+  b.box.addEventListener("pointerenter", () => { b.hover = true; });
+  b.box.addEventListener("pointerleave", () => { b.hover = false; });
+}
+const measure = parts(windowsEl.querySelector(".mock-measure"));
+
+/* ── The run: text, pages, voice ── */
+let run = null;
+let clock = 0;
+let lastFrame = 0;
+let frozen = false; // a ?t= deep link steps the clock in one go, so scrolling is instant
+
+function buildRun() {
+  const sample = SAMPLES[state.lang];
+  const raw = sample[state.reply];
+  const sep = state.lang === "ja" ? "" : " ";
+  let off = 0;
+  const sents = raw.map((text, i) => {
+    const disp = text + (i < raw.length - 1 ? sep : "");
+    const s = { i, disp, off, len: disp.length, spoken: text.length };
+    off += disp.length;
+    return s;
+  });
+  const total = off;
+  const text = sents.map((s) => s.disp).join("");
+  const quote = state.turn === "user" ? sample.quote : "";
+  run = { sents, total, text, quote, cues: CUES[state.reply] };
+  setQuoteTight(false);
+  run.pages = cutPages();
+  if (quote && run.pages.length > 1) {
+    setQuoteTight(true);
+    run.pages = cutPages();
+  }
+  // The late synthesis lands on the first sentence of the second page, where it matters most.
+  const lateAt = run.pages.length > 1 ? sentAt(run.pages[1].from).i : Math.min(1, sents.length - 1);
+  run.lateAt = state.voice === "late" ? lateAt : -1;
+  run.voice = [];
+  let t = 0;
+  if (state.voice !== "off") {
+    for (const s of sents) {
+      let start = s.i === 0 ? 0.8 : t + 0.15;
+      if (s.i === run.lateAt) start += 3;
+      const dur = Math.max(0.9, s.spoken / RATE[state.lang]);
+      run.voice.push({ start, end: start + dur, readyGap: s.i === run.lateAt ? [t, start] : null });
+      t = start + dur;
+    }
+  }
+  run.voiceEnd = t;
+  // When the voice reaches each page: the end of the sentence before it, never the page's own start.
+  run.pageAt = run.pages.map((pg, k) => {
+    if (k === 0 || !run.voice.length) return 0;
+    const s = sentAt(pg.from);
+    if (pg.from === s.off) return run.voice[s.i - 1].end;
+    const v = run.voice[s.i];
+    return v.start + (v.end - v.start) * ((pg.from - s.off) / s.len);
+  });
+}
+function sentAt(c) {
+  const { sents } = run;
+  for (let i = sents.length - 1; i >= 0; i--) if (c >= sents[i].off) return sents[i];
+  return sents[0];
+}
+
+/* Pages are cut by laying text out in a hidden bubble with the real styles. */
+function fits(from, to, withQuote) {
+  measure.quote.hidden = !withQuote;
+  measure.quoteText.textContent = run.quote;
+  measure.p.textContent = run.text.slice(from, to);
+  const cap = parseFloat(getComputedStyle(measure.scroll).maxHeight);
+  return measure.scroll.scrollHeight <= cap + 0.5;
+}
+function markHtml(page, pages) {
+  return state.mark === "chevron" ? CHEVRON : state.mark === "count" ? `${page} / ${pages}` : "";
+}
+function setQuoteTight(on) {
+  for (const el of [measure.root, bubbles.paged.root]) el.classList.toggle("is-quote-tight", on);
+}
+/* Places a sentence may be cut: after a clause mark, else where a word starts. */
+function clauseEdges(from, to) {
+  const out = [];
+  const re = /[、，,;；:：]\s*/g;
+  const part = run.text.slice(from, to);
+  for (let m = re.exec(part); m; m = re.exec(part)) out.push(from + m.index + m[0].length);
+  return out;
+}
+function wordEdges(from, to) {
+  const out = [];
+  const words = new Intl.Segmenter(state.lang, { granularity: "word" });
+  for (const w of words.segment(run.text.slice(from, to))) if (w.isWordLike && w.index > 0) out.push(from + w.index);
+  return out;
+}
+function cutPages() {
+  const { sents, total } = run;
+  const pages = [];
+  let pos = 0;
+  while (pos < total) {
+    const withQuote = !!run.quote && pages.length === 0;
+    let i = sentAt(pos).i;
+    let end = pos;
+    while (i < sents.length) {
+      const candidate = sents[i].off + sents[i].len;
+      if (!fits(pos, candidate, withQuote)) break;
+      end = candidate;
+      i++;
+    }
+    if (end === pos) {
+      // One sentence longer than a page. `best` is the most characters that fit; the cut goes to the
+      // clause or word edge nearest an even share of what is left, so no part is a stray word.
+      const sentEnd = sents[i].off + sents[i].len;
+      let lo = pos + 1;
+      let hi = sentEnd - 1;
+      let best = pos + 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (fits(pos, mid, withQuote)) { best = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      const left = sentEnd - pos;
+      const even = pos + Math.ceil(left / Math.ceil(left / (best - pos)));
+      const nearest = (edges) => edges.filter((c) => c > pos && c <= best).sort((x, y) => Math.abs(x - even) - Math.abs(y - even))[0];
+      let cut = nearest(clauseEdges(pos, sentEnd));
+      if (cut === undefined || Math.abs(cut - even) > left * 0.25) cut = nearest(wordEdges(pos, sentEnd)) ?? cut ?? best;
+      end = cut;
+    }
+    pages.push({ from: pos, to: end, withQuote });
+    pos = end;
+  }
+  return pages;
+}
+
+/* ── Per-bubble state ── */
+function resetBubble(b) {
+  b.root.classList.remove("is-receding", "is-scrollable", "is-typing", "is-page-swap");
+  b.root.classList.add("is-visible");
+  b.scroll.style.minHeight = "";
+  b.scroll.scrollTop = 0;
+  b.spans = [];
+  b.complete = false; // a click showed the rest
+  b.page = -1;
+  b.manual = 0;
+  b.voiceIdx = -2;
+  b.pageShownAt = 0;
+  b.typedAt = null; // clock when the current page finished typing
+  b.settledAt = null;
+  b.spokenIdx = -2;
+  b.voiced = 0;
+  b.onScreen = 0;
+  b.maxH = 0;
+  b.quote.hidden = !run.quote;
+  b.quoteText.textContent = run.quote;
+  b.plate.dataset.state = "responding";
+  b.plateState.textContent = "Responding";
+  b.more.classList.remove("is-on");
+  b.markShown = null;
+  if (b.id === "paged") showPage(b, 0, 0);
+  else mountSpans(b, 0, run.total);
+}
+/* One span per sentence part inside [from, to); a span's text grows as it is typed. */
+function mountSpans(b, from, to) {
+  b.p.textContent = "";
+  b.spans = [];
+  for (const s of run.sents) {
+    const a = Math.max(from, s.off);
+    const z = Math.min(to, s.off + s.len);
+    if (a >= z) continue;
+    const el = document.createElement("span");
+    el.className = "mock-s";
+    el.dataset.i = s.i;
+    b.p.append(el);
+    b.spans.push({ el, i: s.i, from: a, to: z, shown: -1 });
+  }
+}
+function reveal(b, upTo) {
+  for (const sp of b.spans) {
+    const k = Math.max(0, Math.min(sp.to, upTo) - sp.from);
+    if (k !== sp.shown) {
+      sp.el.textContent = run.text.slice(sp.from, sp.from + k);
+      sp.shown = k;
+    }
+  }
+}
+function showPage(b, k, t) {
+  const pg = run.pages[k];
+  const back = k < b.page; // a page the reader has seen comes back whole
+  b.page = k;
+  b.pageShownAt = t;
+  b.complete = state.reduced || back;
+  b.typedAt = null;
+  b.quote.hidden = !pg.withQuote;
+  mountSpans(b, pg.from, pg.to);
+  if (k > 0) {
+    b.root.classList.add("is-page-swap");
+    void b.p.offsetWidth;
+    b.root.classList.remove("is-page-swap");
+  }
+}
+function onBoxClick(b) {
+  if (b.id !== "paged") { b.complete = true; return; }
+  const pg = run.pages[b.page];
+  const typed = b.complete || clock - b.pageShownAt >= (pg.to - pg.from) * TYPE_S;
+  if (!typed) { b.complete = true; return; }
+  // With no voice a click always turns the page; while the voice plays it follows the chosen rule.
+  const turns = !run.voice.length || clock >= run.voiceEnd || state.click !== "type";
+  if (turns && b.page < run.pages.length - 1) b.manual = b.page + 1;
+}
+
+/* ── Voice position ── */
+function voiceAt(t) {
+  // The sentence playing at t, or the last one that started; speaking is false between sentences.
+  let idx = -1;
+  let speaking = false;
+  let progress = 0;
+  run.voice.forEach((v, i) => {
+    if (t >= v.start) {
+      idx = i;
+      speaking = t < v.end;
+      progress = Math.min(1, (t - v.start) / (v.end - v.start));
+    }
+  });
+  return { idx, speaking, progress };
+}
+function spokenChar(v) {
+  if (v.idx < 0) return -1;
+  const s = run.sents[v.idx];
+  return s.off + Math.min(s.spoken - 1, Math.floor(s.spoken * v.progress));
+}
+/* Is every line of the part being spoken inside the box, and typed up to the spoken character? */
+function spokenOnScreen(b, c) {
+  const sp = b.spans.find((x) => c >= x.from && c < x.to);
+  if (!sp || sp.shown < c - sp.from + 1) return false;
+  const frame = b.scroll.getBoundingClientRect();
+  const topSlack = b.root.classList.contains("is-scrollable") && b.scroll.scrollTop > 1 ? 9 : -1; // half of the 18px top fade
+  for (const r of sp.el.getClientRects()) {
+    if (r.top < frame.top + topSlack || r.bottom > frame.bottom + 1) return false;
+  }
+  return true;
+}
+
+/* ── Frame update ── */
+function update(dt) {
+  const t = clock;
+  const v = voiceAt(t);
+  const c = spokenChar(v);
+  for (const b of Object.values(bubbles)) {
+    let revealedGlobal;
+    if (b.id === "paged") {
+      let target;
+      if (run.voice.length) {
+        let voicePage = 0;
+        for (let k = 1; k < run.pages.length; k++) if (t >= run.pageAt[k]) voicePage = k;
+        // A peek ends when the voice starts its next sentence: the box returns to the voice's page.
+        if (state.click === "peek" && v.idx !== b.voiceIdx) b.manual = 0;
+        b.voiceIdx = v.idx;
+        target = Math.max(voicePage, b.manual);
+      } else {
+        target = Math.max(b.page, b.manual);
+        if (b.hover && b.typedAt !== null) b.typedAt += dt; // the hold waits while the pointer is on the box
+        if (b.typedAt !== null && b.page < run.pages.length - 1) {
+          const pg = run.pages[b.page];
+          if (t >= b.typedAt + Math.max(READ_FLOOR_S, (pg.to - pg.from) / Number(state.read))) target = Math.max(target, b.page + 1);
+        }
+      }
+      if (target !== b.page) showPage(b, target, t);
+      const pg = run.pages[b.page];
+      const n = pg.to - pg.from;
+      const typedN = b.complete ? n : Math.min(n, Math.floor((t - b.pageShownAt) / TYPE_S));
+      reveal(b, pg.from + typedN);
+      revealedGlobal = pg.from + typedN;
+      const typed = typedN >= n;
+      if (typed && b.typedAt === null) b.typedAt = t;
+      b.root.classList.toggle("is-typing", !typed);
+      const last = b.page === run.pages.length - 1;
+      const mark = markHtml(b.page + 1, run.pages.length);
+      if (b.markShown !== mark) { b.more.innerHTML = mark; b.markShown = mark; }
+      b.more.classList.toggle("is-on", run.pages.length > 1 && typed && state.mark !== "none" && (state.mark === "count" || !last));
+      // The box never shrinks between pages.
+      const h = b.scroll.offsetHeight;
+      if (h > b.maxH) { b.maxH = h; b.scroll.style.minHeight = `${h}px`; }
+      b.read.pageLbl.textContent = "Page";
+      b.read.page.textContent = `${b.page + 1} of ${run.pages.length}`;
+      var done = last && typed;
+    } else {
+      const typedN = b.complete || state.reduced ? run.total : Math.min(run.total, Math.floor(t / TYPE_S));
+      reveal(b, typedN);
+      revealedGlobal = typedN;
+      const typed = typedN >= run.total;
+      b.root.classList.toggle("is-typing", !typed);
+      const overflow = b.scroll.scrollHeight > b.scroll.clientHeight + 1;
+      const follow = b.id === "follow" && run.voice.length > 0;
+      // The app fades the box's top whenever it overflows; C sits at the top at first, so it fades only once scrolled.
+      b.root.classList.toggle("is-scrollable", overflow && (!follow || b.scroll.scrollTop > 1));
+      if (follow) {
+        if (v.idx !== b.spokenIdx) {
+          b.spokenIdx = v.idx;
+          for (const sp of b.spans) sp.el.classList.toggle("is-spoken", sp.i === v.idx);
+          const sp = b.spans.find((x) => x.i === v.idx);
+          const lineH = parseFloat(getComputedStyle(b.box).lineHeight);
+          const top = sp ? Math.max(0, Math.round(sp.el.offsetTop / lineH - 1) * lineH) : 0; // one earlier line stays as context
+          b.scroll.scrollTo({ top, behavior: state.reduced || frozen ? "auto" : "smooth" });
+        }
+      } else {
+        for (const sp of b.spans) sp.el.classList.remove("is-spoken");
+        b.root.classList.toggle("is-follow", false);
+        if (!typed || b.settledAt === null) b.scroll.scrollTop = b.scroll.scrollHeight; // pinned to the end
+      }
+      if (b.id === "follow") b.root.classList.toggle("is-follow", follow);
+      b.read.pageLbl.textContent = "Lines scrolled out";
+      b.read.page.textContent = overflow ? `${Math.round(b.scroll.scrollTop / parseFloat(getComputedStyle(b.box).lineHeight))}` : "0";
+      var done = typed;
+    }
+
+    // Readouts
+    if (run.voice.length) {
+      const visible = c >= 0 && spokenOnScreen(b, c);
+      if (v.speaking) { b.voiced += dt; if (visible) b.onScreen += dt; }
+      const share = b.voiced > 0 ? Math.round((b.onScreen / b.voiced) * 100) : null;
+      b.read.share.textContent = share === null ? "—" : `${share}%`;
+      b.read.share.className = share === null ? "" : share >= 90 ? "is-good" : share < 60 ? "is-bad" : "";
+      const quiet = v.idx < 0 ? "voice not started" : t >= run.voiceEnd ? "voice finished" : !v.speaking ? "between sentences" : "";
+      b.read.now.textContent = quiet || (visible ? "on screen" : "not on screen");
+      b.read.now.className = quiet ? "" : visible ? "is-good" : "is-bad";
+      b.read.lead.textContent = c < 0 ? "—" : `${Math.max(0, revealedGlobal - c - 1)} characters`;
+    } else {
+      b.read.share.textContent = "no voice";
+      b.read.share.className = "";
+      b.read.now.textContent = "—";
+      b.read.now.className = "";
+      b.read.lead.textContent = "—";
+    }
+
+    // Settle, dwell, recede
+    const voiceDone = !run.voice.length || t >= run.voiceEnd;
+    if (done && voiceDone && b.settledAt === null) {
+      b.settledAt = t;
+      b.plate.dataset.state = "";
+      b.plateState.textContent = "";
+    }
+    if (b.settledAt !== null) {
+      const hold = run.voice.length ? DWELL_S : Math.max(DWELL_S, (b.id === "paged" ? run.pages[b.page].to - run.pages[b.page].from : run.total) / READ_CPS);
+      if (t >= b.settledAt + hold) b.root.classList.add("is-receding");
+    }
+  }
+  drawTimeline(v);
+}
+
+/* ── Timeline ── */
+const track = document.getElementById("track");
+const tlNow = document.getElementById("tlNow");
+const tlCue = document.getElementById("tlCue");
+const tlClock = document.getElementById("tlClock");
+const tlNote = document.getElementById("tlNote");
+let playhead = null;
+function buildTimeline() {
+  track.innerHTML = "";
+  playhead = null;
+  if (!run.voice.length) {
+    tlNote.textContent = "Voice off: nothing plays. A and C type the whole reply and hold for its reading time; B holds each page for its reading time, then turns.";
+    return;
+  }
+  const D = run.voiceEnd;
+  const pct = (x) => `${(x / D) * 100}%`;
+  let html = `<div class="mock-track__lane"></div>`;
+  run.voice.forEach((v, i) => {
+    if (v.readyGap) html += `<div class="mock-late" style="left:${pct(v.readyGap[0])};width:${pct(v.readyGap[1] - v.readyGap[0])}">synthesis late</div>`;
+    html += `<div class="mock-sent" data-i="${i}" style="left:${pct(v.start)};width:${pct(v.end - v.start)}">S${i + 1}</div>`;
+    if (run.cues[i]) html += `<div class="mock-cue" data-i="${i}" style="left:${pct(v.start)}">${run.cues[i]}</div>`;
+  });
+  run.pageAt.forEach((at, k) => {
+    if (k > 0) html += `<div class="mock-pagetick" style="left:${pct(at)}"><span>B turns to page ${k + 1}</span></div>`;
+  });
+  html += `<div class="mock-playhead"></div>`;
+  track.innerHTML = html;
+  playhead = track.querySelector(".mock-playhead");
+  tlNote.textContent = run.pages.length > 1
+    ? `B cuts this reply into ${run.pages.length} pages. Each dashed tick is a page turn: the moment the previous page's last sentence stops playing, or inside a sentence that is cut across two pages.`
+    : "This reply fits the box, so B has one page and behaves as A does.";
+}
+function drawTimeline(v) {
+  tlClock.textContent = `${clock.toFixed(1)} s`;
+  if (!run.voice.length) { tlNow.textContent = "off"; tlCue.textContent = "applies with the text (no playback to follow)"; return; }
+  if (playhead) playhead.style.left = `${Math.min(100, (clock / run.voiceEnd) * 100)}%`;
+  for (const el of track.querySelectorAll(".mock-sent")) el.classList.toggle("is-now", v.speaking && Number(el.dataset.i) === v.idx);
+  tlNow.textContent = v.idx < 0 ? "synthesising the first sentence" : clock >= run.voiceEnd ? "finished" : v.speaking ? `sentence ${v.idx + 1} of ${run.voice.length}` : `waiting for sentence ${v.idx + 2}`;
+  let cueIdx = -1;
+  for (let i = 0; i <= v.idx; i++) if (run.cues[i]) cueIdx = i;
+  // A cue lasts its own sentence: the face returns at the next sentence with no cue.
+  const live = v.idx >= 0 && !!run.cues[v.idx] && clock < run.voiceEnd;
+  tlCue.textContent = live ? `${run.cues[v.idx]} (set when S${v.idx + 1} started playing)` : v.idx < 0 ? "none yet" : "none (back to her resting face)";
+  for (const el of track.querySelectorAll(".mock-cue")) el.classList.toggle("is-now", live && Number(el.dataset.i) === cueIdx);
+}
+
+/* ── Controls ── */
+function syncControls() {
+  for (const seg of document.querySelectorAll(".mock-seg[data-key]")) {
+    for (const btn of seg.querySelectorAll("button")) btn.setAttribute("aria-pressed", String(state[seg.dataset.key] === btn.dataset.v));
+  }
+  document.documentElement.dataset.theme = state.theme === "hearth" ? "hearth" : "";
+  if (state.theme !== "hearth") delete document.documentElement.dataset.theme;
+  document.documentElement.style.setProperty("--yui-text-scale", state.scale);
+  document.documentElement.classList.toggle("is-reduced", state.reduced);
+  document.getElementById("btnRm").setAttribute("aria-pressed", String(state.reduced));
+  document.getElementById("btnPlay").textContent = state.playing ? "Pause" : "Play";
+}
+function restart() {
+  syncControls();
+  buildRun();
+  clock = 0;
+  for (const b of Object.values(bubbles)) resetBubble(b);
+  buildTimeline();
+  update(0);
+}
+document.getElementById("bar").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const seg = btn.closest(".mock-seg[data-key]");
+  if (seg) {
+    state[seg.dataset.key] = btn.dataset.v;
+    if (seg.dataset.key === "speed" || seg.dataset.key === "mark") { syncControls(); return; }
+    if (seg.dataset.key === "theme") { syncControls(); for (const b of Object.values(bubbles)) drawCloud(b.box); return; }
+    restart();
+  } else if (btn.id === "btnPlay") {
+    state.playing = !state.playing;
+    syncControls();
+  } else if (btn.id === "btnRestart") {
+    state.playing = true;
+    restart();
+  } else if (btn.id === "btnRm") {
+    state.reduced = !state.reduced;
+    restart();
+  }
+});
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000) * Number(state.speed);
+  lastFrame = now;
+  if (state.playing && run) {
+    clock += dt;
+    update(dt);
+  }
+  requestAnimationFrame(frame);
+}
+/* Deep links for screenshots: ?reply=long&lang=ja&voice=on&turn=user&t=12 freezes the run at 12 s. */
+const query = new URLSearchParams(location.search);
+for (const key of Object.keys(state)) if (query.has(key) && typeof state[key] === "string") state[key] = query.get(key);
+document.fonts.ready.then(() => {
+  restart();
+  if (query.has("t")) {
+    state.playing = false;
+    syncControls();
+    const until = Number(query.get("t"));
+    frozen = true;
+    for (let t = 0; t < until; t += 0.02) { clock = t; update(0.02); }
+    frozen = false;
+  }
+  lastFrame = performance.now();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
