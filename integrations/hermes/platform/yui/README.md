@@ -28,8 +28,8 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
   `platforms.yui.extra.host` and `port` say otherwise. It starts no separate process.
 - The platform refuses to start without a key. The key comes from `platforms.yui.extra.key`, or from
   `YUI_PLATFORM_KEY` through Hermes's secret route. A client must present it in its `hello` frame.
-- An upgrade from a web page outside the YUI app and loopback origins is refused with HTTP 403,
-  key or not ([WebSocket transport § Origin](../../../../docs/reference/websocket-transport.md#origin)).
+- An upgrade from a web page outside the YUI app and loopback origins is refused with HTTP 403
+  ([WebSocket transport § Origin](../../../../docs/reference/websocket-transport.md#origin)).
 - It makes no outbound network request and runs no shell command. A tool the client declares runs
   in the YUI client; the plugin only forwards the call over the socket and returns the result.
 - It registers one tool, `generate_express`, and hooks on the agent's answer stream, tool calls,

@@ -67,7 +67,7 @@ On Hermes, expression cues arrive on the WebSocket transport only; Chat Completi
 |---|---|---|
 | `host` | `127.0.0.1` | Bind address of the WebSocket server |
 | `port` | `8646` | Port of the WebSocket server |
-| `key` | unset | Key the `hello` frame must carry. When unset, `YUI_PLATFORM_KEY` in the profile env file or process environment sets it; setup stores a new key there when neither is set. `platforms.yui.extra.key`, when set, is the one used. The platform refuses to start without a key. A web page outside the YUI app and loopback origins is refused either way |
+| `key` | unset | Key the `hello` frame must carry. When unset, `YUI_PLATFORM_KEY` in the profile env file or process environment sets it; setup stores a new key there when neither is set. `platforms.yui.extra.key`, when set, is the one used. The platform refuses to start without a key. A web page outside the YUI app and loopback origins is refused |
 
 The YUI app connects to this server when the user picks Hermes Agent on its Connection page. The key
 belongs to the gateway: the user prints it with `hermes -p <profile> yui key`
