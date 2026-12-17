@@ -600,25 +600,25 @@ describe("createBubblePages", () => {
       scheduler: clock,
     });
 
-    // At budget 24, sentence 0 (30 chars) splits into 20 + 10 across pages 0 and 1.
-    pager.add("aaaaaaaaa,bbbbbbbbb,cccccccccc", 0);
+    // At budget 24 (even = 15), the clause mark at 21 is closer than 8, so page 0 takes 21 chars.
+    pager.add("aaaaaaa,bbbbbbbbbbbb,ccccccccc", 0);
     pager.add("Next one.", 1);
-    expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaaaa,bbbbbbbbb," });
+    expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaa,bbbbbbbbbbbb," });
 
     // Start sentence 0 at t = 100 (duration 3000 ms) and advance to t = 700 (600 ms elapsed).
     pager.playback({ sentence: 0, type: "start", durationMs: 3000 });
     clock.advance(600);
     expect(pager.state().page).toBe(0);
 
-    // Budget shrinks to 12 -> sentence 0 re-cuts into 10 + 10 + 10; part 0's share is 10/30 of 3000 ms = 1000 ms from original startedAt (t = 100 -> due at t = 1100, i.e. 400 ms from now).
-    budget = 12;
+    // Budget shrinks to 14 -> part 0 cuts at 8 ("aaaaaaa,"), due at 100 + 3000 * (8/30) = 900 (200 ms from t = 700).
+    budget = 14;
     (pager as { recut?: () => void }).recut?.();
-    expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaaaa," });
+    expect(pager.state()).toMatchObject({ page: 0, raw: "aaaaaaa," });
 
-    clock.advance(399);
+    clock.advance(199);
     expect(pager.state().page).toBe(0);
     clock.advance(1);
-    expect(pager.state()).toMatchObject({ page: 1, raw: "bbbbbbbbb," });
+    expect(pager.state()).toMatchObject({ page: 1, raw: "bbbbbbbbbbbb," });
   });
 
   it("keeps the page holding the shown sentence after recut shrinks earlier pages", () => {
@@ -629,21 +629,21 @@ describe("createBubblePages", () => {
       scheduler: clock,
     });
 
-    // At budget 16: page 0 = "One. Two." (s0, s1), page 1 = "Three. Four." (s2, s3), page 2 = "Five." (s4).
-    pager.add("One.", 0);
-    pager.add(" Two.", 1);
-    pager.add("Three.", 2);
-    pager.add(" Four.", 3);
-    pager.add("Five.", 4);
+    // At budget 16: page 0 = "First.  Second. " (16, s0+s1), page 1 = "Third.  Fourth. " (16, s2+s3), page 2 = "Fifth." (s4).
+    pager.add("First.  ", 0);
+    pager.add("Second. ", 1);
+    pager.add("Third.  ", 2);
+    pager.add("Fourth. ", 3);
+    pager.add("Fifth.", 4);
 
     // Advance onto page 1 (holding s2 and s3), then finish s2 so s3 is the active sentence.
     pager.playback({ sentence: 1, type: "end" });
-    expect(pager.state()).toMatchObject({ page: 1, raw: "Three. Four." });
+    expect(pager.state()).toMatchObject({ page: 1, raw: "Third.  Fourth. " });
     pager.playback({ sentence: 2, type: "end" });
 
     // Shrink budget to 8 -> each sentence gets its own page; s2 ended so shown lands on s3 (page 3).
     budget = 8;
     (pager as { recut?: () => void }).recut?.();
-    expect(pager.state()).toMatchObject({ page: 3, raw: " Four." });
+    expect(pager.state()).toMatchObject({ page: 3, raw: "Fourth. " });
   });
 });

@@ -510,7 +510,7 @@ it("pauses the unvoiced reading hold while keyboard focus is inside the box", as
   box.click();
 
   const page0 = text.textContent ?? "";
-  expect(page0).toBe("Short first one.");
+  expect(page0.trim()).toBe("Short first one.");
 
   // Focus the box before the 2000ms hold elapses; after 2300ms page 0 must still be shown.
   box.focus();
