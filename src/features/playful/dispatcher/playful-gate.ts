@@ -3,7 +3,8 @@
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
 import type { Attitude } from "../../../contract/types";
 import type { ActiveMood, MoodEmotion } from "../../../settings/mood/mood-store";
-import { attitudeOf, type Relations } from "../../../settings/relations/relations-store";
+import type { Relations } from "../../../settings/relations/relations-store";
+import { userAttitude } from "../../../settings/relations/user-closeness";
 
 export type ResistibleAction = "quit" | "step_aside" | "turn-off" | "rest" | "reset";
 
@@ -14,7 +15,7 @@ export type ControlReactionKind =
   | "body_swapped"
   | "speech_stopped";
 
-export interface PlayfulGateInput {
+export interface PlayfulEtiquetteInput {
   playfulEnabled: boolean;
   reducedMotion: boolean;
   dnd: boolean;
@@ -23,6 +24,9 @@ export interface PlayfulGateInput {
   fullscreen: boolean;
   excludedAppsIncludesFrontmost: boolean;
   cooldownElapsed: boolean;
+}
+
+export interface PlayfulGateInput extends PlayfulEtiquetteInput {
   mood: MoodEmotion | null;
   attitude: Attitude;
 }
@@ -35,19 +39,23 @@ const RESISTIBLE_ACTIONS: readonly ResistibleAction[] = [
   "reset",
 ];
 
+/** Etiquette and global holds: any one stops both resistance and control reactions. */
+export function evaluatePlayfulEtiquette(input: PlayfulEtiquetteInput): boolean {
+  return (
+    input.playfulEnabled &&
+    !input.reducedMotion &&
+    !input.dnd &&
+    !input.stepAside &&
+    !input.presenting &&
+    !input.fullscreen &&
+    !input.excludedAppsIncludesFrontmost &&
+    input.cooldownElapsed
+  );
+}
+
+/** Resistance needs etiquette plus a sulking, happy-close or cold/hostile emotional state. */
 export function evaluatePlayfulGate(input: PlayfulGateInput): boolean {
-  if (
-    !input.playfulEnabled ||
-    input.reducedMotion ||
-    input.dnd ||
-    input.stepAside ||
-    input.presenting ||
-    input.fullscreen ||
-    input.excludedAppsIncludesFrontmost ||
-    !input.cooldownElapsed
-  ) {
-    return false;
-  }
+  if (!evaluatePlayfulEtiquette(input)) return false;
   return (
     input.mood === "angry" ||
     input.mood === "sad" ||
@@ -81,38 +89,34 @@ export interface PlayfulGate {
   markControlReaction(control: ControlReactionKind, now?: number): void;
 }
 
-/** Attitude toward the user from the Relation, or neutral while Relations are off. */
-export function attitudeFromRelations(
-  relationsSwitchEnabled: boolean,
-  relations: Readonly<Relations>,
-): Attitude {
-  return relationsSwitchEnabled ? attitudeOf(relations.user?.value ?? 0) : "neutral";
-}
-
 export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
   const now = deps.now ?? Date.now;
-  // Actions each menu-open session already resisted.
-  const resistedBySession = new Map<string, Set<ResistibleAction>>();
+  // The open menu session whose resisted actions are remembered.
+  let currentSession: { id: string; actions: Set<ResistibleAction> } | null = null;
   // One resistance cooldown shared by every action.
   let lastResistAt: number | undefined;
   // One cooldown per control reaction kind.
   const lastControlAt = new Map<ControlReactionKind, number>();
 
+  const etiquetteInput = (cooldownElapsed: boolean): PlayfulEtiquetteInput => ({
+    playfulEnabled: deps.playfulEnabled(),
+    reducedMotion: deps.reducedMotion(),
+    dnd: deps.dnd(),
+    stepAside: deps.stepAside(),
+    presenting: deps.presenting(),
+    fullscreen: deps.fullscreen(),
+    excludedAppsIncludesFrontmost: deps.excludedApps.includes(deps.frontmostApp()),
+    cooldownElapsed,
+  });
+
   const allows = (at: number, cooldownElapsed: boolean): boolean =>
     evaluatePlayfulGate({
-      playfulEnabled: deps.playfulEnabled(),
-      reducedMotion: deps.reducedMotion(),
-      dnd: deps.dnd(),
-      stepAside: deps.stepAside(),
-      presenting: deps.presenting(),
-      fullscreen: deps.fullscreen(),
-      excludedAppsIncludesFrontmost: deps.excludedApps.includes(deps.frontmostApp()),
-      cooldownElapsed,
+      ...etiquetteInput(cooldownElapsed),
       mood: deps.activeMood.read(at)?.emotion_id ?? null,
-      attitude: attitudeFromRelations(
-        deps.relationsSwitch.get().enabled,
-        deps.relationsStore.current(),
-      ),
+      attitude: userAttitude({
+        relations: deps.relationsStore,
+        relationsSwitch: deps.relationsSwitch,
+      }),
     });
 
   const resistCooldownElapsed = (at: number): boolean =>
@@ -126,22 +130,22 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
   return {
     getResistibleActions(sessionId, at = now()) {
       if (!allows(at, resistCooldownElapsed(at))) return [];
-      const resisted = resistedBySession.get(sessionId);
+      const resisted = currentSession?.id === sessionId ? currentSession.actions : undefined;
       return resisted
         ? RESISTIBLE_ACTIONS.filter((action) => !resisted.has(action))
         : [...RESISTIBLE_ACTIONS];
     },
     markResisted(sessionId, action, at = now()) {
-      const resisted = resistedBySession.get(sessionId);
+      const resisted = currentSession?.id === sessionId ? currentSession.actions : undefined;
       if (resisted?.has(action)) return false;
       if (!allows(at, resistCooldownElapsed(at))) return false;
       if (resisted) resisted.add(action);
-      else resistedBySession.set(sessionId, new Set([action]));
+      else currentSession = { id: sessionId, actions: new Set([action]) };
       lastResistAt = at;
       return true;
     },
     canEmitControlReaction(control, at = now()) {
-      return allows(at, controlCooldownElapsed(control, at));
+      return evaluatePlayfulEtiquette(etiquetteInput(controlCooldownElapsed(control, at)));
     },
     markControlReaction(control, at = now()) {
       lastControlAt.set(control, at);

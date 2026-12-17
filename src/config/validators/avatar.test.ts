@@ -1005,11 +1005,7 @@ describe("validateAvatar — playful", () => {
 
   it("rejects invalid cooldown values", () => {
     const invalid: Array<[string, unknown, string]> = [
-      [
-        "resist_cooldown_ms",
-        0,
-        "playful.resist_cooldown_ms must be a finite number > 0 (got: 0)",
-      ],
+      ["resist_cooldown_ms", 0, "playful.resist_cooldown_ms must be a finite number > 0 (got: 0)"],
       [
         "resist_cooldown_ms",
         -1,

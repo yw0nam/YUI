@@ -35,7 +35,8 @@ export function createFrontmostTracker(): FrontmostTracker {
         return;
       }
       if (payload.event_name !== "os_idle_tick") return;
-      if (typeof payload.data.fullscreen === "boolean") fullscreen = payload.data.fullscreen;
+      // A tick that omits or nulls the flag clears it, so a stale true never sticks.
+      fullscreen = typeof payload.data.fullscreen === "boolean" ? payload.data.fullscreen : false;
       const app = payload.data.frontmost_app ?? undefined;
       const windowTitle = payload.data.frontmost_title ?? undefined;
       if (app === undefined && windowTitle === undefined) {

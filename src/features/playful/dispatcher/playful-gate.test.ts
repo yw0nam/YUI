@@ -4,6 +4,7 @@ import type { Attitude } from "../../../contract/types";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
 import {
   createPlayfulGate,
+  evaluatePlayfulEtiquette,
   evaluatePlayfulGate,
   type PlayfulGateDeps,
   type PlayfulGateInput,
@@ -61,6 +62,29 @@ describe("evaluatePlayfulGate", () => {
     ["relaxed", "neutral", false],
   ])("mood %s with attitude %s => %s", (mood, attitude, expected) => {
     expect(evaluatePlayfulGate(gateInput({ mood, attitude }))).toBe(expected);
+  });
+});
+
+describe("evaluatePlayfulEtiquette", () => {
+  it("allows a neutral Mood and Attitude when etiquette holds", () => {
+    expect(evaluatePlayfulEtiquette(gateInput({ mood: null, attitude: "neutral" }))).toBe(true);
+    expect(evaluatePlayfulEtiquette(gateInput({ mood: "relaxed", attitude: "warm" }))).toBe(true);
+  });
+
+  it.each([
+    ["playfulEnabled", false],
+    ["reducedMotion", true],
+    ["dnd", true],
+    ["stepAside", true],
+    ["presenting", true],
+    ["fullscreen", true],
+    ["excludedAppsIncludesFrontmost", true],
+    ["cooldownElapsed", false],
+  ] as const)("blocks when %s is %s, even with an angry Mood", (field, value) => {
+    expect(evaluatePlayfulEtiquette({ ...gateInput({ mood: "angry" }), [field]: value })).toBe(
+      false,
+    );
+    expect(evaluatePlayfulEtiquette(gateInput({ mood: "angry" }))).toBe(true);
   });
 });
 
@@ -249,5 +273,16 @@ describe("createPlayfulGate — control reactions", () => {
     expect(gate.canEmitControlReaction("click_through", 1_010)).toBe(true);
     state.dnd = true;
     expect(gate.canEmitControlReaction("body_swapped", 1_000)).toBe(false);
+  });
+
+  it("lets control reactions fire under a neutral Mood and Attitude", () => {
+    const { state, gate } = setup();
+    state.mood = null;
+    state.relationValue = 0;
+    expect(gate.getResistibleActions("menu-1")).toEqual([]);
+    expect(gate.canEmitControlReaction("voice_muted", 1_000)).toBe(true);
+    state.mood = "relaxed";
+    expect(gate.getResistibleActions("menu-1")).toEqual([]);
+    expect(gate.canEmitControlReaction("pace_less", 1_000)).toBe(true);
   });
 });

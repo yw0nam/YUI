@@ -5,10 +5,11 @@ export {
   createControlReactions,
 } from "./dispatcher/control-reactions";
 export {
-  attitudeFromRelations,
   type ControlReactionKind,
   createPlayfulGate,
+  evaluatePlayfulEtiquette,
   evaluatePlayfulGate,
+  type PlayfulEtiquetteInput,
   type PlayfulGate,
   type PlayfulGateDeps,
   type PlayfulGateInput,

@@ -2,6 +2,7 @@
 
 import type { Attitude } from "../../../contract/types";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
+import type { SelectionChangeCause } from "../../../io/assets/selection-store";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
 import type { ControlReactionKind, PlayfulGate } from "./playful-gate";
@@ -11,7 +12,7 @@ export interface ControlReactionsDeps {
   bus: Pick<EventBus, "push">;
   speakerSelection: {
     getActiveId(): string;
-    subscribe(cb: (active: { id: string }) => void): () => void;
+    subscribe(cb: (active: { id: string }, cause: SelectionChangeCause) => void): () => void;
   };
   ttsSettings: {
     get(): { enabled: boolean };
@@ -27,9 +28,10 @@ export interface ControlReactionsDeps {
   };
   vrmSelection: {
     getActiveId(): string;
-    subscribe(cb: (active: { id: string }) => void): () => void;
+    subscribe(cb: (active: { id: string }, cause: SelectionChangeCause) => void): () => void;
   };
-  onStopTurns: (cb: () => void) => () => void;
+  /** The explicit Stop button/control only — never voice barge-in or unified-chat stop relays. */
+  onExplicitStop: (cb: () => void) => () => void;
   mood: () => MoodEmotion | null;
   attitude: () => Attitude;
   now?: () => number;
@@ -41,8 +43,7 @@ export function createControlReactions(deps: ControlReactionsDeps): { dispose():
 
   function emit(control: ControlReactionKind, value: string, at: number): void {
     if (!deps.playfulGate.canEmitControlReaction(control, at)) return;
-    deps.playfulGate.markControlReaction(control, at);
-    deps.bus.push({
+    const pushed = deps.bus.push({
       source: "os_event_watcher",
       event_name: "proactive.ui_control_changed",
       ts: at,
@@ -53,14 +54,17 @@ export function createControlReactions(deps: ControlReactionsDeps): { dispose():
         attitude: deps.attitude(),
       },
     });
+    if (pushed) deps.playfulGate.markControlReaction(control, at);
   }
 
-  let speakerId = deps.speakerSelection.getActiveId();
+  let prevSpeakerId = deps.speakerSelection.getActiveId();
   unsubscribes.push(
-    deps.speakerSelection.subscribe((active) => {
-      const previous = speakerId;
-      speakerId = active.id;
-      if (previous !== "" && active.id === "") emit("voice_muted", "muted", now());
+    deps.speakerSelection.subscribe((active, cause) => {
+      const previous = prevSpeakerId;
+      prevSpeakerId = active.id;
+      if ((cause === "select" || cause === "reload") && previous !== "" && active.id === "") {
+        emit("voice_muted", "muted", now());
+      }
     }),
   );
 
@@ -91,18 +95,20 @@ export function createControlReactions(deps: ControlReactionsDeps): { dispose():
     }),
   );
 
-  // The first active id is the boot snapshot; only an id change after it swaps the body.
-  let bodyId = deps.vrmSelection.getActiveId();
+  // The first active id is the boot snapshot; only a user select or cross-window reload swaps the body.
+  let prevVrmId = deps.vrmSelection.getActiveId();
   unsubscribes.push(
-    deps.vrmSelection.subscribe((active) => {
-      if (active.id === bodyId) return;
-      bodyId = active.id;
-      emit("body_swapped", active.id, now());
+    deps.vrmSelection.subscribe((active, cause) => {
+      const previous = prevVrmId;
+      prevVrmId = active.id;
+      if ((cause === "select" || cause === "reload") && previous !== active.id) {
+        emit("body_swapped", active.id, now());
+      }
     }),
   );
 
   unsubscribes.push(
-    deps.onStopTurns(() => {
+    deps.onExplicitStop(() => {
       emit("speech_stopped", "stopped", now());
     }),
   );

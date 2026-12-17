@@ -154,16 +154,26 @@ describe("frontmost tracker — fullscreen and presentation", () => {
     expect(tracker.isPresenting()).toBe(false);
   });
 
-  it("tracks fullscreen from os_idle_tick booleans and ignores non-boolean values", () => {
+  it("tracks fullscreen from os_idle_tick booleans", () => {
     const tracker = createFrontmostTracker();
     tracker.onTick(tickWithFullscreen(1_000, true));
     expect(tracker.isFullscreen()).toBe(true);
     expect(tracker.get()).toEqual({ app: "Game", window_title: "Game", since: 1_000 });
+    tracker.onTick(tickWithFullscreen(6_000, false));
+    expect(tracker.isFullscreen()).toBe(false);
+    tracker.onTick(tickWithFullscreen(11_000, true));
+    expect(tracker.isFullscreen()).toBe(true);
+  });
+
+  it("clears fullscreen when a tick omits or nulls the flag", () => {
+    const tracker = createFrontmostTracker();
+    tracker.onTick(tickWithFullscreen(1_000, true));
+    expect(tracker.isFullscreen()).toBe(true);
     tracker.onTick(tickWithFullscreen(6_000, null));
+    expect(tracker.isFullscreen()).toBe(false);
+    tracker.onTick(tickWithFullscreen(11_000, true));
     expect(tracker.isFullscreen()).toBe(true);
-    tracker.onTick(tickWithFullscreen(11_000, undefined));
-    expect(tracker.isFullscreen()).toBe(true);
-    tracker.onTick(tickWithFullscreen(16_000, false));
+    tracker.onTick(tickWithFullscreen(16_000, undefined));
     expect(tracker.isFullscreen()).toBe(false);
   });
 
