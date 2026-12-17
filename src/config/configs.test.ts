@@ -120,7 +120,14 @@ describe("configs/avatar.json", () => {
       "headNeckSplit",
       "maxHeadPitch",
       "maxHeadYaw",
+      "saccadeMaxS",
+      "saccadeMinS",
+      "saccadePitchDeg",
+      "saccadeSmooth",
+      "saccadeTrackedDeg",
+      "saccadeYawDeg",
       "sensitivity",
+      "shiftDeg",
       "smooth",
     ]);
   });

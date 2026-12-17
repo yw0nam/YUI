@@ -1023,6 +1023,27 @@ describe("validateAvatar — gaze", () => {
     expectIssue(avatarWith({ gaze: { smooth: 1001 } }), "gaze.smooth must be");
   });
 
+  it.each([
+    [
+      "a negative amplitude",
+      { saccadeYawDeg: -1 },
+      "gaze.saccadeYawDeg must be a finite number in [0, 90] (got: -1)",
+    ],
+    [
+      "an interval of 0",
+      { saccadeMinS: 0 },
+      "gaze.saccadeMinS must be a finite number in (0, 60] (got: 0)",
+    ],
+    [
+      "saccadeMinS above saccadeMaxS",
+      { saccadeMinS: 3 },
+      "gaze.saccadeMinS must be <= gaze.saccadeMaxS (got: 3 > 2.5)",
+    ],
+    ["shiftDeg 0", { shiftDeg: 0 }, "gaze.shiftDeg must be a finite number in (0, 180] (got: 0)"],
+  ] as const)("rejects a bad saccade setting: %s", (_label, gaze, issue) => {
+    expectIssue(avatarWith({ gaze }), issue);
+  });
+
   it("rejects a non-finite gaze value", () => {
     expectIssue(avatarWith({ gaze: { eyeMaxDeg: Number.NaN } }), "gaze.eyeMaxDeg must be");
   });
@@ -1345,6 +1366,13 @@ describe("validateAvatar — characterization", () => {
       "gaze.eyeMaxDeg must be a finite number in (0, 90] (got: undefined)",
       "gaze.headNeckSplit must be a finite number in [0, 1] (got: undefined)",
       "gaze.smooth must be a finite number in (0, 1000] (got: undefined)",
+      "gaze.saccadeMinS must be a finite number in (0, 60] (got: undefined)",
+      "gaze.saccadeMaxS must be a finite number in (0, 60] (got: undefined)",
+      "gaze.saccadeYawDeg must be a finite number in [0, 90] (got: undefined)",
+      "gaze.saccadePitchDeg must be a finite number in [0, 90] (got: undefined)",
+      "gaze.saccadeTrackedDeg must be a finite number in [0, 90] (got: undefined)",
+      "gaze.saccadeSmooth must be a finite number in (0, 1000] (got: undefined)",
+      "gaze.shiftDeg must be a finite number in (0, 180] (got: undefined)",
     ]);
   });
 
@@ -1505,6 +1533,13 @@ describe("validateAvatar — characterization", () => {
         eyeMaxDeg: 25,
         headNeckSplit: 0.6,
         smooth: 10,
+        saccadeMinS: 0.8,
+        saccadeMaxS: 2.5,
+        saccadeYawDeg: 4,
+        saccadePitchDeg: 2.5,
+        saccadeTrackedDeg: 1.2,
+        saccadeSmooth: 16,
+        shiftDeg: 30,
       },
       available: [
         {

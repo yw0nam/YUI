@@ -8,9 +8,9 @@ Everything YUI does, grouped by area. [What she can do](capabilities.md) covers 
 | --- | --- |
 | Models | VRM 1.0 and 0.x with hot-swap, the bundled AvatarSample A, and imports you can rename or delete |
 | Emotions and motions | Every expression, reaction and ambient clip she plays ([catalog](motions.md)) |
-| Cursor gaze | Her head and eyes follow the cursor on screen |
+| Cursor gaze | Her head and eyes follow the cursor on screen, with small damped eye saccades at rest and while she tracks a target |
 | Lipsync | Mouth movement that follows speech amplitude, with a gain slider |
-| Idle liveliness | Blinking, swaying, breathing, and looking around, quieter under reduced motion |
+| Idle liveliness | Blinking, swaying, breathing, looking around, and small eye saccades at rest, quieter under reduced motion |
 | Camera | Auto-framing, zoom with the wheel, orbit with Shift+drag, and a reset to the front view |
 | Relations | Her feelings toward you and the other characters, set by hand or by the backend |
 
