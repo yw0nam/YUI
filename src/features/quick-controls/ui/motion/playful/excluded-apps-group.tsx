@@ -11,10 +11,13 @@ import { PLUS_GLYPH } from "../../glyphs";
 import type { MotionPorts } from "../motion-ports";
 import "./playful-section.css";
 
+/** The excluded-apps store's cap. */
+const MAX_APPS = 64;
+
 export interface ExcludedAppsGroupProps {
   excludedApps: MotionPorts["excludedApps"];
   listOpenApps: MotionPorts["listOpenApps"];
-  /** Moves on each page open; the open-app list is read again. */
+  /** Moves when Settings opens; the open-app list is read again. */
   revision: number;
   /** Playful reactions off: the group dims but stays editable. */
   dimmed: boolean;
@@ -50,13 +53,20 @@ export function ExcludedAppsGroup({
 
   const excludedKeys = new Set(apps.map((app) => app.toLowerCase()));
   const picks = openApps.filter((app) => !excludedKeys.has(app.toLowerCase()));
+  const atCap = apps.length >= MAX_APPS;
 
   function submit(event: SyntheticEvent<HTMLFormElement>): void {
     event.preventDefault();
     const app = draft.trim();
     if (!app) return;
     excludedApps.add(app);
-    setDraft("");
+    if (excludedApps.includes(app)) setDraft("");
+    inputRef.current?.focus();
+  }
+
+  function addFromPick(app: string): void {
+    excludedApps.add(app);
+    inputRef.current?.focus();
   }
 
   function removeAt(index: number, app: string): void {
@@ -90,6 +100,7 @@ export function ExcludedAppsGroup({
               type="button"
               className="yui-iconbtn"
               aria-label={t("playful.excluded_remove_aria", { app })}
+              title={t("playful.excluded_remove_aria", { app })}
               onClick={() => removeAt(index, app)}
             >
               <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
@@ -107,7 +118,8 @@ export function ExcludedAppsGroup({
                 key={app}
                 type="button"
                 className="yui-pill yui-excluded-apps__chip"
-                onClick={() => excludedApps.add(app)}
+                disabled={atCap}
+                onClick={() => addFromPick(app)}
               >
                 {PLUS_GLYPH}
                 <span>{app}</span>
@@ -129,7 +141,7 @@ export function ExcludedAppsGroup({
               onChange={(event) => setDraft(event.target.value)}
             />
           </div>
-          <button type="submit" className="yui-pill yui-pill--ok" disabled={!draft.trim()}>
+          <button type="submit" className="yui-pill yui-pill--ok" disabled={atCap || !draft.trim()}>
             {t("playful.excluded_add")}
           </button>
         </form>

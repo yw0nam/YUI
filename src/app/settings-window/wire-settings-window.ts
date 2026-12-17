@@ -1,13 +1,16 @@
 /** Stores, config, cross-window sync, and the settings panel remounted on locale change, bound to the query's preset when it names one, and editing the preset `?edit=` names. */
 import { invoke } from "@tauri-apps/api/core";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
-import type { WindowRect } from "../../contract/types";
 import {
   createLocalAccessSection,
   createPresetNameResolver,
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
-import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
+import {
+  createQuickControls,
+  createSettingsStage,
+  listOpenApps,
+} from "../../features/quick-controls";
 import { createStepAsideClient } from "../../features/step-aside";
 import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
@@ -49,28 +52,6 @@ import { opensOnConnection, takeRequestedPage, wireSettingsPage } from "./wire-s
 import { wireVoiceMirror } from "./wire-voice-mirror";
 
 const log = createLogger("settings-bootstrap");
-
-/** Names of the open apps' windows, one per app, for the excluded-apps quick picks; [] outside Tauri or on failure. */
-async function listOpenApps(): Promise<readonly string[]> {
-  if (!isTauri()) return [];
-  try {
-    const windows = await invoke<WindowRect[]>("list_windows");
-    const seen = new Set<string>();
-    const apps: string[] = [];
-    for (const w of windows) {
-      if (w.threadsWindow) continue;
-      const name = w.ownerName?.trim();
-      if (!name) continue;
-      const key = name.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      apps.push(name);
-    }
-    return apps;
-  } catch {
-    return [];
-  }
-}
 
 /** Wires the settings window into `app`: stores, cross-window sync, and the re-mounting quick controls. */
 export async function wireSettingsWindow(deps: {
@@ -299,7 +280,7 @@ export async function wireSettingsWindow(deps: {
       stepAsidePresentationsSettings,
       playfulReactionsSettings,
       excludedAppsSettings,
-      listOpenApps,
+      listOpenApps: () => listOpenApps({ isTauri, invoke }),
       windows: isTauri() && isWindows(),
       gazeSettings,
       toolPanelsSettings,

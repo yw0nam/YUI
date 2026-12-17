@@ -8,7 +8,7 @@ import type { Logger } from "../../../../logger";
 import { createLipsyncSettings } from "../../../../settings/avatar/lipsync-settings";
 import { createFlagSettings } from "../../../../settings/persisted-store";
 import { createExcludedAppsSettings } from "../../../../settings/playful/excluded-apps-settings";
-import { setLocale, t } from "../../../../ui/i18n";
+import { setLocale } from "../../../../ui/i18n";
 import { renderPage } from "../test-helpers";
 import { createMotionPage } from "./motion-page";
 
@@ -80,6 +80,9 @@ it("keeps a preview from a change of the slider's input running until blur", () 
 });
 
 describe("Playful reactions and excluded apps", () => {
+  const EMPTY_HINT =
+    "No excluded apps yet. Add any app where she should stay quiet (for example a game or recording tool).";
+
   function buildPlayful(
     opts: {
       playful?: boolean;
@@ -117,19 +120,19 @@ describe("Playful reactions and excluded apps", () => {
   }
 
   const removeButton = (el: HTMLElement, app: string) =>
-    within(el).queryByRole("button", { name: t("playful.excluded_remove_aria", { app }) });
+    within(el).queryByRole("button", { name: `Remove ${app} from excluded apps` });
 
   it("shows Playful reactions ON by default and dims Excluded apps without disabling it when switched off", () => {
     const { el, playfulReactionsSettings } = buildPlayful({ excluded: ["Blender"] });
 
-    expect(within(el).queryByRole("heading", { name: t("playful.section") })).not.toBeNull();
-    const sw = within(el).queryByRole("switch", { name: t("playful.aria") });
+    expect(within(el).queryByRole("heading", { name: "Playful reactions" })).not.toBeNull();
+    const sw = within(el).queryByRole("switch", { name: "Playful reactions" });
     expect(sw).not.toBeNull();
     expect(sw!.getAttribute("aria-checked")).toBe("true");
     const group = el.querySelector<HTMLElement>(".yui-excluded-apps");
     expect(group).not.toBeNull();
     expect(group!.classList.contains("is-dim")).toBe(false);
-    expect(group!.querySelector(".yui-row__label")?.textContent).toBe(t("playful.excluded_label"));
+    expect(group!.querySelector(".yui-row__label")?.textContent).toBe("Excluded apps");
 
     fireEvent.click(sw!);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
@@ -137,12 +140,10 @@ describe("Playful reactions and excluded apps", () => {
     expect(group!.classList.contains("is-dim")).toBe(true);
 
     const input = within(el).queryByRole("textbox", {
-      name: t("playful.excluded_input_aria"),
+      name: "Excluded app name",
     }) as HTMLInputElement | null;
     const remove = removeButton(el, "Blender") as HTMLButtonElement | null;
-    const add = within(el).queryByRole("button", {
-      name: t("playful.excluded_add"),
-    }) as HTMLButtonElement | null;
+    const add = within(el).queryByRole("button", { name: "Add" }) as HTMLButtonElement | null;
     expect(input).not.toBeNull();
     expect(remove).not.toBeNull();
     expect(add).not.toBeNull();
@@ -156,15 +157,13 @@ describe("Playful reactions and excluded apps", () => {
     const { el, excludedAppsSettings } = buildPlayful();
 
     const input = within(el).queryByRole("textbox", {
-      name: t("playful.excluded_input_aria"),
+      name: "Excluded app name",
     }) as HTMLInputElement | null;
     expect(input).not.toBeNull();
-    const add = within(el).queryByRole("button", {
-      name: t("playful.excluded_add"),
-    }) as HTMLButtonElement | null;
+    const add = within(el).queryByRole("button", { name: "Add" }) as HTMLButtonElement | null;
     expect(add).not.toBeNull();
     expect(add!.disabled).toBe(true);
-    expect(within(el).queryByText(t("playful.excluded_empty"))).not.toBeNull();
+    expect(within(el).queryByText(EMPTY_HINT)).not.toBeNull();
 
     fireEvent.change(input!, { target: { value: "  " } });
     expect(add!.disabled).toBe(true);
@@ -178,7 +177,8 @@ describe("Playful reactions and excluded apps", () => {
     expect(el.querySelector(".yui-excluded-apps__name")?.textContent).toBe("OBS Studio");
     expect(input!.value).toBe("");
     expect(add!.disabled).toBe(true);
-    expect(within(el).queryByText(t("playful.excluded_empty"))).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(within(el).queryByText(EMPTY_HINT)).toBeNull();
 
     fireEvent.submit(form!);
     expect(excludedAppsSettings.get()).toEqual(["OBS Studio"]);
@@ -214,10 +214,8 @@ describe("Playful reactions and excluded apps", () => {
     act(() => previous!.focus());
     fireEvent.click(previous!);
     expect(excludedAppsSettings.get()).toEqual([]);
-    expect(within(el).queryByText(t("playful.excluded_empty"))).not.toBeNull();
-    const input = within(el).queryByRole("textbox", {
-      name: t("playful.excluded_input_aria"),
-    });
+    expect(within(el).queryByText(EMPTY_HINT)).not.toBeNull();
+    const input = within(el).queryByRole("textbox", { name: "Excluded app name" });
     expect(input).not.toBeNull();
     expect(document.activeElement).toBe(input);
   });
@@ -231,6 +229,8 @@ describe("Playful reactions and excluded apps", () => {
     await settle();
 
     expect(listOpenApps).toHaveBeenCalledOnce();
+    const input = within(el).queryByRole("textbox", { name: "Excluded app name" });
+    expect(input).not.toBeNull();
     const chipNames = () =>
       [...el.querySelectorAll(".yui-excluded-apps__chip")].map((node) => node.textContent);
     expect(chipNames()).toEqual(["Xcode", "OBS Studio", "Safari"]);
@@ -241,34 +241,59 @@ describe("Playful reactions and excluded apps", () => {
     expect(excludedAppsSettings.get()).toEqual(["Blender", "OBS Studio"]);
     expect(within(el).queryByRole("button", { name: "OBS Studio" })).toBeNull();
     expect(chipNames()).toEqual(["Xcode", "Safari"]);
+    expect(document.activeElement).toBe(input);
   });
 
-  it("hides the open-app quick picks cleanly when the loader lists nothing", async () => {
-    const { el } = buildPlayful({ listOpenApps: async () => [] });
+  const loadOutcomes: [string, () => Promise<readonly string[]>, string[]][] = [
+    ["lists nothing", async () => [], []],
+    [
+      "rejects",
+      async () => {
+        throw new Error("list_windows failed");
+      },
+      ["list_windows failed"],
+    ],
+  ];
+
+  it.each(
+    loadOutcomes,
+  )("hides the open-app quick picks cleanly when the loader %s", async (_, listOpenApps, leaked) => {
+    const { el } = buildPlayful({ listOpenApps });
     await settle();
 
-    expect(
-      within(el).queryByRole("textbox", { name: t("playful.excluded_input_aria") }),
-    ).not.toBeNull();
+    expect(within(el).queryByRole("textbox", { name: "Excluded app name" })).not.toBeNull();
     expect(el.querySelector(".yui-excluded-apps__chip")).toBeNull();
     expect(el.querySelector(".yui-stack")).toBeNull();
     expect(el.querySelector("[role='alert']")).toBeNull();
+    for (const text of leaked) expect(el.textContent).not.toContain(text);
   });
 
-  it("hides the open-app quick picks cleanly when the loader rejects", async () => {
-    const { el } = buildPlayful({
-      listOpenApps: async () => {
-        throw new Error("list_windows failed");
-      },
+  it("keeps the draft and disables the add controls when the excluded-apps cap is reached", async () => {
+    const excluded = Array.from({ length: 64 }, (_, index) => `App ${index}`);
+    const { el, excludedAppsSettings } = buildPlayful({
+      excluded,
+      listOpenApps: async () => ["Safari"],
     });
     await settle();
 
-    expect(
-      within(el).queryByRole("textbox", { name: t("playful.excluded_input_aria") }),
-    ).not.toBeNull();
-    expect(el.querySelector(".yui-excluded-apps__chip")).toBeNull();
-    expect(el.querySelector(".yui-stack")).toBeNull();
-    expect(el.querySelector("[role='alert']")).toBeNull();
-    expect(el.textContent).not.toContain("list_windows failed");
+    const input = within(el).queryByRole("textbox", {
+      name: "Excluded app name",
+    }) as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    const add = within(el).queryByRole("button", { name: "Add" }) as HTMLButtonElement | null;
+    expect(add).not.toBeNull();
+    const chip = within(el).queryByRole("button", { name: "Safari" }) as HTMLButtonElement | null;
+    expect(chip).not.toBeNull();
+    expect(chip!.disabled).toBe(true);
+
+    fireEvent.change(input!, { target: { value: "Fresh App" } });
+    expect(add!.disabled).toBe(true);
+    const form = input!.closest("form");
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+    expect(excludedAppsSettings.get()).toHaveLength(64);
+    expect(excludedAppsSettings.includes("Fresh App")).toBe(false);
+    expect(input!.value).toBe("Fresh App");
+    expect(document.activeElement).toBe(input);
   });
 });
