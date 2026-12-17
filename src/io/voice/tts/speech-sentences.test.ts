@@ -133,6 +133,67 @@ describe("createSpeechSentences — a code block or a table is shown and not spo
       ],
     ],
     [
+      "a fence directly after a table row",
+      ["| a |\n| - |\n| 1 |\n```\ncode\n```\nAfter."],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |\n", spoken: "" },
+        { slice: "```\n", spoken: "" },
+        { slice: "code\n", spoken: "" },
+        { slice: "```\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a CRLF fence",
+      ["Before.\r\n```\r\ncode\r\n```\r\nAfter."],
+      [
+        { slice: "Before.", spoken: "Before." },
+        { slice: "\r\n```\r\n", spoken: "" },
+        { slice: "code\r\n", spoken: "" },
+        { slice: "```\r\n", spoken: "" },
+        { slice: "After.", spoken: "After." },
+      ],
+    ],
+    [
+      "a CRLF table",
+      ["| a | b |\r\n| - | - |\r\n| 1 | 2 |\r\n\r\nAfter."],
+      [
+        { slice: "| a | b |\r\n", spoken: "" },
+        { slice: "| - | - |\r\n", spoken: "" },
+        { slice: "| 1 | 2 |\r\n", spoken: "" },
+        { slice: "\r\nAfter.", spoken: "After." },
+      ],
+    ],
+    [
+      "a delimiter row whose cell count differs from its header",
+      ["| a | b |\n| - |\n| 1 | 2 |\nAfter."],
+      [
+        { slice: "| a | b |", spoken: "| a | b |" },
+        { slice: "\n| - |", spoken: "| - |" },
+        { slice: "\n| 1 | 2 |", spoken: "| 1 | 2 |" },
+        { slice: "\nAfter.", spoken: "After." },
+      ],
+    ],
+    [
+      "a delimiter row as the first line",
+      ["| - | - |\n| 1 | 2 |"],
+      [
+        { slice: "| - | - |", spoken: "| - | - |" },
+        { slice: "\n| 1 | 2 |", spoken: "| 1 | 2 |" },
+      ],
+    ],
+    [
+      "a one-column table",
+      ["| a |\n| - |\n| 1 |"],
+      [
+        { slice: "| a |\n", spoken: "" },
+        { slice: "| - |\n", spoken: "" },
+        { slice: "| 1 |", spoken: "" },
+      ],
+    ],
+    [
       "a pipe-led line with no dash is not a delimiter row",
       ["| | |"],
       [{ slice: "| | |", spoken: "| | |" }],
