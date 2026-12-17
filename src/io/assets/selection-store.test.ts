@@ -704,6 +704,38 @@ describe("createSelectionStore", () => {
     vi.unstubAllGlobals();
   });
 
+  it("notifies subscribers with the change cause", () => {
+    const storage = makeMemStorage();
+    const userStorage = makeMemUserStorage();
+    const store = makeStore({ storage, userStorage, ownerKeys: ["owner"] });
+    const causes: string[] = [];
+    store.subscribe((_active, cause) => causes.push(cause));
+
+    store.select("b");
+    store.setManifest({
+      available: SAMPLE,
+      defaultValue: "/a.res",
+      unavailableUserIds: ["ghost"],
+    });
+    store.setOwner({ owner: "x" });
+    store.addUserOption({ id: "c", url: "/c.res" });
+    store.select("c");
+    store.renameUserOption("c", "Cee");
+    store.removeUserOption("c");
+    storage._data = "b";
+    store.reloadFromStorage();
+
+    expect(causes).toEqual([
+      "select",
+      "manifest",
+      "owner",
+      "select",
+      "options",
+      "options",
+      "reload",
+    ]);
+  });
+
   it("setManifest replaces bundled options, drops now-colliding user options, and notifies only on change", () => {
     const userStorage = makeMemUserStorage();
     const store = makeStore({ userStorage, defaultValue: "/a.res" });

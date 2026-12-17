@@ -118,6 +118,10 @@ export function avatarFixture(): AvatarConfig {
       clip_floor_y: 0,
     },
     drag_hold_ms: 5000,
+    playful: {
+      resist_cooldown_ms: 1_800_000,
+      control_reaction_cooldown_ms: 1_800_000,
+    },
     gesture_cues: {
       drag_held: { label: "dragged around" },
       window_sit: { label: "sat on window" },

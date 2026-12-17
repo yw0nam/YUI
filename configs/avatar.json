@@ -131,6 +131,10 @@
     "headNeckSplit": 0.6,
     "smooth": 10
   },
+  "playful": {
+    "resist_cooldown_ms": 1800000,
+    "control_reaction_cooldown_ms": 1800000
+  },
   "available": [
     {
       "id": "avatar_sample_a",

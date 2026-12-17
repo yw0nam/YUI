@@ -986,6 +986,58 @@ describe("validateAvatar — gesture_cues", () => {
   });
 });
 
+describe("validateAvatar — playful", () => {
+  it("keeps every playful key the file declares", () => {
+    const playful = {
+      resist_cooldown_ms: 45_000,
+      control_reaction_cooldown_ms: 90_000,
+    };
+    expect(validateAvatar(FILE, avatarWith({ playful })).playful).toEqual(playful);
+  });
+
+  it("requires the playful block", () => {
+    expectIssue(without("playful"), "playful must be an object (got: undefined)");
+  });
+
+  it("rejects a non-object playful block", () => {
+    expectIssue(avatarWith({ playful: "nope" }), "playful must be an object");
+  });
+
+  it("rejects invalid cooldown values", () => {
+    const invalid: Array<[string, unknown, string]> = [
+      ["resist_cooldown_ms", 0, "playful.resist_cooldown_ms must be a finite number > 0 (got: 0)"],
+      [
+        "resist_cooldown_ms",
+        -1,
+        "playful.resist_cooldown_ms must be a finite number > 0 (got: -1)",
+      ],
+      [
+        "resist_cooldown_ms",
+        "1800000",
+        'playful.resist_cooldown_ms must be a finite number > 0 (got: "1800000")',
+      ],
+      [
+        "resist_cooldown_ms",
+        Number.NaN,
+        "playful.resist_cooldown_ms must be a finite number > 0 (got: null)",
+      ],
+      [
+        "control_reaction_cooldown_ms",
+        0,
+        "playful.control_reaction_cooldown_ms must be a finite number > 0 (got: 0)",
+      ],
+      [
+        "control_reaction_cooldown_ms",
+        Number.POSITIVE_INFINITY,
+        "playful.control_reaction_cooldown_ms must be a finite number > 0 (got: null)",
+      ],
+    ];
+    for (const [field, value, issue] of invalid) {
+      expectIssue(avatarWith({ playful: { [field]: value } }), issue);
+    }
+  });
+});
+
 describe("validateAvatar — gaze", () => {
   it("rejects a non-object gaze", () => {
     expectIssue(avatarWith({ gaze: "nope" }), "gaze must be an object");
@@ -1258,6 +1310,10 @@ const BROKEN_EVERYWHERE = {
     extra: {},
   },
   gaze: { deadDeg: -1, headEngageDeg: 0, sensitivity: 181, maxHeadYaw: "x" },
+  playful: {
+    resist_cooldown_ms: 0,
+    control_reaction_cooldown_ms: -1,
+  },
 };
 
 describe("validateAvatar — characterization", () => {
@@ -1345,6 +1401,8 @@ describe("validateAvatar — characterization", () => {
       "gaze.eyeMaxDeg must be a finite number in (0, 90] (got: undefined)",
       "gaze.headNeckSplit must be a finite number in [0, 1] (got: undefined)",
       "gaze.smooth must be a finite number in (0, 1000] (got: undefined)",
+      "playful.resist_cooldown_ms must be a finite number > 0 (got: 0)",
+      "playful.control_reaction_cooldown_ms must be a finite number > 0 (got: -1)",
     ]);
   });
 
@@ -1505,6 +1563,10 @@ describe("validateAvatar — characterization", () => {
         eyeMaxDeg: 25,
         headNeckSplit: 0.6,
         smooth: 10,
+      },
+      playful: {
+        resist_cooldown_ms: 1800000,
+        control_reaction_cooldown_ms: 1800000,
       },
       available: [
         {
