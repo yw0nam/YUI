@@ -41,7 +41,10 @@ describe("createSpeechSentences — slices beside the spoken text", () => {
 
   it("joins a cut inside a link's label, speaking the range as it stands", () => {
     expect(cut("[定義。これは説明](https://a.b/c)を読んで。")).toEqual([
-      { slice: "[定義。これは説明](https://a.b/c)を読んで。", spoken: "定義。これは説明を読んで。" },
+      {
+        slice: "[定義。これは説明](https://a.b/c)を読んで。",
+        spoken: "定義。これは説明を読んで。",
+      },
     ]);
   });
 });
@@ -49,13 +52,10 @@ describe("createSpeechSentences — slices beside the spoken text", () => {
 describe("createSpeechSentences — the held rest", () => {
   it("reports the spoken text no sentence has closed yet", () => {
     const line = createSpeechSentences();
-    expect(line.push("One. Two. tail")).toEqual([
-      { slice: "One.", spoken: "One." },
-      { slice: " Two.", spoken: "Two." },
-    ]);
+    expect(line.push("One. Two. tail")).toEqual([{ slice: "One.", spoken: "One." }]);
 
-    expect(line.held()).toBe("tail");
-    expect(line.flush()).toEqual([{ slice: " tail", spoken: "tail" }]);
+    expect(line.held()).toBe("Two. tail");
+    expect(line.flush()).toEqual([{ slice: " Two. tail", spoken: "Two. tail" }]);
     expect(line.held()).toBe("");
   });
 

@@ -79,15 +79,6 @@ describe("createLinkStripper — raw indices and removed spans", () => {
     expect(out.text).toBe("[abc");
     expect(out.raw).toEqual([0, 1, 2, 3]);
   });
-
-  it("counts the raw text from zero again after reset", () => {
-    const s = createLinkStripper();
-    s.push("abc");
-    s.reset();
-    const out = s.push("x");
-
-    expect(out.raw).toEqual([0]);
-  });
 });
 
 describe("createLinkStripper — boundary hold-back across deltas", () => {
@@ -130,20 +121,5 @@ describe("createLinkStripper — flush()", () => {
     expect(spoken(s.push("[abc"))).toBe("");
     expect(spoken(s.flush())).toBe("[abc");
     expect(spoken(s.push("z"))).toBe("z");
-  });
-});
-
-describe("createLinkStripper — reset()", () => {
-  it("reset drops the carry so the next push starts fresh", () => {
-    const s = createLinkStripper();
-    s.push("[abc");
-    s.reset();
-    expect(spoken(s.push("z"))).toBe("z");
-  });
-
-  it("reset on an empty carry is a no-op", () => {
-    const s = createLinkStripper();
-    s.reset();
-    expect(spoken(s.push("hello"))).toBe("hello");
   });
 });

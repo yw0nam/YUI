@@ -592,7 +592,6 @@ export function createSpeechBubble(
     typer.end();
   }
 
-  // A page turns on the voice's position; the pager keeps that rule.
   function speechPlayback(_event: SentencePlayback): void {}
 
   function finishSpeech(outcome?: PlaybackOutcome): void {

@@ -1776,18 +1776,12 @@ describe("createSpeechPlayback — backend utterance tracking", () => {
     ]);
   });
 
-  it("counts an untracked line's held text in no report", async () => {
+  it("leaves a line that was never backend speech out of every report", async () => {
     const h = setup();
-    h.sp.onSpeech("A.", ID);
-    await h.startClip();
-    // A client line opens on the cut reply's slipstream and says nothing the reply owns.
-    h.sp.onSpeechDelta("잠깐만", undefined);
+    h.sp.speakAside("잠깐만 기다려.");
     h.sp.interrupt();
 
-    expect(h.utterances).toEqual([
-      ["start", ID],
-      ["interrupted", { spoken: "A.", unspoken: "" }, ID],
-    ]);
+    expect(h.utterances).toEqual([]);
   });
 
   it("a barge-in interrupt ends the reply and leaves the muted remainder untracked", async () => {

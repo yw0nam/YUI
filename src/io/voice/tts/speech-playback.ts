@@ -27,9 +27,9 @@ import type {
 } from "../../../contract";
 import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
-import { createSentenceSegmenter } from "./sentence-segmenter";
+import { createSpeechSentences, type SpeechSentence } from "./speech-sentences";
 import { createEmojiStripper } from "./strip-emoji";
-import { createLinkStripper, type LinkSpan } from "./strip-links";
+import { createLinkStripper } from "./strip-links";
 import {
   createTtsPipeline,
   type SpokenSplit,
@@ -397,92 +397,31 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   }
 
   let pipeline = buildPipeline();
-
-  // The line in, sentence by sentence: the display text it has shown, the spoken text its
-  // segmenter cut, and the raw index of each spoken character, so every sentence carries its
-  // whole markdown slice — a link's `](url)` included — beside the words the voice says.
-  let stripper = createEmojiStripper();
-  let links = createLinkStripper();
-  let segmenter = createSentenceSegmenter();
-  let rawLine = "";
-  let spoken = "";
-  let rawAt: number[] = [];
-  // The spoken index just past the last sentence handled and the raw index just past the last slice.
-  let spokenAt = 0;
-  let sliceAt = 0;
-  let spans: LinkSpan[] = [];
+  // The line's one sentence cutting: slices for the bubble, spoken text for the voice.
+  let sentences = createSpeechSentences();
   // Whether the sentence now being cut is backend speech; a client line's delta marks its own.
   let lineTracked = false;
-  // A sentence whose cut fell inside a link's label waits here for the sentence it joins.
-  let pending: { text: string; at: number } | null = null;
 
   function resetLine(): void {
-    stripper = createEmojiStripper();
-    links = createLinkStripper();
-    segmenter = createSentenceSegmenter();
-    rawLine = "";
-    spoken = "";
-    rawAt = [];
-    spokenAt = 0;
-    sliceAt = 0;
-    spans = [];
-    pending = null;
+    sentences = createSpeechSentences();
     lineTracked = false;
   }
 
   // Hands the bubble one sentence's raw slice and the voice its spoken text, with the index it gave it.
-  function pushSlice(text: string, start: number, end: number): void {
-    const slice = rawLine.slice(start, end);
-    sliceAt = end;
+  function pushSentence(sentence: SpeechSentence): void {
     const display = open?.displayIdentity;
-    const index = muted ? -1 : pipeline.pushSentence(text, lineTracked);
-    emit(() => surfaces.pushSpeech(slice, display, index === -1 ? undefined : index));
+    const index = muted ? -1 : pipeline.pushSentence(sentence.spoken, lineTracked);
+    emit(() => surfaces.pushSpeech(sentence.slice, display, index === -1 ? undefined : index));
   }
 
-  // One closed sentence: its raw slice ends where its last spoken character does, past any link
-  // syntax that belongs with its label; a cut inside a link's label joins the next sentence.
-  function saySentence(spokenSentence: string, last: boolean): void {
-    const at = spoken.indexOf(spokenSentence, spokenAt);
-    spokenAt = at + spokenSentence.length;
-    const endOfSpeech = rawAt[spokenAt - 1] + 1;
-    const text = pending === null ? spokenSentence : `${pending.text} ${spokenSentence}`;
-    const start = pending === null ? sliceAt : pending.at;
-    pending = null;
-    if (!last && spans.some((span) => span.start <= endOfSpeech && endOfSpeech < span.end)) {
-      pending = { text, at: start };
-      return;
-    }
-    let end = endOfSpeech;
-    for (const span of spans) if (span.start <= end && end < span.end) end = span.end;
-    pushSlice(text, start, last ? rawLine.length : end);
-  }
-
-  // The line's rest: a bracket run that never became a link, then the segmenter's held text.
-  function flushSpeech(): void {
-    const tail = links.flush();
-    if (tail.text !== "") {
-      rawAt.push(...tail.raw);
-      spans.push(...tail.links);
-      spoken += tail.text;
-      for (const sentence of segmenter.push(tail.text)) saySentence(sentence, false);
-    }
-    // flush held-back emoji carry (discards it — it's all emoji).
-    stripper.flush();
-    const rest = segmenter.flush();
-    if (rest !== null) saySentence(rest, true);
-    const held = pending;
-    pending = null;
-    if (held) pushSlice(held.text, held.at, rawLine.length);
-  }
-
-  // The unspoken half of a cut: the sentence the segmenter holds and the one waiting on a link.
+  // The unspoken half of a cut: the sentences the pipeline never played, then the text still held.
+  // A line that was never backend speech has no report of its own, so its text is dropped with it.
   function cutSplit(): SpokenSplit {
     const split = pipeline.spokenSplit();
-    const tail = [pending?.text, segmenter.peek()].filter(Boolean).join(" ");
-    if (tail !== "" && open?.identity !== undefined) {
-      split.unspoken = split.unspoken === "" ? tail : `${split.unspoken} ${tail}`;
-    }
-    return split;
+    const tail = sentences.held();
+    return tail === ""
+      ? split
+      : { ...split, unspoken: split.unspoken === "" ? tail : `${split.unspoken} ${tail}` };
   }
 
   // The disposed pipeline never fires the boundaries it held, so the queue drops with the cut report.
@@ -524,19 +463,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       }
     }
     lineTracked = identity !== undefined;
-    const shown = stripper.push(text);
-    rawLine += shown;
-    const stripped = links.push(shown);
-    rawAt.push(...stripped.raw);
-    spans.push(...stripped.links);
-    spoken += stripped.text;
-    for (const sentence of segmenter.push(stripped.text)) saySentence(sentence, false);
+    for (const sentence of sentences.push(text)) pushSentence(sentence);
     reportAudioOwed();
   }
 
   function end(): void {
     // The rest of the line closes its last sentence, so nothing it held is left unspoken.
-    if (open !== null) flushSpeech();
+    if (open !== null) for (const sentence of sentences.flush()) pushSentence(sentence);
     muted = false;
     mutedReported = false;
     if (open === null) return;

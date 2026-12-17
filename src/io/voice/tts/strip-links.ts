@@ -18,7 +18,7 @@ export interface LinkSpan {
 
 export interface StrippedText {
   text: string;
-  /** The raw index of each character of `text`, counted from the last reset. */
+  /** The raw index of each character of `text`, counted from the first push. */
   raw: number[];
   /** The links this call removed. */
   links: LinkSpan[];
@@ -27,7 +27,6 @@ export interface StrippedText {
 interface LinkStripper {
   push(delta: string): StrippedText;
   flush(): StrippedText;
-  reset(): void;
 }
 
 const LINK = /\[([^\]\n]*)\]\([^)]*\)/g;
@@ -87,12 +86,6 @@ export function createLinkStripper(): LinkStripper {
       carry = "";
       carryAt = pushed;
       return out;
-    },
-
-    reset(): void {
-      carry = "";
-      carryAt = 0;
-      pushed = 0;
     },
   };
 }
