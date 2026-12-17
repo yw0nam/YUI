@@ -71,7 +71,7 @@ export async function serveSockets(options: SocketOptions): Promise<{ close: () 
       return "";
     }
     const chatId = typeof frame.chat_id === "string" ? frame.chat_id.trim() : "";
-    if (!chatId || (key && !sameKey(frame.key, key))) {
+    if (!chatId || !key || !sameKey(frame.key, key)) {
       log?.warn?.(`yui: refused a hello for chat ${JSON.stringify(chatId)}`);
       socket.close(CLOSE_UNAUTHORIZED, "unauthorized");
       return "";
