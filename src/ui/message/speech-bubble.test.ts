@@ -18,6 +18,7 @@ import type { BubbleDisplay } from "../../settings/appearance/bubble-display-set
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
+import { createSpeechBubble } from "./speech-bubble";
 
 const TOOLS_SELECTOR = `${BUBBLE} .yui-bubble__tools button`;
 const BOX_SELECTOR = `${BUBBLE} .yui-bubble__box`;
@@ -1995,5 +1996,65 @@ describe("Voice only mode (character window)", () => {
 
     msg.dispose();
     msgMount.remove();
+  });
+});
+
+describe("speechPlayback and numbered sentences", () => {
+  const DWELL = 5000;
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    vi.useFakeTimers();
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+  });
+
+  afterEach(() => {
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("accepts numbered pushSpeech and speechPlayback, waiting for endSpeech and typing before onAllShown", () => {
+    const onAllShown = vi.fn();
+    const bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: DWELL, onAllShown });
+    expect(typeof bubble.speechPlayback).toBe("function");
+
+    bubble.beginSpeech();
+    bubble.pushSpeech("First sentence.", undefined, 0);
+    vi.advanceTimersByTime(1000);
+    expect(onAllShown).not.toHaveBeenCalled();
+
+    bubble.speechPlayback({ sentence: 0, type: "start", durationMs: 1200 });
+    bubble.speechPlayback({ sentence: 0, type: "end" });
+    bubble.pushSpeech(" Second sentence.", undefined, 1);
+    bubble.endSpeech({ defer: true });
+    expect(onAllShown).not.toHaveBeenCalled();
+    expect(bubbleSr.textContent).toBe("First sentence. Second sentence.");
+
+    vi.advanceTimersByTime(2000);
+    expect(onAllShown).toHaveBeenCalledTimes(1);
+    expect(bubble.text.textContent).toBe("First sentence. Second sentence.");
+
+    // Deferred line still holds past dwell until finishSpeech.
+    vi.advanceTimersByTime(DWELL * 2);
+    expect(bubbleEl.classList.contains("is-visible")).toBe(true);
+
+    bubble.speechPlayback({ sentence: 1, type: "start", durationMs: 800 });
+    bubble.speechPlayback({ sentence: 1, type: "end" });
+    bubble.finishSpeech({ played: true, failed: false });
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-visible")).toBe(false);
+
+    bubble.dispose();
   });
 });
