@@ -787,6 +787,7 @@ describe("wireVoicePipeline", () => {
 
     state.setBargeIn(true);
     state.voice.turnOutput.delta("여기 있어.", IDENTITY);
+    state.voice.turnOutput.end();
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
     expect(state.voice.turnOutput.hasOutstandingSpeech()).toBe(true);
 
