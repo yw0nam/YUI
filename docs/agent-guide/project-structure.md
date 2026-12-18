@@ -77,6 +77,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math, eye-saccade math, and the three.js apply layer
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
+      held-pill/                     # 3D held Quit pill mesh, canvas art, clip beats, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved

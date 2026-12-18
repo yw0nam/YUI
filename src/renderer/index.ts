@@ -36,6 +36,7 @@ import { type AlphaHitTest, createAlphaHitTest } from "./geometry/hit/alpha-hit-
 import { clientToStage } from "./geometry/hit/stage-coords";
 import { SEAT_DROP_DEFAULT } from "./geometry/probe/perch-geometry";
 import { createScreenProbes } from "./geometry/probe/screen-probes";
+import { createHeldPill } from "./held-pill/held-pill";
 import { createLanding } from "./landing";
 import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import { createClipLibrary } from "./motion/clip/clip-library";
@@ -67,6 +68,8 @@ export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-pane
 export type {
   BoneOffsetFn,
   FaceLease,
+  HeldPillEvent,
+  HeldPillPresentation,
   Renderer,
   RendererOptions,
   TickContext,
@@ -244,6 +247,14 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
   });
+  const heldPill = createHeldPill({
+    scene,
+    camera,
+    motion,
+    clips,
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+  });
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
     addRotation: boneOffsets.add,
@@ -254,6 +265,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     pins,
     grounding,
     toolPanels,
+    heldPill,
     bottomEdgeIk,
     gaze,
     emotion,
@@ -305,10 +317,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     currentVrm = vrm;
     scene.add(vrm.scene);
 
-    // Adopt the VRM: cache bones, claim lookAt, recompute the per-model emotion
-    // predicate/resolver — each participant's own onVrmLoaded, in fixed order.
-    notifyVrmLoaded(participants, vrm);
+    // Adopt the VRM: register clip cache first so participants can preload clips on load.
     clips.onVrmLoaded(vrm);
+    notifyVrmLoaded(participants, vrm);
 
     // Full-body fit-to-bounds: measure in rest pose, before idle animates the arms.
     vrm.scene.updateWorldMatrix(true, true);
@@ -381,6 +392,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     setMotionRegistry(registry) {
       motionRegistry = registry;
       motion.setRegistry(registry);
+      if (currentVrm) heldPill.preload();
     },
     setIdleVariants: motion.setIdleVariants,
     setEmotionRegistry: faces.setRegistry,
@@ -470,6 +482,8 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
+    setHeldPill: heldPill.set,
+    onHeldPill: heldPill.on,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
@@ -477,6 +491,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       faces.dispose();
       disposeCurrent();
       toolPanels.dispose();
+      heldPill.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
       renderer.domElement.remove();

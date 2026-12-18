@@ -176,7 +176,7 @@ describe("createHeldPill", () => {
 
   beforeEach(() => {
     drawnLabels.length = 0;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => {
       const target: Record<string, unknown> = {};
       return new Proxy(target, {
         get(obj, prop: string) {
@@ -195,8 +195,8 @@ describe("createHeldPill", () => {
           obj[prop] = value;
           return true;
         },
-      }) as unknown as CanvasRenderingContext2D;
-    });
+      });
+    }) as never);
   });
 
   afterEach(() => {
