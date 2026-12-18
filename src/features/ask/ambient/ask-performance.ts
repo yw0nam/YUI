@@ -1,7 +1,6 @@
 /** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line once it shows; once no card takes an answer she lets go and the filler resumes. A card that arrives while her speech is owed holds that speech at the sentence boundary first, and the resume line brings her back to the interrupted line. */
 
 import type { FillerPool } from "../../../config/validators/filler";
-import type { Posture } from "../../../contract";
 import type { DropSettle } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { AskWindowFrame } from "../../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../../io/voice/filler/filler-loop";
@@ -45,10 +44,8 @@ export interface AskPerformanceDeps {
   isDropUnsettled(): boolean;
   /** Subscribes to where each drop settles. */
   onDropSettled(cb: (outcome: DropSettle) => void): () => void;
-  isPerched(): boolean;
-  isPeeking(): boolean;
-  /** Her posture as the dispatcher last set it. */
-  posture(): Posture["state"];
+  /** Standing on her feet (CharacterAvailability.isStanding). */
+  isStanding(): boolean;
   /** An ambient stroll is under way; a percher's or climber's directed walk is not one. */
   isStrolling(): boolean;
   /** Whether her body is free, her speech aside (CharacterAvailability.isInTurnBodyFree). */
@@ -168,12 +165,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       bailOutForBusy(true);
       return;
     }
-    const noPoint = rested
-      ? rested !== "floor"
-      : !(
-          deps.isStrolling() ||
-          (deps.posture() === "standing" && !deps.isPerched() && !deps.isPeeking())
-        );
+    const noPoint = rested ? rested !== "floor" : !(deps.isStrolling() || deps.isStanding());
     pendingLine = allow ? "allow" : "choose";
     if (noPoint) {
       opening = false;

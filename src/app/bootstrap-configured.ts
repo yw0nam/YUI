@@ -634,6 +634,9 @@ const realFactories: ConfiguredBootstrapFactories = {
       locomotionHeld: locomotion.held,
       pipelineBusy: dispatcher.isPipelineBusy,
       outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+      posture: () => dispatcher.getPosture().state,
+      perched: () => renderer.isPerched(),
+      peeking: () => peekState?.active() ?? false,
     });
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
@@ -708,8 +711,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       config,
       drag: locomotion.drag,
       walker: locomotion.walker,
-      getPosture: dispatcher.getPosture,
-      isPeeking: () => peekState?.active() ?? false,
+      availability,
       isInTurnReactionFree: availability.isInTurnReactionFree,
       isInTurnBodyFree: availability.isInTurnBodyFree,
     });

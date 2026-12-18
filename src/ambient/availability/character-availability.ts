@@ -1,4 +1,4 @@
-/** The five readiness meanings every staging reads before it starts. */
+/** The six readiness meanings every staging reads before it starts. */
 
 import type { Posture } from "../../contract";
 
@@ -33,6 +33,6 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     isInTurnBodyFree: bodyFree,
     isInTurnReactionFree: () => bodyFree() && !signals.outstandingSpeech(),
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
-    isStanding: () => undefined as unknown as boolean,
+    isStanding: () => signals.posture() === "standing" && !signals.perched() && !signals.peeking(),
   };
 }
