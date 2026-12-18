@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import type { EmotionId, EmotionRegistry } from "../../contract";
+import type { EmotionId, EmotionRegistry, ExpressStrength } from "../../contract";
 import { createEmotionResolver } from "./emotion-resolver";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -86,6 +86,44 @@ describe("resolve() — defaults and intensity clamp", () => {
     });
     const result = resolver.resolve({ id: "happy", transition_ms: 0 });
     expect(result.transition_ms).toBe(0);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §1b strength — ExpressStrength maps to face intensity
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("resolve() — strength", () => {
+  const resolveWith = (strength: ExpressStrength, warn = vi.fn()) =>
+    createEmotionResolver(realRegistry, { hasExpression: () => true, warn }).resolve({
+      id: "happy",
+      strength,
+    });
+
+  it.each<[ExpressStrength, number]>([
+    ["low", 0.45],
+    ["medium", 0.75],
+  ])("strength:%s shows the face at intensity %d", (strength, intensity) => {
+    const warn = vi.fn();
+    const result = resolveWith(strength, warn);
+    expect(result.intensity).toBe(intensity);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("a strength outside the scale shows the face in full and warns once naming it", () => {
+    const warn = vi.fn();
+    const result = resolveWith("loud" as ExpressStrength, warn);
+    expect(result.intensity).toBe(1);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain("loud");
+  });
+
+  it("a non-string strength shows the face in full and warns once", () => {
+    const warn = vi.fn();
+    const result = resolveWith(5 as unknown as ExpressStrength, warn);
+    expect(result.intensity).toBe(1);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain("5");
   });
 });
 
