@@ -6,6 +6,7 @@ vi.mock("../ui/character-menu.css", () => ({}));
 import type { ScreenRect } from "../../../contract";
 import type { CharacterMenu } from "../../../io/bridge/settings-bridge";
 import { setLocale } from "../../../ui/i18n";
+import * as characterMenu from "../ui/character-menu";
 import { createMenuWindowSession } from "./menu-window-session";
 
 const STATE = {
@@ -56,6 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   for (const session of sessions.splice(0)) session.dispose();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -233,4 +235,27 @@ it("reports closed without refocus when its window cannot show", async () => {
   expect(emits()).toEqual([{ type: "closed", id: "main#1", refocus: false }]);
   expect(calls).toContain("hide");
   expect(pill("talk")).toBeNull();
+});
+
+it("emits take, putBack and hover actions for the open it belongs to", async () => {
+  const spy = vi.spyOn(characterMenu, "createCharacterMenu");
+  const { emits, deliver, shown } = wired();
+  deliver(open(1));
+  await shown(1);
+  const actions = spy.mock.calls[0]![0].actions;
+
+  expect([typeof actions.take, typeof actions.putBack, typeof actions.hover]).toEqual([
+    "function",
+    "function",
+    "function",
+  ]);
+  actions.take("left");
+  actions.putBack();
+  actions.hover("held");
+
+  expect(emits().slice(1)).toEqual([
+    { type: "action", id: "main#1", action: "take", value: "left" },
+    { type: "action", id: "main#1", action: "putBack" },
+    { type: "action", id: "main#1", action: "hover", value: "held" },
+  ]);
 });

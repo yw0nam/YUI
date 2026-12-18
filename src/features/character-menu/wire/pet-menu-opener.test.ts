@@ -56,13 +56,20 @@ const OPEN = {
   hitTest: KNOBS,
 };
 
+type TestState = Omit<typeof STATE, "rest"> & {
+  rest: unknown;
+  hold?: { phase: string; rect?: { x: number; y: number; width: number; height: number } };
+};
+
 function wired() {
-  let state: Omit<typeof STATE, "rest"> & { rest: unknown } = { ...STATE };
+  let state: TestState = { ...STATE };
   const restListeners = new Set<() => void>();
+  const holdListeners = new Set<() => void>();
   const emitted: unknown[] = [];
   const focusWindow = vi.fn(async () => {});
   const readIds: string[] = [];
   const onResisted = vi.fn<(id: string, action: string) => void>();
+  const onClosed = vi.fn();
   const locomotion = {
     hold: vi.fn(),
     abortTravel: vi.fn(async () => {}),
@@ -82,6 +89,9 @@ function wired() {
     reset: vi.fn(),
     turnOff: vi.fn(),
     quit: vi.fn(),
+    take: vi.fn(),
+    putBack: vi.fn(),
+    hover: vi.fn(),
   };
   const opener = createPetMenuOpener({
     label: "main",
@@ -100,7 +110,7 @@ function wired() {
     ports: {
       read: (id?: string) => {
         readIds.push(id ?? "");
-        return state as typeof STATE;
+        return state as never;
       },
       actions,
     },
@@ -109,20 +119,29 @@ function wired() {
       return () => restListeners.delete(cb);
     },
     subscribeAttitude: () => () => {},
+    subscribeHold: (cb: () => void) => {
+      holdListeners.add(cb);
+      return () => holdListeners.delete(cb);
+    },
     emit: (message) => void emitted.push(message),
     focusWindow,
     onResisted,
+    onClosed,
   } as Parameters<typeof createPetMenuOpener>[0]);
   teardowns.push(opener.dispose);
   const rightClick = () => void opener.open();
   const onAbort = () =>
     (locomotion.hold.mock.calls[0]?.[2] as { onAbort: () => void | Promise<void> }).onAbort();
-  const setState = (next: typeof state) => {
+  const setState = (next: TestState) => {
     state = next;
   };
   const restChanged = () => {
     for (const cb of restListeners) cb();
   };
+  const holdChanged = () => {
+    for (const cb of holdListeners) cb();
+  };
+  const dispose = () => opener.dispose();
   return {
     locomotion,
     actions,
@@ -131,9 +150,13 @@ function wired() {
     onAbort,
     setState,
     restChanged,
+    holdChanged,
+    holdListenerCount: () => holdListeners.size,
+    dispose,
     focusWindow,
     readIds,
     onResisted,
+    onClosed,
     deliver: (message: unknown) => opener.receive(message as CharacterMenu),
   };
 }
@@ -324,4 +347,60 @@ it("marks a resisted pick on the pet and sends the state the gate leaves", async
 
   expect(onResisted).toHaveBeenCalledExactlyOnceWith("main#1", "quit");
   expect(emitted.at(-1)).toEqual({ type: "state", id: "main#1", state: { ...STATE } });
+});
+
+it("runs a take action and sends the state back, then redraws a shown menu on each hold change", async () => {
+  const { actions, emitted, rightClick, deliver, setState, holdChanged } = wired();
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  deliver({ type: "shown", id: "main#1" });
+  const carry = { phase: "carry", rect: { x: 10, y: 20, width: 30, height: 40 } };
+  setState({ ...STATE, hold: carry });
+
+  deliver({ type: "action", id: "main#1", action: "take", value: "left" });
+
+  await vi.waitFor(() => expect(actions.take).toHaveBeenCalledExactlyOnceWith("left"));
+  expect(emitted.at(-1)).toEqual({
+    type: "state",
+    id: "main#1",
+    state: { ...STATE, hold: carry },
+  });
+  const before = emitted.length;
+  const held = { phase: "held", rect: { x: 11, y: 21, width: 31, height: 41 } };
+  setState({ ...STATE, hold: held });
+  holdChanged();
+  expect(emitted.slice(before)).toEqual([
+    { type: "state", id: "main#1", state: { ...STATE, hold: held } },
+  ]);
+});
+
+it("sends the state on each hold change while the menu shows, and unsubscribes on dispose", async () => {
+  const { emitted, rightClick, deliver, holdChanged, holdListenerCount, dispose } = wired();
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  holdChanged();
+  const pending = emitted.length;
+  deliver({ type: "shown", id: "main#1" });
+  const shown = emitted.length;
+
+  holdChanged();
+  const changed = emitted.length;
+  deliver({ type: "closed", id: "main#1", refocus: false });
+  holdChanged();
+  dispose();
+
+  expect([pending, changed - shown, emitted.length - changed, holdListenerCount()]).toEqual([
+    1, 1, 0, 0,
+  ]);
+});
+
+it("calls the close hook when the menu reports closed", async () => {
+  const { emitted, rightClick, deliver, onClosed } = wired();
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  deliver({ type: "shown", id: "main#1" });
+
+  deliver({ type: "closed", id: "main#1", refocus: false });
+
+  expect(onClosed).toHaveBeenCalledOnce();
 });
