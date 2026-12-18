@@ -29,7 +29,6 @@ export interface AttentionPose {
 
 export interface AttentionState {
   phase: AttentionPhase | null;
-  active: boolean;
   lingerS: number;
   timerS: number;
   aversionS: number;
@@ -44,7 +43,6 @@ export interface AttentionState {
 
 export const REST_ATTENTION: AttentionState = {
   phase: null,
-  active: false,
   lingerS: 0,
   timerS: 0,
   aversionS: 0,
@@ -145,7 +143,7 @@ export function advanceAttention(
     aversionS = 0;
   }
 
-  if (phaseChanged) {
+  const enterPhase = (entry: boolean): void => {
     timerS = 0;
     aversionS = 0;
     waitingFront = false;
@@ -153,11 +151,11 @@ export function advanceAttention(
     pitch = 0;
     nodTimerS = 0;
     if (phase === "composing") {
-      rollSign = drawSign(rng);
+      if (entry) rollSign = drawSign(rng);
     } else if (phase === "listening") {
       timerS = knobs.listening_avert_gap_s;
       nodTimerS = randRange(knobs.listening_nod_min_s, knobs.listening_nod_max_s, rng);
-      if (!reduced) nod = true;
+      if (!reduced && entry) nod = true;
     } else if (phase === "speaking") {
       timerS = randRange(knobs.speaking_avert_gap_min_s, knobs.speaking_avert_gap_max_s, rng);
     } else if (phase === "waiting") {
@@ -166,25 +164,13 @@ export function advanceAttention(
       yaw = target.yawDeg;
       pitch = target.pitchDeg;
     }
+  };
+
+  if (phaseChanged) {
+    enterPhase(true);
   } else if (reducedEntering) {
     // Reset the aversion and nod timers fresh, without firing an onset nod.
-    timerS = 0;
-    aversionS = 0;
-    waitingFront = false;
-    yaw = 0;
-    pitch = 0;
-    nodTimerS = 0;
-    if (phase === "listening") {
-      timerS = knobs.listening_avert_gap_s;
-      nodTimerS = randRange(knobs.listening_nod_min_s, knobs.listening_nod_max_s, rng);
-    } else if (phase === "speaking") {
-      timerS = randRange(knobs.speaking_avert_gap_min_s, knobs.speaking_avert_gap_max_s, rng);
-    } else if (phase === "waiting") {
-      timerS = randRange(knobs.waiting_hold_min_s, knobs.waiting_hold_max_s, rng);
-      const target = drawWaitingAversion(knobs, rng);
-      yaw = target.yawDeg;
-      pitch = target.pitchDeg;
-    }
+    enterPhase(false);
   }
 
   if (!reduced && !phaseChanged && !reducedLeaving) {
@@ -282,7 +268,6 @@ export function advanceAttention(
   return {
     state: {
       phase,
-      active,
       lingerS,
       timerS,
       aversionS,
