@@ -711,7 +711,7 @@ trigger: ui quit cancelled; the user chose to stay while the character held the 
 
 The `ClientContext` field is `trigger.ui_quit_cancelled?: true`. A waited item reads `waited: ui quit cancelled; the user chose to stay while the character held the Quit button came up <age>, at <HH:MM> local`.
 
-The per-source debounce can drop it, and the hourly cap holds it until a later turn carries it as a waited item (`expiry: "none"`).
+The per-source debounce can drop it, and the hourly cap holds it in the waiting list until a slot frees or a later turn carries it as a waited item (`expiry: "none"`).
 
 On Chat Completions, the user message is `(I decided not to quit after all)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
 
