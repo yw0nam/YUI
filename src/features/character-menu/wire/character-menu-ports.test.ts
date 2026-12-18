@@ -66,31 +66,31 @@ it("reads the hold while a take is running and leaves it out otherwise", () => {
   expect([held.read("main#1").hold, "hold" in resting.read("main#1")]).toEqual([hold, false]);
 });
 
-it("forwards take, putBack and hover to the Quit take port and no-ops without it", () => {
-  const quitTake = { request: vi.fn(), putBack: vi.fn(), hover: vi.fn(), hold: () => undefined };
+it("forwards take, putBack and hover to the Quit take port", () => {
+  const calls: unknown[] = [];
+  const quitTake = {
+    request: (side: string) => void calls.push(["request", side]),
+    putBack: () => void calls.push(["putBack"]),
+    hover: (over: string | null) => void calls.push(["hover", over]),
+    hold: () => undefined,
+  };
   const ports = portsWith({ quitTake });
 
-  expect([
-    typeof ports.actions.take,
-    typeof ports.actions.putBack,
-    typeof ports.actions.hover,
-  ]).toEqual(["function", "function", "function"]);
   ports.actions.take("left");
   ports.actions.putBack();
-  ports.actions.hover("slot");
+  ports.actions.hover("held");
 
-  expect([
-    quitTake.request.mock.calls,
-    quitTake.putBack.mock.calls,
-    quitTake.hover.mock.calls,
-  ]).toEqual([[["left"]], [[]], [["slot"]]]);
+  expect(calls).toEqual([["request", "left"], ["putBack"], ["hover", "held"]]);
+});
 
-  const plain = portsWith();
-  expect(() => {
-    plain.actions.take("right");
-    plain.actions.putBack();
-    plain.actions.hover(null);
-  }).not.toThrow();
+it("leaves the state without a hold when the Quit take port is absent", () => {
+  const ports = portsWith();
+
+  ports.actions.take("right");
+  ports.actions.putBack();
+  ports.actions.hover(null);
+
+  expect("hold" in ports.read("main#1")).toBe(false);
 });
 
 it("quits through the injected app command", async () => {

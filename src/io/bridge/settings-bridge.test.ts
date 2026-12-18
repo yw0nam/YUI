@@ -947,8 +947,10 @@ describe("Character menu channel", () => {
     { type: "action", id: "main#1", action: "threads", value: "terminal" },
     { type: "action", id: "main#1", action: "turnOff" },
     { type: "action", id: "main#1", action: "take", value: "left" },
+    { type: "action", id: "main#1", action: "take", value: "right" },
     { type: "action", id: "main#1", action: "putBack" },
     { type: "action", id: "main#1", action: "hover", value: "slot" },
+    { type: "action", id: "main#1", action: "hover", value: "held" },
     { type: "action", id: "main#1", action: "hover", value: null },
     {
       type: "state",
@@ -1016,23 +1018,17 @@ describe("Character menu channel", () => {
     ]);
   });
 
-  it("delivers take, putBack and hover only with values the contract allows", () => {
+  it("drops take, putBack and hover actions with a value outside the contract", () => {
     const { pet, received } = pair();
 
-    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take", value: "left" });
-    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take", value: "right" });
     pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take", value: "up" } as never);
     pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take" } as never);
-    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "putBack" });
     pet.emitCharacterMenu({
       type: "action",
       id: "main#1",
       action: "putBack",
       value: true,
     } as never);
-    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover", value: "slot" });
-    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover", value: "held" });
-    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover", value: null });
     pet.emitCharacterMenu({
       type: "action",
       id: "main#1",
@@ -1041,14 +1037,7 @@ describe("Character menu channel", () => {
     } as never);
     pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover" } as never);
 
-    expect(received.mock.calls).toEqual([
-      [{ type: "action", id: "main#1", action: "take", value: "left" }],
-      [{ type: "action", id: "main#1", action: "take", value: "right" }],
-      [{ type: "action", id: "main#1", action: "putBack" }],
-      [{ type: "action", id: "main#1", action: "hover", value: "slot" }],
-      [{ type: "action", id: "main#1", action: "hover", value: "held" }],
-      [{ type: "action", id: "main#1", action: "hover", value: null }],
-    ]);
+    expect(received).not.toHaveBeenCalled();
   });
 
   it("carries resistibleActions in the menu state and drops one with an action outside the contract", () => {
