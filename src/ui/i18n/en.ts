@@ -581,6 +581,9 @@ const en: Record<string, string> = {
   "filler.resume_label": "Resume line",
   "filler.resume_sub": "Plays when she picks her interrupted speech back up",
   "filler.resume_aria": "Resume line list",
+  "filler.quit_confirm_label": "Quit line",
+  "filler.quit_confirm_sub": "Plays when she takes the Quit pill and asks before YUI quits",
+  "filler.quit_confirm_aria": "Quit line list",
   "filler.tool_label": "Tool lines",
   "filler.tool_sub":
     'One per line. "terminal = Running that..." targets a tool by id; a plain line is the shared fallback',

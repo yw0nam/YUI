@@ -30,6 +30,7 @@ export const LIST_TIERS = [
   "ask_allow_interject",
   "ask_choose_interject",
   "resume",
+  "quit_confirm",
 ] as const;
 
 function isStringArray(v: unknown): v is string[] {

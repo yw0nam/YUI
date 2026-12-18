@@ -213,6 +213,11 @@ describe("fillerSubmissions", () => {
     expect(fillerSubmissions(p)).toEqual(new Set(["これ、いい?", "どっちにする?", "続きね。"]));
   });
 
+  it("includes the quit-confirm phrases", () => {
+    const p = pool({ quit_confirm: ["もう行っちゃうの?"] });
+    expect(fillerSubmissions(p)).toEqual(new Set(["もう行っちゃうの?"]));
+  });
+
   it("includes every tool phrase across every tool_id", () => {
     const p = pool({ tool: { _default: ["調べてみるね。"], terminal: ["動かすね。"] } });
     expect(fillerSubmissions(p)).toEqual(new Set(["調べてみるね。", "動かすね。"]));

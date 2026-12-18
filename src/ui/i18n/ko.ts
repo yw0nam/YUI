@@ -581,6 +581,9 @@ const ko: Record<string, string> = {
   "filler.resume_label": "말 이어가는 대사",
   "filler.resume_sub": "끼어든 뒤에 하던 말로 돌아갈 때 재생",
   "filler.resume_aria": "말 이어가는 대사 목록",
+  "filler.quit_confirm_label": "종료 확인 대사",
+  "filler.quit_confirm_sub": "Quit 버튼을 안고 종료 전에 물을 때 재생",
+  "filler.quit_confirm_aria": "종료 확인 대사 목록",
   "filler.tool_label": "도구 대사",
   "filler.tool_sub":
     '한 줄에 하나씩. "terminal = 명령어 실행할게…"처럼 쓰면 특정 도구용, 그냥 쓰면 공통 대사가 돼요',

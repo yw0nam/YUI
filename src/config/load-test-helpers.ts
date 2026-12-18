@@ -261,6 +261,7 @@ export function goodFixture(): Record<string, unknown> {
           ask_allow_interject: ["あ、これ許可してくれる?"],
           ask_choose_interject: ["あ、どれにする?"],
           resume: ["えっと、続きね。"],
+          quit_confirm: ["もう行っちゃうの?"],
         },
         en: {
           first: ["Let me think...", "Hmm..."],
@@ -276,6 +277,7 @@ export function goodFixture(): Record<string, unknown> {
           ask_allow_interject: ["Oh, can you allow this first?"],
           ask_choose_interject: ["Oh, which one?"],
           resume: ["Now, where was I..."],
+          quit_confirm: ["You're leaving already?"],
         },
         ko: {
           first: ["음…", "그건…"],
@@ -291,6 +293,7 @@ export function goodFixture(): Record<string, unknown> {
           ask_allow_interject: ["아, 이거 허락해 줄래?"],
           ask_choose_interject: ["아, 어느 쪽이 좋아?"],
           resume: ["어디까지 말했더라…?"],
+          quit_confirm: ["벌써 가려고?"],
         },
       },
     },

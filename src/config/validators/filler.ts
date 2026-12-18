@@ -33,6 +33,8 @@ export interface FillerPool {
   ask_choose_interject: string[];
   /** Phrases spoken when she returns to the line a break-off interrupted. */
   resume: string[];
+  /** Phrases spoken while she holds the Quit pill and asks before YUI quits. */
+  quit_confirm: string[];
 }
 
 /** configs/filler.json — TTFT filler phrases + loop timing. */
@@ -52,7 +54,7 @@ export interface FillerConfig {
   pools: Partial<Record<FillerLang, FillerPool>>;
 }
 
-/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose, ask_allow_interject, ask_choose_interject, resume). Returns cleaned array or records issues. */
+/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose, ask_allow_interject, ask_choose_interject, resume, quit_confirm). Returns cleaned array or records issues. */
 function validateFillerTier(issues: string[], tier: unknown, path: string): string[] {
   if (!Array.isArray(tier)) {
     issues.push(`${path} must be an array (got: ${JSON.stringify(tier)})`);
@@ -187,6 +189,11 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         `pools.${lang}.ask_choose_interject`,
       );
       const resume = validateFillerTier(issues, entry.resume, `pools.${lang}.resume`);
+      const quit_confirm = validateFillerTier(
+        issues,
+        entry.quit_confirm,
+        `pools.${lang}.quit_confirm`,
+      );
       const tool = validateFillerToolTier(issues, entry.tool, `pools.${lang}.tool`);
       pools[lang] = {
         first,
@@ -202,6 +209,7 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         ask_allow_interject,
         ask_choose_interject,
         resume,
+        quit_confirm,
       };
     }
   }
