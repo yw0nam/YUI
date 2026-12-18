@@ -54,6 +54,16 @@ def validate_cue(args: dict, vocab: Vocabulary) -> dict:
         warnings.append(f"motion_id '{motion_id}' not in live vocabulary (dropped)")
         applied_motion = None
 
+    applied_strength: str | None = None
+    if "strength" in args:
+        value = args["strength"]
+        if applied_emotion is None:
+            warnings.append("strength needs an emotion_id in the same cue (dropped)")
+        elif value not in ("low", "medium", "high"):
+            warnings.append(f"strength '{value}' is not low, medium or high (dropped)")
+        else:
+            applied_strength = value
+
     applied_voice: dict | None = None
     applied_voice_id: str | None = None
     voice_warning: str | None = None
@@ -75,6 +85,7 @@ def validate_cue(args: dict, vocab: Vocabulary) -> dict:
         "applied": {
             "emotion_id": applied_emotion,
             "motion_id": applied_motion,
+            "strength": applied_strength,
             "voice": applied_voice,
             "voice_spec_id": applied_voice_id,
         },

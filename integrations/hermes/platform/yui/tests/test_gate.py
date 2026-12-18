@@ -57,6 +57,7 @@ def test_an_invalid_voice_warns_with_its_first_violation_and_the_chats_schema():
     assert result["applied"] == {
         "emotion_id": "happy",
         "motion_id": None,
+        "strength": None,
         "voice": None,
         "voice_spec_id": None,
     }
@@ -149,6 +150,43 @@ def test_unknown_motion_id_is_dropped_with_a_warning():
     result = validate_cue({"motion_id": "moonwalk"}, vocab())
     assert result["applied"]["motion_id"] is None
     assert result["warnings"] == ["motion_id 'moonwalk' not in live vocabulary (dropped)"]
+
+
+@pytest.mark.parametrize("strength", ["low", "medium", "high"])
+def test_a_strength_in_scale_passes_beside_an_applied_emotion(strength):
+    result = validate_cue({"emotion_id": "happy", "strength": strength}, vocab())
+    assert result["warnings"] == []
+    assert cue_of(result["applied"]) == {"emotion_id": "happy", "strength": strength}
+
+
+@pytest.mark.parametrize(
+    "strength, warning",
+    [
+        ("loud", "strength 'loud' is not low, medium or high (dropped)"),
+        (5, "strength '5' is not low, medium or high (dropped)"),
+    ],
+)
+def test_a_strength_outside_the_scale_is_dropped_with_a_warning(strength, warning):
+    result = validate_cue({"emotion_id": "happy", "strength": strength}, vocab())
+    assert result["applied"]["emotion_id"] == "happy"
+    assert result["applied"].get("strength") is None
+    assert result["warnings"] == [warning]
+
+
+def test_a_strength_with_no_emotion_is_dropped_with_a_warning():
+    result = validate_cue({"strength": "low"}, vocab())
+    assert result["applied"].get("strength") is None
+    assert result["warnings"] == ["strength needs an emotion_id in the same cue (dropped)"]
+
+
+def test_a_strength_beside_a_dropped_emotion_is_dropped_too():
+    result = validate_cue({"emotion_id": "smug", "strength": "low"}, vocab())
+    assert result["applied"]["emotion_id"] is None
+    assert result["applied"].get("strength") is None
+    assert result["warnings"] == [
+        "emotion_id 'smug' not in live vocabulary (dropped)",
+        "strength needs an emotion_id in the same cue (dropped)",
+    ]
 
 
 def test_cue_of_omits_absent_fields():

@@ -91,6 +91,17 @@ describe("generate_express cues on the YUI socket", () => {
         render("1", ["Two failed."]),
       ],
     },
+    {
+      reply: "the strength its cue carries beside its emotion_id",
+      cues: [{ emotion_id: "happy", strength: "low", sentence: "All green" }],
+      answer: ({ delivery }: DispatchParams) => delivery.deliver({ text: "All green." }, { kind: "final" }),
+      frames: [
+        {
+          ...render("1", []),
+          segments: [{ cues: [{ emotion_id: "happy", strength: "low" }], speech: "All green." }],
+        },
+      ],
+    },
   ])("places a cue on $reply", async ({ cues, answer, frames }) => {
     const client = await chat(async (params) => {
       await express(cues);
@@ -161,6 +172,39 @@ describe("generate_express cues on the YUI socket", () => {
     expect(JSON.parse(answer.content[0].text)).toEqual({ ok: true, cues: [result] });
   });
 
+  it("drops an invalid or orphaned strength from the cue and keeps both off the frames", async () => {
+    const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
+      const answer = (await express([
+        { emotion_id: "happy", strength: "loud", sentence: "All green" },
+        { strength: "low", sentence: "Two failed" },
+      ])) as { content: { text: string }[] };
+      expect(JSON.parse(answer.content[0].text)).toEqual({
+        ok: true,
+        cues: [
+          {
+            ok: true,
+            applied: { emotion_id: "happy" },
+            warnings: ["strength 'loud' is not low, medium or high (dropped)"],
+          },
+          { ok: true, applied: {}, warnings: ["strength needs an emotion_id in the same cue (dropped)"] },
+        ],
+      });
+      await delivery.deliver({ text: "All green. Two failed." }, { kind: "final" });
+      replyOptions.onAgentRunTerminalOutcome("completed");
+    });
+    await client.send(turn("1"));
+    expect(await client.take(2)).toEqual([
+      {
+        ...render("1", []),
+        segments: [
+          { cues: [{ emotion_id: "happy" }], speech: "All green." },
+          { cues: [], speech: "Two failed." },
+        ],
+      },
+      turnEnd("1"),
+    ]);
+  });
+
   it.each([
     {
       label: "a property type outside the subset",
@@ -218,6 +262,11 @@ describe("generate_express cues on the YUI socket", () => {
     const tool = toolNamed("generate_express");
     expect(cueProperties()).toEqual({
       emotion_id: { type: "string", description: "facial expression", enum: ["happy"] },
+      strength: {
+        type: "string",
+        description: "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+        enum: ["low", "medium", "high"],
+      },
       sentence: { type: "string", description: "the opening words of the sentence this cue is placed before, copied from your reply" },
     });
     expect(tool?.description).not.toContain("voice");
@@ -230,6 +279,9 @@ describe("generate_express cues on the YUI socket", () => {
 
   it("describes the tool with no channel list when the vocabulary is empty", async () => {
     await chatWith({ emotion_ids: [], motion_ids: [], voice_schema: null, voice_spec_id: null });
+    expect(cueProperties()).toEqual({
+      sentence: { type: "string", description: "the opening words of the sentence this cue is placed before, copied from your reply" },
+    });
     expect(toolNamed("generate_express")?.description).toBe(
       "Place expression cues on the words you are about to speak. Call this once per reply, listing every cue in speaking order, " +
         "and name for each one the sentence it belongs before. Spoken words never go in the arguments, and cues never go in the speech.",
