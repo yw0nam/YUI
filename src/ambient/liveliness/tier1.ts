@@ -126,6 +126,15 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
   // one-shot cues
   const oneShots: OneShot[] = [];
 
+  /** Starts a nod accent with the accent knobs, stamping the sentence-accent cooldown. */
+  const startNod = (tMs: number, durationMs?: number): void => {
+    if (!knobs) return;
+    const duration = durationMs ?? cues.randRange(knobs.accent_min_ms, knobs.accent_max_ms, rng);
+    const amp = cues.randRange(knobs.accent_nod_min_deg, knobs.accent_nod_max_deg, rng) * DEG;
+    accent = { startMs: tMs, durationMs: duration, pitch: amp, roll: 0 };
+    lastAccentAtMs = tMs;
+  };
+
   // scratch for the rotation turned into a delta each frame
   const euler = new Euler();
   const quat = new Quaternion();
@@ -284,26 +293,20 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       if (lastAccentAtMs === null || tMs - lastAccentAtMs >= k.accent_cooldown_ms) {
         const durationMs = cues.randRange(k.accent_min_ms, k.accent_max_ms, rng);
         if (rng() < 0.5) {
-          const amp = cues.randRange(k.accent_nod_min_deg, k.accent_nod_max_deg, rng) * DEG;
-          accent = { startMs: tMs, durationMs, pitch: amp, roll: 0 };
+          startNod(tMs, durationMs);
         } else {
           const amp = cues.randRange(k.accent_tilt_min_deg, k.accent_tilt_max_deg, rng) * DEG;
           const sign = rng() < 0.5 ? 1 : -1;
           accent = { startMs: tMs, durationMs, pitch: 0, roll: sign * amp };
+          lastAccentAtMs = tMs;
         }
-        lastAccentAtMs = tMs;
       }
     }
 
     // ── attention listening nod ── one shot on the sentence accent's nod branch
     if (nodPending) {
       nodPending = false;
-      if (accent === null) {
-        const durationMs = cues.randRange(k.accent_min_ms, k.accent_max_ms, rng);
-        const amp = cues.randRange(k.accent_nod_min_deg, k.accent_nod_max_deg, rng) * DEG;
-        accent = { startMs: tMs, durationMs, pitch: amp, roll: 0 };
-        lastAccentAtMs = tMs;
-      }
+      if (accent === null) startNod(tMs);
     }
     let accentPitch = 0;
     let accentRoll = 0;
