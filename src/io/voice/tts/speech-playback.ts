@@ -542,6 +542,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     setCue(cue, options) {
       if (muted) return;
+      if (cue && !cue.emotion_id && !cue.motion_id && !cue.voice && cue.strength !== undefined) {
+        return;
+      }
       if (motionHeld && !options?.withSpeech) {
         heldCue = cue;
       } else {

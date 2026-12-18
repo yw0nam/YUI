@@ -874,6 +874,13 @@ describe("createSpeechPlayback — cues", () => {
 
   it.each<[string, (sp: SpeechPlayback) => void]>([
     [
+      "unheld",
+      (sp) => {
+        sp.setCue({ emotion_id: "happy" });
+        sp.setCue({ strength: "low" });
+      },
+    ],
+    [
       "while a motion is held",
       (sp) => {
         sp.holdMotion(true);

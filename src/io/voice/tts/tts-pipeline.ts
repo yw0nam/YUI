@@ -458,9 +458,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     },
 
     setCue(cue) {
-      if (cue && !cue.emotion_id && !cue.motion_id && !cue.voice && cue.strength !== undefined) {
-        return;
-      }
       const next = cue && (cue.emotion_id || cue.motion_id || cue.voice) ? cue : null;
       if (next === null) pendingCue = null;
       else pendingCue = pendingCue === null ? next : mergeCues(pendingCue, next);
