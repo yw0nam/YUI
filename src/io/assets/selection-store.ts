@@ -6,6 +6,9 @@
 
 import { resolvePresetKey } from "../../settings/preset/active-preset";
 
+/** Why the active option or listed options changed — foreground by the subscriber, ignored by others. */
+export type SelectionChangeCause = "select" | "reload" | "manifest" | "owner" | "options";
+
 /** The override is the stored id string, or null (no override). */
 export interface SelectionOverrideStorage {
   load(): string | null;
@@ -143,11 +146,11 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     return all.length > 0 ? all[0] : synthesize(defaultValue);
   }
 
-  const subscribers = new Set<(active: T) => void>();
+  const subscribers = new Set<(active: T, cause: SelectionChangeCause) => void>();
 
-  function notify(): void {
+  function notify(cause: SelectionChangeCause): void {
     const copy = { ...resolve() };
-    for (const cb of subscribers) cb(copy);
+    for (const cb of subscribers) cb(copy, cause);
   }
 
   function persistUser(): void {
@@ -188,7 +191,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       persistUser();
       // Content behind the active id can change without the id itself changing (e.g. a re-import
       // over the currently-selected name) — select()'s id-unchanged no-op would otherwise swallow it.
-      if (resolve().id === next.id) notify();
+      if (resolve().id === next.id) notify("options");
     },
 
     /** Remove user option. If currently selected, fall back to default resolution + notify. */
@@ -202,7 +205,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       if (!wasActive) return;
       override = null;
       storage?.save(null);
-      notify();
+      notify("options");
     },
 
     /** Remove bundled option (e.g. a server-side voice just deleted). If active, fall back to default resolution + notify. Unknown/user id is no-op. */
@@ -214,7 +217,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       if (!wasActive) return;
       override = null;
       storage?.save(null);
-      notify();
+      notify("options");
     },
 
     /** Update user option label + persist + notify (if active). Unknown/bundled id or empty label is no-op. */
@@ -226,7 +229,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       if (!opt || opt.label === trimmed) return;
       opt.label = trimmed;
       persistUser();
-      if (resolve().id === id) notify();
+      if (resolve().id === id) notify("options");
     },
 
     getActive(): T {
@@ -242,7 +245,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       if (resolve().id === id) return; // No-op if already active
       override = id;
       storage?.save(id);
-      notify();
+      notify("select");
     },
 
     /** Saves `id` as the user's pick even while it is the resolved option, so a later list change keeps it. */
@@ -251,7 +254,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       const changed = resolve().id !== id;
       override = id;
       storage?.save(id);
-      if (changed) notify();
+      if (changed) notify("select");
     },
 
     /** Moves the active owner: its user options are listed and resolvable, every other owner's are
@@ -259,7 +262,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     setOwner(next: Partial<T>): void {
       if (sameOwner(next, owner ?? {})) return;
       owner = next;
-      notify();
+      notify("owner");
     },
 
     // Config hot-reload: replace manifest + default. Preserve user override, but
@@ -281,7 +284,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       userOptions = userOptions.filter((u) => !(isListedUser(u) && isBundledId(u.id)));
       if (override !== null && !keepsOverride(override)) override = null;
       if (resolve().id === before && !availabilityChanged) return;
-      notify();
+      notify("manifest");
     },
 
     // Re-reads what another window stored; notifies when the resolved id or the listed options change.
@@ -301,10 +304,10 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
         listedBefore.length !== listedAfter.length ||
         listedBefore.some((u, i) => u.id !== listedAfter[i].id || u.label !== listedAfter[i].label);
       if (resolve().id === before && !listedChanged) return;
-      notify();
+      notify("reload");
     },
 
-    subscribe(cb: (active: T) => void): () => void {
+    subscribe(cb: (active: T, cause: SelectionChangeCause) => void): () => void {
       subscribers.add(cb);
       return () => subscribers.delete(cb);
     },

@@ -1,0 +1,56 @@
+/* Playful reactions: the Excluded apps group dim while off and its app list controls. */
+
+.yui-excluded-apps {
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-excluded-apps.is-dim {
+  opacity: 0.65;
+}
+
+.yui-excluded-apps__empty {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  color: var(--yui-text-mute);
+}
+
+.yui-excluded-apps .yui-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.yui-excluded-apps__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.yui-excluded-apps__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.yui-excluded-apps__chip svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: none;
+}
+
+.yui-excluded-apps__add-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.yui-excluded-apps__add-form .yui-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.yui-excluded-apps__name {
+  overflow-wrap: anywhere;
+}

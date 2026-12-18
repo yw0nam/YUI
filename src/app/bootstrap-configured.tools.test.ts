@@ -49,9 +49,13 @@ it.each([
   });
   const settings = {
     sttSettings: { get: () => ({ enabled: false }), setEnabled: () => {} },
+    ttsSettings: { get: () => ({ enabled: true }), subscribe: () => () => {} },
+    basePaceSettings: { get: () => ({ pace: "normal" as const }), subscribe: () => () => {} },
     screenshotSettings: { get: () => ({ allowRequests: false }) },
     relationsSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
     moodSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
+    playfulReactionsSettings: { get: () => ({ enabled: true }), subscribe: () => () => {} },
+    excludedAppsSettings: { includes: () => false },
     userMotions: { current: () => ({ clips: [] }), subscribe: () => () => {} },
     motionSettings: {
       current: () => ({
@@ -68,7 +72,12 @@ it.each([
       {} as never,
       {
         bound,
-        menuHost: { name: () => "Rin" },
+        menuHost: { boundId: bound ? "p1" : null, name: () => "Rin" },
+        clickThroughSettings: {
+          get: () => ({ enabled: false }),
+          subscribe: () => () => {},
+          setEnabled: () => {},
+        },
         config: { get: () => ({ motions: {} }), subscribe: () => () => {} },
         renderer: {
           setIdleVariants: () => {},
@@ -80,6 +89,7 @@ it.each([
         surfaces: {
           setAsks: () => {},
           setSkills: () => {},
+          onStop: () => {},
           askChipSlot: document.createElement("div"),
         },
         conversation: {
@@ -87,8 +97,20 @@ it.each([
           moodStore: { read: () => null, set: () => ({}), clear: () => {} },
           togetherStore: { read: () => null },
         },
-        vrm: { vrmSelection: {} },
-        speaker: { speakerSelection: {} },
+        vrm: {
+          vrmSelection: {
+            list: () => [],
+            getActiveId: () => "",
+            subscribe: () => () => {},
+          },
+        },
+        speaker: {
+          speakerSelection: {
+            list: () => [],
+            getActiveId: () => "",
+            subscribe: () => () => {},
+          },
+        },
         onRelationPreview: () => () => {},
         onMotionPreview: () => () => {},
         // Threads belong to the main character; the wiring hands the client to main's window only.

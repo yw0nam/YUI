@@ -21,6 +21,8 @@ export interface DrawColumn {
   items: MenuItem[];
   /** The item drawn as its Sure?/Cancel row. */
   confirm: string | null;
+  /** The item drawn with the one-shot resistance spring. */
+  resistedPill: string | null;
 }
 
 export interface MeasureBox {
@@ -44,6 +46,8 @@ export interface MenuDraw {
   outgoing: DrawColumn | null;
   /** The boxes an open measures its column widths in. */
   measuring: MeasureBox[];
+  resistedPill: string | null;
+  statusAnnouncement: string;
 }
 
 /** What the menu shows now, as the facade holds it. */
@@ -57,15 +61,21 @@ export interface DrawInput {
   /** The measured width of each column state, by its key. */
   widths: Readonly<Record<string, number>>;
   confirm: string | null;
+  resistedPill: string | null;
+  statusAnnouncement: string;
   /** In keyboard order: each column's side, its column state's key, and its rows. */
   columns: { side: "left" | "right"; key: string; list?: ListId; items: MenuItem[] }[];
 }
 
 /** The plate and the live columns for `input`, placed on the grid beside her. */
-export function drawMenu(input: DrawInput): Pick<MenuDraw, "plate" | "columns"> {
+export function drawMenu(
+  input: DrawInput,
+): Pick<MenuDraw, "plate" | "columns" | "resistedPill" | "statusAnnouncement"> {
   const { top, chest, head } = input.placement;
   return {
     plate: { name: input.name, attitude: input.attitude, top: head },
+    resistedPill: input.resistedPill,
+    statusAnnouncement: input.statusAnnouncement,
     columns: input.columns.map(({ side, key, list, items }) => {
       const width = gridWidth(input.widths[key] ?? 0);
       const left = columnLeft(side, input.centre, width);
@@ -79,6 +89,7 @@ export function drawMenu(input: DrawInput): Pick<MenuDraw, "plate" | "columns"> 
         origin: `${chest.x - left}px ${chest.y - top}px`,
         items,
         confirm: input.confirm,
+        resistedPill: input.resistedPill,
       };
     }),
   };
@@ -95,5 +106,7 @@ export function createMenuDraw(): MenuDrawStore {
     columns: [],
     outgoing: null,
     measuring: [],
+    resistedPill: null,
+    statusAnnouncement: "",
   });
 }

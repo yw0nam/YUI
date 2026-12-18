@@ -374,6 +374,14 @@ export interface EntranceConfig {
   clip_floor_y: number;
 }
 
+/** Playful reactions knobs: menu resistance and control reaction cooldowns. */
+export interface PlayfulConfig {
+  /** Cooldown (ms) between menu resistances. */
+  resist_cooldown_ms: number;
+  /** Cooldown (ms) of each control reaction kind. */
+  control_reaction_cooldown_ms: number;
+}
+
 /** configs/avatar.json — VRM to load (renderer input). */
 export interface AvatarConfig {
   /** vite dev static-serving path (`/vrms/*.vrm`) or absolute URL. Default selection. */
@@ -410,6 +418,8 @@ export interface AvatarConfig {
   gesture_cues: GestureCuesConfig;
   /** Cursor gaze-tracking knob. */
   gaze: GazeKnobs;
+  /** Playful menu resistance and control reactions. */
+  playful: PlayfulConfig;
   /** Ambient at-rest liveliness knobs. */
   liveliness: LivelinessKnobs;
   /** Conversation attention knobs. */

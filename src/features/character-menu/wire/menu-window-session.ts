@@ -90,6 +90,10 @@ export function createMenuWindowSession(deps: {
     unified: (on) => flip("unified", on),
     reset: () => send("reset"),
     turnOff: () => send("turnOff"),
+    quit: () => send("quit"),
+    resisted: (action) => {
+      if (picksTo) deps.emit({ type: "resisted", id: picksTo.id, action });
+    },
   };
 
   const clickThrough = win.clickThrough({

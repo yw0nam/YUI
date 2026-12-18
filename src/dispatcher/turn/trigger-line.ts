@@ -48,6 +48,8 @@ const TRIGGER_LINE_BY_FAMILY = {
   signals_thread_reaction: none,
   signals_urgent: none,
   relation_shift: none,
+  ui_resisted: none,
+  ui_control_changed: none,
 } satisfies Record<Tier2TriggerFamily, (env: BusEnvelope, translate: Translate) => string | null>;
 
 function ownLineOf(env: BusEnvelope, translate: Translate): string | null {

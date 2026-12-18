@@ -138,6 +138,10 @@
     "saccadeSmooth": 16,
     "shiftDeg": 30
   },
+  "playful": {
+    "resist_cooldown_ms": 1800000,
+    "control_reaction_cooldown_ms": 1800000
+  },
   "liveliness": {
     "blink_median_s": 2.7,
     "blink_sigma": 0.97,

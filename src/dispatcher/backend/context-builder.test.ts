@@ -652,6 +652,28 @@ describe("buildClientContext — waited members", () => {
     ]);
   });
 
+  it("preserves playful UI fields on waited members", () => {
+    const resisted: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_resisted",
+      ts: 7,
+      payload: { action: "quit" },
+    };
+    const changed: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_control_changed",
+      ts: 8,
+      payload: { control: "voice_muted", value: "muted" },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([resisted, changed]));
+
+    expect(client.trigger.waited).toEqual([
+      { kind: "proactive", at: 7, ui_resisted: { action: "quit" } },
+      { kind: "proactive", at: 8, ui_control_changed: { control: "voice_muted", value: "muted" } },
+    ]);
+  });
+
   it("keeps an empty waited list, and omits both fields without one", () => {
     expect(buildClientContext(CTX, bundleEnv([])).trigger.waited).toEqual([]);
 
@@ -865,6 +887,72 @@ describe("buildClientContext — focus forwarding", () => {
 
     expect(client.trigger.kind).toBe("focus");
     expect("focus" in client.trigger).toBe(false);
+  });
+});
+
+describe("buildClientContext — playful UI forwarding", () => {
+  const CTX: InputContext = { env: { timestamp: "2026-12-17T20:00:00+09:00", timezone: "UTC" } };
+
+  function playfulEnv(eventName: string, payload: Record<string, unknown>): BusEnvelope {
+    return {
+      seq_id: 21,
+      source: "os_event_watcher",
+      event_name: eventName,
+      ts: 1_717_000_000_000,
+      payload,
+    };
+  }
+
+  it("projects a resisted control's action and omits the field when the action is not text", () => {
+    const valid = buildClientContext(CTX, playfulEnv("proactive.ui_resisted", { action: "quit" }));
+    expect(valid.trigger.kind).toBe("proactive");
+    expect(valid.trigger.ui_resisted).toEqual({ action: "quit" });
+
+    for (const payload of [{}, { action: { id: "quit" } }, { action: "  " }]) {
+      const client = buildClientContext(CTX, playfulEnv("proactive.ui_resisted", payload));
+      expect(client.trigger.kind).toBe("proactive");
+      expect("ui_resisted" in client.trigger).toBe(false);
+    }
+  });
+
+  it("projects a changed control's control and value and omits the field when either is not text", () => {
+    const valid = buildClientContext(
+      CTX,
+      playfulEnv("proactive.ui_control_changed", { control: "voice_muted", value: "muted" }),
+    );
+    expect(valid.trigger.kind).toBe("proactive");
+    expect(valid.trigger.ui_control_changed).toEqual({ control: "voice_muted", value: "muted" });
+
+    for (const payload of [
+      {},
+      { control: "voice_muted" },
+      { control: ["voice"], value: "muted" },
+      { control: "voice_muted", value: "  " },
+    ]) {
+      const client = buildClientContext(CTX, playfulEnv("proactive.ui_control_changed", payload));
+      expect(client.trigger.kind).toBe("proactive");
+      expect("ui_control_changed" in client.trigger).toBe(false);
+    }
+  });
+
+  it.each([
+    [
+      "a resisted control",
+      "proactive.ui_resisted",
+      { action: 42 },
+      "ui_resisted",
+      { action: "42" },
+    ],
+    [
+      "a changed control",
+      "proactive.ui_control_changed",
+      { control: "click_through", value: true },
+      "ui_control_changed",
+      { control: "click_through", value: "true" },
+    ],
+  ] as const)("coerces %s scalar payload values to text", (_label, eventName, payload, field, expected) => {
+    const client = buildClientContext(CTX, playfulEnv(eventName, payload));
+    expect(client.trigger[field]).toEqual(expected);
   });
 });
 

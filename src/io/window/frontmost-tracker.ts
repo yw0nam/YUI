@@ -12,6 +12,8 @@ import type { OsEventPayload } from "./tauri-listen";
 interface FrontmostTracker {
   onTick: (payload: OsEventPayload) => void;
   get: () => FrontmostState | undefined;
+  isFullscreen: () => boolean;
+  isPresenting: () => boolean;
 }
 
 // Same order as the watcher's idle threshold: a clear longer than this is a real
@@ -24,9 +26,17 @@ export function createFrontmostTracker(): FrontmostTracker {
   // does not restart since; a clear past RESTORE_GRACE_MS is a real absence.
   let lastKnown: FrontmostState | undefined;
   let clearedAt: number | undefined;
+  let fullscreen = false;
+  let presenting = false;
   return {
     onTick(payload) {
+      if (payload.event_name === "os_presentation_mode") {
+        if (typeof payload.data.presenting === "boolean") presenting = payload.data.presenting;
+        return;
+      }
       if (payload.event_name !== "os_idle_tick") return;
+      // A tick that omits or nulls the flag clears it, so a stale true never sticks.
+      fullscreen = typeof payload.data.fullscreen === "boolean" ? payload.data.fullscreen : false;
       const app = payload.data.frontmost_app ?? undefined;
       const windowTitle = payload.data.frontmost_title ?? undefined;
       if (app === undefined && windowTitle === undefined) {
@@ -56,5 +66,7 @@ export function createFrontmostTracker(): FrontmostTracker {
       lastKnown = state;
     },
     get: () => state,
+    isFullscreen: () => fullscreen,
+    isPresenting: () => presenting,
   };
 }

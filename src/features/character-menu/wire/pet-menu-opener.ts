@@ -2,6 +2,7 @@
 
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { ResistibleAction } from "../../../contract/types";
 import type { CharacterMenu, MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import { MENU_OPEN_ATTR } from "../../../ui/surfaces/interactive-overlay";
@@ -26,13 +27,15 @@ export function createPetMenuOpener(deps: {
     abortTravel(): Promise<void>;
   };
   readPlacement: () => Promise<MenuPlacementRead>;
-  ports: { read(): MenuState; actions: MenuActions };
+  ports: { read(sessionId?: string): MenuState; actions: MenuActions };
   /** Rest's changes, which redraw a shown menu without a click. */
   subscribeRest(cb: () => void): () => void;
   /** Her attitude's changes, which redraw a shown menu without a click. */
   subscribeAttitude(cb: () => void): () => void;
   emit(message: CharacterMenu): void;
   focusWindow(): Promise<void>;
+  /** The menu's first pick on a resisted action; the session names the open. */
+  onResisted?: (sessionId: string, action: ResistibleAction) => void;
 }): {
   /** Asks the menu window to open, unless an open of this window is pending or shown. */
   open(): Promise<void>;
@@ -51,7 +54,7 @@ export function createPetMenuOpener(deps: {
 
   const ours = (id: string): boolean => id.startsWith(`${deps.label}#`);
   const sendState = (): void => {
-    if (current && shown) emit({ type: "state", id: current, state: ports.read() });
+    if (current && shown) emit({ type: "state", id: current, state: ports.read(current) });
   };
   const offRest = deps.subscribeRest(sendState);
   const offAttitude = deps.subscribeAttitude(sendState);
@@ -116,7 +119,7 @@ export function createPetMenuOpener(deps: {
       id,
       kind: deps.kind,
       name: deps.name(),
-      state: ports.read(),
+      state: ports.read(id),
       ...placement,
       hitTest: deps.hitTest(),
     });
@@ -155,7 +158,11 @@ export function createPetMenuOpener(deps: {
         // The open's state may be older than the window took to show.
         sendState();
       } else if (message.type === "action") void run(message);
-      else if (message.type === "closed" && message.id === current) {
+      else if (message.type === "resisted") {
+        if (message.id !== current) return;
+        deps.onResisted?.(message.id, message.action);
+        sendState();
+      } else if (message.type === "closed" && message.id === current) {
         end();
         if (message.refocus)
           void deps.focusWindow().catch((err) => log.warn("focus_failed", { error: String(err) }));

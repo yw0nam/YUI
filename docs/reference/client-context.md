@@ -538,7 +538,7 @@ The `ClientContext` field is `files_attached?: { kind: "file" | "folder"; path: 
 
 ## Trigger lines
 
-Exactly one headline `trigger: …` line describes what fired the turn. The client chooses it by what the turn actually carries: a screen transition, a cue, a milestone, a relation shift, or a bare kind fallback. Zero or more follow-up lines add detail.
+Exactly one headline `trigger: …` line describes what fired the turn. The client chooses it by what the turn actually carries: a screen transition, a cue, a UI resistance or control change, a milestone, a relation shift, or a bare kind fallback. Zero or more follow-up lines add detail.
 
 `trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, or `focus`.
 
@@ -546,7 +546,7 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 |---|---|---|
 | `user` | User spoke or typed | The user's message text; from the unified chat window the text keeps the visible `@name` |
 | `schedule` | A user-configured time-of-day cue fired | Background marker |
-| `proactive` | A configured engagement cue, tap-bored cue, region-touch cue, or screen transition fired | Background marker |
+| `proactive` | A configured engagement cue, tap-bored cue, region-touch cue, screen transition, or playful UI trigger fired | Background marker |
 | `signals` | An external producer POSTed a burst to the `/signals` ingress, or a YUI-hosted MCP server sent one | Background marker |
 | `milestone` | A once-per-day client clock fact fired on the first present tick of the local day | Background marker |
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended | Background marker |
@@ -685,6 +685,34 @@ An `app_switched` turn that lacks `from_dwell_min` drops the whole clause. It do
 
 The departed window's title is not carried. A title the user has already left is history, not present state.
 
+### Playful UI
+
+The playful UI turns have no user utterance. Both families skip pacing, do-not-disturb holds, and presence waits (`waitClass: "now"`, `expiry: "none"`). They still count against the hourly cap, take source debounce, and wait behind an in-flight call, speech, or Entrance.
+
+#### UI resisted
+
+```text
+trigger: ui resisted; the character playfully pushed away <action>
+```
+
+`proactive.ui_resisted` fires when the user's first click on a resisted control, such as `Quit` or `Rest`, does not execute it. The character's playful response is the backend's judgment.
+
+The `ClientContext` field is `trigger.ui_resisted?: { action }`. `action` names the control the character pushed away, through the sanitization above. A waited item reads `waited: ui resisted; the character playfully pushed away <action> came up <age>, at <HH:MM> local`.
+
+On Chat Completions, the user message is `(you playfully pushed away my button)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
+
+#### UI control changed
+
+```text
+trigger: ui control changed; the user changed <control> to <value>
+```
+
+`proactive.ui_control_changed` fires when the user changes one of the character's controls, such as muting her, lowering the proactive pace, toggling click-through, swapping her body, or stopping her speech mid-way.
+
+The `ClientContext` field is `trigger.ui_control_changed?: { control, value }`. `control` names the control and `value` is its new value, both through the sanitization above. A number or boolean value renders as text. A waited item reads `waited: ui control changed; the user changed <control> to <value> came up <age>, at <HH:MM> local`.
+
+On Chat Completions, the user message is `(I just changed one of your controls)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
+
 ### Signals
 
 ```text
@@ -803,6 +831,8 @@ The string is client-only framing. It gives the agent a concrete stimulus in the
 | `proactive.dropped` | `(I just dropped you from mid-air)` |
 | `proactive.screen_app_switched` | `(I just moved over to something else on my screen)` |
 | `proactive.screen_long_session` | `(I've been in the same thing on my screen for a while)` |
+| `proactive.ui_resisted` | `(you playfully pushed away my button)` |
+| `proactive.ui_control_changed` | `(I just changed one of your controls)` |
 | `proactive.*` (other) | `(I've gone quiet for a while)` |
 | `schedule.*` | `(it's the time of day you check in on me)` |
 | `signals.batch` | `(a few signals batched up for you)` |

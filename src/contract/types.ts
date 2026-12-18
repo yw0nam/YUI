@@ -493,6 +493,10 @@ export interface TriggerMeta {
   relation?: { from: Attitude; to: Attitude; direction: "rose" | "fell" };
   /** focus.ended — a Focus choice the user started ended by timer or End now. */
   focus?: { planned_min: number; elapsed_min: number; ended_early: boolean };
+  /** proactive.ui_resisted — the character playfully pushed away the user's click on a control. */
+  ui_resisted?: { action: string };
+  /** proactive.ui_control_changed — the user changed one of the character's controls. */
+  ui_control_changed?: { control: string; value: string };
   /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
@@ -513,7 +517,15 @@ export interface TriggerMeta {
 /** One member a bundle carried, projected like a trigger with its own fire time. */
 export type WaitedItem = Pick<
   TriggerMeta,
-  "kind" | "cue" | "milestone" | "addressed" | "screen" | "idle_elapsed_min" | "relation"
+  | "kind"
+  | "cue"
+  | "milestone"
+  | "addressed"
+  | "screen"
+  | "idle_elapsed_min"
+  | "relation"
+  | "ui_resisted"
+  | "ui_control_changed"
 > & {
   /** Epoch ms of the member's own fire. */
   at: number;
@@ -699,6 +711,15 @@ export interface EndpointsConfig {
   tts_default_voices?: Record<"en" | "ja" | "ko", { id: string; name: string }>;
   /** Maximum context token count for the active chat model. */
   chat_model_context_window?: number;
+}
+
+/** A Character menu pick the playful gate may resist once per menu open. */
+export const RESISTIBLE_ACTIONS = ["quit", "step_aside", "turn-off", "rest", "reset"] as const;
+
+export type ResistibleAction = (typeof RESISTIBLE_ACTIONS)[number];
+
+export function isResistibleAction(v: unknown): v is ResistibleAction {
+  return (RESISTIBLE_ACTIONS as readonly unknown[]).includes(v);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

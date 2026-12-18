@@ -33,6 +33,9 @@ export function MenuView({ store }: MenuViewProps) {
       >
         {children}
       </div>
+      <div className="yui-cmenu__sr-status" role="status" aria-live="polite" aria-atomic="true">
+        {draw.statusAnnouncement}
+      </div>
       {draw.measuring.map((box) => (
         <div key={box.id} className="yui-cmenu__measure">
           {box.items.map((item) => (

@@ -1,11 +1,16 @@
 /** Stores, config, cross-window sync, and the settings panel remounted on locale change, bound to the query's preset when it names one, and editing the preset `?edit=` names. */
+import { invoke } from "@tauri-apps/api/core";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
 import {
   createLocalAccessSection,
   createPresetNameResolver,
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
-import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
+import {
+  createQuickControls,
+  createSettingsStage,
+  listOpenApps,
+} from "../../features/quick-controls";
 import { createStepAsideClient } from "../../features/step-aside";
 import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
@@ -115,6 +120,8 @@ export async function wireSettingsWindow(deps: {
     screenshotSettings,
     idleThrottleSettings,
     stepAsidePresentationsSettings,
+    playfulReactionsSettings,
+    excludedAppsSettings,
     proactiveSettings,
     scheduleSettings,
     workflowSettings,
@@ -271,6 +278,9 @@ export async function wireSettingsWindow(deps: {
       settings: screenshotSettings,
       idleThrottleSettings,
       stepAsidePresentationsSettings,
+      playfulReactionsSettings,
+      excludedAppsSettings,
+      listOpenApps: () => listOpenApps({ isTauri, invoke }),
       windows: isTauri() && isWindows(),
       gazeSettings,
       toolPanelsSettings,

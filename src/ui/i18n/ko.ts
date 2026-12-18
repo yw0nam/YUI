@@ -217,6 +217,11 @@ const ko: Record<string, string> = {
   "character_menu.unified": "통합 채팅창",
   "character_menu.reset": "대화 초기화",
   "character_menu.turn_off": "끄기",
+  "character_menu.quit": "종료",
+  "character_menu.quit_failed":
+    "YUI를 종료하지 못했습니다. 시스템 트레이의 YUI 종료를 사용해 주세요.",
+  "character_menu.resisted_status":
+    "{name}가 {label} 버튼을 장난스럽게 밀어냈습니다. 한 번 더 실행하면 바로 적용됩니다.",
   "character_menu.label": "{name}의 캐릭터 메뉴",
   "character_menu.on": "켜짐",
   "character_menu.sure": "정말요?",
@@ -824,6 +829,20 @@ const ko: Record<string, string> = {
   "presentation.sub":
     "시스템이 발표 모드에 들어가면 캐릭터를 숨기고 렌더링을 멈춥니다. 일반 전체 화면 앱이나 게임에서는 그대로 남아 있습니다.",
   "presentation.aria": "발표 중 자리 비우기",
+  "playful.section": "장난스러운 반응",
+  "playful.label": "장난스러운 반응",
+  "playful.sub": "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나 제어 변경에 반응합니다.",
+  "playful.aria": "장난스러운 반응",
+  "playful.excluded_label": "제외할 앱",
+  "playful.excluded_sub": "아래 앱이 화면 앞에 있을 때는 장난스러운 반응을 잠시 멈춥니다.",
+  "playful.excluded_empty":
+    "제외된 앱이 아직 없습니다. 조용히 있어야 할 앱(게임이나 녹화 도구 등)을 추가해 보세요.",
+  "playful.excluded_open_label": "열려 있는 앱에서 추가",
+  "playful.excluded_open_sub": "현재 열려 있는 창",
+  "playful.excluded_placeholder": "앱 이름 (예: Blender)",
+  "playful.excluded_input_aria": "제외할 앱 이름",
+  "playful.excluded_add": "추가",
+  "playful.excluded_remove_aria": "제외할 앱에서 {app} 제거",
   "gaze.label": "커서 따라보기",
   "gaze.sub": "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",
   "gaze.aria": "커서 따라보기",

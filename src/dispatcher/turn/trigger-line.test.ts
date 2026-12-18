@@ -219,6 +219,26 @@ describe("triggerLineOf", () => {
     ).toBe("12:00 Lunch +1");
   });
 
+  it.each<[string, string, Record<string, unknown>]>([
+    ["a resisted control", "proactive.ui_resisted", { action: "quit", label: "quit" }],
+    [
+      "a changed control",
+      "proactive.ui_control_changed",
+      { control: "voice_muted", value: "muted", label: "Voice: None" },
+    ],
+  ])("shows no trigger line for playful UI %s even when its payload carries a label", (_name, eventName, payload) => {
+    expect(
+      triggerLineOf(
+        envOf({
+          source: "os_event_watcher",
+          event_name: eventName,
+          payload,
+        }),
+        t,
+      ),
+    ).toBeNull();
+  });
+
   it.each<[string, BusEnvelope]>([
     [
       "a long session",

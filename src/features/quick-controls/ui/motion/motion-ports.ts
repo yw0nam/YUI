@@ -5,10 +5,21 @@ import type {
   createLipsyncSettings,
   LipsyncSettings,
 } from "../../../../settings/avatar/lipsync-settings";
+import type { ExcludedAppsSettings } from "../../../../settings/playful/excluded-apps-settings";
 import type { SwitchRowStore } from "../switches/store-switch-row";
 
 type Subscribe = (cb: () => void) => () => void;
 type LipsyncStore = ReturnType<typeof createLipsyncSettings>;
+
+/** The excluded-apps list the group reads, adds to and removes from. */
+export interface ExcludedAppsPort {
+  get(): string[];
+  subscribe: Subscribe;
+  add(app: string): void;
+  remove(app: string): void;
+  includes(app: string): boolean;
+  isFull(): boolean;
+}
 
 export interface MotionPorts {
   lipsync: {
@@ -24,6 +35,12 @@ export interface MotionPorts {
   entrance?: SwitchRowStore;
   idleThrottle: SwitchRowStore;
   stepAsidePresentations: SwitchRowStore;
+  /** Device-wide Playful reactions switch (menu resistance and control reactions). */
+  playfulReactions: SwitchRowStore;
+  /** Device-wide excluded apps where playful reactions pause while frontmost. */
+  excludedApps: ExcludedAppsPort;
+  /** Names of currently open apps for the excluded-apps quick picks; [] when none can be read. */
+  listOpenApps: () => Promise<readonly string[]>;
 }
 
 export function createMotionPorts(deps: {
@@ -35,8 +52,11 @@ export function createMotionPorts(deps: {
   entranceSettings?: SwitchRowStore;
   idleThrottleSettings: SwitchRowStore;
   stepAsidePresentationsSettings: SwitchRowStore;
+  playfulReactionsSettings: SwitchRowStore;
+  excludedAppsSettings: ExcludedAppsSettings;
+  listOpenApps?: () => Promise<readonly string[]>;
 }): MotionPorts {
-  const { lipsync } = deps;
+  const { lipsync, excludedAppsSettings } = deps;
   // A change repaints synchronously, so the DOM is current when the event that wrote the store returns.
   const whileOpen =
     (subscribe: Subscribe): Subscribe =>
@@ -55,5 +75,15 @@ export function createMotionPorts(deps: {
     entrance: deps.entranceSettings && rowStore(deps.entranceSettings),
     idleThrottle: rowStore(deps.idleThrottleSettings),
     stepAsidePresentations: rowStore(deps.stepAsidePresentationsSettings),
+    playfulReactions: rowStore(deps.playfulReactionsSettings),
+    excludedApps: {
+      get: excludedAppsSettings.get,
+      add: excludedAppsSettings.add,
+      remove: excludedAppsSettings.remove,
+      includes: excludedAppsSettings.includes,
+      isFull: excludedAppsSettings.isFull,
+      subscribe: whileOpen((cb) => excludedAppsSettings.subscribe(() => cb())),
+    },
+    listOpenApps: deps.listOpenApps ?? (async () => []),
   };
 }

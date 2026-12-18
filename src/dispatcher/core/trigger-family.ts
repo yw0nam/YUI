@@ -15,7 +15,9 @@ export type Tier2TriggerFamily =
   | "signals_urgent"
   | "addressed"
   | "relation_shift"
-  | "focus_ended";
+  | "focus_ended"
+  | "ui_resisted"
+  | "ui_control_changed";
 
 /** What do-not-disturb does to a family: lets it through, holds it for later, or drops it for good. */
 export type DndPolicy = "pass" | "hold" | "drop";
@@ -148,6 +150,20 @@ export const FAMILY_RULES = {
     waitClass: "room",
     expiry: "none",
   },
+  ui_resisted: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
+  ui_control_changed: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
 } satisfies Record<Tier2TriggerFamily, FamilyRules>;
 
 /**
@@ -171,6 +187,8 @@ export function resolveTriggerFamily(
   }
   if (n.startsWith("proactive.")) {
     if (env.source === "os_event_watcher") {
+      if (n === "proactive.ui_resisted") return "ui_resisted";
+      if (n === "proactive.ui_control_changed") return "ui_control_changed";
       // by_user is internal routing only; context-builder never serializes it.
       return n === "proactive.dropped" && env.payload?.by_user === false
         ? "self_fall_dropped"

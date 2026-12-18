@@ -1,0 +1,1968 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Playful Character Menu Resistance, Menu Quit &amp; Excluded Apps Mock (#2664)</title>
+<!-- Storyboard mock for issue #2664 (decisions D-47, D-48, D-49; part of #2507 / #2663).
+     Links the app's real tokens and component stylesheets from ../../src/...; only mock-only staging
+     (desktop backdrop, silhouette character, toolbar, captions) and clearly marked proposed #2664 CSS
+     live in <style>. Open directly from disk in any browser. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/relation-icon/hearts.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Proposed #2664 component CSS (to land in character-menu.css & playful-section.css) ── */
+@keyframes yui-cmenu-resist-left {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  28%  { transform: translate3d(-20px, -2px, 0) rotate(-2.5deg); }
+  58%  { transform: translate3d(5px, 0, 0) rotate(0.8deg); }
+  80%  { transform: translate3d(-3px, 0, 0) rotate(-0.3deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes yui-cmenu-resist-right {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  28%  { transform: translate3d(20px, -2px, 0) rotate(2.5deg); }
+  58%  { transform: translate3d(-5px, 0, 0) rotate(-0.8deg); }
+  80%  { transform: translate3d(3px, 0, 0) rotate(0.3deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) .yui-cmenu__col--left .yui-cmenu__pill.is-resisted {
+    animation: yui-cmenu-resist-left 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+  :root:not([data-reduced-motion="true"]) .yui-cmenu__col--right .yui-cmenu__pill.is-resisted {
+    animation: yui-cmenu-resist-right 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  }
+}
+
+.yui-cmenu__sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Proposed Settings › Motion and desktop › Excluded apps */
+.yui-excluded-apps.is-dim {
+  opacity: 0.65;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-excluded-apps__empty {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  color: var(--yui-text-mute);
+}
+
+.yui-excluded-apps .yui-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.yui-excluded-apps__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.yui-excluded-apps__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.yui-excluded-apps__chip svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: none;
+}
+
+.yui-excluded-apps__add-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.yui-excluded-apps__add-form .yui-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.yui-excluded-apps__name {
+  overflow-wrap: anywhere;
+}
+
+/* ── Mock-only staging tokens & page chrome (OKLCH warm neutrals, never #000 / #fff) ── */
+:root {
+  --mock-desk: oklch(0.89 0.008 82);
+  --mock-desk-card: oklch(0.95 0.007 82);
+  --mock-desk-line: oklch(0.35 0.02 65 / 0.12);
+  --mock-desk-ink: oklch(0.36 0.02 65 / 0.55);
+  --mock-desk-game: oklch(0.22 0.028 250);
+  --mock-desk-game-accent: oklch(0.58 0.14 235 / 0.35);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
+  --mock-avatar-fill: oklch(0.56 0.04 65);
+  --mock-avatar-hair: oklch(0.38 0.04 58);
+  --mock-avatar-skin: oklch(0.88 0.035 72);
+  --mock-avatar-blush: oklch(0.72 0.12 24 / 0.5);
+  --mock-avatar-cloth: oklch(0.46 0.05 64);
+  --mock-avatar-arm: oklch(0.62 0.11 62);
+  --mock-tray-bg: oklch(0.97 0.005 85);
+}
+
+:root[data-theme="hearth"] {
+  --mock-desk: oklch(0.25 0.012 70);
+  --mock-desk-card: oklch(0.21 0.012 70);
+  --mock-desk-line: oklch(0.92 0.01 80 / 0.1);
+  --mock-desk-ink: oklch(0.82 0.014 75 / 0.55);
+  --mock-win-edge: oklch(0.92 0.01 80 / 0.28);
+  --mock-avatar-fill: oklch(0.68 0.04 72);
+  --mock-avatar-hair: oklch(0.44 0.04 64);
+  --mock-avatar-skin: oklch(0.85 0.035 72);
+  --mock-avatar-cloth: oklch(0.54 0.05 68);
+  --mock-avatar-arm: oklch(0.78 0.12 74);
+  --mock-tray-bg: oklch(0.22 0.014 70);
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.mock-page {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 64px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.mock-header { display: grid; gap: 6px; }
+.mock-header h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 82ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Display toolbar */
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-bar__group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
+.mock-bar__group[hidden] { display: none; }
+.mock-bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease), color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-step-pill:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Stepper */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.mock-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 20rem;
+}
+.mock-step-pill {
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease), border-color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-step-pill[aria-current="step"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-step-count {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frame-local interactive strip */
+.mock-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  border: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+}
+.mock-subbar[hidden] { display: none; }
+
+/* Stage container */
+.mock-stagewrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 16px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge);
+  background: var(--mock-desk);
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-start;
+  min-height: 640px;
+}
+.mock-stagewrap--game {
+  background: var(--mock-desk-game);
+}
+
+/* Readable desktop backdrop behind transparent character window */
+.mock-desktop {
+  position: relative;
+  width: 820px;
+  height: 620px;
+  border-radius: var(--yui-radius-group);
+  overflow: hidden;
+  background: var(--mock-desk);
+  border: 1px solid var(--mock-desk-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mock-desktop--game {
+  background: radial-gradient(circle at 28% 24%, var(--mock-desk-game-accent), var(--mock-desk-game) 72%);
+}
+.mock-desktop__bgdoc {
+  position: absolute;
+  inset: 22px 26px;
+  border-radius: 10px;
+  background: var(--mock-desk-card);
+  border: 1px solid var(--mock-desk-line);
+  padding: 18px 22px;
+  color: var(--mock-desk-ink);
+  font-size: 12px;
+  line-height: 1.7;
+  pointer-events: none;
+  user-select: none;
+}
+.mock-desktop__bgdoc h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mock-desk-ink);
+}
+.mock-desktop__bgdoc p { margin: 0 0 8px; max-width: 34ch; }
+.mock-desktop__game-hud {
+  position: absolute;
+  inset: 18px;
+  border-radius: 10px;
+  border: 1px solid oklch(0.86 0.04 235 / 0.22);
+  padding: 14px 18px;
+  color: oklch(0.92 0.02 235 / 0.72);
+  font-size: 12px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.mock-desktop__game-tag {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: var(--yui-radius-pill);
+  background: oklch(0.16 0.02 250 / 0.7);
+  border: 1px solid oklch(0.82 0.04 235 / 0.25);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 400 x 600 character window boundary */
+.mock-pet-win {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  border: 1px dashed var(--mock-win-edge);
+  border-radius: 10px;
+  z-index: 2;
+  flex: none;
+}
+.mock-pet-win__tag {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim);
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.mock-desktop--game .mock-pet-win__tag {
+  background: oklch(0.18 0.014 70 / 0.85);
+  color: oklch(0.88 0.015 80);
+}
+
+/* Character menu overlay window centered over character window */
+.mock-cmenu-host {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.mock-cmenu-host .yui-cmenu {
+  position: absolute;
+  inset: 0;
+}
+
+/* Character SVG inside 400x600 window */
+.mock-char-svg {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: 230px;
+  height: 360px;
+  overflow: visible;
+  pointer-events: none;
+}
+@keyframes mock-arm-reach-left {
+  0%   { transform: rotate(0deg) translate(0, 0); }
+  30%  { transform: rotate(36deg) translate(-34px, -14px); }
+  65%  { transform: rotate(32deg) translate(-28px, -12px); }
+  100% { transform: rotate(0deg) translate(0, 0); }
+}
+@keyframes mock-arm-reach-right {
+  0%   { transform: rotate(0deg) translate(0, 0); }
+  30%  { transform: rotate(-36deg) translate(34px, -14px); }
+  65%  { transform: rotate(-32deg) translate(28px, -12px); }
+  100% { transform: rotate(0deg) translate(0, 0); }
+}
+.mock-arm-left { transform-origin: 96px 146px; }
+.mock-arm-right { transform-origin: 144px 146px; }
+.mock-arm-left.is-reaching {
+  animation: mock-arm-reach-left 440ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.mock-arm-right.is-reaching {
+  animation: mock-arm-reach-right 440ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* Speech bubble inside 400x600 character window (matches DESIGN.md § Speech bubble: 22px 20px 18px, 1.75 line-height, Scrim fill) */
+.mock-bubble-slot {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  width: min(356px, calc(100% - 20px));
+  max-height: 144px;
+  overflow-y: auto;
+  z-index: 4;
+  pointer-events: auto;
+}
+.mock-bubble-box {
+  position: relative;
+  padding: 22px 20px 18px;
+  border-radius: 18px;
+  background: var(--yui-scrim);
+  border: 1.5px solid var(--yui-cloud-line);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-speech);
+  line-height: 1.75;
+}
+
+/* Status label / notice at top edge of 400x600 pet window (icon-only at rest, revealed detail on notice) */
+.mock-status-top {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: calc(100% - 20px);
+}
+.mock-notice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-danger-soft);
+  box-shadow: var(--yui-float);
+  color: var(--yui-danger);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.mock-notice-pill svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.mock-notice-dismiss {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--yui-text-mute);
+  cursor: pointer;
+}
+.mock-notice-dismiss:hover {
+  background: var(--yui-hover);
+  color: var(--yui-text);
+}
+.mock-status-icon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  padding: 0 0.45rem;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+}
+.mock-status-icon-pill svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Mock-only polite live-region callout (visualizes what screen readers hear) */
+.mock-a11y-toast {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: calc(100% - 28px);
+  padding: 6px 11px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-accent-soft);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.4;
+}
+.mock-a11y-toast strong { color: var(--yui-accent-ink); }
+
+/* Mock focus ring helper so keyboard focus stays visible even when clicking mock controls */
+.mock-focus-pin {
+  outline: 2px solid var(--yui-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Native tray menu sketch beside character window (F3) */
+.mock-tray-card {
+  position: absolute;
+  right: 18px;
+  top: 22px;
+  width: 196px;
+  border-radius: 10px;
+  background: var(--mock-tray-bg);
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  padding: 6px;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text);
+  z-index: 6;
+}
+.mock-tray-card__head {
+  padding: 4px 8px 6px;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  border-bottom: 1px solid var(--yui-edge);
+  margin-bottom: 4px;
+}
+.mock-tray-item {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--yui-text-dim);
+}
+.mock-tray-item--quit {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--yui-edge);
+  color: var(--yui-danger);
+  font-weight: 600;
+}
+
+/* Exited desktop card (F3 after 2nd click) */
+.mock-exit-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 16px;
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  text-align: center;
+  max-width: 280px;
+}
+
+/* Settings window shell (matches permissions-commands.html 1160x680 & 880x640) */
+.mock-settings-win {
+  position: relative;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+  display: flex;
+  flex: none;
+}
+.mock-settings-stage {
+  flex: 0 0 380px;
+  background: var(--yui-stage-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 20px 16px 18px;
+  position: relative;
+}
+.mock-settings-win--min .mock-settings-stage {
+  flex-basis: 320px;
+}
+.mock-settings-stage__foot {
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--yui-edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.mock-settings-stage__name {
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+.mock-settings-stage__meta {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+.mock-settings-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  border-left: 1px solid var(--yui-edge);
+  display: flex;
+  flex-direction: column;
+  background: var(--yui-panel-bg);
+}
+
+/* Caption panel */
+.mock-cap {
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  display: grid;
+  gap: 10px;
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mock-cap__title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-cap__journey {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 4px 12px;
+  font-size: var(--yui-fs-sub);
+}
+.mock-cap dt { color: var(--yui-text-mute); font-weight: 600; }
+.mock-cap dd { margin: 0; color: var(--yui-text-dim); }
+.mock-beats {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-beats strong { color: var(--yui-text); }
+
+/* Reference summary table */
+.mock-ref {
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  display: grid;
+  gap: 10px;
+}
+.mock-ref h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+}
+.mock-table th,
+.mock-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-top: 1px solid var(--yui-edge);
+  vertical-align: top;
+}
+.mock-table th {
+  color: var(--yui-text-mute);
+  font-weight: 600;
+  border-top: 0;
+}
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-header">
+    <div class="mock-mute">YUI Storyboard Mock · Issue #2664 · Decisions D-47, D-48, D-49</div>
+    <h1>Playful Character Menu Resistance, Menu Quit &amp; Excluded Apps</h1>
+    <p class="mock-lede">
+      Twelve-frame storyboard across the 400&times;600 character window, Character menu, and Settings &rsaquo; Motion and desktop (1160&times;680 &amp; 880&times;640).
+      Links the real stylesheets in <code>../../src/</code>; pills and Settings controls are live inside the stage so you can test 1-shot resistance, 2nd-click direct execution, neutral inline confirmation, and focus handoff.
+    </p>
+  </header>
+
+  <section class="mock-bar" aria-label="Display controls">
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Theme</span>
+      <div class="mock-seg" role="group" aria-label="Theme" id="segTheme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Text size</span>
+      <div class="mock-seg" role="group" aria-label="Text size" id="segScale">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="mock-bar__group">
+      <span class="mock-bar__lbl">Motion</span>
+      <div class="mock-seg" role="group" aria-label="Motion" id="segMotion">
+        <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-v="reduced" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+    <div class="mock-bar__group" id="grpWinSize" hidden>
+      <span class="mock-bar__lbl">Settings window</span>
+      <div class="mock-seg" role="group" aria-label="Settings window size" id="segWinSize">
+        <button type="button" data-v="1160" aria-pressed="true">1160&times;680</button>
+        <button type="button" data-v="880" aria-pressed="false">880&times;640</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="btnPrev">&lsaquo; Back</button>
+    <div class="mock-step-pills" id="stepPills"></div>
+    <button type="button" class="mock-btn" id="btnNext">Next &rsaquo;</button>
+    <span class="mock-step-count" id="stepCount">1 / 12</span>
+    <button type="button" class="mock-btn" id="btnReplay">Replay motion</button>
+  </nav>
+
+  <div class="mock-subbar" id="subBar" hidden></div>
+
+  <div class="mock-stagewrap" id="stageWrap"></div>
+  <!-- Persistent live region mounted outside role="menu" so screen readers announce updates -->
+  <div class="yui-cmenu__sr-status" id="cmenuLiveRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <section class="mock-cap" aria-live="polite" id="capBox">
+    <div class="mock-cap__head">
+      <h2 class="mock-cap__title" id="capTitle"></h2>
+      <span class="mock-cap__journey" id="capJourney"></span>
+    </div>
+    <dl>
+      <dt>Shows</dt><dd id="capShows"></dd>
+      <dt>User</dt><dd id="capUser"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <div class="mock-beats" id="capBeats" hidden></div>
+  </section>
+
+  <section class="mock-ref" aria-label="Behaviour rules verified in this mock">
+    <h2>Settled interaction rules (D-47 · D-48 · D-49)</h2>
+    <table class="mock-table">
+      <thead>
+        <tr>
+          <th>Surface / Trigger</th>
+          <th>Sulking / Playful gate ON</th>
+          <th>Neutral / Etiquette quiet / Reduced motion</th>
+          <th>Escape / Failure path</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Character menu <code>More &rsaquo; Quit</code> (<code>main</code> only)</td>
+          <td>1st click: 320 ms Arm-IK push + 1-shot pill spring (<code>is-resisted</code>) + sulky face + <code>proactive.ui_resisted</code>; menu stays open. 2nd click: immediate <code>quit_app</code> (no 3rd click).</td>
+          <td>1st click morphs in place into <code>Sure?</code> / <code>Cancel</code> (focus on <code>Cancel</code>). <code>Esc</code> or <code>Cancel</code> restores <code>Quit</code>.</td>
+          <td><code>quit_app</code> IPC error shows pet-window Danger notice directing to System Tray <code>Quit YUI</code> (always 1-click immediate).</td>
+        </tr>
+        <tr>
+          <td>Keyboard <code>Enter</code> / <code>Space</code> on resisted pill</td>
+          <td>Focus stays pinned on pill (zero jump); polite <code>role="status"</code> announces resistance; Arm-IK + speech play; 2nd activation executes immediately.</td>
+          <td>Standard immediate activation / inline confirm. Under <code>prefers-reduced-motion: reduce</code>, resistance is skipped completely.</td>
+          <td><code>Esc</code> goes back or closes the menu immediately.</td>
+        </tr>
+        <tr>
+          <td><code>Step aside</code>, <code>Rest</code>, <code>Turn off</code> (<code>bound</code>), <code>Reset chat</code></td>
+          <td>1st click resists once (Max-1 per menu open + 30 min cooldown); 2nd click executes directly (bypassing <code>Sure?</code> for resisted danger items).</td>
+          <td>Normal action or inline <code>Sure?</code> / <code>Cancel</code> on <code>Turn off</code> &amp; <code>Reset chat</code>.</td>
+          <td>Cooldown or an etiquette blocker (reduced motion, DND, fullscreen, excluded app, or Playful reactions OFF) skips resistance.</td>
+        </tr>
+        <tr>
+          <td>Fourth-wall control reactions (<code>Voice: None</code>, <code>Pace: Less</code>, <code>Click-through</code>, <code>Body</code>, explicit <code>Stop</code>)</td>
+          <td>Single-owner store observer emits <code>proactive.ui_control_changed</code> once across Menu/Settings/Tray; backend replies in character (text-only when muted).</td>
+          <td>Paused silently during Rest, Focus, Quiet, Fullscreen (D-16: character stays visible), Presentation mode, Excluded apps, Step aside, switch OFF, or reduced motion.</td>
+          <td>Backend <code>[SILENT]</code> or offline shows zero error; the user's control change already succeeded.</td>
+        </tr>
+        <tr>
+          <td><code>Settings &rsaquo; Motion and desktop</code></td>
+          <td><code>Playful reactions</code> switch (default ON) + <code>Excluded apps</code> list (<code>&times;</code> remove with focus handoff), <code>Add from open apps</code> quick-pick chips, and manual input + <code>Add</code>.</td>
+          <td>Switch OFF dims <code>Excluded apps</code> to <code>opacity: 0.65</code> while staying editable (matching Proactive source folds).</td>
+          <td>If <code>list_windows</code> is empty or errors, quick-pick hides cleanly and manual input still works.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+(() => {
+  const ICONS = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    chev: '<svg class="yui-cmenu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>',
+    threads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    unified: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 20h8"/></svg>',
+    terminal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    quit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>',
+    talk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    rest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    stepAside: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M1 1l22 22"/></svg>',
+    clickThrough: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>',
+    listen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    body: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>',
+    voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+    pace: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>'
+  };
+
+  function heartSlotsHtml(attitude) {
+    const heartPath = 'M12 20.4s-7.4-4.8-9.3-9.2C1.2 7.6 3.5 4.2 7 4.2c2.1 0 3.9 1.2 5 3 1.1-1.8 2.9-3 5-3 3.5 0 5.8 3.4 4.3 7-1.9 4.4-9.3 9.2-9.3 9.2z';
+    const slots = [];
+    for (let i = 0; i < 5; i++) {
+      let cls = 'yui-hearts__outline';
+      let kind = 'empty';
+      if (attitude === 'hostile' && i === 0) { cls = 'yui-hearts__crack'; kind = 'full'; }
+      else if (attitude === 'cold' && i === 0) { cls = 'yui-hearts__ice'; kind = 'full'; }
+      else if (attitude === 'neutral' && i < 2) { cls = 'yui-hearts__rose'; kind = 'full'; }
+      else if (attitude === 'close') { cls = 'yui-hearts__rose'; kind = 'full'; }
+      slots.push(`<svg class="yui-hearts__slot" data-kind="${kind}" viewBox="0 0 24 24" aria-hidden="true"><path class="${cls}" d="${heartPath}"/></svg>`);
+    }
+    return `<span class="yui-hearts" data-attitude="${attitude}" aria-hidden="true">${slots.join('')}</span>`;
+  }
+
+  function characterSvg({ mood = 'neutral', reach = null, seated = false }) {
+    const sulky = mood === 'angry' || mood === 'sad';
+    const happy = mood === 'happy';
+    const brows = sulky
+      ? '<path d="M100 84l14 6" stroke="var(--mock-avatar-hair)" stroke-width="2.6" stroke-linecap="round"/><path d="M140 84l-14 6" stroke="var(--mock-avatar-hair)" stroke-width="2.6" stroke-linecap="round"/>'
+      : '<path d="M101 86q7-4 13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/><path d="M139 86q-7-4-13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>';
+    const mouth = sulky
+      ? '<path d="M113 111q7-4 14 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.2" stroke-linecap="round"/>'
+      : happy
+        ? '<path d="M112 108q8 7 16 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.2" stroke-linecap="round"/>'
+        : '<path d="M114 109q6 3 12 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>';
+    const blush = (sulky || happy)
+      ? '<ellipse cx="101" cy="105" rx="7" ry="3.5" fill="var(--mock-avatar-blush)"/><ellipse cx="139" cy="105" rx="7" ry="3.5" fill="var(--mock-avatar-blush)"/>'
+      : '';
+    const leftArmCls = reach === 'left' ? 'mock-arm-left is-reaching' : 'mock-arm-left';
+    const rightArmCls = reach === 'right' ? 'mock-arm-right is-reaching' : 'mock-arm-right';
+    const reachArc = reach === 'left'
+      ? '<path d="M76 172 Q 36 164 16 184" fill="none" stroke="var(--yui-accent)" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/>'
+      : reach === 'right'
+        ? '<path d="M164 172 Q 204 164 224 184" fill="none" stroke="var(--yui-accent)" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/>'
+        : '';
+
+    return `
+      <svg class="mock-char-svg" viewBox="0 0 240 390" role="img" aria-label="Character silhouette (${mood}${reach ? ', reaching ' + reach : ''})">
+        <!-- Back hair -->
+        <path d="M76 82c0-32 20-52 44-52s44 20 44 52l6 82c-16 10-84 10-100 0z" fill="var(--mock-avatar-hair)"/>
+        <!-- Body -->
+        <path d="M90 140c6-8 18-12 30-12s24 4 30 12l16 112c-20 8-72 8-92 0z" fill="var(--mock-avatar-cloth)"/>
+        <path d="M96 250l-8 118h24l8-88 8 88h24l-8-118z" fill="var(--mock-avatar-fill)" opacity="${seated ? '0.65' : '0.9'}"/>
+        <!-- Neck & Head -->
+        <rect x="111" y="118" width="18" height="20" rx="7" fill="var(--mock-avatar-skin)"/>
+        <ellipse cx="120" cy="92" rx="34" ry="38" fill="var(--mock-avatar-skin)"/>
+        <!-- Bangs -->
+        <path d="M84 82c4-26 20-40 36-40s32 14 36 40c-10-10-20-16-36-16s-26 6-36 16z" fill="var(--mock-avatar-hair)"/>
+        <!-- Eyes, brows, blush, mouth -->
+        <circle cx="107" cy="96" r="3.4" fill="var(--mock-avatar-hair)"/>
+        <circle cx="133" cy="96" r="3.4" fill="var(--mock-avatar-hair)"/>
+        ${brows}
+        ${blush}
+        ${mouth}
+        <!-- Arms (Arm-IK reach) -->
+        <g class="${leftArmCls}">
+          <path d="M94 146 L 68 206" stroke="${reach === 'left' ? 'var(--mock-avatar-arm)' : 'var(--mock-avatar-cloth)'}" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="66" cy="210" r="8" fill="var(--mock-avatar-skin)"/>
+        </g>
+        <g class="${rightArmCls}">
+          <path d="M146 146 L 172 206" stroke="${reach === 'right' ? 'var(--mock-avatar-arm)' : 'var(--mock-avatar-cloth)'}" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="174" cy="210" r="8" fill="var(--mock-avatar-skin)"/>
+        </g>
+        ${reachArc}
+      </svg>`;
+  }
+
+  function pillHtml({ id, icon, label, danger, back, chev, badge, resisted, focusPin, disabled, clickable }) {
+    const cls = ['yui-cmenu__pill'];
+    if (danger) cls.push('is-danger');
+    if (back) cls.push('is-back');
+    if (resisted) cls.push('is-resisted');
+    if (focusPin) cls.push('mock-focus-pin');
+    const dataAttr = clickable ? `data-demo-pill="${id}"` : '';
+    return `<button type="button" class="${cls.join(' ')}" role="menuitem" ${dataAttr} ${disabled ? 'disabled' : ''}>
+      ${ICONS[icon] || ''}
+      <span class="yui-cmenu__label">${label}</span>
+      ${badge ? `<span class="yui-cmenu__badge">${badge}</span>` : ''}
+      ${chev ? ICONS.chev : ''}
+    </button>`;
+  }
+
+  function confirmRowHtml({ actionId, focusCancel = true }) {
+    return `<div class="yui-cmenu__confirm" role="group" aria-label="Confirm ${actionId}">
+      <button type="button" class="yui-cmenu__pill yui-cmenu__sure" data-demo-confirm="sure">Sure?</button>
+      <button type="button" class="yui-cmenu__pill yui-cmenu__cancel ${focusCancel ? 'mock-focus-pin' : ''}" data-demo-confirm="cancel">Cancel</button>
+    </div>`;
+  }
+
+  // Global interactive state
+  const state = {
+    frameIdx: 0,
+    theme: 'dawn',
+    scale: '1',
+    motion: 'normal',
+    winSize: '1160',
+    // Frame-local interactive states
+    f2Resisted: true,
+    f2Confirming: false,
+    f2Exited: false,
+    f4Mode: 'keyboard', // 'keyboard' | 'ipc-fail'
+    f4Resisted: true,
+    f4Exited: false,
+    f4NoticeDismissed: false,
+    f5Confirming: true,
+    f5Exited: false,
+    f6Resisted: true,
+    f6SteppedAside: false,
+    f7Resisted: true,
+    f7Confirming: false,
+    f7TurnedOff: false,
+    f8Control: 'voice_muted', // 'voice_muted' | 'pace_less' | 'click_through' | 'body_swapped' | 'speech_stopped' | 'silent'
+    f9Confirming: true,
+    f9Exited: false,
+    // Settings interactive state (J5)
+    playfulOn: true,
+    f11PlayfulOn: false,
+    excludedApps: ['Blender', 'Counter-Strike'],
+    f12ExcludedApps: [],
+    openApps: ['Xcode', 'OBS Studio', 'Safari', 'Blender'],
+    draftApp: ''
+  };
+
+  function isReducedMotion() {
+    return state.motion === 'reduced' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  const CONTROL_REACTIONS = {
+    voice_muted: {
+      label: 'Voice: None',
+      status: 'Voice muted (text-only reply)',
+      trigger: 'trigger: ui control changed; the user changed voice_muted to muted',
+      speech: 'Oh, putting me on mute? Fine, I can still type right here where you can see me.',
+      showClickThroughIcon: false
+    },
+    pace_less: {
+      label: 'Pace: Less',
+      status: 'Proactive pace set to Less',
+      trigger: 'trigger: ui control changed; the user changed pace_less to low',
+      speech: 'Alright, alright. I will keep my interruptions down. Call me if you actually miss me.',
+      showClickThroughIcon: false
+    },
+    click_through: {
+      label: 'Click-through ON',
+      status: 'Click-through on · Alt+Shift+C',
+      trigger: 'trigger: ui control changed; the user changed click_through to on',
+      speech: 'Ghost mode? Hey, do not pretend I am not sitting right here on your screen.',
+      showClickThroughIcon: true
+    },
+    body_swapped: {
+      label: 'Body swapped',
+      status: 'Body changed to AvatarSample_B',
+      trigger: 'trigger: ui control changed; the user changed body_swapped to AvatarSample_B',
+      speech: 'New look all of a sudden? Give me a second to get used to these sleeves.',
+      showClickThroughIcon: false
+    },
+    speech_stopped: {
+      label: 'Stop (mid-speech)',
+      status: 'Explicit Stop pressed (not voice barge-in)',
+      trigger: 'trigger: ui control changed; the user changed speech_stopped to stopped',
+      speech: 'Hey, I was right in the middle of that sentence!',
+      showClickThroughIcon: false
+    },
+    silent: {
+      label: 'Failure: [SILENT] / offline',
+      status: 'Control changed: backend returned [SILENT] or offline',
+      trigger: 'No bubble and zero error chrome shown; control change already succeeded.',
+      speech: null,
+      showClickThroughIcon: false
+    }
+  };
+
+  const FRAMES = [
+    {
+      id: 'F1',
+      short: 'F1 · More (Sulking)',
+      journey: 'J1 · Quit while sulking',
+      title: 'F1 · Character menu More open on main (Mood = angry)',
+      shows: 'Main character (400×600) with name plate, hostile attitude hearts, and left column showing More: ‹ Back, Threads (2), Unified chat, Terminal, Reset chat, and the new Quit danger item at bottom.',
+      user: 'Right-clicks the character and opens More while Playful reactions is on and etiquette/cooldown holds.',
+      next: 'Clicking Quit triggers 1-shot Arm-IK push-away instead of jumping straight to Sure? / Cancel.',
+      beats: null,
+      kind: 'pet',
+      render() {
+        const leftCol = [
+          pillHtml({ id: 'back', icon: 'back', label: 'Back', back: true }),
+          pillHtml({ id: 'threads', icon: 'threads', label: 'Threads', badge: '2' }),
+          pillHtml({ id: 'unified', icon: 'unified', label: 'Unified chat' }),
+          pillHtml({ id: 'terminal', icon: 'terminal', label: 'Terminal' }),
+          pillHtml({ id: 'reset', icon: 'reset', label: 'Reset chat', danger: true }),
+          pillHtml({ id: 'quit', icon: 'quit', label: 'Quit', danger: true, clickable: true })
+        ].join('');
+        return petScene({
+          mood: 'angry',
+          attitude: 'hostile',
+          attitudeWord: 'Hostile',
+          leftCol,
+          rightCol: topRightCol()
+        });
+      }
+    },
+    {
+      id: 'F2',
+      short: 'F2 · 1st Click Push',
+      journey: 'J1 · Quit while sulking',
+      title: 'F2 · 1st click on Quit: Arm-IK reach + 1-shot pill spring + speech quip',
+      shows: 'Live interactive stage: 1st click on Quit triggers a 1-shot outward spring on the Quit pill (.is-resisted), Arm-IK reaching toward the pill, sulky faceLeases expression, and a proactive.ui_resisted speech bubble. Menu stays open.',
+      user: 'Click Quit in the menu below to toggle between 1st-click resistance and 2nd-click direct exit (or press Replay motion).',
+      next: 'Immediate 2nd click on Quit bypasses Sure? / Cancel and exits via quit_app (never 3 clicks).',
+      beats: 'Real render: Arm-IK reach-and-push (320 ms: 90 ms rise · 110 ms hold · 120 ms release) + crossfade 120 ms back to idle + faceLeases sulky expression + 320 ms pill spring keyframe. Input stays live throughout.',
+      kind: 'pet',
+      subbar() {
+        const reduced = isReducedMotion();
+        const label = state.f2Exited
+          ? 'Exited cleanly via quit_app'
+          : state.f2Confirming
+            ? 'Reduced motion skipped resistance: confirming inline (focus on Cancel)'
+            : reduced
+              ? 'Reduced motion active: clicking Quit skips resistance and opens Sure? / Cancel'
+              : state.f2Resisted
+                ? 'Resisted once (Max-1 armed; next click quits directly per D-48)'
+                : 'Ready (click Quit to trigger 1-shot resistance)';
+        return `<span class="mock-bar__lbl">Live pill state:</span>
+          <span>${label}</span>
+          <button type="button" class="mock-btn" data-reset-f2="1">Reset F2</button>`;
+      },
+      render() {
+        const reduced = isReducedMotion();
+        if (state.f2Exited) {
+          return petScene({ exited: true, exitText: 'Executed quit_app cleanly.' });
+        }
+        const resistedNow = !reduced && state.f2Resisted && !state.f2Confirming;
+        const leftCol = [
+          pillHtml({ id: 'back', icon: 'back', label: 'Back', back: true }),
+          pillHtml({ id: 'threads', icon: 'threads', label: 'Threads', badge: '2' }),
+          pillHtml({ id: 'unified', icon: 'unified', label: 'Unified chat' }),
+          pillHtml({ id: 'terminal', icon: 'terminal', label: 'Terminal' }),
+          pillHtml({ id: 'reset', icon: 'reset', label: 'Reset chat', danger: true }),
+          state.f2Confirming
+            ? confirmRowHtml({ actionId: 'quit', focusCancel: true })
+            : pillHtml({ id: 'quit', icon: 'quit', label: 'Quit', danger: true, resisted: resistedNow, clickable: true })
+        ].join('');
+        return petScene({
+          mood: 'angry',
+          reach: resistedNow ? 'left' : null,
+          attitude: 'hostile',
+          attitudeWord: 'Hostile',
+          leftCol,
+          rightCol: topRightCol(),
+          bubble: resistedNow ? {
+            text: "Hey, do not just close me while I am still mad at you."
+          } : null
+        });
+      }
+    },
+    {
+      id: 'F3',
+      short: 'F3 · 2nd Click & Tray',
+      journey: 'J1 · Quit while sulking',
+      title: 'F3 · 2nd click exits directly; System Tray Quit YUI stays unconditional',
+      shows: 'After the 1-shot resistance on F2, the 2nd click on Quit invokes quit_app immediately without morphing into Sure? / Cancel. Beside the desktop, the native System Tray menu shows Quit YUI always exits in 1 click, never intercepted.',
+      user: 'Clicks Quit a second time (or opens System Tray → Quit YUI at any time).',
+      next: 'App terminates cleanly with exit code 0.',
+      beats: 'Cut to clean window teardown; zero blocking dialog.',
+      kind: 'pet',
+      render() {
+        return petScene({
+          exited: true,
+          exitText: 'YUI exited cleanly on the 2nd click of Quit (quit_app).',
+          showTray: true
+        });
+      }
+    },
+    {
+      id: 'F4',
+      short: 'F4 · Keyboard & IPC Fail',
+      journey: 'J1 · Failure & a11y paths',
+      title: 'F4 · Keyboard resistance (in-place focus + role="status") & quit_app IPC failure',
+      shows: 'Switch between the two escape/failure paths: (1) Keyboard Enter/Space keeps focus pinned on Quit with zero jump and announces via polite role="status"; (2) If quit_app IPC fails after the menu closes, a Danger notice on the character window directs the user to System Tray Quit YUI.',
+      user: 'Activates Quit via keyboard Enter/Space, or encounters a quit_app IPC rejection.',
+      next: 'Keyboard 2nd Enter exits directly; on IPC failure, user uses System Tray Quit YUI.',
+      beats: 'Keyboard mode: Arm-IK 320 ms + crossfade 120 ms, zero pill translation jump; focus ring stays fixed on Quit.',
+      kind: 'pet',
+      subbar() {
+        return `<span class="mock-bar__lbl">Path</span>
+          <div class="mock-seg" role="group" aria-label="Failure and accessibility path">
+            <button type="button" data-f4-mode="keyboard" aria-pressed="${state.f4Mode === 'keyboard'}">Keyboard Enter/Space</button>
+            <button type="button" data-f4-mode="ipc-fail" aria-pressed="${state.f4Mode === 'ipc-fail'}">quit_app IPC failure</button>
+          </div>
+          <button type="button" class="mock-btn" data-reset-f4="1">Reset F4</button>`;
+      },
+      render() {
+        if (state.f4Mode === 'ipc-fail') {
+          return petScene({
+            mood: 'neutral',
+            notice: state.f4NoticeDismissed ? null : "Could not quit YUI. Use Quit YUI in the system tray."
+          });
+        }
+        if (state.f4Exited) {
+          return petScene({ exited: true, exitText: '2nd keyboard activation on Quit exited cleanly via quit_app.' });
+        }
+        const reduced = isReducedMotion();
+        const resistedNow = !reduced && state.f4Resisted;
+        const leftCol = [
+          pillHtml({ id: 'back', icon: 'back', label: 'Back', back: true }),
+          pillHtml({ id: 'threads', icon: 'threads', label: 'Threads', badge: '2' }),
+          pillHtml({ id: 'unified', icon: 'unified', label: 'Unified chat' }),
+          pillHtml({ id: 'terminal', icon: 'terminal', label: 'Terminal' }),
+          pillHtml({ id: 'reset', icon: 'reset', label: 'Reset chat', danger: true }),
+          pillHtml({ id: 'quit', icon: 'quit', label: 'Quit', danger: true, focusPin: true, clickable: true })
+        ].join('');
+        return petScene({
+          mood: 'angry',
+          reach: resistedNow ? 'left' : null,
+          attitude: 'hostile',
+          attitudeWord: 'Hostile',
+          leftCol,
+          rightCol: topRightCol(),
+          bubble: resistedNow ? {
+            text: "Not so fast. Press it again if you really mean it."
+          } : null,
+          a11yAnnouncement: resistedNow ? 'Yui playfully pushed back on Quit. Activate again to quit.' : ''
+        });
+      }
+    },
+    {
+      id: 'F5',
+      short: 'F5 · Neutral Confirm',
+      journey: 'J2 · Neutral / Reduced motion',
+      title: 'F5 · Neutral Quit morphs inline into Sure? / Cancel (focus on Cancel)',
+      shows: 'When Mood is neutral (or Rest/Focus/Quiet/Fullscreen/cooldown/Reduced motion is active), clicking Quit skips resistance and morphs in place into Sure? (Danger) and Cancel (focused by default), matching Reset chat and Turn off.',
+      user: 'Click Cancel (or press Esc) to restore Quit, click Quit again to morph, or click Sure? to exit.',
+      next: 'Sure? exits via quit_app; Cancel or Esc restores the Quit pill.',
+      beats: null,
+      kind: 'pet',
+      subbar() {
+        return `<span class="mock-bar__lbl">Live inline confirm:</span>
+          <span>${state.f5Exited ? 'Confirmed Sure?: exited via quit_app' : state.f5Confirming ? 'Confirming inline (focus on Cancel)' : 'Default Quit pill (click Quit to confirm)'}</span>
+          <button type="button" class="mock-btn" data-reset-f5="1">Reset F5</button>`;
+      },
+      render() {
+        if (state.f5Exited) {
+          return petScene({ exited: true, exitText: 'Confirmed Sure?: YUI exited cleanly.' });
+        }
+        const leftCol = [
+          pillHtml({ id: 'back', icon: 'back', label: 'Back', back: true }),
+          pillHtml({ id: 'threads', icon: 'threads', label: 'Threads', badge: '2' }),
+          pillHtml({ id: 'unified', icon: 'unified', label: 'Unified chat' }),
+          pillHtml({ id: 'terminal', icon: 'terminal', label: 'Terminal' }),
+          pillHtml({ id: 'reset', icon: 'reset', label: 'Reset chat', danger: true }),
+          state.f5Confirming
+            ? confirmRowHtml({ actionId: 'quit', focusCancel: true })
+            : pillHtml({ id: 'quit', icon: 'quit', label: 'Quit', danger: true, clickable: true })
+        ].join('');
+        return petScene({
+          mood: 'neutral',
+          attitude: 'neutral',
+          attitudeWord: 'Neutral',
+          leftCol,
+          rightCol: topRightCol()
+        });
+      }
+    },
+    {
+      id: 'F6',
+      short: 'F6 · Step aside Push',
+      journey: 'J3 · Resist other pills',
+      title: 'F6 · Top-level right column: Step aside 1-shot push-away',
+      shows: 'Top-level Character menu flanking her (Body/Voice/Pace/More on left; Talk/Rest/Step aside/Click-through/Listen/Settings on right). Clicking Step aside while the playful gate holds pushes the pill rightward.',
+      user: 'Click Step aside below to test 1st-click resistance vs 2nd-click direct Step aside.',
+      next: '2nd click immediately steps aside (menu closes, character hides to tray/hotkey).',
+      beats: 'Right Arm-IK reach-and-push (320 ms) + 120 ms crossfade back to idle + rightward 320 ms pill spring; input stays live.',
+      kind: 'pet',
+      subbar() {
+        return `<span class="mock-bar__lbl">Live pill state:</span>
+          <span>${state.f6SteppedAside ? 'Stepped aside on 2nd click' : state.f6Resisted ? 'Resisted once (next click steps aside)' : 'Ready'}</span>
+          <button type="button" class="mock-btn" data-reset-f6="1">Reset F6</button>`;
+      },
+      render() {
+        if (state.f6SteppedAside) {
+          return petScene({ exited: true, exitText: '2nd click stepped aside. Resume lives in System Tray or the summon hotkey.' });
+        }
+        const reduced = isReducedMotion();
+        const resistedNow = !reduced && state.f6Resisted;
+        return petScene({
+          mood: 'happy',
+          reach: resistedNow ? 'right' : null,
+          attitude: 'close',
+          attitudeWord: 'Close',
+          leftCol: topLeftCol(),
+          rightCol: topRightCol({ resistedId: resistedNow ? 'step_aside' : null, clickableId: 'step_aside' }),
+          bubble: resistedNow ? {
+            text: 'Aww, you are hiding me already? Five more minutes!'
+          } : null
+        });
+      }
+    },
+    {
+      id: 'F7',
+      short: 'F7 · Bound Turn off',
+      journey: 'J3 · Resist other pills',
+      title: 'F7 · Bound character More list: Turn off resists once, no Quit item',
+      shows: 'A secondary (bound) character window shows Turn off at the bottom of More and omits Quit (Quit is main-only). 1st click resists; 2nd click bypasses Sure? / Cancel and turns off the bound character directly.',
+      user: 'Click Turn off to test 1st-click push-away and 2nd-click direct turn-off.',
+      next: 'Bound window closes on 2nd click while main stays running.',
+      beats: 'Left Arm-IK reach-and-push (320 ms) + 120 ms crossfade + pill spring; input stays live.',
+      kind: 'pet',
+      subbar() {
+        const reduced = isReducedMotion();
+        const label = state.f7TurnedOff
+          ? 'Bound character turned off cleanly'
+          : state.f7Confirming
+            ? 'Reduced motion skipped resistance: confirming inline (focus on Cancel)'
+            : reduced
+              ? 'Reduced motion active: clicking Turn off skips resistance and opens Sure? / Cancel'
+              : state.f7Resisted
+                ? 'Resisted once (next click turns off directly per D-48)'
+                : 'Ready';
+        return `<span class="mock-bar__lbl">Bound window state:</span>
+          <span>${label}</span>
+          <button type="button" class="mock-btn" data-reset-f7="1">Reset F7</button>`;
+      },
+      render() {
+        const reduced = isReducedMotion();
+        if (state.f7TurnedOff) {
+          return petScene({ exited: true, exitText: 'Bound character window closed (main YUI stays open).' });
+        }
+        const resistedNow = !reduced && state.f7Resisted && !state.f7Confirming;
+        const leftCol = [
+          pillHtml({ id: 'back', icon: 'back', label: 'Back', back: true }),
+          pillHtml({ id: 'unified', icon: 'unified', label: 'Unified chat' }),
+          pillHtml({ id: 'reset', icon: 'reset', label: 'Reset chat', danger: true }),
+          state.f7Confirming
+            ? confirmRowHtml({ actionId: 'turn-off', focusCancel: true })
+            : pillHtml({ id: 'turn-off', icon: 'quit', label: 'Turn off', danger: true, resisted: resistedNow, clickable: true })
+        ].join('');
+        return petScene({
+          name: 'Hana (bound)',
+          mood: 'sad',
+          reach: resistedNow ? 'left' : null,
+          attitude: 'cold',
+          attitudeWord: 'Cold',
+          leftCol,
+          rightCol: topRightCol({ bound: true }),
+          bubble: resistedNow ? {
+            text: 'Turning me off without even saying goodbye?'
+          } : null
+        });
+      }
+    },
+    {
+      id: 'F8',
+      short: 'F8 · Control Reactions',
+      journey: 'J4 · Fourth-wall reactions',
+      title: 'F8 · Fourth-wall control reactions (single-owner store observer)',
+      shows: 'Switch between all 5 control triggers (Voice: None, Pace: Less, Click-through, Body swap, explicit Stop) and the [SILENT] / offline failure path. One single-owner observer emits proactive.ui_control_changed once across Menu, Settings, and Tray.',
+      user: 'Pick any control change below to inspect the character window state and client_context trigger.',
+      next: 'Backend replies in character (text-only when muted); if backend returns [SILENT] or is offline, zero error is shown.',
+      beats: 'Standard speech bubble enter (200 ms --yui-ease); no menu or modal interruption; input stays live.',
+      kind: 'pet',
+      subbar() {
+        const cur = CONTROL_REACTIONS[state.f8Control];
+        const btns = Object.entries(CONTROL_REACTIONS).map(([k, v]) =>
+          `<button type="button" data-f8-ctrl="${k}" aria-pressed="${state.f8Control === k}">${v.label}</button>`
+        ).join('');
+        return `<span class="mock-bar__lbl">Trigger</span>
+          <div class="mock-seg" role="group" aria-label="Control reaction trigger">${btns}</div>
+          <span class="mock-mute">${cur.trigger}</span>`;
+      },
+      render() {
+        const cur = CONTROL_REACTIONS[state.f8Control];
+        return petScene({
+          mood: 'neutral',
+          clickThroughIcon: cur.showClickThroughIcon,
+          bubble: cur.speech ? { text: cur.speech } : null
+        });
+      }
+    },
+    {
+      id: 'F9',
+      short: 'F9 · Fullscreen Quiet',
+      journey: 'J4 · Etiquette (D-16)',
+      title: 'F9 · Fullscreen game / Excluded app: playful pauses, character stays visible (D-16)',
+      shows: 'A fullscreen game is frontmost (os_idle_tick.fullscreen = true) or an Excluded app is focused. Per D-16, the character is never hidden: she stays calmly beside the game while playful resistance and control reactions pause silently.',
+      user: 'Right-clicks to Quit during a fullscreen game → skips resistance cleanly and goes straight to inline Sure? / Cancel.',
+      next: 'When the user leaves the fullscreen / excluded app, playful reactions resume automatically.',
+      beats: null,
+      kind: 'pet',
+      subbar() {
+        return `<span class="mock-bar__lbl">Live inline confirm (Fullscreen):</span>
+          <span>${state.f9Exited ? 'Confirmed Sure?: exited via quit_app' : state.f9Confirming ? 'Confirming inline (focus on Cancel; resistance paused)' : 'Default Quit pill (click Quit to confirm)'}</span>
+          <button type="button" class="mock-btn" data-reset-f9="1">Reset F9</button>`;
+      },
+      render() {
+        if (state.f9Exited) {
+          return petScene({ gameBackdrop: true, exited: true, exitText: 'Confirmed Sure?: YUI exited cleanly during fullscreen game.' });
+        }
+        const leftCol = [
+          pillHtml({ id: 'back', icon: 'back', label: 'Back', back: true }),
+          pillHtml({ id: 'threads', icon: 'threads', label: 'Threads' }),
+          pillHtml({ id: 'reset', icon: 'reset', label: 'Reset chat', danger: true }),
+          state.f9Confirming
+            ? confirmRowHtml({ actionId: 'quit', focusCancel: true })
+            : pillHtml({ id: 'quit', icon: 'quit', label: 'Quit', danger: true, clickable: true })
+        ].join('');
+        return petScene({
+          gameBackdrop: true,
+          mood: 'angry',
+          attitude: 'hostile',
+          attitudeWord: 'Hostile',
+          leftCol,
+          rightCol: topRightCol()
+        });
+      }
+    },
+    {
+      id: 'F10',
+      short: 'F10 · Settings (ON)',
+      journey: 'J5 · Motion and desktop',
+      title: 'F10 · Settings › Motion and desktop: Playful reactions ON + Excluded apps',
+      shows: 'Titled Playful reactions section below the existing motion switches: Playful reactions switch (default ON) + borderless Excluded apps group with active app rows (× Remove + programmatic focus handoff), Add from open apps quick-pick chips, and manual input + Add.',
+      user: 'Live interactive: click a quick-pick chip, type an app name and press Add, click × to watch focus handoff, or toggle the Playful reactions switch.',
+      next: 'Excluded apps take effect immediately across all pet windows (broadcast store).',
+      beats: null,
+      kind: 'settings',
+      render() {
+        return settingsScene({
+          playfulOn: state.playfulOn,
+          excluded: state.excludedApps,
+          openApps: state.openApps,
+          windowsFailed: false
+        });
+      }
+    },
+    {
+      id: 'F11',
+      short: 'F11 · Settings (OFF Dim)',
+      journey: 'J5 · Motion and desktop',
+      title: 'F11 · Playful reactions OFF: Excluded apps dims to 65% and stays editable',
+      shows: 'Switching Playful reactions OFF dims the Excluded apps group to opacity: 0.65 (matching Proactive source folds in controls.css) without disabling its controls, so the user can still curate their list before turning reactions back on.',
+      user: 'Toggles Playful reactions OFF; can still add or remove apps inside the dimmed group.',
+      next: 'All playful menu resistance and control reactions stop immediately.',
+      beats: null,
+      kind: 'settings',
+      render() {
+        return settingsScene({
+          playfulOn: state.f11PlayfulOn,
+          excluded: state.excludedApps,
+          openApps: state.openApps,
+          windowsFailed: false
+        });
+      }
+    },
+    {
+      id: 'F12',
+      short: 'F12 · Empty & No Windows',
+      journey: 'J5 · Failure & stress test',
+      title: 'F12 · Empty list & list_windows empty/error fallback (plus 140% text check)',
+      shows: 'When no open windows are available (empty or error), the Add from open apps quick-pick row hides cleanly with zero error chrome. Empty list shows a quiet muted hint and keeps the manual app-name input + Add button working.',
+      user: 'Try switching Text size to 140% and Settings window to 880×640, or type an app name and press Add to see F12 update in place.',
+      next: 'Typing an app name and pressing Add appends it cleanly.',
+      beats: null,
+      kind: 'settings',
+      render() {
+        return settingsScene({
+          playfulOn: true,
+          excluded: state.f12ExcludedApps,
+          openApps: [],
+          windowsFailed: true
+        });
+      }
+    }
+  ];
+
+  function topLeftCol() {
+    return [
+      pillHtml({ id: 'body', icon: 'body', label: 'Body', chev: true }),
+      pillHtml({ id: 'voice', icon: 'voice', label: 'Voice', chev: true }),
+      pillHtml({ id: 'pace', icon: 'pace', label: 'Pace', chev: true }),
+      pillHtml({ id: 'more', icon: 'more', label: 'More', chev: true })
+    ].join('');
+  }
+
+  function topRightCol({ bound = false, resistedId = null, clickableId = null } = {}) {
+    const items = [
+      { id: 'talk', icon: 'talk', label: 'Talk' },
+      { id: 'rest', icon: 'rest', label: 'Rest', chev: true },
+      { id: 'step_aside', icon: 'stepAside', label: 'Step aside' },
+      { id: 'click_through', icon: 'clickThrough', label: 'Click-through' }
+    ];
+    if (!bound) items.push({ id: 'listen', icon: 'listen', label: 'Listen' });
+    items.push({ id: 'settings', icon: 'settings', label: 'Settings' });
+    return items.map((it) => pillHtml({
+      ...it,
+      resisted: resistedId === it.id,
+      clickable: clickableId === it.id
+    })).join('');
+  }
+
+  function petScene({
+    name = 'Yui',
+    mood = 'neutral',
+    reach = null,
+    attitude = null,
+    attitudeWord = '',
+    leftCol = null,
+    rightCol = null,
+    bubble = null,
+    notice = null,
+    clickThroughIcon = false,
+    a11yAnnouncement = null,
+    exited = false,
+    exitText = '',
+    showTray = false,
+    gameBackdrop = false
+  }) {
+    const bgHtml = gameBackdrop
+      ? `<div class="mock-desktop__game-hud">
+           <span class="mock-desktop__game-tag">Fullscreen app · Counter-Strike 2</span>
+           <span>D-16 preserved: character stays on screen; playful reactions pause silently</span>
+         </div>`
+      : `<div class="mock-desktop__bgdoc">
+           <h3>Workspace notes · Desktop backdrop</h3>
+           <p>Floating surfaces carry their own contrast (Scrim, Plate, and Panel bg) over any bright or dark desktop window.</p>
+           <p>Character menu columns sit 88 px from her centre with an 8 px gap between 36 px pills.</p>
+         </div>`;
+
+    const menuTop = bubble ? 236 : 204;
+    const plateTop = bubble ? 228 : 196;
+    const menuHtml = (leftCol || rightCol) ? `
+      <div class="mock-cmenu-host">
+        <div class="yui-cmenu" role="menu" aria-label="Character menu">
+          <div class="yui-cmenu__plate" style="top: ${plateTop}px;">
+            <p class="yui-cmenu__name">${name}</p>
+            ${attitude ? `<div class="yui-cmenu__attitude">${heartSlotsHtml(attitude)}<span>${attitudeWord}</span></div>` : ''}
+          </div>
+          ${leftCol ? `<div class="yui-cmenu__col yui-cmenu__col--left" role="group" style="right: calc(50% + 88px); top: ${menuTop}px; width: max-content; min-width: 168px;">${leftCol}</div>` : ''}
+          ${rightCol ? `<div class="yui-cmenu__col yui-cmenu__col--right" role="group" style="left: calc(50% + 88px); top: ${menuTop}px; width: max-content; min-width: 168px;">${rightCol}</div>` : ''}
+        </div>
+      </div>` : '';
+
+    const trayHtml = showTray ? `
+      <aside class="mock-tray-card" aria-label="System Tray menu sketch">
+        <div class="mock-tray-card__head">System Tray (always 1-click)</div>
+        <div class="mock-tray-item">Open Settings</div>
+        <div class="mock-tray-item">Step aside</div>
+        <div class="mock-tray-item">Rest</div>
+        <div class="mock-tray-item mock-tray-item--quit">Quit YUI</div>
+      </aside>` : '';
+
+    return `
+      <div class="mock-desktop ${gameBackdrop ? 'mock-desktop--game' : ''}">
+        ${bgHtml}
+        ${trayHtml}
+        <div class="mock-pet-win" aria-label="Character window 400 by 600">
+          ${notice ? `<div class="mock-status-top"><div class="mock-notice-pill" role="alert">${ICONS.alert}<span>${notice}</span><button type="button" class="mock-notice-dismiss" data-dismiss-notice="1" aria-label="Dismiss notice">${ICONS.x}</button></div></div>` : ''}
+          ${clickThroughIcon ? `<div class="mock-status-top"><div class="mock-status-icon-pill" title="Click-through on (Alt+Shift+C)" aria-label="Click-through on">${ICONS.clickThrough}</div></div>` : ''}
+          ${bubble ? `<div class="mock-bubble-slot" style="${clickThroughIcon ? 'top: 46px;' : ''}"><div class="mock-bubble-box">${bubble.text}</div></div>` : ''}
+          ${exited ? `<div class="mock-exit-note">${exitText}</div>` : characterSvg({ mood, reach })}
+          ${a11yAnnouncement ? `<div class="mock-a11y-toast"><strong>role="status" (polite):</strong> ${a11yAnnouncement}</div>` : ''}
+          <span class="mock-pet-win__tag">Character window · 400&times;600</span>
+        </div>
+        ${menuHtml}
+      </div>`;
+  }
+
+  function settingsScene({ playfulOn, excluded, openApps, windowsFailed }) {
+    const isMin = state.winSize === '880';
+    const w = isMin ? 880 : 1160;
+    const h = isMin ? 640 : 680;
+    const availableOpen = windowsFailed ? [] : openApps.filter((a) => !excluded.some((e) => e.toLowerCase() === a.toLowerCase()));
+
+    const excludedRowsHtml = excluded.length === 0
+      ? `<p class="yui-excluded-apps__empty">No excluded apps yet. Add any app where she should stay quiet (for example a game or recording tool).</p>`
+      : excluded.map((app, idx) => `
+          <div class="yui-row yui-row--action">
+            <div class="yui-row__main">
+              <span class="yui-row__label yui-excluded-apps__name">${escapeHtml(app)}</span>
+            </div>
+            <button type="button" class="yui-iconbtn" data-remove-app="${idx}" aria-label="Remove ${escapeHtml(app)} from excluded apps" title="Remove">${ICONS.x}</button>
+          </div>`).join('');
+
+    const quickPickHtml = availableOpen.length > 0 ? `
+      <div class="yui-stack">
+        <span class="yui-row__label">Add from open apps</span>
+        <span class="yui-row__sub">Currently open windows</span>
+        <div class="yui-excluded-apps__chips">
+          ${availableOpen.map((app) => `<button type="button" class="yui-pill yui-excluded-apps__chip" data-quick-add="${escapeHtml(app)}">${ICONS.plus}<span>${escapeHtml(app)}</span></button>`).join('')}
+        </div>
+      </div>` : '';
+
+    return `
+      <div class="mock-settings-win ${isMin ? 'mock-settings-win--min' : ''}" style="width:${w}px; height:${h}px;">
+        <div class="mock-settings-stage">
+          ${characterSvg({ mood: playfulOn ? 'happy' : 'neutral', seated: true })}
+          <div class="mock-settings-stage__foot">
+            <span class="mock-settings-stage__name">Yui</span>
+            <span class="mock-settings-stage__meta">${playfulOn ? 'Playful reactions on' : 'Playful reactions off'}</span>
+          </div>
+        </div>
+        <div class="mock-settings-panel">
+          <div class="yui-quick" role="dialog" aria-label="Settings">
+            <div class="yui-quick__cols">
+              <nav class="yui-rail" aria-label="Settings pages">
+                <div class="yui-tabs" role="tablist">
+                  <div class="yui-tabs__group">Yui</div>
+                  <button type="button" class="yui-tab" role="tab" aria-selected="false">${ICONS.settings}<span class="yui-tab__label">Connection</span></button>
+                  <button type="button" class="yui-tab" role="tab" aria-selected="false">${ICONS.voice}<span class="yui-tab__label">Voice</span></button>
+                  <button type="button" class="yui-tab" role="tab" aria-selected="false">${ICONS.body}<span class="yui-tab__label">Body</span></button>
+                  <div class="yui-tabs__group">Every character</div>
+                  <button type="button" class="yui-tab" role="tab" aria-selected="false">${ICONS.pace}<span class="yui-tab__label">Proactive</span></button>
+                  <button type="button" class="yui-tab" role="tab" aria-selected="true">${ICONS.clickThrough}<span class="yui-tab__label">Motion and desktop</span></button>
+                  <button type="button" class="yui-tab" id="yui-tab-general" role="tab" aria-selected="false">${ICONS.settings}<span class="yui-tab__label">General</span></button>
+                </div>
+              </nav>
+              <div class="yui-quick__body">
+                <div class="yui-tabpanel" role="tabpanel" aria-label="Motion and desktop">
+                  <div class="yui-tab-stack">
+                    <div>
+                      <p class="mock-mute" style="margin:0 0 2px;">Applies to every character</p>
+                      <h1 class="yui-tabpanel__title">Motion and desktop</h1>
+                    </div>
+
+                    <section class="yui-sec yui-motion-switches" aria-label="Existing desktop switches">
+                      <div class="yui-group">
+                        <div class="yui-row">
+                          <div class="yui-row__main">
+                            <span class="yui-row__label">Power saving when idle (30fps)</span>
+                            <span class="yui-row__sub">Drops rendering to 30 fps while you are away</span>
+                          </div>
+                          <button type="button" class="yui-switch" role="switch" aria-checked="true" aria-label="Power saving when idle" disabled></button>
+                        </div>
+                        <div class="yui-row">
+                          <div class="yui-row__main">
+                            <span class="yui-row__label">Step aside in presentations</span>
+                            <span class="yui-row__sub">Hides automatically during Windows presentation mode</span>
+                          </div>
+                          <button type="button" class="yui-switch" role="switch" aria-checked="true" aria-label="Step aside in presentations" disabled></button>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="yui-sec" aria-labelledby="sec-playful-title">
+                      <div class="yui-sec__head">
+                        <h2 class="yui-sec__title" id="sec-playful-title" tabindex="-1">Playful reactions</h2>
+                      </div>
+                      <div class="yui-group">
+                        <div class="yui-row">
+                          <div class="yui-row__main">
+                            <span class="yui-row__label">Playful reactions</span>
+                            <span class="yui-row__sub">Let her push away a button once or react when you change her controls</span>
+                          </div>
+                          <button type="button" class="yui-switch" role="switch" id="swPlayful" aria-checked="${playfulOn}" aria-label="Playful reactions"></button>
+                        </div>
+                      </div>
+
+                      <div class="yui-group yui-excluded-apps ${playfulOn ? '' : 'is-dim'}" aria-label="Excluded apps">
+                        <div class="yui-row">
+                          <div class="yui-row__main">
+                            <span class="yui-row__label">Excluded apps</span>
+                            <span class="yui-row__sub">Pause playful reactions while any of these apps is in front</span>
+                          </div>
+                        </div>
+                        ${excludedRowsHtml}
+                        ${quickPickHtml}
+                        <div class="yui-row">
+                          <form class="yui-excluded-apps__add-form" id="formAddApp">
+                            <div class="yui-input-wrap">
+                              <input type="text" class="yui-ep-input" id="inputAddApp" placeholder="App name (e.g. Blender)" value="${escapeHtml(state.draftApp)}" aria-label="Excluded app name">
+                            </div>
+                            <button type="submit" class="yui-pill yui-pill--ok" id="btnAddApp" ${state.draftApp.trim() ? '' : 'disabled'}>Add</button>
+                          </form>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // DOM refs
+  const stageWrap = document.getElementById('stageWrap');
+  const liveRegion = document.getElementById('cmenuLiveRegion');
+  const subBar = document.getElementById('subBar');
+  const stepPills = document.getElementById('stepPills');
+  const stepCount = document.getElementById('stepCount');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnReplay = document.getElementById('btnReplay');
+  const grpWinSize = document.getElementById('grpWinSize');
+  const capTitle = document.getElementById('capTitle');
+  const capJourney = document.getElementById('capJourney');
+  const capShows = document.getElementById('capShows');
+  const capUser = document.getElementById('capUser');
+  const capNext = document.getElementById('capNext');
+  const capBeats = document.getElementById('capBeats');
+
+  function applyDisplayAttrs() {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.style.setProperty('--yui-text-scale', state.scale);
+    document.documentElement.dataset.reducedMotion = state.motion === 'reduced' ? 'true' : 'false';
+  }
+
+  function bindSeg(id, key) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-v]');
+      if (!btn) return;
+      state[key] = btn.dataset.v;
+      for (const b of el.querySelectorAll('button[data-v]')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      }
+      applyDisplayAttrs();
+      render();
+    });
+  }
+
+  bindSeg('segTheme', 'theme');
+  bindSeg('segScale', 'scale');
+  bindSeg('segMotion', 'motion');
+  bindSeg('segWinSize', 'winSize');
+
+  function renderPills() {
+    stepPills.innerHTML = FRAMES.map((f, i) =>
+      `<button type="button" class="mock-step-pill" data-frame="${i}" ${i === state.frameIdx ? 'aria-current="step"' : ''}>${f.short}</button>`
+    ).join('');
+  }
+
+  function render(focusSelector = null) {
+    const f = FRAMES[state.frameIdx];
+    grpWinSize.hidden = f.kind !== 'settings';
+    stageWrap.classList.toggle('mock-stagewrap--game', f.id === 'F9');
+    renderPills();
+    stepCount.textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    btnPrev.disabled = state.frameIdx === 0;
+    btnNext.disabled = state.frameIdx === FRAMES.length - 1;
+
+    if (f.subbar) {
+      subBar.hidden = false;
+      subBar.innerHTML = f.subbar();
+    } else {
+      subBar.hidden = true;
+      subBar.innerHTML = '';
+    }
+
+    stageWrap.innerHTML = f.render();
+    capTitle.textContent = f.title;
+    capJourney.textContent = f.journey;
+    capShows.textContent = f.shows;
+    capUser.textContent = f.user;
+    capNext.textContent = f.next;
+    if (f.beats) {
+      capBeats.hidden = false;
+      capBeats.innerHTML = `<strong>Beats:</strong> ${f.beats}`;
+    } else {
+      capBeats.hidden = true;
+      capBeats.innerHTML = '';
+    }
+
+    if (focusSelector) {
+      const target = stageWrap.querySelector(focusSelector);
+      if (target) target.focus();
+    }
+  }
+
+  stepPills.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-frame]');
+    if (!btn) return;
+    state.frameIdx = Number(btn.dataset.frame);
+    render();
+  });
+
+  btnPrev.addEventListener('click', () => {
+    if (state.frameIdx > 0) { state.frameIdx--; render(); }
+  });
+  btnNext.addEventListener('click', () => {
+    if (state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render(); }
+  });
+  btnReplay.addEventListener('click', () => {
+    render();
+  });
+
+  function announceLive(msg) {
+    if (!liveRegion) return;
+    liveRegion.textContent = '';
+    if (!msg) return;
+    requestAnimationFrame(() => { liveRegion.textContent = msg; });
+  }
+
+  subBar.addEventListener('click', (e) => {
+    const f4 = e.target.closest('[data-f4-mode]');
+    if (f4) { state.f4Mode = f4.dataset.f4Mode; render(); return; }
+    const f8 = e.target.closest('[data-f8-ctrl]');
+    if (f8) { state.f8Control = f8.dataset.f8Ctrl; render(); return; }
+    if (e.target.closest('[data-reset-f2]')) { state.f2Resisted = false; state.f2Confirming = false; state.f2Exited = false; render(); return; }
+    if (e.target.closest('[data-reset-f4]')) { state.f4Resisted = false; state.f4Exited = false; state.f4NoticeDismissed = false; render(); return; }
+    if (e.target.closest('[data-reset-f5]')) { state.f5Confirming = true; state.f5Exited = false; render('[data-demo-confirm="cancel"]'); return; }
+    if (e.target.closest('[data-reset-f6]')) { state.f6Resisted = false; state.f6SteppedAside = false; render(); return; }
+    if (e.target.closest('[data-reset-f7]')) { state.f7Resisted = false; state.f7Confirming = false; state.f7TurnedOff = false; render(); return; }
+    if (e.target.closest('[data-reset-f9]')) { state.f9Confirming = true; state.f9Exited = false; render('[data-demo-confirm="cancel"]'); return; }
+  });
+
+  stageWrap.addEventListener('click', (e) => {
+    const f = FRAMES[state.frameIdx];
+    const reduced = isReducedMotion();
+
+    if (e.target.closest('[data-dismiss-notice]')) {
+      state.f4NoticeDismissed = true;
+      render();
+      return;
+    }
+
+    const pill = e.target.closest('[data-demo-pill]');
+    if (pill) {
+      const id = pill.dataset.demoPill;
+      if (f.id === 'F1' && id === 'quit') {
+        state.frameIdx = 1;
+        state.f2Exited = false;
+        if (reduced) { state.f2Resisted = false; state.f2Confirming = true; render('[data-demo-confirm="cancel"]'); }
+        else { state.f2Resisted = true; state.f2Confirming = false; announceLive('Yui playfully pushed back on Quit. Activate again to quit.'); render('[data-demo-pill="quit"]'); }
+        return;
+      }
+      if (f.id === 'F2' && id === 'quit') {
+        if (reduced) {
+          state.f2Confirming = true;
+          render('[data-demo-confirm="cancel"]');
+        } else if (state.f2Resisted) {
+          state.f2Exited = true;
+          render();
+        } else {
+          state.f2Resisted = true;
+          announceLive('Yui playfully pushed back on Quit. Activate again to quit.');
+          render('[data-demo-pill="quit"]');
+        }
+        return;
+      }
+      if (f.id === 'F4' && id === 'quit') {
+        if (reduced || state.f4Resisted) {
+          state.f4Exited = true;
+          render();
+        } else {
+          state.f4Resisted = true;
+          announceLive('Yui playfully pushed back on Quit. Activate again to quit.');
+          render('[data-demo-pill="quit"]');
+        }
+        return;
+      }
+      if (f.id === 'F5' && id === 'quit') { state.f5Confirming = true; render('[data-demo-confirm="cancel"]'); return; }
+      if (f.id === 'F9' && id === 'quit') { state.f9Confirming = true; render('[data-demo-confirm="cancel"]'); return; }
+      if (f.id === 'F6' && id === 'step_aside') {
+        if (reduced || state.f6Resisted) { state.f6SteppedAside = true; render(); }
+        else { state.f6Resisted = true; announceLive('Yui playfully pushed back on Step aside. Activate again to step aside.'); render('[data-demo-pill="step_aside"]'); }
+        return;
+      }
+      if (f.id === 'F7' && id === 'turn-off') {
+        if (reduced) {
+          state.f7Confirming = true;
+          render('[data-demo-confirm="cancel"]');
+        } else if (state.f7Resisted) {
+          state.f7TurnedOff = true;
+          render();
+        } else {
+          state.f7Resisted = true;
+          announceLive('Hana playfully pushed back on Turn off. Activate again to turn off.');
+          render('[data-demo-pill="turn-off"]');
+        }
+        return;
+      }
+    }
+
+    const conf = e.target.closest('[data-demo-confirm]');
+    if (conf) {
+      const ok = conf.dataset.demoConfirm === 'sure';
+      if (f.id === 'F2') {
+        if (ok) state.f2Exited = true; else state.f2Confirming = false;
+        render(ok ? null : '[data-demo-pill="quit"]'); return;
+      }
+      if (f.id === 'F5') {
+        if (ok) state.f5Exited = true; else state.f5Confirming = false;
+        render(ok ? null : '[data-demo-pill="quit"]'); return;
+      }
+      if (f.id === 'F7') {
+        if (ok) state.f7TurnedOff = true; else state.f7Confirming = false;
+        render(ok ? null : '[data-demo-pill="turn-off"]'); return;
+      }
+      if (f.id === 'F9') {
+        if (ok) state.f9Exited = true; else state.f9Confirming = false;
+        render(ok ? null : '[data-demo-pill="quit"]'); return;
+      }
+    }
+
+    if (e.target.closest('#swPlayful')) {
+      if (f.id === 'F11') state.f11PlayfulOn = !state.f11PlayfulOn;
+      else state.playfulOn = !state.playfulOn;
+      render('#swPlayful');
+      return;
+    }
+
+    const rm = e.target.closest('[data-remove-app]');
+    if (rm) {
+      const idx = Number(rm.dataset.removeApp);
+      const listKey = f.id === 'F12' ? 'f12ExcludedApps' : 'excludedApps';
+      state[listKey] = state[listKey].filter((_, i) => i !== idx);
+      const nextIdx = Math.min(idx, state[listKey].length - 1);
+      render(nextIdx >= 0 ? `[data-remove-app="${nextIdx}"]` : '#inputAddApp');
+      return;
+    }
+
+    const qa = e.target.closest('[data-quick-add]');
+    if (qa) {
+      const app = qa.dataset.quickAdd;
+      if (!state.excludedApps.some((x) => x.toLowerCase() === app.toLowerCase())) {
+        state.excludedApps = [...state.excludedApps, app];
+      }
+      render('#inputAddApp');
+    }
+  });
+
+  stageWrap.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'inputAddApp') {
+      state.draftApp = e.target.value;
+      const addBtn = stageWrap.querySelector('#btnAddApp');
+      if (addBtn) addBtn.disabled = !state.draftApp.trim();
+    }
+  });
+
+  stageWrap.addEventListener('submit', (e) => {
+    if (e.target && e.target.id === 'formAddApp') {
+      e.preventDefault();
+      const val = state.draftApp.trim();
+      if (!val) return;
+      const listKey = FRAMES[state.frameIdx].id === 'F12' ? 'f12ExcludedApps' : 'excludedApps';
+      if (!state[listKey].some((x) => x.toLowerCase() === val.toLowerCase())) {
+        state[listKey] = [...state[listKey], val];
+      }
+      state.draftApp = '';
+      render('#inputAddApp');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const target = e.target;
+    const tag = target && target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const f = FRAMES[state.frameIdx];
+    if (e.key === 'Escape') {
+      if (f.id === 'F2' && state.f2Confirming) { state.f2Confirming = false; render('[data-demo-pill="quit"]'); return; }
+      if (f.id === 'F5' && state.f5Confirming) { state.f5Confirming = false; render('[data-demo-pill="quit"]'); return; }
+      if (f.id === 'F7' && state.f7Confirming) { state.f7Confirming = false; render('[data-demo-pill="turn-off"]'); return; }
+      if (f.id === 'F9' && state.f9Confirming) { state.f9Confirming = false; render('[data-demo-pill="quit"]'); return; }
+    }
+    if (target && target.closest && target.closest('.mock-stagewrap')) return;
+    if (e.key === 'ArrowLeft' && state.frameIdx > 0) { state.frameIdx--; render(); }
+    if (e.key === 'ArrowRight' && state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render(); }
+  });
+
+  applyDisplayAttrs();
+  render();
+})();
+</script>
+</body>
+</html>

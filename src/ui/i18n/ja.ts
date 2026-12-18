@@ -218,6 +218,11 @@ const ja: Record<string, string> = {
   "character_menu.unified": "統合チャット",
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",
+  "character_menu.quit": "終了",
+  "character_menu.quit_failed":
+    "YUIを終了できませんでした。システムトレイの「YUIを終了」を使ってください。",
+  "character_menu.resisted_status":
+    "{name}が「{label}」をいたずらっぽく押し返しました。もう一度操作すると実行されます。",
   "character_menu.label": "{name}のキャラクターメニュー",
   "character_menu.on": "オン",
   "character_menu.sure": "よろしいですか？",
@@ -828,6 +833,21 @@ const ja: Record<string, string> = {
   "presentation.sub":
     "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
   "presentation.aria": "プレゼン中は席を外す",
+  "playful.section": "いたずらな反応",
+  "playful.label": "いたずらな反応",
+  "playful.sub":
+    "気分や関係に応じてメニューボタンを一度押し返したり、操作の変更に反応したりします。",
+  "playful.aria": "いたずらな反応",
+  "playful.excluded_label": "除外するアプリ",
+  "playful.excluded_sub": "これらのアプリが最前面にある間は、いたずらな反応を一時停止します。",
+  "playful.excluded_empty":
+    "除外されたアプリはまだありません。静かにしてほしいアプリ（ゲームや録画ツールなど）を追加できます。",
+  "playful.excluded_open_label": "開いているアプリから追加",
+  "playful.excluded_open_sub": "現在開いているウィンドウ",
+  "playful.excluded_placeholder": "アプリ名（例: Blender）",
+  "playful.excluded_input_aria": "除外するアプリ名",
+  "playful.excluded_add": "追加",
+  "playful.excluded_remove_aria": "除外リストから{app}を削除",
   "gaze.label": "カーソルを追う",
   "gaze.sub": "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
   "gaze.aria": "カーソルを追う",

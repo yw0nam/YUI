@@ -2,6 +2,8 @@
 
 import "./character-menu.css";
 import { createElement } from "react";
+import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
+import type { ResistibleAction } from "../../../contract/types";
 import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
@@ -42,6 +44,8 @@ export interface MenuActions {
   unified(on: boolean): Done;
   reset(): Done;
   turnOff(): Done;
+  quit(): Done;
+  resisted?(action: ResistibleAction): Done;
 }
 
 /** The pills that take the pointer, but for a column or a menu leaving. */
@@ -55,6 +59,8 @@ const LEFT_LISTS: readonly ListId[] = ["body", "voice", "pace", "more"];
 const LISTS: readonly ListId[] = [...LEFT_LISTS, "rest"];
 /** The rows the keyboard moves between: a divider and a status row are passed by. */
 const KEY_ROWS = ":scope > button, :scope > .yui-cmenu__confirm";
+/** A pick right after a resisted one waits out the 320 ms spring before it can run. */
+const RESIST_GUARD_MS = 320;
 
 type ColumnKey = "right" | "left" | "all" | ListId;
 type Side = "left" | "right";
@@ -71,6 +77,8 @@ export function createCharacterMenu(deps: {
   restore(opts?: { refocus?: boolean }): Promise<void>;
   actions: MenuActions;
   onBlur(cb: () => void): () => void;
+  now?: () => number;
+  reducedMotion?: () => boolean;
 }): {
   open(): Promise<void>;
   close(): Promise<void>;
@@ -79,6 +87,8 @@ export function createCharacterMenu(deps: {
   isOpen(): boolean;
 } {
   const { mount, actions } = deps;
+  const now = deps.now ?? Date.now;
+  const reducedMotion = deps.reducedMotion ?? prefersReducedMotion;
   const store = createMenuDraw();
   const view = mountReactRoot(mount, createElement(MenuView, { store }), {
     name: "character-menu",
@@ -93,6 +103,11 @@ export function createCharacterMenu(deps: {
   let widths: Record<ColumnKey, number> | null = null;
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
+  const resistedOnce = new Set<string>();
+  const bypassConfirmOnce = new Set<string>();
+  const resistGuardUntil = new Map<string, number>();
+  let resistedPill: string | null = null;
+  let statusAnnouncement = "";
   const motion = createMenuMotion(mount, store);
 
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
@@ -157,6 +172,8 @@ export function createCharacterMenu(deps: {
         centre: mount.clientWidth / 2,
         widths,
         confirm,
+        resistedPill,
+        statusAnnouncement,
         columns: columns().map(({ side, key }) => ({
           side,
           key,
@@ -213,9 +230,49 @@ export function createCharacterMenu(deps: {
     terminal: () => actions.threads("terminal"),
   };
 
-  function pick(id: string, animate: boolean): void {
+  /** The label the item draws right now, for the resistance announcement. */
+  const itemLabel = (id: string): string =>
+    mount.querySelector(`${LIVE} [data-id="${id}"] .yui-cmenu__label`)?.textContent ?? id;
+
+  function pick(id: string, animate: boolean, viaKeyboard: boolean): void {
     const state = drawn();
     const [chosen, value] = id.split(":") as [string, string | undefined];
+    const resistible = (state.resistibleActions ?? []).includes(id as ResistibleAction);
+    if (resistible && !resistedOnce.has(id) && !reducedMotion()) {
+      resistedOnce.add(id);
+      if (id === "reset" || id === "turn-off" || id === "quit") bypassConfirmOnce.add(id);
+      resistGuardUntil.set(id, now() + RESIST_GUARD_MS);
+      resistedPill = viaKeyboard ? null : id;
+      statusAnnouncement = viaKeyboard
+        ? t("character_menu.resisted_status", { name: deps.name(), label: itemLabel(id) })
+        : "";
+      actions.resisted?.(id as ResistibleAction);
+      render();
+      if (viaKeyboard) focusId(id);
+      return;
+    }
+    if (resistedOnce.has(id) && now() < (resistGuardUntil.get(id) ?? 0)) return;
+    const direct = bypassConfirmOnce.has(id);
+    resistedPill = null;
+    statusAnnouncement = "";
+    if (direct) {
+      bypassConfirmOnce.delete(id);
+      if (id === "quit") {
+        closeThen(actions.quit);
+        return;
+      }
+      if (id === "reset") {
+        confirm = null;
+        actions.reset();
+        render();
+        focusId(id);
+        return;
+      }
+      if (id === "turn-off") {
+        closeThen(actions.turnOff);
+        return;
+      }
+    }
     if (id === "step_aside") {
       closeThen(() => actions.stepAside(), { refocus: false });
       return;
@@ -242,7 +299,7 @@ export function createCharacterMenu(deps: {
     } else {
       if (id === "talk") actions.talk(false);
       if (id === "listen" || id === "unified") actions[id](!state[id]);
-      if (id === "reset" || id === "turn-off") confirm = id;
+      if (id === "reset" || id === "turn-off" || id === "quit") confirm = id;
       render();
       focusId(id);
     }
@@ -254,6 +311,10 @@ export function createCharacterMenu(deps: {
     confirm = null;
     if (sure && was === "turn-off") {
       closeThen(actions.turnOff);
+      return;
+    }
+    if (sure && was === "quit") {
+      closeThen(actions.quit);
       return;
     }
     if (sure) actions.reset();
@@ -269,11 +330,16 @@ export function createCharacterMenu(deps: {
       return;
     }
     // Enter and Space click with no click count: a key acts without motion.
-    if (button.dataset.id) pick(button.dataset.id, e.detail > 0);
+    if (button.dataset.id) pick(button.dataset.id, e.detail > 0, e.detail === 0);
   }
 
   function onKeydown(e: KeyboardEvent): void {
     if (phase !== "open") return;
+    // Holding Enter or Space must not repeat a pick past the resist guard.
+    if (e.repeat && (e.key === "Enter" || e.key === " " || e.key === "Space")) {
+      e.preventDefault();
+      return;
+    }
     const active = document.activeElement;
     const rowEl = active?.closest(".yui-cmenu__col > *") ?? null;
     const cols = columnsByX();
@@ -385,6 +451,11 @@ export function createCharacterMenu(deps: {
     phase = "opening";
     list = null;
     confirm = null;
+    resistedOnce.clear();
+    bypassConfirmOnce.clear();
+    resistGuardUntil.clear();
+    resistedPill = null;
+    statusAnnouncement = "";
     const state = deps.read();
     const atOpen: MenuState = {
       ...state,

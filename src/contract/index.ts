@@ -60,6 +60,7 @@ export type {
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,
   QuestionAnswer,
+  ResistibleAction,
   // Client-only geometry (window-sit perch)
   ScreenPoint,
   ScreenRect,
@@ -103,6 +104,8 @@ export {
   EXPRESS_STRENGTHS,
   isChatApi,
   isExpressStrength,
+  isResistibleAction,
   isWebSocketApi,
+  RESISTIBLE_ACTIONS,
   TOOL_KINDS,
 } from "./types";

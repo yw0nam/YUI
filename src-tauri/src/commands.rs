@@ -2,8 +2,15 @@
 
 use tauri::ipc::Invoke;
 
+/// Exits the app with status 0.
+#[tauri::command]
+pub fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        quit_app,
         #[cfg(desktop)]
         crate::drag::drag_window,
         crate::os_event_watcher::list_windows,

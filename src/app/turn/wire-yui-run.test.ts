@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { selectionRows } from "../../io/chat/tools/run/selection-rows";
 import { createSettingsApi } from "../../io/chat/tools/run/settings-api";
 import { createSettingsStores } from "../../settings/settings-stores";
-import { selectionPort } from "./wire-yui-run";
+import { selectionPort, wireYuiRun } from "./wire-yui-run";
 
 describe("selectionPort", () => {
   it("a body write reaches swapVrm with the found option", async () => {
@@ -34,4 +34,77 @@ describe("selectionPort", () => {
     ).toEqual({ "character.body": "ok" });
     expect(swapVrm).toHaveBeenCalledWith({ id: "kei", url: "/vrms/b.vrm" });
   });
+});
+
+it("runs every settings write through runAsAgent", async () => {
+  const runAsAgent = vi.fn(async (fn: () => Promise<unknown> | unknown) => fn());
+  const ports = wireYuiRun({
+    stores: createSettingsStores(),
+    asks: { put: vi.fn(), remove: vi.fn() },
+    name: () => "Yui",
+    lastTogether: { get: () => ({ at: null }) },
+    mood: { read: () => null },
+    together: { read: () => null },
+    vrm: {
+      vrmSelection: { list: () => [], getActiveId: () => "" },
+      swapVrm: vi.fn(async () => {}),
+    },
+    speaker: {
+      speakerSelection: { list: () => [], getActiveId: () => "" },
+      swapSpeaker: vi.fn(async () => {}),
+    },
+    runAsAgent: runAsAgent as never,
+  } as unknown as Parameters<typeof wireYuiRun>[0]);
+
+  const results = await ports.settings.write(
+    { bubble: { display: "keep" } },
+    undefined,
+    new AbortController().signal,
+  );
+
+  expect(runAsAgent).toHaveBeenCalledOnce();
+  expect(results).toEqual({ "bubble.display": "ok" });
+});
+
+it("does not hold runWrite active while waiting on an allow Ask", async () => {
+  let active = 0;
+  let activeDuringAsk: number | null = null;
+  let markAskStarted!: () => void;
+  const askStarted = new Promise<void>((resolve) => {
+    markAskStarted = resolve;
+  });
+  let resolveAsk!: (decision: { allow: readonly string[] }) => void;
+  const stores = createSettingsStores();
+  const settings = createSettingsApi({
+    stores,
+    request: () => {
+      activeDuringAsk = active;
+      markAskStarted();
+      return new Promise((resolve) => {
+        resolveAsk = resolve;
+      });
+    },
+    runWrite: async (fn) => {
+      active++;
+      try {
+        return await fn();
+      } finally {
+        active--;
+      }
+    },
+  });
+
+  const pending = settings.write(
+    { privacy: { screen_requests: true } },
+    "need screen",
+    new AbortController().signal,
+  );
+  await askStarted;
+
+  expect(activeDuringAsk).toBe(0);
+  expect(active).toBe(0);
+
+  resolveAsk({ allow: ["privacy.screen_requests"] });
+  expect(await pending).toEqual({ "privacy.screen_requests": "ok" });
+  expect(active).toBe(0);
 });
