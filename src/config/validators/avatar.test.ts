@@ -1082,27 +1082,107 @@ describe("validateAvatar — attention", () => {
   });
 
   it.each([
-    ["composing_roll_deg", -1, "attention.composing_roll_deg must be a finite number in [0, 45] (got: -1)"],
+    [
+      "composing_roll_deg",
+      -1,
+      "attention.composing_roll_deg must be a finite number in [0, 45] (got: -1)",
+    ],
     ["roll_smooth", 0, "attention.roll_smooth must be a finite number in (0, 1000] (got: 0)"],
-    ["listening_avert_s", 0, "attention.listening_avert_s must be a finite number in (0, 600] (got: 0)"],
-    ["listening_avert_gap_s", 0, "attention.listening_avert_gap_s must be a finite number in (0, 600] (got: 0)"],
-    ["listening_nod_min_s", 0, "attention.listening_nod_min_s must be a finite number in (0, 600] (got: 0)"],
-    ["listening_nod_max_s", 601, "attention.listening_nod_max_s must be a finite number in (0, 600] (got: 601)"],
-    ["waiting_avert_yaw_min_deg", -1, "attention.waiting_avert_yaw_min_deg must be a finite number in [0, 45] (got: -1)"],
-    ["waiting_avert_yaw_max_deg", 46, "attention.waiting_avert_yaw_max_deg must be a finite number in [0, 45] (got: 46)"],
-    ["waiting_avert_pitch_min_deg", -1, "attention.waiting_avert_pitch_min_deg must be a finite number in [0, 45] (got: -1)"],
-    ["waiting_avert_pitch_max_deg", 46, "attention.waiting_avert_pitch_max_deg must be a finite number in [0, 45] (got: 46)"],
-    ["waiting_hold_min_s", 0, "attention.waiting_hold_min_s must be a finite number in (0, 600] (got: 0)"],
-    ["waiting_hold_max_s", 601, "attention.waiting_hold_max_s must be a finite number in (0, 600] (got: 601)"],
-    ["waiting_front_s", -1, "attention.waiting_front_s must be a finite number in [0, 600] (got: -1)"],
-    ["speaking_avert_min_s", 0, "attention.speaking_avert_min_s must be a finite number in (0, 600] (got: 0)"],
-    ["speaking_avert_max_s", 601, "attention.speaking_avert_max_s must be a finite number in (0, 600] (got: 601)"],
-    ["speaking_avert_gap_min_s", 0, "attention.speaking_avert_gap_min_s must be a finite number in (0, 600] (got: 0)"],
-    ["speaking_avert_gap_max_s", 601, "attention.speaking_avert_gap_max_s must be a finite number in (0, 600] (got: 601)"],
-    ["speaking_linger_s", -1, "attention.speaking_linger_s must be a finite number in [0, 600] (got: -1)"],
-    ["avert_yaw_min_deg", -1, "attention.avert_yaw_min_deg must be a finite number in [0, 45] (got: -1)"],
-    ["avert_yaw_max_deg", 46, "attention.avert_yaw_max_deg must be a finite number in [0, 45] (got: 46)"],
-    ["avert_pitch_down_deg", 46, "attention.avert_pitch_down_deg must be a finite number in [0, 45] (got: 46)"],
+    [
+      "listening_avert_s",
+      0,
+      "attention.listening_avert_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "listening_avert_gap_s",
+      0,
+      "attention.listening_avert_gap_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "listening_nod_min_s",
+      0,
+      "attention.listening_nod_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "listening_nod_max_s",
+      601,
+      "attention.listening_nod_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "waiting_avert_yaw_min_deg",
+      -1,
+      "attention.waiting_avert_yaw_min_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    [
+      "waiting_avert_yaw_max_deg",
+      46,
+      "attention.waiting_avert_yaw_max_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+    [
+      "waiting_avert_pitch_min_deg",
+      -1,
+      "attention.waiting_avert_pitch_min_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    [
+      "waiting_avert_pitch_max_deg",
+      46,
+      "attention.waiting_avert_pitch_max_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+    [
+      "waiting_hold_min_s",
+      0,
+      "attention.waiting_hold_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "waiting_hold_max_s",
+      601,
+      "attention.waiting_hold_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "waiting_front_s",
+      -1,
+      "attention.waiting_front_s must be a finite number in [0, 600] (got: -1)",
+    ],
+    [
+      "speaking_avert_min_s",
+      0,
+      "attention.speaking_avert_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "speaking_avert_max_s",
+      601,
+      "attention.speaking_avert_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "speaking_avert_gap_min_s",
+      0,
+      "attention.speaking_avert_gap_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "speaking_avert_gap_max_s",
+      601,
+      "attention.speaking_avert_gap_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "speaking_linger_s",
+      -1,
+      "attention.speaking_linger_s must be a finite number in [0, 600] (got: -1)",
+    ],
+    [
+      "avert_yaw_min_deg",
+      -1,
+      "attention.avert_yaw_min_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    [
+      "avert_yaw_max_deg",
+      46,
+      "attention.avert_yaw_max_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+    [
+      "avert_pitch_down_deg",
+      46,
+      "attention.avert_pitch_down_deg must be a finite number in [0, 45] (got: 46)",
+    ],
   ] as const)("rejects an out-of-range %s", (key, value, issue) => {
     expectIssue(avatarWith({ attention: { [key]: value } }), issue);
   });
@@ -1385,6 +1465,11 @@ const BROKEN_EVERYWHERE = {
     sway_head_yaw_deg: -1,
     look_hold_max_s: 0,
   },
+  attention: {
+    ...avatarFixture().attention,
+    composing_roll_deg: -1,
+    listening_nod_min_s: 6,
+  },
 };
 
 describe("validateAvatar — characterization", () => {
@@ -1483,6 +1568,8 @@ describe("validateAvatar — characterization", () => {
       "liveliness.sway_head_yaw_deg must be a finite number in [0, 45] (got: -1)",
       "liveliness.look_hold_max_s must be a finite number in (0, 600] (got: 0)",
       "liveliness.blink_min_s must be <= liveliness.blink_median_s (got: 5 > 2.7)",
+      "attention.composing_roll_deg must be a finite number in [0, 45] (got: -1)",
+      "attention.listening_nod_min_s must be <= attention.listening_nod_max_s (got: 6 > 5)",
     ]);
   });
 
