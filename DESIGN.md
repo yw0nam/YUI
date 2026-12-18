@@ -523,7 +523,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** let Scrim carry the character window's speech bubble's contrast, and Cloud plate and Plate carry the message and unified windows' bubble's, the text input's, the name plate's and the status label's.
 - **Do** finish frequent picks in place in the Character menu, and confirm Reset chat and Turn off inline, with focus on Cancel. A resisted Reset chat or Turn off runs on its immediate second click, with no inline `Sure?` step; that bypass is disarmed once used, and a neutral or reduced-motion pick keeps the inline `Sure?`/`Cancel`. Quit asks her first: she takes the pill when she can, and the inline `Sure?`/`Cancel` row is the fallback.
 - **Do** keep her travel and reactions short, and keep the window usable while they play. The Quit take is paced by its two clips, with the system tray's Quit YUI as the fast path.
-- **Do** keep amber for ON states and focus in the Character menu.
+- **Do** keep amber for ON states and focus in the Character menu, and for the dashed edge of the Put it back slot while she holds Quit.
 
 ### Don't:
 - **Don't** look like an **enterprise SaaS chatbot widget** (bordered card, gradient accent, generic widget tone).
