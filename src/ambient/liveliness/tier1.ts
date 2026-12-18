@@ -183,6 +183,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       const allowed =
         !reduce &&
         blinkStartMs === null &&
+        !blinkIsEcho &&
         (lastGazeBlinkAtMs === null || tMs - lastGazeBlinkAtMs >= k.gaze_shift_blink_cooldown_ms);
       gazeBlinkPending = false;
       if (allowed) {
