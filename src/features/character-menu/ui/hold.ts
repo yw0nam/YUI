@@ -47,8 +47,11 @@ function flightGeometry(slot: MenuHoldRect, target: MenuHoldRect) {
 export interface HoldSync {
   openConfirm: boolean;
   clearConfirm: boolean;
+  /** True when carry/held needs Quit's list shown before rendering the taken state. */
+  ensureQuitList: boolean;
   /** String to write to the polite status line, or null to leave it as is. */
   announcement: string | null;
+  focusSlotIfMissing: boolean;
   focusQuit: boolean;
   flight: "carry" | "return" | null;
   dropFlight: boolean;
@@ -70,6 +73,8 @@ export function createMenuHold(deps: {
   let puttingBack = false;
   let phase: MenuHold["phase"] | null = null;
   let rect: MenuHoldRect | null = null;
+  let hovered: "slot" | "held" | null = null;
+  let reportedHover: "slot" | "held" | null = null;
   let stopFlight: (() => void) | null = null;
 
   const isTaken = (): boolean => phase === "carry" || phase === "held";
@@ -88,6 +93,8 @@ export function createMenuHold(deps: {
     puttingBack = false;
     phase = null;
     rect = null;
+    hovered = null;
+    reportedHover = null;
     stopFlight?.();
     stopFlight = null;
   }
@@ -164,6 +171,7 @@ export function createMenuHold(deps: {
   function requestPutBack(): boolean {
     if (!isActive() || puttingBack) return false;
     puttingBack = true;
+    reportedHover = null;
     actions.putBack();
     return true;
   }
@@ -184,12 +192,15 @@ export function createMenuHold(deps: {
       const openConfirm = asking;
       asking = false;
       puttingBack = false;
+      reportedHover = null;
       phase = "in_place";
       rect = null;
       return {
         openConfirm,
         clearConfirm: false,
+        ensureQuitList: false,
         announcement: null,
+        focusSlotIfMissing: false,
         focusQuit: false,
         flight: null,
         dropFlight: false,
@@ -197,13 +208,15 @@ export function createMenuHold(deps: {
     }
     if (next?.phase === "reach") {
       asking = false;
-      if (prev !== "reach") puttingBack = false;
+      reportedHover = null;
       phase = "reach";
       rect = null;
       return {
         openConfirm: false,
         clearConfirm: false,
+        ensureQuitList: false,
         announcement: null,
+        focusSlotIfMissing: false,
         focusQuit: false,
         flight: null,
         dropFlight: false,
@@ -212,13 +225,15 @@ export function createMenuHold(deps: {
     if (next?.phase === "carry") {
       const entered = prev !== "carry";
       asking = false;
-      if (entered) puttingBack = false;
+      reportedHover = null;
       phase = "carry";
       rect = next.rect;
       return {
         openConfirm: false,
         clearConfirm: true,
+        ensureQuitList: true,
         announcement: entered ? t("character_menu.hold_status", { name: deps.name() }) : null,
+        focusSlotIfMissing: entered,
         focusQuit: false,
         flight: entered ? "carry" : null,
         dropFlight: false,
@@ -227,17 +242,22 @@ export function createMenuHold(deps: {
     if (next?.phase === "held") {
       const entered = prev !== "held";
       asking = false;
-      if (entered) puttingBack = false;
       const announce =
         prev !== "carry" && prev !== "held"
           ? t("character_menu.hold_status", { name: deps.name() })
           : null;
       phase = "held";
       rect = next.rect;
+      if (entered && canHover() && hovered !== null && hovered !== reportedHover) {
+        reportedHover = hovered;
+        actions.hover(hovered);
+      }
       return {
         openConfirm: false,
         clearConfirm: true,
+        ensureQuitList: true,
         announcement: announce,
+        focusSlotIfMissing: false,
         focusQuit: false,
         flight: null,
         dropFlight: false,
@@ -246,13 +266,16 @@ export function createMenuHold(deps: {
     if (next?.phase === "return") {
       const entered = prev !== "return";
       asking = false;
-      if (entered) puttingBack = false;
+      puttingBack = false;
+      reportedHover = null;
       phase = "return";
       rect = next.rect;
       return {
         openConfirm: false,
         clearConfirm: false,
+        ensureQuitList: false,
         announcement: "",
+        focusSlotIfMissing: false,
         focusQuit: entered,
         flight: entered ? "return" : null,
         dropFlight: false,
@@ -262,12 +285,15 @@ export function createMenuHold(deps: {
     if (prev === "carry" || prev === "held") {
       asking = false;
       puttingBack = false;
+      reportedHover = null;
       phase = null;
       rect = null;
       return {
         openConfirm: false,
         clearConfirm: false,
+        ensureQuitList: false,
         announcement: "",
+        focusSlotIfMissing: false,
         focusQuit: true,
         flight: null,
         dropFlight: true,
@@ -275,12 +301,15 @@ export function createMenuHold(deps: {
     }
     if (prev === "reach" || prev === "return") {
       puttingBack = false;
+      reportedHover = null;
       phase = null;
       rect = null;
       return {
         openConfirm: false,
         clearConfirm: false,
+        ensureQuitList: false,
         announcement: prev === "return" ? "" : null,
+        focusSlotIfMissing: false,
         focusQuit: false,
         flight: null,
         dropFlight: false,
@@ -291,7 +320,9 @@ export function createMenuHold(deps: {
     return {
       openConfirm: false,
       clearConfirm: false,
+      ensureQuitList: false,
       announcement: null,
+      focusSlotIfMissing: false,
       focusQuit: false,
       flight: null,
       dropFlight: false,
@@ -322,12 +353,20 @@ export function createMenuHold(deps: {
   }
 
   function handleHover(e: PointerEvent, entering: boolean): void {
-    if (!canHover() || e.pointerType !== "mouse") return;
-    if (!(e.target instanceof Element)) return;
-    const isSlot = e.target.matches(`${LIVE} .yui-cmenu__pill.is-slot`);
+    if (e.pointerType !== "mouse" || !(e.target instanceof Element)) return;
+    const isSlot = e.target.matches(`${LIVE} [data-id="quit"]`);
     const isHeld = e.target.matches(".yui-cmenu__held");
     if (!isSlot && !isHeld) return;
-    actions.hover(entering ? (isSlot ? "slot" : "held") : null);
+    const target: "slot" | "held" = isSlot ? "slot" : "held";
+    if (entering) {
+      hovered = target;
+    } else if (hovered === target) {
+      hovered = null;
+    }
+    if (canHover() && hovered !== reportedHover) {
+      reportedHover = hovered;
+      actions.hover(hovered);
+    }
   }
 
   return {

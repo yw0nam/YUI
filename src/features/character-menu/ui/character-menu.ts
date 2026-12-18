@@ -573,6 +573,10 @@ export function createCharacterMenu(deps: {
       const wasOnHeld = document.activeElement?.closest(".yui-cmenu__held") !== null;
       const focused = document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id;
       const step = hold.sync(drawn().hold);
+      if (step.ensureQuitList && !mount.querySelector(`${LIVE} [data-id="quit"]`)) {
+        motion.stop();
+        list = "more";
+      }
       if (step.openConfirm) confirm = "quit";
       if (step.clearConfirm) confirm = null;
       if (step.announcement !== null) statusAnnouncement = step.announcement;
@@ -581,6 +585,11 @@ export function createCharacterMenu(deps: {
       if (step.flight) hold.startFlight(step.flight);
       if (step.openConfirm) {
         focusId("quit");
+        return;
+      }
+      if (step.focusSlotIfMissing) {
+        const slot = mount.querySelector(`${LIVE} [data-id="quit"]`);
+        if (slot && document.activeElement !== slot) focusRow(slot);
         return;
       }
       if (step.focusQuit && (focused === "quit" || wasOnHeld)) {
