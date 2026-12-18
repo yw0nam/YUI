@@ -136,17 +136,19 @@ const INSTANT_REPLY_EVENT_NAMES = new Set([
 ]);
 
 /**
- * Instant replies are immediate reactions to physical interaction — they skip the TTFT thinking
- * filler, since a deliberative "thinking" bridge before an instant reply feels wrong.
- * Client-only render policy; never sent to the backend.
+ * Instant replies are immediate reactions to physical interaction, or to the user's answer in the
+ * Quit take — they skip the TTFT thinking filler, since a deliberative "thinking" bridge before an
+ * instant reply feels wrong. Client-only render policy; never sent to the backend.
  */
 export function isInstantReplyTurn(
   env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
 ): boolean {
   const family = resolveTriggerFamily(env);
   return (
-    (family === "gesture_reaction" || family === "self_fall_dropped") &&
-    (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
+    family === "ui_quit_cancelled" ||
+    ((family === "gesture_reaction" || family === "self_fall_dropped") &&
+      (env.event_name.startsWith("proactive.touch_") ||
+        INSTANT_REPLY_EVENT_NAMES.has(env.event_name)))
   );
 }
 

@@ -57,6 +57,7 @@ const BACKGROUND_MARKERS = {
   relation_shift: () => FALLBACK_MARKER,
   focus_ended: () => FALLBACK_MARKER,
   ui_resisted: () => "(you playfully pushed away my button)",
+  ui_quit_cancelled: () => "(I decided not to quit after all)",
   ui_control_changed: () => "(I just changed one of your controls)",
 } satisfies Record<Tier2TriggerFamily, (env: MarkerEnv, trigger: TriggerMeta) => string>;
 

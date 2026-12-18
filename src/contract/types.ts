@@ -480,6 +480,8 @@ export interface TriggerMeta {
   focus?: { planned_min: number; elapsed_min: number; ended_early: boolean };
   /** proactive.ui_resisted — the character playfully pushed away the user's click on a control. */
   ui_resisted?: { action: string };
+  /** proactive.ui_quit_cancelled: the user put the Quit pill back while the character held it. */
+  ui_quit_cancelled?: true;
   /** proactive.ui_control_changed — the user changed one of the character's controls. */
   ui_control_changed?: { control: string; value: string };
   /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
@@ -510,6 +512,7 @@ export type WaitedItem = Pick<
   | "idle_elapsed_min"
   | "relation"
   | "ui_resisted"
+  | "ui_quit_cancelled"
   | "ui_control_changed"
 > & {
   /** Epoch ms of the member's own fire. */
