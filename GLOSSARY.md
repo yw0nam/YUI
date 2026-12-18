@@ -135,7 +135,7 @@ _Avoid_: voice tag, caption, emotion text
 The JSON Schema subset in which a TTS provider adapter declares its voice direction; published as `voice_schema` with its `voice_spec_id`.
 
 **Instant reply**:
-Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch): she answers at once, with no thinking filler first.
+Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch), or puts the Quit pill back during a Quit take: she answers at once, with no thinking filler first.
 _Avoid_: reflex turn, reflex gesture, reflex cue
 
 **Background marker**:
@@ -383,6 +383,10 @@ _Avoid_: avatar pill, presence badge, recipient chip
 **Character menu**:
 The pill menu around her, opened by a right-click on her in the pet window and drawn in the Character menu window: two columns of pills beside her, where a Rest, Body, Voice, Pace or More pill replaces its column in place with its own list; Rest's list takes the right column, and while a Rest or Focus runs it opens with a status row.
 _Avoid_: context menu, radial menu, pie menu, ring menu
+
+**Quit take**:
+Her performance when the user picks Quit in the Character menu and she can perform: she takes the Quit pill out of the menu and holds it until the user puts it back or confirms the quit.
+_Avoid_: quit hug, quit resist
 
 **Character menu window**:
 The app's one window `character-menu`, created hidden at main's boot. When the Character menu opens, it is shown with keyboard focus beside the right-clicked character, lets clicks outside its pills through, and is hidden on close.

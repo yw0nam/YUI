@@ -88,7 +88,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
       liveliness/                    # Tier 1 idle-life engine and its cue math; switches the eye saccades
-      availability/                  # The four readiness meanings a staging reads before it starts
+      availability/                  # The readiness meanings a staging reads before it starts
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
         perch/                       # Window-top perch and jump

@@ -201,7 +201,7 @@ export interface ConfiguredBootstrapHandles {
   threadTurn: ThreadReactionDeps["turn"];
   /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
   hold: EffectiveHold;
-  /** The four readiness meanings every staging this window runs reads. */
+  /** The readiness meanings every staging this window runs reads. */
   availability: CharacterAvailability;
   /** Whether the launch Entrance still runs, so a caller leaves her attention alone. */
   isEntranceRunning: () => boolean;
