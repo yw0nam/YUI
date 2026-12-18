@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
 import type { createHitTestController, HitTestController } from "../../io/window/pet/hit-test";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../../ui/surfaces/interactive-overlay";
 import { wireGaze, wireHitTest } from "./wire-stage";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const rectOf = (left: number, top: number, right: number, bottom: number): DOMRect =>
   ({ left, top, right, bottom }) as DOMRect;
@@ -74,11 +78,12 @@ const setupGaze = (initialEnabled: boolean) => {
   const cursor = fakeCursor();
   const setGazeEnabled = vi.fn();
   const setGazeCursor = vi.fn();
+  const setReducedMotion = vi.fn();
   const settingsSubscribers = new Set<(state: { enabled: boolean }) => void>();
   let enabled = initialEnabled;
   const teardowns: Array<() => void> = [];
   const gaze = wireGaze({
-    renderer: { setGazeEnabled, setGazeCursor },
+    renderer: { setGazeEnabled, setGazeCursor, setReducedMotion },
     gazeSettings: {
       get: () => ({ enabled }),
       subscribe: (cb) => {
@@ -94,6 +99,7 @@ const setupGaze = (initialEnabled: boolean) => {
     listeners: cursor.listeners,
     setGazeEnabled,
     setGazeCursor,
+    setReducedMotion,
     settingsSubscribers,
     teardown: () => {
       for (const t of teardowns) t();
@@ -170,6 +176,30 @@ describe("wireGaze", () => {
     s.teardown();
     expect(s.listeners.size).toBe(0);
     expect(s.settingsSubscribers.size).toBe(0);
+  });
+
+  it("pushes the OS reduced-motion preference and each change", () => {
+    const listeners: Array<() => void> = [];
+    const removeEventListener = vi.fn();
+    let matches = true;
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return matches;
+      },
+      addEventListener: (_type: string, fn: () => void) => {
+        listeners.push(fn);
+      },
+      removeEventListener,
+    }));
+    const s = setupGaze(true);
+    expect(s.setReducedMotion.mock.calls).toEqual([[true]]);
+
+    matches = false;
+    for (const fn of listeners) fn();
+    expect(s.setReducedMotion.mock.calls).toEqual([[true], [false]]);
+
+    s.teardown();
+    expect(removeEventListener).toHaveBeenCalledWith("change", listeners[0]);
   });
 });
 
