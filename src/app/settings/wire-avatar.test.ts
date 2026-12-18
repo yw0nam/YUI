@@ -1075,6 +1075,7 @@ describe("applyAvatarConfig — face hold", () => {
         tap: { touch_emotion_hold_ms: 4321 },
         framing: {},
         gaze: {},
+        attention: {},
         hit_test: { alpha_threshold: 0.4 },
         available: [],
         vrm_url: "/vrms/x.vrm",
@@ -1088,11 +1089,44 @@ describe("applyAvatarConfig — face hold", () => {
         setFaceHoldMs,
         setFraming: vi.fn(),
         setGaze: vi.fn(),
+        setAttention: vi.fn(),
         setHitTestThreshold: vi.fn(),
       } as never,
       vrmSelection: { setManifest: vi.fn() },
     });
 
     expect(setFaceHoldMs).toHaveBeenCalledExactlyOnceWith(4321);
+  });
+
+  it("sets attention from avatar.attention", () => {
+    const setAttention = vi.fn();
+    const attention = { composing_roll_deg: 5 };
+    const cfg = {
+      emotionRegistry: {},
+      avatar: {
+        tap: { touch_emotion_hold_ms: 4321 },
+        framing: {},
+        gaze: {},
+        attention,
+        hit_test: { alpha_threshold: 0.4 },
+        available: [],
+        vrm_url: "/vrms/x.vrm",
+      },
+    } as unknown as AppConfig;
+
+    applyAvatarConfig({
+      cfg,
+      renderer: {
+        setEmotionRegistry: vi.fn(),
+        setFaceHoldMs: vi.fn(),
+        setFraming: vi.fn(),
+        setGaze: vi.fn(),
+        setAttention,
+        setHitTestThreshold: vi.fn(),
+      } as never,
+      vrmSelection: { setManifest: vi.fn() },
+    });
+
+    expect(setAttention).toHaveBeenCalledExactlyOnceWith(attention);
   });
 });
