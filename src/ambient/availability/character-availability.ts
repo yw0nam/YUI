@@ -1,4 +1,6 @@
-/** The five readiness meanings every staging reads before it starts. */
+/** The six readiness meanings every staging reads before it starts. */
+
+import type { Posture } from "../../contract";
 
 export interface AvailabilitySignals {
   away(): boolean;
@@ -6,6 +8,9 @@ export interface AvailabilitySignals {
   locomotionHeld(): boolean;
   pipelineBusy(): boolean;
   outstandingSpeech(): boolean;
+  posture(): Posture["state"];
+  perched(): boolean;
+  peeking(): boolean;
 }
 
 export interface CharacterAvailability {
@@ -15,6 +20,8 @@ export interface CharacterAvailability {
   isInTurnBodyFree(): boolean;
   isInTurnReactionFree(): boolean;
   canClaimBody(): boolean;
+  /** Standing on her feet: not perched, seated, peeking, climbing, walking or dragged. */
+  isStanding(): boolean;
 }
 
 export function createCharacterAvailability(signals: AvailabilitySignals): CharacterAvailability {
@@ -26,5 +33,6 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     isInTurnBodyFree: bodyFree,
     isInTurnReactionFree: () => bodyFree() && !signals.outstandingSpeech(),
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
+    isStanding: () => signals.posture() === "standing" && !signals.perched() && !signals.peeking(),
   };
 }

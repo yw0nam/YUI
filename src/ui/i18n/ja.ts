@@ -219,6 +219,9 @@ const ja: Record<string, string> = {
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",
   "character_menu.quit": "終了",
+  "character_menu.put_back": "元に戻す",
+  "character_menu.quit_held": "終了？",
+  "character_menu.hold_status": "{name}が終了ボタンを抱えています。元に戻す、または終了？",
   "character_menu.quit_failed":
     "YUIを終了できませんでした。システムトレイの「YUIを終了」を使ってください。",
   "character_menu.resisted_status":
@@ -584,6 +587,9 @@ const ja: Record<string, string> = {
   "filler.resume_label": "話を再開するセリフ",
   "filler.resume_sub": "割り込んだあと、続きの話に戻るときに再生",
   "filler.resume_aria": "話を再開するセリフ一覧",
+  "filler.quit_confirm_label": "終了確認のセリフ",
+  "filler.quit_confirm_sub": "Quitボタンを抱えて、終了の前にたずねるときに再生",
+  "filler.quit_confirm_aria": "終了確認のセリフ一覧",
   "filler.tool_label": "ツールのセリフ",
   "filler.tool_sub":
     "1行に1つ。「terminal = コマンドを実行するね…」のように書くと特定のツール用、それ以外は共通のフォールバックになります",
@@ -836,7 +842,7 @@ const ja: Record<string, string> = {
   "playful.section": "いたずらな反応",
   "playful.label": "いたずらな反応",
   "playful.sub":
-    "気分や関係に応じてメニューボタンを一度押し返したり、操作の変更に反応したりします。",
+    "気分や関係に応じてメニューボタンを一度押し返したり、終了ボタンを抱えたり、操作の変更に反応したりします。",
   "playful.aria": "いたずらな反応",
   "playful.excluded_label": "除外するアプリ",
   "playful.excluded_sub": "これらのアプリが最前面にある間は、いたずらな反応を一時停止します。",
@@ -1484,6 +1490,8 @@ const ja: Record<string, string> = {
   "motions.place.thinking": "考え中",
   "motions.place.thinking_free": "考え中 (代替)",
   "motions.place.guide": "確認ウィンドウを指す",
+  "motions.place.quit_take": "終了ボタンを抱える",
+  "motions.place.quit_return": "終了ボタンを戻す",
   "motions.place.hi_01": "手を振る挨拶 1",
   "motions.place.hi_02": "手を振る挨拶 2",
   "motions.place.bow": "お辞儀",

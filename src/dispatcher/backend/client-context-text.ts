@@ -389,6 +389,11 @@ function waitedLines(
       ];
     }
   }
+  if (item.ui_quit_cancelled) {
+    return [
+      `waited: ui quit cancelled; the user chose to stay while the character held the Quit button came up ${age}, at ${clock}`,
+    ];
+  }
   if (item.ui_control_changed) {
     const control = oneLine(item.ui_control_changed.control);
     const value = oneLine(item.ui_control_changed.value);
@@ -470,6 +475,10 @@ function renderTrigger(
   } else if (uiResistedAction) {
     lines.push(
       `trigger: ui resisted; the character playfully pushed away ${uiResistedAction}${waitedAge}`,
+    );
+  } else if (trigger.ui_quit_cancelled) {
+    lines.push(
+      `trigger: ui quit cancelled; the user chose to stay while the character held the Quit button${waitedAge}`,
     );
   } else if (uiControl && uiValue) {
     lines.push(

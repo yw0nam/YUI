@@ -687,7 +687,7 @@ The departed window's title is not carried. A title the user has already left is
 
 ### Playful UI
 
-The playful UI turns have no user utterance. Both families skip pacing, do-not-disturb holds, and presence waits (`waitClass: "now"`, `expiry: "none"`). They still count against the hourly cap, take source debounce, and wait behind an in-flight call, speech, or Entrance.
+The playful UI turns have no user utterance. All three families skip pacing, do-not-disturb holds, and presence waits (`waitClass: "now"`, `expiry: "none"`). They still count against the hourly cap, take source debounce, and wait behind an in-flight call, speech, or Entrance.
 
 #### UI resisted
 
@@ -695,11 +695,25 @@ The playful UI turns have no user utterance. Both families skip pacing, do-not-d
 trigger: ui resisted; the character playfully pushed away <action>
 ```
 
-`proactive.ui_resisted` fires when the user's first click on a resisted control, such as `Quit` or `Rest`, does not execute it. The character's playful response is the backend's judgment.
+`proactive.ui_resisted` fires when the user's first click on a resisted control, such as `Rest` or `Reset chat`, does not execute it. The character's playful response is the backend's judgment.
 
 The `ClientContext` field is `trigger.ui_resisted?: { action }`. `action` names the control the character pushed away, through the sanitization above. A waited item reads `waited: ui resisted; the character playfully pushed away <action> came up <age>, at <HH:MM> local`.
 
 On Chat Completions, the user message is `(you playfully pushed away my button)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
+
+#### UI quit cancelled
+
+```text
+trigger: ui quit cancelled; the user chose to stay while the character held the Quit button
+```
+
+`proactive.ui_quit_cancelled` fires once when the user puts the Quit pill back and it leaves her hands. No thinking filler precedes its reply.
+
+The `ClientContext` field is `trigger.ui_quit_cancelled?: true`. A waited item reads `waited: ui quit cancelled; the user chose to stay while the character held the Quit button came up <age>, at <HH:MM> local`.
+
+The per-source debounce can drop it, and the hourly cap holds it in the waiting list until a slot frees or a later turn carries it as a waited item (`expiry: "none"`).
+
+On Chat Completions, the user message is `(I decided not to quit after all)`. The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
 
 #### UI control changed
 
@@ -832,6 +846,7 @@ The string is client-only framing. It gives the agent a concrete stimulus in the
 | `proactive.screen_app_switched` | `(I just moved over to something else on my screen)` |
 | `proactive.screen_long_session` | `(I've been in the same thing on my screen for a while)` |
 | `proactive.ui_resisted` | `(you playfully pushed away my button)` |
+| `proactive.ui_quit_cancelled` | `(I decided not to quit after all)` |
 | `proactive.ui_control_changed` | `(I just changed one of your controls)` |
 | `proactive.*` (other) | `(I've gone quiet for a while)` |
 | `schedule.*` | `(it's the time of day you check in on me)` |

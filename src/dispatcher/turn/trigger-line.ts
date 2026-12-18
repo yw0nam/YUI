@@ -49,6 +49,7 @@ const TRIGGER_LINE_BY_FAMILY = {
   signals_urgent: none,
   relation_shift: none,
   ui_resisted: none,
+  ui_quit_cancelled: none,
   ui_control_changed: none,
 } satisfies Record<Tier2TriggerFamily, (env: BusEnvelope, translate: Translate) => string | null>;
 

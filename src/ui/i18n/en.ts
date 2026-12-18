@@ -219,6 +219,9 @@ const en: Record<string, string> = {
   "character_menu.reset": "Reset chat",
   "character_menu.turn_off": "Turn off",
   "character_menu.quit": "Quit",
+  "character_menu.put_back": "Put it back",
+  "character_menu.quit_held": "Quit?",
+  "character_menu.hold_status": "{name} is holding Quit. Put it back, or Quit?",
   "character_menu.quit_failed": "Could not quit YUI. Use Quit YUI in the system tray.",
   "character_menu.resisted_status":
     "{name} playfully pushed back on {label}. Activate again to continue.",
@@ -581,6 +584,9 @@ const en: Record<string, string> = {
   "filler.resume_label": "Resume line",
   "filler.resume_sub": "Plays when she picks her interrupted speech back up",
   "filler.resume_aria": "Resume line list",
+  "filler.quit_confirm_label": "Quit line",
+  "filler.quit_confirm_sub": "Plays when she takes the Quit pill and asks before YUI quits",
+  "filler.quit_confirm_aria": "Quit line list",
   "filler.tool_label": "Tool lines",
   "filler.tool_sub":
     'One per line. "terminal = Running that..." targets a tool by id; a plain line is the shared fallback',
@@ -832,7 +838,8 @@ const en: Record<string, string> = {
   "presentation.aria": "Step aside in presentations",
   "playful.section": "Playful reactions",
   "playful.label": "Playful reactions",
-  "playful.sub": "Let her push away a button once or react when you change her controls.",
+  "playful.sub":
+    "Let her push away a button once, hold on to Quit, or react when you change her controls.",
   "playful.aria": "Playful reactions",
   "playful.excluded_label": "Excluded apps",
   "playful.excluded_sub": "Pause playful reactions while any of these apps is in front.",
@@ -1473,6 +1480,8 @@ const en: Record<string, string> = {
   "motions.place.thinking": "Thinking",
   "motions.place.thinking_free": "Thinking (fallback)",
   "motions.place.guide": "Pointing to Ask",
+  "motions.place.quit_take": "Taking the Quit pill",
+  "motions.place.quit_return": "Putting the Quit pill back",
   "motions.place.hi_01": "Wave hello 1",
   "motions.place.hi_02": "Wave hello 2",
   "motions.place.bow": "Bow",

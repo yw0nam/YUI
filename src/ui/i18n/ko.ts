@@ -218,6 +218,9 @@ const ko: Record<string, string> = {
   "character_menu.reset": "대화 초기화",
   "character_menu.turn_off": "끄기",
   "character_menu.quit": "종료",
+  "character_menu.put_back": "돌려놓기",
+  "character_menu.quit_held": "종료?",
+  "character_menu.hold_status": "{name}이(가) 종료 버튼을 안고 있어요. 돌려놓기 또는 종료?",
   "character_menu.quit_failed":
     "YUI를 종료하지 못했습니다. 시스템 트레이의 YUI 종료를 사용해 주세요.",
   "character_menu.resisted_status":
@@ -581,6 +584,9 @@ const ko: Record<string, string> = {
   "filler.resume_label": "말 이어가는 대사",
   "filler.resume_sub": "끼어든 뒤에 하던 말로 돌아갈 때 재생",
   "filler.resume_aria": "말 이어가는 대사 목록",
+  "filler.quit_confirm_label": "종료 확인 대사",
+  "filler.quit_confirm_sub": "Quit 버튼을 안고 종료 전에 물을 때 재생",
+  "filler.quit_confirm_aria": "종료 확인 대사 목록",
   "filler.tool_label": "도구 대사",
   "filler.tool_sub":
     '한 줄에 하나씩. "terminal = 명령어 실행할게…"처럼 쓰면 특정 도구용, 그냥 쓰면 공통 대사가 돼요',
@@ -831,7 +837,8 @@ const ko: Record<string, string> = {
   "presentation.aria": "발표 중 자리 비우기",
   "playful.section": "장난스러운 반응",
   "playful.label": "장난스러운 반응",
-  "playful.sub": "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나 제어 변경에 반응합니다.",
+  "playful.sub":
+    "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나, 종료 버튼을 붙잡거나, 제어 변경에 반응합니다.",
   "playful.aria": "장난스러운 반응",
   "playful.excluded_label": "제외할 앱",
   "playful.excluded_sub": "아래 앱이 화면 앞에 있을 때는 장난스러운 반응을 잠시 멈춥니다.",
@@ -1463,6 +1470,8 @@ const ko: Record<string, string> = {
   "motions.place.thinking": "생각 중",
   "motions.place.thinking_free": "생각 중 (대체)",
   "motions.place.guide": "요청 창 가리키기",
+  "motions.place.quit_take": "종료 버튼 안기",
+  "motions.place.quit_return": "종료 버튼 돌려놓기",
   "motions.place.hi_01": "손 흔들어 인사 1",
   "motions.place.hi_02": "손 흔들어 인사 2",
   "motions.place.bow": "고개 숙여 인사",

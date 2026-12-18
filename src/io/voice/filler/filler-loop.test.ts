@@ -63,6 +63,7 @@ function pool(overrides: Partial<FillerPool> = {}): FillerPool {
     ask_allow_interject: [],
     ask_choose_interject: [],
     resume: [],
+    quit_confirm: [],
     ...overrides,
   };
 }

@@ -1,4 +1,4 @@
-/** Situation grouping, 51-entry catalog labels, usage lookup and changed-count helpers for Body › Motions. */
+/** Situation grouping, 53-entry catalog labels, usage lookup and changed-count helpers for Body › Motions. */
 
 import type { MotionRegistry } from "../../../contract/types";
 import {
@@ -35,7 +35,7 @@ export const IDLE_CLOSENESS_GROUPS: readonly { groupKey: string; labelKey: strin
   { groupKey: "idle.distant", labelKey: "motions.closeness.distant" },
 ];
 
-/** Ordered 51-entry map matching configs/motions.json; unlisted built-in ids fall into `other`. */
+/** Ordered 53-entry map matching configs/motions.json; unlisted built-in ids fall into `other`. */
 const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   // Touch (7)
   { id: "head_pat_closer", group: "touch" },
@@ -87,7 +87,7 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "tool_push", group: "working" },
   { id: "tool_puzzled", group: "working" },
   { id: "tool_solved", group: "working" },
-  // Other (7)
+  // Other (9)
   { id: "banzai", group: "other" },
   { id: "peace", group: "other" },
   { id: "flustered", group: "other" },
@@ -95,6 +95,8 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "orz", group: "other" },
   { id: "shy", group: "other" },
   { id: "sleep", group: "other" },
+  { id: "quit_take", group: "other" },
+  { id: "quit_return", group: "other" },
 ];
 
 const KNOWN_IDS = new Set(CATALOG_ORDER.map((item) => item.id));

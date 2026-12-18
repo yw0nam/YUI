@@ -99,13 +99,12 @@ function setup(overrides: Partial<PlayfulGateDeps> = {}) {
   return { state, gate: createPlayfulGate(deps) };
 }
 
-const ALL_ACTIONS = ["quit", "step_aside", "turn-off", "rest", "reset"] as const;
+const ALL_ACTIONS = ["step_aside", "turn-off", "rest", "reset"] as const;
 
 describe("createPlayfulGate — resistance", () => {
-  it("lists all five resistible actions whenever etiquette and cooldown hold", () => {
+  it("lists all four resistible actions whenever etiquette and cooldown hold", () => {
     const { gate } = setup();
     expect(gate.getResistibleActions("menu-1")).toEqual([
-      "quit",
       "step_aside",
       "turn-off",
       "rest",
@@ -128,7 +127,7 @@ describe("createPlayfulGate — resistance", () => {
     for (const [name, patch] of blockers) {
       Object.assign(state, OPEN_STATE, patch);
       expect(gate.getResistibleActions("menu-1"), name).toEqual([]);
-      expect(gate.markResisted("menu-1", "quit", state.now), name).toBe(false);
+      expect(gate.markResisted("menu-1", "rest", state.now), name).toBe(false);
     }
     Object.assign(state, OPEN_STATE);
     expect(gate.getResistibleActions("menu-1")).toEqual(ALL_ACTIONS);
@@ -136,21 +135,20 @@ describe("createPlayfulGate — resistance", () => {
 
   it("marks an action resisted once per session and excludes it from that session's list", () => {
     const { state, gate } = setup();
-    expect(gate.markResisted("menu-1", "quit", 1_000)).toBe(true);
+    expect(gate.markResisted("menu-1", "rest", 1_000)).toBe(true);
     state.now = 1_000 + 1_800_000;
-    expect(gate.markResisted("menu-1", "quit", state.now)).toBe(false);
+    expect(gate.markResisted("menu-1", "rest", state.now)).toBe(false);
     expect(gate.getResistibleActions("menu-1", state.now)).toEqual([
       "step_aside",
       "turn-off",
-      "rest",
       "reset",
     ]);
-    expect(gate.markResisted("menu-2", "quit", state.now)).toBe(true);
+    expect(gate.markResisted("menu-2", "rest", state.now)).toBe(true);
   });
 
   it("holds resistance on cooldown and allows it again when the cooldown elapses", () => {
     const { state, gate } = setup();
-    expect(gate.markResisted("menu-1", "quit", 1_000)).toBe(true);
+    expect(gate.markResisted("menu-1", "rest", 1_000)).toBe(true);
     state.now = 1_000 + 1_800_000 - 1;
     expect(gate.getResistibleActions("menu-2", state.now)).toEqual([]);
     expect(gate.markResisted("menu-2", "step_aside", state.now)).toBe(false);
@@ -162,11 +160,37 @@ describe("createPlayfulGate — resistance", () => {
   it("reads the resist cooldown from config on each call", () => {
     const { state, gate } = setup();
     state.config = { ...CONFIG, resist_cooldown_ms: 100 };
-    expect(gate.markResisted("menu-1", "quit", 1_000)).toBe(true);
+    expect(gate.markResisted("menu-1", "step_aside", 1_000)).toBe(true);
     state.now = 1_099;
     expect(gate.markResisted("menu-1", "rest", state.now)).toBe(false);
     state.config = { ...CONFIG, resist_cooldown_ms: 50 };
     expect(gate.markResisted("menu-1", "rest", state.now)).toBe(true);
+  });
+});
+
+describe("createPlayfulGate — etiquetteAllows", () => {
+  it("allows the Quit take while the resist cooldown has not elapsed", () => {
+    const { state, gate } = setup();
+    expect(gate.markResisted("menu-1", "rest", 1_000)).toBe(true);
+    state.now = 1_000 + 1_800_000 - 1;
+    expect(gate.etiquetteAllows()).toBe(true);
+  });
+
+  it.each<[string, Partial<GateState>]>([
+    ["playfulEnabled", { playfulEnabled: false }],
+    ["reducedMotion", { reducedMotion: true }],
+    ["dnd", { dnd: true }],
+    ["stepAside", { stepAside: true }],
+    ["presenting", { presenting: true }],
+    ["fullscreen", { fullscreen: true }],
+    ["excluded app", { frontmostApp: "Blender", excluded: ["blender"] }],
+  ])("blocks the Quit take when %s is not allowed, and allows the clear case", (_name, patch) => {
+    const { state, gate } = setup();
+    Object.assign(state, OPEN_STATE, patch);
+
+    expect(gate.etiquetteAllows()).toBe(false);
+    Object.assign(state, OPEN_STATE);
+    expect(gate.etiquetteAllows()).toBe(true);
   });
 });
 

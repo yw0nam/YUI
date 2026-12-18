@@ -665,12 +665,19 @@ describe("buildClientContext — waited members", () => {
       ts: 8,
       payload: { control: "voice_muted", value: "muted" },
     };
+    const quitCancelled: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 9,
+      payload: {},
+    };
 
-    const client = buildClientContext(CTX, bundleEnv([resisted, changed]));
+    const client = buildClientContext(CTX, bundleEnv([resisted, changed, quitCancelled]));
 
     expect(client.trigger.waited).toEqual([
       { kind: "proactive", at: 7, ui_resisted: { action: "quit" } },
       { kind: "proactive", at: 8, ui_control_changed: { control: "voice_muted", value: "muted" } },
+      { kind: "proactive", at: 9, ui_quit_cancelled: true },
     ]);
   });
 
@@ -913,6 +920,12 @@ describe("buildClientContext — playful UI forwarding", () => {
       expect(client.trigger.kind).toBe("proactive");
       expect("ui_resisted" in client.trigger).toBe(false);
     }
+  });
+
+  it("projects the Quit cancel on a proactive turn", () => {
+    const client = buildClientContext(CTX, playfulEnv("proactive.ui_quit_cancelled", {}));
+    expect(client.trigger.kind).toBe("proactive");
+    expect(client.trigger.ui_quit_cancelled).toBe(true);
   });
 
   it("projects a changed control's control and value and omits the field when either is not text", () => {

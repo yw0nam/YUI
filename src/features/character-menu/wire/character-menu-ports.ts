@@ -1,7 +1,7 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
 import { isWebSocketApi, type ResistibleAction } from "../../../contract";
-import type { MenuState, ThreadsTab } from "../../../io/bridge/settings-bridge";
+import type { MenuHold, MenuState, ThreadsTab } from "../../../io/bridge/settings-bridge";
 import { resetConversation } from "../../../io/chat/conversation/reset-conversation";
 import type { WebSocketClient } from "../../../io/chat/websocket/websocket-client";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
@@ -100,6 +100,13 @@ export function createCharacterMenuPorts(deps: {
   getResistibleActions?: (sessionId: string) => readonly ResistibleAction[];
   /** Exits the app through the Tauri command. */
   quitApp?: () => Promise<void> | void;
+  /** The Quit take owned by the pet window; absent when no take is wired. */
+  quitTake?: {
+    request(side: "left" | "right"): Promise<void>;
+    putBack(): void;
+    hover(over: "slot" | "held" | null): void;
+    hold(): MenuHold | undefined;
+  };
   /** The pet window's failure notice store. */
   notice?: Pick<TurnNoticeStore, "show" | "clear">;
 }): { read(sessionId?: string): MenuState; actions: MenuActions } {
@@ -109,23 +116,27 @@ export function createCharacterMenuPorts(deps: {
       effectiveChatApi(stores.endpointsSettings.get().chat_api, deps.getDefaultChatApi()),
     );
   return {
-    read: (sessionId) => ({
-      talk: surfaces.isInputOpen(),
-      rest: deps.rest(),
-      clickThrough: deps.clickThrough.get().enabled,
-      listen: deps.voiceInputStatus.get().state !== "idle",
-      unified: stores.unifiedChatSwitch.get().enabled,
-      bodies: options(vrm.vrmSelection),
-      body: vrm.vrmSelection.getActiveId(),
-      voices: options(speaker.speakerSelection),
-      voice: speaker.speakerSelection.getActiveId(),
-      pace: stores.basePaceSettings.get().pace,
-      waiting: deps.threads?.threads().filter(isWaiting).length ?? 0,
-      attitude: deps.attitude(),
-      ...(deps.getResistibleActions && sessionId !== undefined
-        ? { resistibleActions: deps.getResistibleActions(sessionId) }
-        : {}),
-    }),
+    read: (sessionId) => {
+      const hold = deps.quitTake?.hold();
+      return {
+        talk: surfaces.isInputOpen(),
+        rest: deps.rest(),
+        clickThrough: deps.clickThrough.get().enabled,
+        listen: deps.voiceInputStatus.get().state !== "idle",
+        unified: stores.unifiedChatSwitch.get().enabled,
+        bodies: options(vrm.vrmSelection),
+        body: vrm.vrmSelection.getActiveId(),
+        voices: options(speaker.speakerSelection),
+        voice: speaker.speakerSelection.getActiveId(),
+        pace: stores.basePaceSettings.get().pace,
+        waiting: deps.threads?.threads().filter(isWaiting).length ?? 0,
+        attitude: deps.attitude(),
+        ...(deps.getResistibleActions && sessionId !== undefined
+          ? { resistibleActions: deps.getResistibleActions(sessionId) }
+          : {}),
+        ...(hold === undefined ? {} : { hold }),
+      };
+    },
     actions: {
       talk: (open) => (open ? surfaces.summonInput() : surfaces.dismissInput()),
       rest: (choice) => {
@@ -171,6 +182,9 @@ export function createCharacterMenuPorts(deps: {
             });
           });
       },
+      take: (side) => deps.quitTake?.request(side),
+      putBack: () => deps.quitTake?.putBack(),
+      hover: (over) => deps.quitTake?.hover(over),
     },
   };
 }

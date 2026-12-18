@@ -32,7 +32,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     emotion_registry.json            # emotion id -> vrm_expression + fallback
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
-    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume phrase pools
+    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume/quit_confirm phrase pools
     guardrails.json                  # Dispatcher debounce and hourly caps + attachment caps (max_count, max_image_bytes)
     hotkeys.json                     # Global summon accelerator (empty = disabled)
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)
@@ -77,6 +77,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       expression/                    # Emotion, mouth, and attention-gaze apply layers over the face
         gaze/                        # Gaze arbitrator: cursor-gaze and attention math, eye-saccade math, and the three.js apply layer
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
+      held-pill/                     # 3D held Quit pill mesh, canvas art, clip beats, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -87,7 +88,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
       liveliness/                    # Tier 1 idle-life engine and its cue math; switches the eye saccades
-      availability/                  # The four readiness meanings a staging reads before it starts
+      availability/                  # The readiness meanings a staging reads before it starts
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
         perch/                       # Window-top perch and jump
@@ -244,8 +245,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
           permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
-      playful/                       # Playful reactions: menu resistance and fourth-wall control reactions, both behind one etiquette and cooldown gate, and the pet window that wires them
+      playful/                       # Playful reactions: menu resistance, the Quit take and fourth-wall control reactions behind one etiquette and cooldown gate; the Quit take asks etiquette alone (no cooldown), and the pet window wires them
         dispatcher/                  # The playful gate, the resisted reaction, and the control-reaction observer that pushes ui_control_changed
+        ambient/                     # The Quit take: her side of the take
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins

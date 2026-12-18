@@ -221,6 +221,7 @@ describe("triggerLineOf", () => {
 
   it.each<[string, string, Record<string, unknown>]>([
     ["a resisted control", "proactive.ui_resisted", { action: "quit", label: "quit" }],
+    ["a quit cancel", "proactive.ui_quit_cancelled", { label: "quit" }],
     [
       "a changed control",
       "proactive.ui_control_changed",

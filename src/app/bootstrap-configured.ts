@@ -201,7 +201,7 @@ export interface ConfiguredBootstrapHandles {
   threadTurn: ThreadReactionDeps["turn"];
   /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
   hold: EffectiveHold;
-  /** The four readiness meanings every staging this window runs reads. */
+  /** The readiness meanings every staging this window runs reads. */
   availability: CharacterAvailability;
   /** Whether the launch Entrance still runs, so a caller leaves her attention alone. */
   isEntranceRunning: () => boolean;
@@ -353,6 +353,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       relations: phase1.conversation.relationsStore,
       config,
       renderer,
+      availability: () => availability,
+      speech: { speakAside: (text) => voice.speechPlayback.speakAside(text) },
       surfaces,
     });
     register(playful.dispose);
@@ -634,6 +636,9 @@ const realFactories: ConfiguredBootstrapFactories = {
       locomotionHeld: locomotion.held,
       pipelineBusy: dispatcher.isPipelineBusy,
       outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
+      posture: () => dispatcher.getPosture().state,
+      perched: () => renderer.isPerched(),
+      peeking: () => peekState?.active() ?? false,
     });
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
@@ -708,8 +713,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       config,
       drag: locomotion.drag,
       walker: locomotion.walker,
-      getPosture: dispatcher.getPosture,
-      isPeeking: () => peekState?.active() ?? false,
+      availability,
       isInTurnReactionFree: availability.isInTurnReactionFree,
       isInTurnBodyFree: availability.isInTurnBodyFree,
     });
@@ -811,6 +815,8 @@ const realFactories: ConfiguredBootstrapFactories = {
         onResisted: playful.handleResisted,
         subscribeRest: phase1.activeHours.subscribeRest,
         subscribeAttitude: relationShift.subscribeShown,
+        subscribeHold: playful.quitTake.subscribe,
+        onClosed: playful.quitTake.drop,
         ports: createCharacterMenuPorts({
           host: phase1.menuHost,
           stores: settings,
@@ -831,6 +837,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           clearLocalAccess: () => localAccess.clearCaller(),
           getResistibleActions: playful.getResistibleActions,
           quitApp,
+          quitTake: playful.quitTake,
           notice: phase1.turnNotice,
         }),
       }),

@@ -10,8 +10,9 @@ import type { BasePace } from "../../../settings/active-hours/base-pace-settings
 import type { RestChoice } from "../../../settings/rest/rest-choices";
 import { t } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
+import { createMenuHold } from "./hold";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
-import { menuKey } from "./keys";
+import { isActivateKey, menuKey } from "./keys";
 import type { Fold, MenuWidths } from "./layout";
 import { createMenuDraw, drawMenu } from "./menu-draw";
 import { MenuView } from "./menu-view";
@@ -45,12 +46,18 @@ export interface MenuActions {
   reset(): Done;
   turnOff(): Done;
   quit(): Done;
+  take(side: "left" | "right"): Done;
+  putBack(): Done;
+  hover(over: "slot" | "held" | null): Done;
   resisted?(action: ResistibleAction): Done;
 }
 
 /** The pills that take the pointer, but for a column or a menu leaving. */
 export const MENU_PILLS =
   ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) .yui-cmenu__pill";
+
+/** The transparent Quit? target over her scene while she holds the pill. */
+export const MENU_HELD = ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__held";
 
 const log = createLogger("character-menu");
 
@@ -109,6 +116,25 @@ export function createCharacterMenu(deps: {
   let resistedPill: string | null = null;
   let statusAnnouncement = "";
   const motion = createMenuMotion(mount, store);
+  const hold = createMenuHold({
+    mount,
+    store,
+    name: deps.name,
+    actions,
+    focusRow,
+    render,
+    setConfirm: (id) => {
+      confirm = id;
+    },
+    setAnnouncement: (text) => {
+      statusAnnouncement = text;
+    },
+    showQuitList: () => {
+      motion.stop();
+      list = "more";
+      confirm = null;
+    },
+  });
 
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
@@ -174,6 +200,8 @@ export function createCharacterMenu(deps: {
         confirm,
         resistedPill,
         statusAnnouncement,
+        taken: hold.isTaken(),
+        held: hold.heldTarget(),
         columns: columns().map(({ side, key }) => ({
           side,
           key,
@@ -235,12 +263,16 @@ export function createCharacterMenu(deps: {
     mount.querySelector(`${LIVE} [data-id="${id}"] .yui-cmenu__label`)?.textContent ?? id;
 
   function pick(id: string, animate: boolean, viaKeyboard: boolean): void {
+    if (id === "quit") {
+      hold.pickQuit(placement?.fold ?? "none");
+      return;
+    }
     const state = drawn();
     const [chosen, value] = id.split(":") as [string, string | undefined];
     const resistible = (state.resistibleActions ?? []).includes(id as ResistibleAction);
     if (resistible && !resistedOnce.has(id) && !reducedMotion()) {
       resistedOnce.add(id);
-      if (id === "reset" || id === "turn-off" || id === "quit") bypassConfirmOnce.add(id);
+      if (id === "reset" || id === "turn-off") bypassConfirmOnce.add(id);
       resistGuardUntil.set(id, now() + RESIST_GUARD_MS);
       resistedPill = viaKeyboard ? null : id;
       statusAnnouncement = viaKeyboard
@@ -257,10 +289,6 @@ export function createCharacterMenu(deps: {
     statusAnnouncement = "";
     if (direct) {
       bypassConfirmOnce.delete(id);
-      if (id === "quit") {
-        closeThen(actions.quit);
-        return;
-      }
       if (id === "reset") {
         confirm = null;
         actions.reset();
@@ -299,7 +327,7 @@ export function createCharacterMenu(deps: {
     } else {
       if (id === "talk") actions.talk(false);
       if (id === "listen" || id === "unified") actions[id](!state[id]);
-      if (id === "reset" || id === "turn-off" || id === "quit") confirm = id;
+      if (id === "reset" || id === "turn-off") confirm = id;
       render();
       focusId(id);
     }
@@ -323,8 +351,14 @@ export function createCharacterMenu(deps: {
   }
 
   function onClick(e: MouseEvent): void {
+    if (phase !== "open") return;
+    const held = (e.target as Element).closest<HTMLButtonElement>(".yui-cmenu__held");
+    if (held?.dataset.act === "held") {
+      if (hold.canConfirm()) closeThen(actions.quit);
+      return;
+    }
     const button = (e.target as Element).closest<HTMLButtonElement>(`${LIVE} button`);
-    if (phase !== "open" || !button) return;
+    if (!button) return;
     if (button.dataset.act) {
       answer(button.dataset.act === "sure");
       return;
@@ -336,10 +370,11 @@ export function createCharacterMenu(deps: {
   function onKeydown(e: KeyboardEvent): void {
     if (phase !== "open") return;
     // Holding Enter or Space must not repeat a pick past the resist guard.
-    if (e.repeat && (e.key === "Enter" || e.key === " " || e.key === "Space")) {
+    if (e.repeat && isActivateKey(e.key)) {
       e.preventDefault();
       return;
     }
+    if (hold.handleKey(e)) return;
     const active = document.activeElement;
     const rowEl = active?.closest(".yui-cmenu__col > *") ?? null;
     const cols = columnsByX();
@@ -454,6 +489,7 @@ export function createCharacterMenu(deps: {
     resistedOnce.clear();
     bypassConfirmOnce.clear();
     resistGuardUntil.clear();
+    hold.reset();
     resistedPill = null;
     statusAnnouncement = "";
     const state = deps.read();
@@ -509,13 +545,23 @@ export function createCharacterMenu(deps: {
     if (phase === "opening") phase = "closing";
     if (phase !== "open" && phase !== "leaving") return pending;
     phase = "closing";
+    hold.reset();
     motion.stop();
     store.set({ hidden: true, columns: [], plate: null });
     pending = settle(opts);
     return pending;
   }
 
+  const onPointerEnter = (e: PointerEvent): void => {
+    if (phase === "open") hold.handleHover(e, true);
+  };
+  const onPointerLeave = (e: PointerEvent): void => {
+    if (phase === "open") hold.handleHover(e, false);
+  };
+
   mount.addEventListener("click", onClick);
+  mount.addEventListener("pointerenter", onPointerEnter, true);
+  mount.addEventListener("pointerleave", onPointerLeave, true);
   document.addEventListener("keydown", onKeydown);
   document.addEventListener("pointerdown", onPointerDown, true);
   document.addEventListener("contextmenu", onContextMenu, true);
@@ -528,8 +574,11 @@ export function createCharacterMenu(deps: {
     refresh() {
       if (phase !== "open") return;
       const focused = document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id;
+      if (hold.sync(drawn().hold, focused)) return;
       render();
       if (!focused) return;
+      if (document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id === focused)
+        return;
       // A row that left with the state hands focus to End now, else Back.
       const has = (id: string) => mount.querySelector(`${LIVE} [data-id="${id}"]`) !== null;
       focusId(has(focused) ? focused : has("rest:end") ? "rest:end" : "back");
@@ -540,6 +589,8 @@ export function createCharacterMenu(deps: {
       document.removeEventListener("keydown", onKeydown);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("contextmenu", onContextMenu, true);
+      mount.removeEventListener("pointerenter", onPointerEnter, true);
+      mount.removeEventListener("pointerleave", onPointerLeave, true);
       mount.removeEventListener("click", onClick);
       view.unmount();
     },

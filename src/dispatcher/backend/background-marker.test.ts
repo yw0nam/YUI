@@ -42,6 +42,7 @@ describe("backgroundMarker — signals markers", () => {
 describe("backgroundMarker — playful UI markers", () => {
   it.each([
     ["proactive.ui_resisted", "(you playfully pushed away my button)"],
+    ["proactive.ui_quit_cancelled", "(I decided not to quit after all)"],
     ["proactive.ui_control_changed", "(I just changed one of your controls)"],
   ] as const)("playful UI marker for %s", (eventName, marker) => {
     expect(
