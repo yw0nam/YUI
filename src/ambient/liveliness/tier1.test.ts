@@ -53,13 +53,17 @@ interface Hooks {
   gazeSaccades: boolean[];
   gazeShift: () => (() => void) | null;
   setMotion: (motion: ReturnType<Renderer["getCurrentMotion"]>) => void;
+  setAttentionActive: (active: boolean) => void;
+  attentionNod: () => void;
 }
 
-/** Minimal fake renderer that captures onTick(fn), onBoneOffsets(fn) and onGazeShift(fn). */
+/** Minimal fake renderer that captures onTick(fn), onBoneOffsets(fn), onGazeShift(fn) and onAttentionNod(fn). */
 function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
   let tick: TickFn | null = null;
   let bones: BoneOffsetFn | null = null;
   let gazeShift: (() => void) | null = null;
+  let attentionNod: (() => void) | null = null;
+  let attentionActive = false;
   let currentMotion: ReturnType<Renderer["getCurrentMotion"]> = null;
   const gazeSaccades: boolean[] = [];
   const renderer = {
@@ -81,6 +85,13 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
         if (gazeShift === fn) gazeShift = null;
       };
     },
+    onAttentionNod: (fn: () => void) => {
+      attentionNod = fn;
+      return () => {
+        if (attentionNod === fn) attentionNod = null;
+      };
+    },
+    isAttentionActive: () => attentionActive,
     getCurrentMotion: () => currentMotion,
     setGazeSaccades: (enabled: boolean) => {
       gazeSaccades.push(enabled);
@@ -100,6 +111,10 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
       setMotion: (motion) => {
         currentMotion = motion;
       },
+      setAttentionActive: (active) => {
+        attentionActive = active;
+      },
+      attentionNod: () => attentionNod?.(),
     }),
   };
 }
@@ -760,5 +775,182 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     for (const fn of listeners) fn({ matches: false } as MediaQueryListEvent);
     const samples = drive(hooks(), m, 0.5);
     expect(Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ))))).toBe(0);
+  });
+});
+
+describe("Tier1Engine — attention", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** A long hold so a look-around target stays put until attention yields it. */
+  const HOLD_KNOBS: LivelinessKnobs = {
+    ...LOOK_KNOBS,
+    look_min_s: 2,
+    look_max_s: 2,
+    look_hold_min_s: 60,
+    look_hold_max_s: 60,
+  };
+
+  it("registers onAttentionNod on start and unregisters it on stop", () => {
+    const { renderer } = makeRenderer();
+    const nodSpy = vi.spyOn(renderer, "onAttentionNod");
+    const stopNod = vi.fn();
+    nodSpy.mockReturnValue(stopNod);
+    const engine = createTier1Engine(renderer);
+    engine.start();
+    expect(nodSpy).toHaveBeenCalledTimes(1);
+    engine.start();
+    expect(nodSpy).toHaveBeenCalledTimes(1);
+    engine.stop();
+    expect(stopNod).toHaveBeenCalledTimes(1);
+  });
+
+  it("yields look-around to attention: mid-hold she returns to centre and waits a fresh delay", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.999999);
+    engine.setConfig(HOLD_KNOBS);
+    engine.start();
+    const h = hooks();
+
+    const holding = drive(h, m, 5);
+    expect(holding.at(-1)!.headY).toBeGreaterThan(0.2);
+
+    h.setAttentionActive(true);
+    const easing = drive(h, m, 0.5);
+    expect(easing.at(-1)!.headY).toBeGreaterThan(0.05);
+    expect(easing.at(-1)!.headY).toBeLessThan(0.15);
+    const centred = drive(h, m, 3);
+    expect(Math.abs(centred.at(-1)!.headY)).toBeLessThan(0.01);
+    const stillCentred = drive(h, m, 2);
+    expect(Math.abs(stillCentred.at(-1)!.headY)).toBeLessThan(0.01);
+
+    h.setAttentionActive(false);
+    const waiting = drive(h, m, 1.9);
+    expect(Math.abs(waiting.at(-1)!.headY)).toBeLessThan(0.01);
+    const started = drive(h, m, 0.2);
+    expect(started.at(-1)!.headY).toBeGreaterThan(0.01);
+    const turned = drive(h, m, 0.5);
+    expect(turned.at(-1)!.headY).toBeGreaterThan(0.05);
+  });
+
+  it("an attention nod gives one pitch accent with the accent knobs", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    h.attentionNod();
+    const samples = drive(h, m, 0.45);
+    const pitchPeak = samples.reduce(
+      (peak, s) => (Math.abs(s.headX) > Math.abs(peak) ? s.headX : peak),
+      0,
+    );
+    const rollPeak = samples.reduce(
+      (peak, s) => (Math.abs(s.headZ) > Math.abs(peak) ? s.headZ : peak),
+      0,
+    );
+    expect(Math.abs(pitchPeak - 0.0611)).toBeLessThan(0.001);
+    expect(Math.abs(rollPeak)).toBeLessThan(0.001);
+    expect(Math.abs(samples.at(-1)!.headX)).toBeLessThan(0.001);
+    expect(accentPulses(samples)).toBe(1);
+  });
+
+  it("drops an attention nod while an accent is already in flight", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    engine.trigger("sentence_start");
+    const first = drive(h, m, 0.1);
+    h.attentionNod();
+    const after = drive(h, m, 0.5);
+    expect(accentPulses([...first, ...after])).toBe(1);
+
+    h.attentionNod();
+    const second = drive(h, m, 0.5);
+    expect(accentPulses([...first, ...after, ...second])).toBe(2);
+  });
+
+  it("plays a nod within the sentence cooldown once the previous accent is over", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    engine.trigger("sentence_start");
+    const first = drive(h, m, 0.45);
+    h.attentionNod();
+    const second = drive(h, m, 0.5);
+    expect(accentPulses([...first, ...second])).toBe(2);
+  });
+
+  it("stamps the sentence-accent cooldown on an attention nod", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    h.attentionNod();
+    const nod = drive(h, m, 0.1);
+    expect(accentPulses(nod)).toBe(1);
+    engine.trigger("sentence_start");
+    const after = drive(h, m, 0.5);
+    expect(accentPulses([...nod, ...after])).toBe(1);
+  });
+
+  it("drops an attention nod under reduced motion", () => {
+    const listeners: Array<(e: MediaQueryListEvent) => void> = [];
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: (_type: string, fn: (e: MediaQueryListEvent) => void) => {
+        listeners.push(fn);
+      },
+      removeEventListener: () => {},
+    }));
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    h.attentionNod();
+    for (const fn of listeners) fn({ matches: false } as MediaQueryListEvent);
+    const samples = drive(h, m, 0.5);
+    expect(Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ))))).toBe(0);
+
+    h.attentionNod();
+    const moving = drive(h, m, 0.5);
+    expect(accentPulses(moving)).toBe(1);
+  });
+
+  it("resets a pending nod on stop", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    h.attentionNod();
+    engine.stop();
+    engine.start();
+    const h2 = hooks();
+    const after = drive(h2, m, 0.5);
+    expect(accentPulses(after)).toBe(0);
+
+    h2.attentionNod();
+    const nod = drive(h2, m, 0.5);
+    expect(accentPulses(nod)).toBe(1);
   });
 });

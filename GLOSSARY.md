@@ -174,7 +174,11 @@ A `.vrma` clip the user added from Settings › Body › Motions. It is a motion
 _Avoid_: user clip, imported motion, my motion
 
 **Ambient (Tier 1)**:
-Backend-independent idle life — blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. Runs always; under reduced motion only the blink stays.
+Backend-independent idle life — blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. Look-around stays at centre while Attention is active and Tier 1 plays the listening nod. Runs always; under reduced motion only the blink stays.
+
+**Attention**:
+While a conversation phase holds, she looks at the user instead of following the cursor. `composing` (the user types) adds a light head roll, `listening` (the user speaks) adds brief aversions and nods, `waiting` (a reply is being prepared) looks up and to the side between passes toward the user, and `speaking` (she speaks) adds brief side and down aversions and a short linger on the user after speech ends. When several hold, speaking wins over waiting, listening and composing. The phases are held through the renderer; no signal holds them yet.
+_Avoid_: gaze mode, focus
 
 **Filler**:
 A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction or her Ask window opening. It is stagecraft, not thinking, and never influences what the brain says.

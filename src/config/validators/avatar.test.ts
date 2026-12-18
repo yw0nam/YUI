@@ -1076,6 +1076,158 @@ describe("validateAvatar — liveliness", () => {
   });
 });
 
+describe("validateAvatar — attention", () => {
+  it("rejects a non-object attention", () => {
+    expectIssue(avatarWith({ attention: "nope" }), 'attention must be an object (got: "nope")');
+  });
+
+  it.each([
+    [
+      "composing_roll_deg",
+      -1,
+      "attention.composing_roll_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    ["roll_smooth", 0, "attention.roll_smooth must be a finite number in (0, 1000] (got: 0)"],
+    [
+      "listening_avert_s",
+      0,
+      "attention.listening_avert_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "listening_avert_gap_s",
+      0,
+      "attention.listening_avert_gap_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "listening_nod_min_s",
+      0,
+      "attention.listening_nod_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "listening_nod_max_s",
+      601,
+      "attention.listening_nod_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "waiting_avert_yaw_min_deg",
+      -1,
+      "attention.waiting_avert_yaw_min_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    [
+      "waiting_avert_yaw_max_deg",
+      46,
+      "attention.waiting_avert_yaw_max_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+    [
+      "waiting_avert_pitch_min_deg",
+      -1,
+      "attention.waiting_avert_pitch_min_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    [
+      "waiting_avert_pitch_max_deg",
+      46,
+      "attention.waiting_avert_pitch_max_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+    [
+      "waiting_hold_min_s",
+      0,
+      "attention.waiting_hold_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "waiting_hold_max_s",
+      601,
+      "attention.waiting_hold_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "waiting_front_s",
+      -1,
+      "attention.waiting_front_s must be a finite number in [0, 600] (got: -1)",
+    ],
+    [
+      "speaking_avert_min_s",
+      0,
+      "attention.speaking_avert_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "speaking_avert_max_s",
+      601,
+      "attention.speaking_avert_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "speaking_avert_gap_min_s",
+      0,
+      "attention.speaking_avert_gap_min_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "speaking_avert_gap_max_s",
+      601,
+      "attention.speaking_avert_gap_max_s must be a finite number in (0, 600] (got: 601)",
+    ],
+    [
+      "speaking_linger_s",
+      -1,
+      "attention.speaking_linger_s must be a finite number in [0, 600] (got: -1)",
+    ],
+    [
+      "avert_yaw_min_deg",
+      -1,
+      "attention.avert_yaw_min_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+    [
+      "avert_yaw_max_deg",
+      46,
+      "attention.avert_yaw_max_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+    [
+      "avert_pitch_down_deg",
+      46,
+      "attention.avert_pitch_down_deg must be a finite number in [0, 45] (got: 46)",
+    ],
+  ] as const)("rejects an out-of-range %s", (key, value, issue) => {
+    expectIssue(avatarWith({ attention: { [key]: value } }), issue);
+  });
+
+  it.each([
+    [
+      "listening_nod_min_s",
+      { listening_nod_min_s: 6 },
+      "attention.listening_nod_min_s must be <= attention.listening_nod_max_s (got: 6 > 5)",
+    ],
+    [
+      "waiting_avert_yaw_max_deg",
+      { waiting_avert_yaw_max_deg: 10 },
+      "attention.waiting_avert_yaw_min_deg must be <= attention.waiting_avert_yaw_max_deg (got: 12 > 10)",
+    ],
+    [
+      "waiting_avert_pitch_min_deg",
+      { waiting_avert_pitch_min_deg: 13 },
+      "attention.waiting_avert_pitch_min_deg must be <= attention.waiting_avert_pitch_max_deg (got: 13 > 12)",
+    ],
+    [
+      "waiting_hold_min_s",
+      { waiting_hold_min_s: 5 },
+      "attention.waiting_hold_min_s must be <= attention.waiting_hold_max_s (got: 5 > 4.5)",
+    ],
+    [
+      "speaking_avert_max_s",
+      { speaking_avert_max_s: 1 },
+      "attention.speaking_avert_min_s must be <= attention.speaking_avert_max_s (got: 1.5 > 1)",
+    ],
+    [
+      "speaking_avert_gap_min_s",
+      { speaking_avert_gap_min_s: 7 },
+      "attention.speaking_avert_gap_min_s must be <= attention.speaking_avert_gap_max_s (got: 7 > 6)",
+    ],
+    [
+      "avert_yaw_max_deg",
+      { avert_yaw_max_deg: 9 },
+      "attention.avert_yaw_min_deg must be <= attention.avert_yaw_max_deg (got: 10 > 9)",
+    ],
+  ] as const)("rejects inverted %s", (_key, attention, issue) => {
+    expectIssue(avatarWith({ attention }), issue);
+  });
+});
+
 describe("validateAvatar — stage", () => {
   it.each<[string, Record<string, unknown>, string]>([
     [
@@ -1313,6 +1465,11 @@ const BROKEN_EVERYWHERE = {
     sway_head_yaw_deg: -1,
     look_hold_max_s: 0,
   },
+  attention: {
+    ...avatarFixture().attention,
+    composing_roll_deg: -1,
+    listening_nod_min_s: 6,
+  },
 };
 
 describe("validateAvatar — characterization", () => {
@@ -1411,6 +1568,8 @@ describe("validateAvatar — characterization", () => {
       "liveliness.sway_head_yaw_deg must be a finite number in [0, 45] (got: -1)",
       "liveliness.look_hold_max_s must be a finite number in (0, 600] (got: 0)",
       "liveliness.blink_min_s must be <= liveliness.blink_median_s (got: 5 > 2.7)",
+      "attention.composing_roll_deg must be a finite number in [0, 45] (got: -1)",
+      "attention.listening_nod_min_s must be <= attention.listening_nod_max_s (got: 6 > 5)",
     ]);
   });
 
@@ -1617,6 +1776,29 @@ describe("validateAvatar — characterization", () => {
         accent_cooldown_ms: 600,
         clip_ramp_ms: 250,
         clip_breath_weight: 0.5,
+      },
+      attention: {
+        composing_roll_deg: 5,
+        roll_smooth: 6,
+        listening_avert_s: 1.1,
+        listening_avert_gap_s: 7,
+        listening_nod_min_s: 3,
+        listening_nod_max_s: 5,
+        waiting_avert_yaw_min_deg: 12,
+        waiting_avert_yaw_max_deg: 18,
+        waiting_avert_pitch_min_deg: 8,
+        waiting_avert_pitch_max_deg: 12,
+        waiting_hold_min_s: 2.5,
+        waiting_hold_max_s: 4.5,
+        waiting_front_s: 0.5,
+        speaking_avert_min_s: 1.5,
+        speaking_avert_max_s: 2.2,
+        speaking_avert_gap_min_s: 4,
+        speaking_avert_gap_max_s: 6,
+        speaking_linger_s: 1,
+        avert_yaw_min_deg: 10,
+        avert_yaw_max_deg: 15,
+        avert_pitch_down_deg: 6,
       },
       available: [
         {

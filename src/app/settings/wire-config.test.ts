@@ -154,6 +154,7 @@ const RELOAD_CFG = {
   avatar: {
     framing: { zoom: 1 },
     gaze: { on: true },
+    attention: { composing_roll_deg: 5 },
     hit_test: { alpha_threshold: 0.4 },
     available: [],
     vrm_url: "/vrms/x.vrm",
@@ -188,6 +189,7 @@ describe("wireConfigReload", () => {
         setEmotionRegistry: vi.fn(() => void calls.push("setEmotionRegistry")),
         setFraming: vi.fn(() => void calls.push("setFraming")),
         setGaze: vi.fn(() => void calls.push("setGaze")),
+        setAttention: vi.fn(() => void calls.push("setAttention")),
         setHitTestThreshold: vi.fn(() => void calls.push("setHitTestThreshold")),
         setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
@@ -235,6 +237,7 @@ describe("wireConfigReload", () => {
           "setFaceHoldMs",
           "setFraming",
           "setGaze",
+          "setAttention",
           "ambient.setConfig",
           "setHitTestThreshold",
           "setManifest",
@@ -249,6 +252,9 @@ describe("wireConfigReload", () => {
       if (section === "avatar") {
         expect(deps.ambient.setConfig).toHaveBeenCalledOnce();
         expect(deps.ambient.setConfig.mock.calls[0]?.[0]).toBe(RELOAD_CFG.avatar.liveliness);
+        expect(deps.renderer.setAttention).toHaveBeenCalledExactlyOnceWith(
+          RELOAD_CFG.avatar.attention,
+        );
       }
     }
   });
