@@ -157,7 +157,7 @@ export interface VoiceSchema {
  * Silence is represented by speech_text being an empty string.
  */
 export interface ExpressArgs {
-  /** Emotion enum id. If absent, retain prior expression. Client normalizes to EmotionSignal{id}. */
+  /** Emotion enum id. If absent, retain prior expression. Client normalizes to EmotionSignal{id, strength}. */
   emotion_id?: string;
   /** Strength of emotion_id; ignored without one. */
   strength?: ExpressStrength;

@@ -908,6 +908,8 @@ The `voice` applies to the one sentence it is placed on.
 
 On WebSocket, where a segment's cues merge, the merged cue keeps the whole `voice` of the last cue that holds both a `voice` object and a string `voice_spec_id`, with that id. There is no per-field merge and no schema check at the merge. A WebSocket `voice` without a string `voice_spec_id` is ignored here.
 
+When several cues come before one sentence, `strength` stays with the `emotion_id` it came with; a later cue with a new `emotion_id` and no `strength` shows the face in full, and a cue carrying only `strength` is ignored.
+
 A sentence that carries any `voice` object never reads or fills the filler cache.
 
 ## Basic pattern

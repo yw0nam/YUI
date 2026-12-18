@@ -80,6 +80,7 @@ A switch never changes the declared set. The client reads it when the call runs,
 | Parameter | Schema |
 |---|---|
 | `emotion_id` | `string`, `enum` = the loaded emotion registry's ids |
+| `strength` | `string`, `enum` `low`, `medium`, `high`, declared beside `emotion_id` |
 | `motion_id` | `string`, `enum` = the loaded motion registry's ids minus reactive, ambient and `broker_publish: false` motions, narrowed by the user's expression-motion selection |
 | `voice` | `object`. Its `properties`, `required` and bounds are the active TTS provider's voice schema ([cue contract](client-context.md#voice-schema)). The property is absent when the provider or model declares no voice schema |
 
