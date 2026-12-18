@@ -304,7 +304,7 @@ export interface AttentionKnobs {
   listening_nod_max_s: number;
   /** Smallest waiting aversion yaw magnitude, degrees. */
   waiting_avert_yaw_min_deg: number;
-  /** Largest waiting aversion yaw magnitude, degrees. */
+  /** Largest waiting aversion yaw magnitude, degrees; a step at or above gaze.shiftDeg starts a gaze-shift blink. */
   waiting_avert_yaw_max_deg: number;
   /** Smallest waiting aversion pitch upward, degrees. */
   waiting_avert_pitch_min_deg: number;

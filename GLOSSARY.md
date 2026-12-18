@@ -174,10 +174,10 @@ A `.vrma` clip the user added from Settings › Body › Motions. It is a motion
 _Avoid_: user clip, imported motion, my motion
 
 **Ambient (Tier 1)**:
-Backend-independent idle life — blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. Runs always; under reduced motion only the blink stays.
+Backend-independent idle life — blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. Look-around stays at centre while Attention is active and Tier 1 plays the listening nod. Runs always; under reduced motion only the blink stays.
 
 **Attention**:
-Where her gaze and head point during a conversation, chosen by one renderer-local gaze arbitrator: tool-panel gaze, then conversation attention, then OS cursor follow, then ambient look-around. Its four phases, highest priority first, are `speaking`, `waiting`, `listening`, and `composing`: `waiting` averts up and to the side in holds, `speaking` looks at the user with brief side/down aversions and a linger after speech ends, `listening` looks at the user with aversions and nods, and `composing` adds a light head roll. It is backend-free and keeps no state outside the renderer.
+While a conversation phase holds, she looks at the user instead of following the cursor. `composing` (the user types) adds a light head roll, `listening` (the user speaks) adds brief aversions and nods, `waiting` (a reply is being prepared) looks up and to the side between passes toward the user, and `speaking` (she speaks) adds brief side and down aversions and a short linger on the user after speech ends. When several hold, speaking wins over waiting, listening and composing. The phases are held through the renderer; no signal holds them yet.
 _Avoid_: gaze mode, focus
 
 **Filler**:
