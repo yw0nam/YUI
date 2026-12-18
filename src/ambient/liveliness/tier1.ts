@@ -383,11 +383,26 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
         unsubGazeShift();
         unsubGazeShift = null;
       }
-      gazeBlinkPending = false;
       if (mql) {
         mql.removeEventListener("change", onReduceChange);
         mql = null;
       }
+      accentPending = false;
+      accent = null;
+      lastAccentAtMs = null;
+      blinkStartMs = null;
+      blinkIsEcho = false;
+      gazeBlinkPending = false;
+      lastGazeBlinkAtMs = null;
+      nextBlinkAtMs = null;
+      lookPhase = "wait";
+      nextLookAtMs = null;
+      lookTargetYaw = 0;
+      lookTargetPitch = 0;
+      lookYaw = 0;
+      lookPitch = 0;
+      driftWeight = 1;
+      breathWeight = 1;
       oneShots.length = 0;
     },
   };
