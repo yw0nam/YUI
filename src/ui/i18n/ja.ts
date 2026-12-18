@@ -1490,6 +1490,8 @@ const ja: Record<string, string> = {
   "motions.place.thinking": "考え中",
   "motions.place.thinking_free": "考え中 (代替)",
   "motions.place.guide": "確認ウィンドウを指す",
+  "motions.place.quit_take": "終了ボタンを抱える",
+  "motions.place.quit_return": "終了ボタンを戻す",
   "motions.place.hi_01": "手を振る挨拶 1",
   "motions.place.hi_02": "手を振る挨拶 2",
   "motions.place.bow": "お辞儀",

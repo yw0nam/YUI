@@ -551,5 +551,25 @@
     "interrupt_policy": "replace",
     "fade_ms": 0,
     "broker_publish": false
+  },
+  "quit_take": {
+    "vrma_path": "/motions/quit_take.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "quit_return": {
+    "vrma_path": "/motions/quit_return.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
   }
 }
