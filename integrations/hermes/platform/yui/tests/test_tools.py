@@ -63,6 +63,17 @@ def test_a_cue_names_the_sentence_it_is_placed_before():
     assert "opening words" in fields["properties"]["sentence"]["description"]
 
 
+def test_the_cue_offers_strength_only_with_emotions():
+    fields = cues_property(Vocabulary(emotion_ids=["happy"], motion_ids=[]))["items"]
+    assert fields["properties"].get("strength") == {
+        "type": "string",
+        "description": "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+        "enum": ["low", "medium", "high"],
+    }
+    empty = cues_property(Vocabulary(emotion_ids=[], motion_ids=["dance"]))["items"]
+    assert "strength" not in empty["properties"]
+
+
 def test_the_description_asks_for_one_call_per_reply():
     description = tools.build_schema(Vocabulary())["description"]
     assert "once per reply" in description

@@ -57,6 +57,17 @@ describe("createGenerateExpressTool — definition", () => {
     expect(props.motion_id).toMatchObject({ type: "string", enum: ["dance", "calm"] });
   });
 
+  it("declares strength beside emotion_id with the low, medium, high enum", () => {
+    const props = createGenerateExpressTool(vocab()).definition.function.parameters.properties;
+    expect(props.strength).toEqual({
+      type: "string",
+      description:
+        "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+      enum: ["low", "medium", "high"],
+    });
+    expect(Object.keys(props)).toEqual(["emotion_id", "strength", "motion_id", "voice"]);
+  });
+
   it("keeps every field optional and refuses extra properties", () => {
     const params = createGenerateExpressTool(vocab()).definition.function.parameters;
     expect(params.type).toBe("object");
@@ -97,7 +108,7 @@ describe("createGenerateExpressTool — definition", () => {
     const params = createGenerateExpressTool(vocab({ motionIds: [] })).definition.function
       .parameters;
     expect("motion_id" in params.properties).toBe(false);
-    expect(Object.keys(params.properties)).toEqual(["emotion_id", "voice"]);
+    expect(Object.keys(params.properties)).toEqual(["emotion_id", "strength", "voice"]);
   });
 
   it("drops body motion from the description when motion_id is omitted", () => {

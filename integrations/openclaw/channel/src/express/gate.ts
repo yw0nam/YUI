@@ -8,8 +8,11 @@ export type Vocabulary = {
   voiceSpecId: string | null;
 };
 
+export const EXPRESS_STRENGTHS = ["low", "medium", "high"] as const;
+
 export type Cue = {
   emotion_id?: string;
+  strength?: (typeof EXPRESS_STRENGTHS)[number];
   motion_id?: string;
   voice?: Record<string, unknown>;
   voice_spec_id?: string;
@@ -17,6 +20,9 @@ export type Cue = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isStrength = (value: unknown): value is (typeof EXPRESS_STRENGTHS)[number] =>
+  typeof value === "string" && (EXPRESS_STRENGTHS as readonly string[]).includes(value);
 
 /** What a hello or `vocabulary` frame declared; anything malformed reads as empty. */
 export function vocabularyOf(payload: unknown): Vocabulary {
@@ -50,6 +56,16 @@ export function gateCue(
   if (motionId !== undefined) {
     if (vocabulary.motionIds.includes(motionId)) cue.motion_id = motionId;
     else warnings.push(`motion_id '${motionId}' not in live vocabulary (dropped)`);
+  }
+  if (Object.hasOwn(args, "strength")) {
+    const strength = args.strength;
+    if (cue.emotion_id === undefined) {
+      warnings.push("strength needs an emotion_id in the same cue (dropped)");
+    } else if (isStrength(strength)) {
+      cue.strength = strength;
+    } else {
+      warnings.push(`strength '${String(strength)}' is not low, medium or high (dropped)`);
+    }
   }
   let voiceSchema: VoiceSchema | undefined;
   if (Object.hasOwn(args, "voice")) {

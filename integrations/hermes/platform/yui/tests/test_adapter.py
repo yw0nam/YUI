@@ -555,11 +555,11 @@ async def test_each_chat_gates_voice_against_its_own_published_schema(client, ad
     )
     cues = {
         CHAT: [
-            {"emotion_id": "happy", "voice": {"tags": ["👂"]}},
+            {"emotion_id": "happy", "strength": "low", "voice": {"tags": ["👂"]}},
             {"emotion_id": "curious", "voice": {"instructions": "warm"}},
         ],
         "other": [
-            {"emotion_id": "happy", "voice": {"instructions": "warm"}},
+            {"emotion_id": "happy", "strength": "medium", "voice": {"instructions": "warm"}},
             {"emotion_id": "curious", "voice": {"tags": ["👂"]}},
         ],
     }
@@ -576,7 +576,12 @@ async def test_each_chat_gates_voice_against_its_own_published_schema(client, ad
     assert (await recv(ws_a))["segments"] == [
         {
             "cues": [
-                {"emotion_id": "happy", "voice": {"tags": ["👂"]}, "voice_spec_id": "irodori-1"},
+                {
+                    "emotion_id": "happy",
+                    "strength": "low",
+                    "voice": {"tags": ["👂"]},
+                    "voice_spec_id": "irodori-1",
+                },
                 {"emotion_id": "curious"},
             ],
             "speech": "All green.",
@@ -586,7 +591,12 @@ async def test_each_chat_gates_voice_against_its_own_published_schema(client, ad
     assert (await recv(ws_b))["segments"] == [
         {
             "cues": [
-                {"emotion_id": "happy", "voice": {"instructions": "warm"}, "voice_spec_id": "openai-9"},
+                {
+                    "emotion_id": "happy",
+                    "strength": "medium",
+                    "voice": {"instructions": "warm"},
+                    "voice_spec_id": "openai-9",
+                },
                 {"emotion_id": "curious"},
             ],
             "speech": "All green.",

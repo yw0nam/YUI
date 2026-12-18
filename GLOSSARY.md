@@ -124,7 +124,7 @@ Metadata about a schedule/proactive firing source (label, user-authored context,
 _Avoid_: bare "cue"
 
 **Express cue**:
-The one-way `generate_express` instruction, brain→client: emotion, motion, and a voice direction, carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text. A cue is a beat for one sentence of speech, while a Mood lasts between turns; the beat-only emotions (surprised, thinking, curious) are cues and never a Mood.
+The one-way `generate_express` instruction, brain→client: emotion (with an optional strength), motion, and a voice direction, carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text. A cue is a beat for one sentence of speech, while a Mood lasts between turns; the beat-only emotions (surprised, thinking, curious) are cues and never a Mood.
 _Avoid_: bare "cue", expression command, tag, control token
 
 **Voice direction**:

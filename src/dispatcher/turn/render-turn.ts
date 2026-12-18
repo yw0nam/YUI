@@ -34,6 +34,7 @@ import type {
   RenderSegment,
   SpeechFrame,
 } from "../../io/chat/websocket/websocket-frames";
+import { carryEmotion } from "../../io/voice/tts/tts-pipeline";
 import { createLogger, type Logger } from "../../logger";
 import { PRE_SPEECH_TIMEOUT_MS } from "../backend/idle-watchdog";
 import type { TurnOutput } from "./turn-output";
@@ -73,7 +74,7 @@ export interface RenderTurn {
 function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
   const merged: ExpressArgs = {};
   for (const cue of cues) {
-    if (cue.emotion_id) merged.emotion_id = cue.emotion_id;
+    carryEmotion(merged, cue);
     if (cue.motion_id) merged.motion_id = cue.motion_id;
     // The voice is whole; the id requirement is the WebSocket client's own, since a request cue skips this merge.
     if (isObject(cue.voice) && typeof cue.voice_spec_id === "string") {

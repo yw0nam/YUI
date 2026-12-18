@@ -1,7 +1,7 @@
 // The generate_express tool of one YUI chat: its schema carries the chat's vocabulary, and each call leaves its cues waiting for the reply's sentences.
 import type { AnyAgentTool } from "openclaw/plugin-sdk/core";
 import { textResult } from "openclaw/plugin-sdk/tool-results";
-import { gateCue, type Vocabulary } from "./gate.js";
+import { EXPRESS_STRENGTHS, gateCue, type Vocabulary } from "./gate.js";
 import type { Placement } from "./segments.js";
 
 export const EXPRESS_TOOL = "generate_express";
@@ -24,7 +24,16 @@ function parameters(vocabulary: Vocabulary) {
   const cue = {
     type: "object",
     properties: {
-      ...(vocabulary.emotionIds.length ? { emotion_id: { type: "string", description: "facial expression", enum: vocabulary.emotionIds } } : {}),
+      ...(vocabulary.emotionIds.length
+        ? {
+            emotion_id: { type: "string", description: "facial expression", enum: vocabulary.emotionIds },
+            strength: {
+              type: "string",
+              description: "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+              enum: [...EXPRESS_STRENGTHS],
+            },
+          }
+        : {}),
       ...(vocabulary.motionIds.length ? { motion_id: { type: "string", description: "body motion", enum: vocabulary.motionIds } } : {}),
       ...(vocabulary.voiceSchema
         ? {

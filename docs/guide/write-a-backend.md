@@ -58,7 +58,7 @@ A reply is one `render` with its segments, then one `turn_end`:
 A `speech` frame carries one finished sentence while the reply is still being written. The next `render` of the turn plays its segments and closes that utterance ([Replies](../reference/websocket-transport.md#replies)).
 
 - You may join lines, repeat a sentence, or send no `speech` frames at all. The whole reply can then arrive in the `render` ([What a slice may do](../reference/websocket-transport.md#what-a-slice-may-do)).
-- An Express cue is `emotion_id`, `motion_id`, `voice` and `voice_spec_id`, all optional. Its shape is the `generate_express` argument ([Cues and silence](../reference/websocket-transport.md#cues-and-silence); [Client context](../reference/client-context.md)).
+- An Express cue is `emotion_id`, `strength`, `motion_id`, `voice` and `voice_spec_id`, all optional. Its shape is the `generate_express` argument ([Cues and silence](../reference/websocket-transport.md#cues-and-silence); [Client context](../reference/client-context.md)).
 - YUI sends its current vocabulary in `hello`, and again in a `vocabulary` frame when it changes ([`vocabulary`](../reference/websocket-transport.md#vocabulary-client-%E2%86%92-backend)).
 - A `voice` without a string `voice_spec_id` is ignored at the merge ([Cues and silence](../reference/websocket-transport.md#cues-and-silence)).
 - Silence is a `render` whose speech is empty or the bare `[SILENT]` token. Cues on a silent render still play ([Cues and silence](../reference/websocket-transport.md#cues-and-silence)).
