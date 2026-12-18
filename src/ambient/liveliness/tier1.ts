@@ -359,7 +359,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     trigger(cue) {
       // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).
       if (cue === "idle_returned") oneShots.push({ startMs: -1 });
-      if (cue === "sentence_start") accentPending = true;
+      if (cue === "sentence_start" && !reduce && knobs) accentPending = true;
       // blink/idle_sway/breath/look_around are handled by the periodic engine — no-op.
     },
     stop() {

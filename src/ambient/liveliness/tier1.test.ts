@@ -729,8 +729,6 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     engine.trigger("sentence_start");
     for (const fn of listeners) fn({ matches: false } as MediaQueryListEvent);
     const samples = drive(hooks(), m, 0.5);
-    expect(
-      Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ)))),
-    ).toBe(0);
+    expect(Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ))))).toBe(0);
   });
 });
