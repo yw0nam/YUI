@@ -33,13 +33,19 @@ function setup(options: SetupOptions = {}) {
   const spoken: string[] = [];
   const pushes: BusEnvelope[] = [];
   const holds: (MenuHold | undefined)[] = [];
+  const flags = {
+    gateAllows: options.gateAllows ?? true,
+    standing: options.standing ?? true,
+    conversationFree: options.conversationFree ?? true,
+    canClaimBody: options.canClaimBody ?? true,
+  };
   const listeners = new Set<(event: HeldPillEvent) => void>();
   const take = createQuitTake({
-    gate: { etiquetteAllows: () => options.gateAllows ?? true },
+    gate: { etiquetteAllows: () => flags.gateAllows },
     availability: {
-      isStanding: () => options.standing ?? true,
-      isConversationFree: () => options.conversationFree ?? true,
-      canClaimBody: () => options.canClaimBody ?? true,
+      isStanding: () => flags.standing,
+      isConversationFree: () => flags.conversationFree,
+      canClaimBody: () => flags.canClaimBody,
     },
     renderer: {
       setHeldPill: (presentation) => {
@@ -80,6 +86,7 @@ function setup(options: SetupOptions = {}) {
   return {
     take,
     emit,
+    flags,
     faces,
     faceEvents,
     presentations,
@@ -388,4 +395,109 @@ it("ignores a request while another is pending or a take is running", async () =
   expect(h.presentations).toEqual([
     { phase: "take", mirror: false, label: "Quit", heldLabel: "Quit?" },
   ]);
+});
+
+it("ends the take and pushes one turn when the renderer refuses the return", async () => {
+  const h = setup({ setHeldPill: (presentation) => presentation?.phase !== "return" });
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+
+  expect(h.take.hold()).toBeUndefined();
+  expect(h.presentations.at(-1)).toBeNull();
+  expect(h.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {},
+    },
+  ]);
+  h.take.drop();
+  expect(h.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {},
+    },
+  ]);
+});
+
+it("shows surprised before the clips load and answers in place when a preload rejects", async () => {
+  let finish!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const early = setup({ preload: () => loading });
+  const pending = early.take.request("left");
+  expect(early.faces).toEqual(["surprised"]);
+  finish();
+  await pending;
+
+  const rejecting = setup({ preload: () => Promise.reject(new Error("offline")) });
+  await rejecting.take.request("left");
+  expect(rejecting.holds).toEqual([{ phase: "in_place" }]);
+  expect(rejecting.take.hold()).toBeUndefined();
+  expect(rejecting.faceEvents).toEqual(["release:surprised"]);
+});
+
+it("lets a return finish when the menu closes after its release beat and ignores its late done", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+  h.emit({ beat: "release", rect: RELEASE });
+  h.take.drop();
+
+  expect(h.presentations).toEqual([
+    { phase: "take", mirror: false, label: "Quit", heldLabel: "Quit?" },
+    { phase: "return", mirror: false, label: "Quit", heldLabel: "Quit?" },
+  ]);
+  expect(h.faceEvents.at(-1)).toBe("releaseAfterHold:happy");
+  expect(h.take.hold()).toBeUndefined();
+
+  await h.take.request("right");
+  h.emit({ beat: "done", rect: null });
+
+  expect(h.take.hold()).toEqual({ phase: "reach" });
+});
+
+it("speaks no line when the conversation is busy at her chest", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.flags.conversationFree = false;
+  h.emit({ beat: "at_chest", rect: CHEST });
+
+  expect(h.holds).toEqual([
+    { phase: "reach" },
+    { phase: "carry", rect: CONTACT },
+    { phase: "held", rect: CHEST },
+  ]);
+  expect(h.spoken).toEqual([]);
+});
+
+it("keeps notifying the other subscribers and resolves when one subscriber throws", async () => {
+  const h = setup();
+  let calls = 0;
+  h.take.subscribe(() => {
+    throw new Error("boom");
+  });
+  h.take.subscribe(() => {
+    calls += 1;
+  });
+  let rejected: unknown;
+  await h.take.request("left").catch((err) => {
+    rejected = err;
+  });
+
+  expect(rejected).toBeUndefined();
+  expect(calls).toBe(1);
+  expect(h.holds).toEqual([{ phase: "reach" }]);
 });
