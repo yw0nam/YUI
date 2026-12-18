@@ -1,0 +1,391 @@
+/** quit-take.test.ts — her side of the Quit take: answers in place or takes the held pill, holds it, and pushes one turn after a put-back. */
+
+import { expect, it } from "vitest";
+import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
+import type { MenuHold } from "../../../io/bridge/settings-bridge";
+import type {
+  FaceLease,
+  HeldPillEvent,
+  HeldPillPresentation,
+  RenderEmotionSignal,
+} from "../../../renderer";
+import { createQuitTake } from "./quit-take";
+
+const CONTACT = { x: 10, y: 20, width: 30, height: 40 };
+const CHEST = { x: 11, y: 21, width: 31, height: 41 };
+const RELEASE = { x: 12, y: 22, width: 32, height: 42 };
+
+interface SetupOptions {
+  gateAllows?: boolean;
+  standing?: boolean;
+  conversationFree?: boolean;
+  canClaimBody?: boolean;
+  setHeldPill?: (presentation: HeldPillPresentation | null) => boolean;
+  line?: () => string | undefined;
+  preload?: (id: string) => Promise<void>;
+}
+
+function setup(options: SetupOptions = {}) {
+  const faces: string[] = [];
+  const faceEvents: string[] = [];
+  const presentations: (HeldPillPresentation | null)[] = [];
+  const preloaded: string[] = [];
+  const spoken: string[] = [];
+  const pushes: BusEnvelope[] = [];
+  const holds: (MenuHold | undefined)[] = [];
+  const listeners = new Set<(event: HeldPillEvent) => void>();
+  const take = createQuitTake({
+    gate: { etiquetteAllows: () => options.gateAllows ?? true },
+    availability: {
+      isStanding: () => options.standing ?? true,
+      isConversationFree: () => options.conversationFree ?? true,
+      canClaimBody: () => options.canClaimBody ?? true,
+    },
+    renderer: {
+      setHeldPill: (presentation) => {
+        presentations.push(presentation);
+        return options.setHeldPill ? options.setHeldPill(presentation) : true;
+      },
+      onHeldPill: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      showFace: (emotion: RenderEmotionSignal): FaceLease => {
+        faces.push(emotion.id);
+        return {
+          release: () => faceEvents.push(`release:${emotion.id}`),
+          releaseAfterHold: () => faceEvents.push(`releaseAfterHold:${emotion.id}`),
+        };
+      },
+      preloadMotion: (id) => {
+        preloaded.push(id);
+        return options.preload ? options.preload(id) : Promise.resolve();
+      },
+    },
+    bus: {
+      push: (envelope) => {
+        pushes.push(envelope);
+        return true;
+      },
+    },
+    speech: { speakAside: (text) => spoken.push(text) },
+    line: options.line ?? (() => "Wait, really?"),
+    labels: () => ({ label: "Quit", heldLabel: "Quit?" }),
+    now: () => 1_000,
+  });
+  take.subscribe(() => holds.push(take.hold()));
+  const emit = (event: HeldPillEvent): void => {
+    for (const listener of [...listeners]) listener(event);
+  };
+  return {
+    take,
+    emit,
+    faces,
+    faceEvents,
+    presentations,
+    preloaded,
+    spoken,
+    pushes,
+    holds,
+    listenerCount: () => listeners.size,
+  };
+}
+
+it.each<[string, SetupOptions]>([
+  ["the gate refuses", { gateAllows: false }],
+  ["she is not standing", { standing: false }],
+  ["her conversation is busy", { conversationFree: false }],
+  ["her body cannot be claimed", { canClaimBody: false }],
+  ["the renderer refuses the take", { setHeldPill: () => false }],
+])("answers in place when %s", async (_name, options) => {
+  const h = setup(options);
+
+  await h.take.request("left");
+
+  expect(h.holds).toEqual([{ phase: "in_place" }]);
+  expect(h.take.hold()).toBeUndefined();
+  expect([h.faces, h.spoken, h.pushes]).toEqual([[], [], []]);
+});
+
+it("reports the hold phases from reach through return to absent, one ordered list", async () => {
+  const h = setup();
+
+  await h.take.request("right");
+  const phases = [h.take.hold()];
+  h.emit({ beat: "contact", rect: CONTACT });
+  phases.push(h.take.hold());
+  h.emit({ beat: "at_chest", rect: CHEST });
+  phases.push(h.take.hold());
+  h.take.putBack();
+  phases.push(h.take.hold());
+  h.emit({ beat: "release", rect: RELEASE });
+  phases.push(h.take.hold());
+  h.emit({ beat: "done", rect: null });
+  phases.push(h.take.hold());
+
+  expect(phases).toEqual([
+    { phase: "reach" },
+    { phase: "carry", rect: CONTACT },
+    { phase: "held", rect: CHEST },
+    { phase: "held", rect: CHEST },
+    { phase: "return", rect: RELEASE },
+    undefined,
+  ]);
+});
+
+it.each([
+  ["left", false],
+  ["right", true],
+] as const)("starts a take on the %s column with the labels and asks to return it", async (side, mirror) => {
+  const h = setup();
+
+  await h.take.request(side);
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.take.putBack();
+
+  expect(h.presentations).toEqual([
+    { phase: "take", mirror, label: "Quit", heldLabel: "Quit?" },
+    { phase: "return", mirror, label: "Quit", heldLabel: "Quit?" },
+  ]);
+});
+
+it("pushes one cancelled turn when she releases the pill after a put-back", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+  h.emit({ beat: "release", rect: RELEASE });
+  h.emit({ beat: "done", rect: null });
+
+  expect(h.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {},
+    },
+  ]);
+});
+
+it("pushes the cancelled turn at done when the release beat was skipped", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+  h.emit({ beat: "done", rect: null });
+
+  expect(h.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {},
+    },
+  ]);
+  expect(h.take.hold()).toBeUndefined();
+});
+
+it("pushes no turn when the menu closes while she holds the pill", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.drop();
+  h.take.drop();
+
+  expect(h.holds).toEqual([
+    { phase: "reach" },
+    { phase: "carry", rect: CONTACT },
+    { phase: "held", rect: CHEST },
+    undefined,
+  ]);
+  expect(h.pushes).toEqual([]);
+  expect(h.presentations.at(-1)).toBeNull();
+  expect(h.faceEvents).toEqual(["release:surprised", "release:sad"]);
+});
+
+it("pushes no turn when she puts the pill back before contact", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.take.putBack();
+
+  expect(h.holds).toEqual([{ phase: "reach" }, undefined]);
+  expect(h.pushes).toEqual([]);
+  expect(h.presentations.at(-1)).toBeNull();
+  expect(h.faceEvents).toEqual(["release:surprised"]);
+});
+
+it("pushes the cancelled turn when the pill drops after a put-back before its release", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+  h.emit({ beat: "dropped", rect: null });
+
+  expect(h.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {},
+    },
+  ]);
+  expect(h.holds).toEqual([
+    { phase: "reach" },
+    { phase: "carry", rect: CONTACT },
+    { phase: "held", rect: CHEST },
+    undefined,
+  ]);
+  expect(h.faceEvents).toEqual(["release:surprised", "release:sad", "release:happy"]);
+});
+
+it("pushes the cancelled turn when the menu closes after a put-back before its release", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+  h.take.drop();
+
+  expect(h.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {},
+    },
+  ]);
+  expect(h.holds.at(-1)).toBeUndefined();
+});
+
+it.each<[string, () => string | undefined, string[]]>([
+  ["a line", () => "Wait, really?", ["Wait, really?"]],
+  ["an empty tier", () => undefined, []],
+])("speaks the quit line once at her chest with %s", async (_name, line, spoken) => {
+  const h = setup({ line });
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+
+  expect(h.holds).toEqual([
+    { phase: "reach" },
+    { phase: "carry", rect: CONTACT },
+    { phase: "held", rect: CHEST },
+  ]);
+  expect(h.spoken).toEqual(spoken);
+});
+
+it("shows her face for the take, the hold, hover and the return, as one ordered list", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.take.hover("slot");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.hover("held");
+  h.take.hover("slot");
+  h.take.hover(null);
+  h.take.putBack();
+  h.take.hover("slot");
+  h.emit({ beat: "done", rect: null });
+
+  expect(h.faces).toEqual(["surprised", "sad", "surprised", "happy", "sad", "happy"]);
+  expect(h.faceEvents).toEqual([
+    "release:surprised",
+    "release:sad",
+    "release:surprised",
+    "release:happy",
+    "release:sad",
+    "releaseAfterHold:happy",
+  ]);
+});
+
+it("leaves the hold absent when a take during the return is refused", async () => {
+  let acceptTake = true;
+  const h = setup({
+    setHeldPill: (presentation) => (presentation?.phase === "take" ? acceptTake : true),
+  });
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.putBack();
+  h.emit({ beat: "release", rect: RELEASE });
+  acceptTake = false;
+  const before = h.holds.length;
+  await h.take.request("right");
+
+  expect(h.holds.slice(before)).toEqual([{ phase: "in_place" }]);
+  expect(h.take.hold()).toBeUndefined();
+  expect(h.faceEvents).toEqual(["release:surprised", "release:sad", "release:happy"]);
+  expect(h.pushes).toHaveLength(1);
+});
+
+it("cancels a request whose clips are still loading when the menu closes", async () => {
+  let finish!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const h = setup({ preload: () => loading });
+
+  const pending = h.take.request("left");
+  h.take.drop();
+  finish();
+  await pending;
+
+  expect(h.preloaded).toEqual(["quit_take", "quit_return"]);
+  expect(h.presentations).toEqual([null]);
+  expect(h.faces).toEqual([]);
+  expect(h.take.hold()).toBeUndefined();
+  expect(h.pushes).toEqual([]);
+});
+
+it("unsubscribes from the renderer's beats and cancels a pending request on dispose", async () => {
+  let finish!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const h = setup({ preload: () => loading });
+  expect(h.listenerCount()).toBe(1);
+
+  const pending = h.take.request("left");
+  h.take.dispose();
+  finish();
+  await pending;
+  h.emit({ beat: "contact", rect: CONTACT });
+
+  expect(h.listenerCount()).toBe(0);
+  expect(h.preloaded).toEqual(["quit_take", "quit_return"]);
+  expect(h.presentations.at(-1)).toBeNull();
+  expect(h.take.hold()).toBeUndefined();
+  expect(h.faces).toEqual([]);
+});
+
+it("ignores a request while another is pending or a take is running", async () => {
+  let finish!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const h = setup({ preload: () => loading });
+
+  const first = h.take.request("left");
+  const second = h.take.request("right");
+  finish();
+  await Promise.all([first, second]);
+  await h.take.request("left");
+
+  expect(h.preloaded).toEqual(["quit_take", "quit_return"]);
+  expect(h.presentations).toEqual([
+    { phase: "take", mirror: false, label: "Quit", heldLabel: "Quit?" },
+  ]);
+});

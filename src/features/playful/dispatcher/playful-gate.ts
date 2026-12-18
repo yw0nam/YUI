@@ -55,6 +55,7 @@ export interface PlayfulGate {
   markResisted(sessionId: string, action: ResistibleAction, now?: number): boolean;
   canEmitControlReaction(control: ControlReactionKind, now?: number): boolean;
   markControlReaction(control: ControlReactionKind, now?: number): void;
+  etiquetteAllows(): boolean;
 }
 
 export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
@@ -108,5 +109,6 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     markControlReaction(control, at = now()) {
       lastControlAt.set(control, at);
     },
+    etiquetteAllows: () => undefined as never,
   };
 }

@@ -168,6 +168,32 @@ describe("createPlayfulGate — resistance", () => {
   });
 });
 
+describe("createPlayfulGate — etiquetteAllows", () => {
+  it("allows the Quit take while the resist cooldown has not elapsed", () => {
+    const { state, gate } = setup();
+    expect(gate.markResisted("menu-1", "rest", 1_000)).toBe(true);
+    state.now = 1_000 + 1_800_000 - 1;
+    expect(gate.etiquetteAllows()).toBe(true);
+  });
+
+  it.each<[string, Partial<GateState>]>([
+    ["playfulEnabled", { playfulEnabled: false }],
+    ["reducedMotion", { reducedMotion: true }],
+    ["dnd", { dnd: true }],
+    ["stepAside", { stepAside: true }],
+    ["presenting", { presenting: true }],
+    ["fullscreen", { fullscreen: true }],
+    ["excluded app", { frontmostApp: "Blender", excluded: ["blender"] }],
+  ])("blocks the Quit take when %s is not allowed, and allows the clear case", (_name, patch) => {
+    const { state, gate } = setup();
+    Object.assign(state, OPEN_STATE, patch);
+
+    expect(gate.etiquetteAllows()).toBe(false);
+    Object.assign(state, OPEN_STATE);
+    expect(gate.etiquetteAllows()).toBe(true);
+  });
+});
+
 describe("createPlayfulGate — control reactions", () => {
   it("allows one emission per control kind per cooldown", () => {
     const { state, gate } = setup();
