@@ -11,7 +11,7 @@ import logging
 from typing import Any
 
 from ..turns import session, state
-from .gate import Vocabulary, cue_of, validate_cue
+from .gate import EXPRESS_STRENGTHS, Vocabulary, cue_of, validate_cue
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,14 @@ def _cue_schema(vocab: Vocabulary) -> dict:
             "type": "string",
             "description": "facial expression",
             "enum": list(vocab.emotion_ids),
+        }
+        properties["strength"] = {
+            "type": "string",
+            "description": (
+                "how strongly emotion_id shows; send it with emotion_id in the same cue; "
+                "omit for the full expression"
+            ),
+            "enum": list(EXPRESS_STRENGTHS),
         }
     if vocab.motion_ids:
         properties["motion_id"] = {
