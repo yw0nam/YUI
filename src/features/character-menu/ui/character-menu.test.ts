@@ -1144,3 +1144,106 @@ it("restores the normal menu at once without flight when hold drops while taken"
   expect(statusRegion()?.textContent).toBe("");
   expect(focused()).toBe("quit");
 });
+
+const rectOf = (x: number, y: number, width: number, height: number): DOMRect =>
+  ({
+    x,
+    y,
+    left: x,
+    top: y,
+    right: x + width,
+    bottom: y + height,
+    width,
+    height,
+    toJSON: () => ({}),
+  }) as DOMRect;
+
+it("shows More with no transition on carry if the user left it, starts the flight on the slot, and lets Tab reach Quit?", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this === mount) return rectOf(0, 0, 400, 600);
+    if (this.dataset?.id === "quit") return rectOf(20, 100, 112, 36);
+    return originalRect.call(this);
+  };
+  try {
+    tap("quit");
+    click("back");
+    state.hold = { phase: "reach" };
+    menu.refresh();
+    state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
+    menu.refresh();
+
+    const slot = mount.querySelector<HTMLButtonElement>(
+      '.yui-cmenu__col:not(.is-leaving) [data-id="quit"]',
+    );
+    expect(slot).not.toBeNull();
+    expect(slot?.classList.contains("is-slot")).toBe(true);
+    expect(leaving()).toEqual([]);
+    const flying = flyingPill();
+    expect([flying?.style.left, flying?.style.top]).toEqual(["76px", "118px"]);
+
+    state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+    menu.refresh();
+    press("Tab");
+    expect(document.activeElement).toBe(heldButton());
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+  }
+});
+
+it("keeps puttingBack across a late held update so Quit? stays hidden and putBack is sent only once", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+
+  tap("quit");
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+
+  expect(heldButton()).toBeNull();
+  tap("quit");
+  press("Escape");
+  pointer(pill("quit")!, "pointerenter", "mouse");
+  expect(actions.putBack).toHaveBeenCalledOnce();
+  expect(actions.hover).not.toHaveBeenCalled();
+});
+
+it("reports slot hover once at held when a mouse pointer rested on Quit through the take", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+
+  pointer(pill("quit")!, "pointerenter", "mouse");
+  tap("quit");
+  state.hold = { phase: "reach" };
+  menu.refresh();
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+  expect(actions.hover).not.toHaveBeenCalled();
+
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+  menu.refresh();
+  expect(actions.hover.mock.calls).toEqual([["slot"]]);
+});
+
+it("moves focus to the slot on carry when focus sat on another pill", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  pill("talk")?.focus();
+
+  tap("quit");
+  state.hold = { phase: "reach" };
+  menu.refresh();
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+
+  expect(document.activeElement).toBe(pill("quit"));
+});
