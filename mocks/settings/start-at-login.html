@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
 <link rel="stylesheet" href="../../src/ui/controls/answer-area/answer-area.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
@@ -93,7 +94,6 @@ h1 {
   padding-top: 10px;
   border-top: 1px solid var(--yui-edge);
 }
-.bar__row[hidden] { display: none; }
 .bar__group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
 .bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
 .seg {
@@ -158,6 +158,10 @@ h1 {
 }
 .frame-cap b { font-size: var(--yui-fs-head); font-weight: 600; }
 .frame-cap .mute { font-variant-numeric: tabular-nums; }
+.note-stack {
+  display: grid;
+  gap: 6px;
+}
 .note {
   margin: 0;
   max-width: 78ch;
@@ -275,9 +279,9 @@ h1 {
 }
 .mock-petwin__tag {
   position: absolute;
-  top: 10px;
+  bottom: 10px;
   left: 12px;
-  z-index: 2;
+  z-index: 1;
   padding: 2px 8px;
   border-radius: var(--yui-radius-pill);
   border: 1px solid var(--yui-edge);
@@ -310,29 +314,6 @@ h1 {
 .mock-root .yui-ui:not(.yui-ui--message) {
   --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 40px);
   --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines));
-}
-.mock-face-crop {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
-  position: relative;
-}
-.mock-face-crop--ask {
-  width: 32px;
-  height: 32px;
-}
-.mock-face-crop img {
-  position: absolute;
-  left: 50%;
-  top: -12%;
-  transform: translateX(-50%);
-  width: 240%;
-  height: auto;
-  max-width: none;
-  pointer-events: none;
 }
 
 /* Ask window host: real 458px width (24px cloud margin on each side -> 410px cloud box, 350px inner column). */
@@ -419,6 +400,11 @@ h1 {
   height: 18px;
   background: var(--yui-edge-strong);
   margin: 0 4px;
+}
+.mock-timeline__rule {
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
 }
 
 /* Mock-only sketch of the macOS system notification (Frames 2 & 8), clearly labelled as drawn by macOS, not YUI. */
@@ -545,7 +531,7 @@ h1 {
   <header>
     <span class="mute">mocks/settings · #2649</span>
     <h1>Start at login</h1>
-    <p class="lede">Opt-in login item setting across both journeys of issue #2649: the Settings window switch (frames 1 to 6) and the one-time first-run question in the character window (frames 7 to 11). Uses the real Settings, speech-bubble and Ask-window stylesheets and class names.</p>
+    <p class="lede">Opt-in login item setting across both journeys of issue #2649: the Settings window switch (frames 1 to 6) and the one-time first-run question in the character window (frames 7 to 11). Uses the real Settings, speech-bubble, status-label and Ask-window stylesheets and class names.</p>
   </header>
 
   <div class="bar" role="group" aria-label="Mock controls">
@@ -638,29 +624,42 @@ h1 {
         <span class="bar__lbl">Surface</span>
         <div class="seg" id="segSurface">
           <button type="button" data-v="bubble" aria-pressed="true">1: Speech bubble</button>
-          <button type="button" data-v="ask" aria-pressed="false">2: Ask card</button>
+          <button type="button" data-v="ask" aria-pressed="false">2: Ask card (does not fit)</button>
         </div>
       </div>
       <div class="bar__group">
         <span class="bar__lbl">When</span>
         <div class="seg" id="segWhen">
-          <button type="button" data-v="first" aria-pressed="true">a: First session (after hint)</button>
-          <button type="button" data-v="second" aria-pressed="false">b: Second start</button>
+          <button type="button" data-v="second" aria-pressed="true">b: Second start</button>
+          <button type="button" data-v="first" aria-pressed="false">a: First session (after hint)</button>
+        </div>
+      </div>
+      <div class="bar__group">
+        <span class="bar__lbl">Asked rule</span>
+        <div class="seg" id="segAsked">
+          <button type="button" data-v="answer" aria-pressed="true">a: Answer only</button>
+          <button type="button" data-v="shown" aria-pressed="false">b: Shown once</button>
         </div>
       </div>
       <div class="bar__group">
         <span class="bar__lbl">Wording</span>
         <div class="seg" id="segWording">
           <button type="button" data-v="1" aria-pressed="true">1: Start YUI when you log in?</button>
-          <button type="button" data-v="2" aria-pressed="false">2: Want me here when you log in?</button>
-          <button type="button" data-v="3" aria-pressed="false">3: Start YUI at login?</button>
+          <button type="button" data-v="2" aria-pressed="false">2: Start YUI at login?</button>
         </div>
       </div>
       <div class="bar__group">
         <span class="bar__lbl">Frame 8 line</span>
         <div class="seg" id="segF8">
-          <button type="button" data-v="a" aria-pressed="false">a: None</button>
-          <button type="button" data-v="b" aria-pressed="true">b: Settings › … line</button>
+          <button type="button" data-v="a" aria-pressed="true">a: None</button>
+          <button type="button" data-v="b" aria-pressed="false">b: Settings › … line</button>
+        </div>
+      </div>
+      <div class="bar__group">
+        <span class="bar__lbl">Frame 10</span>
+        <div class="seg" id="segF10">
+          <button type="button" data-v="b" aria-pressed="true">b: Status label</button>
+          <button type="button" data-v="a" aria-pressed="false">a: Bubble</button>
         </div>
       </div>
     </div>
@@ -671,7 +670,7 @@ h1 {
   <div class="mock-timeline" id="timeline" hidden></div>
   <div class="mock-measure" id="measure" aria-live="polite"></div>
   <div class="mock-notebox" id="frameExtra" hidden></div>
-  <p class="note" id="frameNote"></p>
+  <div class="note-stack" id="frameNote"></div>
 </main>
 <div id="probe" aria-hidden="true"></div>
 
@@ -684,6 +683,7 @@ h1 {
 
   // ── Glyphs, copied verbatim from src/features/quick-controls/ui/glyphs.tsx, gain-row.tsx and src/ui/glyph/glyph-markup.ts ──
   const WARN_GLYPH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg>';
+  const STATUS_WARN_GLYPH = '<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg>';
   const MOUTH_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10c2.4-2.4 4.9-3.6 8-3.6s5.6 1.2 8 3.6c-2.4 1.1-4.9 1.7-8 1.7s-5.6-.6-8-1.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 14c2.4 2.4 4.9 3.6 8 3.6s5.6-1.2 8-3.6c-2.4-1.1-4.9-1.7-8-1.7s-5.6.6-8 1.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const XX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const POP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>';
@@ -736,17 +736,15 @@ h1 {
     },
   };
 
-  // First-run wording variants per OS
+  // First-run wording variants per OS (app-notice tone only; no character voice, no "Not now").
   const WORDINGS_BY_OS = {
     macos: {
-      "1": { q: "Start YUI when you log in?", yes: "Yes", no: "Not now", btn: "1: Start YUI when you log in?" },
-      "2": { q: "Want me here when you log in?", yes: "Yes, start at login", no: "Not now", btn: "2: Want me here when you log in?" },
-      "3": { q: "Start YUI at login?", yes: "Turn on", no: "Skip", btn: "3: Start YUI at login?" },
+      "1": { q: "Start YUI when you log in?", yes: "Yes", no: "No thanks", btn: "1: Start YUI when you log in?" },
+      "2": { q: "Start YUI at login?", yes: "Start at login", no: "No thanks", btn: "2: Start YUI at login?" },
     },
     windows: {
-      "1": { q: "Start YUI when you sign in?", yes: "Yes", no: "Not now", btn: "1: Start YUI when you sign in?" },
-      "2": { q: "Want me here when you sign in?", yes: "Yes, start at sign-in", no: "Not now", btn: "2: Want me here when you sign in?" },
-      "3": { q: "Start YUI at sign-in?", yes: "Turn on", no: "Skip", btn: "3: Start YUI at sign-in?" },
+      "1": { q: "Start YUI when you sign in?", yes: "Yes", no: "No thanks", btn: "1: Start YUI when you sign in?" },
+      "2": { q: "Start YUI at sign-in?", yes: "Start at sign-in", no: "No thanks", btn: "2: Start YUI at sign-in?" },
     },
   };
 
@@ -757,6 +755,7 @@ h1 {
       refusalLine: "YUI could not be added to the login items.",
       refusalHelp: "Try the switch again.",
       openLink: "Open Login Items",
+      loginVerb: "log in",
     },
     windows: {
       disabledLine: "Turned off in Windows settings.",
@@ -764,6 +763,7 @@ h1 {
       refusalLine: "YUI could not be added to the startup apps.",
       refusalHelp: "Try the switch again.",
       openLink: "Open Startup settings",
+      loginVerb: "sign in",
     },
   };
 
@@ -824,9 +824,10 @@ h1 {
     askChip: "Request waiting",
     askSend: "Send",
     openSettings: "Open Settings",
+    statusFailureIcon: "Something went wrong",
   };
 
-  // ── State ──
+  // ── State (critique defaults: When=b second start, Asked=a answer only, F8=a none, F10=b status label) ──
   const state = {
     theme: "dawn",
     scale: 1,
@@ -838,12 +839,15 @@ h1 {
     f6: "b",
     cause: "old",
     surface: "bubble",
-    when: "first",
+    when: "second",
+    asked: "answer",
     wording: "1",
-    f8: "b",
+    f8: "a",
+    f10: "b",
     index: 0,
     liveChecked: null,
     askPick: null,
+    statusOpen: true,
   };
 
   function effectiveCause() {
@@ -862,7 +866,7 @@ h1 {
   }
 
   function frame8Line() {
-    return `You can change this in Settings › ${pageDisplayName()}.`;
+    return `YUI will start when you ${OS_COPY[state.os].loginVerb}. Change it in Settings › ${pageDisplayName()}.`;
   }
 
   const STEPS = [
@@ -870,80 +874,119 @@ h1 {
     {
       n: 1, journey: "settings", checked: false,
       title: () => "The row, switch off",
-      note: () => "The switch shows what the system reports; it is read again each time the Settings window gains focus. Click the switch in the mock to feel the existing switch transition, or step to Frame 2.",
+      notes: () => [
+        "The switch shows what the system reports; it is read again each time the Settings window gains focus. Click the switch in the mock to feel the existing switch transition, or step to Frame 2.",
+      ],
     },
     {
       n: 2, journey: "settings", checked: true,
       title: () => "The row, switch on",
-      note: () => state.os === "macos"
-        ? "While the system call runs the switch does not move; it settles on the state the system reports. Beside the window is a sketch of the macOS system notice (\"YUI\" added an item that can run in the background), drawn by macOS rather than YUI."
-        : "While the system call runs the switch does not move; it settles on the state the system reports. Windows adds the startup app quietly with no system banner.",
+      notes: () => [
+        state.os === "macos"
+          ? "While the system call runs the switch does not move; it settles on the state the system reports. Beside the window is a sketch of the macOS system notice (\"YUI\" added an item that can run in the background), drawn by macOS rather than YUI."
+          : "While the system call runs the switch does not move; it settles on the state the system reports. Windows adds the startup app quietly with no system banner.",
+      ],
     },
     {
       n: 3, journey: "settings", checked: false,
       title: () => "Turned off in system login item settings",
-      note: () => state.f3 === "a"
-        ? "Variant 3a: after the user turned YUI off in the system settings, the row shows only the off switch. It looks the same as frame 1."
-        : `Variant 3b (${state.os === "macos" ? "macOS" : "Windows"}): after the user turned YUI off in the OS settings, the switch is off and a Text-dim state line explains why, followed by a row action link (${OS_COPY[state.os].openLink}).`,
+      notes: () => [
+        state.f3 === "a"
+          ? "Variant 3a: after the user turned YUI off in the system settings, the row shows only the off switch. It looks the same as frame 1."
+          : `Variant 3b (${state.os === "macos" ? "macOS" : "Windows"}): after the user turned YUI off in the OS settings, the switch is off and a Text-dim state line explains why, followed by a row action link (${OS_COPY[state.os].openLink}).`,
+      ],
     },
     {
       n: 4, journey: "settings", checked: false,
       title: () => "Turning it on while the system has it off",
-      note: () => `The user flipped the switch on while ${state.os === "macos" ? "macOS Login Items" : "Windows Startup settings"} still has YUI turned off. The system does not let an app switch itself back on, so the switch stays off and the state line tells the user how to enable it (${OS_COPY[state.os].openLink}).`,
+      notes: () => [
+        `The user flipped the switch on while ${state.os === "macos" ? "macOS Login Items" : "Windows Startup settings"} still has YUI turned off. The system does not let an app switch itself back on, so the switch stays off and the state line tells the user how to enable it (${OS_COPY[state.os].openLink}).`,
+      ],
     },
     {
       n: 5, journey: "settings", checked: false,
       title: () => "Failure: the system refused the registration",
-      note: () => `When the OS refuses registration, the switch goes back to off and the row shows the existing inline error bar (.yui-check__err) with "${OS_COPY[state.os].refusalLine} ${OS_COPY[state.os].refusalHelp}" and "${OS_COPY[state.os].openLink}". The bar clears the next time the switch is flipped.`,
+      notes: () => [
+        `When the OS refuses registration, the switch goes back to off and the row shows the existing inline error bar (.yui-check__err) with "${OS_COPY[state.os].refusalLine} ${OS_COPY[state.os].refusalHelp}" and "${OS_COPY[state.os].openLink}". The bar clears the next time the switch is flipped.`,
+      ],
     },
     {
       n: 6, journey: "settings", checked: false,
       title: () => "The state cannot be read on this system",
-      note: () => {
+      notes: () => {
         const cause = effectiveCause();
         const causeName = cause === "old" ? "older macOS" : "development build";
-        if (state.f6 === "a") return `Variant 6a (${causeName}): the row is not shown when the login item state cannot be read.`;
-        if (state.f6 === "b") return `Variant 6b (${causeName}): the row stays in place with a disabled switch, keeps its description line, and adds a Text-dim cause line ("${CAUSES[cause]}").`;
-        return cause === "old"
+        if (state.f6 === "a") return [`Variant 6a (${causeName}): the row is not shown when the login item state cannot be read.`];
+        if (state.f6 === "b") return [`Variant 6b (${causeName}): the row stays in place with a disabled switch, keeps its description line, and adds a Text-dim cause line ("${CAUSES[cause]}").`];
+        return [cause === "old"
           ? `Variant 6c (older macOS): the row stays disabled with its description line and the cause line ("${CAUSES.old}"). Switch Cause to Development build to see it omitted.`
-          : "Variant 6c (development build): the row is omitted in a development build, while an older macOS keeps the disabled row with its cause.";
+          : "Variant 6c (development build): the row is omitted in a development build, while an older macOS keeps the disabled row with its cause."];
       },
     },
     // ── Journey 2: First run (frames 7 to 11) ──
     {
       n: 7, journey: "first-run",
-      title: () => state.when === "first"
-        ? "First start, after the greeting and the controls hint: the one-time question"
-        : "Second start of YUI: the one-time question",
-      note: () => "Shown once per device, in the main character window only; answering either way, or the bubble closing by itself, counts as asked.",
+      title: () => state.when === "second"
+        ? "Second start of YUI: the one-time question"
+        : "First start, after the greeting and the controls hint: the one-time question",
+      notes: () => {
+        const list = [];
+        list.push(
+          state.asked === "answer"
+            ? "Shown once per device, in the main character window only. Variant a (answer only): only an answer counts as asked; if the bubble is closed with the cross, or her speech replaces it, the question comes back at the next start."
+            : "Shown once per device, in the main character window only. Variant b (shown once): it is shown once whatever happens, even if dismissed with the cross or replaced by her speech.",
+        );
+        list.push(
+          "This text is an app notice written by the client, shown the same way the existing connect notice is shown (hint.setup_backend in src/ui/notices/first-run-hint.ts:52-68, with src/ui/i18n/en.ts:876-877).",
+        );
+        if (state.surface === "ask") {
+          list.push(
+            "Why Ask card does not fit: (1) it opens a separate 458px window beside the character and puts a Request waiting chip in the character window, (2) AskCard / AnswerArea uses a two-step pick-then-Send flow instead of immediate flat answers, and (3) AskWindow always renders a Later button while waiting.",
+          );
+        }
+        return list;
+      },
     },
     {
       n: 8, journey: "first-run",
       title: () => "The user answered yes",
-      note: () => {
+      notes: () => {
         const osPart = state.os === "macos"
           ? "Beside the window is the macOS system notice sketch drawn by macOS, not YUI."
           : "Windows registers the startup app quietly without a system banner.";
         const linePart = state.f8 === "b"
-          ? ` The question closes and shows "${frame8Line()}" (following the Page variant).`
-          : " The question closes with no extra line.";
-        return `YUI is registered and the Settings switch now reads on.${linePart} ${osPart}`;
+          ? `The question closes and shows "${frame8Line()}" (following the Page variant).`
+          : "The question closes with no extra line (default).";
+        return [`YUI is registered and the Settings switch now reads on. ${linePart} ${osPart}`];
       },
     },
     {
       n: 9, journey: "first-run",
-      title: () => "The user answered not now",
-      note: () => "Not now leaves the switch off; the user can turn it on in Settings at any time. The question closes and is not asked again on this device.",
+      title: () => "The user answered No thanks",
+      notes: () => [
+        "No thanks leaves the switch off; the user can turn it on in Settings at any time. The question closes and is not asked again on this device.",
+      ],
     },
     {
       n: 10, journey: "first-run",
       title: () => "Failure: the user answered yes and the system refused",
-      note: () => `One line ("${OS_COPY[state.os].refusalLine}") and one button ("${T.openSettings}") that opens Settings directly on the row, which shows the refusal with its OS-settings link (Frame 5).`,
+      notes: () => {
+        if (state.f10 === "b") {
+          return [
+            `Variant b (default, status label): no bubble. The failure appears in the character window's status label (src/ui/chips/status-label.css, .yui-status.has-failure[data-wrap]) with "${OS_COPY[state.os].refusalLine}" and its inline action "${T.openSettings}", which opens Settings on the refusal row (Frame 5). Click the failure icon to preview its folded rest state.`,
+          ];
+        }
+        return [
+          `Variant a (${state.surface === "bubble" ? "bubble" : "Ask card"}): "${OS_COPY[state.os].refusalLine}" with "${T.openSettings}", which opens Settings directly on the row showing the refusal and OS-settings link (Frame 5).`,
+        ];
+      },
     },
     {
       n: 11, journey: "first-run",
       title: () => "The state cannot be read on this system",
-      note: () => "When the login item state cannot be read (older macOS or a development build), the first-run question is never shown; the character window stays quiet.",
+      notes: () => [
+        "When the login item state cannot be read (older macOS or a development build), the first-run question is never shown; the character window stays quiet.",
+      ],
     },
   ];
 
@@ -1265,6 +1308,8 @@ h1 {
   }
 
   // ── First-run Journey builders (frames 7 to 11, Character window 400 × 600) ──
+  // Matches src/ui/notices/first-run-hint.ts:52-68 (beginSpeech / pushSpeech / endSpeech / showSpeechActions):
+  // same resting name plate, same equal flat action buttons, nothing added.
   function speechBubbleHTML(text, actions) {
     const heldCls = actions.length > 0 ? " is-held" : "";
     const actsHTML = actions.length > 0
@@ -1291,6 +1336,25 @@ h1 {
           </div>
         </div>
       </div>
+    </div>`;
+  }
+
+  // Matches src/ui/chips/status-label-view.tsx:120-173 + status-label.css:46-48, 151-170, 270-360.
+  function statusLabelFailureHTML(detailText, actionLabel, open) {
+    const wrapAttr = open ? ' data-wrap=""' : "";
+    const detailHTML = open
+      ? `<span class="yui-status__detail" data-fr-status-detail>
+          <span class="yui-status__label" data-fr-status-label>${esc(detailText)}</span>
+          <button class="yui-status__action" type="button" data-fr-status-action><span class="yui-status__action-label">${esc(actionLabel)}</span></button>
+        </span>`
+      : "";
+    return `<div class="yui-status is-visible has-failure"${wrapAttr} role="status" data-fr-status>
+      <span class="yui-status__seg${open ? " is-open" : ""}" data-status-seg="failure">
+        <button class="yui-status__btn yui-status__failure js-status-toggle" data-status-btn="failure" type="button" aria-label="${T.statusFailureIcon}" title="${T.statusFailureIcon}" aria-expanded="${open ? "true" : "false"}">
+          ${STATUS_WARN_GLYPH}
+        </button>
+        ${detailHTML}
+      </span>
     </div>`;
   }
 
@@ -1367,7 +1431,7 @@ h1 {
     </div>`;
   }
 
-  function firstRunHTML(step) {
+  function firstRunHTML(step, forceStatusOpen) {
     const w = WORDINGS_BY_OS[state.os][state.wording];
     const errText = OS_COPY[state.os].refusalLine;
     let overlayHTML = "";
@@ -1386,9 +1450,11 @@ h1 {
       }
       besideHTML = osNoticeSketchHTML(step);
     } else if (step.n === 9) {
-      // Answered Not now: closed, quiet character window.
+      // Answered No thanks: closed, quiet character window.
     } else if (step.n === 10) {
-      if (state.surface === "bubble") {
+      if (state.f10 === "b") {
+        overlayHTML = statusLabelFailureHTML(errText, T.openSettings, forceStatusOpen !== undefined ? forceStatusOpen : state.statusOpen);
+      } else if (state.surface === "bubble") {
         overlayHTML = speechBubbleHTML(errText, [T.openSettings]);
       } else {
         overlayHTML = askChipHTML();
@@ -1442,7 +1508,32 @@ h1 {
       return;
     }
     el.hidden = false;
-    if (state.when === "first") {
+    const ruleLine = state.asked === "answer"
+      ? "Asked rule (a): only an answer counts as asked; closing with × or replacement by her speech shows the question again on the next start."
+      : "Asked rule (b): shown once whatever happens; dismissing with × or replacement by her speech still marks it asked.";
+    const nextStartLabel = state.asked === "answer"
+      ? "Already answered → normal start · Dismissed / replaced → asks again"
+      : "Normal start (already shown)";
+
+    if (state.when === "second") {
+      el.innerHTML = `<div class="mock-timeline__head">
+        <b>First-run sequence</b>
+        <span class="mute">Variant b (default): deferred to the second start of YUI</span>
+      </div>
+      <div class="mock-timeline__steps">
+        <span class="mock-tl-session">First start</span>
+        <span class="mock-tl-step">Connect notice</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step">Greeting</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step">Controls hint (2.5 s)</span>
+        <span class="mock-tl-break" aria-hidden="true"></span>
+        <span class="mock-tl-session">Second start</span>
+        <span class="mock-tl-step is-now">This question</span>
+        <span class="mock-tl-break" aria-hidden="true"></span>
+        <span class="mock-tl-session">Next start</span>
+        <span class="mock-tl-step">${esc(nextStartLabel)}</span>
+      </div>
+      <p class="mock-timeline__rule">${esc(ruleLine)}</p>`;
+    } else {
       el.innerHTML = `<div class="mock-timeline__head">
         <b>First-run sequence</b>
         <span class="mute">Variant a: asked in the first session, after the controls hint</span>
@@ -1455,22 +1546,9 @@ h1 {
         <span class="mock-tl-step is-now">This question</span>
         <span class="mock-tl-break" aria-hidden="true"></span>
         <span class="mock-tl-session">Second start</span>
-        <span class="mock-tl-step">Normal start (already asked)</span>
-      </div>`;
-    } else {
-      el.innerHTML = `<div class="mock-timeline__head">
-        <b>First-run sequence</b>
-        <span class="mute">Variant b: deferred to the second start of YUI</span>
+        <span class="mock-tl-step">${esc(nextStartLabel)}</span>
       </div>
-      <div class="mock-timeline__steps">
-        <span class="mock-tl-session">First start</span>
-        <span class="mock-tl-step">Connect notice</span><span class="mock-tl-arrow">→</span>
-        <span class="mock-tl-step">Greeting</span><span class="mock-tl-arrow">→</span>
-        <span class="mock-tl-step">Controls hint (2.5 s)</span>
-        <span class="mock-tl-break" aria-hidden="true"></span>
-        <span class="mock-tl-session">Second start</span>
-        <span class="mock-tl-step is-now">This question</span>
-      </div>`;
+      <p class="mock-timeline__rule">${esc(ruleLine)}</p>`;
     }
   }
 
@@ -1557,6 +1635,32 @@ h1 {
   }
 
   function measureFirstRunRoot(root, scale) {
+    const status = $("[data-fr-status]", root);
+    if (status) {
+      const petWin = $(".mock-petwin", root);
+      const sRect = status.getBoundingClientRect();
+      const petRect = petWin ? petWin.getBoundingClientRect() : sRect;
+      const lbl = $("[data-fr-status-label]", status);
+      const act = $("[data-fr-status-action]", status);
+      const maxW = 376; // calc(400px - 1.5rem)
+      const w = Math.round(sRect.width);
+      const h = Math.round(sRect.height);
+      const lblLines = lbl ? countTextLines(lbl) : 0;
+      const actLines = act ? countTextLines(act) : 0;
+      const actWrapped = Boolean(lbl && act && act.getBoundingClientRect().top >= lbl.getBoundingClientRect().bottom - 2);
+      const cut = w > maxW + 1 || sRect.left < petRect.left - 1 || sRect.right > petRect.right + 1
+        || (lbl && lbl.scrollWidth > lbl.clientWidth + 1);
+      const wraps = [];
+      if (lblLines > 1) wraps.push(`label (${lblLines} lines)`);
+      if (actWrapped) wraps.push("action to next row");
+      const parts = [
+        `label: ${lblLines} ${lblLines === 1 ? "line" : "lines"}`,
+        `action: ${actLines} ${actLines === 1 ? "line" : "lines"}${actWrapped ? " (next row)" : ""}`,
+        `pill ${w} × ${h}px (max ${maxW}px wide)`,
+      ];
+      return { kind: "status", present: true, cut, exceedsCap: w > maxW + 1, wraps, parts };
+    }
+
     const box = $("[data-fr-box]", root);
     if (box) {
       const scroll = $("[data-fr-scroll]", root);
@@ -1567,7 +1671,6 @@ h1 {
       const petRect = petWin ? petWin.getBoundingClientRect() : boxRect;
       const cap = bubbleCapPx(scale);
       const boxH = Math.round(boxRect.height);
-      const scrollH = scroll ? Math.round(scroll.getBoundingClientRect().height) : 0;
       const scrollOver = scroll ? scroll.scrollHeight > scroll.clientHeight + 1 : false;
       const textLines = text ? countTextLines(text) : 0;
       const actLines = acts ? countTextLines(acts) : 0;
@@ -1584,15 +1687,7 @@ h1 {
       const wraps = [];
       if (textLines > 1) wraps.push(`text (${textLines} lines)`);
       if (actLines > 1) wraps.push(`actions (${actLines} lines)`);
-      return {
-        kind: "bubble",
-        present: true,
-        cut,
-        exceedsCap,
-        wraps,
-        parts,
-        detail: `${Math.round(boxRect.width)} × ${boxH} px (scroll ${scrollH} px, cap ${cap} px)`,
-      };
+      return { kind: "bubble", present: true, cut, exceedsCap, wraps, parts };
     }
 
     const askWin = $("[data-fr-ask-win]", root);
@@ -1630,18 +1725,10 @@ h1 {
         parts.push(`error: ${errLines} ${errLines === 1 ? "line" : "lines"}`);
       }
       parts.push(`card ${winH}px / ${cap}px max`);
-      return {
-        kind: "ask",
-        present: true,
-        cut,
-        exceedsCap: winH > cap,
-        wraps,
-        parts,
-        detail: `${Math.round(winRect.width)} × ${winH} px`,
-      };
+      return { kind: "ask", present: true, cut, exceedsCap: winH > cap, wraps, parts };
     }
 
-    return { kind: "none", present: false, cut: false, exceedsCap: false, wraps: [], summary: "No bubble or Ask card shown." };
+    return { kind: "none", present: false, cut: false, exceedsCap: false, wraps: [], summary: "No bubble, status label or Ask card shown." };
   }
 
   function formatSettingsMeasure(m) {
@@ -1697,17 +1784,19 @@ h1 {
       return;
     }
 
-    // First-run journey: measure 400 × 600 character window (and Ask window if Surface 2) at 100% and 140%.
+    // First-run journey: always measure revealed state at 100% and 140%.
     probe.style.setProperty("--yui-text-scale", "1");
-    probe.innerHTML = firstRunHTML(step);
+    probe.innerHTML = firstRunHTML(step, true);
     const m100 = measureFirstRunRoot(probe, 1);
 
     probe.style.setProperty("--yui-text-scale", "1.4");
-    probe.innerHTML = firstRunHTML(step);
+    probe.innerHTML = firstRunHTML(step, true);
     const m140 = measureFirstRunRoot(probe, 1.4);
     probe.innerHTML = "";
 
-    const surfLabel = state.surface === "bubble" ? "Speech bubble" : "Ask card";
+    const surfLabel = step.n === 10 && state.f10 === "b"
+      ? "Status label"
+      : state.surface === "bubble" ? "Speech bubble" : "Ask card";
     $("#measure").innerHTML = `
       <div class="mock-measure__head">
         <b>First-run wrap, cut and cap readout</b>
@@ -1775,6 +1864,13 @@ h1 {
           paint();
         });
       }
+      const stBtn = $(".js-status-toggle", frameEl);
+      if (stBtn) {
+        stBtn.addEventListener("click", () => {
+          state.statusOpen = !state.statusOpen;
+          paint();
+        });
+      }
     }
 
     if (document.fonts && document.fonts.ready) {
@@ -1801,14 +1897,15 @@ h1 {
   function updateCaption() {
     const step = currentStep();
     const isSettings = step.journey === "settings";
+    const showsAsk = !isSettings && state.surface === "ask" && (step.n === 7 || (step.n === 10 && state.f10 === "a"));
     const where = isSettings
       ? `Settings › ${pageDisplayName()} · ${state.size === "min" ? "880 × 640" : "1160 × 680"}`
-      : `First run · Character window 400 × 600${state.surface === "ask" && (step.n === 7 || step.n === 10) ? " + Ask window 458px" : ""}`;
+      : `First run · Character window 400 × 600${showsAsk ? " + Ask window 458px" : ""}`;
     $("#count").textContent = `${step.n} / ${STEPS.length}`;
     $("#prev").disabled = state.index === 0;
     $("#next").disabled = state.index === STEPS.length - 1;
     $("#frameCap").innerHTML = `<b>Frame ${step.n}</b><span class="mute">${esc(where)}</span><span>${esc(step.title())}</span>`;
-    $("#frameNote").innerHTML = esc(step.note());
+    $("#frameNote").innerHTML = step.notes().map((line) => `<p class="note">${esc(line)}</p>`).join("");
 
     const extra = $("#frameExtra");
     if (isSettings && isSettingsRowHidden(step)) {
@@ -1836,6 +1933,7 @@ h1 {
     state.index = v === "first-run" ? 6 : 0;
     state.liveChecked = null;
     state.askPick = null;
+    state.statusOpen = true;
     paint();
     updateCaption();
   }
@@ -1909,6 +2007,12 @@ h1 {
     paint();
     updateCaption();
   }
+  function setAsked(v) {
+    state.asked = v;
+    setSeg("#segAsked", v);
+    paint();
+    updateCaption();
+  }
   function setWording(v) {
     state.wording = v;
     state.askPick = null;
@@ -1922,10 +2026,18 @@ h1 {
     paint();
     updateCaption();
   }
+  function setF10(v) {
+    state.f10 = v;
+    state.statusOpen = true;
+    setSeg("#segF10", v);
+    paint();
+    updateCaption();
+  }
   function go(delta) {
     state.index = Math.max(0, Math.min(STEPS.length - 1, state.index + delta));
     state.liveChecked = null;
     state.askPick = null;
+    state.statusOpen = true;
     paint();
     updateCaption();
   }
@@ -1942,8 +2054,10 @@ h1 {
   $("#segCause").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setCause(b.dataset.v); });
   $("#segSurface").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSurface(b.dataset.v); });
   $("#segWhen").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setWhen(b.dataset.v); });
+  $("#segAsked").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setAsked(b.dataset.v); });
   $("#segWording").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setWording(b.dataset.v); });
   $("#segF8").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF8(b.dataset.v); });
+  $("#segF10").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF10(b.dataset.v); });
   $("#prev").addEventListener("click", () => go(-1));
   $("#next").addEventListener("click", () => go(1));
 
@@ -1955,7 +2069,7 @@ h1 {
   });
 
   // URL parameters for deterministic screenshots:
-  // ?frame=7&theme=hearth&scale=1.4&surface=ask&when=second&wording=2&f8=b&os=windows&page=general
+  // ?frame=7&theme=hearth&scale=1.4&surface=bubble&when=second&asked=answer&wording=2&f8=b&f10=b&os=windows&page=general
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "hearth") state.theme = "hearth";
   if (q.get("scale") === "1.4") state.scale = 1.4;
@@ -1968,8 +2082,10 @@ h1 {
   if (["old", "dev"].includes(q.get("cause"))) state.cause = q.get("cause");
   if (["bubble", "ask"].includes(q.get("surface"))) state.surface = q.get("surface");
   if (["first", "second"].includes(q.get("when"))) state.when = q.get("when");
-  if (["1", "2", "3"].includes(q.get("wording"))) state.wording = q.get("wording");
+  if (["answer", "shown"].includes(q.get("asked"))) state.asked = q.get("asked");
+  if (["1", "2"].includes(q.get("wording"))) state.wording = q.get("wording");
   if (["a", "b"].includes(q.get("f8"))) state.f8 = q.get("f8");
+  if (["a", "b"].includes(q.get("f10"))) state.f10 = q.get("f10");
   const fNum = Number(q.get("frame"));
   if (Number.isInteger(fNum) && fNum >= 1 && fNum <= STEPS.length) state.index = fNum - 1;
 
@@ -1983,8 +2099,10 @@ h1 {
   setSeg("#segF6", state.f6);
   setSeg("#segSurface", state.surface);
   setSeg("#segWhen", state.when);
+  setSeg("#segAsked", state.asked);
   setSeg("#segWording", state.wording);
   setSeg("#segF8", state.f8);
+  setSeg("#segF10", state.f10);
   syncControlLabels();
   if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
   document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
