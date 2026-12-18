@@ -1466,6 +1466,8 @@ const ko: Record<string, string> = {
   "motions.place.thinking": "생각 중",
   "motions.place.thinking_free": "생각 중 (대체)",
   "motions.place.guide": "요청 창 가리키기",
+  "motions.place.quit_take": "종료 버튼 안기",
+  "motions.place.quit_return": "종료 버튼 돌려놓기",
   "motions.place.hi_01": "손 흔들어 인사 1",
   "motions.place.hi_02": "손 흔들어 인사 2",
   "motions.place.bow": "고개 숙여 인사",

@@ -1476,6 +1476,8 @@ const en: Record<string, string> = {
   "motions.place.thinking": "Thinking",
   "motions.place.thinking_free": "Thinking (fallback)",
   "motions.place.guide": "Pointing to Ask",
+  "motions.place.quit_take": "Taking the Quit pill",
+  "motions.place.quit_return": "Putting the Quit pill back",
   "motions.place.hi_01": "Wave hello 1",
   "motions.place.hi_02": "Wave hello 2",
   "motions.place.bow": "Bow",
