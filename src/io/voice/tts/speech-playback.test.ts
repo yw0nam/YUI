@@ -872,6 +872,25 @@ describe("createSpeechPlayback — cues", () => {
     expect(h.renderer.faces).toEqual([{ id: "happy", strength: "low" }]);
   });
 
+  it.each<[string, (sp: SpeechPlayback) => void]>([
+    [
+      "while a motion is held",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue({ emotion_id: "happy" });
+        sp.setCue({ strength: "low" });
+        sp.holdMotion(false);
+      },
+    ],
+  ])("a strength-only cue leaves the pending emotion as it is (%s)", async (_label, steps) => {
+    const h = setup();
+    steps(h.sp);
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.renderer.faces).toEqual([{ id: "happy" }]);
+  });
+
   it("merges a cue placed before a block with the next cue on the sentence after it", async () => {
     const h = setup();
     h.sp.setCue({ motion_id: "wave" });
