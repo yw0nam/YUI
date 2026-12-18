@@ -514,3 +514,30 @@ it("keeps notifying the other subscribers and resolves when one subscriber throw
   expect(calls).toBe(1);
   expect(h.holds).toEqual([{ phase: "reach" }]);
 });
+
+it("releases the pill with no turn when it drops while she holds it", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.emit({ beat: "dropped", rect: null });
+
+  expect(h.take.hold()).toBeUndefined();
+  expect(h.faceEvents).toEqual(["release:surprised", "release:sad"]);
+  expect(h.pushes).toEqual([]);
+});
+
+it("speaks one quit line for each of two takes in a row", async () => {
+  const h = setup();
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.drop();
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+
+  expect(h.spoken).toEqual(["Wait, really?", "Wait, really?"]);
+});
