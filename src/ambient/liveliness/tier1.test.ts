@@ -148,6 +148,7 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
     elapsed: number;
     headY: number;
     headX: number;
+    headZ: number;
     spineX: number;
     spineZ: number;
     chestX: number;
@@ -162,6 +163,7 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
       elapsed: m.elapsed,
       headY: m.bones.head.rotation.y,
       headX: m.bones.head.rotation.x,
+      headZ: m.bones.head.rotation.z,
       spineX: m.bones.spine.rotation.x,
       spineZ: m.bones.spine.rotation.z,
       chestX: m.bones.upperChest.rotation.x,
@@ -172,6 +174,22 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
 }
 
 const range = (a: number[]) => Math.max(...a) - Math.min(...a);
+
+/** First sample at or after the given elapsed seconds. */
+const sampleAt = <T extends { elapsed: number }>(samples: T[], t: number): T =>
+  samples.find((s) => s.elapsed >= t - 1e-9)!;
+
+/** Number of separate head-accent pulses across the samples. */
+const accentPulses = (samples: Array<{ headX: number; headZ: number }>): number => {
+  let count = 0;
+  let active = false;
+  for (const s of samples) {
+    const on = Math.abs(s.headX) > 1e-6 || Math.abs(s.headZ) > 1e-6;
+    if (on && !active) count++;
+    active = on;
+  }
+  return count;
+};
 
 /** Times (ms) a blink rises above zero after a frame at zero. */
 const blinkOnsetTimes = (samples: Array<{ elapsed: number; blink: number }>): number[] => {
@@ -206,6 +224,26 @@ const LOOK_KNOBS: LivelinessKnobs = {
   look_max_s: 3,
   look_hold_min_s: 2,
   look_hold_max_s: 2,
+};
+
+/** No sway or look offset so the head rotation shows a sentence accent alone. */
+const ACCENT_KNOBS: LivelinessKnobs = {
+  ...KNOBS,
+  sway_head_yaw_deg: 0,
+  sway_head_pitch_deg: 0,
+  sway_head_roll_deg: 0,
+  sway_spine_pitch_deg: 0,
+  sway_spine_roll_deg: 0,
+  look_min_s: 60,
+  look_max_s: 60,
+};
+
+/** A known slow sway so a ramp's head yaw can be compared against an ambient run. */
+const RAMP_KNOBS: LivelinessKnobs = {
+  ...ACCENT_KNOBS,
+  sway_min_period_s: 5,
+  sway_max_period_s: 5,
+  sway_head_yaw_deg: 4.58,
 };
 
 describe("Tier1Engine — drives a VRM (headless)", () => {
@@ -553,11 +591,124 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
       engine.setConfig(LOOK_KNOBS);
       engine.start();
       const samples = drive(hooks(), m, 8.2);
-      const sampleAt = (t: number) => samples.find((s) => s.elapsed >= t - 1e-9)!;
-      expect(Math.abs(sampleAt(4.9).headY - 0.2094)).toBeLessThan(0.01);
-      expect(Math.abs(sampleAt(7.9).headY)).toBeLessThan(0.01);
+      expect(Math.abs(sampleAt(samples, 4.9).headY - 0.2094)).toBeLessThan(0.01);
+      expect(Math.abs(sampleAt(samples, 7.9).headY)).toBeLessThan(0.01);
     } finally {
       rand.mockRestore();
     }
+  });
+
+  it("one sentence_start trigger moves the head and returns to 0 after 450 ms", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(ACCENT_KNOBS);
+      engine.start();
+      const h = hooks();
+      drive(h, m, 1);
+      engine.trigger("sentence_start");
+      const samples = drive(h, m, 0.45);
+      const peak = Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ))));
+      expect(peak).toBeGreaterThan(0.02);
+      const last = samples.at(-1)!;
+      expect(Math.abs(last.headX)).toBeLessThan(0.001);
+      expect(Math.abs(last.headZ)).toBeLessThan(0.001);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("two sentence_start triggers 100 ms apart give one accent", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(ACCENT_KNOBS);
+      engine.start();
+      const h = hooks();
+      drive(h, m, 1);
+      engine.trigger("sentence_start");
+      const first = drive(h, m, 0.1);
+      engine.trigger("sentence_start");
+      const second = drive(h, m, 0.5);
+      expect(accentPulses([...first, ...second])).toBe(1);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("two sentence_start triggers 700 ms apart give two accents", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(ACCENT_KNOBS);
+      engine.start();
+      const h = hooks();
+      drive(h, m, 1);
+      engine.trigger("sentence_start");
+      const first = drive(h, m, 0.7);
+      engine.trigger("sentence_start");
+      const second = drive(h, m, 0.5);
+      expect(accentPulses([...first, ...second])).toBe(2);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("a oneshot clip attenuates sway and breath, and leaves blink unchanged", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const run = (kind: "oneshot" | null) => {
+        const { renderer, hooks } = makeRenderer();
+        const m = makeVrm();
+        const engine = createTier1Engine(renderer);
+        engine.setConfig(KNOBS);
+        engine.start();
+        const h = hooks();
+        if (kind) h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind });
+        return drive(h, m, 3);
+      };
+      const ambient = run(null);
+      const oneshot = run("oneshot");
+      const settled = oneshot.filter((s) => s.elapsed > 0.25);
+      expect(range(ambient.map((s) => s.headY))).toBeGreaterThan(0.01);
+      expect(
+        Math.max(...settled.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headY)))),
+      ).toBeLessThan(0.001);
+      const chestRatio = sampleAt(oneshot, 3).chestX / sampleAt(ambient, 3).chestX;
+      expect(Math.abs(chestRatio - 0.5)).toBeLessThan(0.01);
+      expect(oneshot.map((s) => s.blink)).toEqual(ambient.map((s) => s.blink));
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("a return to state ramps sway back to full in 250 ms", () => {
+    const ambient = makeRenderer();
+    const ambientVrm = makeVrm();
+    const ambientEngine = createTier1Engine(ambient.renderer);
+    ambientEngine.setConfig(RAMP_KNOBS);
+    ambientEngine.start();
+    const ambientSamples = drive(ambient.hooks(), ambientVrm, 2.25);
+
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig(RAMP_KNOBS);
+    engine.start();
+    const h = hooks();
+    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "oneshot" });
+    const before = drive(h, m, 2);
+    expect(Math.abs(before.at(-1)!.headY)).toBeLessThan(0.001);
+    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "state" });
+    const after = drive(h, m, 0.25);
+    const ambientEnd = sampleAt(ambientSamples, 2.25);
+    expect(Math.abs(ambientEnd.headY)).toBeGreaterThan(0.001);
+    expect(Math.abs(after.at(-1)!.headY - ambientEnd.headY)).toBeLessThan(0.001);
   });
 });
