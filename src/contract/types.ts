@@ -32,9 +32,22 @@ export type EmotionId =
   | "sleepy"
   | "embarrassed";
 
-/** Normalized form of `ExpressArgs.emotion_id` — the id is all the wire carries. */
+/** How strongly an Express cue's emotion shows; a cue with no strength shows it in full. */
+export const EXPRESS_STRENGTHS = ["low", "medium", "high"] as const;
+export type ExpressStrength = (typeof EXPRESS_STRENGTHS)[number];
+export const isExpressStrength = (v: unknown): v is ExpressStrength =>
+  typeof v === "string" && (EXPRESS_STRENGTHS as readonly string[]).includes(v);
+/** Face intensity per strength. */
+export const EXPRESS_STRENGTH_INTENSITY: Record<ExpressStrength, number> = {
+  low: 0.45,
+  medium: 0.75,
+  high: 1,
+};
+
+/** Normalized form of `ExpressArgs.emotion_id` and its `strength`. */
 export interface EmotionSignal {
   id: EmotionId;
+  strength?: ExpressStrength;
 }
 
 /**
@@ -146,6 +159,8 @@ export interface VoiceSchema {
 export interface ExpressArgs {
   /** Emotion enum id. If absent, retain prior expression. Client normalizes to EmotionSignal{id}. */
   emotion_id?: string;
+  /** Strength of emotion_id; ignored without one. */
+  strength?: ExpressStrength;
   /** Motion registry key. If absent, client derives from emotion. Normalized to MotionSignal{id}. */
   motion_id?: string;
   /** Voice direction in the active provider's schema — sent beside the audio request, never spoken. */

@@ -44,6 +44,7 @@ export type {
   EndpointsConfig,
   // Control envelope
   ExpressArgs,
+  ExpressStrength,
   // Latest frontmost-window sample reported each turn
   FrontmostState,
   GuideKey,
@@ -95,4 +96,13 @@ export type {
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, isWebSocketApi, TOOL_KINDS } from "./types";
+export {
+  BACKEND_EVENT_NAME,
+  CHAT_APIS,
+  EXPRESS_STRENGTH_INTENSITY,
+  EXPRESS_STRENGTHS,
+  isChatApi,
+  isExpressStrength,
+  isWebSocketApi,
+  TOOL_KINDS,
+} from "./types";
