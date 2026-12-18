@@ -475,6 +475,39 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     expect(range(after.map((s) => s.headY))).toBeLessThan(0.001);
   });
 
+  it("setConfig reschedules the next blink from the new interval", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig({
+      ...KNOBS,
+      blink_min_s: 60,
+      blink_median_s: 60,
+      blink_max_s: 60,
+      blink_sigma: 0.01,
+      double_blink_chance: 0,
+      look_min_s: 60,
+      look_max_s: 60,
+    });
+    engine.start();
+    const h = hooks();
+    expect(Math.max(...drive(h, m, 0.2).map((s) => s.blink))).toBe(0);
+    engine.setConfig({
+      ...KNOBS,
+      blink_min_s: 0.5,
+      blink_median_s: 0.5,
+      blink_max_s: 0.5,
+      blink_sigma: 0.01,
+      double_blink_chance: 0,
+      look_min_s: 60,
+      look_max_s: 60,
+    });
+    const onsets = blinkOnsetTimes(drive(h, m, 1));
+    expect(onsets).toHaveLength(1);
+    expect(onsets[0]!).toBeGreaterThan(700);
+    expect(onsets[0]!).toBeLessThan(800);
+  });
+
   it("a double-blink chance of 1 gives two blinks, then a periodic gap and no third", () => {
     const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
     try {
