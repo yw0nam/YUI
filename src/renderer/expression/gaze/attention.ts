@@ -1,5 +1,6 @@
 /** Conversation attention phase reducer: turns held phases into a gaze pose (no three.js). */
 
+import * as THREE from "three";
 import type { AttentionKnobs } from "../../../config/validators/avatar/types";
 
 export const ATTENTION_PHASES = ["speaking", "waiting", "listening", "composing"] as const;
@@ -63,11 +64,6 @@ const TIMER_EPS_S = 1e-9;
 
 function randRange(min: number, max: number, rng: () => number): number {
   return min + (max - min) * rng();
-}
-
-/** Exponential damping toward a target, the same form as the ambient cues' damp. */
-function damp(current: number, target: number, lambda: number, dt: number): number {
-  return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
 function drawSign(rng: () => number): 1 | -1 {
@@ -263,7 +259,7 @@ export function advanceAttention(
     headRollDeg = 0;
     rolling = false;
   } else {
-    const next = damp(state.headRollDeg, rollTarget, knobs.roll_smooth, dt);
+    const next = THREE.MathUtils.damp(state.headRollDeg, rollTarget, knobs.roll_smooth, dt);
     if (Math.abs(next - rollTarget) < SETTLE_EPS_DEG) {
       headRollDeg = rollTarget;
       rolling = false;
