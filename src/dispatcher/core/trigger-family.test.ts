@@ -44,6 +44,7 @@ describe("resolveTriggerFamily — a fall she started herself", () => {
 describe("resolveTriggerFamily — playful UI triggers", () => {
   it.each([
     ["proactive.ui_resisted", "ui_resisted"],
+    ["proactive.ui_quit_cancelled", "ui_quit_cancelled"],
     ["proactive.ui_control_changed", "ui_control_changed"],
   ] as const)("%s maps to %s", (eventName, family) => {
     expect(
@@ -53,6 +54,7 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
 
   it.each([
     "proactive.ui_resisted",
+    "proactive.ui_quit_cancelled",
     "proactive.ui_control_changed",
   ] as const)("keeps a timer_scheduler cue named %s as an idle cue", (eventName) => {
     expect(
@@ -62,6 +64,7 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
 
   it.each([
     "ui_resisted",
+    "ui_quit_cancelled",
     "ui_control_changed",
   ] as const)("%s delivers immediately without pacing, do-not-disturb hold, or presence wait", (family) => {
     expect(familyRulesOf(family)).toEqual({

@@ -39,6 +39,7 @@ import {
   toolStatusEvent,
   touchEnv,
   turnOf,
+  uiQuitCancelledEnv,
   usageEvent,
   userEnv,
   windowSitEnv,
@@ -744,6 +745,11 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     { name: "an instant reply (proactive.peek)", filler: true, env: peekEnv },
     { name: "an instant reply (proactive.head_pat)", filler: true, env: headPatEnv },
     { name: "an instant reply (proactive.dropped)", filler: true, env: droppedEnv },
+    {
+      name: "an instant reply (proactive.ui_quit_cancelled)",
+      filler: true,
+      env: uiQuitCancelledEnv,
+    },
   ])("$name never starts thinking", async ({ filler, env }) => {
     caller = makeCaller(filler);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];

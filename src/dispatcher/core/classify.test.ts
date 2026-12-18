@@ -67,3 +67,18 @@ describe("isInstantReplyTurn — a dropped fall", () => {
     ).toBe(true);
   });
 });
+
+describe("isInstantReplyTurn — playful UI", () => {
+  it.each([
+    ["proactive.ui_quit_cancelled", true],
+    ["proactive.ui_resisted", false],
+  ] as const)("reads %s as an instant reply: %s", (eventName, instant) => {
+    expect(
+      isInstantReplyTurn({
+        source: "os_event_watcher",
+        event_name: eventName,
+        payload: {},
+      }),
+    ).toBe(instant);
+  });
+});

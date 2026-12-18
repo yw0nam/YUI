@@ -995,6 +995,11 @@ describe("renderClientContext — a turn that waited", () => {
           at: SCREEN_AT,
           ui_control_changed: { control: "voice\nmuted", value: "on" },
         },
+        {
+          kind: "proactive",
+          at: CUE_AT,
+          ui_quit_cancelled: true,
+        },
       ],
     });
 
@@ -1005,6 +1010,9 @@ describe("renderClientContext — a turn that waited", () => {
     );
     expect(lines).toContain(
       "waited: ui control changed; the user changed voice muted to on came up 15min ago, at 12:25 local",
+    );
+    expect(lines).toContain(
+      "waited: ui quit cancelled; the user chose to stay while the character held the Quit button came up 20min ago, at 12:20 local",
     );
     expect(text).not.toContain("</client_context>");
     expect(lines).not.toContain("waited: proactive came up 20min ago, at 12:20 local");
@@ -1039,6 +1047,11 @@ describe("renderClientContext — trigger: playful UI", () => {
       "ui_resisted",
       { kind: "proactive", ui_resisted: { action: "quit" } },
       "trigger: ui resisted; the character playfully pushed away quit",
+    ],
+    [
+      "ui_quit_cancelled",
+      { kind: "proactive", ui_quit_cancelled: true },
+      "trigger: ui quit cancelled; the user chose to stay while the character held the Quit button",
     ],
     [
       "ui_control_changed",
