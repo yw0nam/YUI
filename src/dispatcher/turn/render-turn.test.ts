@@ -143,10 +143,7 @@ describe("render_turn — speaking segments", () => {
     turn().render(
       frame([
         {
-          cues: [
-            { emotion_id: "happy", strength: "low" },
-            { emotion_id: "sad" },
-          ],
+          cues: [{ emotion_id: "happy", strength: "low" }, { emotion_id: "sad" }],
           speech: "Hi.",
         },
       ]),
