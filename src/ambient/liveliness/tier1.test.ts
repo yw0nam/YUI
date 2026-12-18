@@ -503,6 +503,37 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     }
   });
 
+  it("a gaze shift before a pending double-blink echo gives two blinks, not three", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig({
+        ...KNOBS,
+        blink_min_s: 2,
+        blink_median_s: 2,
+        blink_max_s: 2,
+        blink_sigma: 0.01,
+        double_blink_chance: 1,
+        look_min_s: 60,
+        look_max_s: 60,
+      });
+      engine.start();
+      const h = hooks();
+      const before = drive(h, m, 2.3);
+      expect(blinkOnsetTimes(before)).toHaveLength(1);
+      h.gazeShift()?.();
+      const after = drive(h, m, 1);
+      const onsets = blinkOnsetTimes([...before, ...after]);
+      expect(onsets).toHaveLength(2);
+      expect(onsets[1]! - onsets[0]!).toBeGreaterThan(430);
+      expect(onsets[1]! - onsets[0]!).toBeLessThan(510);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
   it("a gaze shift starts a blink on the next tick", () => {
     const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
     try {
