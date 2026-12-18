@@ -1101,6 +1101,33 @@ describe("validateAvatar — gaze", () => {
   });
 });
 
+describe("validateAvatar — liveliness", () => {
+  it.each([
+    [
+      "a double-blink chance above 1",
+      { double_blink_chance: 1.5 },
+      "liveliness.double_blink_chance must be a finite number in [0, 1] (got: 1.5)",
+    ],
+    [
+      "blink_min_s above blink_median_s",
+      { blink_min_s: 5 },
+      "liveliness.blink_min_s must be <= liveliness.blink_median_s (got: 5 > 2.7)",
+    ],
+    [
+      "a look hold of 0",
+      { look_hold_max_s: 0 },
+      "liveliness.look_hold_max_s must be a finite number in (0, 600] (got: 0)",
+    ],
+    [
+      "a negative sway amplitude",
+      { sway_head_yaw_deg: -1 },
+      "liveliness.sway_head_yaw_deg must be a finite number in [0, 45] (got: -1)",
+    ],
+  ] as const)("rejects a bad liveliness value: %s", (_label, liveliness, issue) => {
+    expectIssue(avatarWith({ liveliness }), issue);
+  });
+});
+
 describe("validateAvatar — stage", () => {
   it.each<[string, Record<string, unknown>, string]>([
     [
@@ -1335,6 +1362,13 @@ const BROKEN_EVERYWHERE = {
     resist_cooldown_ms: 0,
     control_reaction_cooldown_ms: -1,
   },
+  liveliness: {
+    ...avatarFixture().liveliness,
+    double_blink_chance: 1.5,
+    blink_min_s: 5,
+    sway_head_yaw_deg: -1,
+    look_hold_max_s: 0,
+  },
 };
 
 describe("validateAvatar — characterization", () => {
@@ -1431,6 +1465,10 @@ describe("validateAvatar — characterization", () => {
       "gaze.shiftDeg must be a finite number in (0, 180] (got: undefined)",
       "playful.resist_cooldown_ms must be a finite number > 0 (got: 0)",
       "playful.control_reaction_cooldown_ms must be a finite number > 0 (got: -1)",
+      "liveliness.double_blink_chance must be a finite number in [0, 1] (got: 1.5)",
+      "liveliness.sway_head_yaw_deg must be a finite number in [0, 45] (got: -1)",
+      "liveliness.look_hold_max_s must be a finite number in (0, 600] (got: 0)",
+      "liveliness.blink_min_s must be <= liveliness.blink_median_s (got: 5 > 2.7)",
     ]);
   });
 
@@ -1602,6 +1640,45 @@ describe("validateAvatar — characterization", () => {
       playful: {
         resist_cooldown_ms: 1800000,
         control_reaction_cooldown_ms: 1800000,
+      },
+      liveliness: {
+        blink_median_s: 2.7,
+        blink_sigma: 0.97,
+        blink_min_s: 1.2,
+        blink_max_s: 7.0,
+        blink_close_ms: 80,
+        blink_hold_ms: 40,
+        blink_open_ms: 130,
+        double_blink_chance: 0.15,
+        double_blink_gap_min_ms: 180,
+        double_blink_gap_max_ms: 260,
+        gaze_shift_blink_cooldown_ms: 1500,
+        breath_period_s: 4,
+        breath_deg: 2.52,
+        breath_spine_share: 0.4,
+        sway_min_period_s: 5,
+        sway_max_period_s: 14,
+        sway_head_yaw_deg: 4.58,
+        sway_head_pitch_deg: 2.86,
+        sway_head_roll_deg: 2.86,
+        sway_spine_pitch_deg: 2.01,
+        sway_spine_roll_deg: 1.15,
+        look_min_s: 15,
+        look_max_s: 40,
+        look_hold_min_s: 2,
+        look_hold_max_s: 4,
+        look_yaw_deg: 12,
+        look_pitch_deg: 5,
+        look_smooth: 1.8,
+        accent_nod_min_deg: 3,
+        accent_nod_max_deg: 4,
+        accent_tilt_min_deg: 2.5,
+        accent_tilt_max_deg: 3.5,
+        accent_min_ms: 350,
+        accent_max_ms: 450,
+        accent_cooldown_ms: 600,
+        clip_ramp_ms: 250,
+        clip_breath_weight: 0.5,
       },
       available: [
         {

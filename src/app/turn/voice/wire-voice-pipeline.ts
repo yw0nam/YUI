@@ -96,6 +96,8 @@ export interface VoicePipeline {
   speakFailure: (reason: TurnFailure) => void;
   /** Notifies on a backend utterance sentence's synth rejection that is not a TTS_SKIP. Returns an unsubscribe. */
   onSynthFailure(cb: () => void): () => void;
+  /** Notifies on each sentence start, or a reply's first unvoiced sentence. Returns an unsubscribe. */
+  onSentenceStart(cb: () => void): () => void;
   /** Notifies whether the TTS server answered a list request, a synth, or a Reconnect. */
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
@@ -213,10 +215,14 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   // Listeners registered through the VoicePipeline interface, notified beside the filler loop's
   // own degradation, only for real synth rejections of backend speech (not filler or TTS_SKIP).
   const synthFailureListeners = new Set<() => void>();
+  const sentenceStartListeners = new Set<() => void>();
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
+    onSentenceStart: () => {
+      for (const cb of [...sentenceStartListeners]) cb();
+    },
     reportAudioOwed: (owed) => {
       deps.turnLog.setAudioOwed(owed);
       deps.onAudioOwed?.(owed);
@@ -293,6 +299,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onSynthFailure(cb) {
       synthFailureListeners.add(cb);
       return () => void synthFailureListeners.delete(cb);
+    },
+    onSentenceStart(cb) {
+      sentenceStartListeners.add(cb);
+      return () => void sentenceStartListeners.delete(cb);
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,

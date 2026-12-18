@@ -1,5 +1,6 @@
 /** The pet window's config store — bundled configs, runtime key overrides, and the live merges. */
 
+import type { Tier1Engine } from "../../ambient/liveliness/tier1";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
 import type { ConfigStore } from "../../config/store";
 import { createConfigStore } from "../../config/store";
@@ -77,6 +78,7 @@ export function wireConfigReload(deps: {
     "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
+  ambient: Pick<Tier1Engine, "setConfig">;
   getGuardrails: () => GuardrailsConfig;
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
@@ -98,6 +100,7 @@ export function wireConfigReload(deps: {
     deps.renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
     deps.renderer.setFraming(cfg.avatar.framing);
     deps.renderer.setGaze(cfg.avatar.gaze);
+    deps.ambient.setConfig(cfg.avatar.liveliness);
     deps.renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
     deps.vrm.vrmSelection.setManifest({
       available: cfg.avatar.available,
