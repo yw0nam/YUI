@@ -260,6 +260,16 @@ export function droppedEnv(): BusEnvelope {
   };
 }
 
+export function uiQuitCancelledEnv(): BusEnvelope {
+  return {
+    seq_id: 8,
+    source: "os_event_watcher",
+    event_name: "proactive.ui_quit_cancelled",
+    ts: 1_717_000_000_000,
+    payload: {},
+  };
+}
+
 export function completedEvent(env: ControlEnvelope): ChatStreamEvent {
   return { type: "completed", envelope: env };
 }

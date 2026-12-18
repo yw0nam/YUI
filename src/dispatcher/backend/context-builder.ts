@@ -116,6 +116,7 @@ interface Projection {
     | "relation"
     | "focus"
     | "ui_resisted"
+    | "ui_quit_cancelled"
     | "ui_control_changed";
 }
 
@@ -135,6 +136,7 @@ const TRIGGER_PROJECTION = {
   relation_shift: { kind: "relation", signals: "waited_only", field: "relation" },
   focus_ended: { kind: "focus", signals: "waited_only", field: "focus" },
   ui_resisted: { kind: "proactive", signals: "waited_only", field: "ui_resisted" },
+  ui_quit_cancelled: { kind: "proactive", signals: "waited_only", field: "ui_quit_cancelled" },
   ui_control_changed: { kind: "proactive", signals: "waited_only", field: "ui_control_changed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
 
@@ -251,6 +253,10 @@ function uiResistedOf(env: BusEnvelope): TriggerMeta["ui_resisted"] | undefined 
   return action === undefined ? undefined : { action };
 }
 
+function uiQuitCancelledOf(env: BusEnvelope): TriggerMeta["ui_quit_cancelled"] | undefined {
+  return fieldOf(env) === "ui_quit_cancelled" ? true : undefined;
+}
+
 function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"] | undefined {
   if (fieldOf(env) !== "ui_control_changed") return undefined;
   const control = promptText(env.payload?.control);
@@ -331,6 +337,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const addressed = addressedOf(env);
   const relation = relationOf(env);
   const uiResisted = uiResistedOf(env);
+  const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   return {
@@ -342,6 +349,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(addressed ? { addressed } : {}),
     ...(relation ? { relation } : {}),
     ...(uiResisted ? { ui_resisted: uiResisted } : {}),
+    ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
     ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
   };
@@ -375,6 +383,7 @@ export function buildClientContext(
   const relation = relationOf(env);
   const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
   const uiResisted = uiResistedOf(env);
+  const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
@@ -411,6 +420,7 @@ export function buildClientContext(
       ...(relation ? { relation } : {}),
       ...(focus ? { focus } : {}),
       ...(uiResisted ? { ui_resisted: uiResisted } : {}),
+      ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
       ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
