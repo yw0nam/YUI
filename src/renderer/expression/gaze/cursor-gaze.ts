@@ -223,6 +223,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     const currentVrm = getVrm();
     if (!currentVrm || !gazeConfig) {
       gazeConverging = false;
+      attentionActive = false;
       return;
     }
     let pose: AttentionPose = NO_ATTENTION_POSE;
@@ -395,6 +396,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     gazeWasLive = false;
     gazeShiftFrom = null;
     attentionState = { ...attentionState, headRollDeg: 0 };
+    attentionActive = false;
   }
 
   return {
