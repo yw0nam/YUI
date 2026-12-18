@@ -1,5 +1,6 @@
 /** Router: the early throws, section calls in order, and the result. */
 import { assertValid, ConfigError, isObject } from "../shared";
+import { validateAttention } from "./attention";
 import { validateAvailable } from "./available";
 import { validateClimb } from "./climb";
 import { validateEntrance } from "./entrance";
@@ -15,6 +16,7 @@ import { validatePlayful } from "./playful";
 import { validateStage } from "./stage";
 import { validateTap } from "./tap";
 import type {
+  AttentionKnobs,
   AvatarConfig,
   AvatarOption,
   ClimbConfig,
@@ -79,6 +81,7 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
   const gaze = validateGaze(raw, ctx);
   const playful = validatePlayful(raw, ctx);
   const liveliness = validateLiveliness(raw, ctx);
+  const attention = validateAttention(raw, ctx);
 
   assertValid(file, issues);
   return {
@@ -100,6 +103,7 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
     gaze: gaze as GazeKnobs,
     playful: playful as PlayfulConfig,
     liveliness: liveliness as LivelinessKnobs,
+    attention: attention as AttentionKnobs,
     ...(available !== undefined ? { available } : {}),
   };
 }

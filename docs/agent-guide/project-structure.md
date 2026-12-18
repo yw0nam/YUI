@@ -74,8 +74,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
-      expression/                    # Emotion, mouth, and gaze apply layers over the face
-        gaze/                        # Cursor-gaze math, eye-saccade math, and the three.js apply layer
+      expression/                    # Emotion, mouth, and attention-gaze apply layers over the face
+        gaze/                        # Gaze arbitrator: cursor-gaze and attention math, eye-saccade math, and the three.js apply layer
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list

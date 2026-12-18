@@ -1,21 +1,29 @@
 /**
- * Cursor-gaze head/eye tracking — the stateful three.js apply layer over the
- * pure ./gaze-tracker math.
+ * Cursor-gaze head/eye tracking and the gaze arbitrator — the stateful three.js apply
+ * layer over the pure ./gaze-tracker and ./attention math.
  *
  * Maps the cursor's screen offset from the head directly to a yaw/pitch residual
  * (VTube-Studio style) rather than unprojecting into a 3D target — a screen-space
  * offset reads as a far smaller angle once actually unprojected through a camera.
  *
- * Owns the damped gaze state, cached head/neck bones, the claimed lookAt, and the
- * per-frame scratch vectors. step() adds its head/neck turn on top of what the motion wrote
- * through the renderer's bone offsets and sets the eye yaw/pitch each frame; nothing else
- * reads gaze state except the frame gate, which reads isConverging().
+ * Owns the damped gaze state, the held attention phases and their reducer state, cached
+ * head/neck bones, the claimed lookAt, and the per-frame scratch vectors. step() picks the
+ * gaze source (panel target, then attention, then cursor), adds its head/neck turn on top
+ * of what the motion wrote through the renderer's bone offsets, and sets the eye yaw/pitch
+ * each frame; nothing else reads gaze state except the frame gate, which reads isConverging().
  */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
-import type { GazeKnobs } from "../../../config/validators/avatar/types";
+import type { AttentionKnobs, GazeKnobs } from "../../../config/validators/avatar/types";
 import type { BoneOffsets } from "../../motion/bone-offsets/bone-offsets";
+import {
+  type AttentionPhase,
+  type AttentionPose,
+  type AttentionState,
+  advanceAttention,
+  REST_ATTENTION,
+} from "./attention";
 import { downPitchSign } from "./bone-pitch";
 import { advanceGaze, clampDeg, type GazeState, NEUTRAL_GAZE, splitHeadNeck } from "./gaze-tracker";
 import { advanceSaccade, REST_SACCADE, type SaccadeState } from "./saccade";
@@ -25,8 +33,8 @@ const RAD2DEG = 180 / Math.PI;
 
 /** Ceiling on the (yaw, pitch) residual vector magnitude — below disengageDeg on purpose. */
 const MAX_RESIDUAL_DEG = 40;
-/** Head yaw cap for a world-space panel target; the eyes carry the remainder up to eyeMaxDeg. */
-const PANEL_MAX_HEAD_YAW_DEG = 25;
+/** Head yaw cap for a world-space target; the eyes carry the remainder up to eyeMaxDeg. */
+const WORLD_TARGET_MAX_HEAD_YAW_DEG = 25;
 
 /**
  * Cursor screen-offset → yaw/pitch residual (VTube-Studio style direct mapping). Both axes
@@ -65,6 +73,8 @@ interface CursorGazeDeps {
   getVrm: () => VRM | undefined;
   /** configs/avatar.json thresholds; live path is setConfig. null until the config arrives. */
   gaze: GazeKnobs | null;
+  /** Conversation attention tunables; live path is setAttentionConfig. null until the config arrives. */
+  attention: AttentionKnobs | null;
   log: GazeLog;
   /** Adds a bone turn on top of what the motion wrote for this frame. */
   addRotation: BoneOffsets["add"];
@@ -76,6 +86,8 @@ interface CursorGazeDeps {
   rng?: () => number;
   /** Called inside a step when the shaped gaze target jumps by at least shiftDeg. */
   onGazeShift?: () => void;
+  /** Called once for each listening nod signal. */
+  onAttentionNod?: () => void;
 }
 
 export interface CursorGaze {
@@ -100,6 +112,14 @@ export interface CursorGaze {
   setCursorCss(pos: { x: number; y: number } | null): void;
   /** World-space target point (panel centre); wins over the cursor and works when Follow cursor is off. */
   setWorldTarget(point: THREE.Vector3 | null): void;
+  /** Hold or release a conversation phase; the gaze arbitrator resolves their priority. */
+  setAttentionPhase(phase: AttentionPhase, held: boolean): void;
+  /** Replace the conversation attention tunables; null disables attention. */
+  setAttentionConfig(knobs: AttentionKnobs | null): void;
+  /** Stop attention aversions, roll and nods under reduced motion. */
+  setReducedMotion(reduced: boolean): void;
+  /** True while a conversation phase is effective, or its speaking linger is still running. */
+  isAttentionActive(): boolean;
 }
 
 export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
@@ -136,6 +156,21 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   // Optional world-space gaze target (tool panel centre); wins over the cursor and Follow cursor off.
   let hasWorldTarget = false;
   const worldTarget = new THREE.Vector3();
+  // Conversation attention: held phases, tunables, reduced motion and the reducer state.
+  let attentionConfig: AttentionKnobs | null = deps.attention;
+  const onAttentionNod = deps.onAttentionNod;
+  const attentionHeld = new Set<AttentionPhase>();
+  let attentionState: AttentionState = REST_ATTENTION;
+  let attentionActive = false;
+  let reducedMotion = false;
+  const NO_ATTENTION_POSE: AttentionPose = {
+    active: false,
+    avertYawDeg: 0,
+    avertPitchDeg: 0,
+    headRollDeg: 0,
+    nod: false,
+    rolling: false,
+  };
   // Scratch reused every frame for the head's world→screen projection, rest-frame math, and bone-nudge apply.
   const gazeHeadPos = new THREE.Vector3();
   const sceneWorldQ = new THREE.Quaternion();
@@ -145,6 +180,28 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   const toTargetW = new THREE.Vector3();
   const gazeDeltaEuler = new THREE.Euler(0, 0, 0, "YXZ");
   const gazeDeltaQuat = new THREE.Quaternion();
+
+  /** Residual yaw/pitch in the head's rest frame toward a world-space point. */
+  function worldTargetResidual(
+    vrm: VRM,
+    point: THREE.Vector3,
+  ): { residualYawDeg: number; residualPitchDeg: number } {
+    const head = gazeHeadBone as THREE.Object3D;
+    vrm.scene.updateMatrixWorld(true);
+    head.getWorldPosition(gazeHeadPos);
+    vrm.scene.getWorldQuaternion(sceneWorldQ);
+    // Convert the world point into the head's rest frame (native forward flipped on VRM 0.x).
+    restFwdW.set(0, 0, -bonePitchSign).applyQuaternion(sceneWorldQ).normalize();
+    restUpW.set(0, 1, 0).applyQuaternion(sceneWorldQ).normalize();
+    restRightW.crossVectors(restUpW, restFwdW).normalize();
+    toTargetW.copy(point).sub(gazeHeadPos);
+    const rx = toTargetW.dot(restRightW);
+    const ry = toTargetW.dot(restUpW);
+    const rz = toTargetW.dot(restFwdW);
+    const residualYawDeg = Math.atan2(rx, rz) * RAD2DEG;
+    const residualPitchDeg = Math.atan2(ry, Math.hypot(rx, rz)) * RAD2DEG;
+    return { residualYawDeg, residualPitchDeg };
+  }
 
   /**
    * One frame of cursor-gaze tracking — called after mixer.update, before vrm.update,
@@ -162,40 +219,46 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     const currentVrm = getVrm();
     if (!currentVrm || !gazeConfig) {
       gazeConverging = false;
+      attentionActive = false;
       return;
     }
+    let pose: AttentionPose = NO_ATTENTION_POSE;
+    if (attentionConfig) {
+      const attention = advanceAttention(
+        attentionState,
+        { held: attentionHeld, dt, reducedMotion },
+        attentionConfig,
+        rng,
+      );
+      attentionState = attention.state;
+      pose = attention.pose;
+      if (pose.nod) onAttentionNod?.();
+    }
+    attentionActive = pose.active;
+
     let residualYawDeg = 0;
     let residualPitchDeg = 0;
     let eccentricityDeg = 0;
-    const useWorldTarget = hasWorldTarget && gazeHeadBone !== null;
-    const trackable =
-      useWorldTarget || (gazeEnabled && gazeHeadBone !== null && gazeCursor !== null);
+    const usePanel = hasWorldTarget && gazeHeadBone !== null;
+    const useAttention = !usePanel && pose.active && gazeHeadBone !== null;
+    const useCursor =
+      !usePanel && !useAttention && gazeEnabled && gazeHeadBone !== null && gazeCursor !== null;
+    const trackable = usePanel || useAttention || useCursor;
     let activeConfig = gazeConfig;
-    if (useWorldTarget) {
+    if (usePanel || useAttention) {
       try {
-        const head = gazeHeadBone as THREE.Object3D;
-        currentVrm.scene.updateMatrixWorld(true);
-        head.getWorldPosition(gazeHeadPos);
-        currentVrm.scene.getWorldQuaternion(sceneWorldQ);
-        // Convert world target into the head's rest frame (native forward flipped on VRM 0.x).
-        restFwdW.set(0, 0, -bonePitchSign).applyQuaternion(sceneWorldQ).normalize();
-        restUpW.set(0, 1, 0).applyQuaternion(sceneWorldQ).normalize();
-        restRightW.crossVectors(restUpW, restFwdW).normalize();
-        toTargetW.copy(worldTarget).sub(gazeHeadPos);
-        const rx = toTargetW.dot(restRightW);
-        const ry = toTargetW.dot(restUpW);
-        const rz = toTargetW.dot(restFwdW);
-        residualYawDeg = Math.atan2(rx, rz) * RAD2DEG;
-        residualPitchDeg = Math.atan2(ry, Math.hypot(rx, rz)) * RAD2DEG;
+        const base = worldTargetResidual(currentVrm, usePanel ? worldTarget : camera.position);
+        residualYawDeg = base.residualYawDeg + (usePanel ? 0 : pose.avertYawDeg);
+        residualPitchDeg = base.residualPitchDeg + (usePanel ? 0 : pose.avertPitchDeg);
         eccentricityDeg = Math.min(Math.hypot(residualYawDeg, residualPitchDeg), MAX_RESIDUAL_DEG);
         activeConfig = {
           ...gazeConfig,
-          maxHeadYaw: Math.min(gazeConfig.maxHeadYaw, PANEL_MAX_HEAD_YAW_DEG),
+          maxHeadYaw: Math.min(gazeConfig.maxHeadYaw, WORLD_TARGET_MAX_HEAD_YAW_DEG),
         };
       } catch (err) {
         log.error("step_gaze_read", { error: String(err) });
       }
-    } else if (trackable) {
+    } else if (useCursor) {
       try {
         const head = gazeHeadBone as THREE.Object3D;
         const cursor = gazeCursor as { x: number; y: number };
@@ -221,7 +284,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       dt,
     );
     gazeState = adv.state;
-    gazeConverging = adv.converging;
+    gazeConverging = adv.converging || pose.rolling;
 
     const shapedYaw = adv.target.headYaw + adv.target.eyeYaw;
     const shapedPitch = adv.target.headPitch + adv.target.eyePitch;
@@ -236,10 +299,16 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
 
     const amplitude = !saccadesEnabled
       ? { yawDeg: 0, pitchDeg: 0 }
-      : adv.active
+      : useAttention || adv.active
         ? { yawDeg: gazeConfig.saccadeTrackedDeg, pitchDeg: gazeConfig.saccadeTrackedDeg }
         : { yawDeg: gazeConfig.saccadeYawDeg, pitchDeg: gazeConfig.saccadePitchDeg };
     saccadeState = advanceSaccade(saccadeState, dt, gazeConfig, amplitude, rng);
+
+    if (pose.headRollDeg !== 0 && gazeHeadBone) {
+      // Facing sign turns the same roll to the same screen side on VRM 0.x and 1.0.
+      gazeDeltaEuler.set(0, 0, -bonePitchSign * pose.headRollDeg * DEG2RAD, "YXZ");
+      addRotation(gazeHeadBone, gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
+    }
 
     const live = adv.active || saccadeState.yaw !== 0 || saccadeState.pitch !== 0;
     const writeLookAt = live || gazeWasLive;
@@ -292,6 +361,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     gazeConverging = false;
     gazeWasLive = false;
     gazeShiftFrom = null;
+    attentionState = { ...attentionState, headRollDeg: 0 };
     gazeLookAtReady = vrm.lookAt != null;
     if (vrm.lookAt) vrm.lookAt.autoUpdate = false; // we drive yaw/pitch ourselves each frame.
   }
@@ -308,6 +378,8 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     gazeConverging = false;
     gazeWasLive = false;
     gazeShiftFrom = null;
+    attentionState = { ...attentionState, headRollDeg: 0 };
+    attentionActive = false;
   }
 
   return {
@@ -336,6 +408,19 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       }
       worldTarget.copy(point);
       hasWorldTarget = true;
+    },
+    setAttentionPhase(phase, held) {
+      if (held) attentionHeld.add(phase);
+      else attentionHeld.delete(phase);
+    },
+    setAttentionConfig(next) {
+      attentionConfig = next;
+    },
+    setReducedMotion(reduced) {
+      reducedMotion = reduced;
+    },
+    isAttentionActive() {
+      return attentionActive;
     },
   };
 }
