@@ -74,6 +74,9 @@ function setup() {
     locomotionHeld: () => state.locomotionHeld,
     pipelineBusy: () => state.pipelineBusy,
     outstandingSpeech: () => state.speechOwed,
+    posture: () => "standing",
+    perched: () => false,
+    peeking: () => false,
   });
   const command = vi.fn<Executor["command"]>(async () => {
     order.push("sit");

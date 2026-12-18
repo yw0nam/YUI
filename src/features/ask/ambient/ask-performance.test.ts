@@ -171,9 +171,7 @@ function setup(
           settles.add(cb);
           return () => settles.delete(cb);
         },
-    isPerched: () => perched,
-    isPeeking: () => peeking,
-    posture: () => posture,
+    isStanding: () => posture === "standing" && !perched && !peeking,
     isStrolling: () => strolling,
     isInTurnBodyFree: () => free,
     isInTurnReactionFree: () => free && !owed,
