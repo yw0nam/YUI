@@ -133,6 +133,20 @@ describe("advanceAttention — speaking linger", () => {
       { ...AT_REST, active: false },
     ]);
   });
+
+  it("ends attention immediately when speaking_linger_s is zero", () => {
+    const knobs = { ...KNOBS, speaking_linger_s: 0 };
+    const rng = seq([0]);
+    const state = step(REST_ATTENTION, ["speaking"], 0, { rng, knobs }).state;
+    const ended = step(state, [], 0.1, { rng, knobs });
+    expect(ended.pose).toEqual({ ...AT_REST, active: false });
+  });
+
+  it("does not linger after waiting is released", () => {
+    const state = step(REST_ATTENTION, ["waiting"], 0, { rng: () => 0.5 }).state;
+    const ended = step(state, [], 0.1, { rng: () => 0.5 });
+    expect(ended.pose).toEqual({ ...AT_REST, active: false });
+  });
 });
 
 describe("advanceAttention — phase transitions", () => {
@@ -251,6 +265,23 @@ describe("advanceAttention — speaking", () => {
     const ended = step(state, ["speaking"], 0.1, { rng });
     expect(ended.pose.avertYawDeg).toBe(0);
     expect(ended.pose.avertPitchDeg).toBe(0);
+  });
+
+  it("draws the gap after a speaking aversion from the rng", () => {
+    const runGap = (gapDraw: number) => {
+      const rng = seq([0.5, 0.5, 0.5, 0.5, 0.5, gapDraw, 0.5, 0.5, 0.5, 0.5]);
+      let state = step(REST_ATTENTION, ["speaking"], 0, { rng }).state;
+      state = step(state, ["speaking"], 5, { rng }).state;
+      state = step(state, ["speaking"], 1.85, { rng }).state;
+      const before = step(state, ["speaking"], 3.9, { rng });
+      const after = step(before.state, ["speaking"], 0.1, { rng });
+      return { before: before.pose, after: after.pose };
+    };
+    expect(runGap(0)).toEqual({
+      before: { ...AT_REST },
+      after: { ...AT_REST, avertYawDeg: 12.5, avertPitchDeg: -3 },
+    });
+    expect(runGap(1)).toEqual({ before: { ...AT_REST }, after: { ...AT_REST } });
   });
 });
 
@@ -403,6 +434,19 @@ describe("advanceAttention — reduced motion", () => {
     expect(back.pose.headRollDeg).toBe(2.255941819529868);
     expect(back.pose.rolling).toBe(true);
   });
+
+  it("zeroes the waiting aversion while reduced motion is on and brings it back when off", () => {
+    let state = step(REST_ATTENTION, ["waiting"], 0, {
+      rng: () => 0.5,
+      reducedMotion: true,
+    }).state;
+    const reduced = step(state, ["waiting"], 1, { rng: () => 0.5, reducedMotion: true });
+    state = reduced.state;
+    expect(reduced.pose).toEqual({ ...AT_REST });
+
+    const back = step(state, ["waiting"], 0.1, { rng: () => 0.5 });
+    expect(back.pose).toEqual({ ...AT_REST, avertYawDeg: 15, avertPitchDeg: 10 });
+  });
 });
 
 describe("advanceAttention — dt bounds", () => {
@@ -423,34 +467,45 @@ describe("advanceAttention — dt bounds", () => {
     expect(nod.pose).toEqual({ ...AT_REST, nod: true });
   });
 
-  it("fires at most one waiting transition per call however large dt is", () => {
-    let state = step(REST_ATTENTION, ["waiting"], 0, { rng: () => 0.5 }).state;
-    const front = step(state, ["waiting"], 1000, { rng: () => 0.5 });
-    state = front.state;
-    const hold = step(state, ["waiting"], 1000, { rng: () => 0.5 });
-    expect([front.pose, hold.pose]).toEqual([
-      { ...AT_REST },
-      { ...AT_REST, avertYawDeg: 15, avertPitchDeg: 10 },
-    ]);
-  });
-
-  it("fires at most one speaking aversion transition per call however large dt is", () => {
-    let state = step(REST_ATTENTION, ["speaking"], 0, { rng: () => 0.5 }).state;
-    const averted = step(state, ["speaking"], 1000, { rng: () => 0.5 });
-    state = averted.state;
-    const still = step(state, ["speaking"], 0, { rng: () => 0.5 });
-    expect([averted.pose, still.pose]).toEqual([
-      { ...AT_REST, avertYawDeg: 12.5, avertPitchDeg: -3 },
-      { ...AT_REST, avertYawDeg: 12.5, avertPitchDeg: -3 },
-    ]);
-  });
-
-  it("fires at most one listening nod per call however large dt is", () => {
-    const knobs = { ...KNOBS, listening_avert_gap_s: 10000 };
-    let state = step(REST_ATTENTION, ["listening"], 0, { rng: () => 0.5, knobs }).state;
-    const nod = step(state, ["listening"], 1000, { rng: () => 0.5, knobs });
-    state = nod.state;
-    const quiet = step(state, ["listening"], 0, { rng: () => 0.5, knobs });
-    expect([nod.pose, quiet.pose]).toEqual([{ ...AT_REST, nod: true }, { ...AT_REST }]);
+  it.each([
+    [
+      "waiting transition",
+      () => {
+        let state = step(REST_ATTENTION, ["waiting"], 0, { rng: () => 0.5 }).state;
+        const front = step(state, ["waiting"], 1000, { rng: () => 0.5 });
+        state = front.state;
+        const hold = step(state, ["waiting"], 1000, { rng: () => 0.5 });
+        return [front.pose, hold.pose];
+      },
+      [{ ...AT_REST }, { ...AT_REST, avertYawDeg: 15, avertPitchDeg: 10 }],
+    ],
+    [
+      "speaking aversion transition",
+      () => {
+        let state = step(REST_ATTENTION, ["speaking"], 0, { rng: () => 0.5 }).state;
+        const averted = step(state, ["speaking"], 1000, { rng: () => 0.5 });
+        state = averted.state;
+        const still = step(state, ["speaking"], 0, { rng: () => 0.5 });
+        return [averted.pose, still.pose];
+      },
+      [
+        { ...AT_REST, avertYawDeg: 12.5, avertPitchDeg: -3 },
+        { ...AT_REST, avertYawDeg: 12.5, avertPitchDeg: -3 },
+      ],
+    ],
+    [
+      "listening nod",
+      () => {
+        const knobs = { ...KNOBS, listening_avert_gap_s: 10000 };
+        let state = step(REST_ATTENTION, ["listening"], 0, { rng: () => 0.5, knobs }).state;
+        const nod = step(state, ["listening"], 1000, { rng: () => 0.5, knobs });
+        state = nod.state;
+        const quiet = step(state, ["listening"], 0, { rng: () => 0.5, knobs });
+        return [nod.pose, quiet.pose];
+      },
+      [{ ...AT_REST, nod: true }, { ...AT_REST }],
+    ],
+  ])("allows at most one %s per call however large dt is", (_name, run, expected) => {
+    expect(run()).toEqual(expected);
   });
 });

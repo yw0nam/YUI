@@ -534,6 +534,12 @@ describe("createCursorGaze — world target", () => {
 describe("createCursorGaze — attention", () => {
   const FRONT_CAMERA = new THREE.Vector3(0, 1.5, 1.2);
 
+  /** Deterministic rng that cycles through the given draws. */
+  const seq = (values: readonly number[]): (() => number) => {
+    let i = 0;
+    return () => values[i++ % values.length]!;
+  };
+
   function makeAttentionGaze(
     opts: {
       metaVersion?: "0" | "1";
@@ -732,5 +738,82 @@ describe("createCursorGaze — attention", () => {
     stepGaze(gaze, { head, neck }, 60);
     expect(quaternionAngleDeg(head.quaternion)).toBeCloseTo(5, 1);
     expect(worldUp().x).toBeCloseTo(0.08716, 4);
+  });
+
+  it("under reduced motion, waiting keeps the gaze on the user and composing adds no roll", () => {
+    const waiting = makeAttentionGaze();
+    waiting.gaze.setReducedMotion(true);
+    waiting.gaze.setAttentionPhase("waiting", true);
+    stepGaze(waiting.gaze, waiting, 30);
+    expect(waiting.vrm.lookAt!.yaw).toBe(0);
+    expect(waiting.vrm.lookAt!.pitch).toBe(0);
+    expect(quaternionAngleDeg(waiting.head.quaternion)).toBe(0);
+    expect(quaternionAngleDeg(waiting.neck.quaternion)).toBe(0);
+
+    const composing = makeAttentionGaze();
+    composing.gaze.setReducedMotion(true);
+    composing.gaze.setAttentionPhase("composing", true);
+    stepGaze(composing.gaze, composing, 60);
+    expect(composing.head.quaternion.equals(new THREE.Quaternion())).toBe(true);
+    expect(composing.gaze.isConverging()).toBe(false);
+  });
+
+  it("setAttentionConfig(null) makes attention inactive and lets the cursor drive", () => {
+    const { vrm, head, neck, gaze } = makeAttentionGaze();
+    gaze.setAttentionPhase("listening", true);
+    gaze.setAttentionConfig(null);
+    gaze.setCursorCss({ x: 2000, y: -900 });
+    stepGaze(gaze, { head, neck }, 120);
+
+    expect(gaze.isAttentionActive()).toBe(false);
+    expect(vrm.lookAt!.yaw).toBeGreaterThan(0);
+    expect(
+      quaternionAngleDeg(head.quaternion) + quaternionAngleDeg(neck.quaternion),
+    ).toBeGreaterThan(10);
+  });
+
+  it("isAttentionActive() is false when no VRM is loaded", () => {
+    const fixture = makeFixture({ cameraPos: FRONT_CAMERA });
+    let live: VRM | undefined;
+    const gaze = createCursorGaze({
+      camera: fixture.camera,
+      getVrm: () => live,
+      gaze: GAZE,
+      attention: ATTENTION,
+      log: noopLog,
+      addRotation,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+      rng: () => 0.5,
+    });
+    gaze.setAttentionPhase("listening", true);
+    gaze.step(0.1);
+    expect(gaze.isAttentionActive()).toBe(false);
+
+    live = fixture.vrm;
+    gaze.onVrmLoaded(fixture.vrm);
+    stepGaze(gaze, fixture, 1);
+    expect(gaze.isAttentionActive()).toBe(true);
+
+    live = undefined;
+    gaze.onVrmDisposed();
+    expect(gaze.isAttentionActive()).toBe(false);
+  });
+
+  it.each([
+    ["VRM 1.0", "1"],
+    ["VRM 0.x", "0"],
+  ] as const)("waiting turns left and up on both model versions (%s)", (_label, metaVersion) => {
+    const { vrm, head, neck, gaze } = makeAttentionGaze({
+      metaVersion,
+      rng: seq([0.5, 0, 0.5, 0.5]),
+    });
+    gaze.setAttentionPhase("waiting", true);
+    stepGaze(gaze, { head, neck }, 30);
+
+    // The gaze at the user is (0, 0); the drawn aversion is -15° yaw and +10° pitch.
+    expect(vrm.lookAt!.yaw).toBeCloseTo(-11.5999, 4);
+    expect(vrm.lookAt!.pitch).toBeCloseTo(-7.7333, 4);
+    expect(vrm.lookAt!.pitch).toBeLessThan(0);
   });
 });
