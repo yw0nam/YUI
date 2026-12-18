@@ -20,9 +20,23 @@ export function randRange(min: number, max: number, rng: Rng = Math.random): num
   return min + (max - min) * rng();
 }
 
-/** Delay (ms) until the next blink. */
+/** Standard normal draw from two uniforms (Box–Muller). */
+function normal(rng: Rng): number {
+  const u1 = rng();
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(Math.max(u1, Number.MIN_VALUE))) * Math.cos(2 * Math.PI * u2);
+}
+
+/** Delay (ms) until the next blink — log-normal, redrawn out of range up to 8 times then clamped. */
 export function nextBlinkDelay(knobs: LivelinessKnobs, rng: Rng = Math.random): number {
-  return randRange(knobs.blink_min_s * 1000, knobs.blink_max_s * 1000, rng);
+  const min = knobs.blink_min_s * 1000;
+  const max = knobs.blink_max_s * 1000;
+  let ms = min;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    ms = Math.exp(Math.log(knobs.blink_median_s) + knobs.blink_sigma * normal(rng)) * 1000;
+    if (ms >= min && ms <= max) return ms;
+  }
+  return Math.min(max, Math.max(min, ms));
 }
 
 /** Delay (ms) until the next look_around. */
@@ -37,13 +51,16 @@ export function blinkDurationMs(knobs: LivelinessKnobs): number {
 
 /**
  * blink weight — given tMs elapsed since blink start, returns 0..1 (eye-closed amount).
- * Triangular pulse: 0 → (midpoint)1 → 0. 0 outside the window.
+ * Closes linearly, holds at 1, then opens linearly. 0 outside the window.
  */
 export function blinkEnvelope(tMs: number, knobs: LivelinessKnobs): number {
-  const total = blinkDurationMs(knobs);
-  if (tMs <= 0 || tMs >= total) return 0;
-  const half = total / 2;
-  return tMs < half ? tMs / half : 1 - (tMs - half) / half;
+  const closeEnd = knobs.blink_close_ms;
+  const holdEnd = closeEnd + knobs.blink_hold_ms;
+  const openEnd = holdEnd + knobs.blink_open_ms;
+  if (tMs <= 0 || tMs >= openEnd) return 0;
+  if (tMs < closeEnd) return tMs / closeEnd;
+  if (tMs <= holdEnd) return 1;
+  return 1 - (tMs - holdEnd) / knobs.blink_open_ms;
 }
 
 /** breath sine — given elapsed seconds, returns -1..1. */

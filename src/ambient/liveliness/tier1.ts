@@ -6,7 +6,7 @@
  * adds bone (head/spine/chest) rotations on top of what the motion wrote. Both run just before vrm.update.
  *
  * Cue table:
- *  - blink         : random 1.2~7s, 250ms pulse
+ *  - blink         : skewed 1.2~7s (median 2.7s), 80/40/130ms, double blink, gaze-shift blink
  *  - idle_sway     : always, head/spine multi-frequency sine
  *  - breath        : 4s period, chest/spine sine
  *  - look_around   : random 15~40s, head gaze target shift (damped)
@@ -67,6 +67,7 @@ export function prefersReducedMotion(): boolean {
 export function createTier1Engine(renderer: Renderer): Tier1Engine {
   let unsubTick: (() => void) | null = null;
   let unsubBones: (() => void) | null = null;
+  let unsubGazeShift: (() => void) | null = null;
   let started = false;
   // Absent until setConfig: no blink and no bone offsets before the avatar config arrives.
   let knobs: LivelinessKnobs | null = null;
@@ -78,6 +79,11 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   // blink state (in ms, ctx.elapsed*1000). A null next time is scheduled on the next tick.
   let nextBlinkAtMs: number | null = null;
   let blinkStartMs: number | null = null;
+  // True while the next blink is the second of a double blink (it never rolls again).
+  let blinkIsEcho = false;
+  // A gaze shift asked for a blink on the next tick.
+  let gazeBlinkPending = false;
+  let lastGazeBlinkAtMs: number | null = null;
 
   // look_around state
   let nextLookAtMs: number | null = null;
@@ -99,6 +105,9 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   const onReduceChange = (e: MediaQueryListEvent): void => {
     reduce = e.matches;
     if (started) renderer.setGazeSaccades(!reduce);
+  };
+  const onGazeShift = (): void => {
+    gazeBlinkPending = true;
   };
 
   function resolveCaps(vrm: VRM): Caps {
@@ -141,6 +150,20 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     const tMs = ctx.elapsed * 1000;
     const c = capsFor(vrm);
 
+    // Gaze-shift blink starts on the tick after the shift, past its cooldown.
+    if (gazeBlinkPending) {
+      const allowed =
+        !reduce &&
+        blinkStartMs === null &&
+        (lastGazeBlinkAtMs === null || tMs - lastGazeBlinkAtMs >= k.gaze_shift_blink_cooldown_ms);
+      gazeBlinkPending = false;
+      if (allowed) {
+        blinkStartMs = tMs;
+        lastGazeBlinkAtMs = tMs;
+        blinkIsEcho = false;
+      }
+    }
+
     // kept even under reduced-motion — blinking is not vestibular stimulation
     nextBlinkAtMs ??= tMs + cues.nextBlinkDelay(k);
     if (blinkStartMs === null && tMs >= nextBlinkAtMs) {
@@ -151,8 +174,16 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       const e = tMs - blinkStartMs;
       blinkW = cues.blinkEnvelope(e, k);
       if (e >= cues.blinkDurationMs(k)) {
+        const wasEcho = blinkIsEcho;
         blinkStartMs = null;
-        nextBlinkAtMs = tMs + cues.nextBlinkDelay(k);
+        if (!wasEcho && k.double_blink_chance > 0 && Math.random() < k.double_blink_chance) {
+          nextBlinkAtMs =
+            tMs + cues.randRange(k.double_blink_gap_min_ms, k.double_blink_gap_max_ms);
+          blinkIsEcho = true;
+        } else {
+          nextBlinkAtMs = tMs + cues.nextBlinkDelay(k);
+          blinkIsEcho = false;
+        }
       }
     }
     if (vrm.expressionManager) {
@@ -248,6 +279,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       }
       unsubTick = renderer.onTick(blinkTick);
       unsubBones = renderer.onBoneOffsets(tick);
+      unsubGazeShift = renderer.onGazeShift(onGazeShift);
     },
     trigger(cue) {
       // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).
@@ -265,6 +297,11 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
         unsubBones();
         unsubBones = null;
       }
+      if (unsubGazeShift) {
+        unsubGazeShift();
+        unsubGazeShift = null;
+      }
+      gazeBlinkPending = false;
       if (mql) {
         mql.removeEventListener("change", onReduceChange);
         mql = null;

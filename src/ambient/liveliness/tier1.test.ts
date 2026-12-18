@@ -210,17 +210,23 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     gazeSpy.mockReturnValue(stopGaze);
     const engine: Tier1Engine = createTier1Engine(renderer);
     engine.start();
-    expect([tickSpy.mock.calls.length, bonesSpy.mock.calls.length, gazeSpy.mock.calls.length]).toEqual([
-      1, 1, 1,
-    ]);
+    expect([
+      tickSpy.mock.calls.length,
+      bonesSpy.mock.calls.length,
+      gazeSpy.mock.calls.length,
+    ]).toEqual([1, 1, 1]);
     engine.start(); // idempotent
-    expect([tickSpy.mock.calls.length, bonesSpy.mock.calls.length, gazeSpy.mock.calls.length]).toEqual([
-      1, 1, 1,
-    ]);
+    expect([
+      tickSpy.mock.calls.length,
+      bonesSpy.mock.calls.length,
+      gazeSpy.mock.calls.length,
+    ]).toEqual([1, 1, 1]);
     engine.stop();
-    expect([stopTick.mock.calls.length, stopBones.mock.calls.length, stopGaze.mock.calls.length]).toEqual([
-      1, 1, 1,
-    ]);
+    expect([
+      stopTick.mock.calls.length,
+      stopBones.mock.calls.length,
+      stopGaze.mock.calls.length,
+    ]).toEqual([1, 1, 1]);
   });
 
   it("writes auto-blink before the mixer, so a clip's later expression write wins", () => {
