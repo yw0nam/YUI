@@ -127,13 +127,12 @@
   color: var(--yui-danger);
 }
 
-/* Quit's dashed slot while she holds the pill: same element, no fill or shadow. */
+/* Quit's dashed slot while she holds the pill: same element, keeping the pill's fill so the label
+   reads over any desktop behind the window, edged in Amber as the one live control, no shadow. */
 .yui-cmenu__pill.is-slot {
   justify-content: center;
   padding: 0 14px;
-  border: 1px dashed var(--yui-edge-strong);
-  background: transparent;
-  color: var(--yui-text);
+  border: 1.5px dashed var(--yui-accent);
   box-shadow: none;
   text-align: center;
 }
