@@ -399,7 +399,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled` and `tool_solved`.
+The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take` and `quit_return`.
 
 The clips sink without it because `createVRMAnimationClip` scales only the hips translation to the model and copies the leg rotations as authored. A model whose leg length or sole height differs from the clip's source rig sinks or floats.
 

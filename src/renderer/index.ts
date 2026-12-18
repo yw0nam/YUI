@@ -320,7 +320,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     scene.add(vrm.scene);
 
     // Adopt the VRM: cache bones, claim lookAt, recompute the per-model emotion
-    // predicate/resolver - each participant's own onVrmLoaded, in fixed order.
+    // predicate/resolver — each participant's own onVrmLoaded, in fixed order.
     notifyVrmLoaded(participants, vrm);
     clips.onVrmLoaded(vrm);
 

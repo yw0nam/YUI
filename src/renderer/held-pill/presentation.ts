@@ -17,9 +17,6 @@ export interface HeldPillPresentation {
   heldLabel: string;
 }
 
-/** Lifecycle beats reported by the held pill participant back to its feature owner. */
-export type HeldPillBeat = "contact" | "at_chest" | "release" | "done" | "dropped";
-
 /** Event emitted on each beat; contact, at_chest and release always carry screen bounds. */
 export type HeldPillEvent =
   | { beat: "contact" | "at_chest" | "release"; rect: HeldPillRect }
