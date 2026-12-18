@@ -328,3 +328,57 @@ def test_cli_once_reads_env_and_validates_required_settings(servers, tmp_path, m
     monkeypatch.setenv("YUI_MEMORY_CHARACTER", "alice")
     monkeypatch.setenv("YUI_MEMORY_SIGNALS_STATE", str(state_file))
     assert poller.main(["--once"]) == 0
+
+
+def test_poll_once_blocks_redirects_handles_go_fractional_due_and_corrupt_ledger(servers, tmp_path):
+    memory_srv, yui_srv = servers
+    now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    memory_srv.set_responder(
+        lambda rec: (
+            200,
+            {
+                "items": [
+                    {
+                        "id": "note-frac",
+                        "title": "A" * 350,
+                        "due_at": "2026-12-18T12:20:00.5Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    },
+                    {
+                        "id": "note-nano",
+                        "title": "Nano Due",
+                        "due_at": "2026-12-18T14:00:00.123456789Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    },
+                ]
+            },
+        )
+    )
+    # 302 redirect on YUI ingress must NOT be followed or treated as delivered.
+    yui_srv.set_responder(lambda rec: (302, {"redirect": True}))
+    state_path = tmp_path / "ledger.json"
+    state_path.write_text("{corrupt json", encoding="utf-8")
+    cfg = _make_config(
+        memory_srv.base_url,
+        f"{yui_srv.base_url}/presets/alice/signals",
+        state_path,
+    )
+
+    res = poller.poll_once(cfg, now=now)
+    assert res.status == "http_error"
+    assert res.sent_count == 0
+    assert list(tmp_path.glob("ledger.json.corrupt-*"))
+
+    # Now accept 200 and verify both fractional timestamps parse and oversized title is truncated.
+    yui_srv.set_responder(lambda rec: (200, {"ok": True}))
+    ok = poller.poll_once(cfg, now=now)
+    assert ok.status == "sent"
+    assert ok.sent_count == 2
+    sent_signals = yui_srv.requests[-1]["body"]["signals"]
+    assert [s["id"] for s in sent_signals] == ["note-frac", "note-nano"]
+    assert len(sent_signals[0]["title"]) == poller.MAX_TITLE_CODEPOINTS
+    assert sent_signals[0]["title"].endswith("…")

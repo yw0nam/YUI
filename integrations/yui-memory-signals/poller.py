@@ -15,15 +15,31 @@ from typing import Any, Callable
 from urllib import error as urllib_error
 from urllib import request as urllib_request
 
-import state
+import ledger
 
 DEFAULT_TIMEOUT_S = 5.0
 DEFAULT_URGENT_WINDOW_S = 3600
 DEFAULT_MAX_ITEMS_PER_TICK = 5
+MAX_ITEMS_CAP = 20
 DEFAULT_RECALL_MAX_TOKENS = 8000
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_TITLE_CODEPOINTS = 200
 MAX_LABEL_CODEPOINTS = 120
 SIGNAL_SOURCE = "yui-memory-signals"
 SIGNAL_EVENT_TYPE = "memory.prospective.due"
+
+
+class _NoRedirectHandler(urllib_request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _default_opener() -> Callable[..., Any]:
+    opener = urllib_request.build_opener(
+        urllib_request.ProxyHandler({}),
+        _NoRedirectHandler(),
+    )
+    return opener.open
 
 
 @dataclass(frozen=True)
@@ -47,28 +63,11 @@ class PollResult:
     error: str | None = None
 
 
-def _parse_iso_utc(raw: Any) -> datetime | None:
-    if not isinstance(raw, str):
-        return None
-    text = raw.strip()
-    if not text:
-        return None
-    if text.endswith("Z") or text.endswith("z"):
-        text = text[:-1] + "+00:00"
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        return None
-    return parsed.astimezone(timezone.utc)
-
-
-def _truncate_label(label: str) -> str:
-    cleaned = " ".join(label.split())
-    if len(cleaned) <= MAX_LABEL_CODEPOINTS:
+def _truncate_text(text: str, limit: int) -> str:
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= limit:
         return cleaned
-    return cleaned[: MAX_LABEL_CODEPOINTS - 1] + "…"
+    return cleaned[: limit - 1] + "…"
 
 
 def _deterministic_event_id(character: str, keys: list[str]) -> str:
@@ -102,15 +101,18 @@ def _fetch_prospective_items(
     try:
         with opener(req, timeout=cfg.timeout_s) as resp:
             status = getattr(resp, "status", 200)
-            raw = resp.read().decode("utf-8")
+            raw = resp.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                return None, "memory response exceeded size limit"
+            text = raw.decode("utf-8")
             if not 200 <= status < 300:
                 return None, f"memory HTTP {status}"
     except urllib_error.HTTPError as err:
         return None, f"memory HTTP {err.code}"
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
         return None, f"memory transport error: {err}"
     try:
-        parsed = json.loads(raw) if raw else {}
+        parsed = json.loads(text) if text else {}
     except json.JSONDecodeError as err:
         return None, f"memory invalid json: {err}"
     items = parsed.get("items") if isinstance(parsed, dict) else None
@@ -135,17 +137,23 @@ def _select_candidates(
             continue
         note_id = str(item.get("id") or "").strip()
         due_raw = item.get("due_at")
-        due_dt = _parse_iso_utc(due_raw)
-        if not note_id or due_dt is None or not isinstance(due_raw, str):
+        if not note_id or not isinstance(due_raw, str) or not due_raw.strip():
             continue
-        key = state.make_key(note_id, due_raw.strip())
+        due_dt = ledger.parse_iso_utc(due_raw)
+        if due_dt is None:
+            print(
+                f"yui-memory-signals: skipping note {note_id} with invalid/naive due_at {due_raw!r}",
+                file=sys.stderr,
+            )
+            continue
+        key = ledger.make_key(note_id, due_raw.strip())
         active_keys.add(key)
         if key in sent:
             continue
         signal_item = {
             "kind": "memory_reminder",
             "id": note_id,
-            "title": str(item.get("title") or "").strip(),
+            "title": _truncate_text(str(item.get("title") or ""), MAX_TITLE_CODEPOINTS),
             "due_at": due_raw.strip(),
             "status": "open",
             "overdue": due_dt <= now_utc,
@@ -173,7 +181,7 @@ def _post_signals(
         "occurred_at": int(now_utc.timestamp() * 1000),
     }
     if cfg.label.strip():
-        envelope["label"] = _truncate_label(cfg.label)
+        envelope["label"] = _truncate_text(cfg.label, MAX_LABEL_CODEPOINTS)
     payload = {"signals": signals, "envelope": envelope}
     req = urllib_request.Request(
         cfg.signals_url,
@@ -193,7 +201,7 @@ def _post_signals(
         if err.code == 503:
             return "deferred_503", "HTTP 503", event_id
         return "http_error", f"HTTP {err.code}", event_id
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
         return "transport_error", str(err), event_id
 
 
@@ -204,31 +212,43 @@ def poll_once(
     opener: Callable[..., Any] | None = None,
 ) -> PollResult:
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    http_open = opener or urllib_request.urlopen
+    http_open = opener or _default_opener()
 
-    items, mem_err = _fetch_prospective_items(cfg, now_utc, http_open)
-    if mem_err is not None or items is None:
-        return PollResult(status="memory_error", error=mem_err or "memory error")
+    with ledger.state_lock(cfg.state_path):
+        items, mem_err = _fetch_prospective_items(cfg, now_utc, http_open)
+        if mem_err is not None or items is None:
+            return PollResult(status="memory_error", error=mem_err or "memory error")
 
-    sent = state.load_sent(cfg.state_path)
-    candidates, active_keys = _select_candidates(items, sent, now_utc)
-    pruned = state.prune_stale(sent, active_keys, now_utc)
-    if not candidates:
-        if pruned != sent and cfg.state_path.exists():
-            state.save_sent_atomic(cfg.state_path, pruned, now_utc)
-        return PollResult(status="idle", sent_count=0)
+        sent = ledger.load_sent(cfg.state_path, now_utc)
+        candidates, active_keys = _select_candidates(items, sent, now_utc)
+        pruned = ledger.prune_stale(sent, active_keys, now_utc)
+        if not candidates:
+            if pruned != sent and cfg.state_path.exists():
+                try:
+                    ledger.save_sent_atomic(cfg.state_path, pruned, now_utc)
+                except OSError as err:
+                    return PollResult(status="state_error", error=str(err))
+            return PollResult(status="idle", sent_count=0)
 
-    limit = max(1, cfg.max_items_per_tick)
-    batch = candidates[:limit]
-    delivery_status, err, event_id = _post_signals(cfg, batch, now_utc, http_open)
-    if delivery_status != "sent":
-        return PollResult(status=delivery_status, sent_count=0, event_id=event_id, error=err)
+        limit = max(1, min(cfg.max_items_per_tick, MAX_ITEMS_CAP))
+        batch = candidates[:limit]
+        delivery_status, err, event_id = _post_signals(cfg, batch, now_utc, http_open)
+        if delivery_status != "sent":
+            return PollResult(status=delivery_status, sent_count=0, event_id=event_id, error=err)
 
-    stamp = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-    for _, key, _ in batch:
-        pruned[key] = stamp
-    state.save_sent_atomic(cfg.state_path, pruned, now_utc)
-    return PollResult(status="sent", sent_count=len(batch), event_id=event_id)
+        stamp = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+        for _, key, _ in batch:
+            pruned[key] = stamp
+        try:
+            ledger.save_sent_atomic(cfg.state_path, pruned, now_utc)
+        except OSError as save_err:
+            return PollResult(
+                status="state_error",
+                sent_count=len(batch),
+                event_id=event_id,
+                error=str(save_err),
+            )
+        return PollResult(status="sent", sent_count=len(batch), event_id=event_id)
 
 
 def _config_from_env(args: argparse.Namespace) -> PollerConfig:
@@ -290,9 +310,12 @@ def main(
 
     if args.interval > 0 and not args.once:
         while True:
-            result = poll_once(cfg, opener=opener)
-            if result.error:
-                print(f"yui-memory-signals: {result.status}: {result.error}", file=sys.stderr)
+            try:
+                result = poll_once(cfg, opener=opener)
+                if result.error:
+                    print(f"yui-memory-signals: {result.status}: {result.error}", file=sys.stderr)
+            except Exception as err:
+                print(f"yui-memory-signals: unexpected error: {err}", file=sys.stderr)
             time.sleep(args.interval)
 
     result = poll_once(cfg, now=now, opener=opener)
