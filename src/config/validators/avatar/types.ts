@@ -244,15 +244,15 @@ export interface LivelinessKnobs {
   sway_min_period_s: number;
   /** Longest sway period, seconds. */
   sway_max_period_s: number;
-  /** Head yaw sway amplitude, degrees. */
+  /** Head yaw amplitude in degrees; its sway shape peaks at 1, so the visible peak is this value. */
   sway_head_yaw_deg: number;
-  /** Head pitch sway amplitude, degrees. */
+  /** Head pitch amplitude in degrees; its sway shape peaks at 1, so the visible peak is this value. */
   sway_head_pitch_deg: number;
-  /** Head roll sway amplitude, degrees. */
+  /** Head roll amplitude in degrees; its sway shape peaks at 0.5, so the visible peak is half this. */
   sway_head_roll_deg: number;
-  /** Spine pitch sway amplitude, degrees. */
+  /** Spine pitch amplitude in degrees; its sway shape peaks at 0.6, so the visible peak is 0.6 of it. */
   sway_spine_pitch_deg: number;
-  /** Spine roll sway amplitude, degrees. */
+  /** Spine roll amplitude in degrees; its sway shape peaks at 0.6, so the visible peak is 0.6 of it. */
   sway_spine_roll_deg: number;
   /** Shortest wait between look-arounds, seconds. */
   look_min_s: number;

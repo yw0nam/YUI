@@ -77,7 +77,7 @@ export function prefersReducedMotion(): boolean {
   }
 }
 
-export function createTier1Engine(renderer: Renderer): Tier1Engine {
+export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.random): Tier1Engine {
   let unsubTick: (() => void) | null = null;
   let unsubBones: (() => void) | null = null;
   let unsubGazeShift: (() => void) | null = null;
@@ -194,7 +194,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     }
 
     // kept even under reduced-motion — blinking is not vestibular stimulation
-    nextBlinkAtMs ??= tMs + cues.nextBlinkDelay(k);
+    nextBlinkAtMs ??= tMs + cues.nextBlinkDelay(k, rng);
     if (blinkStartMs === null && tMs >= nextBlinkAtMs) {
       blinkStartMs = tMs;
     }
@@ -205,12 +205,12 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       if (e >= cues.blinkDurationMs(k)) {
         const wasEcho = blinkIsEcho;
         blinkStartMs = null;
-        if (!wasEcho && k.double_blink_chance > 0 && Math.random() < k.double_blink_chance) {
+        if (!wasEcho && k.double_blink_chance > 0 && rng() < k.double_blink_chance) {
           nextBlinkAtMs =
-            tMs + cues.randRange(k.double_blink_gap_min_ms, k.double_blink_gap_max_ms);
+            tMs + cues.randRange(k.double_blink_gap_min_ms, k.double_blink_gap_max_ms, rng);
           blinkIsEcho = true;
         } else {
-          nextBlinkAtMs = tMs + cues.nextBlinkDelay(k);
+          nextBlinkAtMs = tMs + cues.nextBlinkDelay(k, rng);
           blinkIsEcho = false;
         }
       }
@@ -245,19 +245,20 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     const breath = cues.breathOffset(elapsed, k) * k.breath_deg * DEG * breathWeight;
 
     // ── look_around ── wait → hold the target → back to centre, damped every frame
-    nextLookAtMs ??= tMs + cues.nextLookDelay(k);
+    nextLookAtMs ??= tMs + cues.nextLookDelay(k, rng);
     if (tMs >= nextLookAtMs) {
       if (lookPhase === "wait") {
-        const t = cues.nextLookTarget(k);
+        const t = cues.nextLookTarget(k, rng);
         lookTargetYaw = t.yaw;
         lookTargetPitch = t.pitch;
         lookPhase = "hold";
-        nextLookAtMs = tMs + cues.randRange(k.look_hold_min_s * 1000, k.look_hold_max_s * 1000);
+        nextLookAtMs =
+          tMs + cues.randRange(k.look_hold_min_s * 1000, k.look_hold_max_s * 1000, rng);
       } else {
         lookTargetYaw = 0;
         lookTargetPitch = 0;
         lookPhase = "wait";
-        nextLookAtMs = tMs + cues.nextLookDelay(k);
+        nextLookAtMs = tMs + cues.nextLookDelay(k, rng);
       }
     }
     lookYaw = cues.damp(lookYaw, lookTargetYaw, k.look_smooth, dt);
@@ -267,13 +268,13 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     if (accentPending) {
       accentPending = false;
       if (lastAccentAtMs === null || tMs - lastAccentAtMs >= k.accent_cooldown_ms) {
-        const durationMs = cues.randRange(k.accent_min_ms, k.accent_max_ms);
-        if (Math.random() < 0.5) {
-          const amp = cues.randRange(k.accent_nod_min_deg, k.accent_nod_max_deg) * DEG;
+        const durationMs = cues.randRange(k.accent_min_ms, k.accent_max_ms, rng);
+        if (rng() < 0.5) {
+          const amp = cues.randRange(k.accent_nod_min_deg, k.accent_nod_max_deg, rng) * DEG;
           accent = { startMs: tMs, durationMs, pitch: amp, roll: 0 };
         } else {
-          const amp = cues.randRange(k.accent_tilt_min_deg, k.accent_tilt_max_deg) * DEG;
-          const sign = Math.random() < 0.5 ? 1 : -1;
+          const amp = cues.randRange(k.accent_tilt_min_deg, k.accent_tilt_max_deg, rng) * DEG;
+          const sign = rng() < 0.5 ? 1 : -1;
           accent = { startMs: tMs, durationMs, pitch: 0, roll: sign * amp };
         }
         lastAccentAtMs = tMs;

@@ -68,11 +68,11 @@ export function breathOffset(elapsedS: number, knobs: LivelinessKnobs): number {
   return Math.sin((elapsedS / knobs.breath_period_s) * Math.PI * 2);
 }
 
-/** Fixed golden-ratio fractions spreading each sway component across the period bounds. */
+/** Fixed fractions spreading each sway component across the period bounds. */
 const SWAY_PERIOD_FRACTIONS = [0, 0.382, 0.618, 1, 0.236, 0.854, 0.5] as const;
 
 /** Period (s) of each idle_sway sine component, spread across the sway period bounds. */
-export function swayPeriods(knobs: LivelinessKnobs): number[] {
+function swayPeriods(knobs: LivelinessKnobs): number[] {
   const span = knobs.sway_max_period_s - knobs.sway_min_period_s;
   return SWAY_PERIOD_FRACTIONS.map((fraction) => knobs.sway_min_period_s + fraction * span);
 }

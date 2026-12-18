@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LivelinessKnobs } from "../../config/validators/avatar/types";
+import { avatarFixture } from "../../config/load-test-helpers";
 import {
   blinkEnvelope,
   bobEnvelope,
@@ -11,7 +11,6 @@ import {
   nextLookTarget,
   type Rng,
   swayOffsets,
-  swayPeriods,
 } from "./cues";
 
 /** Deterministic rng sequence (for tests). */
@@ -20,45 +19,7 @@ const seq = (values: number[]): Rng => {
   return () => values[i++ % values.length];
 };
 
-const KNOBS: LivelinessKnobs = {
-  blink_median_s: 2.7,
-  blink_sigma: 0.97,
-  blink_min_s: 1.2,
-  blink_max_s: 7.0,
-  blink_close_ms: 80,
-  blink_hold_ms: 40,
-  blink_open_ms: 130,
-  double_blink_chance: 0.15,
-  double_blink_gap_min_ms: 180,
-  double_blink_gap_max_ms: 260,
-  gaze_shift_blink_cooldown_ms: 1500,
-  breath_period_s: 4,
-  breath_deg: 2.52,
-  breath_spine_share: 0.4,
-  sway_min_period_s: 5,
-  sway_max_period_s: 14,
-  sway_head_yaw_deg: 4.58,
-  sway_head_pitch_deg: 2.86,
-  sway_head_roll_deg: 2.86,
-  sway_spine_pitch_deg: 2.01,
-  sway_spine_roll_deg: 1.15,
-  look_min_s: 15,
-  look_max_s: 40,
-  look_hold_min_s: 2,
-  look_hold_max_s: 4,
-  look_yaw_deg: 12,
-  look_pitch_deg: 5,
-  look_smooth: 1.8,
-  accent_nod_min_deg: 3,
-  accent_nod_max_deg: 4,
-  accent_tilt_min_deg: 2.5,
-  accent_tilt_max_deg: 3.5,
-  accent_min_ms: 350,
-  accent_max_ms: 450,
-  accent_cooldown_ms: 600,
-  clip_ramp_ms: 250,
-  clip_breath_weight: 0.5,
-};
+const KNOBS = avatarFixture().liveliness;
 
 describe("ambient/cues — blink", () => {
   it("nextBlinkDelay gives the median for a z of 0 and clamps a low draw to blink_min_s", () => {
@@ -120,20 +81,15 @@ describe("ambient/cues — sway", () => {
     expect(a.headYaw).not.toBeCloseTo(b.headYaw);
   });
 
-  it("swayPeriods keeps every component in [sway_min_period_s, sway_max_period_s]", () => {
-    const periods = swayPeriods(KNOBS);
-    expect(periods).toHaveLength(7);
-    for (const period of periods) {
-      expect(period).toBeGreaterThanOrEqual(5);
-      expect(period).toBeLessThanOrEqual(14);
+  it("swayOffsets cycles with the sway period bounds", () => {
+    const k = { ...KNOBS, sway_min_period_s: 10, sway_max_period_s: 10 };
+    for (const t of [0.7, 2.3, 4.1]) {
+      const a = swayOffsets(t, k);
+      const b = swayOffsets(t + 10, k);
+      for (const key of ["headYaw", "headPitch", "headRoll", "spinePitch", "spineRoll"] as const) {
+        expect(a[key]).toBeCloseTo(b[key]);
+      }
     }
-  });
-
-  it("spine roll moves", () => {
-    const a = swayOffsets(0, KNOBS).spineRoll;
-    const b = swayOffsets(1, KNOBS).spineRoll;
-    expect(Number.isFinite(a)).toBe(true);
-    expect(a).not.toBeCloseTo(b);
   });
 });
 

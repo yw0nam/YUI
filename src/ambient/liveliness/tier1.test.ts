@@ -1,47 +1,16 @@
 import { Object3D, type Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { avatarFixture } from "../../config/load-test-helpers";
 import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 import type { BoneOffsetFn, Renderer, TickContext, TickFn } from "../../renderer";
 import { createTier1Engine, type Tier1Engine } from "./tier1";
 
-const KNOBS: LivelinessKnobs = {
-  blink_median_s: 2.7,
-  blink_sigma: 0.97,
-  blink_min_s: 1.2,
-  blink_max_s: 7.0,
-  blink_close_ms: 80,
-  blink_hold_ms: 40,
-  blink_open_ms: 130,
-  double_blink_chance: 0.15,
-  double_blink_gap_min_ms: 180,
-  double_blink_gap_max_ms: 260,
-  gaze_shift_blink_cooldown_ms: 1500,
-  breath_period_s: 4,
-  breath_deg: 2.52,
-  breath_spine_share: 0.4,
-  sway_min_period_s: 5,
-  sway_max_period_s: 14,
-  sway_head_yaw_deg: 4.58,
-  sway_head_pitch_deg: 2.86,
-  sway_head_roll_deg: 2.86,
-  sway_spine_pitch_deg: 2.01,
-  sway_spine_roll_deg: 1.15,
-  look_min_s: 15,
-  look_max_s: 40,
-  look_hold_min_s: 2,
-  look_hold_max_s: 4,
-  look_yaw_deg: 12,
-  look_pitch_deg: 5,
-  look_smooth: 1.8,
-  accent_nod_min_deg: 3,
-  accent_nod_max_deg: 4,
-  accent_tilt_min_deg: 2.5,
-  accent_tilt_max_deg: 3.5,
-  accent_min_ms: 350,
-  accent_max_ms: 450,
-  accent_cooldown_ms: 600,
-  clip_ramp_ms: 250,
-  clip_breath_weight: 0.5,
+const KNOBS = avatarFixture().liveliness;
+
+/** Deterministic rng sequence (for tests). */
+const seq = (values: readonly number[]): (() => number) => {
+  let i = 0;
+  return () => values[i++ % values.length]!;
 };
 
 /**
@@ -285,32 +254,27 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
 
   it("writes auto-blink before the mixer, so a clip's later expression write wins", () => {
     // Pin rng: 0.5 clamps to the 1.2 s interval; peak within a 5 s window.
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
     const CLIP_WEIGHT = 0.42;
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(KNOBS);
-      engine.start();
-      const { tick, bones } = hooks();
-      const dt = 1 / 60;
-      let blinkOnTick = 0;
-      let blinkAfterBones = 0;
-      for (let i = 0; i < 5 * 60; i++) {
-        m.elapsed += dt;
-        const ctx: TickContext = { vrm: m.vrm as never, dt, elapsed: m.elapsed };
-        tick?.(ctx);
-        blinkOnTick = Math.max(blinkOnTick, m.exprValues.blink ?? 0);
-        m.exprValues.blink = CLIP_WEIGHT; // the mixer's clip write, between the two hooks
-        bones?.(ctx, addOnRest);
-        blinkAfterBones = m.exprValues.blink ?? 0;
-      }
-      expect(blinkOnTick).toBeGreaterThan(0.85);
-      expect(blinkAfterBones).toBe(CLIP_WEIGHT);
-    } finally {
-      rand.mockRestore();
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(KNOBS);
+    engine.start();
+    const { tick, bones } = hooks();
+    const dt = 1 / 60;
+    let blinkOnTick = 0;
+    let blinkAfterBones = 0;
+    for (let i = 0; i < 5 * 60; i++) {
+      m.elapsed += dt;
+      const ctx: TickContext = { vrm: m.vrm as never, dt, elapsed: m.elapsed };
+      tick?.(ctx);
+      blinkOnTick = Math.max(blinkOnTick, m.exprValues.blink ?? 0);
+      m.exprValues.blink = CLIP_WEIGHT; // the mixer's clip write, between the two hooks
+      bones?.(ctx, addOnRest);
+      blinkAfterBones = m.exprValues.blink ?? 0;
     }
+    expect(blinkOnTick).toBeGreaterThan(0.85);
+    expect(blinkAfterBones).toBe(CLIP_WEIGHT);
   });
 
   it("idle_sway + breath continuously move head/spine/chest (alive, not frozen)", () => {
@@ -327,25 +291,18 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
   });
 
   it("blinks at least once within ~7s and reaches near-full closure", () => {
-    // Pin rng: blink schedule is Math.random-based, and an unlucky second blink
-    // can straddle the final frame. 0.5 clamps to the 1.2 s interval.
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(KNOBS);
-      engine.start();
-      const samples = drive(hooks(), m, 7);
-      const blinkMax = Math.max(...samples.map((s) => s.blink));
-      // Sampling 150ms triangle pulse at 60fps, frame doesn't align exactly at peak (75ms),
-      // so max per frame is ~0.89 limit — eyes effectively fully closed.
-      expect(blinkMax).toBeGreaterThan(0.85);
-      // and re-opens (not stuck shut)
-      expect(samples[samples.length - 1].blink).toBeLessThan(0.1);
-    } finally {
-      rand.mockRestore();
-    }
+    // Pin rng: 0.5 clamps to the 1.2 s interval.
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(KNOBS);
+    engine.start();
+    const samples = drive(hooks(), m, 7);
+    const blinkMax = Math.max(...samples.map((s) => s.blink));
+    // Sampling the 80/40/130 ms envelope at 60 fps; frames land in the 40 ms hold, so closure reaches 1.
+    expect(blinkMax).toBeGreaterThan(0.85);
+    // and re-opens (not stuck shut)
+    expect(samples[samples.length - 1].blink).toBeLessThan(0.1);
   });
 
   /** Head pitch at the idle_returned peak, minus the same moment without the cue. */
@@ -391,27 +348,22 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      m.bones.head.rotation.set(0.1, 0.2, 0.05);
-      m.bones.spine.rotation.x = 0.07;
-      m.bones.upperChest.rotation.x = 0.05;
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(KNOBS);
-      engine.start();
-      const samples = drive(hooks(), m, 7);
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    m.bones.head.rotation.set(0.1, 0.2, 0.05);
+    m.bones.spine.rotation.x = 0.07;
+    m.bones.upperChest.rotation.x = 0.05;
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(KNOBS);
+    engine.start();
+    const samples = drive(hooks(), m, 7);
 
-      expect(m.bones.head.rotation.x).toBeCloseTo(0.1, 5);
-      expect(m.bones.head.rotation.y).toBeCloseTo(0.2, 5);
-      expect(m.bones.head.rotation.z).toBeCloseTo(0.05, 5);
-      expect(m.bones.spine.rotation.x).toBeCloseTo(0.07, 5);
-      expect(m.bones.upperChest.rotation.x).toBeCloseTo(0.05, 5);
-      expect(Math.max(...samples.map((s) => s.blink))).toBeGreaterThan(0.85);
-    } finally {
-      rand.mockRestore();
-    }
+    expect(m.bones.head.rotation.x).toBeCloseTo(0.1, 5);
+    expect(m.bones.head.rotation.y).toBeCloseTo(0.2, 5);
+    expect(m.bones.head.rotation.z).toBeCloseTo(0.05, 5);
+    expect(m.bones.spine.rotation.x).toBeCloseTo(0.07, 5);
+    expect(m.bones.upperChest.rotation.x).toBeCloseTo(0.05, 5);
+    expect(Math.max(...samples.map((s) => s.blink))).toBeGreaterThan(0.85);
   });
 
   it("start, reduced-motion change and stop switch the eye saccades in order", () => {
@@ -509,163 +461,133 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
   });
 
   it("stop resets blink and look state so a restart begins at rest", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.999999);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig({
-        ...LOOK_KNOBS,
-        blink_min_s: 0.5,
-        blink_median_s: 0.5,
-        blink_max_s: 0.5,
-        blink_sigma: 0.01,
-        double_blink_chance: 0,
-      });
-      engine.start();
-      const before = drive(hooks(), m, 3.6);
-      expect(Math.max(...before.map((s) => s.blink))).toBeGreaterThan(0.85);
-      expect(Math.abs(before.at(-1)!.headY)).toBeGreaterThan(0.01);
-      engine.stop();
-      engine.start();
-      const after = drive(hooks(), m, 0.1);
-      expect(Math.max(...after.map((s) => s.blink))).toBe(0);
-      expect(
-        Math.max(
-          ...after.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headY), Math.abs(s.headZ))),
-        ),
-      ).toBe(0);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.999999);
+    engine.setConfig({
+      ...LOOK_KNOBS,
+      blink_min_s: 0.5,
+      blink_median_s: 0.5,
+      blink_max_s: 0.5,
+      blink_sigma: 0.01,
+      double_blink_chance: 0,
+    });
+    engine.start();
+    const before = drive(hooks(), m, 3.6);
+    expect(Math.max(...before.map((s) => s.blink))).toBeGreaterThan(0.85);
+    expect(Math.abs(before.at(-1)!.headY)).toBeGreaterThan(0.01);
+    engine.stop();
+    engine.start();
+    const after = drive(hooks(), m, 0.1);
+    expect(Math.max(...after.map((s) => s.blink))).toBe(0);
+    expect(
+      Math.max(
+        ...after.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headY), Math.abs(s.headZ))),
+      ),
+    ).toBe(0);
   });
 
   it("a double-blink chance of 1 gives two blinks, then a periodic gap and no third", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig({
-        ...KNOBS,
-        blink_min_s: 2,
-        blink_median_s: 2,
-        blink_max_s: 2,
-        blink_sigma: 0.01,
-        double_blink_chance: 1,
-        look_min_s: 60,
-        look_max_s: 60,
-      });
-      engine.start();
-      const samples = drive(hooks(), m, 5.2);
-      const onsets = blinkOnsetTimes(samples);
-      expect(onsets).toHaveLength(3);
-      expect(onsets[1]! - onsets[0]!).toBeGreaterThan(430);
-      expect(onsets[1]! - onsets[0]!).toBeLessThan(510);
-      expect(onsets[2]! - onsets[1]!).toBeGreaterThan(2000);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig({
+      ...KNOBS,
+      blink_min_s: 2,
+      blink_median_s: 2,
+      blink_max_s: 2,
+      blink_sigma: 0.01,
+      double_blink_chance: 1,
+      look_min_s: 60,
+      look_max_s: 60,
+    });
+    engine.start();
+    const samples = drive(hooks(), m, 5.2);
+    const onsets = blinkOnsetTimes(samples);
+    expect(onsets).toHaveLength(3);
+    expect(onsets[1]! - onsets[0]!).toBeGreaterThan(430);
+    expect(onsets[1]! - onsets[0]!).toBeLessThan(510);
+    expect(onsets[2]! - onsets[1]!).toBeGreaterThan(2000);
   });
 
   it("a gaze shift before a pending double-blink echo gives two blinks, not three", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig({
-        ...KNOBS,
-        blink_min_s: 2,
-        blink_median_s: 2,
-        blink_max_s: 2,
-        blink_sigma: 0.01,
-        double_blink_chance: 1,
-        look_min_s: 60,
-        look_max_s: 60,
-      });
-      engine.start();
-      const h = hooks();
-      const before = drive(h, m, 2.3);
-      expect(blinkOnsetTimes(before)).toHaveLength(1);
-      h.gazeShift()?.();
-      const after = drive(h, m, 1);
-      const onsets = blinkOnsetTimes([...before, ...after]);
-      expect(onsets).toHaveLength(2);
-      expect(onsets[1]! - onsets[0]!).toBeGreaterThan(430);
-      expect(onsets[1]! - onsets[0]!).toBeLessThan(510);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig({
+      ...KNOBS,
+      blink_min_s: 2,
+      blink_median_s: 2,
+      blink_max_s: 2,
+      blink_sigma: 0.01,
+      double_blink_chance: 1,
+      look_min_s: 60,
+      look_max_s: 60,
+    });
+    engine.start();
+    const h = hooks();
+    const before = drive(h, m, 2.3);
+    expect(blinkOnsetTimes(before)).toHaveLength(1);
+    h.gazeShift()?.();
+    const after = drive(h, m, 1);
+    const onsets = blinkOnsetTimes([...before, ...after]);
+    expect(onsets).toHaveLength(2);
+    expect(onsets[1]! - onsets[0]!).toBeGreaterThan(430);
+    expect(onsets[1]! - onsets[0]!).toBeLessThan(510);
   });
 
   it("a gaze shift starts a blink on the next tick", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(GAZE_KNOBS);
-      engine.start();
-      const h = hooks();
-      expect(Math.max(...drive(h, m, 1).map((s) => s.blink))).toBe(0);
-      h.gazeShift()?.();
-      expect(Math.max(...drive(h, m, 0.1).map((s) => s.blink))).toBeGreaterThan(0.5);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(GAZE_KNOBS);
+    engine.start();
+    const h = hooks();
+    expect(Math.max(...drive(h, m, 1).map((s) => s.blink))).toBe(0);
+    h.gazeShift()?.();
+    expect(Math.max(...drive(h, m, 0.1).map((s) => s.blink))).toBeGreaterThan(0.5);
   });
 
   it("a gaze-shift blink waits out its cooldown", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(GAZE_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 0.5);
+    h.gazeShift()?.();
+    const first = drive(h, m, 0.05);
+    expect(Math.max(...first.map((s) => s.blink))).toBeGreaterThan(0.3);
+    drive(h, m, 0.95);
+    h.gazeShift()?.();
+    const second = drive(h, m, 0.1);
+    expect(Math.max(...second.map((s) => s.blink))).toBe(0);
+    drive(h, m, 0.5);
+    h.gazeShift()?.();
+    const third = drive(h, m, 0.1);
+    expect(Math.max(...third.map((s) => s.blink))).toBeGreaterThan(0.3);
+  });
+
+  it("under reduced motion a gaze shift fires no blink", () => {
+    const blinkAfterShift = (reduced: boolean): number => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: reduced,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
       const { renderer, hooks } = makeRenderer();
       const m = makeVrm();
-      const engine = createTier1Engine(renderer);
+      const engine = createTier1Engine(renderer, () => 0.5);
       engine.setConfig(GAZE_KNOBS);
       engine.start();
       const h = hooks();
       drive(h, m, 0.5);
       h.gazeShift()?.();
-      const first = drive(h, m, 0.05);
-      expect(Math.max(...first.map((s) => s.blink))).toBeGreaterThan(0.3);
-      drive(h, m, 0.95);
-      h.gazeShift()?.();
-      const second = drive(h, m, 0.1);
-      expect(Math.max(...second.map((s) => s.blink))).toBe(0);
-      drive(h, m, 0.5);
-      h.gazeShift()?.();
-      const third = drive(h, m, 0.1);
-      expect(Math.max(...third.map((s) => s.blink))).toBeGreaterThan(0.3);
-    } finally {
-      rand.mockRestore();
-    }
-  });
-
-  it("under reduced motion a gaze shift fires no blink", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const blinkAfterShift = (reduced: boolean): number => {
-        vi.stubGlobal("matchMedia", () => ({
-          matches: reduced,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        }));
-        const { renderer, hooks } = makeRenderer();
-        const m = makeVrm();
-        const engine = createTier1Engine(renderer);
-        engine.setConfig(GAZE_KNOBS);
-        engine.start();
-        const h = hooks();
-        drive(h, m, 0.5);
-        h.gazeShift()?.();
-        return Math.max(...drive(h, m, 0.1).map((s) => s.blink));
-      };
-      expect(blinkAfterShift(false)).toBeGreaterThan(0.5);
-      expect(blinkAfterShift(true)).toBe(0);
-    } finally {
-      rand.mockRestore();
-    }
+      return Math.max(...drive(h, m, 0.1).map((s) => s.blink));
+    };
+    expect(blinkAfterShift(false)).toBeGreaterThan(0.5);
+    expect(blinkAfterShift(true)).toBe(0);
   });
 
   it("spine roll turns the spine bone", () => {
@@ -679,109 +601,121 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
   });
 
   it("look_around reaches its target, holds it, and returns to centre", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.999999);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(LOOK_KNOBS);
-      engine.start();
-      const samples = drive(hooks(), m, 8.2);
-      expect(Math.abs(sampleAt(samples, 4.9).headY - 0.2094)).toBeLessThan(0.01);
-      expect(Math.abs(sampleAt(samples, 7.9).headY)).toBeLessThan(0.01);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.999999);
+    engine.setConfig(LOOK_KNOBS);
+    engine.start();
+    const samples = drive(hooks(), m, 8.2);
+    expect(Math.abs(sampleAt(samples, 4.9).headY - 0.2094)).toBeLessThan(0.01);
+    expect(Math.abs(sampleAt(samples, 7.9).headY)).toBeLessThan(0.01);
   });
 
-  it("one sentence_start trigger moves the head and returns to 0 after 450 ms", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(ACCENT_KNOBS);
-      engine.start();
-      const h = hooks();
-      drive(h, m, 1);
-      engine.trigger("sentence_start");
-      const samples = drive(h, m, 0.45);
-      const peak = Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ))));
-      expect(peak).toBeGreaterThan(0.02);
-      const last = samples.at(-1)!;
-      expect(Math.abs(last.headX)).toBeLessThan(0.001);
-      expect(Math.abs(last.headZ)).toBeLessThan(0.001);
-    } finally {
-      rand.mockRestore();
-    }
+  it.each([
+    ["nod", [0.5, 0.25, 0.5], 0.0611, 0],
+    ["tilt", [0.5, 0.75, 0.5, 0.75], 0, -0.0524],
+  ] as const)("a sentence_start accent draws a %s and ends by its drawn duration", (_kind, draws, expectedPitch, expectedRoll) => {
+    let draw: () => number = () => 0.5;
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => draw());
+    engine.setConfig({
+      ...ACCENT_KNOBS,
+      blink_min_s: 60,
+      blink_median_s: 60,
+      blink_max_s: 60,
+      blink_sigma: 0.01,
+      double_blink_chance: 0,
+    });
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    draw = seq(draws);
+    engine.trigger("sentence_start");
+    const samples = drive(h, m, 0.45);
+    const pitchPeak = samples.reduce(
+      (peak, s) => (Math.abs(s.headX) > Math.abs(peak) ? s.headX : peak),
+      0,
+    );
+    const rollPeak = samples.reduce(
+      (peak, s) => (Math.abs(s.headZ) > Math.abs(peak) ? s.headZ : peak),
+      0,
+    );
+    expect(Math.abs(pitchPeak - expectedPitch)).toBeLessThan(0.001);
+    expect(Math.abs(rollPeak - expectedRoll)).toBeLessThan(0.001);
+    const last = samples.at(-1)!;
+    expect(Math.abs(last.headX)).toBeLessThan(0.001);
+    expect(Math.abs(last.headZ)).toBeLessThan(0.001);
+  });
+
+  it("a sentence_start accent under a oneshot clip stays attenuated", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "oneshot" });
+    drive(h, m, 0.3);
+    engine.trigger("sentence_start");
+    const samples = drive(h, m, 0.5);
+    expect(Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ))))).toBe(0);
   });
 
   it("two sentence_start triggers 100 ms apart give one accent", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(ACCENT_KNOBS);
-      engine.start();
-      const h = hooks();
-      drive(h, m, 1);
-      engine.trigger("sentence_start");
-      const first = drive(h, m, 0.1);
-      engine.trigger("sentence_start");
-      const second = drive(h, m, 0.5);
-      expect(accentPulses([...first, ...second])).toBe(1);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    engine.trigger("sentence_start");
+    const first = drive(h, m, 0.1);
+    engine.trigger("sentence_start");
+    const second = drive(h, m, 0.5);
+    expect(accentPulses([...first, ...second])).toBe(1);
   });
 
   it("two sentence_start triggers 700 ms apart give two accents", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const { renderer, hooks } = makeRenderer();
-      const m = makeVrm();
-      const engine = createTier1Engine(renderer);
-      engine.setConfig(ACCENT_KNOBS);
-      engine.start();
-      const h = hooks();
-      drive(h, m, 1);
-      engine.trigger("sentence_start");
-      const first = drive(h, m, 0.7);
-      engine.trigger("sentence_start");
-      const second = drive(h, m, 0.5);
-      expect(accentPulses([...first, ...second])).toBe(2);
-    } finally {
-      rand.mockRestore();
-    }
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer, () => 0.5);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    const h = hooks();
+    drive(h, m, 1);
+    engine.trigger("sentence_start");
+    const first = drive(h, m, 0.7);
+    engine.trigger("sentence_start");
+    const second = drive(h, m, 0.5);
+    expect(accentPulses([...first, ...second])).toBe(2);
   });
 
-  it("a oneshot clip attenuates sway and breath, and leaves blink unchanged", () => {
-    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    try {
-      const run = (kind: "oneshot" | null) => {
-        const { renderer, hooks } = makeRenderer();
-        const m = makeVrm();
-        const engine = createTier1Engine(renderer);
-        engine.setConfig(KNOBS);
-        engine.start();
-        const h = hooks();
-        if (kind) h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind });
-        return drive(h, m, 3);
-      };
-      const ambient = run(null);
-      const oneshot = run("oneshot");
-      const settled = oneshot.filter((s) => s.elapsed > 0.25);
-      expect(range(ambient.map((s) => s.headY))).toBeGreaterThan(0.01);
-      expect(
-        Math.max(...settled.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headY)))),
-      ).toBeLessThan(0.001);
-      const chestRatio = sampleAt(oneshot, 3).chestX / sampleAt(ambient, 3).chestX;
-      expect(Math.abs(chestRatio - 0.5)).toBeLessThan(0.01);
-      expect(oneshot.map((s) => s.blink)).toEqual(ambient.map((s) => s.blink));
-    } finally {
-      rand.mockRestore();
-    }
+  it.each([
+    "oneshot",
+    "reactive",
+  ] as const)("a %s clip attenuates sway and breath, and leaves blink unchanged", (kind) => {
+    const run = (motion: "oneshot" | "reactive" | null) => {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer, () => 0.5);
+      engine.setConfig(KNOBS);
+      engine.start();
+      const h = hooks();
+      if (motion) h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: motion });
+      return drive(h, m, 3);
+    };
+    const ambient = run(null);
+    const clipped = run(kind);
+    const settled = clipped.filter((s) => s.elapsed > 0.25);
+    expect(range(ambient.map((s) => s.headY))).toBeGreaterThan(0.01);
+    expect(
+      Math.max(...settled.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headY)))),
+    ).toBeLessThan(0.001);
+    const chestRatio = sampleAt(clipped, 3).chestX / sampleAt(ambient, 3).chestX;
+    expect(Math.abs(chestRatio - 0.5)).toBeLessThan(0.01);
+    expect(clipped.map((s) => s.blink)).toEqual(ambient.map((s) => s.blink));
   });
 
   it("a return to state ramps sway back to full in 250 ms", () => {
