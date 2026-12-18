@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 
 from .voice_schema import readable_schema, voice_fault
 
+EXPRESS_STRENGTHS = ("low", "medium", "high")
+
 
 @dataclass
 class Vocabulary:
@@ -59,7 +61,7 @@ def validate_cue(args: dict, vocab: Vocabulary) -> dict:
         value = args["strength"]
         if applied_emotion is None:
             warnings.append("strength needs an emotion_id in the same cue (dropped)")
-        elif value not in ("low", "medium", "high"):
+        elif value not in EXPRESS_STRENGTHS:
             warnings.append(f"strength '{value}' is not low, medium or high (dropped)")
         else:
             applied_strength = value
