@@ -8,9 +8,11 @@ export type Vocabulary = {
   voiceSpecId: string | null;
 };
 
+export const EXPRESS_STRENGTHS = ["low", "medium", "high"] as const;
+
 export type Cue = {
   emotion_id?: string;
-  strength?: "low" | "medium" | "high";
+  strength?: (typeof EXPRESS_STRENGTHS)[number];
   motion_id?: string;
   voice?: Record<string, unknown>;
   voice_spec_id?: string;
@@ -18,6 +20,9 @@ export type Cue = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isStrength = (value: unknown): value is (typeof EXPRESS_STRENGTHS)[number] =>
+  typeof value === "string" && (EXPRESS_STRENGTHS as readonly string[]).includes(value);
 
 /** What a hello or `vocabulary` frame declared; anything malformed reads as empty. */
 export function vocabularyOf(payload: unknown): Vocabulary {
@@ -56,7 +61,7 @@ export function gateCue(
     const strength = args.strength;
     if (cue.emotion_id === undefined) {
       warnings.push("strength needs an emotion_id in the same cue (dropped)");
-    } else if (strength === "low" || strength === "medium" || strength === "high") {
+    } else if (isStrength(strength)) {
       cue.strength = strength;
     } else {
       warnings.push(`strength '${String(strength)}' is not low, medium or high (dropped)`);
