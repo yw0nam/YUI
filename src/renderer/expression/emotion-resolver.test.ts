@@ -103,6 +103,7 @@ describe("resolve() — strength", () => {
   it.each<[ExpressStrength, number]>([
     ["low", 0.45],
     ["medium", 0.75],
+    ["high", 1],
   ])("strength:%s shows the face at intensity %d", (strength, intensity) => {
     const warn = vi.fn();
     const result = resolveWith(strength, warn);
