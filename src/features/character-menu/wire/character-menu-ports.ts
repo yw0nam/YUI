@@ -102,7 +102,7 @@ export function createCharacterMenuPorts(deps: {
   quitApp?: () => Promise<void> | void;
   /** The Quit take owned by the pet window; absent when no take is wired. */
   quitTake?: {
-    request(side: "left" | "right"): void;
+    request(side: "left" | "right"): Promise<void>;
     putBack(): void;
     hover(over: "slot" | "held" | null): void;
     hold(): MenuHold | undefined;

@@ -838,7 +838,8 @@ const en: Record<string, string> = {
   "presentation.aria": "Step aside in presentations",
   "playful.section": "Playful reactions",
   "playful.label": "Playful reactions",
-  "playful.sub": "Let her push away a button once or react when you change her controls.",
+  "playful.sub":
+    "Let her push away a button once, hold on to Quit, or react when you change her controls.",
   "playful.aria": "Playful reactions",
   "playful.excluded_label": "Excluded apps",
   "playful.excluded_sub": "Pause playful reactions while any of these apps is in front.",

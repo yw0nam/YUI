@@ -83,6 +83,7 @@ it.each([
           setIdleVariants: () => {},
           setMotionRegistry: () => {},
           playMotion: () => null,
+          onHeldPill: () => () => {},
         },
         settings,
         activeHours: { dnd: { get: () => ({ enabled: false }), subscribe: () => () => {} } },
