@@ -56,6 +56,14 @@ def _cue_schema(vocab: Vocabulary) -> dict:
             "description": "facial expression",
             "enum": list(vocab.emotion_ids),
         }
+        properties["strength"] = {
+            "type": "string",
+            "description": (
+                "how strongly emotion_id shows; send it with emotion_id in the same cue; "
+                "omit for the full expression"
+            ),
+            "enum": ["low", "medium", "high"],
+        }
     if vocab.motion_ids:
         properties["motion_id"] = {
             "type": "string",
