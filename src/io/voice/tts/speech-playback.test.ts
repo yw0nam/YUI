@@ -230,6 +230,7 @@ function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boole
   const utterances: unknown[][] = [];
   const owed: boolean[] = [];
   const playbackEnds: Array<{ mouthOpen: number; finished: boolean; released: string[] }> = [];
+  const sentenceStart = vi.fn();
   const sp = createSpeechPlayback({
     renderer: renderer.renderer,
     surfaces: bubble.surfaces,
@@ -239,6 +240,7 @@ function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boole
       logger: QUIET,
       ...(opts.maxInflight ? { maxInflight: opts.maxInflight } : {}),
     },
+    onSentenceStart: sentenceStart,
     onPlaybackEnd: () =>
       playbackEnds.push({
         mouthOpen: renderer.state.mouthOpen,
@@ -299,6 +301,7 @@ function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boole
     utterances,
     owed,
     playbackEnds,
+    sentenceStart,
     startClip,
     startLine,
     finishClip,
@@ -613,6 +616,44 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
     await h.startClip(true);
 
     expect(h.playbacks).toEqual([{ sentence: 0, type: "skip" }]);
+  });
+
+  it("reports a sentence start for each voiced sentence of a reply", async () => {
+    const h = setup();
+    h.sp.onSpeech("One. Two. Three.", ID);
+    await h.playOut();
+
+    expect(h.sentenceStart).toHaveBeenCalledTimes(3);
+  });
+
+  it("reports once for a TTS-off utterance as its sentences stream, and once for the next", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("One. ", ID);
+    await h.startClip(true);
+    h.sp.onSpeechDelta("Two. ", ID);
+    await h.startClip(true);
+    h.sp.onSpeechDelta("Three.", ID);
+    h.sp.onSpeechEnd();
+    await h.startClip(true);
+    expect(h.sentenceStart).toHaveBeenCalledTimes(1);
+
+    h.sp.onSpeechDelta("Four. ", ID);
+    await h.startClip(true);
+    h.sp.onSpeechDelta("Five.", ID);
+    h.sp.onSpeechEnd();
+    await h.startClip(true);
+    expect(h.sentenceStart).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports the voiced sentences of an utterance around a synth-failed skip", async () => {
+    const h = setup({ maxInflight: 3 });
+    h.sp.onSpeech("One. Two. Three.", ID);
+    await h.startLine("One.");
+    await h.finishClip();
+    await h.startLine("Two.", true);
+    await h.startLine("Three.");
+
+    expect(h.sentenceStart).toHaveBeenCalledTimes(2);
   });
 
   it("reports no end for a clip the interrupt cut, and none on the next line", async () => {
