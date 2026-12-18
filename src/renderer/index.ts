@@ -44,7 +44,6 @@ import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
-import { watchReducedMotion } from "./reduced-motion";
 import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
@@ -200,7 +199,6 @@ export function createRenderer(options: RendererOptions): Renderer {
       }
     },
   });
-  const stopReducedMotion = watchReducedMotion((reduced) => gaze.setReducedMotion(reduced));
 
   // Cached mount rect (viewport-relative) for client→stage-local conversion
   // (hitTest/setGazeCursor). Refreshed alongside size in resize() — mount is
@@ -485,6 +483,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     setAttention(knobs) {
       gaze.setAttentionConfig(knobs);
     },
+    setReducedMotion(reduced) {
+      gaze.setReducedMotion(reduced);
+    },
     isAttentionActive() {
       return gaze.isAttentionActive();
     },
@@ -502,7 +503,6 @@ export function createRenderer(options: RendererOptions): Renderer {
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
-      stopReducedMotion();
       ro.disconnect();
       faces.dispose();
       disposeCurrent();

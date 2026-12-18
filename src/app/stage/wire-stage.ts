@@ -1,5 +1,6 @@
 /** Wiring bound to the stage element and the renderer's view of it. */
 
+import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
 import type { CursorSource } from "../../io/window/pet/cursor-source";
 import { createHitTestController, type HitTestController } from "../../io/window/pet/hit-test";
@@ -31,7 +32,7 @@ export function wireHitTest(deps: {
 }
 
 export function wireGaze(deps: {
-  renderer: Pick<Renderer, "setGazeEnabled" | "setGazeCursor">;
+  renderer: Pick<Renderer, "setGazeEnabled" | "setGazeCursor" | "setReducedMotion">;
   gazeSettings: Pick<FlagSettingsStore, "get" | "subscribe">;
   cursor: Pick<CursorSource, "subscribe">;
   register: (teardown: () => void) => void;
@@ -63,6 +64,13 @@ export function wireGaze(deps: {
     stopGaze = null;
   });
   register(gazeSettings.subscribe(() => sync()));
+  renderer.setReducedMotion(prefersReducedMotion());
+  if (typeof matchMedia === "function") {
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (): void => renderer.setReducedMotion(query.matches);
+    query.addEventListener("change", onChange);
+    register(() => query.removeEventListener("change", onChange));
+  }
   return {
     holdDisabled(holder: string): () => void {
       if (disposed) return () => {};

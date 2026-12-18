@@ -305,6 +305,8 @@ export interface Renderer {
   setAttentionPhase(phase: AttentionPhase, held: boolean): void;
   /** Replace the conversation attention tunables; applies from the next frame. */
   setAttention(knobs: AttentionKnobs): void;
+  /** Stops attention aversions, the head roll and nods while the OS asks for reduced motion. */
+  setReducedMotion(reduced: boolean): void;
   /** True while a conversation phase is effective, or its speaking linger is still running. */
   isAttentionActive(): boolean;
   /**

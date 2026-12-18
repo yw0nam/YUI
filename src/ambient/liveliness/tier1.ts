@@ -141,6 +141,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
     gazeBlinkPending = true;
   };
   const onAttentionNod = (): void => {
+    // A nod queued while its bone tick is skipped would otherwise play when motion returns.
     if (!reduce && knobs) nodPending = true;
   };
 
