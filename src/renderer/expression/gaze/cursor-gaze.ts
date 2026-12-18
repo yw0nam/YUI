@@ -14,8 +14,9 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
-import type { GazeKnobs } from "../../../config/validators/avatar/types";
+import type { AttentionKnobs, GazeKnobs } from "../../../config/validators/avatar/types";
 import type { BoneOffsets } from "../../motion/bone-offsets/bone-offsets";
+import type { AttentionPhase } from "./attention";
 import { downPitchSign } from "./bone-pitch";
 import { advanceGaze, clampDeg, type GazeState, NEUTRAL_GAZE, splitHeadNeck } from "./gaze-tracker";
 import { advanceSaccade, REST_SACCADE, type SaccadeState } from "./saccade";
@@ -65,6 +66,8 @@ interface CursorGazeDeps {
   getVrm: () => VRM | undefined;
   /** configs/avatar.json thresholds; live path is setConfig. null until the config arrives. */
   gaze: GazeKnobs | null;
+  /** Conversation attention tunables; live path is setAttentionConfig. null until the config arrives. */
+  attention: AttentionKnobs | null;
   log: GazeLog;
   /** Adds a bone turn on top of what the motion wrote for this frame. */
   addRotation: BoneOffsets["add"];
@@ -76,6 +79,8 @@ interface CursorGazeDeps {
   rng?: () => number;
   /** Called inside a step when the shaped gaze target jumps by at least shiftDeg. */
   onGazeShift?: () => void;
+  /** Called once for each listening nod signal. */
+  onAttentionNod?: () => void;
 }
 
 export interface CursorGaze {
@@ -100,6 +105,14 @@ export interface CursorGaze {
   setCursorCss(pos: { x: number; y: number } | null): void;
   /** World-space target point (panel centre); wins over the cursor and works when Follow cursor is off. */
   setWorldTarget(point: THREE.Vector3 | null): void;
+  /** Hold or release a conversation phase; the gaze arbitrator resolves their priority. */
+  setAttentionPhase(phase: AttentionPhase, held: boolean): void;
+  /** Replace the conversation attention tunables; null disables attention. */
+  setAttentionConfig(knobs: AttentionKnobs | null): void;
+  /** Stop attention aversions, roll and nods under reduced motion. */
+  setReducedMotion(reduced: boolean): void;
+  /** True while a conversation phase is effective, or its speaking linger is still running. */
+  isAttentionActive(): boolean;
 }
 
 export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
@@ -336,6 +349,12 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       }
       worldTarget.copy(point);
       hasWorldTarget = true;
+    },
+    setAttentionPhase(_phase, _held) {},
+    setAttentionConfig(_knobs) {},
+    setReducedMotion(_reduced) {},
+    isAttentionActive() {
+      return false;
     },
   };
 }
