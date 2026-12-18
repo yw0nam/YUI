@@ -5,8 +5,11 @@ import type { EmotionId } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { MenuHold, MenuHoldRect } from "../../../io/bridge/settings-bridge";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import { createLogger } from "../../../logger";
 import { type FaceLease, HELD_PILL_CLIP_IDS, type Renderer } from "../../../renderer";
 import type { PlayfulGate } from "../dispatcher/playful-gate";
+
+const log = createLogger("quit-take");
 
 export interface QuitTakeDeps {
   gate: Pick<PlayfulGate, "etiquetteAllows">;
@@ -47,10 +50,17 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   let lineSaid = false;
   let takeMirror = false;
   let faceLease: FaceLease | null = null;
+  let droppedEvents = 0;
   let disposed = false;
 
   function notify(): void {
-    for (const cb of [...subscribers]) cb();
+    for (const cb of [...subscribers]) {
+      try {
+        cb();
+      } catch (err) {
+        log.warn("subscriber_failed", { error: String(err) });
+      }
+    }
   }
 
   function setHold(next: MenuHold | undefined): void {
@@ -132,10 +142,17 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
       refuse();
       return;
     }
+    showFace("surprised");
     const token = { cancelled: false };
     pending = token;
     try {
       await Promise.all(HELD_PILL_CLIP_IDS.map((id) => deps.renderer.preloadMotion(id)));
+    } catch (err) {
+      pending = null;
+      log.warn("preload_failed", { error: String(err) });
+      if (token.cancelled || disposed) return;
+      refuse();
+      return;
     } finally {
       if (pending === token) pending = null;
     }
@@ -148,7 +165,6 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     takeMirror = side === "right";
     phase = "reach";
     setHold({ phase: "reach" });
-    showFace("surprised");
   }
 
   function putBack(): void {
@@ -163,7 +179,18 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     if ((phase !== "carry" && phase !== "held") || returning) return;
     returning = true;
     showFace("happy");
-    deps.renderer.setHeldPill({ phase: "return", mirror: takeMirror, ...deps.labels() });
+    const droppedBefore = droppedEvents;
+    const started = deps.renderer.setHeldPill({
+      phase: "return",
+      mirror: takeMirror,
+      ...deps.labels(),
+    });
+    if (started || droppedEvents !== droppedBefore) return;
+    deps.renderer.setHeldPill(null);
+    releaseFace();
+    pushTurn();
+    resetTake();
+    setHold(undefined);
   }
 
   function hover(over: "slot" | "held" | null): void {
@@ -176,6 +203,12 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   function drop(): void {
     if (disposed) return;
     cancelPending();
+    if (phase === "return") {
+      releaseFaceAfterHold();
+      resetTake();
+      setHold(undefined);
+      return;
+    }
     deps.renderer.setHeldPill(null);
     releaseFace();
     pushTurn();
@@ -196,6 +229,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     showFace("sad");
     if (lineSaid) return;
     lineSaid = true;
+    if (!deps.availability.isConversationFree()) return;
     const line = deps.line();
     if (line !== undefined) deps.speech.speakAside(line);
   }
@@ -208,7 +242,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   }
 
   function onDone(): void {
-    if (!returning) return;
+    if (pending !== null || !returning) return;
     pushTurn();
     releaseFaceAfterHold();
     resetTake();
@@ -216,6 +250,8 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   }
 
   function onDropped(): void {
+    droppedEvents += 1;
+    if (pending !== null) return;
     pushTurn();
     releaseFace();
     resetTake();

@@ -98,20 +98,26 @@ function setup(options: SetupOptions = {}) {
   };
 }
 
-it.each<[string, SetupOptions]>([
-  ["the gate refuses", { gateAllows: false }],
-  ["she is not standing", { standing: false }],
-  ["her conversation is busy", { conversationFree: false }],
-  ["her body cannot be claimed", { canClaimBody: false }],
-  ["the renderer refuses the take", { setHeldPill: () => false }],
-])("answers in place when %s", async (_name, options) => {
+it.each<[string, SetupOptions, string[], string[]]>([
+  ["the gate refuses", { gateAllows: false }, [], []],
+  ["she is not standing", { standing: false }, [], []],
+  ["her conversation is busy", { conversationFree: false }, [], []],
+  ["her body cannot be claimed", { canClaimBody: false }, [], []],
+  [
+    "the renderer refuses the take",
+    { setHeldPill: () => false },
+    ["surprised"],
+    ["release:surprised"],
+  ],
+])("answers in place when %s", async (_name, options, faces, faceEvents) => {
   const h = setup(options);
 
   await h.take.request("left");
 
   expect(h.holds).toEqual([{ phase: "in_place" }]);
   expect(h.take.hold()).toBeUndefined();
-  expect([h.faces, h.spoken, h.pushes]).toEqual([[], [], []]);
+  expect([h.faces, h.spoken, h.pushes]).toEqual([faces, [], []]);
+  expect(h.faceEvents).toEqual(faceEvents);
 });
 
 it("reports the hold phases from reach through return to absent, one ordered list", async () => {
@@ -334,7 +340,12 @@ it("leaves the hold absent when a take during the return is refused", async () =
 
   expect(h.holds.slice(before)).toEqual([{ phase: "in_place" }]);
   expect(h.take.hold()).toBeUndefined();
-  expect(h.faceEvents).toEqual(["release:surprised", "release:sad", "release:happy"]);
+  expect(h.faceEvents).toEqual([
+    "release:surprised",
+    "release:sad",
+    "release:happy",
+    "release:surprised",
+  ]);
   expect(h.pushes).toHaveLength(1);
 });
 
@@ -352,7 +363,8 @@ it("cancels a request whose clips are still loading when the menu closes", async
 
   expect(h.preloaded).toEqual(["quit_take", "quit_return"]);
   expect(h.presentations).toEqual([null]);
-  expect(h.faces).toEqual([]);
+  expect(h.faces).toEqual(["surprised"]);
+  expect(h.faceEvents).toEqual(["release:surprised"]);
   expect(h.take.hold()).toBeUndefined();
   expect(h.pushes).toEqual([]);
 });
@@ -375,7 +387,8 @@ it("unsubscribes from the renderer's beats and cancels a pending request on disp
   expect(h.preloaded).toEqual(["quit_take", "quit_return"]);
   expect(h.presentations.at(-1)).toBeNull();
   expect(h.take.hold()).toBeUndefined();
-  expect(h.faces).toEqual([]);
+  expect(h.faces).toEqual(["surprised"]);
+  expect(h.faceEvents).toEqual(["release:surprised"]);
 });
 
 it("ignores a request while another is pending or a take is running", async () => {
