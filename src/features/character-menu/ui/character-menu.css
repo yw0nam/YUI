@@ -7,6 +7,9 @@
 
 .yui-cmenu {
   --yui-cmenu-resist-dur: 320ms;
+  /* Match the hand-over and crossfade of src/renderer/held-pill/presentation.ts. */
+  --yui-cmenu-flight-dur: 180ms;
+  --yui-cmenu-fade-dur: 80ms;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -56,7 +59,9 @@
   text-align: left;
   cursor: pointer;
   pointer-events: auto;
-  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur) var(--yui-ease);
 }
 
 /* The hover wash fades over the fill, so the tint never snaps in; it sits behind the pill's text
@@ -120,6 +125,84 @@
 
 .yui-cmenu__pill.is-danger {
   color: var(--yui-danger);
+}
+
+/* Quit's dashed slot while she holds the pill: same element, no fill or shadow. */
+.yui-cmenu__pill.is-slot {
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px dashed var(--yui-edge-strong);
+  background: transparent;
+  color: var(--yui-text);
+  box-shadow: none;
+  text-align: center;
+}
+
+/* Inactive pills dim to 50% while she holds Quit. */
+.yui-cmenu__pill.is-dim {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: default;
+}
+
+.yui-cmenu__pill.is-dim::before {
+  display: none;
+}
+
+/* Transparent Quit? target placed over the pill her scene draws. */
+.yui-cmenu__held {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.yui-cmenu__held::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--yui-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-cmenu__held:hover::before {
+    opacity: 1;
+  }
+}
+
+.yui-cmenu__held:focus {
+  outline: none;
+}
+
+.yui-cmenu__held:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Label-only Quit pill flying between its slot and her hands on transform and opacity only. */
+.yui-cmenu__flying {
+  position: absolute;
+  padding: 0 14px;
+  pointer-events: none;
+  cursor: default;
+  transform-origin: center;
+  transition:
+    transform var(--yui-cmenu-flight-dur) var(--yui-ease),
+    opacity var(--yui-cmenu-fade-dur) var(--yui-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-cmenu__flying {
+    transition: opacity var(--yui-cmenu-fade-dur) var(--yui-ease);
+  }
 }
 
 .yui-cmenu__on {
