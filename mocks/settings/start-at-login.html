@@ -61,7 +61,7 @@ h1 {
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.lede { margin: 0; color: var(--yui-text-dim); max-width: 72ch; }
+.lede { margin: 0; color: var(--yui-text-dim); max-width: 74ch; }
 .mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
 
 /* Demo controls bar */
@@ -168,6 +168,11 @@ h1 {
 }
 .mock-notebox[hidden] { display: none; }
 .mock-notebox b { color: var(--yui-text); font-weight: 600; }
+
+/* State/cause line in frames 3b, 4 and 6 uses the Text-dim token for stronger contrast in Hearth. */
+.yui-row__sub[data-sal-state] {
+  color: var(--yui-text-dim);
+}
 
 /* Stage row: Settings window with optional macOS system notice beside it */
 #frame {
@@ -353,7 +358,7 @@ h1 {
   <header>
     <span class="mute">mocks/settings · #2649</span>
     <h1>Start at login</h1>
-    <p class="lede">Opt-in login item setting in the Settings window, played frame by frame from the storyboard of issue #2649. Uses the real Settings stylesheets and controls; switch variants below to compare page placement, copy, system-off feedback and unsupported-system behaviour.</p>
+    <p class="lede">Opt-in login item setting in the Settings window, played frame by frame from the storyboard of issue #2649. Uses the real Settings stylesheets and controls; switch variants below to compare page placement, per-OS copy, system-off feedback and unreadable-state behaviour.</p>
   </header>
 
   <div class="bar" role="group" aria-label="Mock controls">
@@ -388,7 +393,7 @@ h1 {
       </div>
       <div class="bar__group bar__frames">
         <button class="mock-step" type="button" id="prev">Back</button>
-        <span class="mock-count" id="count" aria-live="polite">1 / 5</span>
+        <span class="mock-count" id="count" aria-live="polite">1 / 6</span>
         <button class="mock-step" type="button" id="next">Next</button>
       </div>
     </div>
@@ -407,8 +412,12 @@ h1 {
           <button type="button" data-v="1" aria-pressed="true">1: Start at login</button>
           <button type="button" data-v="2" aria-pressed="false">2: Open at login</button>
           <button type="button" data-v="3" aria-pressed="false">3: Start YUI at login</button>
+          <button type="button" data-v="4" aria-pressed="false">4: Start at login (desktop)</button>
         </div>
       </div>
+    </div>
+
+    <div class="bar__row">
       <div class="bar__group">
         <span class="bar__lbl">Frame 3</span>
         <div class="seg" id="segF3">
@@ -417,10 +426,18 @@ h1 {
         </div>
       </div>
       <div class="bar__group">
-        <span class="bar__lbl">Frame 5</span>
-        <div class="seg" id="segF5">
+        <span class="bar__lbl">Frame 6</span>
+        <div class="seg" id="segF6">
           <button type="button" data-v="a" aria-pressed="false">a: Not shown</button>
-          <button type="button" data-v="b" aria-pressed="true">b: Disabled + reason</button>
+          <button type="button" data-v="b" aria-pressed="true">b: Disabled + cause</button>
+          <button type="button" data-v="c" aria-pressed="false">c: Old OS disabled, dev hidden</button>
+        </div>
+      </div>
+      <div class="bar__group">
+        <span class="bar__lbl">Cause (Frame 6)</span>
+        <div class="seg" id="segCause">
+          <button type="button" data-v="old" aria-pressed="true">Older macOS</button>
+          <button type="button" data-v="dev" aria-pressed="false">Development build</button>
         </div>
       </div>
     </div>
@@ -477,35 +494,75 @@ h1 {
     { id: "general", name: "General" },
   ];
 
-  // ── Variant definitions from #2649 ──
-  const LABELS = {
-    "1": {
-      label: "Start at login",
-      sub: "Starts YUI when you log in to this computer.",
+  // ── Per-OS label variants and state copy (#2649 critique) ──
+  const LABELS_BY_OS = {
+    macos: {
+      "1": {
+        label: "Start at login",
+        sub: "Starts YUI when you log in to this computer.",
+        btn: "1: Start at login",
+      },
+      "2": {
+        label: "Open at login",
+        sub: "Opens YUI when you log in.",
+        btn: "2: Open at login",
+      },
+      "3": {
+        label: "Start YUI at login",
+        sub: "",
+        btn: "3: Start YUI at login",
+      },
+      "4": {
+        label: "Start at login",
+        sub: "She is on your desktop when you log in, the same as when you open YUI yourself.",
+        btn: "4: Start at login (desktop)",
+      },
     },
-    "2": {
-      label: "Open at login",
-      sub: "Opens YUI when you log in.",
-    },
-    "3": {
-      label: "Start YUI at login",
-      sub: "",
+    windows: {
+      "1": {
+        label: "Start at sign-in",
+        sub: "Starts YUI when you sign in to this computer.",
+        btn: "1: Start at sign-in",
+      },
+      "2": {
+        label: "Open at sign-in",
+        sub: "Opens YUI when you sign in.",
+        btn: "2: Open at sign-in",
+      },
+      "3": {
+        label: "Start YUI at sign-in",
+        sub: "",
+        btn: "3: Start YUI at sign-in",
+      },
+      "4": {
+        label: "Start at sign-in",
+        sub: "She is on your desktop when you sign in, the same as when you open YUI yourself.",
+        btn: "4: Start at sign-in (desktop)",
+      },
     },
   };
 
   const OS_COPY = {
     macos: {
       disabledLine: "Turned off in System Settings.",
+      blockedLine: "Allow YUI in Login Items to turn this on.",
+      refusalLine: "YUI could not be added to the login items.",
+      refusalHelp: "Try the switch again.",
       openLink: "Open Login Items",
     },
     windows: {
       disabledLine: "Turned off in Windows settings.",
+      blockedLine: "Turn YUI on in Startup settings.",
+      refusalLine: "YUI could not be added to the startup apps.",
+      refusalHelp: "Try the switch again.",
       openLink: "Open Startup settings",
     },
   };
 
-  const FRAME4_ERROR = "YUI could not be added to the login items.";
-  const FRAME5B_REASON = "Needs macOS 13 or later.";
+  const CAUSES = {
+    old: "Needs macOS 13 or later.",
+    dev: "Not available in a development build.",
+  };
 
   // Existing strings copied verbatim from src/ui/i18n/en.ts
   const T = {
@@ -566,47 +623,76 @@ h1 {
     page: "motion",
     label: "1",
     f3: "b",
-    f5: "b",
+    f6: "b",
+    cause: "old",
     index: 0,
     liveChecked: null,
   };
+
+  function effectiveCause() {
+    // On Windows, Frame 6 only has the development-build cause.
+    return state.os === "windows" ? "dev" : state.cause;
+  }
+
+  function isRowHidden(step) {
+    if (step.n !== 6) return false;
+    if (state.f6 === "a") return true;
+    if (state.f6 === "c" && effectiveCause() === "dev") return true;
+    return false;
+  }
 
   const STEPS = [
     {
       n: 1,
       title: "The row, switch off",
       checked: false,
-      note: () => "Settings opens to the page holding the row. The switch starts off (opt-in). Click the switch in the mock to feel the existing switch transition, or step to Frame 2.",
+      note: () => "The switch shows what the system reports; it is read again each time the Settings window gains focus. Click the switch in the mock to feel the existing switch transition, or step to Frame 2.",
     },
     {
       n: 2,
       title: "The row, switch on",
       checked: true,
       note: () => state.os === "macos"
-        ? "The user turned the switch on. Beside the window is a sketch of the macOS system notice (\"YUI\" added an item that can run in the background), drawn by macOS rather than YUI. On the next login, YUI starts and enters as on a manual start."
-        : "The user turned the switch on. Windows adds the startup entry quietly with no system banner; on the next sign-in, YUI starts as on a manual start.",
+        ? "While the system call runs the switch does not move; it settles on the state the system reports. Beside the window is a sketch of the macOS system notice (\"YUI\" added an item that can run in the background), drawn by macOS rather than YUI."
+        : "While the system call runs the switch does not move; it settles on the state the system reports. Windows adds the startup app quietly with no system banner.",
     },
     {
       n: 3,
       title: "Turned off in system login item settings",
       checked: false,
       note: () => state.f3 === "a"
-        ? "Variant 3a: after the user turned YUI off in the OS login item settings, the row reflects the OS state as off with no extra line or link."
-        : `Variant 3b (${state.os === "macos" ? "macOS" : "Windows"}): after the user turned YUI off in the OS settings, the switch is off and a Text-mute detail line explains why, followed by an inline Amber-ink link (${OS_COPY[state.os].openLink}). Turning the switch back on re-registers YUI.`,
+        ? "Variant 3a: after the user turned YUI off in the system settings, the row shows only the off switch. It looks the same as frame 1."
+        : `Variant 3b (${state.os === "macos" ? "macOS" : "Windows"}): after the user turned YUI off in the OS settings, the switch is off and a Text-dim state line explains why, followed by a row action link (${OS_COPY[state.os].openLink}).`,
     },
     {
       n: 4,
-      title: "Failure: the system refused the registration",
+      title: "Turning it on while the system has it off",
       checked: false,
-      note: () => `When the OS refuses registration, the switch returns to off and the row shows the existing inline error bar (.yui-check__err, Danger-faint fill and Danger warning glyph) with "${FRAME4_ERROR}" and the inline link "${OS_COPY[state.os].openLink}".`,
+      note: () => `The user flipped the switch on while ${state.os === "macos" ? "macOS Login Items" : "Windows Startup settings"} still has YUI turned off. The system does not let an app switch itself back on, so the switch stays off and the state line tells the user how to enable it (${OS_COPY[state.os].openLink}).`,
     },
     {
       n: 5,
+      title: "Failure: the system refused the registration",
+      checked: false,
+      note: () => `When the OS refuses registration, the switch goes back to off and the row shows the existing inline error bar (.yui-check__err) with "${OS_COPY[state.os].refusalLine} ${OS_COPY[state.os].refusalHelp}" and "${OS_COPY[state.os].openLink}". The bar clears the next time the switch is flipped.`,
+    },
+    {
+      n: 6,
       title: "The state cannot be read on this system",
       checked: false,
-      note: () => state.f5 === "a"
-        ? "Variant 5a: on a system without the login item service (or a development build with no app bundle), the row is omitted from the group."
-        : `Variant 5b: on an unsupported system, the row stays in place with a disabled switch (opacity 0.45) and its sub-line replaced by the lock reason ("${FRAME5B_REASON}"), matching StoreSwitchRow's lock pattern.`,
+      note: () => {
+        const cause = effectiveCause();
+        const causeName = cause === "old" ? "older macOS" : "development build";
+        if (state.f6 === "a") {
+          return `Variant 6a (${causeName}): the row is not shown when the login item state cannot be read.`;
+        }
+        if (state.f6 === "b") {
+          return `Variant 6b (${causeName}): the row stays in place with a disabled switch, keeps its description line, and adds a Text-dim cause line ("${CAUSES[cause]}").`;
+        }
+        return cause === "old"
+          ? `Variant 6c (older macOS): the row stays disabled with its description line and the cause line ("${CAUSES.old}"). Switch Cause to Development build to see it omitted.`
+          : "Variant 6c (development build): the row is omitted in a development build, while an older macOS keeps the disabled row with its cause.";
+      },
     },
   ];
 
@@ -629,25 +715,28 @@ h1 {
   }
 
   function startAtLoginRowHTML(step) {
-    if (step.n === 5 && state.f5 === "a") return "";
-    const copy = LABELS[state.label];
+    if (isRowHidden(step)) return "";
+    const copy = LABELS_BY_OS[state.os][state.label];
     const osCopy = OS_COPY[state.os];
     const checked = state.liveChecked !== null ? state.liveChecked : step.checked;
-    let sub = copy.sub;
+    const sub = copy.sub;
     let detail = "";
     let after = "";
     let disabled = false;
 
     if (step.n === 3 && state.f3 === "b") {
-      // Reuses Row.detail + .yui-row__sub + .yui-link-btn.yui-page-link (same pattern as StoreSwitchRow / WebSocketReason).
-      detail = `<span class="yui-row__sub" data-sal-detail>${esc(osCopy.disabledLine)} <button class="yui-link-btn yui-page-link" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
+      // State line in Text-dim (--yui-text-dim) + row action link (.yui-link-btn.yui-help-btn, DESIGN.md:207).
+      detail = `<span class="yui-row__sub" data-sal-state="status">${esc(osCopy.disabledLine)} <button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
     } else if (step.n === 4) {
-      // Reuses .yui-check__err.yui-check__fade inside .yui-row (same pattern as PasteKeyRow / AgentError + check-line.css).
-      after = `<div class="yui-check__err yui-check__fade" role="alert" data-sal-err>${WARN_GLYPH}<div><span class="yui-check__err-text">${esc(FRAME4_ERROR)}</span> <button class="yui-link-btn yui-page-link" type="button" data-sal-link>${esc(osCopy.openLink)}</button></div></div>`;
-    } else if (step.n === 5 && state.f5 === "b") {
-      // Reuses StoreSwitchRow's lock state: disabled switch + sub-line giving the lock reason.
+      // System does not let an app turn itself back on: switch stays off, Text-dim state line + row action link.
+      detail = `<span class="yui-row__sub" data-sal-state="blocked">${esc(osCopy.blockedLine)} <button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
+    } else if (step.n === 5) {
+      // Reuses .yui-check__err.yui-check__fade inside .yui-row (AgentError + check-line.css:58 with .yui-help-btn).
+      after = `<div class="yui-check__err yui-check__fade" role="alert" data-sal-err>${WARN_GLYPH}<div><span class="yui-check__err-text">${esc(osCopy.refusalLine)}</span> <span class="yui-check__err-help">${esc(osCopy.refusalHelp)}</span><button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></div></div>`;
+    } else if (step.n === 6) {
+      // Variant 6b (both causes) and 6c (older macOS): disabled switch, keeps description line, adds Text-dim cause line.
       disabled = true;
-      sub = FRAME5B_REASON;
+      detail = `<span class="yui-row__sub" data-sal-state="cause">${esc(CAUSES[effectiveCause()])}</span>`;
     }
 
     return switchRowHTML({
@@ -779,9 +868,8 @@ h1 {
     const spotH = Math.round(Math.min(900, Math.max(560, fits)));
     const spotW = Math.round((spotH * 2) / 3);
     const minCls = sizeKey === "min" ? " win--min" : "";
-    const scaleStyle = scaleOverride ? `;--yui-text-scale:${scaleOverride}` : "";
     const pageBody = state.page === "general" ? generalPageHTML(step, scaleOverride || state.scale) : motionPageHTML(step);
-    return `<div class="win${minCls}" style="width:${g.w + 2}px;height:${g.h + 2}px${scaleStyle}">
+    return `<div class="win${minCls}" style="width:${g.w + 2}px;height:${g.h + 2}px">
       <div class="mock-app" style="display:flex;height:100%">
         <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
           <div class="mock-stage__spot"><img class="mock-stage__her" src="../../docs/public/shots/pet.png" alt=""></div>
@@ -809,7 +897,7 @@ h1 {
     if (state.os === "windows") {
       return `<aside class="mock-os-wrap" aria-label="System notice note">
         <span class="mock-os-wrap__label">OS behaviour (not YUI)</span>
-        <p class="mock-os-wrap__foot">Windows registers the startup item without showing a system banner. Switch OS to macOS above to see the macOS system notice sketch.</p>
+        <p class="mock-os-wrap__foot">Windows registers the startup app without showing a system banner. Switch OS to macOS above to see the macOS system notice sketch.</p>
       </aside>`;
     }
     return `<aside class="mock-os-wrap" aria-label="macOS system notice sketch">
@@ -866,7 +954,8 @@ h1 {
   function measureRoot(root) {
     const row = $("[data-start-at-login]", root);
     if (!row) {
-      return { present: false, summary: "Row not shown (Frame 5a).", cut: false, wraps: [] };
+      const why = state.f6 === "a" ? "Frame 6a" : "Frame 6c, development build";
+      return { present: false, summary: `Row not shown (${why}).`, cut: false, wraps: [] };
     }
     const body = $(".yui-quick__body", root);
     const rowRect = row.getBoundingClientRect();
@@ -889,7 +978,8 @@ h1 {
     inspect("label", $(".yui-row__label", row));
     const subs = $$(".yui-row__main > .yui-row__sub", row);
     subs.forEach((el, idx) => {
-      const name = el.hasAttribute("data-sal-detail") ? "status+link" : (idx === 0 ? "sub" : `sub${idx + 1}`);
+      const kind = el.getAttribute("data-sal-state");
+      const name = kind === "cause" ? "cause" : kind ? "state+link" : (idx === 0 ? "sub" : `sub${idx + 1}`);
       inspect(name, el);
     });
     const err = $("[data-sal-err]", row);
@@ -946,6 +1036,21 @@ h1 {
       </div>`;
   }
 
+  function syncControlLabels() {
+    const labels = LABELS_BY_OS[state.os];
+    for (const b of $("#segLabel").querySelectorAll("button")) {
+      const def = labels[b.dataset.v];
+      if (def) b.textContent = def.btn;
+    }
+    const oldBtn = $('#segCause button[data-v="old"]');
+    const devBtn = $('#segCause button[data-v="dev"]');
+    const winOnly = state.os === "windows";
+    oldBtn.disabled = winOnly;
+    const eff = effectiveCause();
+    oldBtn.setAttribute("aria-pressed", String(!winOnly && eff === "old"));
+    devBtn.setAttribute("aria-pressed", String(eff === "dev"));
+  }
+
   // ── Render ──
   const frameEl = $("#frame");
   function paint(opts) {
@@ -990,8 +1095,10 @@ h1 {
     $("#frameNote").innerHTML = esc(step.note());
 
     const extra = $("#frameExtra");
-    if (step.n === 5 && state.f5 === "a") {
-      extra.innerHTML = `<b>Mock-only state:</b> the login item service is unavailable on this system, so the <b>${esc(LABELS[state.label].label)}</b> row is omitted from the group.`;
+    if (isRowHidden(step)) {
+      const reason = effectiveCause() === "old" ? "older macOS" : "development build";
+      const labelText = LABELS_BY_OS[state.os][state.label].label;
+      extra.innerHTML = `<b>Mock-only state:</b> the login item state cannot be read (${esc(reason)}), so the <b>${esc(labelText)}</b> row is omitted from the group.`;
       extra.hidden = false;
     } else {
       extra.innerHTML = "";
@@ -1027,6 +1134,7 @@ h1 {
   function setOs(v) {
     state.os = v;
     setSeg("#segOs", v);
+    syncControlLabels();
     paint({ keepScroll: true });
     updateCaption();
   }
@@ -1048,9 +1156,16 @@ h1 {
     paint({ keepScroll: true });
     updateCaption();
   }
-  function setF5(v) {
-    state.f5 = v;
-    setSeg("#segF5", v);
+  function setF6(v) {
+    state.f6 = v;
+    setSeg("#segF6", v);
+    paint({ keepScroll: true });
+    updateCaption();
+  }
+  function setCause(v) {
+    if (state.os === "windows" && v === "old") return;
+    state.cause = v;
+    syncControlLabels();
     paint({ keepScroll: true });
     updateCaption();
   }
@@ -1068,7 +1183,8 @@ h1 {
   $("#segPage").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setPage(b.dataset.v); });
   $("#segLabel").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLabel(b.dataset.v); });
   $("#segF3").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF3(b.dataset.v); });
-  $("#segF5").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF5(b.dataset.v); });
+  $("#segF6").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF6(b.dataset.v); });
+  $("#segCause").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setCause(b.dataset.v); });
   $("#prev").addEventListener("click", () => go(-1));
   $("#next").addEventListener("click", () => go(1));
 
@@ -1080,16 +1196,17 @@ h1 {
   });
 
   // URL parameters for deterministic screenshots:
-  // ?theme=hearth&scale=1.4&size=min&os=windows&page=general&label=2&f3=a&f5=a&frame=4
+  // ?theme=hearth&scale=1.4&size=min&os=windows&page=general&label=4&f3=a&f6=c&cause=dev&frame=5
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "hearth") state.theme = "hearth";
   if (q.get("scale") === "1.4") state.scale = 1.4;
   if (q.get("size") === "min") state.size = "min";
   if (q.get("os") === "windows") state.os = "windows";
   if (q.get("page") === "general") state.page = "general";
-  if (["1", "2", "3"].includes(q.get("label"))) state.label = q.get("label");
+  if (["1", "2", "3", "4"].includes(q.get("label"))) state.label = q.get("label");
   if (["a", "b"].includes(q.get("f3"))) state.f3 = q.get("f3");
-  if (["a", "b"].includes(q.get("f5"))) state.f5 = q.get("f5");
+  if (["a", "b", "c"].includes(q.get("f6"))) state.f6 = q.get("f6");
+  if (["old", "dev"].includes(q.get("cause"))) state.cause = q.get("cause");
   const fNum = Number(q.get("frame"));
   if (Number.isInteger(fNum) && fNum >= 1 && fNum <= STEPS.length) state.index = fNum - 1;
 
@@ -1100,7 +1217,8 @@ h1 {
   setSeg("#segPage", state.page);
   setSeg("#segLabel", state.label);
   setSeg("#segF3", state.f3);
-  setSeg("#segF5", state.f5);
+  setSeg("#segF6", state.f6);
+  syncControlLabels();
   if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
   document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
 
