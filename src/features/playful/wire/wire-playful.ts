@@ -7,7 +7,6 @@ import type { FillerConfig } from "../../../config/validators/filler";
 import type { FrontmostState, ResistibleAction } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import { effectiveFillerPool } from "../../../io/voice/filler/filler-pool";
-import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import type { Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
@@ -125,7 +124,6 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     mood: deps.activeMood,
     now,
   });
-  const quitLines = createShuffleBag();
   const quitTake = createQuitTake({
     gate,
     availability: {
@@ -136,11 +134,9 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     renderer: deps.renderer,
     bus: deps.bus,
     speech: deps.speech,
-    line: () =>
-      quitLines.draw(
-        effectiveFillerPool(deps.settings.fillerSettings.get(), deps.config.get().filler)
-          .quit_confirm,
-      ),
+    lines: () =>
+      effectiveFillerPool(deps.settings.fillerSettings.get(), deps.config.get().filler)
+        .quit_confirm,
     labels: () => ({
       label: t("character_menu.quit"),
       heldLabel: t("character_menu.quit_held"),

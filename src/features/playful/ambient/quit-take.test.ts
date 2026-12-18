@@ -21,7 +21,7 @@ interface SetupOptions {
   conversationFree?: boolean;
   canClaimBody?: boolean;
   setHeldPill?: (presentation: HeldPillPresentation | null) => boolean;
-  line?: () => string | undefined;
+  lines?: () => string[];
   preload?: (id: string) => Promise<void>;
 }
 
@@ -75,7 +75,7 @@ function setup(options: SetupOptions = {}) {
       },
     },
     speech: { speakAside: (text) => spoken.push(text) },
-    line: options.line ?? (() => "Wait, really?"),
+    lines: options.lines ?? (() => ["Wait, really?"]),
     labels: () => ({ label: "Quit", heldLabel: "Quit?" }),
     now: () => 1_000,
   });
@@ -280,11 +280,11 @@ it("pushes the cancelled turn when the menu closes after a put-back before its r
   expect(h.holds.at(-1)).toBeUndefined();
 });
 
-it.each<[string, () => string | undefined, string[]]>([
-  ["a line", () => "Wait, really?", ["Wait, really?"]],
-  ["an empty tier", () => undefined, []],
-])("speaks the quit line once at her chest with %s", async (_name, line, spoken) => {
-  const h = setup({ line });
+it.each<[string, () => string[], string[]]>([
+  ["a line", () => ["Wait, really?"], ["Wait, really?"]],
+  ["an empty tier", () => [], []],
+])("speaks the quit line once at her chest with %s", async (_name, lines, spoken) => {
+  const h = setup({ lines });
 
   await h.take.request("left");
   h.emit({ beat: "contact", rect: CONTACT });

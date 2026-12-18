@@ -4,6 +4,7 @@ import type { CharacterAvailability } from "../../../ambient/availability/charac
 import type { EmotionId } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { MenuHold, MenuHoldRect } from "../../../io/bridge/settings-bridge";
+import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import { createLogger } from "../../../logger";
 import { type FaceLease, HELD_PILL_CLIP_IDS, type Renderer } from "../../../renderer";
@@ -18,8 +19,8 @@ export interface QuitTakeDeps {
   renderer: Pick<Renderer, "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion">;
   bus: Pick<EventBus, "push">;
   speech: Pick<SpeechPlayback, "speakAside">;
-  /** One line of the quit_confirm tier in the current language; undefined when the tier is empty. */
-  line(): string | undefined;
+  /** The quit_confirm tier in the current language. */
+  lines(): string[];
   labels(): { label: string; heldLabel: string };
   now?: () => number;
 }
@@ -40,6 +41,7 @@ type Phase = "reach" | "carry" | "held" | "return" | null;
 
 export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   const now = deps.now ?? Date.now;
+  const lineBag = createShuffleBag();
   const subscribers = new Set<() => void>();
   let holdValue: MenuHold | undefined;
   let phase: Phase = null;
@@ -230,7 +232,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     if (lineSaid) return;
     lineSaid = true;
     if (!deps.availability.isConversationFree()) return;
-    const line = deps.line();
+    const line = lineBag.draw(deps.lines());
     if (line !== undefined) deps.speech.speakAside(line);
   }
 
