@@ -85,6 +85,8 @@ export interface SpeechPlaybackOptions {
   createPipeline?: (opts: TtsPipelineOptions) => TtsPipeline;
   /** Called after stopMouth/finishSpeech and giving speech's face back on each playback-end. */
   onPlaybackEnd?: () => void;
+  /** Called at each voiced sentence start, and once at a reply's first unvoiced sentence. */
+  onSentenceStart?: () => void;
   /** A backend utterance opened. Client-side phrases (speakAside) never report. */
   onUtteranceStart?: (identity: UtteranceIdentity) => void;
   onUtteranceEnd?: (
@@ -155,10 +157,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     identity?: UtteranceIdentity;
     displayIdentity?: UtteranceIdentity;
     drained?: Array<() => void>;
+    sentenceStartFired?: boolean;
   };
   let open: Utterance | null = null;
   // One entry per end() whose playback boundary has not fired yet — mirrors the pipeline's boundary queue.
   const queued: Utterance[] = [];
+  // The utterance each submitted sentence belongs to, for the unvoiced sentence-start gate.
+  const sentenceUtterances = new Map<number, Utterance>();
   // The current mute window already reported its cut-off backend utterance. Clears with `muted`.
   let mutedReported = false;
   // Callbacks registered with no utterance open or queued — they run at the next playback end.
@@ -372,7 +377,18 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         renderer.setMouthOpen(rms);
       },
       onCuePlay: applyCue,
-      onSentencePlayback: (event) => emit(() => surfaces.speechPlayback(event)),
+      onSentencePlayback: (event) => {
+        emit(() => surfaces.speechPlayback(event));
+        if (event.type === "end") return;
+        const utterance = sentenceUtterances.get(event.sentence);
+        if (event.type === "start") {
+          if (utterance) utterance.sentenceStartFired = true;
+          options.onSentenceStart?.();
+        } else if (!utterance?.sentenceStartFired) {
+          if (utterance) utterance.sentenceStartFired = true;
+          options.onSentenceStart?.();
+        }
+      },
       onIdle: reportAudioOwed,
       onInterjectEnd: (outcome) => {
         interjectOutcomes.push(outcome);
@@ -385,6 +401,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           releaseSpeechFace();
         }
         const ended = queued.shift();
+        if (outcome !== undefined) {
+          for (const index of sentenceUtterances.keys()) {
+            if (index < outcome.boundary) sentenceUtterances.delete(index);
+          }
+        }
         if (ended?.identity) options.onUtteranceEnd?.("complete", undefined, ended.identity);
         options.onPlaybackEnd?.();
         reportAudioOwed();
@@ -411,6 +432,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   function pushSentence(sentence: SpeechSentence): void {
     const display = open?.displayIdentity;
     const index = muted ? -1 : pipeline.pushSentence(sentence.spoken, lineTracked);
+    if (index !== -1 && open) sentenceUtterances.set(index, open);
     emit(() => surfaces.pushSpeech(sentence.slice, display, index === -1 ? undefined : index));
   }
 
@@ -548,6 +570,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetLine();
       pipeline.dispose();
       pipeline = buildPipeline();
+      sentenceUtterances.clear();
       // The disposed pipeline never fires its boundary — a callback still waiting on it would
       // otherwise fire on whatever drains next, applying a now-superseded turn's cue.
       drainedCallbacks = [];
@@ -566,6 +589,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       cutBreakOff();
       const split = cutSplit();
       resetLine();
+      sentenceUtterances.clear();
       // Abnormal end: dispose the pipeline + release the held bubble immediately. No rebuild, as there's no next turn.
       pipeline.dispose();
       // No next turn to drain them, and nothing here should still speak.
@@ -653,6 +677,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     dispose() {
       cutBreakOff();
       pipeline.dispose();
+      sentenceUtterances.clear();
       releaseSpeechFace();
       drainedCallbacks = [];
       settleAsides("cut");
