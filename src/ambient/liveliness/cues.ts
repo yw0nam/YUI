@@ -10,13 +10,6 @@
 
 import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 
-// ── Constants (spec) ──
-export const BLINK_MIN_MS = 3000; // blink averages a random 3~6s
-export const BLINK_MAX_MS = 6000;
-export const BLINK_DURATION_MS = 150; // eye pulse 150ms
-export const BREATH_PERIOD_S = 4; // 4s period
-export const LOOK_MIN_MS = 30_000; // look_around 30~120s
-export const LOOK_MAX_MS = 120_000;
 export const IDLE_RETURNED_MS = 900; // idle_returned slight upward gaze
 
 /** rng is injectable for determinism/testing (defaults to Math.random). */
@@ -28,26 +21,34 @@ export function randRange(min: number, max: number, rng: Rng = Math.random): num
 }
 
 /** Delay (ms) until the next blink. */
-export function nextBlinkDelay(_knobs: LivelinessKnobs, _rng: Rng = Math.random): number {
-  return 0;
+export function nextBlinkDelay(knobs: LivelinessKnobs, rng: Rng = Math.random): number {
+  return randRange(knobs.blink_min_s * 1000, knobs.blink_max_s * 1000, rng);
 }
 
 /** Delay (ms) until the next look_around. */
-export function nextLookDelay(_knobs: LivelinessKnobs, _rng: Rng = Math.random): number {
-  return 0;
+export function nextLookDelay(knobs: LivelinessKnobs, rng: Rng = Math.random): number {
+  return randRange(knobs.look_min_s * 1000, knobs.look_max_s * 1000, rng);
+}
+
+/** Total length (ms) of the blink envelope. */
+export function blinkDurationMs(knobs: LivelinessKnobs): number {
+  return knobs.blink_close_ms + knobs.blink_hold_ms + knobs.blink_open_ms;
 }
 
 /**
  * blink weight — given tMs elapsed since blink start, returns 0..1 (eye-closed amount).
  * Triangular pulse: 0 → (midpoint)1 → 0. 0 outside the window.
  */
-export function blinkEnvelope(_tMs: number, _knobs: LivelinessKnobs): number {
-  return 0;
+export function blinkEnvelope(tMs: number, knobs: LivelinessKnobs): number {
+  const total = blinkDurationMs(knobs);
+  if (tMs <= 0 || tMs >= total) return 0;
+  const half = total / 2;
+  return tMs < half ? tMs / half : 1 - (tMs - half) / half;
 }
 
 /** breath sine — given elapsed seconds, returns -1..1. */
-export function breathOffset(_elapsedS: number, _knobs: LivelinessKnobs): number {
-  return 0;
+export function breathOffset(elapsedS: number, knobs: LivelinessKnobs): number {
+  return Math.sin((elapsedS / knobs.breath_period_s) * Math.PI * 2);
 }
 
 /** Normalized idle_sway components (roughly -1..1). Irrational-ratio multi-frequency mix for non-repeating naturalness. */

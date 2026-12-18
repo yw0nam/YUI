@@ -6,10 +6,10 @@
  * adds bone (head/spine/chest) rotations on top of what the motion wrote. Both run just before vrm.update.
  *
  * Cue table:
- *  - blink         : random 3~6s, 150ms pulse
+ *  - blink         : random 1.2~7s, 250ms pulse
  *  - idle_sway     : always, head/spine multi-frequency sine
  *  - breath        : 4s period, chest/spine sine
- *  - look_around   : random 30~120s, head gaze target shift (damped)
+ *  - look_around   : random 15~40s, head gaze target shift (damped)
  *  - idle_returned : one slight upward gaze ~900ms
  *
  * Pure cue math lives in ./cues.ts. Here we only handle timers, state, and VRM writes.
@@ -34,15 +34,7 @@ export interface Tier1Engine {
   stop(): void;
 }
 
-// ── Amplitude (radians) — all subtle. It should feel "alive", not like "dancing". ──
-const SWAY = {
-  headYaw: 0.1,
-  headPitch: 0.07,
-  headRoll: 0.06,
-  spinePitch: 0.04,
-} as const;
-const BREATH_AMP = 0.044; // chest sine
-const LOOK_LAMBDA = 1.8; // look target damping speed
+const DEG = Math.PI / 180;
 const IDLE_RETURN_AMP = -0.09; // slight upward on idle return
 
 /** Capabilities resolved once per VRM (which bones/expressions exist). Re-resolved on hot-swap. */
@@ -76,17 +68,19 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   let unsubTick: (() => void) | null = null;
   let unsubBones: (() => void) | null = null;
   let started = false;
+  // Absent until setConfig: no blink and no bone offsets before the avatar config arrives.
+  let knobs: LivelinessKnobs | null = null;
 
   // Per-VRM cache
   let capsVrm: VRM | null = null;
   let caps: Caps | null = null;
 
   // blink state (in ms, ctx.elapsed*1000). A null next time is scheduled on the next tick.
-  let nextBlinkAtMs: number | null = cues.nextBlinkDelay();
+  let nextBlinkAtMs: number | null = null;
   let blinkStartMs: number | null = null;
 
   // look_around state
-  let nextLookAtMs = cues.nextLookDelay();
+  let nextLookAtMs: number | null = null;
   let lookTargetYaw = 0;
   let lookTargetPitch = 0;
   let lookYaw = 0;
@@ -141,22 +135,24 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
 
   /** Pre-mixer: the blink expression, so a clip's own expression track still wins over it. */
   const blinkTick: TickFn = (ctx) => {
+    if (!knobs) return;
+    const k = knobs;
     const { vrm } = ctx;
     const tMs = ctx.elapsed * 1000;
     const c = capsFor(vrm);
 
     // kept even under reduced-motion — blinking is not vestibular stimulation
-    nextBlinkAtMs ??= tMs + cues.nextBlinkDelay();
+    nextBlinkAtMs ??= tMs + cues.nextBlinkDelay(k);
     if (blinkStartMs === null && tMs >= nextBlinkAtMs) {
       blinkStartMs = tMs;
     }
     let blinkW = 0;
     if (blinkStartMs !== null) {
       const e = tMs - blinkStartMs;
-      blinkW = cues.blinkEnvelope(e);
-      if (e >= cues.BLINK_DURATION_MS) {
+      blinkW = cues.blinkEnvelope(e, k);
+      if (e >= cues.blinkDurationMs(k)) {
         blinkStartMs = null;
-        nextBlinkAtMs = tMs + cues.nextBlinkDelay();
+        nextBlinkAtMs = tMs + cues.nextBlinkDelay(k);
       }
     }
     if (vrm.expressionManager) {
@@ -170,6 +166,8 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
 
     // reduced-motion: keep only blink; the bones stay as the motion wrote them.
     if (reduce) return;
+    if (!knobs) return;
+    const k = knobs;
     const c = capsFor(ctx.vrm);
     const tMs = elapsed * 1000;
 
@@ -177,17 +175,18 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     const sway = cues.swayOffsets(elapsed);
 
     // ── breath ──
-    const breath = cues.breathOffset(elapsed) * BREATH_AMP;
+    const breath = cues.breathOffset(elapsed, k) * k.breath_deg * DEG;
 
     // ── look_around ── (new target when the period is reached, damped every frame)
+    nextLookAtMs ??= tMs + cues.nextLookDelay(k);
     if (tMs >= nextLookAtMs) {
       const t = cues.nextLookTarget();
       lookTargetYaw = t.yaw;
       lookTargetPitch = t.pitch;
-      nextLookAtMs = tMs + cues.nextLookDelay();
+      nextLookAtMs = tMs + cues.nextLookDelay(k);
     }
-    lookYaw = cues.damp(lookYaw, lookTargetYaw, LOOK_LAMBDA, dt);
-    lookPitch = cues.damp(lookPitch, lookTargetPitch, LOOK_LAMBDA, dt);
+    lookYaw = cues.damp(lookYaw, lookTargetYaw, k.look_smooth, dt);
+    lookPitch = cues.damp(lookPitch, lookTargetPitch, k.look_smooth, dt);
 
     // ── Compose one-shot cues + drop expired ones ──
     let bobPitch = 0;
@@ -205,9 +204,9 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
         c.head,
         quat.setFromEuler(
           euler.set(
-            c.pitchSign * (sway.headPitch * SWAY.headPitch + lookPitch + bobPitch), // x = pitch
-            sway.headYaw * SWAY.headYaw + lookYaw, // y = yaw
-            sway.headRoll * SWAY.headRoll, // z = roll
+            c.pitchSign * (sway.headPitch * k.sway_head_pitch_deg * DEG + lookPitch + bobPitch), // x = pitch
+            sway.headYaw * k.sway_head_yaw_deg * DEG + lookYaw, // y = yaw
+            sway.headRoll * k.sway_head_roll_deg * DEG, // z = roll
           ),
         ),
       );
@@ -216,14 +215,24 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     if (c.spine) {
       add(
         c.spine,
-        quat.setFromEuler(euler.set(sway.spinePitch * SWAY.spinePitch + breath * 0.4, 0, 0)),
+        quat.setFromEuler(
+          euler.set(
+            sway.spinePitch * k.sway_spine_pitch_deg * DEG + breath * k.breath_spine_share,
+            0,
+            0,
+          ),
+        ),
       );
     }
-    if (c.chest) add(c.chest, quat.setFromEuler(euler.set(breath * 0.6, 0, 0)));
+    if (c.chest) {
+      add(c.chest, quat.setFromEuler(euler.set(breath * (1 - k.breath_spine_share), 0, 0)));
+    }
   };
 
   return {
-    setConfig(_knobs) {},
+    setConfig(next) {
+      knobs = next;
+    },
     start() {
       if (started) return;
       started = true;
