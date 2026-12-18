@@ -89,6 +89,7 @@ function fakeRenderer() {
     events: [] as string[],
     released: [] as string[],
     held: [] as string[],
+    faces: [] as Array<{ id: string; strength?: string }>,
   };
   const faceOf = (id: string): FaceLease => ({
     release: () => {
@@ -100,9 +101,10 @@ function fakeRenderer() {
       state.events.push(`hold:${id}`);
     },
   });
-  const show = (id: string): FaceLease => {
-    state.events.push(`show:${id}`);
-    return faceOf(id);
+  const show = (signal: { id: string; strength?: string }): FaceLease => {
+    state.faces.push(signal);
+    state.events.push(`show:${signal.id}`);
+    return faceOf(signal.id);
   };
   const move = (id: string | null): void => {
     state.motion = id ?? "idle";
@@ -124,7 +126,7 @@ function fakeRenderer() {
       stopMouth: () => {
         state.mouthOpen = 0;
       },
-      showFace: (signal: { id: string }) => show(signal.id),
+      showFace: (signal: { id: string; strength?: string }) => show(signal),
       playMotion: (motion: { id: string } | null): MotionClaim | null => {
         move(motion?.id ?? null);
         if (!motion) {
@@ -861,6 +863,15 @@ describe("createSpeechPlayback — cues", () => {
     expect(h.renderer.released).toEqual(released);
   });
 
+  it("shows a voiced cue's strength beside its emotion id", async () => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "happy", strength: "low" });
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.renderer.faces).toEqual([{ id: "happy", strength: "low" }]);
+  });
+
   it("merges a cue placed before a block with the next cue on the sentence after it", async () => {
     const h = setup();
     h.sp.setCue({ motion_id: "wave" });
@@ -1039,6 +1050,13 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
 });
 
 describe("createSpeechPlayback — a cue with no speech behind it", () => {
+  it("shows a silent cue's strength beside its emotion id", () => {
+    const h = setup();
+    h.sp.silentCue({ emotion_id: "happy", strength: "low" });
+
+    expect(h.renderer.faces).toEqual([{ id: "happy", strength: "low" }]);
+  });
+
   it("renders at once when no motion is held, gives its face back after the hold, and stays out of the next sentence", async () => {
     const h = setup();
     h.sp.silentCue({ emotion_id: "sad", motion_id: "sit" });

@@ -133,6 +133,12 @@ describe("render_turn — speaking segments", () => {
     ]);
   });
 
+  it("hands a cue's strength on beside its emotion", () => {
+    turn().render(frame([{ cues: [{ emotion_id: "happy", strength: "low" }], speech: "Hi." }]));
+
+    expect(pipeline.spoken[0]!.cue).toEqual({ emotion_id: "happy", strength: "low" });
+  });
+
   it("merges a segment's cues so every channel survives", () => {
     turn().render(
       frame([{ cues: [{ motion_id: "wave" }, { emotion_id: "happy" }], speech: "Hi." }]),

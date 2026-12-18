@@ -927,6 +927,42 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     resolvers[1].resolve(bufFor(1));
   });
 
+  it("carries a pending cue's strength beside its emotion when a later cue adds a motion", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy", strength: "low" });
+    pipe.setCue({ motion_id: "wave" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(cuePlays).toEqual([{ emotion_id: "happy", strength: "low", motion_id: "wave" }]);
+    finish();
+    await tick();
+  });
+
+  it("ignores a strength-only cue and keeps the emotion already pending", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy" });
+    pipe.setCue({ strength: "low" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(cuePlays).toEqual([{ emotion_id: "happy" }]);
+    finish();
+    await tick();
+  });
+
   it("failed synth still triggers onCuePlay for its index (failed-skip path)", async () => {
     const { synth, resolvers } = deferredSynth();
     const { sink, finish } = recordingSink();
