@@ -869,6 +869,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         t,
       }).dispose,
     );
+    register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {
       restoreSignals: signalsSource.restore,

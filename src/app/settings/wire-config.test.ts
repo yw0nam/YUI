@@ -158,6 +158,7 @@ const RELOAD_CFG = {
     available: [],
     vrm_url: "/vrms/x.vrm",
     tap: { touch_emotion_hold_ms: 4000 },
+    liveliness: { blink_median_s: 2.7 },
   },
   motions: {
     idle: {
@@ -191,6 +192,7 @@ describe("wireConfigReload", () => {
         setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
+      ambient: { setConfig: vi.fn((_knobs: unknown) => void calls.push("ambient.setConfig")) },
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
@@ -233,6 +235,7 @@ describe("wireConfigReload", () => {
           "setFaceHoldMs",
           "setFraming",
           "setGaze",
+          "ambient.setConfig",
           "setHitTestThreshold",
           "setManifest",
           "loadVrmSerialized",
@@ -240,9 +243,13 @@ describe("wireConfigReload", () => {
       ],
     ];
     for (const [section, expected] of cases) {
-      const { calls, listeners } = reloadDeps();
+      const { deps, calls, listeners } = reloadDeps();
       listeners[0]!(RELOAD_CFG, new Set([section]));
       expect(calls).toEqual(expected);
+      if (section === "avatar") {
+        expect(deps.ambient.setConfig).toHaveBeenCalledOnce();
+        expect(deps.ambient.setConfig.mock.calls[0]?.[0]).toBe(RELOAD_CFG.avatar.liveliness);
+      }
     }
   });
 
