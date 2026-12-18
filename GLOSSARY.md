@@ -174,7 +174,7 @@ A `.vrma` clip the user added from Settings › Body › Motions. It is a motion
 _Avoid_: user clip, imported motion, my motion
 
 **Ambient (Tier 1)**:
-Backend-independent idle life — blink, sway, breath. Runs always; attenuates under reduced-motion.
+Backend-independent idle life — blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. Runs always; under reduced motion only the blink stays.
 
 **Filler**:
 A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction or her Ask window opening. It is stagecraft, not thinking, and never influences what the brain says.

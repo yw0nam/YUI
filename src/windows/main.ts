@@ -340,6 +340,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // consumed during dispatcher·tts wiring. VRM displayed via avatar.vrm_url.
   try {
     const cfg = await config.load();
+    ambient.setConfig(cfg.avatar.liveliness);
     characterName.setPersona(cfg.persona);
     activeHours.setPersona(cfg.persona);
     if (isDisposed()) return { dispose };
@@ -506,6 +507,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         config,
         renderer,
         surfaces,
+        ambient,
         getGuardrails: petConfig.getGuardrails,
         configured,
         vrm,

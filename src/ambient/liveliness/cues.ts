@@ -8,13 +8,8 @@
  * Amplitude (radians) is multiplied in by the engine. Here we only produce the "shape".
  */
 
-// ── Constants (spec) ──
-export const BLINK_MIN_MS = 3000; // blink averages a random 3~6s
-export const BLINK_MAX_MS = 6000;
-export const BLINK_DURATION_MS = 150; // eye pulse 150ms
-export const BREATH_PERIOD_S = 4; // 4s period
-export const LOOK_MIN_MS = 30_000; // look_around 30~120s
-export const LOOK_MAX_MS = 120_000;
+import type { LivelinessKnobs } from "../../config/validators/avatar/types";
+
 export const IDLE_RETURNED_MS = 900; // idle_returned slight upward gaze
 
 /** rng is injectable for determinism/testing (defaults to Math.random). */
@@ -25,45 +20,81 @@ export function randRange(min: number, max: number, rng: Rng = Math.random): num
   return min + (max - min) * rng();
 }
 
-/** Delay (ms) until the next blink. BLINK_MIN_MS..BLINK_MAX_MS. */
-export function nextBlinkDelay(rng: Rng = Math.random): number {
-  return randRange(BLINK_MIN_MS, BLINK_MAX_MS, rng);
+/** Standard normal draw from two uniforms (Box–Muller). */
+function normal(rng: Rng): number {
+  const u1 = rng();
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(Math.max(u1, Number.MIN_VALUE))) * Math.cos(2 * Math.PI * u2);
 }
 
-/** Delay (ms) until the next look_around. LOOK_MIN_MS..LOOK_MAX_MS. */
-export function nextLookDelay(rng: Rng = Math.random): number {
-  return randRange(LOOK_MIN_MS, LOOK_MAX_MS, rng);
+/** Delay (ms) until the next blink — log-normal, redrawn out of range up to 8 times then clamped. */
+export function nextBlinkDelay(knobs: LivelinessKnobs, rng: Rng = Math.random): number {
+  const min = knobs.blink_min_s * 1000;
+  const max = knobs.blink_max_s * 1000;
+  let ms = min;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    ms = Math.exp(Math.log(knobs.blink_median_s) + knobs.blink_sigma * normal(rng)) * 1000;
+    if (ms >= min && ms <= max) return ms;
+  }
+  return Math.min(max, Math.max(min, ms));
+}
+
+/** Delay (ms) until the next look_around. */
+export function nextLookDelay(knobs: LivelinessKnobs, rng: Rng = Math.random): number {
+  return randRange(knobs.look_min_s * 1000, knobs.look_max_s * 1000, rng);
+}
+
+/** Total length (ms) of the blink envelope. */
+export function blinkDurationMs(knobs: LivelinessKnobs): number {
+  return knobs.blink_close_ms + knobs.blink_hold_ms + knobs.blink_open_ms;
 }
 
 /**
  * blink weight — given tMs elapsed since blink start, returns 0..1 (eye-closed amount).
- * Triangular pulse: 0 → (midpoint)1 → 0. 0 outside the window.
+ * Closes linearly, holds at 1, then opens linearly. 0 outside the window.
  */
-export function blinkEnvelope(tMs: number): number {
-  if (tMs <= 0 || tMs >= BLINK_DURATION_MS) return 0;
-  const half = BLINK_DURATION_MS / 2;
-  return tMs < half ? tMs / half : 1 - (tMs - half) / half;
+export function blinkEnvelope(tMs: number, knobs: LivelinessKnobs): number {
+  const closeEnd = knobs.blink_close_ms;
+  const holdEnd = closeEnd + knobs.blink_hold_ms;
+  const openEnd = holdEnd + knobs.blink_open_ms;
+  if (tMs <= 0 || tMs >= openEnd) return 0;
+  if (tMs < closeEnd) return tMs / closeEnd;
+  if (tMs <= holdEnd) return 1;
+  return 1 - (tMs - holdEnd) / knobs.blink_open_ms;
 }
 
-/** breath sine — given elapsed seconds, returns -1..1. period = BREATH_PERIOD_S. */
-export function breathOffset(elapsedS: number): number {
-  return Math.sin((elapsedS / BREATH_PERIOD_S) * Math.PI * 2);
+/** breath sine — given elapsed seconds, returns -1..1. */
+export function breathOffset(elapsedS: number, knobs: LivelinessKnobs): number {
+  return Math.sin((elapsedS / knobs.breath_period_s) * Math.PI * 2);
 }
 
-/** Normalized idle_sway components (roughly -1..1). Irrational-ratio multi-frequency mix for non-repeating naturalness. */
+/** Fixed fractions spreading each sway component across the period bounds. */
+const SWAY_PERIOD_FRACTIONS = [0, 0.382, 0.618, 1, 0.236, 0.854, 0.5] as const;
+
+/** Period (s) of each idle_sway sine component, spread across the sway period bounds. */
+function swayPeriods(knobs: LivelinessKnobs): number[] {
+  const span = knobs.sway_max_period_s - knobs.sway_min_period_s;
+  return SWAY_PERIOD_FRACTIONS.map((fraction) => knobs.sway_min_period_s + fraction * span);
+}
+
+/** Normalized idle_sway components (roughly -1..1). Irrational phases over spread periods. */
 interface SwayOffsets {
   headYaw: number;
   headPitch: number;
   headRoll: number;
   spinePitch: number;
+  spineRoll: number;
 }
-export function swayOffsets(elapsedS: number): SwayOffsets {
-  const t = elapsedS;
+export function swayOffsets(elapsedS: number, knobs: LivelinessKnobs): SwayOffsets {
+  const periods = swayPeriods(knobs);
+  const wave = (i: number, phase: number): number =>
+    Math.sin((elapsedS / periods[i]!) * Math.PI * 2 + phase);
   return {
-    headYaw: Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.13 + 1.1) * 0.4,
-    headPitch: Math.sin(t * 0.27 + 1.3) * 0.6 + Math.sin(t * 0.11) * 0.4,
-    headRoll: Math.sin(t * 0.21 + 0.5) * 0.5,
-    spinePitch: Math.sin(t * 0.19 + 0.2) * 0.6,
+    headYaw: wave(0, 0) * 0.6 + wave(1, 1.1) * 0.4,
+    headPitch: wave(2, 1.3) * 0.6 + wave(3, 0) * 0.4,
+    headRoll: wave(4, 0.5) * 0.5,
+    spinePitch: wave(5, 0.2) * 0.6,
+    spineRoll: wave(6, 0.9) * 0.6,
   };
 }
 
@@ -84,14 +115,18 @@ export function damp(current: number, target: number, lambda: number, dt: number
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
+const DEG = Math.PI / 180;
+
 /** look_around target — small yaw/pitch (radians). Kept modest around front-facing. */
 interface LookTarget {
   yaw: number;
   pitch: number;
 }
-export function nextLookTarget(rng: Rng = Math.random): LookTarget {
+export function nextLookTarget(knobs: LivelinessKnobs, rng: Rng = Math.random): LookTarget {
+  const yaw = knobs.look_yaw_deg * DEG;
+  const pitch = knobs.look_pitch_deg * DEG;
   return {
-    yaw: randRange(-0.3, 0.3, rng),
-    pitch: randRange(-0.12, 0.12, rng),
+    yaw: randRange(-yaw, yaw, rng),
+    pitch: randRange(-pitch, pitch, rng),
   };
 }

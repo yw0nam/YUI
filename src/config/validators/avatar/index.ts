@@ -9,6 +9,7 @@ import { validateGaze } from "./gaze";
 import { validateDragHoldMs, validateGestureCues } from "./gestures";
 import { validateHitTest } from "./hit-test";
 import { validateJump } from "./jump";
+import { validateLiveliness } from "./liveliness";
 import { validatePeek } from "./peek";
 import { validateStage } from "./stage";
 import { validateTap } from "./tap";
@@ -24,6 +25,7 @@ import type {
   GestureCuesConfig,
   HitTestKnobs,
   JumpConfig,
+  LivelinessKnobs,
   PeekConfig,
   PerchWalkConfig,
   StageConfig,
@@ -73,6 +75,7 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
   const drag_hold_ms = validateDragHoldMs(raw, ctx);
   const gesture_cues = validateGestureCues(raw, ctx);
   const gaze = validateGaze(raw, ctx);
+  const liveliness = validateLiveliness(raw, ctx);
 
   assertValid(file, issues);
   return {
@@ -92,6 +95,7 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
     drag_hold_ms: drag_hold_ms as number,
     gesture_cues: gesture_cues as GestureCuesConfig,
     gaze: gaze as GazeKnobs,
+    liveliness: liveliness as LivelinessKnobs,
     ...(available !== undefined ? { available } : {}),
   };
 }
