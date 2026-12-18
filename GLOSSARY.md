@@ -176,6 +176,10 @@ _Avoid_: user clip, imported motion, my motion
 **Ambient (Tier 1)**:
 Backend-independent idle life — blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. Runs always; under reduced motion only the blink stays.
 
+**Attention**:
+Where her gaze and head point during a conversation, chosen by one renderer-local gaze arbitrator: tool-panel gaze, then conversation attention, then OS cursor follow, then ambient look-around. Its four phases, highest priority first, are `speaking`, `waiting`, `listening`, and `composing`: `waiting` averts up and to the side in holds, `speaking` looks at the user with brief side/down aversions and a linger after speech ends, `listening` looks at the user with aversions and nods, and `composing` adds a light head roll. It is backend-free and keeps no state outside the renderer.
+_Avoid_: gaze mode, focus
+
 **Filler**:
 A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction or her Ask window opening. It is stagecraft, not thinking, and never influences what the brain says.
 _Avoid_: thinking, placeholder, stall
