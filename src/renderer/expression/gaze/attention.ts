@@ -1,4 +1,4 @@
-/** Conversation attention phase reducer: turns held phases into a gaze pose (no three.js). */
+/** Conversation attention phase reducer: turns held phases into a gaze pose (no scene objects). */
 
 import * as THREE from "three";
 import type { AttentionKnobs } from "../../../config/validators/avatar/types";
