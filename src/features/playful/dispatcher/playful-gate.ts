@@ -109,6 +109,6 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     markControlReaction(control, at = now()) {
       lastControlAt.set(control, at);
     },
-    etiquetteAllows: () => undefined as never,
+    etiquetteAllows: () => evaluatePlayfulGate(gateInput(true)),
   };
 }

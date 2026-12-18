@@ -837,7 +837,8 @@ const ko: Record<string, string> = {
   "presentation.aria": "발표 중 자리 비우기",
   "playful.section": "장난스러운 반응",
   "playful.label": "장난스러운 반응",
-  "playful.sub": "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나 제어 변경에 반응합니다.",
+  "playful.sub":
+    "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나, 종료 버튼을 붙잡거나, 제어 변경에 반응합니다.",
   "playful.aria": "장난스러운 반응",
   "playful.excluded_label": "제외할 앱",
   "playful.excluded_sub": "아래 앱이 화면 앞에 있을 때는 장난스러운 반응을 잠시 멈춥니다.",

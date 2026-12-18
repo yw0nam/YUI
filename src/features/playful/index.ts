@@ -1,5 +1,6 @@
 // The playful slice: what app/ and windows/ use.
 
+export type { QuitTake, QuitTakeDeps } from "./ambient/quit-take";
 export {
   type ControlReactionsDeps,
   createControlReactions,

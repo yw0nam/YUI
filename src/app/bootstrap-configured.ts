@@ -353,6 +353,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       relations: phase1.conversation.relationsStore,
       config,
       renderer,
+      availability: () => availability,
+      speech: { speakAside: (text) => voice.speechPlayback.speakAside(text) },
       surfaces,
     });
     register(playful.dispose);
@@ -813,6 +815,8 @@ const realFactories: ConfiguredBootstrapFactories = {
         onResisted: playful.handleResisted,
         subscribeRest: phase1.activeHours.subscribeRest,
         subscribeAttitude: relationShift.subscribeShown,
+        subscribeHold: playful.quitTake.subscribe,
+        onClosed: playful.quitTake.drop,
         ports: createCharacterMenuPorts({
           host: phase1.menuHost,
           stores: settings,
@@ -833,6 +837,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           clearLocalAccess: () => localAccess.clearCaller(),
           getResistibleActions: playful.getResistibleActions,
           quitApp,
+          quitTake: playful.quitTake,
           notice: phase1.turnNotice,
         }),
       }),

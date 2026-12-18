@@ -1,10 +1,11 @@
 /** Her side of the Quit take: answers in place or takes the held pill, holds it, and pushes one turn after a put-back. */
 
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
+import type { EmotionId } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
-import type { MenuHold } from "../../../io/bridge/settings-bridge";
+import type { MenuHold, MenuHoldRect } from "../../../io/bridge/settings-bridge";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
-import type { Renderer } from "../../../renderer";
+import { type FaceLease, HELD_PILL_CLIP_IDS, type Renderer } from "../../../renderer";
 import type { PlayfulGate } from "../dispatcher/playful-gate";
 
 export interface QuitTakeDeps {
@@ -32,14 +33,226 @@ export interface QuitTake {
   dispose(): void;
 }
 
-export function createQuitTake(_deps: QuitTakeDeps): QuitTake {
+type Phase = "reach" | "carry" | "held" | "return" | null;
+
+export function createQuitTake(deps: QuitTakeDeps): QuitTake {
+  const now = deps.now ?? Date.now;
+  const subscribers = new Set<() => void>();
+  let holdValue: MenuHold | undefined;
+  let phase: Phase = null;
+  /** A request awaiting its clips; a drop or dispose cancels it. */
+  let pending: { cancelled: boolean } | null = null;
+  let returning = false;
+  let turnPushed = false;
+  let lineSaid = false;
+  let takeMirror = false;
+  let faceLease: FaceLease | null = null;
+  let disposed = false;
+
+  function notify(): void {
+    for (const cb of [...subscribers]) cb();
+  }
+
+  function setHold(next: MenuHold | undefined): void {
+    if (holdValue === next) return;
+    holdValue = next;
+    notify();
+  }
+
+  /** Subscribers read `in_place` synchronously; the silent clear keeps it from answering a later pick. */
+  function reportInPlace(): void {
+    holdValue = { phase: "in_place" };
+    notify();
+    holdValue = undefined;
+  }
+
+  function resetTake(): void {
+    phase = null;
+    returning = false;
+    turnPushed = false;
+    lineSaid = false;
+    takeMirror = false;
+  }
+
+  /** Shows the new face first, then gives the old lease back. */
+  function showFace(id: EmotionId): void {
+    const next = deps.renderer.showFace({ id });
+    const previous = faceLease;
+    faceLease = next;
+    previous?.release();
+  }
+
+  function releaseFace(): void {
+    const lease = faceLease;
+    faceLease = null;
+    lease?.release();
+  }
+
+  function releaseFaceAfterHold(): void {
+    const lease = faceLease;
+    faceLease = null;
+    lease?.releaseAfterHold();
+  }
+
+  function cancelPending(): void {
+    if (pending === null) return;
+    pending.cancelled = true;
+    pending = null;
+  }
+
+  function pushTurn(): void {
+    if (!returning || turnPushed) return;
+    turnPushed = true;
+    deps.bus.push({
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: now(),
+      payload: {},
+    });
+  }
+
+  function refuse(): void {
+    releaseFace();
+    resetTake();
+    reportInPlace();
+  }
+
+  function canTake(): boolean {
+    return (
+      deps.gate.etiquetteAllows() &&
+      deps.availability.isStanding() &&
+      deps.availability.isConversationFree() &&
+      deps.availability.canClaimBody()
+    );
+  }
+
+  async function request(side: "left" | "right"): Promise<void> {
+    if (disposed || pending !== null || (phase !== null && phase !== "return")) return;
+    if (!canTake()) {
+      refuse();
+      return;
+    }
+    const token = { cancelled: false };
+    pending = token;
+    try {
+      await Promise.all(HELD_PILL_CLIP_IDS.map((id) => deps.renderer.preloadMotion(id)));
+    } finally {
+      if (pending === token) pending = null;
+    }
+    if (token.cancelled || disposed) return;
+    resetTake();
+    if (!deps.renderer.setHeldPill({ phase: "take", mirror: side === "right", ...deps.labels() })) {
+      refuse();
+      return;
+    }
+    takeMirror = side === "right";
+    phase = "reach";
+    setHold({ phase: "reach" });
+    showFace("surprised");
+  }
+
+  function putBack(): void {
+    if (disposed) return;
+    if (phase === "reach") {
+      deps.renderer.setHeldPill(null);
+      releaseFace();
+      resetTake();
+      setHold(undefined);
+      return;
+    }
+    if ((phase !== "carry" && phase !== "held") || returning) return;
+    returning = true;
+    showFace("happy");
+    deps.renderer.setHeldPill({ phase: "return", mirror: takeMirror, ...deps.labels() });
+  }
+
+  function hover(over: "slot" | "held" | null): void {
+    if (disposed || phase !== "held" || returning) return;
+    if (over === "slot") showFace("happy");
+    else if (over === "held") showFace("surprised");
+    else showFace("sad");
+  }
+
+  function drop(): void {
+    if (disposed) return;
+    cancelPending();
+    deps.renderer.setHeldPill(null);
+    releaseFace();
+    pushTurn();
+    resetTake();
+    setHold(undefined);
+  }
+
+  function onContact(rect: MenuHoldRect): void {
+    if (phase !== "reach") return;
+    phase = "carry";
+    setHold({ phase: "carry", rect });
+  }
+
+  function onAtChest(rect: MenuHoldRect): void {
+    if (phase !== "carry" || returning) return;
+    phase = "held";
+    setHold({ phase: "held", rect });
+    showFace("sad");
+    if (lineSaid) return;
+    lineSaid = true;
+    const line = deps.line();
+    if (line !== undefined) deps.speech.speakAside(line);
+  }
+
+  function onRelease(rect: MenuHoldRect): void {
+    if (!returning || (phase !== "carry" && phase !== "held")) return;
+    phase = "return";
+    setHold({ phase: "return", rect });
+    pushTurn();
+  }
+
+  function onDone(): void {
+    if (!returning) return;
+    pushTurn();
+    releaseFaceAfterHold();
+    resetTake();
+    setHold(undefined);
+  }
+
+  function onDropped(): void {
+    pushTurn();
+    releaseFace();
+    resetTake();
+    setHold(undefined);
+  }
+
+  const offHeldPill = deps.renderer.onHeldPill((event) => {
+    if (disposed) return;
+    if (event.beat === "contact") onContact(event.rect);
+    else if (event.beat === "at_chest") onAtChest(event.rect);
+    else if (event.beat === "release") onRelease(event.rect);
+    else if (event.beat === "done") onDone();
+    else onDropped();
+  });
+
   return {
-    async request() {},
-    putBack() {},
-    hover() {},
-    drop() {},
-    hold: () => undefined,
-    subscribe: () => () => {},
-    dispose() {},
+    request,
+    putBack,
+    hover,
+    drop,
+    hold: () => holdValue,
+    subscribe(cb) {
+      subscribers.add(cb);
+      return () => {
+        subscribers.delete(cb);
+      };
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelPending();
+      offHeldPill();
+      deps.renderer.setHeldPill(null);
+      releaseFace();
+      resetTake();
+      setHold(undefined);
+      subscribers.clear();
+    },
   };
 }
