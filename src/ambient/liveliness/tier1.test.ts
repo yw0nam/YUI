@@ -77,17 +77,21 @@ function makeVrm(opts: { blink?: boolean; metaVersion?: "0" | "1" } = {}) {
   return { vrm, bones, exprValues, elapsed: 0 };
 }
 
-/** Both frame hooks the engine registers, as captured from the fake renderer. */
+/** Both frame hooks and the gaze-shift listener the engine registers, as captured from the fake renderer. */
 interface Hooks {
   tick: TickFn | null;
   bones: BoneOffsetFn | null;
   gazeSaccades: boolean[];
+  gazeShift: () => (() => void) | null;
+  setMotion: (motion: ReturnType<Renderer["getCurrentMotion"]>) => void;
 }
 
-/** Minimal fake renderer that captures onTick(fn) and onBoneOffsets(fn). */
+/** Minimal fake renderer that captures onTick(fn), onBoneOffsets(fn) and onGazeShift(fn). */
 function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
   let tick: TickFn | null = null;
   let bones: BoneOffsetFn | null = null;
+  let gazeShift: (() => void) | null = null;
+  let currentMotion: ReturnType<Renderer["getCurrentMotion"]> = null;
   const gazeSaccades: boolean[] = [];
   const renderer = {
     onTick: (fn: TickFn) => {
@@ -102,6 +106,13 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
         bones = null;
       };
     },
+    onGazeShift: (fn: () => void) => {
+      gazeShift = fn;
+      return () => {
+        if (gazeShift === fn) gazeShift = null;
+      };
+    },
+    getCurrentMotion: () => currentMotion,
     setGazeSaccades: (enabled: boolean) => {
       gazeSaccades.push(enabled);
     },
@@ -110,7 +121,18 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
     playMotion: () => {},
     dispose: () => {},
   } as unknown as Renderer;
-  return { renderer, hooks: () => ({ tick, bones, gazeSaccades }) };
+  return {
+    renderer,
+    hooks: () => ({
+      tick,
+      bones,
+      gazeSaccades,
+      gazeShift: () => gazeShift,
+      setMotion: (motion) => {
+        currentMotion = motion;
+      },
+    }),
+  };
 }
 
 /** Stands in for the frame's restore: the bone is back at rest before the turn lands on it. */
@@ -149,30 +171,60 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
 
 const range = (a: number[]) => Math.max(...a) - Math.min(...a);
 
+/** Times (ms) a blink rises above zero after a frame at zero. */
+const blinkOnsetTimes = (samples: Array<{ elapsed: number; blink: number }>): number[] => {
+  const out: number[] = [];
+  for (let i = 0; i < samples.length; i++) {
+    if (samples[i]!.blink > 0 && (i === 0 || samples[i - 1]!.blink === 0)) {
+      out.push(samples[i]!.elapsed * 1000);
+    }
+  }
+  return out;
+};
+
+/** Blink timing far beyond any test window: only gaze shifts can start one. */
+const GAZE_KNOBS: LivelinessKnobs = {
+  ...KNOBS,
+  blink_min_s: 60,
+  blink_median_s: 60,
+  blink_max_s: 60,
+  blink_sigma: 0.01,
+  double_blink_chance: 0,
+};
+
 describe("Tier1Engine — drives a VRM (headless)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("registers one onTick and one onBoneOffsets hook on start, unregisters both on stop", () => {
+  it("registers onTick, onBoneOffsets and onGazeShift on start, unregisters all on stop", () => {
     const { renderer } = makeRenderer();
     const tickSpy = vi.spyOn(renderer, "onTick");
     const bonesSpy = vi.spyOn(renderer, "onBoneOffsets");
+    const gazeSpy = vi.spyOn(renderer, "onGazeShift");
     const stopTick = vi.fn();
     const stopBones = vi.fn();
+    const stopGaze = vi.fn();
     tickSpy.mockReturnValue(stopTick);
     bonesSpy.mockReturnValue(stopBones);
+    gazeSpy.mockReturnValue(stopGaze);
     const engine: Tier1Engine = createTier1Engine(renderer);
     engine.start();
-    expect([tickSpy.mock.calls.length, bonesSpy.mock.calls.length]).toEqual([1, 1]);
+    expect([tickSpy.mock.calls.length, bonesSpy.mock.calls.length, gazeSpy.mock.calls.length]).toEqual([
+      1, 1, 1,
+    ]);
     engine.start(); // idempotent
-    expect([tickSpy.mock.calls.length, bonesSpy.mock.calls.length]).toEqual([1, 1]);
+    expect([tickSpy.mock.calls.length, bonesSpy.mock.calls.length, gazeSpy.mock.calls.length]).toEqual([
+      1, 1, 1,
+    ]);
     engine.stop();
-    expect([stopTick.mock.calls.length, stopBones.mock.calls.length]).toEqual([1, 1]);
+    expect([stopTick.mock.calls.length, stopBones.mock.calls.length, stopGaze.mock.calls.length]).toEqual([
+      1, 1, 1,
+    ]);
   });
 
   it("writes auto-blink before the mixer, so a clip's later expression write wins", () => {
-    // Pin rng: blink at 4.5s, peak within a 5s window.
+    // Pin rng: 0.5 clamps to the 1.2 s interval; peak within a 5 s window.
     const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
     const CLIP_WEIGHT = 0.42;
     try {
@@ -216,7 +268,7 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
 
   it("blinks at least once within ~7s and reaches near-full closure", () => {
     // Pin rng: blink schedule is Math.random-based, and an unlucky second blink
-    // can straddle the final frame. 0.5 → blink at 4.5s, next at ~9.15s (outside window).
+    // can straddle the final frame. 0.5 clamps to the 1.2 s interval.
     const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
     try {
       const { renderer, hooks } = makeRenderer();
@@ -361,5 +413,102 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     });
     const after = drive(hooks(), m, 2);
     expect(range(after.map((s) => s.headY))).toBeLessThan(0.001);
+  });
+
+  it("a double-blink chance of 1 gives two blinks, then a periodic gap and no third", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig({
+        ...KNOBS,
+        blink_min_s: 2,
+        blink_median_s: 2,
+        blink_max_s: 2,
+        blink_sigma: 0.01,
+        double_blink_chance: 1,
+        look_min_s: 60,
+        look_max_s: 60,
+      });
+      engine.start();
+      const samples = drive(hooks(), m, 5.2);
+      const onsets = blinkOnsetTimes(samples);
+      expect(onsets).toHaveLength(3);
+      expect(onsets[1]! - onsets[0]!).toBeGreaterThan(430);
+      expect(onsets[1]! - onsets[0]!).toBeLessThan(510);
+      expect(onsets[2]! - onsets[1]!).toBeGreaterThan(2000);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("a gaze shift starts a blink on the next tick", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(GAZE_KNOBS);
+      engine.start();
+      const h = hooks();
+      expect(Math.max(...drive(h, m, 1).map((s) => s.blink))).toBe(0);
+      h.gazeShift()?.();
+      expect(Math.max(...drive(h, m, 0.1).map((s) => s.blink))).toBeGreaterThan(0.5);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("a gaze-shift blink waits out its cooldown", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(GAZE_KNOBS);
+      engine.start();
+      const h = hooks();
+      drive(h, m, 0.5);
+      h.gazeShift()?.();
+      const first = drive(h, m, 0.05);
+      expect(Math.max(...first.map((s) => s.blink))).toBeGreaterThan(0.3);
+      drive(h, m, 0.95);
+      h.gazeShift()?.();
+      const second = drive(h, m, 0.1);
+      expect(Math.max(...second.map((s) => s.blink))).toBe(0);
+      drive(h, m, 0.5);
+      h.gazeShift()?.();
+      const third = drive(h, m, 0.1);
+      expect(Math.max(...third.map((s) => s.blink))).toBeGreaterThan(0.3);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("under reduced motion a gaze shift fires no blink", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const blinkAfterShift = (reduced: boolean): number => {
+        vi.stubGlobal("matchMedia", () => ({
+          matches: reduced,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }));
+        const { renderer, hooks } = makeRenderer();
+        const m = makeVrm();
+        const engine = createTier1Engine(renderer);
+        engine.setConfig(GAZE_KNOBS);
+        engine.start();
+        const h = hooks();
+        drive(h, m, 0.5);
+        h.gazeShift()?.();
+        return Math.max(...drive(h, m, 0.1).map((s) => s.blink));
+      };
+      expect(blinkAfterShift(false)).toBeGreaterThan(0.5);
+      expect(blinkAfterShift(true)).toBe(0);
+    } finally {
+      rand.mockRestore();
+    }
   });
 });

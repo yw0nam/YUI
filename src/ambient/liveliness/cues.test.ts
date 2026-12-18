@@ -60,26 +60,32 @@ const KNOBS: LivelinessKnobs = {
 };
 
 describe("ambient/cues — blink", () => {
-  it("nextBlinkDelay stays within [blink_min_s, blink_max_s) for the rng range", () => {
-    expect(nextBlinkDelay(KNOBS, () => 0)).toBe(1200);
-    expect(nextBlinkDelay(KNOBS, () => 0.5)).toBeCloseTo(4100);
-    expect(nextBlinkDelay(KNOBS, () => 0.999)).toBeLessThan(7000);
-    expect(nextBlinkDelay(KNOBS, () => 0.999)).toBeGreaterThanOrEqual(1200);
+  it("nextBlinkDelay gives the median for a z of 0 and clamps a low draw to blink_min_s", () => {
+    expect(nextBlinkDelay(KNOBS, seq([0.5, 0.25]))).toBeCloseTo(2700);
+    expect(nextBlinkDelay(KNOBS, () => 0.5)).toBe(1200);
   });
 
-  it("blinkEnvelope is a 0→1→0 triangular pulse, 0 outside the window", () => {
+  it("nextBlinkDelay redraws a draw above blink_max_s", () => {
+    expect(nextBlinkDelay(KNOBS, seq([0.5, 0, 0.5, 0.25]))).toBeCloseTo(2700);
+  });
+
+  it("nextBlinkDelay clamps to blink_max_s after 8 out-of-range draws", () => {
+    expect(nextBlinkDelay(KNOBS, seq([0.5, 0]))).toBe(7000);
+  });
+
+  it("blinkEnvelope closes, holds and opens, and is 0 outside the window", () => {
     expect(blinkEnvelope(-5, KNOBS)).toBe(0);
     expect(blinkEnvelope(0, KNOBS)).toBe(0);
-    expect(blinkEnvelope(125, KNOBS)).toBeCloseTo(1); // peak (eyes shut)
+    expect(blinkEnvelope(80, KNOBS)).toBeCloseTo(1);
+    expect(blinkEnvelope(100, KNOBS)).toBeCloseTo(1);
+    expect(blinkEnvelope(120, KNOBS)).toBeCloseTo(1);
     expect(blinkEnvelope(250, KNOBS)).toBe(0);
     expect(blinkEnvelope(300, KNOBS)).toBe(0);
   });
 
-  it("blinkEnvelope is symmetric around the midpoint", () => {
-    const a = blinkEnvelope(62.5, KNOBS);
-    const b = blinkEnvelope(187.5, KNOBS);
-    expect(a).toBeCloseTo(b);
-    expect(a).toBeCloseTo(0.5);
+  it("blinkEnvelope halves the close and open ramps", () => {
+    expect(blinkEnvelope(40, KNOBS)).toBeCloseTo(0.5);
+    expect(blinkEnvelope(185, KNOBS)).toBeCloseTo(0.5);
   });
 });
 
