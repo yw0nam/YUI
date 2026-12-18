@@ -75,7 +75,12 @@ export function wireConfigReload(deps: {
   config: Pick<ConfigStore, "subscribe">;
   renderer: Pick<
     Renderer,
-    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
+    | "setEmotionRegistry"
+    | "setFaceHoldMs"
+    | "setFraming"
+    | "setGaze"
+    | "setAttention"
+    | "setHitTestThreshold"
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
   ambient: Pick<Tier1Engine, "setConfig">;
@@ -100,6 +105,7 @@ export function wireConfigReload(deps: {
     deps.renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
     deps.renderer.setFraming(cfg.avatar.framing);
     deps.renderer.setGaze(cfg.avatar.gaze);
+    deps.renderer.setAttention(cfg.avatar.attention);
     deps.ambient.setConfig(cfg.avatar.liveliness);
     deps.renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
     deps.vrm.vrmSelection.setManifest({

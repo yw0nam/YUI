@@ -373,12 +373,17 @@ export function wireAvatarSelection(deps: {
   return { vrm, speaker };
 }
 
-/** Applies the avatar's face, framing, gaze, hit test and VRM manifest; motions live in wire-motion-catalog. */
+/** Applies the avatar's face, framing, gaze, attention, hit test and VRM manifest; motions live in wire-motion-catalog. */
 export function applyAvatarConfig(deps: {
   cfg: AppConfig;
   renderer: Pick<
     Renderer,
-    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
+    | "setEmotionRegistry"
+    | "setFaceHoldMs"
+    | "setFraming"
+    | "setGaze"
+    | "setAttention"
+    | "setHitTestThreshold"
   >;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
 }): void {
@@ -387,6 +392,7 @@ export function applyAvatarConfig(deps: {
   renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
   renderer.setFraming(cfg.avatar.framing);
   renderer.setGaze(cfg.avatar.gaze);
+  renderer.setAttention(cfg.avatar.attention);
   renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
   vrmSelection.setManifest({
     available: cfg.avatar.available,

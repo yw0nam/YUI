@@ -1,6 +1,6 @@
 /** Public types of the renderer: its options, the per-frame tick context, and the Renderer surface. */
 import type { VRM } from "@pixiv/three-vrm";
-import type { FramingConfig, GazeKnobs } from "../config/validators/avatar/types";
+import type { AttentionKnobs, FramingConfig, GazeKnobs } from "../config/validators/avatar/types";
 import type {
   ControlEnvelope,
   EmotionId,
@@ -11,6 +11,7 @@ import type {
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { FaceLease } from "./expression/face-leases";
+import type { AttentionPhase } from "./expression/gaze/attention";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
 import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
@@ -80,6 +81,8 @@ export interface Renderer {
    * when the shaped gaze target jumps by at least shiftDeg. Returns unregister function.
    */
   onGazeShift(fn: () => void): () => void;
+  /** Register a listener called once for each listening nod signal. Returns unregister function. */
+  onAttentionNod(fn: () => void): () => void;
   /** Adds rotations on top of what the motion wrote each frame, after the mixer and before cursor gaze. */
   onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
@@ -298,6 +301,12 @@ export interface Renderer {
   resume(): void;
   /** Replace the cursor-gaze tracking thresholds; applies from the next frame. */
   setGaze(gaze: GazeKnobs): void;
+  /** Hold or release a conversation phase; the gaze arbitrator resolves their priority. */
+  setAttentionPhase(phase: AttentionPhase, held: boolean): void;
+  /** Replace the conversation attention tunables; applies from the next frame. */
+  setAttention(knobs: AttentionKnobs): void;
+  /** True while a conversation phase is effective, or its speaking linger is still running. */
+  isAttentionActive(): boolean;
   /**
    * Enable/disable cursor-gaze head+eye tracking at runtime. Disabled ⇒ the damped
    * gaze eases back to neutral (no snap) and the motion/eyes are left untouched once settled.

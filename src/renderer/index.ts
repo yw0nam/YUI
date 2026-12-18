@@ -44,6 +44,7 @@ import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
+import { watchReducedMotion } from "./reduced-motion";
 import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
@@ -59,6 +60,7 @@ const log = createLogger("renderer");
 const SEAT_DROP = SEAT_DROP_DEFAULT;
 
 export type { RenderEmotionSignal } from "./expression/emotion-resolver";
+export type { AttentionPhase } from "./expression/gaze/attention";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
@@ -169,6 +171,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   // ── Cursor gaze (head/eye tracking) ───────────────────────────────────
   // Owns the damped gaze state + head/neck/lookAt apply; steps each frame in the rAF loop.
   const gazeShiftHooks = new Set<() => void>();
+  const attentionNodHooks = new Set<() => void>();
   const gaze: CursorGaze = createCursorGaze({
     camera,
     getVrm: () => currentVrm,
@@ -187,7 +190,17 @@ export function createRenderer(options: RendererOptions): Renderer {
         }
       }
     },
+    onAttentionNod: () => {
+      for (const fn of attentionNodHooks) {
+        try {
+          fn();
+        } catch (err) {
+          log.error("attention_nod_hook_error", { error: String(err) });
+        }
+      }
+    },
   });
+  const stopReducedMotion = watchReducedMotion((reduced) => gaze.setReducedMotion(reduced));
 
   // Cached mount rect (viewport-relative) for client→stage-local conversion
   // (hitTest/setGazeCursor). Refreshed alongside size in resize() — mount is
@@ -353,6 +366,12 @@ export function createRenderer(options: RendererOptions): Renderer {
         gazeShiftHooks.delete(fn);
       };
     },
+    onAttentionNod(fn) {
+      attentionNodHooks.add(fn);
+      return () => {
+        attentionNodHooks.delete(fn);
+      };
+    },
     onBoneOffsets(fn) {
       offsetHooks.add(fn);
       return () => {
@@ -460,6 +479,15 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGaze(next) {
       gaze.setConfig(next);
     },
+    setAttentionPhase(phase, held) {
+      gaze.setAttentionPhase(phase, held);
+    },
+    setAttention(knobs) {
+      gaze.setAttentionConfig(knobs);
+    },
+    isAttentionActive() {
+      return gaze.isAttentionActive();
+    },
     setGazeEnabled(enabled) {
       gaze.setEnabled(enabled);
     },
@@ -474,6 +502,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
+      stopReducedMotion();
       ro.disconnect();
       faces.dispose();
       disposeCurrent();
