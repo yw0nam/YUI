@@ -40,7 +40,7 @@ export function wireCharacterMenu(deps: {
   isTauri: () => boolean;
   /** The menu's first pick on a resisted action; the session names the open. */
   onResisted?: (sessionId: string, action: ResistibleAction) => void;
-  /** The menu closed, so any running Quit take lets go. */
+  /** The menu closes, so any running Quit take lets go. */
   onClosed?: () => void;
 }): () => void {
   const opener = createPetMenuOpener({
