@@ -1,0 +1,2759 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quit Take Storyboard Mock (#2674)</title>
+<!-- Storyboard mock for issue #2674 (replaces the Quit-specific push-away of #2664).
+     Links the app's real tokens and component stylesheets from ../../src/...; only mock-only staging
+     (desktop backdrop, stand-in figure, toolbar, captions) and clearly marked proposed #2674 CSS
+     live in <style>. Open directly from disk in any browser with no server and no build. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/relation-icon/hearts.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Proposed #2674 component CSS (to land in character-menu.css) ── */
+
+/* Dashed empty slot left behind when she takes Quit: acts as the cancel control ("Put it back"). */
+.yui-cmenu__slot-cancel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-width: 24px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: var(--yui-radius-pill);
+  border: 1.5px dashed var(--yui-edge-strong);
+  background: var(--yui-scrim);
+  color: var(--yui-text);
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur) var(--yui-ease);
+}
+
+.yui-cmenu__slot-cancel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--yui-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-cmenu__slot-cancel:hover::before,
+  .yui-cmenu__slot-cancel.mock-is-hover::before {
+    opacity: 1;
+  }
+  .yui-cmenu__slot-cancel:hover,
+  .yui-cmenu__slot-cancel.mock-is-hover {
+    border-color: var(--yui-accent-soft);
+  }
+}
+
+.yui-cmenu__slot-cancel:active,
+.yui-cmenu__slot-cancel.mock-is-press {
+  transform: scale(0.97);
+}
+
+.yui-cmenu__slot-cancel:focus {
+  outline: none;
+}
+
+.yui-cmenu__slot-cancel:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+.yui-cmenu__slot-cancel > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--yui-text-dim);
+}
+
+/* Other pills dim and stop taking input once she takes Quit (reviewer picks 30% or 50%). */
+.yui-cmenu__pill.is-take-dim {
+  opacity: var(--mock-dim-opacity, 0.3);
+  pointer-events: none;
+  cursor: default;
+  transition: opacity var(--yui-dur) var(--yui-ease);
+}
+
+/* Held Quit pill uses the real .yui-cmenu__pill.is-danger class, tokens and glyph;
+   press feedback follows DESIGN.md § 5 (97% over --yui-dur-fast). */
+.yui-cmenu__pill.is-held {
+  position: absolute;
+  margin: 0;
+  min-width: 24px;
+  min-height: 36px;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-cmenu__pill.is-held.mock-is-hover::before {
+  opacity: 1;
+}
+
+.yui-cmenu__pill.is-held:active,
+.yui-cmenu__pill.is-held.mock-is-press {
+  transform: translate(-50%, -50%) scale(0.97);
+}
+
+/* Under reduced motion, press scale is removed per DESIGN.md § 5. */
+@media (prefers-reduced-motion: reduce) {
+  .yui-cmenu__slot-cancel:active,
+  .yui-cmenu__slot-cancel.mock-is-press {
+    transform: none;
+  }
+  .yui-cmenu__pill.is-held:active,
+  .yui-cmenu__pill.is-held.mock-is-press {
+    transform: translate(-50%, -50%);
+  }
+}
+
+:root[data-reduced-motion="true"] .yui-cmenu__slot-cancel:active,
+:root[data-reduced-motion="true"] .yui-cmenu__slot-cancel.mock-is-press {
+  transform: none;
+}
+
+:root[data-reduced-motion="true"] .yui-cmenu__pill.is-held:active,
+:root[data-reduced-motion="true"] .yui-cmenu__pill.is-held.mock-is-press {
+  transform: translate(-50%, -50%);
+}
+
+/* ── Mock-only staging tokens & page chrome (OKLCH warm neutrals, never #000 / #fff) ── */
+:root {
+  --mock-dim-opacity: 0.3;
+  --mock-desk: oklch(0.89 0.008 82);
+  --mock-desk-card: oklch(0.95 0.007 82);
+  --mock-desk-line: oklch(0.35 0.02 65 / 0.12);
+  --mock-desk-ink: oklch(0.36 0.02 65 / 0.58);
+  --mock-desk-game: oklch(0.22 0.028 250);
+  --mock-desk-game-accent: oklch(0.58 0.14 235 / 0.35);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
+  --mock-avatar-fill: oklch(0.56 0.04 65);
+  --mock-avatar-hair: oklch(0.38 0.04 58);
+  --mock-avatar-skin: oklch(0.88 0.035 72);
+  --mock-avatar-blush: oklch(0.72 0.12 24 / 0.5);
+  --mock-avatar-cloth: oklch(0.46 0.05 64);
+  --mock-avatar-sleeve: oklch(0.52 0.055 64);
+  --mock-avatar-sleeve-stroke: oklch(0.34 0.035 60 / 0.45);
+  --mock-avatar-tear: oklch(0.72 0.1 235 / 0.85);
+}
+
+:root[data-theme="hearth"] {
+  --mock-desk: oklch(0.25 0.012 70);
+  --mock-desk-card: oklch(0.21 0.012 70);
+  --mock-desk-line: oklch(0.92 0.01 80 / 0.1);
+  --mock-desk-ink: oklch(0.82 0.014 75 / 0.58);
+  --mock-win-edge: oklch(0.92 0.01 80 / 0.28);
+  --mock-avatar-fill: oklch(0.68 0.04 72);
+  --mock-avatar-hair: oklch(0.44 0.04 64);
+  --mock-avatar-skin: oklch(0.85 0.035 72);
+  --mock-avatar-cloth: oklch(0.54 0.05 68);
+  --mock-avatar-sleeve: oklch(0.6 0.055 68);
+  --mock-avatar-sleeve-stroke: oklch(0.14 0.02 65 / 0.55);
+  --mock-avatar-tear: oklch(0.8 0.09 235 / 0.9);
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.mock-page {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 64px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mock-header { display: grid; gap: 6px; }
+.mock-header h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 86ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Display & variant control bars */
+.mock-bars {
+  display: grid;
+  gap: 8px;
+}
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-bar__group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
+.mock-bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  min-width: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn[aria-pressed="true"] {
+  background: var(--yui-accent-faint);
+  border-color: var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-btn:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-step-pill:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Stepper */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.mock-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 20rem;
+}
+.mock-step-pill {
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-step-pill[aria-current="step"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-step-count {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frame-local interactive strip */
+.mock-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  border: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+}
+.mock-subbar[hidden] { display: none; }
+.mock-beat-readout {
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-reduced-banner {
+  padding: 6px 10px;
+  border-radius: var(--yui-radius-compact);
+  background: var(--yui-accent-faint);
+  border: 1px solid var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+}
+
+/* Stage container */
+.mock-stagewrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 16px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge);
+  background: var(--mock-desk);
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-start;
+  min-height: 652px;
+}
+.mock-stagewrap--game {
+  background: var(--mock-desk-game);
+}
+
+/* Readable desktop backdrop behind transparent character window */
+.mock-desktop {
+  position: relative;
+  width: 860px;
+  height: 620px;
+  border-radius: var(--yui-radius-group);
+  overflow: hidden;
+  background: var(--mock-desk);
+  border: 1px solid var(--mock-desk-line);
+  flex: none;
+}
+.mock-desktop--game {
+  background: radial-gradient(circle at 28% 24%, var(--mock-desk-game-accent), var(--mock-desk-game) 72%);
+}
+.mock-desktop__bgdoc {
+  position: absolute;
+  inset: 22px 26px;
+  border-radius: 10px;
+  background: var(--mock-desk-card);
+  border: 1px solid var(--mock-desk-line);
+  padding: 18px 22px;
+  color: var(--mock-desk-ink);
+  font-size: 12px;
+  line-height: 1.7;
+  pointer-events: none;
+  user-select: none;
+}
+.mock-desktop__bgdoc h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mock-desk-ink);
+}
+.mock-desktop__bgdoc p { margin: 0 0 8px; max-width: 34ch; }
+.mock-desktop__game-hud {
+  position: absolute;
+  inset: 18px;
+  border-radius: 10px;
+  border: 1px solid oklch(0.86 0.04 235 / 0.22);
+  padding: 14px 18px;
+  color: oklch(0.92 0.02 235 / 0.76);
+  font-size: 12px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.mock-desktop__game-tag {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: var(--yui-radius-pill);
+  background: oklch(0.16 0.02 250 / 0.7);
+  border: 1px solid oklch(0.82 0.04 235 / 0.25);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mock-desktop__edge-note {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+  transform-origin: left center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 400 x 600 character window boundary */
+.mock-pet-win {
+  position: absolute;
+  top: 10px;
+  left: 230px;
+  width: 400px;
+  height: 600px;
+  border: 1px dashed var(--mock-win-edge);
+  border-radius: 10px;
+  z-index: 2;
+  transition: opacity var(--yui-dur) var(--yui-ease);
+}
+.mock-pet-win--left-edge {
+  left: 24px;
+}
+.mock-pet-win__tag {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim);
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 7;
+}
+.mock-standin-tag {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim);
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 7;
+}
+.mock-desktop--game .mock-pet-win__tag,
+.mock-desktop--game .mock-standin-tag {
+  background: oklch(0.18 0.014 70 / 0.85);
+  color: oklch(0.88 0.015 80);
+}
+
+/* Character stand-in layers inside 400x600 window */
+.mock-char-layer {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 390px;
+  overflow: visible;
+  pointer-events: none;
+}
+.mock-char-layer--back { z-index: 2; }
+.mock-char-layer--front { z-index: 5; }
+
+/* Character menu overlay window covering her window and reaching past it on both sides */
+.mock-cmenu-host {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.mock-cmenu-host .yui-cmenu {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+/* Front forearms layer sits above the menu host so forearms draw IN FRONT of the held pill,
+   while the focus-ring layer sits above the forearms so focus is NEVER hidden by her figure. */
+.mock-front-arms-host {
+  position: absolute;
+  top: 10px;
+  left: 230px;
+  width: 400px;
+  height: 600px;
+  z-index: 5;
+  pointer-events: none;
+}
+.mock-front-arms-host--left-edge {
+  left: 24px;
+}
+
+/* Focus ring overlay rendered above forearms layer so keyboard focus on Quit? is never occluded. */
+.mock-focus-halo {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: var(--yui-radius-pill);
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+.mock-focus-halo.is-visible {
+  opacity: 1;
+}
+
+/* Speech bubble inside 400x600 pet window using real .yui-bubble sizing & bottom: 8% anchor */
+.mock-pet-win .yui-ui {
+  z-index: 6;
+}
+.mock-pet-win .yui-bubble.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.mock-bubble-cloud {
+  border-radius: 18px;
+  background: var(--yui-scrim);
+  border: 1.5px solid var(--yui-cloud-line);
+  box-shadow: var(--yui-float);
+}
+
+/* Pointer click cue (F1, F6, F12) */
+.mock-pointer-cue {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-4px, -4px);
+}
+.mock-pointer-ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--yui-accent);
+  background: var(--yui-accent-faint);
+}
+.mock-pointer-cursor {
+  width: 18px;
+  height: 18px;
+  margin-left: -14px;
+  margin-top: 8px;
+  color: var(--yui-text);
+  filter: drop-shadow(0 1px 2px oklch(0.2 0.02 60 / 0.35));
+}
+
+/* Keycap cue (F8, F10) */
+.mock-key-cue {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--yui-radius-compact);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-accent-soft);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mock-key-cue kbd {
+  font-family: var(--yui-font-mono);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  color: var(--yui-accent-ink);
+}
+
+/* Mock-only polite live-region callout (visualizes what screen readers hear) */
+.mock-a11y-toast {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  width: min(368px, calc(100% - 20px));
+  padding: 7px 12px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-accent-soft);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.45;
+}
+.mock-a11y-toast strong { color: var(--yui-accent-ink); }
+
+/* Mock focus ring pin so focus stays visible even when reviewer clicks toolbar controls */
+.mock-focus-pin {
+  outline: 2px solid var(--yui-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Exited desktop note (F5) */
+.mock-exit-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 18px;
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  text-align: center;
+  max-width: 310px;
+  z-index: 6;
+}
+
+/* Click-outside target badge (F12) */
+.mock-outside-cue {
+  position: absolute;
+  right: 36px;
+  top: 72px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Status label inside 400x600 window: ensure >= 24px target on icon button inside mock */
+.mock-pet-win .yui-status__btn {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* Caption panel */
+.mock-cap {
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  display: grid;
+  gap: 10px;
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mock-cap__title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-cap__journey {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 4px 12px;
+  font-size: var(--yui-fs-sub);
+}
+.mock-cap dt { color: var(--yui-text-mute); font-weight: 600; }
+.mock-cap dd { margin: 0; color: var(--yui-text-dim); }
+.mock-beats {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-beats strong { color: var(--yui-text); }
+
+/* Reference summary table */
+.mock-ref {
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  display: grid;
+  gap: 10px;
+}
+.mock-ref h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+.mock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+}
+.mock-table th,
+.mock-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-top: 1px solid var(--yui-edge);
+  vertical-align: top;
+}
+.mock-table th {
+  color: var(--yui-text-mute);
+  font-weight: 600;
+  border-top: 0;
+}
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-header">
+    <div class="mock-mute">YUI Storyboard Mock · Issue #2674 · Replaces the Quit-specific push-away of #2664</div>
+    <h1>Character Menu Quit Take</h1>
+    <p class="mock-lede">
+      Fourteen-frame storyboard across the 400&times;600 character window and the Character menu window that reaches past it on both sides.
+      When the user clicks <code>Quit</code> in <code>More</code>, she bends to take the pill out of the menu and hugs it against her chest: the dashed empty slot becomes the cancel control (<code>Put it back</code>) and the pill in her arms becomes the confirm control (<code>Quit?</code>).
+      Links the real stylesheets in <code>../../src/</code>; controls inside the stage are live.
+    </p>
+  </header>
+
+  <section class="mock-bars" aria-label="Display and variant controls">
+    <div class="mock-bar" aria-label="Display controls">
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Theme</span>
+        <div class="mock-seg" role="group" aria-label="Theme" id="segTheme">
+          <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+          <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Text size</span>
+        <div class="mock-seg" role="group" aria-label="Text size" id="segScale">
+          <button type="button" data-v="1" aria-pressed="true">100%</button>
+          <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Motion</span>
+        <div class="mock-seg" role="group" aria-label="Motion" id="segMotion">
+          <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-v="reduced" aria-pressed="false">Reduced (J3)</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Language</span>
+        <div class="mock-seg" role="group" aria-label="Language" id="segLang">
+          <button type="button" data-v="en" aria-pressed="true">EN</button>
+          <button type="button" data-v="ko" aria-pressed="false">KO</button>
+          <button type="button" data-v="ja" aria-pressed="false">JA</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Tempo</span>
+        <div class="mock-seg" role="group" aria-label="Motion tempo" id="segTempo">
+          <button type="button" data-v="brisk" aria-pressed="false">Brisk</button>
+          <button type="button" data-v="relaxed" aria-pressed="true">Relaxed</button>
+          <button type="button" data-v="slow" aria-pressed="false">Slow</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Speed</span>
+        <div class="mock-seg" role="group" aria-label="Playback speed" id="segSlow">
+          <button type="button" data-v="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-v="3" aria-pressed="false">3&times; slow-mo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-bar" aria-label="Reviewer variants">
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Held pill label</span>
+        <div class="mock-seg" role="group" aria-label="Held pill label" id="segHeldLabel">
+          <button type="button" data-v="question" aria-pressed="true">Quit?</button>
+          <button type="button" data-v="plain" aria-pressed="false">Quit</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Other pills dim</span>
+        <div class="mock-seg" role="group" aria-label="Other pills dim opacity" id="segDim">
+          <button type="button" data-v="0.3" aria-pressed="true">30%</button>
+          <button type="button" data-v="0.5" aria-pressed="false">50%</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Hover reactions</span>
+        <div class="mock-seg" role="group" aria-label="Hover reactions" id="segHover">
+          <button type="button" data-v="off" aria-pressed="true">Off</button>
+          <button type="button" data-v="face" aria-pressed="false">Face only</button>
+        </div>
+      </div>
+      <div class="mock-bar__group">
+        <span class="mock-bar__lbl">Slot label</span>
+        <div class="mock-seg" role="group" aria-label="Slot label" id="segSlotLabel">
+          <button type="button" data-v="put_back" aria-pressed="true">Put it back</button>
+          <button type="button" data-v="cancel" aria-pressed="false">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="btnPrev">&lsaquo; Back</button>
+    <div class="mock-step-pills" id="stepPills"></div>
+    <button type="button" class="mock-btn" id="btnNext">Next &rsaquo;</button>
+    <span class="mock-step-count" id="stepCount">1 / 14</span>
+    <button type="button" class="mock-btn" id="btnReplay">Replay</button>
+  </nav>
+
+  <div class="mock-subbar" id="subBar" hidden></div>
+
+  <div class="mock-stagewrap" id="stageWrap"></div>
+  <!-- Persistent live region mounted outside role="menu" so screen readers announce updates -->
+  <div class="yui-cmenu__sr-status" id="cmenuLiveRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <section class="mock-cap" aria-live="polite" id="capBox">
+    <div class="mock-cap__head">
+      <h2 class="mock-cap__title" id="capTitle"></h2>
+      <span class="mock-cap__journey" id="capJourney"></span>
+    </div>
+    <dl>
+      <dt>Shows</dt><dd id="capShows"></dd>
+      <dt>User</dt><dd id="capUser"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <div class="mock-beats" id="capBeats" hidden></div>
+  </section>
+
+  <section class="mock-ref" aria-label="Storyboard timing and variant summary">
+    <h2>Quit take beats, controls and fallbacks (#2674)</h2>
+    <table class="mock-table">
+      <thead>
+        <tr>
+          <th>Journey / Path</th>
+          <th>Beats &amp; Timing</th>
+          <th>Controls &amp; Focus</th>
+          <th>Fallback / Escape</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>J1</strong> · Quit, then put it back (F1&ndash;F4)</td>
+          <td>Three tempos — <strong>Relaxed</strong> (default): take <code>2400 ms</code> (contact <code>900</code>, chest <code>1900</code>), return <code>1800 ms</code> (release <code>800</code>); <strong>Brisk</strong>: take <code>1100 ms</code> (<code>400</code>/<code>900</code>), return <code>900 ms</code> (<code>400</code>); <strong>Slow</strong>: take <code>3400 ms</code> (<code>1300</code>/<code>2700</code>), return <code>2400 ms</code> (<code>1100</code>).</td>
+          <td>She reacts at once (look + surprised face within <code>100 ms</code>); <code>Put it back</code> works from the contact beat; <code>Quit?</code> works from the at-chest beat. On return, focus returns to <code>Quit</code>.</td>
+          <td>Reduced motion skips the take and runs J3 inline <code>Sure?</code> / <code>Cancel</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>J2</strong> · Quit, then confirm (F5)</td>
+          <td>Frames 1&ndash;3 as J1; picking <code>Quit?</code> loosens arms, hides menu, app gone within <code>500 ms</code>.</td>
+          <td>Held pill uses <code>.yui-cmenu__pill.is-danger</code>, exact tokens &amp; glyph, hover/press/focus states; forearms sit in front of the pill.</td>
+          <td>System tray <code>Quit YUI</code> stays 1-click unconditional.</td>
+        </tr>
+        <tr>
+          <td><strong>J3</strong> · Blocked / Etiquette / Reduced motion (F6&ndash;F7)</td>
+          <td>No take animation; instant in-place morph to existing <code>.yui-cmenu__confirm</code>.</td>
+          <td><code>Sure?</code> / <code>Cancel</code> row with focus on <code>Cancel</code>.</td>
+          <td>Triggers when Playful reactions is off, Rest/Focus on, fullscreen/excluded app, reduced motion, or perched/peeking/moving.</td>
+        </tr>
+        <tr>
+          <td><strong>J4</strong> · Keyboard (F8&ndash;F10)</td>
+          <td><code>Enter</code> on <code>Quit</code> starts J1; polite <code>role="status"</code> announces held state.</td>
+          <td>Focus stays in place on <code>Put it back</code>; <code>Tab</code> moves focus to <code>Quit?</code> (focus ring never hidden by her figure); <code>Enter</code> quits, <code>Esc</code> puts it back.</td>
+          <td>No keyboard trap; every target &ge; 24&times;24 CSS px.</td>
+        </tr>
+        <tr>
+          <td><strong>Failure &amp; Escape</strong> (F11&ndash;F13) + <strong>Folded</strong> (F14)</td>
+          <td>Click outside releases instantly (no return motion); folded right-side take mirrors F1&ndash;F4.</td>
+          <td><code>quit_app</code> failure shows existing <code>character_menu.quit_failed</code> notice and restores normal menu; unanswered pet window falls back to <code>Sure?</code> / <code>Cancel</code>.</td>
+          <td>Reopening menu after click-outside shows <code>Quit</code> in its slot.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+(() => {
+  /* Exact line glyphs from src/features/character-menu/ui/glyphs.ts & src/ui/glyph/threads-glyphs.ts */
+  const ICONS = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>',
+    chev: '<svg class="yui-cmenu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>',
+    threads: '<svg class="yui-threads-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+    unified: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 5h9.7v7H8l-3 2.5V12H3.8z"/><path d="M16.5 9h3.7v7H19v2.5L16 16h-5.5v-1.8"/></svg>',
+    terminal: '<svg class="yui-threads-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M12.5 15H17"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5 4.5v3.7h3.7"/></svg>',
+    quit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>',
+    talk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="M9 10.5h6"/></svg>',
+    rest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/><path d="M15 4.5h3.5L15 8h3.5"/></svg>',
+    stepAside: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9"/><path d="M14.5 8.5 19 12l-4.5 3.5"/><path d="M19 12H9.5"/></svg>',
+    clickThrough: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/></svg>',
+    listen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-5.2 0V6.4A2.6 2.6 0 0 1 12 3.8z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0"/><path d="M12 16.5v3.7"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>',
+    putBack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+    warn: '<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg>',
+    moon: '<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/></svg>',
+    cursor: '<svg class="mock-pointer-cursor" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3l14 9-6.5 1.5L10 20z"/></svg>'
+  };
+
+  /* Exact existing strings from src/ui/i18n/{en,ko,ja}.ts plus the two new #2674 labels */
+  const STRINGS = {
+    en: {
+      back: 'Back',
+      threads: 'Threads',
+      unified: 'Unified chat',
+      terminal: 'Terminal',
+      reset: 'Reset chat',
+      quit: 'Quit',
+      quitQuestion: 'Quit?',
+      putBack: 'Put it back',
+      cancel: 'Cancel',
+      sure: 'Sure?',
+      talk: 'Talk',
+      rest: 'Rest',
+      stepAside: 'Step aside',
+      clickThrough: 'Click-through',
+      listen: 'Listen',
+      settings: 'Settings',
+      attitudeWarm: 'warm',
+      attitudeNeutral: 'neutral',
+      quitFailed: 'Could not quit YUI. Use Quit YUI in the system tray.',
+      sampleLine: "You're leaving already?",
+      srHolding: 'Yui is holding Quit. Put it back, or pick Quit? to quit.',
+      srHoldingPlain: 'Yui is holding Quit. Put it back, or pick Quit to quit.',
+      srHoldingCancel: 'Yui is holding Quit. Cancel, or pick Quit? to quit.',
+      srHoldingCancelPlain: 'Yui is holding Quit. Cancel, or pick Quit to quit.'
+    },
+    ko: {
+      back: '뒤로',
+      threads: '스레드',
+      unified: '통합 채팅창',
+      terminal: '터미널',
+      reset: '대화 초기화',
+      quit: '종료',
+      quitQuestion: '종료?',
+      putBack: '돌려놓기',
+      cancel: '취소',
+      sure: '정말요?',
+      talk: '말하기',
+      rest: '쉬기',
+      stepAside: '자리 비우기',
+      clickThrough: '마우스 투과',
+      listen: '듣기',
+      settings: '설정',
+      attitudeWarm: '호감',
+      attitudeNeutral: '보통',
+      quitFailed: 'YUI를 종료하지 못했습니다. 시스템 트레이의 YUI 종료를 사용해 주세요.',
+      sampleLine: '벌써 가려고?',
+      srHolding: 'Yui가 종료 버튼을 들고 있습니다. 돌려놓기를 선택하거나 종료?를 눌러 종료하세요.',
+      srHoldingPlain: 'Yui가 종료 버튼을 들고 있습니다. 돌려놓기를 선택하거나 종료를 눌러 종료하세요.',
+      srHoldingCancel: 'Yui가 종료 버튼을 들고 있습니다. 취소를 선택하거나 종료?를 눌러 종료하세요.',
+      srHoldingCancelPlain: 'Yui가 종료 버튼을 들고 있습니다. 취소를 선택하거나 종료를 눌러 종료하세요.'
+    },
+    ja: {
+      back: '戻る',
+      threads: 'スレッド',
+      unified: '統合チャット',
+      terminal: 'ターミナル',
+      reset: '会話リセット',
+      quit: '終了',
+      quitQuestion: '終了?',
+      putBack: '元に戻す',
+      cancel: 'キャンセル',
+      sure: 'よろしいですか？',
+      talk: '話す',
+      rest: '休む',
+      stepAside: '席を外す',
+      clickThrough: 'クリック透過',
+      listen: '聞き取り',
+      settings: '設定',
+      attitudeWarm: '好意',
+      attitudeNeutral: 'ふつう',
+      quitFailed: 'YUIを終了できませんでした。システムトレイの「YUIを終了」を使ってください。',
+      sampleLine: 'もう行っちゃうの？',
+      srHolding: 'Yuiが「終了」を抱えています。「元に戻す」か「終了?」を選んでください。',
+      srHoldingPlain: 'Yuiが「終了」を抱えています。「元に戻す」か「終了」を選んでください。',
+      srHoldingCancel: 'Yuiが「終了」を抱えています。「キャンセル」か「終了?」を選んでください。',
+      srHoldingCancelPlain: 'Yuiが「終了」を抱えています。「キャンセル」か「終了」を選んでください。'
+    }
+  };
+
+  function tr() { return STRINGS[state.lang] || STRINGS.en; }
+  function heldQuitLabel() {
+    const s = tr();
+    return state.heldLabel === 'question' ? s.quitQuestion : s.quit;
+  }
+  function slotCancelLabel() {
+    const s = tr();
+    return state.slotLabel === 'put_back' ? s.putBack : s.cancel;
+  }
+  function srStatusLine() {
+    const s = tr();
+    if (state.slotLabel === 'put_back') {
+      return state.heldLabel === 'question' ? s.srHolding : s.srHoldingPlain;
+    }
+    return state.heldLabel === 'question' ? s.srHoldingCancel : s.srHoldingCancelPlain;
+  }
+
+  /* Heart-count attitude icon matching src/ui/relation-icon/hearts.ts & hearts.css */
+  let heartUid = 0;
+  function heartSlotsHtml(attitude) {
+    const heartPath = 'M12 21.2C6.2 16.6 2.5 13.2 2.5 8.9 2.5 5.9 4.8 3.6 7.7 3.6c1.8 0 3.4.9 4.3 2.3.9-1.4 2.5-2.3 4.3-2.3 2.9 0 5.2 2.3 5.2 5.3 0 4.3-3.7 7.7-9.5 12.3z';
+    const map = {
+      neutral: ['rose', 'rose', 'empty', 'empty', 'empty'],
+      warm: ['rose', 'rose', 'rose', 'half', 'empty']
+    };
+    const kinds = map[attitude] || map.warm;
+    const slots = kinds.map((kind) => {
+      const uid = `qh-${++heartUid}`;
+      let draw = `<path class="yui-hearts__outline" d="${heartPath}"/>`;
+      if (kind === 'rose') draw = `<path class="yui-hearts__rose" d="${heartPath}"/>`;
+      if (kind === 'half') {
+        draw = `<defs><clipPath id="${uid}"><rect x="-3" y="-3" width="15" height="30"/></clipPath></defs>` +
+               `<g clip-path="url(#${uid})"><path class="yui-hearts__half" d="${heartPath}"/></g>` +
+               `<path class="yui-hearts__half-outline" d="${heartPath}"/>`;
+      }
+      return `<svg class="yui-hearts__slot" data-kind="${kind}" viewBox="0 0 24 24" aria-hidden="true"><g class="yui-hearts__draw"><g class="yui-hearts__ink">${draw}</g></g></svg>`;
+    });
+    return `<span class="yui-hearts" data-attitude="${attitude}" aria-hidden="true">${slots.join('')}</span>`;
+  }
+
+  /* Easing helper matching --yui-ease cubic-bezier(0.22, 1, 0.36, 1) */
+  function easeOutExp(t) {
+    const x = Math.max(0, Math.min(1, t));
+    return 1 - Math.pow(1 - x, 3.2);
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp01(t) { return Math.max(0, Math.min(1, t)); }
+
+  /* Stand-in figure renderer.
+     Returns { backSvg, frontSvg } where backSvg renders behind the menu/pill (z-index 2)
+     and frontSvg renders her hugging forearms IN FRONT of the held pill (z-index 5).
+     Coordinate system: viewBox 0 0 240 390 (1 unit = 1 CSS px; bottom: 16px in 400x600 window).
+     Head crown sits at y=26 -> 194+26 = 220px from pet-window top (= menuTop).
+     Chest hug center sits at (120, 182) -> (200, 376) in pet-window coords. */
+  function renderFigureLayers({
+    pose = 'standing',      // 'standing' | 'reach' | 'hug' | 'hold_out' | 'loosen'
+    reachT = 0,             // 0..1 interpolation inside reach / hold_out
+    face = 'neutral',       // 'neutral' | 'surprised' | 'sad' | 'sadder' | 'hopeful' | 'happy' | 'apologetic'
+    dir = -1,               // -1 = reaching toward left column, +1 = mirrored right column
+    lookDir = 0             // -1 look lower-left, 0 center, +1 look lower-right
+  }) {
+    const flip = dir === 1;
+    const mirrorOpen = flip ? '<g transform="translate(240 0) scale(-1 1)">' : '<g>';
+    const mirrorClose = '</g>';
+
+    // Compute torso lean & head offset from pose
+    let leanDeg = 0;
+    let shiftX = 0;
+    let shiftY = 0;
+    let headTilt = 0;
+
+    if (pose === 'reach') {
+      // Bends toward lower-left (in canonical dir=-1 space)
+      leanDeg = -13 * reachT;
+      shiftX = -18 * reachT;
+      shiftY = 14 * reachT;
+      headTilt = -10 * reachT;
+    } else if (pose === 'hug') {
+      leanDeg = -2;
+      shiftX = 0;
+      shiftY = 3;
+      headTilt = -4;
+    } else if (pose === 'hold_out') {
+      leanDeg = -8 * reachT;
+      shiftX = -10 * reachT;
+      shiftY = 6 * reachT;
+      headTilt = -5 * reachT;
+    } else if (pose === 'loosen') {
+      leanDeg = 0;
+      shiftX = 0;
+      shiftY = 2;
+      headTilt = 2;
+    }
+
+    // Face expressions (in canonical head space centered at 120, 74)
+    const eyeShiftX = lookDir !== 0 ? (flip ? -lookDir : lookDir) * 3 : (pose === 'reach' ? -3 : 0);
+    const eyeShiftY = (lookDir !== 0 || pose === 'reach') ? 2.5 : (pose === 'hug' ? 1.5 : 0);
+
+    let eyes = `
+      <circle cx="${107 + eyeShiftX}" cy="${78 + eyeShiftY}" r="3.4" fill="var(--mock-avatar-hair)"/>
+      <circle cx="${133 + eyeShiftX}" cy="${78 + eyeShiftY}" r="3.4" fill="var(--mock-avatar-hair)"/>
+      <circle cx="${108.2 + eyeShiftX}" cy="${76.7 + eyeShiftY}" r="1.1" fill="var(--yui-panel-bg)"/>
+      <circle cx="${134.2 + eyeShiftX}" cy="${76.7 + eyeShiftY}" r="1.1" fill="var(--yui-panel-bg)"/>`;
+
+    let brows = `
+      <path d="M100 68q7-3 13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M140 68q-7-3-13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>`;
+
+    let mouth = `<path d="M114 92q6 3 12 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>`;
+    let blush = '';
+    let extras = '';
+
+    if (face === 'surprised') {
+      eyes = `
+        <circle cx="${107 + eyeShiftX}" cy="${78 + eyeShiftY}" r="4.3" fill="var(--mock-avatar-hair)"/>
+        <circle cx="${133 + eyeShiftX}" cy="${78 + eyeShiftY}" r="4.3" fill="var(--mock-avatar-hair)"/>
+        <circle cx="${108.5 + eyeShiftX}" cy="${76.4 + eyeShiftY}" r="1.4" fill="var(--yui-panel-bg)"/>
+        <circle cx="${134.5 + eyeShiftX}" cy="${76.4 + eyeShiftY}" r="1.4" fill="var(--yui-panel-bg)"/>`;
+      brows = `
+        <path d="M99 65q7-5 14-2" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M141 65q-7-5-14-2" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>`;
+      mouth = `<ellipse cx="120" cy="93" rx="4.2" ry="5" fill="var(--mock-avatar-hair)"/>`;
+      blush = `<ellipse cx="100" cy="87" rx="6" ry="3" fill="var(--mock-avatar-blush)"/><ellipse cx="140" cy="87" rx="6" ry="3" fill="var(--mock-avatar-blush)"/>`;
+    } else if (face === 'sad' || face === 'sadder') {
+      const deep = face === 'sadder';
+      brows = deep
+        ? `<path d="M99 71l15-6" stroke="var(--mock-avatar-hair)" stroke-width="2.3" stroke-linecap="round"/>
+           <path d="M141 71l-15-6" stroke="var(--mock-avatar-hair)" stroke-width="2.3" stroke-linecap="round"/>`
+        : `<path d="M100 70l13-4.5" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>
+           <path d="M140 70l-13-4.5" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>`;
+      mouth = deep
+        ? `<path d="M112 95q4-4.5 8-1.5q4-3 8 1.5" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>`
+        : `<path d="M113 94q7-4.5 14 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>`;
+      blush = `<ellipse cx="100" cy="88" rx="6.5" ry="3.2" fill="var(--mock-avatar-blush)"/><ellipse cx="140" cy="88" rx="6.5" ry="3.2" fill="var(--mock-avatar-blush)"/>`;
+      if (deep) {
+        extras = `<ellipse cx="104" cy="84" rx="2.1" ry="3.2" fill="var(--mock-avatar-tear)"/>
+                  <ellipse cx="136" cy="84" rx="2.1" ry="3.2" fill="var(--mock-avatar-tear)"/>`;
+      }
+    } else if (face === 'hopeful') {
+      eyes = `
+        <circle cx="${107 + eyeShiftX}" cy="${77 + eyeShiftY}" r="3.9" fill="var(--mock-avatar-hair)"/>
+        <circle cx="${133 + eyeShiftX}" cy="${77 + eyeShiftY}" r="3.9" fill="var(--mock-avatar-hair)"/>
+        <circle cx="${108.4 + eyeShiftX}" cy="${75.4 + eyeShiftY}" r="1.5" fill="var(--yui-panel-bg)"/>
+        <circle cx="${134.4 + eyeShiftX}" cy="${75.4 + eyeShiftY}" r="1.5" fill="var(--yui-panel-bg)"/>`;
+      brows = `
+        <path d="M100 66q7-4 13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M140 66q-7-4-13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>`;
+      mouth = `<path d="M113 91q7 5.5 14 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.1" stroke-linecap="round"/>`;
+      blush = `<ellipse cx="100" cy="87" rx="7" ry="3.5" fill="var(--mock-avatar-blush)"/><ellipse cx="140" cy="87" rx="7" ry="3.5" fill="var(--mock-avatar-blush)"/>`;
+    } else if (face === 'happy') {
+      eyes = `
+        <path d="M102 78q5-5 10 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M128 78q5-5 10 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.4" stroke-linecap="round"/>`;
+      brows = `
+        <path d="M100 66q7-4 13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M140 66q-7-4-13-1" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>`;
+      mouth = `<path d="M111 90q9 8.5 18 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2.3" stroke-linecap="round"/>`;
+      blush = `<ellipse cx="99" cy="86" rx="7.5" ry="3.6" fill="var(--mock-avatar-blush)"/><ellipse cx="141" cy="86" rx="7.5" ry="3.6" fill="var(--mock-avatar-blush)"/>`;
+    } else if (face === 'apologetic') {
+      brows = `
+        <path d="M100 69l13-3.5" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M140 69l-13-3.5" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>`;
+      mouth = `<path d="M115 93q5-2.5 10 0" fill="none" stroke="var(--mock-avatar-hair)" stroke-width="2" stroke-linecap="round"/>`;
+    }
+
+    // Back arms vs Front arms (forearms in front of pill during hug!)
+    let backArms = '';
+    let frontArms = '';
+
+    if (pose === 'standing') {
+      backArms = `
+        <path d="M92 134 L 74 200" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="72" cy="205" r="7.5" fill="var(--mock-avatar-skin)"/>
+        <path d="M148 134 L 166 200" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="168" cy="205" r="7.5" fill="var(--mock-avatar-skin)"/>`;
+    } else if (pose === 'reach') {
+      // Both arms reach smoothly from standing toward lower-left pill slot (~28, 258 in canonical coords)
+      const lx1 = lerp(92, 80, reachT), ly1 = lerp(134, 144, reachT);
+      const lex = lerp(80, 48, reachT), ley = lerp(172, 204, reachT);
+      const lhx = lerp(72, 34, reachT), lhy = lerp(205, 230, reachT);
+
+      const rx1 = lerp(148, 134, reachT), ry1 = lerp(134, 148, reachT);
+      const rex = lerp(158, 96, reachT), rey = lerp(172, 198, reachT);
+      const rhx = lerp(168, 56, reachT), rhy = lerp(205, 236, reachT);
+
+      backArms = `
+        <path d="M${lx1} ${ly1} Q ${lex} ${ley} ${lhx} ${lhy}" fill="none" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="${lhx}" cy="${lhy}" r="7.5" fill="var(--mock-avatar-skin)"/>
+        <path d="M${rx1} ${ry1} Q ${rex} ${rey} ${rhx} ${rhy}" fill="none" stroke="var(--mock-avatar-sleeve)" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="${rhx}" cy="${rhy}" r="7.5" fill="var(--mock-avatar-skin)"/>`;
+      // At contact (reachT > 0.72), fingertips wrap in front of the pill edge
+      if (reachT > 0.72) {
+        frontArms = `
+          <circle cx="${lhx}" cy="${lhy}" r="7.2" fill="var(--mock-avatar-skin)" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="1.2"/>
+          <circle cx="${rhx}" cy="${rhy}" r="7.2" fill="var(--mock-avatar-skin)" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="1.2"/>`;
+      }
+    } else if (pose === 'hug') {
+      // Upper arms angle down to elbows behind the pill; forearms wrap IN FRONT of the pill
+      // (pill sits at chest y=164..200, x~68..172; forearms cross pill's left & right edges cleanly while keeping label readable)
+      backArms = `
+        <path d="M90 136 Q 68 164 68 192" fill="none" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M150 136 Q 172 164 172 192" fill="none" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>`;
+      frontArms = `
+        <!-- Left forearm crossing IN FRONT of the held pill -->
+        <path d="M68 192 Q 74 202 98 198" fill="none" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="16" stroke-linecap="round"/>
+        <path d="M68 192 Q 74 202 98 198" fill="none" stroke="var(--mock-avatar-sleeve)" stroke-width="13.5" stroke-linecap="round"/>
+        <ellipse cx="101" cy="197" rx="8.5" ry="6.8" fill="var(--mock-avatar-skin)" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="1.2"/>
+        <!-- Right forearm crossing IN FRONT of the held pill -->
+        <path d="M172 192 Q 166 202 142 198" fill="none" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="16" stroke-linecap="round"/>
+        <path d="M172 192 Q 166 202 142 198" fill="none" stroke="var(--mock-avatar-sleeve)" stroke-width="13.5" stroke-linecap="round"/>
+        <ellipse cx="139" cy="197" rx="8.5" ry="6.8" fill="var(--mock-avatar-skin)" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="1.2"/>`;
+    } else if (pose === 'hold_out') {
+      // Holds the pill out toward the lower-left slot, cradling its lower edge so the label stays readable
+      const lx = lerp(98, 36, reachT), ly = lerp(197, 218, reachT);
+      const rx = lerp(142, 80, reachT), ry = lerp(197, 222, reachT);
+      const lex = lerp(68, 58, reachT), ley = lerp(192, 194, reachT);
+      const rex = lerp(172, 122, reachT), rey = lerp(192, 202, reachT);
+      backArms = `
+        <path d="M90 136 Q ${lex} ${ley} ${lx} ${ly}" fill="none" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M148 136 Q ${rex} ${rey} ${rx} ${ry}" fill="none" stroke="var(--mock-avatar-sleeve)" stroke-width="14" stroke-linecap="round"/>`;
+      frontArms = `
+        <ellipse cx="${lx}" cy="${ly}" rx="7.8" ry="6.5" fill="var(--mock-avatar-skin)" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="1.2"/>
+        <ellipse cx="${rx}" cy="${ry}" rx="7.8" ry="6.5" fill="var(--mock-avatar-skin)" stroke="var(--mock-avatar-sleeve-stroke)" stroke-width="1.2"/>`;
+    } else if (pose === 'loosen') {
+      // Arms opening away from chest as she lets go on Quit? confirm
+      backArms = `
+        <path d="M90 136 Q 68 170 62 204" fill="none" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="60" cy="208" r="7.5" fill="var(--mock-avatar-skin)"/>
+        <path d="M150 136 Q 172 170 178 204" fill="none" stroke="var(--mock-avatar-cloth)" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="180" cy="208" r="7.5" fill="var(--mock-avatar-skin)"/>`;
+    }
+
+    const upperTransform = `translate(${shiftX} ${shiftY}) rotate(${leanDeg} 120 236)`;
+    const headTransform = `rotate(${headTilt} 120 112)`;
+
+    const backSvg = `
+      <svg class="mock-char-layer mock-char-layer--back" viewBox="0 0 240 390" role="img" aria-label="Stand-in figure (${pose}, ${face})">
+        ${mirrorOpen}
+          <!-- Legs (grounded) -->
+          <path d="M96 238l-8 134h24l8-96 8 96h24l-8-134z" fill="var(--mock-avatar-fill)" opacity="0.9"/>
+          <g transform="${upperTransform}">
+            <!-- Back hair -->
+            <path d="M76 66c0-26 20-40 44-40s44 14 44 40l6 86c-16 10-84 10-100 0z" fill="var(--mock-avatar-hair)"/>
+            <!-- Torso -->
+            <path d="M90 128c6-8 18-12 30-12s24 4 30 12l16 114c-20 8-72 8-92 0z" fill="var(--mock-avatar-cloth)"/>
+            <!-- Collar detail -->
+            <path d="M106 122l14 14 14-14" fill="none" stroke="var(--mock-avatar-skin)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+            <!-- Back / upper arms -->
+            ${backArms}
+            <!-- Neck & Head -->
+            <g transform="${headTransform}">
+              <rect x="111" y="102" width="18" height="20" rx="7" fill="var(--mock-avatar-skin)"/>
+              <ellipse cx="120" cy="74" rx="33" ry="37" fill="var(--mock-avatar-skin)"/>
+              <!-- Bangs -->
+              <path d="M85 66c4-24 20-38 35-38s31 14 35 38c-10-10-19-15-35-15s-25 5-35 15z" fill="var(--mock-avatar-hair)"/>
+              ${eyes}
+              ${brows}
+              ${blush}
+              ${extras}
+              ${mouth}
+            </g>
+          </g>
+        ${mirrorClose}
+      </svg>`;
+
+    const frontSvg = frontArms ? `
+      <svg class="mock-char-layer mock-char-layer--front" viewBox="0 0 240 390" aria-hidden="true">
+        ${mirrorOpen}
+          <g transform="${upperTransform}">
+            ${frontArms}
+          </g>
+        ${mirrorClose}
+      </svg>` : '';
+
+    return { backSvg, frontSvg };
+  }
+
+  /* Menu column HTML helpers using the real classes from character-menu.css */
+  function pillHtml({ id, icon, label, danger, back, chev, badge, dim, focusPin, clickable, ariaDisabled }) {
+    const cls = ['yui-cmenu__pill'];
+    if (danger) cls.push('is-danger');
+    if (back) cls.push('is-back');
+    if (dim) cls.push('is-take-dim');
+    if (focusPin) cls.push('mock-focus-pin');
+    const dataAttr = clickable ? `data-demo-pill="${id}"` : '';
+    const disAttr = (dim || ariaDisabled) ? 'aria-disabled="true" tabindex="-1"' : '';
+    return `<button type="button" class="${cls.join(' ')}" role="menuitem" data-slot-id="${id}" ${dataAttr} ${disAttr}>
+      ${ICONS[icon] || ''}
+      <span class="yui-cmenu__label">${label}</span>
+      ${badge ? `<span class="yui-cmenu__badge">${badge}</span>` : ''}
+      ${chev ? ICONS.chev : ''}
+    </button>`;
+  }
+
+  function slotCancelHtml({ focusPin = false, hoverSim = false, pressSim = false, active = true }) {
+    const cls = ['yui-cmenu__slot-cancel'];
+    if (focusPin) cls.push('mock-focus-pin');
+    if (hoverSim) cls.push('mock-is-hover');
+    if (pressSim) cls.push('mock-is-press');
+    return `<button type="button" class="${cls.join(' ')}" role="menuitem" data-slot-id="quit" data-demo-cancel-slot="1" ${active ? '' : 'disabled'}>
+      ${ICONS.putBack}
+      <span>${slotCancelLabel()}</span>
+    </button>`;
+  }
+
+  function confirmRowHtml({ focusCancel = true } = {}) {
+    const s = tr();
+    return `<div class="yui-cmenu__confirm" data-id="quit" role="group" aria-label="${s.quit}?">
+      <button type="button" class="yui-cmenu__pill yui-cmenu__sure" data-act="sure" data-demo-confirm="sure" aria-label="${s.sure} ${s.quit}">
+        ${ICONS.quit}
+        <span class="yui-cmenu__label">${s.sure}</span>
+      </button>
+      <button type="button" class="yui-cmenu__pill yui-cmenu__cancel ${focusCancel ? 'mock-focus-pin' : ''}" data-act="cancel" data-demo-confirm="cancel">
+        ${s.cancel}
+      </button>
+    </div>`;
+  }
+
+  function moreColHtml({ quitMode = 'normal', dimOthers = false, focusQuit = false, focusSlot = false, slotHover = false, slotPress = false, slotActive = true, clickableQuit = false } = {}) {
+    const s = tr();
+    const items = [
+      pillHtml({ id: 'back', icon: 'back', label: s.back, back: true, dim: dimOthers }),
+      pillHtml({ id: 'threads', icon: 'threads', label: s.threads, badge: '2', dim: dimOthers }),
+      pillHtml({ id: 'unified', icon: 'unified', label: s.unified, dim: dimOthers }),
+      pillHtml({ id: 'terminal', icon: 'terminal', label: s.terminal, dim: dimOthers }),
+      pillHtml({ id: 'reset', icon: 'reset', label: s.reset, danger: true, dim: dimOthers })
+    ];
+    if (quitMode === 'slot') {
+      items.push(slotCancelHtml({ focusPin: focusSlot, hoverSim: slotHover, pressSim: slotPress, active: slotActive }));
+    } else if (quitMode === 'confirm') {
+      items.push(confirmRowHtml({ focusCancel: true }));
+    } else {
+      items.push(pillHtml({ id: 'quit', icon: 'quit', label: s.quit, danger: true, focusPin: focusQuit, clickable: clickableQuit }));
+    }
+    return items.join('');
+  }
+
+  function rightColHtml({ dimAll = false } = {}) {
+    const s = tr();
+    return [
+      pillHtml({ id: 'talk', icon: 'talk', label: s.talk, dim: dimAll }),
+      pillHtml({ id: 'rest', icon: 'rest', label: s.rest, chev: true, dim: dimAll }),
+      pillHtml({ id: 'step_aside', icon: 'stepAside', label: s.stepAside, dim: dimAll }),
+      pillHtml({ id: 'click_through', icon: 'clickThrough', label: s.clickThrough, dim: dimAll }),
+      pillHtml({ id: 'listen', icon: 'listen', label: s.listen, dim: dimAll }),
+      pillHtml({ id: 'settings', icon: 'settings', label: s.settings, dim: dimAll })
+    ].join('');
+  }
+
+  /* Tempo presets: Relaxed is default; every motion frame (except the fixed 500 ms confirm exit) uses the chosen tempo. */
+  const TEMPOS = {
+    brisk: { label: 'Brisk', take: 1100, contact: 400, chest: 900, ret: 900, release: 400 },
+    relaxed: { label: 'Relaxed', take: 2400, contact: 900, chest: 1900, ret: 1800, release: 800 },
+    slow: { label: 'Slow', take: 3400, contact: 1300, chest: 2700, ret: 2400, release: 1100 }
+  };
+
+  function tempo() { return TEMPOS[state.tempo] || TEMPOS.relaxed; }
+
+  /* Global & frame-local state */
+  const state = {
+    frameIdx: 0,
+    theme: 'dawn',
+    scale: '1',
+    motion: 'normal',
+    lang: 'en',
+    tempo: 'relaxed',      // 'brisk' | 'relaxed' (default) | 'slow'
+    slowFactor: 1,
+    // Reviewer variants
+    heldLabel: 'question', // 'question' ('Quit?') | 'plain' ('Quit')
+    dimOpacity: '0.3',     // '0.3' | '0.5'
+    hoverReact: 'off',     // 'off' | 'face'
+    slotLabel: 'put_back', // 'put_back' ('Put it back') | 'cancel' ('Cancel')
+    // Frame-local interactive state
+    f3StatePreview: 'rest', // 'rest' | 'hover-quit' | 'press-quit' | 'focus-quit' | 'hover-slot'
+    f3LiveHover: null,      // null | 'quit' | 'slot'
+    f6Blocker: 'playful_off', // 'playful_off' | 'rest' | 'fullscreen' | 'reduced' | 'busy'
+    f7Confirming: true,
+    f7Exited: false,
+    f12Reopened: false,
+    f13Confirming: true,
+    f13Exited: false,
+    f14Phase: 'take'        // 'take' | 'hold' | 'return'
+  };
+
+  function isReducedMotion() {
+    return state.motion === 'reduced' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  let activeRaf = null;
+  function cancelAnim() {
+    if (activeRaf !== null) {
+      cancelAnimationFrame(activeRaf);
+      activeRaf = null;
+    }
+  }
+
+  /* Scene shell builder:
+     - desktop: 860x620
+     - pet-win: 400x600 at left=230 (center=430) or left=24 (center=224) when folded right
+     - menuTop = 220 in pet-win coords (230 in desktop coords), matching head crown y=26 in figure SVG
+     - columns 88px from her centre */
+  function buildScene({
+    foldedRight = false,
+    gameBackdrop = false,
+    exited = false,
+    exitText = '',
+    hiddenExitNote = '',
+    menuHidden = false,
+    menuOpacity = 1,
+    petOpacity = 1,
+    attitude = 'warm',
+    leftCol = null,
+    rightCol = null,
+    figure = { pose: 'standing', face: 'neutral', dir: -1, lookDir: 0, reachT: 0 },
+    heldPill = null, // { x, y, focusPin, hoverSim, pressSim, clickable } in desktop coords
+    bubbleText = null,
+    statusNotice = null, // { kind: 'failure' | 'rest', text }
+    a11yLine = null,
+    pointerOnQuit = false,
+    keyCue = null,
+    outsideClickCue = false
+  }) {
+    const s = tr();
+    const petLeft = foldedRight ? 24 : 230;
+    const centreX = petLeft + 200; // 430 centered, 224 left-edge
+    const headTopDesktop = 10 + 202; // 212px (figure bottom: 34px -> head crown y=26 sits at 202px in pet-win)
+    const menuTopDesktop = headTopDesktop; // columns start at her head (layout.ts)
+
+    const bgHtml = gameBackdrop
+      ? `<div class="mock-desktop__game-hud">
+           <span class="mock-desktop__game-tag">Fullscreen / excluded app · Counter-Strike 2</span>
+           <span>Etiquette holds: she stays visible, skips the Quit take, and confirms inline</span>
+         </div>`
+      : `<div class="mock-desktop__bgdoc">
+           <h3>Workspace notes · Desktop backdrop</h3>
+           <p>Character window is 400&times;600 px; the Character menu window covers her and reaches past it on both sides.</p>
+           <p>Columns sit 88 px from her centre, starting at her head, with 36 px pills on a 44 px pitch.</p>
+         </div>`;
+
+    const fig = exited ? { backSvg: '', frontSvg: '' } : renderFigureLayers(figure);
+
+    const statusHtml = statusNotice ? (
+      statusNotice.kind === 'failure'
+        ? `<div class="yui-status is-visible has-failure" data-wrap role="alert" style="top: 14px; z-index: 7;">
+             <span class="yui-status__seg is-open">
+               <button type="button" class="yui-status__btn yui-status__failure" aria-label="Something went wrong">${ICONS.warn}</button>
+               <span class="yui-status__detail"><span class="yui-status__label">${statusNotice.text}</span></span>
+             </span>
+           </div>`
+        : `<div class="yui-status is-visible" style="top: 14px; z-index: 7;">
+             <span class="yui-status__seg is-open">
+               <button type="button" class="yui-status__btn yui-status__dnd" aria-label="${statusNotice.text}">${ICONS.moon}</button>
+               <span class="yui-status__detail"><span class="yui-status__label">${statusNotice.text}</span></span>
+             </span>
+           </div>`
+    ) : '';
+
+    const bubbleHtml = bubbleText ? `
+      <div class="yui-ui">
+        <div class="yui-bubble is-visible" role="status">
+          <div class="yui-bubble__box mock-bubble-cloud">
+            <div class="yui-bubble__scroll">${bubbleText}</div>
+          </div>
+        </div>
+      </div>` : '';
+
+    const attWord = attitude === 'warm' ? s.attitudeWarm : s.attitudeNeutral;
+    const plateHtml = !menuHidden ? `
+      <div class="yui-cmenu__plate" style="left: ${centreX}px; top: ${headTopDesktop}px;">
+        <p class="yui-cmenu__name">Yui</p>
+        <div class="yui-cmenu__attitude" role="note" aria-label="Yui: ${attWord} to you">
+          ${heartSlotsHtml(attitude)}
+          <span class="yui-cmenu__attitude-word">${attWord}</span>
+        </div>
+      </div>` : '';
+
+    const leftColEl = (!menuHidden && leftCol)
+      ? `<div class="yui-cmenu__col yui-cmenu__col--left" role="group" data-list="more" style="right: ${860 - (centreX - 88)}px; top: ${menuTopDesktop}px; width: max-content; min-width: 152px;">${leftCol}</div>`
+      : '';
+    const rightColEl = (!menuHidden && rightCol)
+      ? `<div class="yui-cmenu__col yui-cmenu__col--right" role="group" data-list="${foldedRight ? 'more' : 'top'}" style="left: ${centreX + 88}px; top: ${menuTopDesktop}px; width: max-content; min-width: 152px;">${rightCol}</div>`
+      : '';
+
+    const heldCls = ['yui-cmenu__pill', 'is-danger', 'is-held'];
+    if (heldPill && heldPill.hoverSim) heldCls.push('mock-is-hover');
+    if (heldPill && heldPill.pressSim) heldCls.push('mock-is-press');
+    const heldHtml = (heldPill && !menuHidden) ? `
+      <button type="button"
+        class="${heldCls.join(' ')}"
+        id="heldQuitPill"
+        role="menuitem"
+        data-demo-held-quit="1"
+        style="left: ${heldPill.x}px; top: ${heldPill.y}px; transform: translate(-50%, -50%);">
+        ${ICONS.quit}
+        <span class="yui-cmenu__label">${heldQuitLabel()}</span>
+      </button>` : '';
+
+    const menuHtml = (!menuHidden && !exited) ? `
+      <div class="mock-cmenu-host" id="cmenuHost">
+        <div class="yui-cmenu" role="menu" aria-label="Character menu for Yui" style="opacity: ${menuOpacity};">
+          ${plateHtml}
+          ${leftColEl}
+          ${rightColEl}
+          ${heldHtml}
+        </div>
+      </div>` : '';
+
+    const pointerHtml = pointerOnQuit ? `
+      <div class="mock-pointer-cue" id="pointerCue" style="left: ${foldedRight ? centreX + 88 + 44 : centreX - 88 - 34}px; top: ${menuTopDesktop + 5 * 44 + 20}px;">
+        <span class="mock-pointer-ring"></span>
+        ${ICONS.cursor}
+      </div>` : '';
+
+    const keyCueHtml = keyCue ? `
+      <div class="mock-key-cue" style="left: ${keyCue.x}px; top: ${keyCue.y}px; transform: translate(-50%, 0);">${keyCue.html}</div>` : '';
+
+    const outsideHtml = outsideClickCue ? `
+      <div class="mock-outside-cue">
+        <span class="mock-pointer-ring" style="width:14px;height:14px;"></span>
+        <span>Click outside menu</span>
+      </div>` : '';
+
+    return `
+      <div class="mock-desktop ${gameBackdrop ? 'mock-desktop--game' : ''}" id="mockDesktop">
+        ${bgHtml}
+        ${foldedRight ? '<span class="mock-desktop__edge-note">Left screen edge</span>' : ''}
+        ${outsideHtml}
+        ${exited ? `<div class="mock-exit-note">${exitText}</div>` : `
+          <div class="mock-pet-win ${foldedRight ? 'mock-pet-win--left-edge' : ''}" id="mockPetWin" style="opacity: ${petOpacity};" aria-label="Character window 400 by 600">
+            ${statusHtml}
+            <div id="figureBackSlot">${fig.backSvg}</div>
+            ${bubbleHtml}
+            ${a11yLine ? `<div class="mock-a11y-toast"><strong>role="status" (polite):</strong> ${a11yLine}</div>` : ''}
+            <span class="mock-standin-tag">Stand-in figure (clips TBD)</span>
+            <span class="mock-pet-win__tag">Character window · 400&times;600</span>
+          </div>
+          ${menuHtml}
+          <div class="mock-front-arms-host ${foldedRight ? 'mock-front-arms-host--left-edge' : ''}" id="figureFrontSlot" style="opacity: ${petOpacity};">${fig.frontSvg}</div>
+          <div class="mock-focus-halo ${heldPill && heldPill.focusPin ? 'is-visible' : ''}" id="heldFocusHalo" aria-hidden="true"></div>
+          ${pointerHtml}
+          ${keyCueHtml}
+          ${hiddenExitNote ? `<div class="mock-exit-note" id="confirmExitNote" hidden>${hiddenExitNote}</div>` : ''}
+        `}
+      </div>`;
+  }
+
+  /* Sync the above-forearms focus halo to the exact rect of #heldQuitPill */
+  function syncFocusHalo(forceShow = false) {
+    const pill = document.getElementById('heldQuitPill');
+    const halo = document.getElementById('heldFocusHalo');
+    const desk = document.getElementById('mockDesktop');
+    if (!pill || !halo || !desk) {
+      if (halo) halo.classList.remove('is-visible');
+      return;
+    }
+    const pr = pill.getBoundingClientRect();
+    const dr = desk.getBoundingClientRect();
+    halo.style.left = `${pr.left - dr.left}px`;
+    halo.style.top = `${pr.top - dr.top}px`;
+    halo.style.width = `${pr.width}px`;
+    halo.style.height = `${pr.height}px`;
+    const activeFocused = document.activeElement === pill;
+    halo.classList.toggle('is-visible', forceShow || activeFocused);
+  }
+
+  /* Compute exact slot center & chest center in desktop coordinates from the live DOM */
+  function measureEndpoints(foldedRight = false) {
+    const desk = document.getElementById('mockDesktop');
+    const slot = desk && desk.querySelector('[data-slot-id="quit"]');
+    const petLeft = foldedRight ? 24 : 230;
+    const chestX = petLeft + 200;
+    const chestY = 10 + 176 + 182; // 368px
+    if (!desk || !slot) {
+      return {
+        slotX: foldedRight ? chestX + 88 + 76 : chestX - 88 - 76,
+        slotY: 212 + 5 * 44 + 18,
+        chestX,
+        chestY
+      };
+    }
+    const dr = desk.getBoundingClientRect();
+    const sr = slot.getBoundingClientRect();
+    return {
+      slotX: sr.left - dr.left + sr.width / 2,
+      slotY: sr.top - dr.top + sr.height / 2,
+      chestX,
+      chestY
+    };
+  }
+
+  /* Live timeline drivers for animated frames (F2 Take, F4 Put it back, F5 Confirm 500ms, F14 Folded) */
+  function applyTakeAt(ms, { foldedRight = false } = {}) {
+    const tm = tempo();
+    const t = Math.max(0, Math.min(tm.take, ms));
+    const dir = foldedRight ? 1 : -1;
+    const reacted = t <= 100;
+    const contacted = t >= tm.contact;
+    const atChest = t >= tm.chest;
+    const readout = document.getElementById('beatReadout');
+    if (readout) {
+      const phase = reacted
+        ? 'reacting at once (look + surprised ≤100 ms)'
+        : !contacted
+          ? 'bending & reaching'
+          : !atChest
+            ? 'pulling to chest (Put it back live)'
+            : t < tm.take
+              ? 'at chest (Quit? live, forearms closing)'
+              : 'settled in hold (both controls live)';
+      readout.textContent = `${Math.round(t)} / ${tm.take} ms (${tm.label}) · ${phase}`;
+    }
+
+    // Update menu column slot & dimming at contact beat
+    const moreCol = document.querySelector('.yui-cmenu__col[data-list="more"]');
+    const rightCol = !foldedRight ? document.querySelector('.yui-cmenu__col--right') : null;
+    if (moreCol) {
+      const alreadySlot = Boolean(moreCol.querySelector('[data-demo-cancel-slot]'));
+      if (contacted !== alreadySlot) {
+        moreCol.innerHTML = moreColHtml({
+          quitMode: contacted ? 'slot' : 'normal',
+          dimOthers: contacted,
+          slotActive: contacted
+        });
+        if (rightCol) rightCol.innerHTML = rightColHtml({ dimAll: contacted });
+      }
+    }
+
+    const { slotX, slotY, chestX, chestY } = measureEndpoints(foldedRight);
+    const pill = document.getElementById('heldQuitPill');
+    if (pill) {
+      if (!contacted) {
+        pill.style.opacity = '0';
+        pill.style.pointerEvents = 'none';
+        pill.disabled = true;
+      } else {
+        const pullDur = Math.max(1, tm.chest - tm.contact);
+        const pullP = easeOutExp(clamp01((t - tm.contact) / pullDur));
+        const px = lerp(slotX, chestX, pullP);
+        // Gentle upward arc as she lifts it toward her chest
+        const py = lerp(slotY, chestY, pullP) - Math.sin(pullP * Math.PI) * 18;
+        const lblEl = pill.querySelector('.yui-cmenu__label');
+        if (lblEl) lblEl.textContent = atChest ? heldQuitLabel() : tr().quit;
+        pill.style.opacity = '1';
+        // Quit? works from the moment the pill is at her chest
+        pill.style.pointerEvents = atChest ? 'auto' : 'none';
+        pill.disabled = !atChest;
+        pill.style.left = `${px}px`;
+        pill.style.top = `${py}px`;
+      }
+    }
+
+    // Update character figure pose
+    let figSpec;
+    if (t < tm.contact) {
+      figSpec = { pose: 'reach', reachT: easeOutExp(t / tm.contact), face: 'surprised', dir, lookDir: dir };
+    } else if (t < tm.chest) {
+      const pullDur = Math.max(1, tm.chest - tm.contact);
+      const pullP = easeOutExp((t - tm.contact) / pullDur);
+      figSpec = pullP > 0.78
+        ? { pose: 'hug', face: 'sad', dir, lookDir: 0 }
+        : { pose: 'reach', reachT: 1 - pullP * 0.85, face: pullP > 0.45 ? 'sad' : 'surprised', dir, lookDir: dir };
+    } else {
+      figSpec = { pose: 'hug', face: 'sad', dir, lookDir: 0 };
+    }
+    const layers = renderFigureLayers(figSpec);
+    const backSlot = document.getElementById('figureBackSlot');
+    const frontSlot = document.getElementById('figureFrontSlot');
+    if (backSlot) backSlot.innerHTML = layers.backSvg;
+    if (frontSlot) frontSlot.innerHTML = layers.frontSvg;
+
+    // Show speech bubble once pill reaches her chest
+    const bubble = document.querySelector('#mockPetWin .yui-bubble');
+    if (bubble) bubble.classList.toggle('is-visible', atChest);
+    syncFocusHalo(false);
+  }
+
+  function runTakeTimeline({ foldedRight = false } = {}) {
+    cancelAnim();
+    const total = tempo().take;
+    const scale = state.slowFactor;
+    const start = performance.now();
+    applyTakeAt(0, { foldedRight });
+    function tick(now) {
+      const elapsed = (now - start) / scale;
+      applyTakeAt(elapsed, { foldedRight });
+      if (elapsed < total) {
+        activeRaf = requestAnimationFrame(tick);
+      } else {
+        activeRaf = null;
+      }
+    }
+    activeRaf = requestAnimationFrame(tick);
+  }
+
+  function applyReturnAt(ms, { foldedRight = false } = {}) {
+    const tm = tempo();
+    const t = Math.max(0, Math.min(tm.ret, ms));
+    const dir = foldedRight ? 1 : -1;
+    const released = t >= tm.release;
+    const landed = t >= tm.ret;
+    const readout = document.getElementById('beatReadout');
+    if (readout) {
+      const phase = !released ? 'holding pill out toward slot' : !landed ? 'pill travelling back to slot' : 'landed (focus on Quit)';
+      readout.textContent = `${Math.round(t)} / ${tm.ret} ms (${tm.label}) · ${phase}`;
+    }
+
+    const moreCol = document.querySelector('.yui-cmenu__col[data-list="more"]');
+    const rightCol = !foldedRight ? document.querySelector('.yui-cmenu__col--right') : null;
+    if (moreCol) {
+      const isNormal = !moreCol.querySelector('[data-demo-cancel-slot]');
+      if (landed !== isNormal) {
+        moreCol.innerHTML = moreColHtml({
+          quitMode: landed ? 'normal' : 'slot',
+          dimOthers: !landed,
+          focusQuit: landed,
+          clickableQuit: landed
+        });
+        if (rightCol) rightCol.innerHTML = rightColHtml({ dimAll: !landed });
+      }
+    }
+
+    const { slotX, slotY, chestX, chestY } = measureEndpoints(foldedRight);
+    const outX = lerp(chestX, slotX, 0.42);
+    const outY = lerp(chestY, slotY, 0.45);
+    const pill = document.getElementById('heldQuitPill');
+    if (pill) {
+      if (landed) {
+        pill.style.opacity = '0';
+        pill.style.pointerEvents = 'none';
+      } else if (!released) {
+        const p = easeOutExp(t / tm.release);
+        pill.style.opacity = '1';
+        pill.style.left = `${lerp(chestX, outX, p)}px`;
+        pill.style.top = `${lerp(chestY, outY, p)}px`;
+      } else {
+        const travelDur = Math.max(1, tm.ret - tm.release);
+        const p = easeOutExp((t - tm.release) / travelDur);
+        pill.style.opacity = '1';
+        pill.style.left = `${lerp(outX, slotX, p)}px`;
+        pill.style.top = `${lerp(outY, slotY, p) - Math.sin(p * Math.PI) * 12}px`;
+      }
+    }
+
+    let figSpec;
+    if (!released) {
+      figSpec = { pose: 'hold_out', reachT: easeOutExp(t / tm.release), face: 'happy', dir, lookDir: dir };
+    } else if (!landed) {
+      const travelDur = Math.max(1, tm.ret - tm.release);
+      const p = easeOutExp((t - tm.release) / travelDur);
+      figSpec = p > 0.7
+        ? { pose: 'standing', face: 'happy', dir, lookDir: 0 }
+        : { pose: 'hold_out', reachT: 1 - p, face: 'happy', dir, lookDir: dir };
+    } else {
+      figSpec = { pose: 'standing', face: 'happy', dir, lookDir: 0 };
+    }
+    const layers = renderFigureLayers(figSpec);
+    const backSlot = document.getElementById('figureBackSlot');
+    const frontSlot = document.getElementById('figureFrontSlot');
+    if (backSlot) backSlot.innerHTML = layers.backSvg;
+    if (frontSlot) frontSlot.innerHTML = layers.frontSvg;
+    syncFocusHalo(false);
+  }
+
+  function runReturnTimeline({ foldedRight = false } = {}) {
+    cancelAnim();
+    const total = tempo().ret;
+    const scale = state.slowFactor;
+    const start = performance.now();
+    applyReturnAt(0, { foldedRight });
+    function tick(now) {
+      const elapsed = (now - start) / scale;
+      applyReturnAt(elapsed, { foldedRight });
+      if (elapsed < total) {
+        activeRaf = requestAnimationFrame(tick);
+      } else {
+        activeRaf = null;
+      }
+    }
+    activeRaf = requestAnimationFrame(tick);
+  }
+
+  function applyConfirmExitAt(ms) {
+    const t = Math.max(0, Math.min(500, ms));
+    const readout = document.getElementById('beatReadout');
+    if (readout) {
+      const phase = t < 180 ? 'loosening arms' : t < 360 ? 'menu hiding' : t < 500 ? 'closing window' : 'app gone (empty desktop)';
+      readout.textContent = `${Math.round(t)} / 500 ms · ${phase}`;
+    }
+
+    const desk = document.getElementById('mockDesktop');
+    if (!desk) return;
+    const pet = document.getElementById('mockPetWin');
+    const menu = desk.querySelector('.yui-cmenu');
+    const frontSlot = document.getElementById('figureFrontSlot');
+    const exitNote = document.getElementById('confirmExitNote');
+
+    if (t >= 500) {
+      if (pet) pet.style.opacity = '0';
+      if (menu) menu.style.opacity = '0';
+      if (frontSlot) frontSlot.style.opacity = '0';
+      if (exitNote) exitNote.hidden = false;
+      return;
+    }
+    if (exitNote) exitNote.hidden = true;
+
+    const layers = renderFigureLayers({
+      pose: t < 80 ? 'hug' : 'loosen',
+      face: 'sad',
+      dir: -1
+    });
+    const backSlot = document.getElementById('figureBackSlot');
+    if (backSlot) backSlot.innerHTML = layers.backSvg;
+    if (frontSlot) frontSlot.innerHTML = layers.frontSvg;
+
+    const menuOp = t < 120 ? 1 : Math.max(0, 1 - (t - 120) / 180);
+    const petOp = t < 240 ? 1 : Math.max(0, 1 - (t - 240) / 240);
+    if (menu) menu.style.opacity = String(menuOp);
+    if (pet) pet.style.opacity = String(petOp);
+    if (frontSlot) frontSlot.style.opacity = String(petOp);
+  }
+
+  function runConfirmExitTimeline() {
+    cancelAnim();
+    const total = 500;
+    const scale = state.slowFactor;
+    const start = performance.now();
+    applyConfirmExitAt(0);
+    function tick(now) {
+      const elapsed = (now - start) / scale;
+      applyConfirmExitAt(elapsed);
+      if (elapsed < total) {
+        activeRaf = requestAnimationFrame(tick);
+      } else {
+        activeRaf = null;
+      }
+    }
+    activeRaf = requestAnimationFrame(tick);
+  }
+
+  /* Helper when Reduced Motion is active on J1/J2/J4/F14: show J3 fallback */
+  function renderReducedFallback(foldedRight = false) {
+    return buildScene({
+      foldedRight,
+      attitude: 'warm',
+      leftCol: foldedRight ? null : moreColHtml({ quitMode: 'confirm' }),
+      rightCol: foldedRight ? moreColHtml({ quitMode: 'confirm' }) : rightColHtml(),
+      figure: { pose: 'standing', face: 'neutral', dir: foldedRight ? 1 : -1 }
+    });
+  }
+
+  /* All 14 storyboard frames */
+  const FRAMES = [
+    {
+      id: 'F1',
+      short: 'F1 · J1 Click Quit',
+      journey: 'J1 · Quit, then put it back (1/4)',
+      title: 'F1 · Click Quit in More (sixth row, left column)',
+      shows: 'Character window (400×600) with name plate and attitude line above her head, flanked by the More list on the left (‹ Back, Threads, Unified chat, Terminal, Reset chat, Quit) and the right column (Talk, Rest, Step aside, Click-through, Listen, Settings). Pointer clicks Quit; she looks at the pill with a surprised face.',
+      user: 'Clicks Quit (live in the stage below to advance directly to F2).',
+      next: 'She reacts at once (look + surprised face within 100 ms) and bends toward the lower-left slot to take Quit out of the menu (F2).',
+      beats: 'Immediate click reaction (≤100 ms in every tempo): gaze snaps toward Quit, face turns surprised. Input stays live.',
+      hasMotion: false,
+      reducedFallback: true,
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'normal', clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'surprised', dir: -1, lookDir: -1 },
+          pointerOnQuit: true
+        });
+      }
+    },
+    {
+      id: 'F2',
+      short: 'F2 · J1 Take',
+      journey: 'J1 · Quit, then put it back (2/4)',
+      title: () => `F2 · Take (${tempo().take} ms, ${tempo().label}): bends, reaches, lifts Quit to her chest`,
+      shows: () => {
+        const tm = tempo();
+        return `In every tempo she reacts at once (look + surprised face within 100 ms). She bends toward Quit and reaches with both hands. At ${tm.contact} ms (contact) the pill leaves its slot and follows her hands; the slot becomes a dashed outline cancel control (Put it back, live from this beat) and the other pills dim and stop taking input. At ${tm.chest} ms the pill reaches her chest, Quit? starts working, and her forearms close in front of it.`;
+      },
+      user: () => `Switch Tempo (Brisk / Relaxed / Slow), Replay or 3× slow-mo, jump to any beat below, click Put it back from ${tempo().contact} ms onward, or pick Quit? once it reaches her chest (${tempo().chest} ms).`,
+      next: 'Settles into the hold state (F3) with Put it back live since contact and Quit? live since the pill reached her chest.',
+      beats: () => {
+        const tm = tempo();
+        return `≤100 ms look & surprised face → ${tm.contact} ms contact (dashed Put it back live; other pills dim) → ${tm.chest} ms at chest (Quit? live; forearms close in front) → ${tm.take} ms settled (${tm.label}).`;
+      },
+      hasMotion: true,
+      motionDur: () => tempo().take,
+      reducedFallback: true,
+      subbar() {
+        if (isReducedMotion()) {
+          return '<span class="mock-reduced-banner">Reduced motion is on: showing J3 in-place Sure? / Cancel fallback (no take motion).</span>';
+        }
+        const tm = tempo();
+        return `<span class="mock-bar__lbl">Take (${tm.label})</span>
+          <span class="mock-beat-readout" id="beatReadout">0 / ${tm.take} ms</span>
+          <div class="mock-seg" role="group" aria-label="Jump to Take beat">
+            <button type="button" data-take-ms="0">0 ms</button>
+            <button type="button" data-take-ms="${tm.contact}">${tm.contact} ms contact</button>
+            <button type="button" data-take-ms="${tm.chest}">${tm.chest} ms chest</button>
+            <button type="button" data-take-ms="${tm.take}">${tm.take} ms settled</button>
+          </div>`;
+      },
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        const s = tr();
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'normal' }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'surprised', dir: -1, lookDir: -1 },
+          heldPill: { x: 430, y: 368 },
+          bubbleText: s.sampleLine
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        const bubble = document.querySelector('#mockPetWin .yui-bubble');
+        if (bubble) bubble.classList.remove('is-visible');
+        runTakeTimeline({ foldedRight: false });
+      }
+    },
+    {
+      id: 'F3',
+      short: 'F3 · J1 Hold',
+      journey: 'J1 · Quit, then put it back (3/4)',
+      title: 'F3 · Hold: hugs Quit? with forearms in front of the pill',
+      shows: 'She hugs the Quit? pill against her chest with her forearms drawn in front of it, sad face, and her speech bubble shows one line from the user-editable line pool ("You\'re leaving already?"). The held pill uses the exact .yui-cmenu__pill.is-danger class, tokens and glyph; the dashed slot reads Put it back; other pills stay dimmed.',
+      user: 'Hover or press Quit? or Put it back (test Hover reactions: Face only in the bar above), click Put it back to jump to F4, or click Quit? to jump to F5.',
+      next: () => `Put it back runs F4 (${tempo().ret} ms return); Quit? runs F5 (confirm exit within 500 ms). Put it back has been live since the contact beat (${tempo().contact} ms), and Quit? since the pill reached her chest (${tempo().chest} ms).`,
+      beats: 'Settled hold state; hover/press transitions use --yui-dur-fast (140 ms) and --yui-ease.',
+      hasMotion: false,
+      reducedFallback: true,
+      subbar() {
+        if (isReducedMotion()) {
+          return '<span class="mock-reduced-banner">Reduced motion is on: showing J3 in-place Sure? / Cancel fallback.</span>';
+        }
+        const opts = [
+          ['rest', 'Rest'],
+          ['hover-quit', 'Hover Quit?'],
+          ['press-quit', 'Press Quit?'],
+          ['focus-quit', 'Focus Quit?'],
+          ['hover-slot', 'Hover slot']
+        ];
+        return `<span class="mock-bar__lbl">Inspect held-state control</span>
+          <div class="mock-seg" role="group" aria-label="Control state preview">
+            ${opts.map(([k, lbl]) => `<button type="button" data-f3-prev="${k}" aria-pressed="${state.f3StatePreview === k}">${lbl}</button>`).join('')}
+          </div>
+          <span class="mock-mute">Sample line comes from a user-editable line pool.</span>`;
+      },
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        const s = tr();
+        const prev = state.f3StatePreview;
+        const hoverTarget = state.f3LiveHover || (prev === 'hover-quit' ? 'quit' : prev === 'hover-slot' ? 'slot' : null);
+        let face = 'sad';
+        if (state.hoverReact === 'face') {
+          if (hoverTarget === 'quit') face = 'sadder';
+          else if (hoverTarget === 'slot') face = 'hopeful';
+        }
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({
+            quitMode: 'slot',
+            dimOthers: true,
+            slotHover: prev === 'hover-slot'
+          }),
+          rightCol: rightColHtml({ dimAll: true }),
+          figure: { pose: 'hug', face, dir: -1 },
+          heldPill: {
+            x: 430,
+            y: 368,
+            hoverSim: prev === 'hover-quit',
+            pressSim: prev === 'press-quit',
+            focusPin: prev === 'focus-quit'
+          },
+          bubbleText: s.sampleLine
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        syncFocusHalo(state.f3StatePreview === 'focus-quit');
+      }
+    },
+    {
+      id: 'F4',
+      short: 'F4 · J1 Put it back',
+      journey: 'J1 · Quit, then put it back (4/4)',
+      title: () => `F4 · Put it back (${tempo().ret} ms, ${tempo().label}): happy face, holds pill out, lands back in slot`,
+      shows: () => {
+        const tm = tempo();
+        return `Clicking Put it back turns her face happy. She holds the pill out toward the 6th-row left slot; at ${tm.release} ms (release) it travels back and lands at ${tm.ret} ms. The dashed outline disappears, all pills return to full strength, and Quit is a normal pill again with focus on it.`;
+      },
+      user: 'Watches the return at the chosen Tempo, uses Replay or 3× slow-mo, or jumps to any beat below.',
+      next: 'Menu stays open and fully interactive with focus restored to Quit.',
+      beats: () => {
+        const tm = tempo();
+        return `0 ms happy face & hold pill out → ${tm.release} ms release (pill travels back) → ${tm.ret} ms landed (dashed slot gone, pills 100%, focus on Quit).`;
+      },
+      hasMotion: true,
+      motionDur: () => tempo().ret,
+      reducedFallback: true,
+      subbar() {
+        if (isReducedMotion()) {
+          return '<span class="mock-reduced-banner">Reduced motion is on: showing J3 in-place Sure? / Cancel fallback.</span>';
+        }
+        const tm = tempo();
+        return `<span class="mock-bar__lbl">Put it back (${tm.label})</span>
+          <span class="mock-beat-readout" id="beatReadout">0 / ${tm.ret} ms</span>
+          <div class="mock-seg" role="group" aria-label="Jump to Put it back beat">
+            <button type="button" data-return-ms="0">0 ms hold out</button>
+            <button type="button" data-return-ms="${tm.release}">${tm.release} ms release</button>
+            <button type="button" data-return-ms="${tm.ret}">${tm.ret} ms landed</button>
+          </div>`;
+      },
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'slot', dimOthers: true }),
+          rightCol: rightColHtml({ dimAll: true }),
+          figure: { pose: 'hold_out', reachT: 0, face: 'happy', dir: -1 },
+          heldPill: { x: 430, y: 368 }
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        runReturnTimeline({ foldedRight: false });
+      }
+    },
+    {
+      id: 'F5',
+      short: 'F5 · J2 Confirm Quit?',
+      journey: 'J2 · Quit, then confirm (Frame 4; F1–F3 as J1)',
+      title: 'F5 · Quit? picked: loosens arms, menu hides, app gone within 500 ms',
+      shows: 'Frames 1 to 3 follow J1. When the user picks Quit? in her arms, she loosens her arms, the menu hides, and the character window is gone within 500 ms, leaving the empty desktop.',
+      user: 'Clicks Quit? in her arms (use Replay, 3× slow-mo, or the beat buttons below to inspect loosen → hide → empty desktop).',
+      next: 'App exits cleanly.',
+      beats: '0 ms loosen arms → 120–300 ms menu hides (--yui-dur-fast) → 500 ms app gone (empty desktop).',
+      hasMotion: true,
+      motionDur: 500,
+      reducedFallback: true,
+      subbar() {
+        if (isReducedMotion()) {
+          return '<span class="mock-reduced-banner">Reduced motion is on: J2 confirms via J3 Sure? / Cancel without take motion.</span>';
+        }
+        return `<span class="mock-bar__lbl">Confirm exit timeline</span>
+          <span class="mock-beat-readout" id="beatReadout">0 / 500 ms</span>
+          <div class="mock-seg" role="group" aria-label="Jump to exit beat">
+            <button type="button" data-exit-ms="0">0 ms loosen</button>
+            <button type="button" data-exit-ms="220">220 ms hiding</button>
+            <button type="button" data-exit-ms="500">500 ms empty desktop</button>
+          </div>`;
+      },
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'slot', dimOthers: true }),
+          rightCol: rightColHtml({ dimAll: true }),
+          figure: { pose: 'hug', face: 'sad', dir: -1 },
+          heldPill: { x: 430, y: 368 },
+          hiddenExitNote: 'App gone within 500 ms (empty desktop).'
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        runConfirmExitTimeline();
+      }
+    },
+    {
+      id: 'F6',
+      short: 'F6 · J3 Blocked Click',
+      journey: 'J3 · Cannot perform / etiquette holds (1/2)',
+      title: 'F6 · Quit clicked while she cannot perform or etiquette holds',
+      shows: 'Quit is clicked while Playful reactions is off, Rest or Focus is on, a fullscreen or excluded app is frontmost, reduced motion is set, or she is perched, peeking or moving. No take starts.',
+      user: 'Pick any blocker below to inspect the desktop state, or click Quit in the menu to jump to F7.',
+      next: 'Quit morphs in place into the existing Sure? / Cancel row (F7).',
+      beats: 'No take animation; instant handoff to inline confirmation.',
+      hasMotion: false,
+      subbar() {
+        const blockers = [
+          ['playful_off', 'Playful reactions off'],
+          ['rest', 'Rest / Focus on'],
+          ['fullscreen', 'Fullscreen / excluded app'],
+          ['reduced', 'Reduced motion'],
+          ['busy', 'Perched / peeking / moving']
+        ];
+        return `<span class="mock-bar__lbl">Condition</span>
+          <div class="mock-seg" role="group" aria-label="Etiquette or busy condition">
+            ${blockers.map(([k, lbl]) => `<button type="button" data-f6-blocker="${k}" aria-pressed="${state.f6Blocker === k}">${lbl}</button>`).join('')}
+          </div>`;
+      },
+      render() {
+        const isGame = state.f6Blocker === 'fullscreen';
+        const notice = state.f6Blocker === 'rest'
+          ? { kind: 'rest', text: 'Resting · until 08:00' }
+          : null;
+        return buildScene({
+          gameBackdrop: isGame,
+          attitude: 'neutral',
+          leftCol: moreColHtml({ quitMode: 'normal', clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'neutral', dir: -1 },
+          statusNotice: notice,
+          pointerOnQuit: true
+        });
+      }
+    },
+    {
+      id: 'F7',
+      short: 'F7 · J3 Sure? / Cancel',
+      journey: 'J3 · Cannot perform / etiquette holds (2/2)',
+      title: 'F7 · Quit morphs in place into Sure? / Cancel (focus on Cancel)',
+      shows: 'Reuses the existing .yui-cmenu__confirm row (.yui-cmenu__sure + .yui-cmenu__cancel) in the 6th left-column slot with keyboard focus on Cancel. Other pills stay at full opacity.',
+      user: 'Click Cancel (or press Esc) to restore Quit, click Quit again to morph, or click Sure? to exit.',
+      next: 'Cancel restores Quit; Sure? exits via quit_app.',
+      beats: 'Instant in-place swap; no character motion.',
+      hasMotion: false,
+      subbar() {
+        const lbl = state.f7Exited
+          ? 'Confirmed Sure?: exited via quit_app'
+          : state.f7Confirming
+            ? 'Inline confirm active (focus on Cancel)'
+            : 'Normal Quit pill (click Quit to confirm)';
+        return `<span class="mock-bar__lbl">Live confirm row:</span>
+          <span>${lbl}</span>
+          <button type="button" class="mock-btn" data-reset-f7="1">Reset F7</button>`;
+      },
+      render() {
+        if (state.f7Exited) {
+          return buildScene({ exited: true, exitText: 'Confirmed Sure?: YUI exited cleanly.' });
+        }
+        return buildScene({
+          attitude: 'neutral',
+          leftCol: moreColHtml({ quitMode: state.f7Confirming ? 'confirm' : 'normal', clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'neutral', dir: -1 }
+        });
+      }
+    },
+    {
+      id: 'F8',
+      short: 'F8 · J4 Enter on Quit',
+      journey: 'J4 · Keyboard (1/3)',
+      title: 'F8 · Keyboard Enter on Quit starts J1',
+      shows: 'Keyboard focus is on Quit (6th row, left column) with the standard 2 px --yui-accent focus ring. Pressing Enter starts the J1 take.',
+      user: 'Presses Enter on Quit (or clicks Quit below to step to F9).',
+      next: 'She takes Quit; focus stays in place on the dashed Put it back slot (F9).',
+      beats: () => `Same ${tempo().take} ms take (${tempo().label}) as J1 unless reduced motion is set (which runs J3).`,
+      hasMotion: false,
+      reducedFallback: true,
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'normal', focusQuit: true, clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'surprised', dir: -1, lookDir: -1 },
+          keyCue: { x: 266, y: 474, html: '<kbd>Enter</kbd> starts J1' }
+        });
+      }
+    },
+    {
+      id: 'F9',
+      short: 'F9 · J4 Focus on Slot',
+      journey: 'J4 · Keyboard (2/3)',
+      title: 'F9 · Focus stays in place on Put it back + screen reader status line',
+      shows: 'While she hugs Quit?, focus stays in place on the dashed Put it back slot (visible 2 px accent focus ring). The polite role="status" live region announces: "Yui is holding Quit. Put it back, or pick Quit? to quit."',
+      user: 'Presses Enter/Space or Esc to put it back, or presses Tab to move focus to Quit? in her arms (F10).',
+      next: 'Tab moves focus onto Quit? in her arms (F10).',
+      beats: 'Focus never jumps off the row when the pill leaves its slot.',
+      hasMotion: false,
+      reducedFallback: true,
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'slot', dimOthers: true, focusSlot: true }),
+          rightCol: rightColHtml({ dimAll: true }),
+          figure: { pose: 'hug', face: 'sad', dir: -1 },
+          heldPill: { x: 430, y: 368 },
+          a11yLine: srStatusLine(),
+          keyCue: { x: 266, y: 474, html: '<kbd>Tab</kbd> &rarr; Quit? · <kbd>Esc</kbd> put back' }
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        announceLive(srStatusLine());
+      }
+    },
+    {
+      id: 'F10',
+      short: 'F10 · J4 Tab to Quit?',
+      journey: 'J4 · Keyboard (3/3)',
+      title: 'F10 · Tab moves focus to Quit? in her arms (focus ring above figure)',
+      shows: 'Tab moves keyboard focus onto Quit? in her arms. Her forearms sit in front of the pill body, while the 2 px --yui-accent focus ring draws unobstructed above her figure so keyboard focus is never hidden. Enter quits; Esc puts it back.',
+      user: 'Presses Enter to quit (J2 F5), Esc to put it back (J1 F4), or Shift+Tab to return focus to Put it back (F9).',
+      next: 'Enter triggers J2 confirm exit; Esc triggers J1 Put it back.',
+      beats: 'Focus ring stays completely clear of her forearms and chest.',
+      hasMotion: false,
+      reducedFallback: true,
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(false);
+        const s = tr();
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'slot', dimOthers: true }),
+          rightCol: rightColHtml({ dimAll: true }),
+          figure: { pose: 'hug', face: 'sad', dir: -1 },
+          heldPill: { x: 430, y: 368, focusPin: true },
+          bubbleText: s.sampleLine,
+          keyCue: { x: 430, y: 404, html: '<kbd>Enter</kbd> quit · <kbd>Esc</kbd> put back' }
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        syncFocusHalo(true);
+      }
+    },
+    {
+      id: 'F11',
+      short: 'F11 · quit_app Fails',
+      journey: 'Failure & escape (1/3)',
+      title: 'F11 · Failure: quit_app fails — notice shown, menu normal again',
+      shows: 'If quit_app rejects after Quit? is picked, the pet window shows the existing character_menu.quit_failed Danger notice ("Could not quit YUI. Use Quit YUI in the system tray."). She lets go and the Character menu returns to normal.',
+      user: 'Reads the notice and can use Quit YUI in the system tray or keep using the menu.',
+      next: 'Menu is completely normal again with Quit back in its slot at 100% opacity.',
+      beats: 'Immediate release; notice uses real .yui-status.has-failure styling.',
+      hasMotion: false,
+      render() {
+        const s = tr();
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'normal', clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'apologetic', dir: -1 },
+          statusNotice: { kind: 'failure', text: s.quitFailed }
+        });
+      }
+    },
+    {
+      id: 'F12',
+      short: 'F12 · Click Outside',
+      journey: 'Failure & escape (2/3)',
+      title: 'F12 · Menu closes while holding (click outside): instant release, clean reopen',
+      shows: 'Clicking outside the menu while she holds the pill closes the menu and makes her let go at once with no return motion. Opening the menu again shows Quit cleanly back in its slot.',
+      user: 'Switch below between the instant close state and the next menu open.',
+      next: 'Next open shows Quit in its normal 6th-row slot.',
+      beats: 'Zero return animation on outside click; immediate cut to standing.',
+      hasMotion: false,
+      subbar() {
+        return `<span class="mock-bar__lbl">Step</span>
+          <div class="mock-seg" role="group" aria-label="Click outside sequence">
+            <button type="button" data-f12-step="closed" aria-pressed="${!state.f12Reopened}">1. Clicked outside (menu closed)</button>
+            <button type="button" data-f12-step="reopened" aria-pressed="${state.f12Reopened}">2. Next open (Quit in slot)</button>
+          </div>`;
+      },
+      render() {
+        if (!state.f12Reopened) {
+          return buildScene({
+            menuHidden: true,
+            figure: { pose: 'standing', face: 'neutral', dir: -1 },
+            outsideClickCue: true
+          });
+        }
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: 'normal', clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'neutral', dir: -1 }
+        });
+      }
+    },
+    {
+      id: 'F13',
+      short: 'F13 · No Answer',
+      journey: 'Failure & escape (3/3)',
+      title: 'F13 · Character window does not answer: falls back to Sure? / Cancel',
+      shows: 'If the character window does not answer the take handshake, the menu never stalls: Quit falls back directly to the existing Sure? / Cancel row with focus on Cancel.',
+      user: 'Click Cancel (or press Esc) to restore Quit, or click Sure? to quit.',
+      next: 'User can always finish quitting even if the pet window fails to answer.',
+      beats: 'No take motion; direct inline fallback.',
+      hasMotion: false,
+      subbar() {
+        return `<span class="mock-bar__lbl">Fallback state:</span>
+          <span>${state.f13Exited ? 'Confirmed Sure?: exited' : state.f13Confirming ? 'Sure? / Cancel active (focus on Cancel)' : 'Normal Quit pill'}</span>
+          <button type="button" class="mock-btn" data-reset-f13="1">Reset F13</button>`;
+      },
+      render() {
+        if (state.f13Exited) {
+          return buildScene({ exited: true, exitText: 'Confirmed Sure? after pet window did not answer.' });
+        }
+        return buildScene({
+          attitude: 'warm',
+          leftCol: moreColHtml({ quitMode: state.f13Confirming ? 'confirm' : 'normal', clickableQuit: true }),
+          rightCol: rightColHtml(),
+          figure: { pose: 'standing', face: 'neutral', dir: -1 }
+        });
+      }
+    },
+    {
+      id: 'F14',
+      short: 'F14 · Folded Right',
+      journey: 'Folded one-column menu (right side, mirrored)',
+      title: 'F14 · Folded one-column menu on the right side: mirrored Quit take',
+      shows: () => {
+        const tm = tempo();
+        return `Near the left screen edge, the Character menu folds to one column on her right side (88 px from her centre). Clicking Quit plays the exact same take mirrored: she reacts within 100 ms, bends and reaches to her lower-right, turns the right-side slot into dashed Put it back at ${tm.contact} ms (live at once), and hugs Quit? at ${tm.chest} ms (live from chest).`;
+      },
+      user: () => `Switch between Take (${tempo().take} ms), Hold, and Put it back (${tempo().ret} ms), change Tempo, or click Replay / 3× slow-mo.`,
+      next: 'Put it back returns Quit to the right-side slot; Quit? exits within 500 ms.',
+      beats: () => {
+        const tm = tempo();
+        return `Mirrored J1 (${tm.label}): Take ${tm.take} ms (contact ${tm.contact}, chest ${tm.chest}) · Put it back ${tm.ret} ms (release ${tm.release}).`;
+      },
+      hasMotion: true,
+      motionDur: () => state.f14Phase === 'return' ? tempo().ret : tempo().take,
+      reducedFallback: true,
+      subbar() {
+        if (isReducedMotion()) {
+          return '<span class="mock-reduced-banner">Reduced motion is on: folded right-side menu shows J3 Sure? / Cancel fallback.</span>';
+        }
+        const tm = tempo();
+        return `<span class="mock-bar__lbl">Mirrored phase (${tm.label})</span>
+          <div class="mock-seg" role="group" aria-label="Folded right phase">
+            <button type="button" data-f14-phase="take" aria-pressed="${state.f14Phase === 'take'}">Take (${tm.take} ms)</button>
+            <button type="button" data-f14-phase="hold" aria-pressed="${state.f14Phase === 'hold'}">Hold</button>
+            <button type="button" data-f14-phase="return" aria-pressed="${state.f14Phase === 'return'}">Put it back (${tm.ret} ms)</button>
+          </div>
+          <span class="mock-beat-readout" id="beatReadout"></span>`;
+      },
+      render() {
+        if (isReducedMotion()) return renderReducedFallback(true);
+        const s = tr();
+        const isHold = state.f14Phase === 'hold';
+        const isReturn = state.f14Phase === 'return';
+        return buildScene({
+          foldedRight: true,
+          attitude: 'warm',
+          leftCol: null,
+          rightCol: moreColHtml({
+            quitMode: (isHold || isReturn) ? 'slot' : 'normal',
+            dimOthers: isHold || isReturn
+          }),
+          figure: isHold
+            ? { pose: 'hug', face: 'sad', dir: 1 }
+            : isReturn
+              ? { pose: 'hold_out', reachT: 0, face: 'happy', dir: 1 }
+              : { pose: 'standing', face: 'surprised', dir: 1, lookDir: 1 },
+          heldPill: { x: 224, y: 368 },
+          bubbleText: (isHold || state.f14Phase === 'take') ? s.sampleLine : null
+        });
+      },
+      afterRender() {
+        if (isReducedMotion()) return;
+        if (state.f14Phase === 'take') {
+          const bubble = document.querySelector('#mockPetWin .yui-bubble');
+          if (bubble) bubble.classList.remove('is-visible');
+          runTakeTimeline({ foldedRight: true });
+        } else if (state.f14Phase === 'return') {
+          runReturnTimeline({ foldedRight: true });
+        } else {
+          const readout = document.getElementById('beatReadout');
+          if (readout) readout.textContent = 'Hold · forearms in front of Quit?';
+          syncFocusHalo(false);
+        }
+      }
+    }
+  ];
+
+  // DOM refs
+  const stageWrap = document.getElementById('stageWrap');
+  const liveRegion = document.getElementById('cmenuLiveRegion');
+  const subBar = document.getElementById('subBar');
+  const stepPills = document.getElementById('stepPills');
+  const stepCount = document.getElementById('stepCount');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnReplay = document.getElementById('btnReplay');
+  const capTitle = document.getElementById('capTitle');
+  const capJourney = document.getElementById('capJourney');
+  const capShows = document.getElementById('capShows');
+  const capUser = document.getElementById('capUser');
+  const capNext = document.getElementById('capNext');
+  const capBeats = document.getElementById('capBeats');
+
+  function applyDisplayAttrs() {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.lang = state.lang;
+    document.documentElement.style.setProperty('--yui-text-scale', state.scale);
+    document.documentElement.style.setProperty('--mock-dim-opacity', state.dimOpacity);
+    document.documentElement.dataset.reducedMotion = state.motion === 'reduced' ? 'true' : 'false';
+  }
+
+  function updateVariantButtonLabels() {
+    const s = tr();
+    const heldBtns = document.querySelectorAll('#segHeldLabel button[data-v]');
+    if (heldBtns[0]) heldBtns[0].textContent = s.quitQuestion;
+    if (heldBtns[1]) heldBtns[1].textContent = s.quit;
+    const slotBtns = document.querySelectorAll('#segSlotLabel button[data-v]');
+    if (slotBtns[0]) slotBtns[0].textContent = s.putBack;
+    if (slotBtns[1]) slotBtns[1].textContent = s.cancel;
+  }
+
+  function bindSeg(id, key, transform = (v) => v) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-v]');
+      if (!btn) return;
+      state[key] = transform(btn.dataset.v);
+      for (const b of el.querySelectorAll('button[data-v]')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      }
+      applyDisplayAttrs();
+      updateVariantButtonLabels();
+      render();
+    });
+  }
+
+  bindSeg('segTheme', 'theme');
+  bindSeg('segScale', 'scale');
+  bindSeg('segMotion', 'motion');
+  bindSeg('segLang', 'lang');
+  bindSeg('segTempo', 'tempo');
+  bindSeg('segSlow', 'slowFactor', Number);
+  bindSeg('segHeldLabel', 'heldLabel');
+  bindSeg('segDim', 'dimOpacity');
+  bindSeg('segHover', 'hoverReact');
+  bindSeg('segSlotLabel', 'slotLabel');
+
+  function renderPills() {
+    stepPills.innerHTML = FRAMES.map((f, i) =>
+      `<button type="button" class="mock-step-pill" data-frame="${i}" ${i === state.frameIdx ? 'aria-current="step"' : ''}>${f.short}</button>`
+    ).join('');
+  }
+
+  function announceLive(msg) {
+    if (!liveRegion) return;
+    liveRegion.textContent = '';
+    if (!msg) return;
+    requestAnimationFrame(() => { liveRegion.textContent = msg; });
+  }
+
+  function render(focusSelector = null) {
+    cancelAnim();
+    const f = FRAMES[state.frameIdx];
+    const reduced = isReducedMotion();
+    stageWrap.classList.toggle('mock-stagewrap--game', f.id === 'F6' && state.f6Blocker === 'fullscreen');
+    renderPills();
+    stepCount.textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    btnPrev.disabled = state.frameIdx === 0;
+    btnNext.disabled = state.frameIdx === FRAMES.length - 1;
+
+    const resolve = (v) => (typeof v === 'function' ? v() : v);
+    const motionActive = Boolean(f.hasMotion) && !reduced;
+    btnReplay.hidden = !f.hasMotion;
+    btnReplay.disabled = !motionActive;
+    if (f.hasMotion) {
+      const dur = resolve(f.motionDur) || tempo().take;
+      btnReplay.textContent = state.slowFactor === 3
+        ? `Replay (${(dur * 3 / 1000).toFixed(1)}s · 3×)`
+        : `Replay (${dur} ms)`;
+    }
+
+    if (f.subbar) {
+      subBar.hidden = false;
+      subBar.innerHTML = f.subbar();
+    } else if (reduced && f.reducedFallback) {
+      subBar.hidden = false;
+      subBar.innerHTML = '<span class="mock-reduced-banner">Reduced motion is on: showing J3 in-place Sure? / Cancel fallback.</span>';
+    } else {
+      subBar.hidden = true;
+      subBar.innerHTML = '';
+    }
+
+    stageWrap.innerHTML = f.render();
+    capTitle.textContent = resolve(f.title);
+    capJourney.textContent = resolve(f.journey);
+    capShows.textContent = resolve(f.shows);
+    capUser.textContent = resolve(f.user);
+    capNext.textContent = resolve(f.next);
+    const beatsText = resolve(f.beats);
+    if (beatsText) {
+      capBeats.hidden = false;
+      capBeats.innerHTML = `<strong>Beats:</strong> ${beatsText}`;
+    } else {
+      capBeats.hidden = true;
+      capBeats.innerHTML = '';
+    }
+
+    if (f.afterRender) f.afterRender();
+
+    if (focusSelector) {
+      const target = stageWrap.querySelector(focusSelector);
+      if (target) target.focus();
+    }
+  }
+
+  stepPills.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-frame]');
+    if (!btn) return;
+    state.frameIdx = Number(btn.dataset.frame);
+    render();
+  });
+
+  btnPrev.addEventListener('click', () => {
+    if (state.frameIdx > 0) { state.frameIdx--; render(); }
+  });
+  btnNext.addEventListener('click', () => {
+    if (state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render(); }
+  });
+  btnReplay.addEventListener('click', () => {
+    render();
+  });
+
+  subBar.addEventListener('click', (e) => {
+    const takeMs = e.target.closest('[data-take-ms]');
+    if (takeMs) {
+      cancelAnim();
+      applyTakeAt(Number(takeMs.dataset.takeMs), { foldedRight: false });
+      return;
+    }
+    const retMs = e.target.closest('[data-return-ms]');
+    if (retMs) {
+      cancelAnim();
+      applyReturnAt(Number(retMs.dataset.returnMs), { foldedRight: false });
+      return;
+    }
+    const exitMs = e.target.closest('[data-exit-ms]');
+    if (exitMs) {
+      cancelAnim();
+      applyConfirmExitAt(Number(exitMs.dataset.exitMs));
+      return;
+    }
+    const f3p = e.target.closest('[data-f3-prev]');
+    if (f3p) { state.f3StatePreview = f3p.dataset.f3Prev; render(); return; }
+    const f6b = e.target.closest('[data-f6-blocker]');
+    if (f6b) { state.f6Blocker = f6b.dataset.f6Blocker; render(); return; }
+    if (e.target.closest('[data-reset-f7]')) { state.f7Confirming = true; state.f7Exited = false; render(); return; }
+    const f12s = e.target.closest('[data-f12-step]');
+    if (f12s) { state.f12Reopened = f12s.dataset.f12Step === 'reopened'; render(); return; }
+    if (e.target.closest('[data-reset-f13]')) { state.f13Confirming = true; state.f13Exited = false; render(); return; }
+    const f14p = e.target.closest('[data-f14-phase]');
+    if (f14p) { state.f14Phase = f14p.dataset.f14Phase; render(); return; }
+  });
+
+  /* Live hover reactions on F3 (and focus-ring sync above forearms) */
+  stageWrap.addEventListener('pointerover', (e) => {
+    if (FRAMES[state.frameIdx].id !== 'F3' || state.hoverReact !== 'face' || isReducedMotion()) return;
+    if (e.target.closest('[data-demo-held-quit]')) {
+      if (state.f3LiveHover !== 'quit') { state.f3LiveHover = 'quit'; updateF3Face(); }
+    } else if (e.target.closest('[data-demo-cancel-slot]')) {
+      if (state.f3LiveHover !== 'slot') { state.f3LiveHover = 'slot'; updateF3Face(); }
+    }
+  });
+  stageWrap.addEventListener('pointerout', (e) => {
+    if (FRAMES[state.frameIdx].id !== 'F3' || state.hoverReact !== 'face' || isReducedMotion()) return;
+    const rel = e.relatedTarget;
+    if (rel && (rel.closest('[data-demo-held-quit]') || rel.closest('[data-demo-cancel-slot]'))) return;
+    if (state.f3LiveHover !== null) { state.f3LiveHover = null; updateF3Face(); }
+  });
+  function updateF3Face() {
+    let face = 'sad';
+    if (state.hoverReact === 'face') {
+      if (state.f3LiveHover === 'quit') face = 'sadder';
+      else if (state.f3LiveHover === 'slot') face = 'hopeful';
+    }
+    const layers = renderFigureLayers({ pose: 'hug', face, dir: -1 });
+    const backSlot = document.getElementById('figureBackSlot');
+    const frontSlot = document.getElementById('figureFrontSlot');
+    if (backSlot) backSlot.innerHTML = layers.backSvg;
+    if (frontSlot) frontSlot.innerHTML = layers.frontSvg;
+  }
+
+  stageWrap.addEventListener('focusin', (e) => {
+    if (e.target && e.target.id === 'heldQuitPill') syncFocusHalo(true);
+  });
+  stageWrap.addEventListener('focusout', (e) => {
+    if (e.target && e.target.id === 'heldQuitPill') {
+      const f = FRAMES[state.frameIdx];
+      syncFocusHalo(f.id === 'F10' || (f.id === 'F3' && state.f3StatePreview === 'focus-quit'));
+    }
+  });
+
+  /* Interactive stage clicks */
+  stageWrap.addEventListener('click', (e) => {
+    const f = FRAMES[state.frameIdx];
+
+    if (e.target.closest('[data-demo-cancel-slot]')) {
+      if (f.id === 'F14') {
+        state.f14Phase = 'return';
+        render();
+        return;
+      }
+      state.frameIdx = 3; // F4 Put it back
+      render();
+      return;
+    }
+
+    if (e.target.closest('[data-demo-held-quit]')) {
+      state.frameIdx = 4; // F5 Confirm Quit?
+      render();
+      return;
+    }
+
+    const pill = e.target.closest('[data-demo-pill]');
+    if (pill && pill.dataset.demoPill === 'quit') {
+      if (f.id === 'F1') { state.frameIdx = 1; render(); return; }
+      if (f.id === 'F4') { state.frameIdx = 1; render(); return; }
+      if (f.id === 'F6') { state.frameIdx = 6; render(); return; }
+      if (f.id === 'F7') { state.f7Confirming = true; render('[data-demo-confirm="cancel"]'); return; }
+      if (f.id === 'F8') { state.frameIdx = 8; render(); return; }
+      if (f.id === 'F11' || f.id === 'F12') { state.frameIdx = 1; render(); return; }
+      if (f.id === 'F13') { state.f13Confirming = true; render('[data-demo-confirm="cancel"]'); return; }
+    }
+
+    const conf = e.target.closest('[data-demo-confirm]');
+    if (conf) {
+      const ok = conf.dataset.demoConfirm === 'sure';
+      if (f.id === 'F7') {
+        if (ok) state.f7Exited = true; else state.f7Confirming = false;
+        render(ok ? null : '[data-demo-pill="quit"]');
+        return;
+      }
+      if (f.id === 'F13') {
+        if (ok) state.f13Exited = true; else state.f13Confirming = false;
+        render(ok ? null : '[data-demo-pill="quit"]');
+        return;
+      }
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const target = e.target;
+    const tag = target && target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const f = FRAMES[state.frameIdx];
+    if (e.key === 'Escape') {
+      if (f.id === 'F7' && state.f7Confirming) { state.f7Confirming = false; render('[data-demo-pill="quit"]'); return; }
+      if (f.id === 'F13' && state.f13Confirming) { state.f13Confirming = false; render('[data-demo-pill="quit"]'); return; }
+      if (f.id === 'F9' || f.id === 'F10' || f.id === 'F3') { state.frameIdx = 3; render(); return; }
+    }
+    if (target && target.closest && target.closest('.mock-stagewrap')) return;
+    if (e.key === 'ArrowLeft' && state.frameIdx > 0) { state.frameIdx--; render(); }
+    if (e.key === 'ArrowRight' && state.frameIdx < FRAMES.length - 1) { state.frameIdx++; render(); }
+  });
+
+  /* Support deep-link query params for automated visual checks: ?frame=F3&theme=hearth&scale=1.4&lang=ko&reduced=1&beat=400 */
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('theme') === 'hearth') state.theme = 'hearth';
+  if (params.get('scale') === '1.4') state.scale = '1.4';
+  if (params.get('reduced') === '1') state.motion = 'reduced';
+  if (['en', 'ko', 'ja'].includes(params.get('lang'))) state.lang = params.get('lang');
+  if (['brisk', 'relaxed', 'slow'].includes(params.get('tempo'))) state.tempo = params.get('tempo');
+  if (params.get('held') === 'plain') state.heldLabel = 'plain';
+  if (params.get('dim') === '0.5') state.dimOpacity = '0.5';
+  if (params.get('hover') === 'face') state.hoverReact = 'face';
+  if (params.get('slot') === 'cancel') state.slotLabel = 'cancel';
+  if (params.get('f14') && ['take', 'hold', 'return'].includes(params.get('f14'))) state.f14Phase = params.get('f14');
+  if (params.get('frame')) {
+    const idx = FRAMES.findIndex((x) => x.id === params.get('frame'));
+    if (idx >= 0) state.frameIdx = idx;
+  }
+
+  // Sync control bar pressed states with initial URL params
+  for (const [segId, val] of [
+    ['segTheme', state.theme],
+    ['segScale', state.scale],
+    ['segMotion', state.motion],
+    ['segLang', state.lang],
+    ['segTempo', state.tempo],
+    ['segHeldLabel', state.heldLabel],
+    ['segDim', state.dimOpacity],
+    ['segHover', state.hoverReact],
+    ['segSlotLabel', state.slotLabel]
+  ]) {
+    const seg = document.getElementById(segId);
+    if (!seg) continue;
+    for (const b of seg.querySelectorAll('button[data-v]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.v === String(val)));
+    }
+  }
+
+  applyDisplayAttrs();
+  updateVariantButtonLabels();
+  render();
+
+  // Optional beat freeze via ?beat=<ms> for deterministic screenshot inspection
+  if (params.has('beat') && !isReducedMotion()) {
+    const ms = Number(params.get('beat'));
+    const cur = FRAMES[state.frameIdx];
+    if (cur.id === 'F2') { cancelAnim(); applyTakeAt(ms, { foldedRight: false }); }
+    else if (cur.id === 'F4') { cancelAnim(); applyReturnAt(ms, { foldedRight: false }); }
+    else if (cur.id === 'F5') { cancelAnim(); applyConfirmExitAt(ms); }
+    else if (cur.id === 'F14' && state.f14Phase === 'take') { cancelAnim(); applyTakeAt(ms, { foldedRight: true }); }
+    else if (cur.id === 'F14' && state.f14Phase === 'return') { cancelAnim(); applyReturnAt(ms, { foldedRight: true }); }
+  }
+})();
+</script>
+</body>
+</html>
