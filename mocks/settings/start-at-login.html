@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Start at login · #2649</title>
-<!-- Storyboard mock for YUI issue #2649.
+<!-- Storyboard mock for YUI issue #2649 (Settings journey: frames 1–6; First-run journey: frames 7–11).
      Links the app's real tokens and component stylesheets by relative path and uses their class names.
-     Only mock-only staging (page layout, demo bar, window frame, macOS system notice sketch, wrap readout) lives in <style>. -->
+     Only mock-only staging (page layout, demo bar, window frames, desktop backdrop, macOS system notice sketch,
+     timeline strip, wrap/cap readout) lives in <style>. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
@@ -20,6 +21,15 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/general/text-size-section.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/ui/controls/answer-area/answer-area.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
 <style>
 @font-face {
   font-family: "Pretendard JP Variable";
@@ -61,7 +71,7 @@ h1 {
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.lede { margin: 0; color: var(--yui-text-dim); max-width: 74ch; }
+.lede { margin: 0; color: var(--yui-text-dim); max-width: 78ch; }
 .mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
 
 /* Demo controls bar */
@@ -83,6 +93,7 @@ h1 {
   padding-top: 10px;
   border-top: 1px solid var(--yui-edge);
 }
+.bar__row[hidden] { display: none; }
 .bar__group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
 .bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
 .seg {
@@ -130,7 +141,7 @@ h1 {
 }
 .mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.55; }
 .mock-count {
-  min-width: 56px;
+  min-width: 60px;
   text-align: center;
   font-size: var(--yui-fs-sub);
   color: var(--yui-text-dim);
@@ -149,7 +160,7 @@ h1 {
 .frame-cap .mute { font-variant-numeric: tabular-nums; }
 .note {
   margin: 0;
-  max-width: 75ch;
+  max-width: 78ch;
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-sub);
   line-height: 1.55;
@@ -169,12 +180,12 @@ h1 {
 .mock-notebox[hidden] { display: none; }
 .mock-notebox b { color: var(--yui-text); font-weight: 600; }
 
-/* State/cause line in frames 3b, 4 and 6 uses the Text-dim token for stronger contrast in Hearth. */
+/* State/cause line in Settings frames 3b, 4 and 6 uses the Text-dim token for stronger contrast in Hearth. */
 .yui-row__sub[data-sal-state] {
   color: var(--yui-text-dim);
 }
 
-/* Stage row: Settings window with optional macOS system notice beside it */
+/* Stage row: Settings window or Character window (+ optional Ask window / macOS system notice beside it) */
 #frame {
   display: flex;
   flex-wrap: wrap;
@@ -183,7 +194,7 @@ h1 {
   min-width: 0;
 }
 
-/* The settings window: 1160 × 680 content (880 × 640 minimum) inside a 1px mock edge. */
+/* ── Settings window: 1160 × 680 content (880 × 640 minimum) inside a 1px mock edge ── */
 .win {
   display: block;
   flex: none;
@@ -234,7 +245,183 @@ h1 {
   content: "· ";
 }
 
-/* Mock-only sketch of the macOS system notification (Frame 2), clearly labelled as drawn by macOS, not YUI. */
+/* ── Character window (400 × 600) + Ask window (458px wide, 12px beside it) ── */
+.mock-pet-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.mock-petwin {
+  position: relative;
+  flex: none;
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--yui-edge-strong);
+  outline: 1px dashed var(--yui-edge-strong);
+  outline-offset: -5px;
+  background: var(--yui-stage-bg);
+  box-shadow: var(--yui-float);
+  user-select: none;
+}
+.mock-desk-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--yui-edge-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.mock-petwin__tag {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.mock-petwin__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 92%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.mock-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  line-height: normal;
+}
+/* Pin the 24vh character-window cap to the real 600px window height (24vh of 600px = 144px),
+   matching mocks/character-window/bubble-paging.html and docs/agent-guide/design-context.md. */
+.mock-root .yui-ui:not(.yui-ui--message) {
+  --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 40px);
+  --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines));
+}
+.mock-face-crop {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
+  position: relative;
+}
+.mock-face-crop--ask {
+  width: 32px;
+  height: 32px;
+}
+.mock-face-crop img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Ask window host: real 458px width (24px cloud margin on each side -> 410px cloud box, 350px inner column). */
+.mock-ask-host {
+  flex: none;
+  width: 458px;
+  max-height: 600px;
+  padding: 24px;
+  border-radius: 10px;
+  border: 1px dashed var(--yui-edge-strong);
+  background: var(--yui-stage-bg);
+  background-image: radial-gradient(var(--yui-edge-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.mock-ask-host__tag {
+  display: inline-block;
+  margin-bottom: 20px;
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+.mock-ask-host .yui-ask-window {
+  max-height: 516px;
+}
+
+/* First-run timeline strip under Frame 7 */
+.mock-timeline {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-timeline[hidden] { display: none; }
+.mock-timeline__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+.mock-timeline__head b { color: var(--yui-text); font-weight: 600; }
+.mock-timeline__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.mock-tl-session {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  padding: 2px 7px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+}
+.mock-tl-step {
+  padding: 3px 9px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+}
+.mock-tl-step.is-now {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.mock-tl-arrow {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+}
+.mock-tl-break {
+  width: 1px;
+  height: 18px;
+  background: var(--yui-edge-strong);
+  margin: 0 4px;
+}
+
+/* Mock-only sketch of the macOS system notification (Frames 2 & 8), clearly labelled as drawn by macOS, not YUI. */
 .mock-os-wrap {
   flex: 0 1 280px;
   min-width: 240px;
@@ -297,7 +484,7 @@ h1 {
   line-height: 1.45;
 }
 
-/* Mock-only wrap and cut measurement readout under the window */
+/* Mock-only wrap, cut and cap measurement readout under the window */
 .mock-measure {
   display: grid;
   gap: 6px;
@@ -327,7 +514,7 @@ h1 {
   align-items: baseline;
 }
 .mock-measure__key {
-  min-width: 148px;
+  min-width: 158px;
   color: var(--yui-text-mute);
   font-weight: 500;
 }
@@ -335,7 +522,7 @@ h1 {
 .mock-measure__ok { color: var(--yui-ok); font-weight: 600; }
 .mock-measure__warn { color: var(--yui-danger); font-weight: 600; }
 
-/* Hidden off-screen probe for deterministic 140% measurement regardless of active page text scale.
+/* Hidden off-screen probe for deterministic 100% and 140% measurement regardless of active page text scale.
    Re-evaluates tokens.css --yui-fs-* formulas on #probe because :root custom properties inherit computed values. */
 #probe {
   position: fixed;
@@ -343,14 +530,14 @@ h1 {
   top: 0;
   visibility: hidden;
   pointer-events: none;
-  --yui-text-scale: 1.4;
-  --yui-fs-caption: calc(0.6875rem * var(--yui-text-scale));
-  --yui-fs-sub: calc(0.75rem * var(--yui-text-scale));
-  --yui-fs-body: calc(0.8125rem * var(--yui-text-scale));
-  --yui-fs-head: calc(0.875rem * var(--yui-text-scale));
-  --yui-fs-title: calc(1.25rem * var(--yui-text-scale));
-  --yui-fs-speech: calc(0.95rem * var(--yui-text-scale));
+  --yui-fs-caption: calc(0.6875rem * var(--yui-text-scale, 1));
+  --yui-fs-sub: calc(0.75rem * var(--yui-text-scale, 1));
+  --yui-fs-body: calc(0.8125rem * var(--yui-text-scale, 1));
+  --yui-fs-head: calc(0.875rem * var(--yui-text-scale, 1));
+  --yui-fs-title: calc(1.25rem * var(--yui-text-scale, 1));
+  --yui-fs-speech: calc(0.95rem * var(--yui-text-scale, 1));
 }
+#probe .yui-bubble__float { animation: none; }
 </style>
 </head>
 <body>
@@ -358,11 +545,18 @@ h1 {
   <header>
     <span class="mute">mocks/settings · #2649</span>
     <h1>Start at login</h1>
-    <p class="lede">Opt-in login item setting in the Settings window, played frame by frame from the storyboard of issue #2649. Uses the real Settings stylesheets and controls; switch variants below to compare page placement, per-OS copy, system-off feedback and unreadable-state behaviour.</p>
+    <p class="lede">Opt-in login item setting across both journeys of issue #2649: the Settings window switch (frames 1 to 6) and the one-time first-run question in the character window (frames 7 to 11). Uses the real Settings, speech-bubble and Ask-window stylesheets and class names.</p>
   </header>
 
   <div class="bar" role="group" aria-label="Mock controls">
     <div class="bar__row">
+      <div class="bar__group">
+        <span class="bar__lbl">Journey</span>
+        <div class="seg" id="segJourney">
+          <button type="button" data-v="settings" aria-pressed="true">Settings (1–6)</button>
+          <button type="button" data-v="first-run" aria-pressed="false">First run (7–11)</button>
+        </div>
+      </div>
       <div class="bar__group">
         <span class="bar__lbl">Theme</span>
         <div class="seg" id="segTheme">
@@ -380,8 +574,8 @@ h1 {
       <div class="bar__group">
         <span class="bar__lbl">Window</span>
         <div class="seg" id="segSize">
-          <button type="button" data-v="default" aria-pressed="true">1160 × 680</button>
-          <button type="button" data-v="min" aria-pressed="false">880 × 640</button>
+          <button type="button" data-v="default" data-size-pick aria-pressed="true">1160 × 680</button>
+          <button type="button" data-v="min" data-size-pick aria-pressed="false">880 × 640</button>
         </div>
       </div>
       <div class="bar__group">
@@ -393,12 +587,12 @@ h1 {
       </div>
       <div class="bar__group bar__frames">
         <button class="mock-step" type="button" id="prev">Back</button>
-        <span class="mock-count" id="count" aria-live="polite">1 / 6</span>
+        <span class="mock-count" id="count" aria-live="polite">1 / 11</span>
         <button class="mock-step" type="button" id="next">Next</button>
       </div>
     </div>
 
-    <div class="bar__row">
+    <div class="bar__row" id="rowSettings">
       <div class="bar__group">
         <span class="bar__lbl">Page</span>
         <div class="seg" id="segPage">
@@ -415,9 +609,6 @@ h1 {
           <button type="button" data-v="4" aria-pressed="false">4: Start at login (desktop)</button>
         </div>
       </div>
-    </div>
-
-    <div class="bar__row">
       <div class="bar__group">
         <span class="bar__lbl">Frame 3</span>
         <div class="seg" id="segF3">
@@ -441,10 +632,43 @@ h1 {
         </div>
       </div>
     </div>
+
+    <div class="bar__row" id="rowFirstRun">
+      <div class="bar__group">
+        <span class="bar__lbl">Surface</span>
+        <div class="seg" id="segSurface">
+          <button type="button" data-v="bubble" aria-pressed="true">1: Speech bubble</button>
+          <button type="button" data-v="ask" aria-pressed="false">2: Ask card</button>
+        </div>
+      </div>
+      <div class="bar__group">
+        <span class="bar__lbl">When</span>
+        <div class="seg" id="segWhen">
+          <button type="button" data-v="first" aria-pressed="true">a: First session (after hint)</button>
+          <button type="button" data-v="second" aria-pressed="false">b: Second start</button>
+        </div>
+      </div>
+      <div class="bar__group">
+        <span class="bar__lbl">Wording</span>
+        <div class="seg" id="segWording">
+          <button type="button" data-v="1" aria-pressed="true">1: Start YUI when you log in?</button>
+          <button type="button" data-v="2" aria-pressed="false">2: Want me here when you log in?</button>
+          <button type="button" data-v="3" aria-pressed="false">3: Start YUI at login?</button>
+        </div>
+      </div>
+      <div class="bar__group">
+        <span class="bar__lbl">Frame 8 line</span>
+        <div class="seg" id="segF8">
+          <button type="button" data-v="a" aria-pressed="false">a: None</button>
+          <button type="button" data-v="b" aria-pressed="true">b: Settings › … line</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <p class="frame-cap" id="frameCap"></p>
   <div id="frame"></div>
+  <div class="mock-timeline" id="timeline" hidden></div>
   <div class="mock-measure" id="measure" aria-live="polite"></div>
   <div class="mock-notebox" id="frameExtra" hidden></div>
   <p class="note" id="frameNote"></p>
@@ -461,6 +685,8 @@ h1 {
   // ── Glyphs, copied verbatim from src/features/quick-controls/ui/glyphs.tsx, gain-row.tsx and src/ui/glyph/glyph-markup.ts ──
   const WARN_GLYPH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/></svg>';
   const MOUTH_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10c2.4-2.4 4.9-3.6 8-3.6s5.6 1.2 8 3.6c-2.4 1.1-4.9 1.7-8 1.7s-5.6-.6-8-1.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 14c2.4 2.4 4.9 3.6 8 3.6s5.6-1.2 8-3.6c-2.4-1.1-4.9-1.7-8-1.7s-5.6.6-8 1.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  const XX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const POP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>';
 
   const TAB_ICONS = {
     conn: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 7.5V4M15 7.5V4M12 16.5V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
@@ -494,51 +720,33 @@ h1 {
     { id: "general", name: "General" },
   ];
 
-  // ── Per-OS label variants and state copy (#2649 critique) ──
+  // ── Per-OS label variants and state copy (#2649) ──
   const LABELS_BY_OS = {
     macos: {
-      "1": {
-        label: "Start at login",
-        sub: "Starts YUI when you log in to this computer.",
-        btn: "1: Start at login",
-      },
-      "2": {
-        label: "Open at login",
-        sub: "Opens YUI when you log in.",
-        btn: "2: Open at login",
-      },
-      "3": {
-        label: "Start YUI at login",
-        sub: "",
-        btn: "3: Start YUI at login",
-      },
-      "4": {
-        label: "Start at login",
-        sub: "She is on your desktop when you log in, the same as when you open YUI yourself.",
-        btn: "4: Start at login (desktop)",
-      },
+      "1": { label: "Start at login", sub: "Starts YUI when you log in to this computer.", btn: "1: Start at login" },
+      "2": { label: "Open at login", sub: "Opens YUI when you log in.", btn: "2: Open at login" },
+      "3": { label: "Start YUI at login", sub: "", btn: "3: Start YUI at login" },
+      "4": { label: "Start at login", sub: "She is on your desktop when you log in, the same as when you open YUI yourself.", btn: "4: Start at login (desktop)" },
     },
     windows: {
-      "1": {
-        label: "Start at sign-in",
-        sub: "Starts YUI when you sign in to this computer.",
-        btn: "1: Start at sign-in",
-      },
-      "2": {
-        label: "Open at sign-in",
-        sub: "Opens YUI when you sign in.",
-        btn: "2: Open at sign-in",
-      },
-      "3": {
-        label: "Start YUI at sign-in",
-        sub: "",
-        btn: "3: Start YUI at sign-in",
-      },
-      "4": {
-        label: "Start at sign-in",
-        sub: "She is on your desktop when you sign in, the same as when you open YUI yourself.",
-        btn: "4: Start at sign-in (desktop)",
-      },
+      "1": { label: "Start at sign-in", sub: "Starts YUI when you sign in to this computer.", btn: "1: Start at sign-in" },
+      "2": { label: "Open at sign-in", sub: "Opens YUI when you sign in.", btn: "2: Open at sign-in" },
+      "3": { label: "Start YUI at sign-in", sub: "", btn: "3: Start YUI at sign-in" },
+      "4": { label: "Start at sign-in", sub: "She is on your desktop when you sign in, the same as when you open YUI yourself.", btn: "4: Start at sign-in (desktop)" },
+    },
+  };
+
+  // First-run wording variants per OS
+  const WORDINGS_BY_OS = {
+    macos: {
+      "1": { q: "Start YUI when you log in?", yes: "Yes", no: "Not now", btn: "1: Start YUI when you log in?" },
+      "2": { q: "Want me here when you log in?", yes: "Yes, start at login", no: "Not now", btn: "2: Want me here when you log in?" },
+      "3": { q: "Start YUI at login?", yes: "Turn on", no: "Skip", btn: "3: Start YUI at login?" },
+    },
+    windows: {
+      "1": { q: "Start YUI when you sign in?", yes: "Yes", no: "Not now", btn: "1: Start YUI when you sign in?" },
+      "2": { q: "Want me here when you sign in?", yes: "Yes, start at sign-in", no: "Not now", btn: "2: Want me here when you sign in?" },
+      "3": { q: "Start YUI at sign-in?", yes: "Turn on", no: "Skip", btn: "3: Start YUI at sign-in?" },
     },
   };
 
@@ -612,6 +820,10 @@ h1 {
     devtoolsLabel: "Developer Tools",
     devtoolsSub: "Inspect sent context and preview motions",
     devtoolsOpen: "Open",
+    askLater: "Later",
+    askChip: "Request waiting",
+    askSend: "Send",
+    openSettings: "Open Settings",
   };
 
   // ── State ──
@@ -625,80 +837,259 @@ h1 {
     f3: "b",
     f6: "b",
     cause: "old",
+    surface: "bubble",
+    when: "first",
+    wording: "1",
+    f8: "b",
     index: 0,
     liveChecked: null,
+    askPick: null,
   };
 
   function effectiveCause() {
-    // On Windows, Frame 6 only has the development-build cause.
     return state.os === "windows" ? "dev" : state.cause;
   }
 
-  function isRowHidden(step) {
+  function isSettingsRowHidden(step) {
     if (step.n !== 6) return false;
     if (state.f6 === "a") return true;
     if (state.f6 === "c" && effectiveCause() === "dev") return true;
     return false;
   }
 
+  function pageDisplayName() {
+    return state.page === "general" ? T.generalTitle : T.motionTitle;
+  }
+
+  function frame8Line() {
+    return `You can change this in Settings › ${pageDisplayName()}.`;
+  }
+
   const STEPS = [
+    // ── Journey 1: Settings (frames 1 to 6) ──
     {
-      n: 1,
-      title: "The row, switch off",
-      checked: false,
+      n: 1, journey: "settings", checked: false,
+      title: () => "The row, switch off",
       note: () => "The switch shows what the system reports; it is read again each time the Settings window gains focus. Click the switch in the mock to feel the existing switch transition, or step to Frame 2.",
     },
     {
-      n: 2,
-      title: "The row, switch on",
-      checked: true,
+      n: 2, journey: "settings", checked: true,
+      title: () => "The row, switch on",
       note: () => state.os === "macos"
         ? "While the system call runs the switch does not move; it settles on the state the system reports. Beside the window is a sketch of the macOS system notice (\"YUI\" added an item that can run in the background), drawn by macOS rather than YUI."
         : "While the system call runs the switch does not move; it settles on the state the system reports. Windows adds the startup app quietly with no system banner.",
     },
     {
-      n: 3,
-      title: "Turned off in system login item settings",
-      checked: false,
+      n: 3, journey: "settings", checked: false,
+      title: () => "Turned off in system login item settings",
       note: () => state.f3 === "a"
         ? "Variant 3a: after the user turned YUI off in the system settings, the row shows only the off switch. It looks the same as frame 1."
         : `Variant 3b (${state.os === "macos" ? "macOS" : "Windows"}): after the user turned YUI off in the OS settings, the switch is off and a Text-dim state line explains why, followed by a row action link (${OS_COPY[state.os].openLink}).`,
     },
     {
-      n: 4,
-      title: "Turning it on while the system has it off",
-      checked: false,
+      n: 4, journey: "settings", checked: false,
+      title: () => "Turning it on while the system has it off",
       note: () => `The user flipped the switch on while ${state.os === "macos" ? "macOS Login Items" : "Windows Startup settings"} still has YUI turned off. The system does not let an app switch itself back on, so the switch stays off and the state line tells the user how to enable it (${OS_COPY[state.os].openLink}).`,
     },
     {
-      n: 5,
-      title: "Failure: the system refused the registration",
-      checked: false,
+      n: 5, journey: "settings", checked: false,
+      title: () => "Failure: the system refused the registration",
       note: () => `When the OS refuses registration, the switch goes back to off and the row shows the existing inline error bar (.yui-check__err) with "${OS_COPY[state.os].refusalLine} ${OS_COPY[state.os].refusalHelp}" and "${OS_COPY[state.os].openLink}". The bar clears the next time the switch is flipped.`,
     },
     {
-      n: 6,
-      title: "The state cannot be read on this system",
-      checked: false,
+      n: 6, journey: "settings", checked: false,
+      title: () => "The state cannot be read on this system",
       note: () => {
         const cause = effectiveCause();
         const causeName = cause === "old" ? "older macOS" : "development build";
-        if (state.f6 === "a") {
-          return `Variant 6a (${causeName}): the row is not shown when the login item state cannot be read.`;
-        }
-        if (state.f6 === "b") {
-          return `Variant 6b (${causeName}): the row stays in place with a disabled switch, keeps its description line, and adds a Text-dim cause line ("${CAUSES[cause]}").`;
-        }
+        if (state.f6 === "a") return `Variant 6a (${causeName}): the row is not shown when the login item state cannot be read.`;
+        if (state.f6 === "b") return `Variant 6b (${causeName}): the row stays in place with a disabled switch, keeps its description line, and adds a Text-dim cause line ("${CAUSES[cause]}").`;
         return cause === "old"
           ? `Variant 6c (older macOS): the row stays disabled with its description line and the cause line ("${CAUSES.old}"). Switch Cause to Development build to see it omitted.`
           : "Variant 6c (development build): the row is omitted in a development build, while an older macOS keeps the disabled row with its cause.";
       },
     },
+    // ── Journey 2: First run (frames 7 to 11) ──
+    {
+      n: 7, journey: "first-run",
+      title: () => state.when === "first"
+        ? "First start, after the greeting and the controls hint: the one-time question"
+        : "Second start of YUI: the one-time question",
+      note: () => "Shown once per device, in the main character window only; answering either way, or the bubble closing by itself, counts as asked.",
+    },
+    {
+      n: 8, journey: "first-run",
+      title: () => "The user answered yes",
+      note: () => {
+        const osPart = state.os === "macos"
+          ? "Beside the window is the macOS system notice sketch drawn by macOS, not YUI."
+          : "Windows registers the startup app quietly without a system banner.";
+        const linePart = state.f8 === "b"
+          ? ` The question closes and shows "${frame8Line()}" (following the Page variant).`
+          : " The question closes with no extra line.";
+        return `YUI is registered and the Settings switch now reads on.${linePart} ${osPart}`;
+      },
+    },
+    {
+      n: 9, journey: "first-run",
+      title: () => "The user answered not now",
+      note: () => "Not now leaves the switch off; the user can turn it on in Settings at any time. The question closes and is not asked again on this device.",
+    },
+    {
+      n: 10, journey: "first-run",
+      title: () => "Failure: the user answered yes and the system refused",
+      note: () => `One line ("${OS_COPY[state.os].refusalLine}") and one button ("${T.openSettings}") that opens Settings directly on the row, which shows the refusal with its OS-settings link (Frame 5).`,
+    },
+    {
+      n: 11, journey: "first-run",
+      title: () => "The state cannot be read on this system",
+      note: () => "When the login item state cannot be read (older macOS or a development build), the first-run question is never shown; the character window stays quiet.",
+    },
   ];
 
   const currentStep = () => STEPS[state.index];
 
-  // ── Switch row builders ──
+  // ── Cloud outline geometry, copied from src/ui/cloud (cloud-frame.ts + cloud-path.ts) and ask-window.tsx ──
+  const CLOUD_MARGIN = 24;
+  const CLOUD_DEFAULTS = { tail: true, spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const ASK_CLOUD = { tail: false, spacing: 46, lift: 1.12, corner: 60, jitter: 0.3, seed: 11 };
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const round1 = (n) => Math.round(n * 10) / 10;
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...CLOUD_DEFAULTS, ...(options || {}) };
+    const x = o.x || 0;
+    const y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const point = at(walked);
+      walked += chord;
+      return point;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const cloudPathEl = (cls) => {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("class", cls);
+    return path;
+  };
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  const CLOUD_TAIL_AT = 0.7;
+  function mountCloudFrame(host, opts) {
+    const o = { ...CLOUD_DEFAULTS, ...(opts || {}) };
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = cloudPathEl("yui-cloud__shape");
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = cloudPathEl("yui-cloud__line");
+    glow.append(line);
+    svg.append(shape);
+    let tail = null;
+    if (o.tail) {
+      tail = document.createElementNS(SVG_NS, "g");
+      tail.classList.add("yui-cloud__tail");
+      const puffs = CLOUD_TAIL.map(() => cloudPathEl("yui-cloud__puff"));
+      tail.append(...puffs);
+      svg.append(tail);
+      CLOUD_TAIL.forEach(({ dx, dy, r }, i) => {
+        puffs[i].setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+      });
+    }
+    host.prepend(svg, glow);
+    function draw() {
+      const width = host.offsetWidth;
+      const height = host.offsetHeight;
+      if (!width || !height) return;
+      const boxWidth = width + CLOUD_MARGIN * 2;
+      const boxHeight = height + CLOUD_MARGIN * 2;
+      for (const layer of [svg, glow]) {
+        layer.setAttribute("viewBox", `0 0 ${boxWidth} ${boxHeight}`);
+        layer.style.left = `${-CLOUD_MARGIN}px`;
+        layer.style.top = `${-CLOUD_MARGIN}px`;
+        layer.style.width = `${boxWidth}px`;
+        layer.style.height = `${boxHeight}px`;
+      }
+      const d = cloudPath(width, height, { ...o, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      shape.setAttribute("d", d);
+      line.setAttribute("d", d);
+      if (tail) tail.setAttribute("transform", `translate(${CLOUD_MARGIN + width * CLOUD_TAIL_AT} ${CLOUD_MARGIN})`);
+    }
+    draw();
+  }
+
+  // ── Settings Journey builders (frames 1 to 6) ──
   function switchRowHTML(opts) {
     const cls = opts.cls ? ` ${opts.cls}` : "";
     const sub = opts.sub ? `<span class="yui-row__sub">${esc(opts.sub)}</span>` : "";
@@ -715,7 +1106,7 @@ h1 {
   }
 
   function startAtLoginRowHTML(step) {
-    if (isRowHidden(step)) return "";
+    if (isSettingsRowHidden(step)) return "";
     const copy = LABELS_BY_OS[state.os][state.label];
     const osCopy = OS_COPY[state.os];
     const checked = state.liveChecked !== null ? state.liveChecked : step.checked;
@@ -725,16 +1116,12 @@ h1 {
     let disabled = false;
 
     if (step.n === 3 && state.f3 === "b") {
-      // State line in Text-dim (--yui-text-dim) + row action link (.yui-link-btn.yui-help-btn, DESIGN.md:207).
       detail = `<span class="yui-row__sub" data-sal-state="status">${esc(osCopy.disabledLine)} <button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
     } else if (step.n === 4) {
-      // System does not let an app turn itself back on: switch stays off, Text-dim state line + row action link.
       detail = `<span class="yui-row__sub" data-sal-state="blocked">${esc(osCopy.blockedLine)} <button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
     } else if (step.n === 5) {
-      // Reuses .yui-check__err.yui-check__fade inside .yui-row (AgentError + check-line.css:58 with .yui-help-btn).
       after = `<div class="yui-check__err yui-check__fade" role="alert" data-sal-err>${WARN_GLYPH}<div><span class="yui-check__err-text">${esc(osCopy.refusalLine)}</span> <span class="yui-check__err-help">${esc(osCopy.refusalHelp)}</span><button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></div></div>`;
     } else if (step.n === 6) {
-      // Variant 6b (both causes) and 6c (older macOS): disabled switch, keeps description line, adds Text-dim cause line.
       disabled = true;
       detail = `<span class="yui-row__sub" data-sal-state="cause">${esc(CAUSES[effectiveCause()])}</span>`;
     }
@@ -751,7 +1138,6 @@ h1 {
     });
   }
 
-  // ── Page A: Motion and desktop (src/features/quick-controls/ui/motion/motion-page-view.tsx) ──
   function motionPageHTML(step) {
     const presRow = state.os === "windows"
       ? switchRowHTML({ cls: "yui-presentation-switch", label: T.presLabel, sub: T.presSub, checked: true })
@@ -790,7 +1176,6 @@ h1 {
     </div>`;
   }
 
-  // ── Page B: General (src/features/quick-controls/ui/general/general-page-view.tsx) ──
   function generalPageHTML(step, scaleForSeg) {
     const langs = [["ja", "日本語"], ["en", "English"], ["ko", "한국어"]];
     const themes = [["dawn", T.appDawn], ["hearth", T.appHearth], ["system", T.appSystem]];
@@ -803,18 +1188,9 @@ h1 {
         <div class="yui-sec">
           <div class="yui-sec__head"><h2 class="yui-sec__title">${T.helpSec}</h2></div>
           <div class="yui-group">
-            <div class="yui-row">
-              <div class="yui-row__main"><span class="yui-row__label">${T.helpControlsLabel}</span><span class="yui-row__sub">${T.helpControlsSub}</span></div>
-              <button class="yui-link-btn yui-help-btn" type="button">${T.helpAsk}</button>
-            </div>
-            <div class="yui-row">
-              <div class="yui-row__main"><span class="yui-row__label">${T.helpCapLabel}</span><span class="yui-row__sub">${T.helpCapSub}</span></div>
-              <button class="yui-link-btn yui-help-btn" type="button">${T.helpAsk}</button>
-            </div>
-            <div class="yui-row">
-              <div class="yui-row__main"><span class="yui-row__label">${T.helpReplayLabel}</span><span class="yui-row__sub">${T.helpReplaySub}</span></div>
-              <button class="yui-link-btn yui-help-btn yui-help-replay" type="button">${T.helpReplayAction}</button>
-            </div>
+            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpControlsLabel}</span><span class="yui-row__sub">${T.helpControlsSub}</span></div><button class="yui-link-btn yui-help-btn" type="button">${T.helpAsk}</button></div>
+            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpCapLabel}</span><span class="yui-row__sub">${T.helpCapSub}</span></div><button class="yui-link-btn yui-help-btn" type="button">${T.helpAsk}</button></div>
+            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpReplayLabel}</span><span class="yui-row__sub">${T.helpReplaySub}</span></div><button class="yui-link-btn yui-help-btn yui-help-replay" type="button">${T.helpReplayAction}</button></div>
           </div>
         </div>
         <div class="yui-sec">
@@ -828,11 +1204,7 @@ h1 {
               <div role="radiogroup" aria-label="Appearance" class="yui-seg yui-theme-seg">${themes.map(([id, name]) => `<button type="button" class="yui-seg__btn" role="radio" aria-checked="${id === state.theme}" tabindex="${id === state.theme ? 0 : -1}">${name}</button>`).join("")}</div>
             </div>
             <div class="yui-row">
-              <div class="yui-row__main">
-                <span class="yui-row__label">${T.textLabel}</span>
-                <span class="yui-row__sub">${T.textSub}</span>
-                <span class="yui-textsize-sample">${T.textSample}</span>
-              </div>
+              <div class="yui-row__main"><span class="yui-row__label">${T.textLabel}</span><span class="yui-row__sub">${T.textSub}</span><span class="yui-textsize-sample">${T.textSample}</span></div>
               <div role="radiogroup" aria-label="Text size" class="yui-seg yui-textsize-seg">${sizes.map((v) => `<button type="button" class="yui-seg__btn" role="radio" aria-checked="${Math.abs(v - curScale) < 1e-6}" tabindex="${Math.abs(v - curScale) < 1e-6 ? 0 : -1}">${v * 100}%</button>`).join("")}</div>
             </div>
             <div class="yui-row yui-input-row">
@@ -892,8 +1264,157 @@ h1 {
     </div>`;
   }
 
+  // ── First-run Journey builders (frames 7 to 11, Character window 400 × 600) ──
+  function speechBubbleHTML(text, actions) {
+    const heldCls = actions.length > 0 ? " is-held" : "";
+    const actsHTML = actions.length > 0
+      ? `<span class="yui-bubble__speech-action" data-fr-actions>${actions.map((a, i) => `<button type="button" data-fr-act="${i}">${esc(a)}</button>`).join("")}</span>`
+      : "";
+    return `<div class="yui-bubble is-visible${heldCls}" data-fr-bubble>
+      <div class="yui-bubble__float">
+        <div class="yui-bubble__tools">
+          <button class="yui-bubble__pop" type="button" aria-label="Move speech to the message window">${POP}</button>
+          <button class="yui-bubble__close" type="button" aria-label="Dismiss speech bubble">${XX}</button>
+        </div>
+        <div class="yui-bubble__frame" data-cloud="bubble">
+          <div class="yui-bubble__box" data-fr-box>
+            <div class="yui-bubble__scroll" data-fr-scroll>
+              <span class="yui-bubble__text" data-fr-text><span><p>${esc(text)}</p></span></span>
+            </div>
+            ${actsHTML}
+          </div>
+          <div class="yui-plate">
+            <span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span></span>
+            <span class="yui-plate__name">Yui</span>
+            <span class="yui-plate__dot" aria-hidden="true"></span>
+            <span class="yui-plate__state"></span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function askChipHTML() {
+    return `<div class="yui-askchip-slot">
+      <button type="button" class="yui-askchip is-in" data-side="right">
+        <span class="yui-askchip__dot" aria-hidden="true"></span>
+        <span class="yui-askchip__text">${T.askChip}</span>
+        <span class="yui-askchip__arrow" aria-hidden="true">›</span>
+      </button>
+    </div>`;
+  }
+
+  function askWindowQuestionHTML() {
+    const w = WORDINGS_BY_OS[state.os][state.wording];
+    const choices = [w.yes, w.no];
+    const sendLabel = state.askPick !== null ? choices[state.askPick] : T.askSend;
+    const sendDisabled = state.askPick === null ? " disabled" : "";
+    return `<div class="mock-ask-host" data-fr-ask-host>
+      <span class="mock-ask-host__tag">Ask window (458px wide, 12px beside character window)</span>
+      <section class="yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right" data-cloud="ask" data-fr-ask-win>
+        <div class="yui-ask-window__head">
+          <span class="yui-uc__dot" style="--yui-uc-size:32px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span>
+          <div class="yui-ask-window__titles">
+            <div class="yui-ask-window__title-row">
+              <div class="yui-ask-window__title yui-answer__prompt" data-fr-ask-prompt>${esc(w.q)}</div>
+              <button type="button" class="yui-ask-window__later">${T.askLater}</button>
+            </div>
+          </div>
+        </div>
+        <div class="yui-ask-window__pages">
+          <div class="yui-ask-window__page">
+            <section class="yui-ask-card" aria-label="Question">
+              <section class="yui-answer">
+                <div class="yui-answer__choices" role="group" data-fr-ask-choices>
+                  ${choices.map((label, i) => `<button type="button" data-ask-choice="${i}" aria-pressed="${state.askPick === i}"><kbd>${i + 1}</kbd>${esc(label)}</button>`).join("")}
+                </div>
+                <div class="yui-answer__composer">
+                  <button type="button" class="yui-answer__send js-ask-send"${sendDisabled}>${esc(sendLabel)}</button>
+                </div>
+              </section>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>`;
+  }
+
+  function askWindowFailureHTML() {
+    const w = WORDINGS_BY_OS[state.os][state.wording];
+    const errText = OS_COPY[state.os].refusalLine;
+    return `<div class="mock-ask-host" data-fr-ask-host>
+      <span class="mock-ask-host__tag">Ask window (458px wide, 12px beside character window)</span>
+      <section class="yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right" data-cloud="ask" data-fr-ask-win>
+        <div class="yui-ask-window__head">
+          <span class="yui-uc__dot" style="--yui-uc-size:32px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span>
+          <div class="yui-ask-window__titles">
+            <div class="yui-ask-window__title-row">
+              <div class="yui-ask-window__title yui-answer__prompt" data-fr-ask-prompt>${esc(w.q)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="yui-ask-window__pages">
+          <div class="yui-ask-window__page">
+            <section class="yui-ask-card yui-settings-card" aria-label="Registration failed">
+              <p class="yui-answer__error" role="alert" data-fr-ask-err>${esc(errText)}</p>
+              <div class="yui-settings-card__actions">
+                <button type="button" class="yui-settings-card__button yui-settings-card__allow">${T.openSettings}</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>`;
+  }
+
+  function firstRunHTML(step) {
+    const w = WORDINGS_BY_OS[state.os][state.wording];
+    const errText = OS_COPY[state.os].refusalLine;
+    let overlayHTML = "";
+    let besideHTML = "";
+
+    if (step.n === 7) {
+      if (state.surface === "bubble") {
+        overlayHTML = speechBubbleHTML(w.q, [w.yes, w.no]);
+      } else {
+        overlayHTML = askChipHTML();
+        besideHTML = askWindowQuestionHTML();
+      }
+    } else if (step.n === 8) {
+      if (state.f8 === "b") {
+        overlayHTML = speechBubbleHTML(frame8Line(), []);
+      }
+      besideHTML = osNoticeSketchHTML(step);
+    } else if (step.n === 9) {
+      // Answered Not now: closed, quiet character window.
+    } else if (step.n === 10) {
+      if (state.surface === "bubble") {
+        overlayHTML = speechBubbleHTML(errText, [T.openSettings]);
+      } else {
+        overlayHTML = askChipHTML();
+        besideHTML = askWindowFailureHTML();
+      }
+    } else if (step.n === 11) {
+      // Unreadable state: question never shown.
+    }
+
+    return `<div class="mock-pet-stage">
+      <div class="mock-petwin">
+        <div class="mock-desk-bg"></div>
+        <span class="mock-petwin__tag">Character window · 400 × 600</span>
+        <img class="mock-petwin__her" src="../../docs/public/shots/pet.png" alt="">
+        <div class="mock-root">
+          <div class="yui-ui">
+            ${overlayHTML}
+          </div>
+        </div>
+      </div>
+      ${besideHTML}
+    </div>`;
+  }
+
   function osNoticeSketchHTML(step) {
-    if (step.n !== 2) return "";
+    if (step.n !== 2 && step.n !== 8) return "";
     if (state.os === "windows") {
       return `<aside class="mock-os-wrap" aria-label="System notice note">
         <span class="mock-os-wrap__label">OS behaviour (not YUI)</span>
@@ -913,7 +1434,47 @@ h1 {
     </aside>`;
   }
 
-  // ── Scroll the target row into view with room below it ──
+  function renderTimeline(step) {
+    const el = $("#timeline");
+    if (step.n !== 7) {
+      el.hidden = true;
+      el.innerHTML = "";
+      return;
+    }
+    el.hidden = false;
+    if (state.when === "first") {
+      el.innerHTML = `<div class="mock-timeline__head">
+        <b>First-run sequence</b>
+        <span class="mute">Variant a: asked in the first session, after the controls hint</span>
+      </div>
+      <div class="mock-timeline__steps">
+        <span class="mock-tl-session">First start</span>
+        <span class="mock-tl-step">Connect notice</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step">Greeting</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step">Controls hint (2.5 s)</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step is-now">This question</span>
+        <span class="mock-tl-break" aria-hidden="true"></span>
+        <span class="mock-tl-session">Second start</span>
+        <span class="mock-tl-step">Normal start (already asked)</span>
+      </div>`;
+    } else {
+      el.innerHTML = `<div class="mock-timeline__head">
+        <b>First-run sequence</b>
+        <span class="mute">Variant b: deferred to the second start of YUI</span>
+      </div>
+      <div class="mock-timeline__steps">
+        <span class="mock-tl-session">First start</span>
+        <span class="mock-tl-step">Connect notice</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step">Greeting</span><span class="mock-tl-arrow">→</span>
+        <span class="mock-tl-step">Controls hint (2.5 s)</span>
+        <span class="mock-tl-break" aria-hidden="true"></span>
+        <span class="mock-tl-session">Second start</span>
+        <span class="mock-tl-step is-now">This question</span>
+      </div>`;
+    }
+  }
+
+  // ── Scroll the Settings target row into view ──
   function revealRow(root) {
     const body = $(".yui-quick__body", root);
     if (!body) return;
@@ -925,7 +1486,6 @@ h1 {
     const pad = 76;
     if (rr.bottom + pad > br.bottom) {
       let target = rr.bottom - br.bottom + pad;
-      // Avoid leaving the page scope or title half-sliced at the top edge of the scroll viewport.
       for (const el of [$(".yui-tabpanel__scope", root), $(".yui-tabpanel__title", root)]) {
         if (!el) continue;
         const r = el.getBoundingClientRect();
@@ -937,7 +1497,7 @@ h1 {
     }
   }
 
-  // ── Visual line-wrap and horizontal/vertical cut measurement ──
+  // ── Visual line-wrap, cut and height-cap measurement ──
   function countTextLines(el) {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -951,7 +1511,7 @@ h1 {
     return centers.length;
   }
 
-  function measureRoot(root) {
+  function measureSettingsRoot(root) {
     const row = $("[data-start-at-login]", root);
     if (!row) {
       const why = state.f6 === "a" ? "Frame 6a" : "Frame 6c, development build";
@@ -983,56 +1543,179 @@ h1 {
       inspect(name, el);
     });
     const err = $("[data-sal-err]", row);
-    if (err) {
-      inspect("error+link", $("div", err));
-    }
+    if (err) inspect("error+link", $("div", err));
 
-    const rowCut = row.scrollWidth > row.clientWidth + 1 || rowRect.right > bodyRect.right + 1;
-    if (rowCut) cut = true;
+    if (row.scrollWidth > row.clientWidth + 1 || rowRect.right > bodyRect.right + 1) cut = true;
 
-    return {
-      present: true,
-      parts,
-      wraps,
-      cut,
-      rowWidth: Math.round(rowRect.width),
-      rowHeight: Math.round(rowRect.height),
-    };
+    return { present: true, parts, wraps, cut, width: Math.round(rowRect.width), height: Math.round(rowRect.height) };
   }
 
-  function formatMeasure(m) {
+  function bubbleCapPx(scale) {
+    // Matches .mock-root .yui-ui: max(144px, 3 * 1.75 * 0.95 * 16 * scale + 40)
+    const threeLines = 3 * 1.75 * 0.95 * 16 * scale + 40;
+    return Math.round(Math.max(144, threeLines));
+  }
+
+  function measureFirstRunRoot(root, scale) {
+    const box = $("[data-fr-box]", root);
+    if (box) {
+      const scroll = $("[data-fr-scroll]", root);
+      const text = $("[data-fr-text]", root);
+      const acts = $("[data-fr-actions]", root);
+      const petWin = $(".mock-petwin", root);
+      const boxRect = box.getBoundingClientRect();
+      const petRect = petWin ? petWin.getBoundingClientRect() : boxRect;
+      const cap = bubbleCapPx(scale);
+      const boxH = Math.round(boxRect.height);
+      const scrollH = scroll ? Math.round(scroll.getBoundingClientRect().height) : 0;
+      const scrollOver = scroll ? scroll.scrollHeight > scroll.clientHeight + 1 : false;
+      const textLines = text ? countTextLines(text) : 0;
+      const actLines = acts ? countTextLines(acts) : 0;
+      const horizCut = (scroll && scroll.scrollWidth > scroll.clientWidth + 1)
+        || (acts && acts.scrollWidth > acts.clientWidth + 1)
+        || boxRect.left < petRect.left - 1
+        || boxRect.right > petRect.right + 1;
+      const exceedsCap = boxH > cap;
+      const cut = horizCut || scrollOver;
+      const parts = [`text: ${textLines} ${textLines === 1 ? "line" : "lines"}`];
+      if (acts) parts.push(`actions: ${actLines} ${actLines === 1 ? "line" : "lines"}`);
+      parts.push(`box ${boxH}px / ${cap}px cap`);
+      if (scrollOver) parts.push(`scroller overflows (${scroll.scrollHeight}px > ${scroll.clientHeight}px)`);
+      const wraps = [];
+      if (textLines > 1) wraps.push(`text (${textLines} lines)`);
+      if (actLines > 1) wraps.push(`actions (${actLines} lines)`);
+      return {
+        kind: "bubble",
+        present: true,
+        cut,
+        exceedsCap,
+        wraps,
+        parts,
+        detail: `${Math.round(boxRect.width)} × ${boxH} px (scroll ${scrollH} px, cap ${cap} px)`,
+      };
+    }
+
+    const askWin = $("[data-fr-ask-win]", root);
+    if (askWin) {
+      const prompt = $("[data-fr-ask-prompt]", root);
+      const choices = $("[data-fr-ask-choices]", root);
+      const err = $("[data-fr-ask-err]", root);
+      const winRect = askWin.getBoundingClientRect();
+      const cap = 516;
+      const winH = Math.round(winRect.height);
+      const promptLines = prompt ? countTextLines(prompt) : 0;
+      const choiceBtns = choices ? $$("button", choices) : [];
+      const errLines = err ? countTextLines(err) : 0;
+      const textOverflows = (el) => {
+        if (!el) return false;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rr = range.getBoundingClientRect();
+        const er = el.getBoundingClientRect();
+        return rr.right > er.right + 1 || er.right > winRect.right + 1;
+      };
+      let cut = winRect.height > cap + 1 || textOverflows(prompt);
+      const wraps = [];
+      if (promptLines > 1) wraps.push(`prompt (${promptLines} lines)`);
+      const parts = [`prompt: ${promptLines} ${promptLines === 1 ? "line" : "lines"}`];
+      choiceBtns.forEach((b, i) => {
+        const l = countTextLines(b);
+        if (textOverflows(b)) cut = true;
+        if (l > 1) wraps.push(`choice ${i + 1} (${l} lines)`);
+        parts.push(`choice ${i + 1}: ${l} ${l === 1 ? "line" : "lines"}`);
+      });
+      if (err) {
+        if (textOverflows(err)) cut = true;
+        if (errLines > 1) wraps.push(`error (${errLines} lines)`);
+        parts.push(`error: ${errLines} ${errLines === 1 ? "line" : "lines"}`);
+      }
+      parts.push(`card ${winH}px / ${cap}px max`);
+      return {
+        kind: "ask",
+        present: true,
+        cut,
+        exceedsCap: winH > cap,
+        wraps,
+        parts,
+        detail: `${Math.round(winRect.width)} × ${winH} px`,
+      };
+    }
+
+    return { kind: "none", present: false, cut: false, exceedsCap: false, wraps: [], summary: "No bubble or Ask card shown." };
+  }
+
+  function formatSettingsMeasure(m) {
     if (!m.present) return `<span class="mock-measure__ok">No cut</span> · ${esc(m.summary)}`;
     const status = m.cut
       ? `<span class="mock-measure__warn">CUT detected</span>`
       : m.wraps.length > 0
         ? `<span class="mock-measure__ok">No cut</span> · wraps: ${esc(m.wraps.join(", "))}`
         : `<span class="mock-measure__ok">No wrap, no cut</span>`;
-    return `${status} · ${esc(m.parts.join(" · "))} (${m.rowWidth} × ${m.rowHeight} px)`;
+    return `${status} · ${esc(m.parts.join(" · "))} (${m.width} × ${m.height} px)`;
+  }
+
+  function formatFirstRunMeasure(m) {
+    if (!m.present) return `<span class="mock-measure__ok">No cut</span> · ${esc(m.summary)}`;
+    let status;
+    if (m.cut) status = `<span class="mock-measure__warn">CUT / OVERFLOW</span>`;
+    else if (m.exceedsCap) status = `<span class="mock-measure__warn">EXCEEDS CAP</span> (no text cut; actions push box past cap)`;
+    else if (m.wraps.length > 0) status = `<span class="mock-measure__ok">Within cap, no cut</span> · wraps: ${esc(m.wraps.join(", "))}`;
+    else status = `<span class="mock-measure__ok">Within cap, no wrap, no cut</span>`;
+    return `${status} · ${esc(m.parts.join(" · "))}`;
+  }
+
+  function mountClouds(root) {
+    for (const host of $$('[data-cloud="bubble"]', root)) mountCloudFrame(host);
+    for (const host of $$('[data-cloud="ask"]', root)) mountCloudFrame(host, ASK_CLOUD);
   }
 
   function updateMeasure() {
     const step = currentStep();
-    const curLabel = `${state.size === "min" ? "880 × 640" : "1160 × 680"} @ ${Math.round(state.scale * 100)}%`;
-    const cur = measureRoot($("#frame"));
-
-    // Probe the exact 880 × 640 @ 140% and 1160 × 680 @ 140% layouts for this frame & variant set.
     const probe = $("#probe");
-    probe.innerHTML = settingsHTML(step, "min", 1.4);
-    const min140 = measureRoot(probe);
-    probe.innerHTML = settingsHTML(step, "default", 1.4);
-    const def140 = measureRoot(probe);
+
+    if (step.journey === "settings") {
+      const curLabel = `${state.size === "min" ? "880 × 640" : "1160 × 680"} @ ${Math.round(state.scale * 100)}%`;
+      const cur = measureSettingsRoot($("#frame"));
+
+      probe.style.setProperty("--yui-text-scale", "1.4");
+      probe.innerHTML = settingsHTML(step, "min", 1.4);
+      const min140 = measureSettingsRoot(probe);
+      probe.innerHTML = settingsHTML(step, "default", 1.4);
+      const def140 = measureSettingsRoot(probe);
+      probe.innerHTML = "";
+
+      $("#measure").innerHTML = `
+        <div class="mock-measure__head">
+          <b>Row wrap and cut readout</b>
+          <span class="mute">Frame ${step.n} · ${esc(pageDisplayName())} · Label ${state.label} · ${state.os === "macos" ? "macOS" : "Windows"}</span>
+        </div>
+        <div class="mock-measure__grid">
+          <div class="mock-measure__line"><span class="mock-measure__key">Shown (${curLabel})</span><span class="mock-measure__val">${formatSettingsMeasure(cur)}</span></div>
+          <div class="mock-measure__line"><span class="mock-measure__key">880 × 640 @ 140%</span><span class="mock-measure__val">${formatSettingsMeasure(min140)}</span></div>
+          <div class="mock-measure__line"><span class="mock-measure__key">1160 × 680 @ 140%</span><span class="mock-measure__val">${formatSettingsMeasure(def140)}</span></div>
+        </div>`;
+      return;
+    }
+
+    // First-run journey: measure 400 × 600 character window (and Ask window if Surface 2) at 100% and 140%.
+    probe.style.setProperty("--yui-text-scale", "1");
+    probe.innerHTML = firstRunHTML(step);
+    const m100 = measureFirstRunRoot(probe, 1);
+
+    probe.style.setProperty("--yui-text-scale", "1.4");
+    probe.innerHTML = firstRunHTML(step);
+    const m140 = measureFirstRunRoot(probe, 1.4);
     probe.innerHTML = "";
 
-    const pageName = state.page === "general" ? "General" : "Motion and desktop";
+    const surfLabel = state.surface === "bubble" ? "Speech bubble" : "Ask card";
     $("#measure").innerHTML = `
       <div class="mock-measure__head">
-        <b>Row wrap and cut readout</b>
-        <span class="mute">Frame ${step.n} · ${esc(pageName)} · Label ${state.label} · ${state.os === "macos" ? "macOS" : "Windows"}</span>
+        <b>First-run wrap, cut and cap readout</b>
+        <span class="mute">Frame ${step.n} · 400 × 600 · ${surfLabel} · Wording ${state.wording} · ${state.os === "macos" ? "macOS" : "Windows"}</span>
       </div>
       <div class="mock-measure__grid">
-        <div class="mock-measure__line"><span class="mock-measure__key">Shown (${curLabel})</span><span class="mock-measure__val">${formatMeasure(cur)}</span></div>
-        <div class="mock-measure__line"><span class="mock-measure__key">880 × 640 @ 140%</span><span class="mock-measure__val">${formatMeasure(min140)}</span></div>
-        <div class="mock-measure__line"><span class="mock-measure__key">1160 × 680 @ 140%</span><span class="mock-measure__val">${formatMeasure(def140)}</span></div>
+        <div class="mock-measure__line"><span class="mock-measure__key">400 × 600 @ 100%</span><span class="mock-measure__val">${formatFirstRunMeasure(m100)}</span></div>
+        <div class="mock-measure__line"><span class="mock-measure__key">400 × 600 @ 140%</span><span class="mock-measure__val">${formatFirstRunMeasure(m140)}</span></div>
       </div>`;
   }
 
@@ -1040,6 +1723,11 @@ h1 {
     const labels = LABELS_BY_OS[state.os];
     for (const b of $("#segLabel").querySelectorAll("button")) {
       const def = labels[b.dataset.v];
+      if (def) b.textContent = def.btn;
+    }
+    const wordings = WORDINGS_BY_OS[state.os];
+    for (const b of $("#segWording").querySelectorAll("button")) {
+      const def = wordings[b.dataset.v];
       if (def) b.textContent = def.btn;
     }
     const oldBtn = $('#segCause button[data-v="old"]');
@@ -1055,50 +1743,82 @@ h1 {
   const frameEl = $("#frame");
   function paint(opts) {
     const step = currentStep();
+    const isSettings = step.journey === "settings";
     const prevBody = $(".yui-quick__body", frameEl);
-    const keepScroll = opts && opts.keepScroll && prevBody ? prevBody.scrollTop : null;
-    frameEl.innerHTML = settingsHTML(step, state.size) + osNoticeSketchHTML(step);
+    const keepScroll = isSettings && opts && opts.keepScroll && prevBody ? prevBody.scrollTop : null;
 
-    if (keepScroll !== null) {
-      const body = $(".yui-quick__body", frameEl);
-      if (body) body.scrollTop = keepScroll;
+    frameEl.innerHTML = isSettings
+      ? settingsHTML(step, state.size) + osNoticeSketchHTML(step)
+      : firstRunHTML(step);
+
+    if (isSettings) {
+      if (keepScroll !== null) {
+        const body = $(".yui-quick__body", frameEl);
+        if (body) body.scrollTop = keepScroll;
+      } else {
+        revealRow(frameEl);
+      }
+      const sw = $(".js-sal-switch", frameEl);
+      if (sw && !sw.disabled) {
+        sw.addEventListener("click", () => {
+          const next = sw.getAttribute("aria-checked") !== "true";
+          state.liveChecked = next;
+          sw.setAttribute("aria-checked", String(next));
+        });
+      }
     } else {
-      revealRow(frameEl);
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-          revealRow(frameEl);
-          updateMeasure();
+      mountClouds(frameEl);
+      for (const btn of $$("[data-ask-choice]", frameEl)) {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.askChoice);
+          state.askPick = state.askPick === i ? null : i;
+          paint();
         });
       }
     }
 
-    const sw = $(".js-sal-switch", frameEl);
-    if (sw && !sw.disabled) {
-      sw.addEventListener("click", () => {
-        const next = sw.getAttribute("aria-checked") !== "true";
-        state.liveChecked = next;
-        sw.setAttribute("aria-checked", String(next));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (currentStep().journey === "settings") revealRow(frameEl);
+        else {
+          for (const svg of $$(".yui-cloud, .yui-cloud-glow", frameEl)) svg.remove();
+          mountClouds(frameEl);
+        }
+        updateMeasure();
       });
     }
 
+    setSeg("#segJourney", step.journey);
+    $$("[data-size-pick]").forEach((b) => {
+      b.disabled = !isSettings;
+      b.setAttribute("aria-pressed", String(b.dataset.v === state.size));
+    });
+
+    renderTimeline(step);
     updateMeasure();
   }
 
   function updateCaption() {
     const step = currentStep();
-    const sizeText = state.size === "min" ? "880 × 640" : "1160 × 680";
-    const pageText = state.page === "general" ? "Settings › General" : "Settings › Motion and desktop";
+    const isSettings = step.journey === "settings";
+    const where = isSettings
+      ? `Settings › ${pageDisplayName()} · ${state.size === "min" ? "880 × 640" : "1160 × 680"}`
+      : `First run · Character window 400 × 600${state.surface === "ask" && (step.n === 7 || step.n === 10) ? " + Ask window 458px" : ""}`;
     $("#count").textContent = `${step.n} / ${STEPS.length}`;
     $("#prev").disabled = state.index === 0;
     $("#next").disabled = state.index === STEPS.length - 1;
-    $("#frameCap").innerHTML = `<b>Frame ${step.n}</b><span class="mute">${esc(pageText)} · ${sizeText}</span><span>${esc(step.title)}</span>`;
+    $("#frameCap").innerHTML = `<b>Frame ${step.n}</b><span class="mute">${esc(where)}</span><span>${esc(step.title())}</span>`;
     $("#frameNote").innerHTML = esc(step.note());
 
     const extra = $("#frameExtra");
-    if (isRowHidden(step)) {
+    if (isSettings && isSettingsRowHidden(step)) {
       const reason = effectiveCause() === "old" ? "older macOS" : "development build";
       const labelText = LABELS_BY_OS[state.os][state.label].label;
       extra.innerHTML = `<b>Mock-only state:</b> the login item state cannot be read (${esc(reason)}), so the <b>${esc(labelText)}</b> row is omitted from the group.`;
+      extra.hidden = false;
+    } else if (step.n === 11) {
+      const reason = effectiveCause() === "old" ? "older macOS" : "development build";
+      extra.innerHTML = `<b>Mock-only state:</b> the login item state cannot be read (${esc(reason)}), so the one-time first-run question is skipped and never shown.`;
       extra.hidden = false;
     } else {
       extra.innerHTML = "";
@@ -1111,6 +1831,13 @@ h1 {
     for (const b of $(id).querySelectorAll("button")) {
       b.setAttribute("aria-pressed", String(b.dataset.v === String(v)));
     }
+  }
+  function setJourney(v) {
+    state.index = v === "first-run" ? 6 : 0;
+    state.liveChecked = null;
+    state.askPick = null;
+    paint();
+    updateCaption();
   }
   function setTheme(v) {
     state.theme = v;
@@ -1169,22 +1896,54 @@ h1 {
     paint({ keepScroll: true });
     updateCaption();
   }
+  function setSurface(v) {
+    state.surface = v;
+    state.askPick = null;
+    setSeg("#segSurface", v);
+    paint();
+    updateCaption();
+  }
+  function setWhen(v) {
+    state.when = v;
+    setSeg("#segWhen", v);
+    paint();
+    updateCaption();
+  }
+  function setWording(v) {
+    state.wording = v;
+    state.askPick = null;
+    setSeg("#segWording", v);
+    paint();
+    updateCaption();
+  }
+  function setF8(v) {
+    state.f8 = v;
+    setSeg("#segF8", v);
+    paint();
+    updateCaption();
+  }
   function go(delta) {
     state.index = Math.max(0, Math.min(STEPS.length - 1, state.index + delta));
     state.liveChecked = null;
+    state.askPick = null;
     paint();
     updateCaption();
   }
 
+  $("#segJourney").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setJourney(b.dataset.v); });
   $("#segTheme").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.v); });
   $("#segScale").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setScale(b.dataset.v); });
-  $("#segSize").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSize(b.dataset.v); });
+  $("#segSize").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setSize(b.dataset.v); });
   $("#segOs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setOs(b.dataset.v); });
   $("#segPage").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setPage(b.dataset.v); });
   $("#segLabel").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLabel(b.dataset.v); });
   $("#segF3").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF3(b.dataset.v); });
   $("#segF6").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF6(b.dataset.v); });
   $("#segCause").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setCause(b.dataset.v); });
+  $("#segSurface").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSurface(b.dataset.v); });
+  $("#segWhen").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setWhen(b.dataset.v); });
+  $("#segWording").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setWording(b.dataset.v); });
+  $("#segF8").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setF8(b.dataset.v); });
   $("#prev").addEventListener("click", () => go(-1));
   $("#next").addEventListener("click", () => go(1));
 
@@ -1196,7 +1955,7 @@ h1 {
   });
 
   // URL parameters for deterministic screenshots:
-  // ?theme=hearth&scale=1.4&size=min&os=windows&page=general&label=4&f3=a&f6=c&cause=dev&frame=5
+  // ?frame=7&theme=hearth&scale=1.4&surface=ask&when=second&wording=2&f8=b&os=windows&page=general
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "hearth") state.theme = "hearth";
   if (q.get("scale") === "1.4") state.scale = 1.4;
@@ -1207,6 +1966,10 @@ h1 {
   if (["a", "b"].includes(q.get("f3"))) state.f3 = q.get("f3");
   if (["a", "b", "c"].includes(q.get("f6"))) state.f6 = q.get("f6");
   if (["old", "dev"].includes(q.get("cause"))) state.cause = q.get("cause");
+  if (["bubble", "ask"].includes(q.get("surface"))) state.surface = q.get("surface");
+  if (["first", "second"].includes(q.get("when"))) state.when = q.get("when");
+  if (["1", "2", "3"].includes(q.get("wording"))) state.wording = q.get("wording");
+  if (["a", "b"].includes(q.get("f8"))) state.f8 = q.get("f8");
   const fNum = Number(q.get("frame"));
   if (Number.isInteger(fNum) && fNum >= 1 && fNum <= STEPS.length) state.index = fNum - 1;
 
@@ -1218,6 +1981,10 @@ h1 {
   setSeg("#segLabel", state.label);
   setSeg("#segF3", state.f3);
   setSeg("#segF6", state.f6);
+  setSeg("#segSurface", state.surface);
+  setSeg("#segWhen", state.when);
+  setSeg("#segWording", state.wording);
+  setSeg("#segF8", state.f8);
   syncControlLabels();
   if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
   document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
