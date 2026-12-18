@@ -1,7 +1,48 @@
 import { Object3D, type Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 import type { BoneOffsetFn, Renderer, TickContext, TickFn } from "../../renderer";
 import { createTier1Engine, type Tier1Engine } from "./tier1";
+
+const KNOBS: LivelinessKnobs = {
+  blink_median_s: 2.7,
+  blink_sigma: 0.97,
+  blink_min_s: 1.2,
+  blink_max_s: 7.0,
+  blink_close_ms: 80,
+  blink_hold_ms: 40,
+  blink_open_ms: 130,
+  double_blink_chance: 0.15,
+  double_blink_gap_min_ms: 180,
+  double_blink_gap_max_ms: 260,
+  gaze_shift_blink_cooldown_ms: 1500,
+  breath_period_s: 4,
+  breath_deg: 2.52,
+  breath_spine_share: 0.4,
+  sway_min_period_s: 5,
+  sway_max_period_s: 14,
+  sway_head_yaw_deg: 4.58,
+  sway_head_pitch_deg: 2.86,
+  sway_head_roll_deg: 2.86,
+  sway_spine_pitch_deg: 2.01,
+  sway_spine_roll_deg: 1.15,
+  look_min_s: 15,
+  look_max_s: 40,
+  look_hold_min_s: 2,
+  look_hold_max_s: 4,
+  look_yaw_deg: 12,
+  look_pitch_deg: 5,
+  look_smooth: 1.8,
+  accent_nod_min_deg: 3,
+  accent_nod_max_deg: 4,
+  accent_tilt_min_deg: 2.5,
+  accent_tilt_max_deg: 3.5,
+  accent_min_ms: 350,
+  accent_max_ms: 450,
+  accent_cooldown_ms: 600,
+  clip_ramp_ms: 250,
+  clip_breath_weight: 0.5,
+};
 
 /**
  * Drive Tier1 engine **headless deterministically** (without browser / rAF).
@@ -137,7 +178,9 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     try {
       const { renderer, hooks } = makeRenderer();
       const m = makeVrm();
-      createTier1Engine(renderer).start();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(KNOBS);
+      engine.start();
       const { tick, bones } = hooks();
       const dt = 1 / 60;
       let blinkOnTick = 0;
@@ -161,7 +204,9 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
   it("idle_sway + breath continuously move head/spine/chest (alive, not frozen)", () => {
     const { renderer, hooks } = makeRenderer();
     const m = makeVrm();
-    createTier1Engine(renderer).start();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig(KNOBS);
+    engine.start();
     const samples = drive(hooks(), m, 6);
 
     expect(range(samples.map((s) => s.headY))).toBeGreaterThan(0.01); // yaw sways
@@ -176,7 +221,9 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     try {
       const { renderer, hooks } = makeRenderer();
       const m = makeVrm();
-      createTier1Engine(renderer).start();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(KNOBS);
+      engine.start();
       const samples = drive(hooks(), m, 7);
       const blinkMax = Math.max(...samples.map((s) => s.blink));
       // Sampling 150ms triangle pulse at 60fps, frame doesn't align exactly at peak (75ms),
@@ -195,6 +242,7 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
       const { renderer, hooks } = makeRenderer();
       const m = makeVrm({ metaVersion });
       const engine = createTier1Engine(renderer);
+      engine.setConfig(KNOBS);
       engine.start();
       drive(hooks(), m, 2);
       if (withCue) engine.trigger("idle_returned");
@@ -215,7 +263,9 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
   it("gracefully no-ops on a VRM without a blink expression", () => {
     const { renderer, hooks } = makeRenderer();
     const m = makeVrm({ blink: false });
-    createTier1Engine(renderer).start();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig(KNOBS);
+    engine.start();
     expect(() => drive(hooks(), m, 5)).not.toThrow();
     expect(m.exprValues.blink).toBeUndefined(); // never written
     // bones still move (sway independent of expressions)
@@ -236,7 +286,9 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
       m.bones.head.rotation.set(0.1, 0.2, 0.05);
       m.bones.spine.rotation.x = 0.07;
       m.bones.upperChest.rotation.x = 0.05;
-      createTier1Engine(renderer).start();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(KNOBS);
+      engine.start();
       const samples = drive(hooks(), m, 7);
 
       expect(m.bones.head.rotation.x).toBeCloseTo(0.1, 5);
@@ -277,5 +329,37 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     const { renderer, hooks } = makeRenderer();
     createTier1Engine(renderer).start();
     expect(hooks().gazeSaccades).toEqual([false]);
+  });
+
+  it("draws no blink and no bone offset before setConfig", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    createTier1Engine(renderer).start();
+    const samples = drive(hooks(), m, 5);
+    expect(Math.max(...samples.map((s) => s.blink))).toBe(0);
+    expect(range(samples.map((s) => s.headY))).toBe(0);
+    expect(range(samples.map((s) => s.headX))).toBe(0);
+    expect(range(samples.map((s) => s.spineX))).toBe(0);
+    expect(range(samples.map((s) => s.chestX))).toBe(0);
+  });
+
+  it("a second setConfig with zero sway amplitudes stops the head yaw sway", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig(KNOBS);
+    engine.start();
+    const before = drive(hooks(), m, 3);
+    expect(range(before.map((s) => s.headY))).toBeGreaterThan(0.01);
+    engine.setConfig({
+      ...KNOBS,
+      sway_head_yaw_deg: 0,
+      sway_head_pitch_deg: 0,
+      sway_head_roll_deg: 0,
+      sway_spine_pitch_deg: 0,
+      sway_spine_roll_deg: 0,
+    });
+    const after = drive(hooks(), m, 2);
+    expect(range(after.map((s) => s.headY))).toBeLessThan(0.001);
   });
 });

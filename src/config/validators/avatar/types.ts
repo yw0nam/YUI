@@ -210,6 +210,84 @@ export interface GazeKnobs {
   shiftDeg: number;
 }
 
+/** Ambient at-rest liveliness timing, amplitudes (degrees), and clip attenuation. */
+export interface LivelinessKnobs {
+  /** Median seconds between blinks. */
+  blink_median_s: number;
+  /** Spread (sigma) of the log-normal blink interval. */
+  blink_sigma: number;
+  /** Shortest blink interval, seconds. */
+  blink_min_s: number;
+  /** Longest blink interval, seconds. */
+  blink_max_s: number;
+  /** Eyelid close time, ms. */
+  blink_close_ms: number;
+  /** Time the lids stay closed, ms. */
+  blink_hold_ms: number;
+  /** Eyelid open time, ms. */
+  blink_open_ms: number;
+  /** Chance a blink is followed by a second one. */
+  double_blink_chance: number;
+  /** Shortest gap before a double blink, ms. */
+  double_blink_gap_min_ms: number;
+  /** Longest gap before a double blink, ms. */
+  double_blink_gap_max_ms: number;
+  /** Cooldown after a gaze-shift blink, ms. */
+  gaze_shift_blink_cooldown_ms: number;
+  /** Breathing cycle, seconds. */
+  breath_period_s: number;
+  /** Breathing amplitude, degrees. */
+  breath_deg: number;
+  /** Share of the breath rotation taken by the spine. */
+  breath_spine_share: number;
+  /** Shortest sway period, seconds. */
+  sway_min_period_s: number;
+  /** Longest sway period, seconds. */
+  sway_max_period_s: number;
+  /** Head yaw sway amplitude, degrees. */
+  sway_head_yaw_deg: number;
+  /** Head pitch sway amplitude, degrees. */
+  sway_head_pitch_deg: number;
+  /** Head roll sway amplitude, degrees. */
+  sway_head_roll_deg: number;
+  /** Spine pitch sway amplitude, degrees. */
+  sway_spine_pitch_deg: number;
+  /** Spine roll sway amplitude, degrees. */
+  sway_spine_roll_deg: number;
+  /** Shortest wait between look-arounds, seconds. */
+  look_min_s: number;
+  /** Longest wait between look-arounds, seconds. */
+  look_max_s: number;
+  /** Shortest hold on a look target, seconds. */
+  look_hold_min_s: number;
+  /** Longest hold on a look target, seconds. */
+  look_hold_max_s: number;
+  /** Look-around yaw range, degrees. */
+  look_yaw_deg: number;
+  /** Look-around pitch range, degrees. */
+  look_pitch_deg: number;
+  /** Exponential damping rate (1/s) for the look offset. */
+  look_smooth: number;
+  /** Shortest sentence-start nod, degrees. */
+  accent_nod_min_deg: number;
+  /** Longest sentence-start nod, degrees. */
+  accent_nod_max_deg: number;
+  /** Shortest sentence-start tilt, degrees. */
+  accent_tilt_min_deg: number;
+  /** Longest sentence-start tilt, degrees. */
+  accent_tilt_max_deg: number;
+  /** Shortest sentence-start accent, ms. */
+  accent_min_ms: number;
+  /** Longest sentence-start accent, ms. */
+  accent_max_ms: number;
+  /** Shortest gap between sentence-start accents, ms. */
+  accent_cooldown_ms: number;
+  /** Time for a clip-attenuation weight to reach its target, ms. */
+  clip_ramp_ms: number;
+  /** Breath weight while a oneshot or reactive clip plays. */
+  clip_breath_weight: number;
+}
+
 /** One Entry set: the backend emotions it answers and the entry clips it picks from. */
 export interface EntrySet {
   emotions: string[];
@@ -286,4 +364,6 @@ export interface AvatarConfig {
   gesture_cues: GestureCuesConfig;
   /** Cursor gaze-tracking knob. */
   gaze: GazeKnobs;
+  /** Ambient at-rest liveliness knobs. */
+  liveliness: LivelinessKnobs;
 }

@@ -8,6 +8,8 @@
  * Amplitude (radians) is multiplied in by the engine. Here we only produce the "shape".
  */
 
+import type { LivelinessKnobs } from "../../config/validators/avatar/types";
+
 // ── Constants (spec) ──
 export const BLINK_MIN_MS = 3000; // blink averages a random 3~6s
 export const BLINK_MAX_MS = 6000;
@@ -25,29 +27,27 @@ export function randRange(min: number, max: number, rng: Rng = Math.random): num
   return min + (max - min) * rng();
 }
 
-/** Delay (ms) until the next blink. BLINK_MIN_MS..BLINK_MAX_MS. */
-export function nextBlinkDelay(rng: Rng = Math.random): number {
-  return randRange(BLINK_MIN_MS, BLINK_MAX_MS, rng);
+/** Delay (ms) until the next blink. */
+export function nextBlinkDelay(_knobs: LivelinessKnobs, _rng: Rng = Math.random): number {
+  return 0;
 }
 
-/** Delay (ms) until the next look_around. LOOK_MIN_MS..LOOK_MAX_MS. */
-export function nextLookDelay(rng: Rng = Math.random): number {
-  return randRange(LOOK_MIN_MS, LOOK_MAX_MS, rng);
+/** Delay (ms) until the next look_around. */
+export function nextLookDelay(_knobs: LivelinessKnobs, _rng: Rng = Math.random): number {
+  return 0;
 }
 
 /**
  * blink weight — given tMs elapsed since blink start, returns 0..1 (eye-closed amount).
  * Triangular pulse: 0 → (midpoint)1 → 0. 0 outside the window.
  */
-export function blinkEnvelope(tMs: number): number {
-  if (tMs <= 0 || tMs >= BLINK_DURATION_MS) return 0;
-  const half = BLINK_DURATION_MS / 2;
-  return tMs < half ? tMs / half : 1 - (tMs - half) / half;
+export function blinkEnvelope(_tMs: number, _knobs: LivelinessKnobs): number {
+  return 0;
 }
 
-/** breath sine — given elapsed seconds, returns -1..1. period = BREATH_PERIOD_S. */
-export function breathOffset(elapsedS: number): number {
-  return Math.sin((elapsedS / BREATH_PERIOD_S) * Math.PI * 2);
+/** breath sine — given elapsed seconds, returns -1..1. */
+export function breathOffset(_elapsedS: number, _knobs: LivelinessKnobs): number {
+  return 0;
 }
 
 /** Normalized idle_sway components (roughly -1..1). Irrational-ratio multi-frequency mix for non-repeating naturalness. */

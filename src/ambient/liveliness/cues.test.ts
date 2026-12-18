@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 import {
-  BLINK_DURATION_MS,
-  BLINK_MAX_MS,
-  BLINK_MIN_MS,
-  BREATH_PERIOD_S,
   blinkEnvelope,
   bobEnvelope,
   breathOffset,
   damp,
   IDLE_RETURNED_MS,
-  LOOK_MAX_MS,
-  LOOK_MIN_MS,
   nextBlinkDelay,
   nextLookDelay,
   nextLookTarget,
@@ -24,25 +19,65 @@ const seq = (values: number[]): Rng => {
   return () => values[i++ % values.length];
 };
 
+const KNOBS: LivelinessKnobs = {
+  blink_median_s: 2.7,
+  blink_sigma: 0.97,
+  blink_min_s: 1.2,
+  blink_max_s: 7.0,
+  blink_close_ms: 80,
+  blink_hold_ms: 40,
+  blink_open_ms: 130,
+  double_blink_chance: 0.15,
+  double_blink_gap_min_ms: 180,
+  double_blink_gap_max_ms: 260,
+  gaze_shift_blink_cooldown_ms: 1500,
+  breath_period_s: 4,
+  breath_deg: 2.52,
+  breath_spine_share: 0.4,
+  sway_min_period_s: 5,
+  sway_max_period_s: 14,
+  sway_head_yaw_deg: 4.58,
+  sway_head_pitch_deg: 2.86,
+  sway_head_roll_deg: 2.86,
+  sway_spine_pitch_deg: 2.01,
+  sway_spine_roll_deg: 1.15,
+  look_min_s: 15,
+  look_max_s: 40,
+  look_hold_min_s: 2,
+  look_hold_max_s: 4,
+  look_yaw_deg: 12,
+  look_pitch_deg: 5,
+  look_smooth: 1.8,
+  accent_nod_min_deg: 3,
+  accent_nod_max_deg: 4,
+  accent_tilt_min_deg: 2.5,
+  accent_tilt_max_deg: 3.5,
+  accent_min_ms: 350,
+  accent_max_ms: 450,
+  accent_cooldown_ms: 600,
+  clip_ramp_ms: 250,
+  clip_breath_weight: 0.5,
+};
+
 describe("ambient/cues — blink", () => {
-  it("nextBlinkDelay stays within [MIN, MAX) for the rng range", () => {
-    expect(nextBlinkDelay(() => 0)).toBe(BLINK_MIN_MS);
-    expect(nextBlinkDelay(() => 0.5)).toBeCloseTo((BLINK_MIN_MS + BLINK_MAX_MS) / 2);
-    expect(nextBlinkDelay(() => 0.999)).toBeLessThan(BLINK_MAX_MS);
-    expect(nextBlinkDelay(() => 0.999)).toBeGreaterThanOrEqual(BLINK_MIN_MS);
+  it("nextBlinkDelay stays within [blink_min_s, blink_max_s) for the rng range", () => {
+    expect(nextBlinkDelay(KNOBS, () => 0)).toBe(1200);
+    expect(nextBlinkDelay(KNOBS, () => 0.5)).toBeCloseTo(4100);
+    expect(nextBlinkDelay(KNOBS, () => 0.999)).toBeLessThan(7000);
+    expect(nextBlinkDelay(KNOBS, () => 0.999)).toBeGreaterThanOrEqual(1200);
   });
 
   it("blinkEnvelope is a 0→1→0 triangular pulse, 0 outside the window", () => {
-    expect(blinkEnvelope(-5)).toBe(0);
-    expect(blinkEnvelope(0)).toBe(0);
-    expect(blinkEnvelope(BLINK_DURATION_MS / 2)).toBeCloseTo(1); // peak (eyes shut)
-    expect(blinkEnvelope(BLINK_DURATION_MS)).toBe(0);
-    expect(blinkEnvelope(BLINK_DURATION_MS + 50)).toBe(0);
+    expect(blinkEnvelope(-5, KNOBS)).toBe(0);
+    expect(blinkEnvelope(0, KNOBS)).toBe(0);
+    expect(blinkEnvelope(125, KNOBS)).toBeCloseTo(1); // peak (eyes shut)
+    expect(blinkEnvelope(250, KNOBS)).toBe(0);
+    expect(blinkEnvelope(300, KNOBS)).toBe(0);
   });
 
   it("blinkEnvelope is symmetric around the midpoint", () => {
-    const a = blinkEnvelope(BLINK_DURATION_MS * 0.25);
-    const b = blinkEnvelope(BLINK_DURATION_MS * 0.75);
+    const a = blinkEnvelope(62.5, KNOBS);
+    const b = blinkEnvelope(187.5, KNOBS);
     expect(a).toBeCloseTo(b);
     expect(a).toBeCloseTo(0.5);
   });
@@ -50,14 +85,15 @@ describe("ambient/cues — blink", () => {
 
 describe("ambient/cues — breath", () => {
   it("is a sine: 0 at t=0, peak at quarter period, back to 0 at half/full period", () => {
-    expect(breathOffset(0)).toBeCloseTo(0);
-    expect(breathOffset(BREATH_PERIOD_S / 4)).toBeCloseTo(1);
-    expect(breathOffset(BREATH_PERIOD_S * (3 / 4))).toBeCloseTo(-1);
-    expect(breathOffset(BREATH_PERIOD_S)).toBeCloseTo(0);
+    expect(breathOffset(0, KNOBS)).toBeCloseTo(0);
+    expect(breathOffset(1, KNOBS)).toBeCloseTo(1);
+    expect(breathOffset(3, KNOBS)).toBeCloseTo(-1);
+    expect(breathOffset(4, KNOBS)).toBeCloseTo(0);
   });
 
-  it("is periodic with BREATH_PERIOD_S", () => {
-    expect(breathOffset(1.234)).toBeCloseTo(breathOffset(1.234 + BREATH_PERIOD_S));
+  it("is periodic with breath_period_s", () => {
+    expect(breathOffset(1, KNOBS)).toBeCloseTo(1);
+    expect(breathOffset(1.234, KNOBS)).toBeCloseTo(breathOffset(5.234, KNOBS));
   });
 });
 
@@ -108,9 +144,9 @@ describe("ambient/cues — damp", () => {
 });
 
 describe("ambient/cues — look-around", () => {
-  it("nextLookDelay within [MIN, MAX)", () => {
-    expect(nextLookDelay(() => 0)).toBe(LOOK_MIN_MS);
-    expect(nextLookDelay(() => 0.999)).toBeLessThan(LOOK_MAX_MS);
+  it("nextLookDelay within [look_min_s, look_max_s)", () => {
+    expect(nextLookDelay(KNOBS, () => 0)).toBe(15000);
+    expect(nextLookDelay(KNOBS, () => 0.999)).toBeLessThan(40000);
   });
 
   it("nextLookTarget yields small, bounded yaw/pitch", () => {

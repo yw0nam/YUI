@@ -191,6 +191,7 @@ describe("wireConfigReload", () => {
         setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
+      ambient: { setConfig: vi.fn(() => void calls.push("ambient.setConfig")) },
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
@@ -233,6 +234,7 @@ describe("wireConfigReload", () => {
           "setFaceHoldMs",
           "setFraming",
           "setGaze",
+          "ambient.setConfig",
           "setHitTestThreshold",
           "setManifest",
           "loadVrmSerialized",

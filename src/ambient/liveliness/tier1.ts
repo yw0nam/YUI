@@ -17,12 +17,15 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import { Euler, type Object3D, Quaternion } from "three";
+import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 import { type BoneOffsetFn, downPitchSign, type Renderer, type TickFn } from "../../renderer";
 import * as cues from "./cues";
 
 type AmbientCue = "blink" | "idle_sway" | "breath" | "look_around" | "idle_returned";
 
 export interface Tier1Engine {
+  /** Apply the avatar config's liveliness knobs. */
+  setConfig(knobs: LivelinessKnobs): void;
   /** Register the renderer hooks (blink on onTick, bones on onBoneOffsets) + start periodic cues. */
   start(): void;
   /** Trigger a one-shot cue (idle_returned). */
@@ -220,6 +223,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   };
 
   return {
+    setConfig(_knobs) {},
     start() {
       if (started) return;
       started = true;
