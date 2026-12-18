@@ -1,16 +1,19 @@
 /**
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
- * Always on, **backend-independent** (no network). It uses two renderer hooks: `onTick`, before the mixer,
+ * Always on, **backend-independent** (no network). It uses renderer hooks: `onTick`, before the mixer,
  * sets the blink expression (a clip's expression track then wins over it); `onBoneOffsets`, after the mixer,
- * adds bone (head/spine/chest) rotations on top of what the motion wrote. Both run just before vrm.update.
+ * adds bone (head/spine/chest) rotations on top of what the motion wrote; `onGazeShift` starts a blink.
+ * The frame hooks run just before vrm.update.
  *
  * Cue table:
  *  - blink         : skewed 1.2~7s (median 2.7s), 80/40/130ms, double blink, gaze-shift blink
  *  - idle_sway     : always, head/spine multi-frequency sine incl. spine roll
  *  - breath        : 4s period, chest/spine sine
  *  - look_around   : 15~40s wait, 2~4s target hold, then back to centre
+ *  - sentence_start: one-shot nod or tilt on each sentence start (600ms cooldown)
  *  - idle_returned : one slight upward gaze ~900ms
+ *  - clip          : sway, look-around, accent and idle_return fade out under a oneshot/reactive clip
  *
  * Pure cue math lives in ./cues.ts. Here we only handle timers, state, and VRM writes.
  */
@@ -21,14 +24,20 @@ import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 import { type BoneOffsetFn, downPitchSign, type Renderer, type TickFn } from "../../renderer";
 import * as cues from "./cues";
 
-type AmbientCue = "blink" | "idle_sway" | "breath" | "look_around" | "idle_returned";
+type AmbientCue =
+  | "blink"
+  | "idle_sway"
+  | "breath"
+  | "look_around"
+  | "idle_returned"
+  | "sentence_start";
 
 export interface Tier1Engine {
   /** Apply the avatar config's liveliness knobs. */
   setConfig(knobs: LivelinessKnobs): void;
   /** Register the renderer hooks (blink on onTick, bones on onBoneOffsets) + start periodic cues. */
   start(): void;
-  /** Trigger a one-shot cue (idle_returned). */
+  /** Trigger a one-shot cue (idle_returned, sentence_start). */
   trigger(cue: AmbientCue): void;
   /** Unregister both hooks + stop. */
   stop(): void;
@@ -36,6 +45,10 @@ export interface Tier1Engine {
 
 const DEG = Math.PI / 180;
 const IDLE_RETURN_AMP = -0.09; // slight upward on idle return
+
+/** Moves a value toward target by at most step. */
+const moveToward = (current: number, target: number, step: number): number =>
+  current < target ? Math.min(target, current + step) : Math.max(target, current - step);
 
 /** Capabilities resolved once per VRM (which bones/expressions exist). Re-resolved on hot-swap. */
 interface Caps {
@@ -92,6 +105,20 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   let lookTargetPitch = 0;
   let lookYaw = 0;
   let lookPitch = 0;
+
+  // sentence-start accent
+  let accentPending = false;
+  let lastAccentAtMs: number | null = null;
+  let accent: {
+    startMs: number;
+    durationMs: number;
+    pitch: number;
+    roll: number;
+  } | null = null;
+
+  // clip attenuation: 1 = full ambient liveliness, 0 = fully yielded to a clip
+  let driftWeight = 1;
+  let breathWeight = 1;
 
   // one-shot cues
   const oneShots: OneShot[] = [];
@@ -203,11 +230,18 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     const c = capsFor(ctx.vrm);
     const tMs = elapsed * 1000;
 
+    // ── clip attenuation ──
+    const kind = renderer.getCurrentMotion()?.kind;
+    const clipActive = kind === "oneshot" || kind === "reactive";
+    const step = (dt * 1000) / k.clip_ramp_ms;
+    driftWeight = moveToward(driftWeight, clipActive ? 0 : 1, step);
+    breathWeight = moveToward(breathWeight, clipActive ? k.clip_breath_weight : 1, step);
+
     // ── idle_sway ──
     const sway = cues.swayOffsets(elapsed, k);
 
     // ── breath ──
-    const breath = cues.breathOffset(elapsed, k) * k.breath_deg * DEG;
+    const breath = cues.breathOffset(elapsed, k) * k.breath_deg * DEG * breathWeight;
 
     // ── look_around ── wait → hold the target → back to centre, damped every frame
     nextLookAtMs ??= tMs + cues.nextLookDelay(k);
@@ -228,6 +262,35 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     lookYaw = cues.damp(lookYaw, lookTargetYaw, k.look_smooth, dt);
     lookPitch = cues.damp(lookPitch, lookTargetPitch, k.look_smooth, dt);
 
+    // ── sentence-start accent ──
+    if (accentPending) {
+      accentPending = false;
+      if (lastAccentAtMs === null || tMs - lastAccentAtMs >= k.accent_cooldown_ms) {
+        const durationMs = cues.randRange(k.accent_min_ms, k.accent_max_ms);
+        if (Math.random() < 0.5) {
+          const amp = cues.randRange(k.accent_nod_min_deg, k.accent_nod_max_deg) * DEG;
+          accent = { startMs: tMs, durationMs, pitch: amp, roll: 0 };
+        } else {
+          const amp = cues.randRange(k.accent_tilt_min_deg, k.accent_tilt_max_deg) * DEG;
+          const sign = Math.random() < 0.5 ? 1 : -1;
+          accent = { startMs: tMs, durationMs, pitch: 0, roll: sign * amp };
+        }
+        lastAccentAtMs = tMs;
+      }
+    }
+    let accentPitch = 0;
+    let accentRoll = 0;
+    if (accent) {
+      const e = tMs - accent.startMs;
+      if (e >= accent.durationMs) {
+        accent = null;
+      } else {
+        const w = cues.bobEnvelope(e, accent.durationMs);
+        accentPitch = accent.pitch * w;
+        accentRoll = accent.roll * w;
+      }
+    }
+
     // ── Compose one-shot cues + drop expired ones ──
     let bobPitch = 0;
     for (let i = oneShots.length - 1; i >= 0; i--) {
@@ -244,9 +307,11 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
         c.head,
         quat.setFromEuler(
           euler.set(
-            c.pitchSign * (sway.headPitch * k.sway_head_pitch_deg * DEG + lookPitch + bobPitch), // x = pitch
-            sway.headYaw * k.sway_head_yaw_deg * DEG + lookYaw, // y = yaw
-            sway.headRoll * k.sway_head_roll_deg * DEG, // z = roll
+            c.pitchSign *
+              ((sway.headPitch * k.sway_head_pitch_deg * DEG + lookPitch + bobPitch + accentPitch) *
+                driftWeight), // x = pitch
+            (sway.headYaw * k.sway_head_yaw_deg * DEG + lookYaw) * driftWeight, // y = yaw
+            (sway.headRoll * k.sway_head_roll_deg * DEG + accentRoll) * driftWeight, // z = roll
           ),
         ),
       );
@@ -257,9 +322,10 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
         c.spine,
         quat.setFromEuler(
           euler.set(
-            sway.spinePitch * k.sway_spine_pitch_deg * DEG + breath * k.breath_spine_share,
+            sway.spinePitch * k.sway_spine_pitch_deg * DEG * driftWeight +
+              breath * k.breath_spine_share,
             0,
-            sway.spineRoll * k.sway_spine_roll_deg * DEG,
+            sway.spineRoll * k.sway_spine_roll_deg * DEG * driftWeight,
           ),
         ),
       );
@@ -293,6 +359,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     trigger(cue) {
       // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).
       if (cue === "idle_returned") oneShots.push({ startMs: -1 });
+      if (cue === "sentence_start") accentPending = true;
       // blink/idle_sway/breath/look_around are handled by the periodic engine — no-op.
     },
     stop() {
