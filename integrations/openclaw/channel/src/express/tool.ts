@@ -24,7 +24,16 @@ function parameters(vocabulary: Vocabulary) {
   const cue = {
     type: "object",
     properties: {
-      ...(vocabulary.emotionIds.length ? { emotion_id: { type: "string", description: "facial expression", enum: vocabulary.emotionIds } } : {}),
+      ...(vocabulary.emotionIds.length
+        ? {
+            emotion_id: { type: "string", description: "facial expression", enum: vocabulary.emotionIds },
+            strength: {
+              type: "string",
+              description: "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+              enum: ["low", "medium", "high"],
+            },
+          }
+        : {}),
       ...(vocabulary.motionIds.length ? { motion_id: { type: "string", description: "body motion", enum: vocabulary.motionIds } } : {}),
       ...(vocabulary.voiceSchema
         ? {

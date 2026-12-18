@@ -10,6 +10,7 @@ export type Vocabulary = {
 
 export type Cue = {
   emotion_id?: string;
+  strength?: "low" | "medium" | "high";
   motion_id?: string;
   voice?: Record<string, unknown>;
   voice_spec_id?: string;
@@ -50,6 +51,16 @@ export function gateCue(
   if (motionId !== undefined) {
     if (vocabulary.motionIds.includes(motionId)) cue.motion_id = motionId;
     else warnings.push(`motion_id '${motionId}' not in live vocabulary (dropped)`);
+  }
+  if (Object.hasOwn(args, "strength")) {
+    const strength = args.strength;
+    if (cue.emotion_id === undefined) {
+      warnings.push("strength needs an emotion_id in the same cue (dropped)");
+    } else if (strength === "low" || strength === "medium" || strength === "high") {
+      cue.strength = strength;
+    } else {
+      warnings.push(`strength '${String(strength)}' is not low, medium or high (dropped)`);
+    }
   }
   let voiceSchema: VoiceSchema | undefined;
   if (Object.hasOwn(args, "voice")) {
