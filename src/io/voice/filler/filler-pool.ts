@@ -31,6 +31,7 @@ export function emptyFillerPool(): FillerPool {
     ask_allow_interject: [],
     ask_choose_interject: [],
     resume: [],
+    quit_confirm: [],
   };
 }
 
@@ -79,6 +80,7 @@ export function fillerSubmissions(pool: FillerPool): Set<string> {
     ...pool.ask_allow_interject,
     ...pool.ask_choose_interject,
     ...pool.resume,
+    ...pool.quit_confirm,
     ...Object.values(pool.tool).flat(),
   ];
   for (const phrase of phrases) {

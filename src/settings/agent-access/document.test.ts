@@ -50,6 +50,7 @@ const EXPOSED_PATHS = [
   "voice.filler.phrases.ask_choose_interject",
   "voice.filler.phrases.first",
   "voice.filler.phrases.long_wait",
+  "voice.filler.phrases.quit_confirm",
   "voice.filler.phrases.repeat",
   "voice.filler.phrases.resume",
   "voice.filler.phrases.threads_open",

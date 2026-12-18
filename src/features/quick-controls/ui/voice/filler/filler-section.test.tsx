@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * filler-section.test.tsx — the thinking-filler section of the Voice page: language segment,
- * the eleven pool textareas, and the store→DOM redraw.
+ * the fourteen pool textareas, and the store→DOM redraw.
  */
 
 import { fireEvent } from "@testing-library/react";
@@ -36,6 +36,7 @@ const TEXTAREAS = [
   "ask-allow-interject",
   "ask-choose-interject",
   "resume",
+  "quit-confirm",
   "tool",
 ] as const;
 
@@ -93,6 +94,7 @@ const EN_POOL = {
   ask_allow_interject: ["Oh, allow this first?"],
   ask_choose_interject: ["Oh, which one?"],
   resume: ["Now, where was I..."],
+  quit_confirm: ["You're leaving already?"],
   tool: { web_search: ["searching"], _default: ["checking..."] },
 };
 const EN_VALUES = [
@@ -108,6 +110,7 @@ const EN_VALUES = [
   "Oh, allow this first?",
   "Oh, which one?",
   "Now, where was I...",
+  "You're leaving already?",
   "checking...\nweb_search = searching",
 ];
 
@@ -184,6 +187,7 @@ describe("the thinking-filler section", () => {
         ask_allow_interject: [],
         ask_choose_interject: [],
         resume: [],
+        quit_confirm: [],
         tool: { _default: ["checking..."], terminal: ["running it"] },
       },
     });

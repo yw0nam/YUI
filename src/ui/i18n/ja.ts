@@ -584,6 +584,9 @@ const ja: Record<string, string> = {
   "filler.resume_label": "話を再開するセリフ",
   "filler.resume_sub": "割り込んだあと、続きの話に戻るときに再生",
   "filler.resume_aria": "話を再開するセリフ一覧",
+  "filler.quit_confirm_label": "終了確認のセリフ",
+  "filler.quit_confirm_sub": "Quitボタンを抱えて、終了の前にたずねるときに再生",
+  "filler.quit_confirm_aria": "終了確認のセリフ一覧",
   "filler.tool_label": "ツールのセリフ",
   "filler.tool_sub":
     "1行に1つ。「terminal = コマンドを実行するね…」のように書くと特定のツール用、それ以外は共通のフォールバックになります",

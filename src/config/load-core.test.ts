@@ -435,6 +435,7 @@ function goodFillerPool(overrides: Record<string, unknown> = {}): Record<string,
     ask_allow_interject: ["あ、これ許可してくれる?"],
     ask_choose_interject: ["あ、どれにする?"],
     resume: ["えっと、続きね。"],
+    quit_confirm: ["もう行っちゃうの?"],
     ...overrides,
   };
 }
@@ -546,6 +547,7 @@ describe("loadConfig — filler (accept)", () => {
           ask_allow_interject: [],
           ask_choose_interject: [],
           resume: [],
+          quit_confirm: [],
         }),
       },
     };
@@ -564,6 +566,7 @@ describe("loadConfig — filler (accept)", () => {
       ask_allow_interject: [],
       ask_choose_interject: [],
       resume: [],
+      quit_confirm: [],
     });
   });
 });

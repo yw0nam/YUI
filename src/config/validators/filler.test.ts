@@ -117,6 +117,7 @@ describe("validateFiller — happy path", () => {
           ask_allow_interject: [],
           ask_choose_interject: [],
           resume: [],
+          quit_confirm: [],
         }),
       },
     });
@@ -135,6 +136,7 @@ describe("validateFiller — happy path", () => {
       ask_allow_interject: [],
       ask_choose_interject: [],
       resume: [],
+      quit_confirm: [],
     });
   });
 });
