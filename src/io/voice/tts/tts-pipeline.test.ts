@@ -963,6 +963,24 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     await tick();
   });
 
+  it("drops an earlier strength when a later cue sets a new emotion without one", async () => {
+    const { synth, resolvers } = deferredSynth();
+    const { sink, finish } = recordingSink();
+    const cuePlays: Array<ExpressArgs | null> = [];
+    const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
+
+    pipe.setCue({ emotion_id: "happy", strength: "low" });
+    pipe.setCue({ emotion_id: "sad" });
+    pipe.pushSentence("Hello.", true);
+    await tick();
+    resolvers[0].resolve(bufFor(0));
+    await tick();
+
+    expect(cuePlays).toEqual([{ emotion_id: "sad" }]);
+    finish();
+    await tick();
+  });
+
   it("failed synth still triggers onCuePlay for its index (failed-skip path)", async () => {
     const { synth, resolvers } = deferredSynth();
     const { sink, finish } = recordingSink();

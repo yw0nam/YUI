@@ -139,6 +139,22 @@ describe("render_turn — speaking segments", () => {
     expect(pipeline.spoken[0]!.cue).toEqual({ emotion_id: "happy", strength: "low" });
   });
 
+  it("drops an earlier strength when a later cue sets a new emotion without one", () => {
+    turn().render(
+      frame([
+        {
+          cues: [
+            { emotion_id: "happy", strength: "low" },
+            { emotion_id: "sad" },
+          ],
+          speech: "Hi.",
+        },
+      ]),
+    );
+
+    expect(pipeline.spoken[0]!.cue).toEqual({ emotion_id: "sad" });
+  });
+
   it("merges a segment's cues so every channel survives", () => {
     turn().render(
       frame([{ cues: [{ motion_id: "wave" }, { emotion_id: "happy" }], speech: "Hi." }]),
