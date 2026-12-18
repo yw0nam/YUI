@@ -185,7 +185,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   function worldTargetResidual(
     vrm: VRM,
     point: THREE.Vector3,
-  ): { residualYawDeg: number; residualPitchDeg: number; eccentricityDeg: number } {
+  ): { residualYawDeg: number; residualPitchDeg: number } {
     const head = gazeHeadBone as THREE.Object3D;
     vrm.scene.updateMatrixWorld(true);
     head.getWorldPosition(gazeHeadPos);
@@ -200,11 +200,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     const rz = toTargetW.dot(restFwdW);
     const residualYawDeg = Math.atan2(rx, rz) * RAD2DEG;
     const residualPitchDeg = Math.atan2(ry, Math.hypot(rx, rz)) * RAD2DEG;
-    const eccentricityDeg = Math.min(
-      Math.hypot(residualYawDeg, residualPitchDeg),
-      MAX_RESIDUAL_DEG,
-    );
-    return { residualYawDeg, residualPitchDeg, eccentricityDeg };
+    return { residualYawDeg, residualPitchDeg };
   }
 
   /**
@@ -249,24 +245,11 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       !usePanel && !useAttention && gazeEnabled && gazeHeadBone !== null && gazeCursor !== null;
     const trackable = usePanel || useAttention || useCursor;
     let activeConfig = gazeConfig;
-    if (usePanel) {
+    if (usePanel || useAttention) {
       try {
-        const base = worldTargetResidual(currentVrm, worldTarget);
-        residualYawDeg = base.residualYawDeg;
-        residualPitchDeg = base.residualPitchDeg;
-        eccentricityDeg = base.eccentricityDeg;
-        activeConfig = {
-          ...gazeConfig,
-          maxHeadYaw: Math.min(gazeConfig.maxHeadYaw, WORLD_TARGET_MAX_HEAD_YAW_DEG),
-        };
-      } catch (err) {
-        log.error("step_gaze_read", { error: String(err) });
-      }
-    } else if (useAttention) {
-      try {
-        const base = worldTargetResidual(currentVrm, camera.position);
-        residualYawDeg = base.residualYawDeg + pose.avertYawDeg;
-        residualPitchDeg = base.residualPitchDeg + pose.avertPitchDeg;
+        const base = worldTargetResidual(currentVrm, usePanel ? worldTarget : camera.position);
+        residualYawDeg = base.residualYawDeg + (usePanel ? 0 : pose.avertYawDeg);
+        residualPitchDeg = base.residualPitchDeg + (usePanel ? 0 : pose.avertPitchDeg);
         eccentricityDeg = Math.min(Math.hypot(residualYawDeg, residualPitchDeg), MAX_RESIDUAL_DEG);
         activeConfig = {
           ...gazeConfig,
