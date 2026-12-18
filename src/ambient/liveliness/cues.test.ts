@@ -11,6 +11,7 @@ import {
   nextLookTarget,
   type Rng,
   swayOffsets,
+  swayPeriods,
 } from "./cues";
 
 /** Deterministic rng sequence (for tests). */
@@ -106,17 +107,33 @@ describe("ambient/cues — breath", () => {
 describe("ambient/cues — sway", () => {
   it("stays within a bounded normalized range (|·| ≤ 1) across a long span", () => {
     for (let t = 0; t < 600; t += 0.37) {
-      const s = swayOffsets(t);
-      for (const v of [s.headYaw, s.headPitch, s.headRoll, s.spinePitch]) {
+      const s = swayOffsets(t, KNOBS);
+      for (const v of [s.headYaw, s.headPitch, s.headRoll, s.spinePitch, s.spineRoll]) {
         expect(Math.abs(v)).toBeLessThanOrEqual(1.0001);
       }
     }
   });
 
   it("is non-static (changes over time → alive, not frozen)", () => {
-    const a = swayOffsets(0);
-    const b = swayOffsets(2.5);
+    const a = swayOffsets(0, KNOBS);
+    const b = swayOffsets(2.5, KNOBS);
     expect(a.headYaw).not.toBeCloseTo(b.headYaw);
+  });
+
+  it("swayPeriods keeps every component in [sway_min_period_s, sway_max_period_s]", () => {
+    const periods = swayPeriods(KNOBS);
+    expect(periods).toHaveLength(7);
+    for (const period of periods) {
+      expect(period).toBeGreaterThanOrEqual(5);
+      expect(period).toBeLessThanOrEqual(14);
+    }
+  });
+
+  it("spine roll moves", () => {
+    const a = swayOffsets(0, KNOBS).spineRoll;
+    const b = swayOffsets(1, KNOBS).spineRoll;
+    expect(Number.isFinite(a)).toBe(true);
+    expect(a).not.toBeCloseTo(b);
   });
 });
 
@@ -156,8 +173,8 @@ describe("ambient/cues — look-around", () => {
   });
 
   it("nextLookTarget yields small, bounded yaw/pitch", () => {
-    const t = nextLookTarget(seq([0, 1])); // extremes
-    expect(Math.abs(t.yaw)).toBeLessThanOrEqual(0.3);
-    expect(Math.abs(t.pitch)).toBeLessThanOrEqual(0.12);
+    const t = nextLookTarget(KNOBS, seq([0, 1])); // extremes
+    expect(t.yaw).toBeCloseTo(-0.2094, 4);
+    expect(t.pitch).toBeCloseTo(0.0873, 4);
   });
 });

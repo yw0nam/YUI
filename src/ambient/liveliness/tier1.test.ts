@@ -149,6 +149,7 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
     headY: number;
     headX: number;
     spineX: number;
+    spineZ: number;
     chestX: number;
     blink: number;
   }> = [];
@@ -162,6 +163,7 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
       headY: m.bones.head.rotation.y,
       headX: m.bones.head.rotation.x,
       spineX: m.bones.spine.rotation.x,
+      spineZ: m.bones.spine.rotation.z,
       chestX: m.bones.upperChest.rotation.x,
       blink: m.exprValues.blink ?? 0,
     });
@@ -190,6 +192,20 @@ const GAZE_KNOBS: LivelinessKnobs = {
   blink_max_s: 60,
   blink_sigma: 0.01,
   double_blink_chance: 0,
+};
+
+/** No sway so head yaw shows the look offset alone; short wait and hold for a fast cycle. */
+const LOOK_KNOBS: LivelinessKnobs = {
+  ...KNOBS,
+  sway_head_yaw_deg: 0,
+  sway_head_pitch_deg: 0,
+  sway_head_roll_deg: 0,
+  sway_spine_pitch_deg: 0,
+  sway_spine_roll_deg: 0,
+  look_min_s: 3,
+  look_max_s: 3,
+  look_hold_min_s: 2,
+  look_hold_max_s: 2,
 };
 
 describe("Tier1Engine — drives a VRM (headless)", () => {
@@ -513,6 +529,33 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
       };
       expect(blinkAfterShift(false)).toBeGreaterThan(0.5);
       expect(blinkAfterShift(true)).toBe(0);
+    } finally {
+      rand.mockRestore();
+    }
+  });
+
+  it("spine roll turns the spine bone", () => {
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig(KNOBS);
+    engine.start();
+    const samples = drive(hooks(), m, 8);
+    expect(range(samples.map((s) => s.spineZ))).toBeGreaterThan(0.005);
+  });
+
+  it("look_around reaches its target, holds it, and returns to centre", () => {
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    try {
+      const { renderer, hooks } = makeRenderer();
+      const m = makeVrm();
+      const engine = createTier1Engine(renderer);
+      engine.setConfig(LOOK_KNOBS);
+      engine.start();
+      const samples = drive(hooks(), m, 8.2);
+      const sampleAt = (t: number) => samples.find((s) => s.elapsed >= t - 1e-9)!;
+      expect(Math.abs(sampleAt(4.9).headY - 0.2094)).toBeLessThan(0.01);
+      expect(Math.abs(sampleAt(7.9).headY)).toBeLessThan(0.01);
     } finally {
       rand.mockRestore();
     }

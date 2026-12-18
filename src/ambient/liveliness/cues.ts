@@ -102,14 +102,16 @@ export function damp(current: number, target: number, lambda: number, dt: number
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
+/** Period (s) of each idle_sway sine component, spread across the sway period bounds. */
+export function swayPeriods(_knobs: LivelinessKnobs): number[] {
+  return [];
+}
+
 /** look_around target — small yaw/pitch (radians). Kept modest around front-facing. */
 interface LookTarget {
   yaw: number;
   pitch: number;
 }
-export function nextLookTarget(rng: Rng = Math.random): LookTarget {
-  return {
-    yaw: randRange(-0.3, 0.3, rng),
-    pitch: randRange(-0.12, 0.12, rng),
-  };
+export function nextLookTarget(_knobs: LivelinessKnobs, _rng: Rng = Math.random): LookTarget {
+  return { yaw: 0, pitch: 0 };
 }
