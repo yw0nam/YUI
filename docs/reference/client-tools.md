@@ -805,7 +805,7 @@ All commands is one preset's session right to run any `yui_exec` command in any 
 
 Confirming `allow_all` also releases every other waiting `yui_exec` Ask for that preset whose deadline has not passed, each as a call-bound Run once so turning the mode off right after does not drop an already-approved command. Non-exec Asks and other presets' Asks stay pending.
 
-Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Permissions, Start fresh, or quitting YUI ends it. Turn off and Take back stop asking from the next call and leave any running command running.
+Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Permissions, Start fresh, or quitting YUI ends it. Turn off and Take back make the next call ask again and leave any running command running.
 
 ### Stop and cancel
 
