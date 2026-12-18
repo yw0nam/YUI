@@ -6,7 +6,7 @@ import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
 import { createDocumentThemeSource } from "../tool-panels/theme";
 import { PILL_HEIGHT_M, PILL_WIDTH_M } from "./presentation";
 
-/** Canvas resolution at exact 28:11 pill aspect (>2.5x on-screen size at zoom 3). */
+/** Canvas at exact 28:11 aspect: 896x352 px is 2.9x the ~303x120 px on-screen pill at zoom 3 (0.28x0.11 m at ~360 px/m x 3). */
 const CANVAS_WIDTH = 896;
 const CANVAS_HEIGHT = 352;
 const PILL_INSET_PX = 6;

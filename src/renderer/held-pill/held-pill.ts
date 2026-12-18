@@ -2,6 +2,7 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
+import type { Logger } from "../../logger";
 import { projectToScreen } from "../geometry/probe/perch-geometry";
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
@@ -47,16 +48,15 @@ export interface HeldPillDeps {
     MotionPlayback,
     "playMotion" | "finishMotion" | "current" | "currentTime" | "onMotionChange"
   >;
-  clips: Pick<ClipLibrary, "preload" | "duration">;
+  clips: Pick<ClipLibrary, "duration">;
   mountWidth(): number;
   mountHeight(): number;
+  log: Pick<Logger, "error">;
 }
 
 export interface HeldPillParticipant extends VrmParticipant {
   set(presentation: HeldPillPresentation | null): boolean;
   on(listener: (event: HeldPillEvent) => void): () => void;
-  /** Preloads the quit_take and quit_return clips for the active VRM. */
-  preload(): void;
   dispose(): void;
 }
 
@@ -67,12 +67,14 @@ function quintic(u: number): number {
 
 /** Creates the VrmParticipant that plays quit_take / quit_return and positions the held pill mesh. */
 export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
-  const { scene, camera, motion, clips, mountWidth, mountHeight } = deps;
+  const { scene, camera, motion, clips, mountWidth, mountHeight, log } = deps;
   const art = createHeldPillArt();
   scene.add(art.mesh);
 
   const listeners = new Set<(event: HeldPillEvent) => void>();
   let currentVrm: VRM | null = null;
+  let leftHandBone: THREE.Object3D | null = null;
+  let rightHandBone: THREE.Object3D | null = null;
   let baseYaw = 0;
   let presentation: HeldPillPresentation | null = null;
   let takeFrames = 90;
@@ -81,6 +83,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
   let contactFired = false;
   let atChestFired = false;
   let releaseFired = false;
+  let returnBlendS = 0;
   let switching = false;
 
   const rootOrigin = new THREE.Vector3();
@@ -98,6 +101,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
   const targetLocalQuat = new THREE.Quaternion();
   const blendedLocalPos = new THREE.Vector3();
   const blendedLocalQuat = new THREE.Quaternion();
+  const releaseLocalTargetPos = new THREE.Vector3();
   const releaseWorldPos = new THREE.Vector3();
   const releaseWorldQuat = new THREE.Quaternion();
   const yawQuat = new THREE.Quaternion();
@@ -105,7 +109,13 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
   const cornerWorld = new THREE.Vector3();
 
   function emit(event: HeldPillEvent): void {
-    for (const listener of [...listeners]) listener(event);
+    for (const listener of [...listeners]) {
+      try {
+        listener(event);
+      } catch (err) {
+        log.error("held_pill_listener_error", { error: String(err) });
+      }
+    }
   }
 
   function hideAndReset(): void {
@@ -114,8 +124,16 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     contactFired = false;
     atChestFired = false;
     releaseFired = false;
+    returnBlendS = 0;
     art.material.opacity = 0;
     art.mesh.visible = false;
+  }
+
+  function finishCurrentQuitClip(): void {
+    const currentId = motion.current()?.id;
+    if (currentId === QUIT_TAKE_CLIP_ID || currentId === QUIT_RETURN_CLIP_ID) {
+      motion.finishMotion(currentId);
+    }
   }
 
   function worldToFacingLocal(world: THREE.Vector3, facingYaw: number, out: THREE.Vector3): void {
@@ -162,37 +180,31 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
   }
 
-  function readHandBones(vrm: VRM): { left: THREE.Object3D; right: THREE.Object3D } | null {
-    const left = vrm.humanoid?.getNormalizedBoneNode("leftHand");
-    const right = vrm.humanoid?.getNormalizedBoneNode("rightHand");
-    return left && right ? { left, right } : null;
+  function emitBeatOrDrop(beat: "contact" | "at_chest" | "release"): boolean {
+    const rect = projectPillRect();
+    if (rect === null) {
+      hideAndReset();
+      finishCurrentQuitClip();
+      emit({ beat: "dropped", rect: null });
+      return false;
+    }
+    emit({ beat, rect });
+    return true;
   }
 
   const stopMotionWatch = motion.onMotionChange((event) => {
     if (switching || presentation === null) return;
     if (event.type !== "ended") return;
-    if (
-      event.id === QUIT_RETURN_CLIP_ID &&
-      event.reason === "finished" &&
-      presentation.phase === "return"
-    ) {
+    const expectedId = presentation.phase === "take" ? QUIT_TAKE_CLIP_ID : QUIT_RETURN_CLIP_ID;
+    if (event.id !== expectedId) return;
+    if (presentation.phase === "return" && event.reason === "finished") {
       hideAndReset();
       emit({ beat: "done", rect: null });
       return;
     }
-    if (
-      (event.id === QUIT_TAKE_CLIP_ID || event.id === QUIT_RETURN_CLIP_ID) &&
-      event.reason === "replaced"
-    ) {
-      hideAndReset();
-      emit({ beat: "dropped", rect: null });
-    }
+    hideAndReset();
+    emit({ beat: "dropped", rect: null });
   });
-
-  function preloadClips(): void {
-    void clips.preload(QUIT_TAKE_CLIP_ID);
-    void clips.preload(QUIT_RETURN_CLIP_ID);
-  }
 
   function stepTake(
     frame: number,
@@ -219,8 +231,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       );
       contactLocalQuat.identity();
       applyFacingPose(contactLocalPos, contactLocalQuat, facingYaw);
-      const rect = projectPillRect();
-      emit({ beat: "contact", rect });
+      if (!emitBeatOrDrop("contact")) return;
       if (presentation?.phase !== "take") return;
     }
 
@@ -237,7 +248,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       if (crossedAtChest) {
         atChestFired = true;
         art.setLabel(heldLabel);
-        emit({ beat: "at_chest", rect: projectPillRect() });
+        emitBeatOrDrop("at_chest");
       }
       return;
     }
@@ -268,26 +279,39 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     prevFrame = frame;
   }
 
-  function stepReturn(timeS: number, frame: number, hugRoll: number, facingYaw: number): void {
+  function stepReturn(dt: number, frame: number, hugRoll: number, facingYaw: number): void {
+    returnBlendS += dt;
+    const phaseBlend = quintic(returnBlendS / HAND_OVER_S);
     const crossedRelease =
       !releaseFired && crossedFrame(prevFrame, frame, QUIT_RETURN_RELEASE_FRAME, returnFrames);
 
     if (crossedRelease) {
       releaseFired = true;
+      releaseLocalTargetPos.copy(handsMid);
       targetLocalQuat.identity();
-      applyFacingPose(handsMid, targetLocalQuat, facingYaw);
+      blendedLocalPos.copy(blendFromLocalPos).lerp(releaseLocalTargetPos, phaseBlend);
+      blendedLocalQuat.copy(blendFromLocalQuat).slerp(targetLocalQuat, phaseBlend);
+      applyFacingPose(blendedLocalPos, blendedLocalQuat, facingYaw);
       releaseWorldPos.copy(art.mesh.position);
       releaseWorldQuat.copy(art.mesh.quaternion);
       art.material.opacity = 1;
       art.mesh.visible = true;
-      const rect = projectPillRect();
-      emit({ beat: "release", rect });
+      if (!emitBeatOrDrop("release")) return;
       if (presentation?.phase !== "return") return;
     }
 
     if (releaseFired) {
-      art.mesh.position.copy(releaseWorldPos);
-      art.mesh.quaternion.copy(releaseWorldQuat);
+      if (phaseBlend < 1) {
+        targetLocalQuat.identity();
+        blendedLocalPos.copy(blendFromLocalPos).lerp(releaseLocalTargetPos, phaseBlend);
+        blendedLocalQuat.copy(blendFromLocalQuat).slerp(targetLocalQuat, phaseBlend);
+        applyFacingPose(blendedLocalPos, blendedLocalQuat, facingYaw);
+        releaseWorldPos.copy(art.mesh.position);
+        releaseWorldQuat.copy(art.mesh.quaternion);
+      } else {
+        art.mesh.position.copy(releaseWorldPos);
+        art.mesh.quaternion.copy(releaseWorldQuat);
+      }
       const releaseAgeS = Math.max(0, (frame - QUIT_RETURN_RELEASE_FRAME) / CLIP_FPS);
       const opacity = clamp01(1 - releaseAgeS / CROSSFADE_S);
       art.material.opacity = opacity;
@@ -301,7 +325,6 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     targetLocalQuat.setFromEuler(
       scratchEuler.set(POCKET_TILT_RAD * (1 - u), 0, hugRoll * (1 - u), "XYZ"),
     );
-    const phaseBlend = quintic(timeS / HAND_OVER_S);
     blendedLocalPos.copy(blendFromLocalPos).lerp(targetLocalPos, phaseBlend);
     blendedLocalQuat.copy(blendFromLocalQuat).slerp(targetLocalQuat, phaseBlend);
     applyFacingPose(blendedLocalPos, blendedLocalQuat, facingYaw);
@@ -314,30 +337,31 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     onVrmLoaded(vrm) {
       currentVrm = vrm;
       baseYaw = vrm.scene.rotation.y;
-      preloadClips();
+      leftHandBone = vrm.humanoid?.getNormalizedBoneNode("leftHand") ?? null;
+      rightHandBone = vrm.humanoid?.getNormalizedBoneNode("rightHand") ?? null;
     },
-
-    preload: preloadClips,
 
     onVrmDisposed() {
       const wasActive = presentation !== null;
       currentVrm = null;
+      leftHandBone = null;
+      rightHandBone = null;
       hideAndReset();
       if (wasActive) emit({ beat: "dropped", rect: null });
     },
 
     set(next) {
       if (next === null) {
-        const currentId = motion.current()?.id;
         hideAndReset();
-        if (currentId === QUIT_TAKE_CLIP_ID || currentId === QUIT_RETURN_CLIP_ID) {
-          motion.finishMotion(currentId);
-        }
+        finishCurrentQuitClip();
         return true;
       }
 
       if (next.phase === "take") {
-        if (!currentVrm || !readHandBones(currentVrm)) return false;
+        if (presentation !== null && !(presentation.phase === "return" && releaseFired)) {
+          return false;
+        }
+        if (!currentVrm || !leftHandBone || !rightHandBone) return false;
         const takeDuration = clips.duration(QUIT_TAKE_CLIP_ID);
         const returnDuration = clips.duration(QUIT_RETURN_CLIP_ID);
         if (takeDuration === null || returnDuration === null) return false;
@@ -348,7 +372,10 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
         } finally {
           switching = false;
         }
-        if (!claim) return false;
+        if (!claim?.isActive()) {
+          hideAndReset();
+          return false;
+        }
         hideAndReset();
         presentation = { ...next };
         takeFrames = Math.max(1, takeDuration * CLIP_FPS);
@@ -357,7 +384,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
         return true;
       }
 
-      if (!currentVrm || !presentation || !contactFired) return false;
+      if (!currentVrm || presentation?.phase !== "take" || !contactFired) return false;
       const mirror = presentation.mirror;
       switching = true;
       let claim: ReturnType<MotionPlayback["playMotion"]> = null;
@@ -366,12 +393,19 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       } finally {
         switching = false;
       }
-      if (!claim) return false;
+      if (!claim?.isActive()) {
+        if (motion.current()?.id !== QUIT_TAKE_CLIP_ID) {
+          hideAndReset();
+          emit({ beat: "dropped", rect: null });
+        }
+        return false;
+      }
       blendFromLocalPos.copy(lastLocalPos);
       blendFromLocalQuat.copy(lastLocalQuat);
       presentation = { ...next, mirror };
       prevFrame = 0;
       releaseFired = false;
+      returnBlendS = 0;
       art.setLabel(next.label);
       return true;
     },
@@ -383,21 +417,18 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       };
     },
 
-    step() {
-      if (!currentVrm || !presentation) return;
+    step(ctx) {
+      if (!currentVrm || !presentation || !leftHandBone || !rightHandBone) return;
       const expectedId = presentation.phase === "take" ? QUIT_TAKE_CLIP_ID : QUIT_RETURN_CLIP_ID;
       if (motion.current()?.id !== expectedId) return;
       const timeS = motion.currentTime();
       if (timeS === null) return;
 
-      const bones = readHandBones(currentVrm);
-      if (!bones) return;
-
       currentVrm.scene.updateMatrixWorld(true);
       const facingYaw = currentVrm.scene.rotation.y - baseYaw;
       rootOrigin.copy(currentVrm.scene.position);
-      bones.left.getWorldPosition(wrL);
-      bones.right.getWorldPosition(wrR);
+      leftHandBone.getWorldPosition(wrL);
+      rightHandBone.getWorldPosition(wrR);
       worldToFacingLocal(wrL, facingYaw, wrL);
       worldToFacingLocal(wrR, facingYaw, wrR);
 
@@ -414,7 +445,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       if (presentation.phase === "take") {
         stepTake(frame, forearmsFrontZ, hugRoll, facingYaw, presentation.heldLabel);
       } else {
-        stepReturn(timeS, frame, hugRoll, facingYaw);
+        stepReturn(ctx.dt, frame, hugRoll, facingYaw);
       }
     },
 
@@ -427,6 +458,8 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       stopMotionWatch();
       listeners.clear();
       currentVrm = null;
+      leftHandBone = null;
+      rightHandBone = null;
       hideAndReset();
       scene.remove(art.mesh);
       art.dispose();

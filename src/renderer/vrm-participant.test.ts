@@ -177,7 +177,7 @@ describe("buildVrmParticipants", () => {
     };
   }
 
-  it("orders participants pins, grounding, toolPanels, heldPill, bottomEdgeIk, gaze, emotion, mouth", () => {
+  it("orders participants pins, grounding, toolPanels, heldPill, bottomEdgeIk, gaze, emotion, mouth — mutation: reversing the array must fail this", () => {
     const deps = makeDeps();
     const order: string[] = [];
     deps.pins.step = vi.fn(() => order.push("pins"));

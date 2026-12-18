@@ -62,6 +62,7 @@ const SEAT_DROP = SEAT_DROP_DEFAULT;
 export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
+export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
 export type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-panels/presentation";
@@ -254,6 +255,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     clips,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
+    log,
   });
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
@@ -317,9 +319,10 @@ export function createRenderer(options: RendererOptions): Renderer {
     currentVrm = vrm;
     scene.add(vrm.scene);
 
-    // Adopt the VRM: register clip cache first so participants can preload clips on load.
-    clips.onVrmLoaded(vrm);
+    // Adopt the VRM: cache bones, claim lookAt, recompute the per-model emotion
+    // predicate/resolver - each participant's own onVrmLoaded, in fixed order.
     notifyVrmLoaded(participants, vrm);
+    clips.onVrmLoaded(vrm);
 
     // Full-body fit-to-bounds: measure in rest pose, before idle animates the arms.
     vrm.scene.updateWorldMatrix(true, true);
@@ -392,7 +395,6 @@ export function createRenderer(options: RendererOptions): Renderer {
     setMotionRegistry(registry) {
       motionRegistry = registry;
       motion.setRegistry(registry);
-      if (currentVrm) heldPill.preload();
     },
     setIdleVariants: motion.setIdleVariants,
     setEmotionRegistry: faces.setRegistry,

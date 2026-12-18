@@ -23,6 +23,7 @@ import type {
   ToolPanelsPresentation,
 } from "./tool-panels/presentation";
 
+export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { FaceLease, HeldPillEvent, HeldPillPresentation, MotionChangeEvent, MotionClaim };
 
 export interface RendererOptions {
@@ -319,7 +320,7 @@ export interface Renderer {
   setToolPanels(presentation: ToolPanelsPresentation | null): void;
   /** Flashes the done or failed mark on this kind's panel. Safe to call at any time. */
   markToolPanelOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
-  /** Starts or updates the held Quit pill performance, or clears it; returns false when it cannot start. */
+  /** Starts or updates the held Quit pill performance, or clears it; returns false until both HELD_PILL_CLIP_IDS are preloaded via preloadMotion or when it cannot start. */
   setHeldPill(presentation: HeldPillPresentation | null): boolean;
   /** Subscribes to the held pill's contact, at_chest, release, done and dropped beats; returns an unsubscribe function. */
   onHeldPill(listener: (event: HeldPillEvent) => void): () => void;
