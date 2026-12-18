@@ -711,4 +711,26 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     expect(Math.abs(ambientEnd.headY)).toBeGreaterThan(0.001);
     expect(Math.abs(after.at(-1)!.headY - ambientEnd.headY)).toBeLessThan(0.001);
   });
+
+  it("a sentence_start trigger during reduced motion does not fire when motion returns", () => {
+    const listeners: Array<(e: MediaQueryListEvent) => void> = [];
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: (_type: string, fn: (e: MediaQueryListEvent) => void) => {
+        listeners.push(fn);
+      },
+      removeEventListener: () => {},
+    }));
+    const { renderer, hooks } = makeRenderer();
+    const m = makeVrm();
+    const engine = createTier1Engine(renderer);
+    engine.setConfig(ACCENT_KNOBS);
+    engine.start();
+    engine.trigger("sentence_start");
+    for (const fn of listeners) fn({ matches: false } as MediaQueryListEvent);
+    const samples = drive(hooks(), m, 0.5);
+    expect(
+      Math.max(...samples.map((s) => Math.max(Math.abs(s.headX), Math.abs(s.headZ)))),
+    ).toBe(0);
+  });
 });
