@@ -1,4 +1,4 @@
-/** Playful gate: etiquette and cooldown holds shared by menu resistance and fourth-wall control reactions. */
+/** Playful gate: etiquette and cooldown holds for menu resistance and fourth-wall control reactions; the Quit take asks etiquetteAllows. */
 
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
 import { RESISTIBLE_ACTIONS, type ResistibleAction } from "../../../contract/types";
@@ -23,7 +23,7 @@ export interface PlayfulGateInput {
   cooldownElapsed: boolean;
 }
 
-/** Etiquette and global holds: any one stops both resistance and control reactions. */
+/** Etiquette and global holds: any one stops resistance, control reactions, and the Quit take's etiquetteAllows. */
 export function evaluatePlayfulGate(input: PlayfulGateInput): boolean {
   return (
     input.playfulEnabled &&
