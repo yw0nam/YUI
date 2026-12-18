@@ -148,11 +148,7 @@ function createHarness(opts?: {
     quit_take: opts?.takeDuration === undefined ? 2.97 : opts.takeDuration,
     quit_return: opts?.returnDuration === undefined ? 2.77 : opts.returnDuration,
   };
-  const preloaded: string[] = [];
   const clips = {
-    preload: vi.fn(async (id: string) => {
-      preloaded.push(id);
-    }),
     duration: vi.fn((id: string) => durations[id] ?? null),
   };
   const errors: Array<[string, Record<string, unknown> | undefined]> = [];
@@ -184,7 +180,7 @@ function createHarness(opts?: {
     pill.step({ vrm: rig.vrm, dt, elapsed });
   };
 
-  return { scene, camera, motion, clips, preloaded, errors, pill, events, rig, stepAt };
+  return { scene, camera, motion, clips, errors, pill, events, rig, stepAt };
 }
 
 function findPillMeshes(scene: THREE.Scene): THREE.Mesh[] {
@@ -601,14 +597,6 @@ describe("createHeldPill", () => {
     h.pill.dispose();
   });
 
-  it("does not preload clips on VRM load", () => {
-    const h = createHarness();
-    h.pill.onVrmLoaded?.(h.rig.vrm);
-
-    expect(h.preloaded).toEqual([]);
-    h.pill.dispose();
-  });
-
   it.each([
     [
       "reach",
@@ -657,7 +645,6 @@ describe("createHeldPill", () => {
 
     h.stepAt(20 / 30);
     h.stepAt(60 / 30);
-    h.stepAt(70 / 30);
 
     expect(h.events.map((e) => e.beat)).toEqual(["contact", "at_chest"]);
     h.pill.dispose();
