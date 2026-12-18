@@ -339,6 +339,11 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   return {
     setConfig(next) {
       knobs = next;
+      nextBlinkAtMs = null;
+      nextLookAtMs = null;
+      lookPhase = "wait";
+      lookTargetYaw = 0;
+      lookTargetPitch = 0;
     },
     start() {
       if (started) return;
