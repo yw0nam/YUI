@@ -4,6 +4,7 @@
  * The cue plays as soon as the stream emits it, so execute only acknowledges the call.
  */
 
+import { EXPRESS_STRENGTHS } from "../../../contract";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
 import type { ClientTool, ClientToolDefinition } from "./client-tools";
 
@@ -50,6 +51,12 @@ export function createGenerateExpressTool(vocab: ExpressVocabulary): ClientTool 
             type: "string",
             description: "facial expression",
             enum: vocab.emotionIds,
+          },
+          strength: {
+            type: "string",
+            description:
+              "how strongly emotion_id shows; send it with emotion_id in the same cue; omit for the full expression",
+            enum: [...EXPRESS_STRENGTHS],
           },
           ...(withMotion
             ? {

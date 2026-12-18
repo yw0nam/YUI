@@ -197,7 +197,10 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     index: number,
   ): void {
     if (cue?.emotion_id) {
-      takeSpeechFace(renderer.showFace({ id: cue.emotion_id as EmotionId }), index);
+      takeSpeechFace(
+        renderer.showFace({ id: cue.emotion_id as EmotionId, strength: cue.strength }),
+        index,
+      );
     } else if (tracked) {
       releaseSpeechFace();
     }
@@ -212,7 +215,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   /** Renders a cue that has no speech of its own: its face holds then gives back, its motion plays. */
   function applySilentCue(cue: ExpressArgs): void {
     if (cue.emotion_id) {
-      renderer.showFace({ id: cue.emotion_id as EmotionId }).releaseAfterHold();
+      renderer
+        .showFace({ id: cue.emotion_id as EmotionId, strength: cue.strength })
+        .releaseAfterHold();
     }
     if (cue.motion_id) cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
   }
@@ -537,6 +542,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     },
     setCue(cue, options) {
       if (muted) return;
+      if (cue && !cue.emotion_id && !cue.motion_id && !cue.voice && cue.strength !== undefined) {
+        return;
+      }
       if (motionHeld && !options?.withSpeech) {
         heldCue = cue;
       } else {

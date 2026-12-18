@@ -862,6 +862,7 @@ Use `generate_express` to place Express cues between streamed assistant text seg
 ```ts
 generate_express({
   emotion_id?: string;
+  strength?: "low" | "medium" | "high";
   motion_id?: string;
   voice?: Record<string, unknown>;
 })
@@ -878,6 +879,7 @@ generate_express({
 | Field | Use |
 |---|---|
 | `emotion_id` | facial expression |
+| `strength` | optional modifier of `emotion_id`: `low` 0.45, `medium` 0.75, `high` 1.0 of the face's full weight; omitted means `high`; ignored without an `emotion_id` in the same cue; a value outside the scale shows the face at full weight |
 | `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off on Settings › Body › Motions |
 | `voice` | voice direction, in the shape the active TTS provider declares |
 
@@ -935,6 +937,8 @@ The sentence, `emotion_id` and `motion_id` still play. A call from a request tra
 The `voice` applies to the one sentence it is placed on.
 
 On WebSocket, where a segment's cues merge, the merged cue keeps the whole `voice` of the last cue that holds both a `voice` object and a string `voice_spec_id`, with that id. There is no per-field merge and no schema check at the merge. A WebSocket `voice` without a string `voice_spec_id` is ignored here.
+
+When several cues come before one sentence, `strength` stays with the `emotion_id` it came with; a later cue with a new `emotion_id` and no `strength` shows the face in full, and a cue carrying only `strength` is ignored.
 
 A sentence that carries any `voice` object never reads or fills the filler cache.
 
@@ -1061,7 +1065,7 @@ Use it when the sentence needs a face, body motion, or voice direction cue. If t
 
 Take the values from the tool's declared schema, whose `enum`s list the valid ids.
 
-- Check valid `emotion_id`, `motion_id`, and `voice` values against the schema.
+- Check valid `emotion_id`, `strength`, `motion_id`, and `voice` values against the schema.
 - Do not rely on memorized value lists.
 - The valid set can change.
 - `voice` follows the provider's voice schema, so its properties, bounds and allowed values are all in the schema.
