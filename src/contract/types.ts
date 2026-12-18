@@ -699,7 +699,7 @@ export interface EndpointsConfig {
 }
 
 /** A Character menu pick the playful gate may resist once per menu open. */
-export const RESISTIBLE_ACTIONS = ["quit", "step_aside", "turn-off", "rest", "reset"] as const;
+export const RESISTIBLE_ACTIONS = ["step_aside", "turn-off", "rest", "reset"] as const;
 
 export type ResistibleAction = (typeof RESISTIBLE_ACTIONS)[number];
 

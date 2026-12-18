@@ -337,15 +337,15 @@ it("passes the open's session id to the ports on open and on each state refresh"
 
 it("marks a resisted pick on the pet and sends the state the gate leaves", async () => {
   const { emitted, rightClick, deliver, setState, onResisted } = wired();
-  setState({ ...STATE, resistibleActions: ["quit"] });
+  setState({ ...STATE, resistibleActions: ["rest"] });
   rightClick();
   await vi.waitFor(() => expect(emitted).toHaveLength(1));
   deliver({ type: "shown", id: "main#1" });
   onResisted.mockImplementation(() => setState({ ...STATE }));
 
-  deliver({ type: "resisted", id: "main#1", action: "quit" });
+  deliver({ type: "resisted", id: "main#1", action: "rest" });
 
-  expect(onResisted).toHaveBeenCalledExactlyOnceWith("main#1", "quit");
+  expect(onResisted).toHaveBeenCalledExactlyOnceWith("main#1", "rest");
   expect(emitted.at(-1)).toEqual({ type: "state", id: "main#1", state: { ...STATE } });
 });
 

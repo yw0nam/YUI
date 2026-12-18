@@ -45,6 +45,9 @@ export interface MenuActions {
   reset(): Done;
   turnOff(): Done;
   quit(): Done;
+  take(side: "left" | "right"): Done;
+  putBack(): Done;
+  hover(over: "slot" | "held" | null): Done;
   resisted?(action: ResistibleAction): Done;
 }
 
@@ -240,7 +243,7 @@ export function createCharacterMenu(deps: {
     const resistible = (state.resistibleActions ?? []).includes(id as ResistibleAction);
     if (resistible && !resistedOnce.has(id) && !reducedMotion()) {
       resistedOnce.add(id);
-      if (id === "reset" || id === "turn-off" || id === "quit") bypassConfirmOnce.add(id);
+      if (id === "reset" || id === "turn-off") bypassConfirmOnce.add(id);
       resistGuardUntil.set(id, now() + RESIST_GUARD_MS);
       resistedPill = viaKeyboard ? null : id;
       statusAnnouncement = viaKeyboard
@@ -257,10 +260,6 @@ export function createCharacterMenu(deps: {
     statusAnnouncement = "";
     if (direct) {
       bypassConfirmOnce.delete(id);
-      if (id === "quit") {
-        closeThen(actions.quit);
-        return;
-      }
       if (id === "reset") {
         confirm = null;
         actions.reset();

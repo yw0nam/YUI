@@ -219,6 +219,9 @@ const en: Record<string, string> = {
   "character_menu.reset": "Reset chat",
   "character_menu.turn_off": "Turn off",
   "character_menu.quit": "Quit",
+  "character_menu.put_back": "Put it back",
+  "character_menu.quit_held": "Quit?",
+  "character_menu.hold_status": "{name} is holding Quit. Put it back, or Quit?",
   "character_menu.quit_failed": "Could not quit YUI. Use Quit YUI in the system tray.",
   "character_menu.resisted_status":
     "{name} playfully pushed back on {label}. Activate again to continue.",

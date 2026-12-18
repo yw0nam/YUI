@@ -219,6 +219,9 @@ const ja: Record<string, string> = {
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",
   "character_menu.quit": "終了",
+  "character_menu.put_back": "元に戻す",
+  "character_menu.quit_held": "終了?",
+  "character_menu.hold_status": "{name}が終了ボタンを抱えています。元に戻す、または終了？",
   "character_menu.quit_failed":
     "YUIを終了できませんでした。システムトレイの「YUIを終了」を使ってください。",
   "character_menu.resisted_status":

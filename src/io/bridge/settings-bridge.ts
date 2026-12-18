@@ -152,6 +152,15 @@ export interface ThreadsPresented {
 /** Which pet window a Character menu serves: main's, or a bound character's. */
 export type MenuKind = "main" | "bound";
 
+/** The held pill's rectangle in her window's px. */
+export type MenuHoldRect = { x: number; y: number; width: number; height: number };
+
+/** Where the Quit take is: confirm in place, or the phase of the take with the held pill's rectangle in her window's px. */
+export type MenuHold =
+  | { phase: "in_place" }
+  | { phase: "reach" }
+  | { phase: "carry" | "held" | "return"; rect: MenuHoldRect };
+
 /** What the Character menu shows of her pet window's stores. */
 export interface MenuState {
   talk: boolean;
@@ -171,6 +180,8 @@ export interface MenuState {
   attitude: Attitude | "none" | null;
   /** The picks this open may resist; absent when none. */
   resistibleActions?: readonly ResistibleAction[];
+  /** The Quit take's progress; absent when no take is running. */
+  hold?: MenuHold;
 }
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
@@ -181,7 +192,10 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "body" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined };
+  | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "take"; value: "left" | "right" }
+  | { action: "putBack"; value?: undefined }
+  | { action: "hover"; value: "slot" | "held" | null };
 
 /** One exchange between a pet window and the Character menu window; `id` (`<pet label>#<n>`) names the open. */
 export type CharacterMenu =
@@ -244,6 +258,15 @@ function menuOptions(v: unknown): { id: string; label: string }[] | undefined {
   return options.every((o) => o !== undefined) ? options : undefined;
 }
 
+/** The Quit take's hold rebuilt from its fields; undefined when malformed. */
+function menuHold(v: unknown): MenuHold | undefined {
+  const { phase, rect } = (v ?? {}) as Record<string, unknown>;
+  if (phase === "in_place" || phase === "reach") return { phase };
+  if (phase !== "carry" && phase !== "held" && phase !== "return") return undefined;
+  const r = screenRect(rect);
+  return r ? { phase, rect: r } : undefined;
+}
+
 /** The Rest state rebuilt from its fields; null while nothing holds her, undefined when malformed. */
 function restState(v: unknown): RestState | null | undefined {
   if (v === null) return null;
@@ -266,7 +289,7 @@ function menuState(v: unknown): MenuState | undefined {
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
   const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
-  const { resistibleActions } = s;
+  const { resistibleActions, hold } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
@@ -276,6 +299,8 @@ function menuState(v: unknown): MenuState | undefined {
     !(Array.isArray(resistibleActions) && resistibleActions.every(isResistibleAction))
   )
     return undefined;
+  const parsedHold = hold === undefined ? undefined : menuHold(hold);
+  if (hold !== undefined && parsedHold === undefined) return undefined;
   return {
     talk,
     rest,
@@ -292,6 +317,7 @@ function menuState(v: unknown): MenuState | undefined {
     ...(resistibleActions === undefined
       ? {}
       : { resistibleActions: resistibleActions as ResistibleAction[] }),
+    ...(parsedHold === undefined ? {} : { hold: parsedHold }),
   } as MenuState;
 }
 
@@ -326,6 +352,9 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
   quit: (v) => v === undefined,
+  take: (v) => v === "left" || v === "right",
+  putBack: (v) => v === undefined,
+  hover: (v) => v === "slot" || v === "held" || v === null,
 };
 
 /** The message rebuilt from its fields, or undefined when one is outside the contract. */
