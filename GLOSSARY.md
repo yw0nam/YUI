@@ -365,7 +365,7 @@ Client staging at a tool panel when a call of the held kind fails or runs 10 s: 
 _Avoid_: confused loop, error reaction, thinking loop
 
 **Bubble display**:
-The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**.
+The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.
 _Avoid_: bubble persist, keep bubble, silent bubble
 
 **Status label**:
