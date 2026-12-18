@@ -431,7 +431,7 @@ For `reasoning`:
 
 #### Cues and silence
 
-An Express cue in a `render` or `speech` segment is `{ emotion_id?, motion_id?, voice?, voice_spec_id? }`: the `generate_express` argument object as defined in [client-context.md](client-context.md).
+An Express cue in a `render` or `speech` segment is `{ emotion_id?, strength?, motion_id?, voice?, voice_spec_id? }`: the `generate_express` argument object as defined in [client-context.md](client-context.md).
 
 A backend that sends `voice` sends with it the `voice_spec_id` of the vocabulary it validated against. The client ignores a WebSocket `voice` that carries no string `voice_spec_id` at the merge; otherwise the id travels with the `voice` to synthesis ([client-context.md](client-context.md#what-happens-to-a-voice)).
 
