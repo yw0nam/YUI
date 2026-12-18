@@ -1247,3 +1247,102 @@ it("moves focus to the slot on carry when focus sat on another pill", async () =
 
   expect(document.activeElement).toBe(pill("quit"));
 });
+
+it("sets the flying pill's start and end transforms from slot centre to carry rect and clamps zero height", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this === mount) return rectOf(0, 0, 400, 600);
+    if (this.dataset?.id === "quit") return rectOf(20, 100, 112, 36);
+    return originalRect.call(this);
+  };
+  let startStyle = "";
+  const observer = new MutationObserver((records) => {
+    for (const r of records) {
+      if (
+        r.target instanceof Element &&
+        r.target.classList.contains("yui-cmenu__flying") &&
+        r.oldValue &&
+        !startStyle
+      ) {
+        startStyle = r.oldValue;
+      }
+    }
+  });
+  observer.observe(menuRoot(), {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style"],
+    attributeOldValue: true,
+  });
+  try {
+    tap("quit");
+    state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 40, height: 18 } };
+    menu.refresh();
+    await Promise.resolve();
+
+    expect(startStyle).toContain("transform: translate(0px, 0px) translate(-50%, -50%) scale(1);");
+    expect(flyingPill()?.style.transform).toBe(
+      "translate(104px, 121px) translate(-50%, -50%) scale(0.5)",
+    );
+
+    state.hold = undefined;
+    menu.refresh();
+    tap("quit");
+    state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 0, height: 0 } };
+    menu.refresh();
+    expect(flyingPill()?.style.transform).toBe(
+      "translate(84px, 112px) translate(-50%, -50%) scale(1)",
+    );
+  } finally {
+    observer.disconnect();
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+  }
+});
+
+it("sends putBack once on Esc during reach and leaves Quit pickable again when reach drops", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "reach" };
+  menu.refresh();
+
+  press("Escape");
+  press("Escape");
+  expect(actions.putBack).toHaveBeenCalledOnce();
+  expect(menu.isOpen()).toBe(true);
+
+  state.hold = undefined;
+  menu.refresh();
+  expect(pill("quit")?.classList.contains("is-slot")).toBe(false);
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(mount.querySelector(".yui-cmenu__pill.is-dim")).toBeNull();
+
+  tap("quit");
+  expect(actions.take.mock.calls).toEqual([["left"], ["left"]]);
+});
+
+it("takes from the folded side and draws the Put it back slot inside the single folded column on carry", async () => {
+  const { menu, actions, state } = build({}, { fold: "right" });
+  await menu.open();
+  click("more");
+
+  tap("quit");
+  expect(actions.take.mock.calls).toEqual([["right"]]);
+
+  state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+
+  const cols = [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col:not(.is-leaving)")];
+  expect(cols).toHaveLength(1);
+  expect(cols[0]?.classList.contains("yui-cmenu__col--right")).toBe(true);
+  const slot = cols[0]?.querySelector<HTMLButtonElement>('[data-id="quit"]');
+  expect([slot?.classList.contains("is-slot"), slot?.textContent]).toEqual([true, "Put it back"]);
+  const others = [...cols[0]!.querySelectorAll<HTMLButtonElement>("button")].filter(
+    (b) => b.dataset.id !== "quit",
+  );
+  expect(others.every((b) => b.hasAttribute("inert") && b.classList.contains("is-dim"))).toBe(true);
+});
