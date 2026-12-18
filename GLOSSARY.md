@@ -70,7 +70,7 @@ The gate a trigger passes on arrival and before it takes a turn's slot, a deboun
 _Avoid_: filter, policy, throttle
 
 **Do-not-disturb**:
-The device-wide hold a running Rest or Focus sets: it holds every self-fired trigger in every pet window until it is off, while user input, gestures and addressed turns still pass. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb.
+The device-wide hold a running Rest or Focus sets: it holds the triggers she fires herself, in every pet window, until it is off, while user input, gestures and addressed turns still pass. Step aside and the screen lock also hold her own turns, but they are not Do-not-disturb.
 _Avoid_: quiet mode, mute
 
 **Rest**:
@@ -185,7 +185,7 @@ A short client-side utterance from a pool, covering the silence between a firing
 _Avoid_: thinking, placeholder, stall
 
 **Settings visit**:
-Her travel from her desktop spot onto the Settings stage when the settings window opens, and back home when it closes. Its entry comes from an Entry set.
+Her travel from her desktop spot onto the Settings stage when the settings window opens, and back home when it closes, with an entry from an Entry set. Its stage peek pin holds no Posture and is not a Perch.
 _Avoid_: summon, follow, come-along
 
 **Entry set**:
@@ -197,7 +197,7 @@ The short reaction she plays once when she enters a settings page, and again whe
 _Avoid_: cue, page animation
 
 **Step aside**:
-She leaves the screen: every open character window and its floating companions hide where they stand, and her rendering, movement, speech and self-started turns stop until **Resume** brings her back where she was. It is not Do-not-disturb, and the screen lock is a separate hold that suspends her without hiding her.
+She leaves the screen: every open character window and its floating companions hide where they stand, her rendering, movement and speech stop, and her self-started turns wait until **Resume** brings her back where she was. It is not Do-not-disturb, and the screen lock is a separate hold that suspends her without hiding her.
 _Avoid_: hide, minimize, away mode, pause
 
 **Click-through**:
@@ -318,7 +318,7 @@ One preset's right to read and write one Terminal, given by the user's Allow and
 _Avoid_: permission, grant, control
 
 **Access request**:
-A preset's pending request for access to a Terminal, a folder or a command it does not yet hold, shown as the Ask card in the Ask window until it ends. Its triggers and answers are in `docs/reference/client-tools.md`.
+A preset's pending request for access to a Terminal or a folder it has no access to, or to run a command it has no Command allowance for, shown as the Ask card in the Ask window until it ends. Its triggers and answers are in `docs/reference/client-tools.md`.
 _Avoid_: prompt, approval dialog
 
 ### Local files
@@ -409,7 +409,7 @@ A line the client speaks in the character's voice outside a turn's utterance: fi
 _Avoid_: client line, system line
 
 **Break-off**:
-The pause in her own speech, at the end of the sentence playing, that lets her say an aside and then pick her speech up again. An Ask card that arrives while she speaks starts one.
+She stops her own speech at the end of the sentence playing to say an aside, then picks it up again. An Ask card that arrives while she speaks starts one.
 _Avoid_: pause, interruption
 
 **Signals**:
@@ -531,7 +531,7 @@ An ego lite tab workspace the `browser` plugin works in, named `yui-<presetId>`,
 _Avoid_: tab group, browser session
 
 **Pet window**:
-The transparent always-on-top window the character stands in, with her speech bubble and text input beneath her while docked: `main` is the first one and each Bound pet window is another. User-facing UI calls it the **character window**.
+The transparent always-on-top window the character stands in, with her speech bubble and text input beneath her while docked; the message window is its popped-out bubble and input. `main` is the first one and each Bound pet window is another; user-facing UI calls it the **character window**, and `main`'s the **main window** or **main character window**.
 _Avoid_: character window (in code and docs), avatar window, main window (for a bound one)
 
 **Bound pet window**:
