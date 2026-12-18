@@ -12,7 +12,7 @@ import { t } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createMenuHold } from "./hold";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
-import { menuKey } from "./keys";
+import { isActivateKey, menuKey } from "./keys";
 import type { Fold, MenuWidths } from "./layout";
 import { createMenuDraw, drawMenu } from "./menu-draw";
 import { MenuView } from "./menu-view";
@@ -116,7 +116,25 @@ export function createCharacterMenu(deps: {
   let resistedPill: string | null = null;
   let statusAnnouncement = "";
   const motion = createMenuMotion(mount, store);
-  const hold = createMenuHold({ mount, store, name: deps.name, actions });
+  const hold = createMenuHold({
+    mount,
+    store,
+    name: deps.name,
+    actions,
+    focusRow,
+    render,
+    setConfirm: (id) => {
+      confirm = id;
+    },
+    setAnnouncement: (text) => {
+      statusAnnouncement = text;
+    },
+    showQuitList: () => {
+      motion.stop();
+      list = "more";
+      confirm = null;
+    },
+  });
 
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
@@ -244,16 +262,9 @@ export function createCharacterMenu(deps: {
   const itemLabel = (id: string): string =>
     mount.querySelector(`${LIVE} [data-id="${id}"] .yui-cmenu__label`)?.textContent ?? id;
 
-  function putBack(): void {
-    const wasOnHeld = document.activeElement?.closest(".yui-cmenu__held") !== null;
-    if (!hold.requestPutBack()) return;
-    render();
-    if (wasOnHeld) focusId("quit");
-  }
-
   function pick(id: string, animate: boolean, viaKeyboard: boolean): void {
     if (id === "quit") {
-      if (hold.pickQuit(placement?.fold ?? "none") === "put_back") render();
+      hold.pickQuit(placement?.fold ?? "none");
       return;
     }
     const state = drawn();
@@ -359,11 +370,11 @@ export function createCharacterMenu(deps: {
   function onKeydown(e: KeyboardEvent): void {
     if (phase !== "open") return;
     // Holding Enter or Space must not repeat a pick past the resist guard.
-    if (e.repeat && (e.key === "Enter" || e.key === " " || e.key === "Space")) {
+    if (e.repeat && isActivateKey(e.key)) {
       e.preventDefault();
       return;
     }
-    if (hold.handleKey(e, putBack)) return;
+    if (hold.handleKey(e)) return;
     const active = document.activeElement;
     const rowEl = active?.closest(".yui-cmenu__col > *") ?? null;
     const cols = columnsByX();
@@ -536,15 +547,7 @@ export function createCharacterMenu(deps: {
     phase = "closing";
     hold.reset();
     motion.stop();
-    statusAnnouncement = "";
-    store.set({
-      hidden: true,
-      columns: [],
-      plate: null,
-      held: null,
-      flying: null,
-      statusAnnouncement: "",
-    });
+    store.set({ hidden: true, columns: [], plate: null });
     pending = settle(opts);
     return pending;
   }
@@ -570,33 +573,10 @@ export function createCharacterMenu(deps: {
     isOpen: () => phase === "open",
     refresh() {
       if (phase !== "open") return;
-      const wasOnHeld = document.activeElement?.closest(".yui-cmenu__held") !== null;
       const focused = document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id;
-      const step = hold.sync(drawn().hold);
-      if (step.ensureQuitList && !mount.querySelector(`${LIVE} [data-id="quit"]`)) {
-        motion.stop();
-        list = "more";
-      }
-      if (step.openConfirm) confirm = "quit";
-      if (step.clearConfirm) confirm = null;
-      if (step.announcement !== null) statusAnnouncement = step.announcement;
-      if (step.dropFlight) hold.cancelFlight();
+      if (hold.sync(drawn().hold, focused)) return;
       render();
-      if (step.flight) hold.startFlight(step.flight);
-      if (step.openConfirm) {
-        focusId("quit");
-        return;
-      }
-      if (step.focusSlotIfMissing) {
-        const slot = mount.querySelector(`${LIVE} [data-id="quit"]`);
-        if (slot && document.activeElement !== slot) focusRow(slot);
-        return;
-      }
-      if (step.focusQuit && (focused === "quit" || wasOnHeld)) {
-        focusId("quit");
-        return;
-      }
-      if (hold.isTaken() || !focused) return;
+      if (!focused) return;
       if (document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id === focused)
         return;
       // A row that left with the state hands focus to End now, else Back.

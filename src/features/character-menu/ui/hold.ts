@@ -2,6 +2,9 @@
 
 import type { MenuHold, MenuHoldRect } from "../../../io/bridge/settings-bridge";
 import { t } from "../../../ui/i18n";
+import type { MenuActions } from "./character-menu";
+import { createExit } from "./exit";
+import { isActivateKey } from "./keys";
 import type { Fold } from "./layout";
 import type { FlyingDraw, HeldTarget, MenuDrawStore } from "./menu-draw";
 import { LIVE } from "./motion";
@@ -9,18 +12,14 @@ import { LIVE } from "./motion";
 /** Minimum interactive size of the transparent Quit? target (36 px pill height, 44 px width). */
 const HELD_MIN_WIDTH = 44;
 const HELD_MIN_HEIGHT = 36;
-/** Fallback pill height when the slot has not been laid out (jsdom). */
+/** Fallback pill height when the slot has no layout. */
 const SLOT_FALLBACK_HEIGHT = 36;
-/** Flight step durations matching character-menu.css, plus a fallback margin. */
-const FLIGHT_MOVE_MS = 180;
-const FLIGHT_FADE_MS = 80;
-const FLIGHT_MARGIN_MS = 50;
 
 /** The column side Quit lives on: left when unfolded, else the folded side. */
-export const takeSide = (fold: Fold): "left" | "right" => (fold === "none" ? "left" : fold);
+const takeSide = (fold: Fold): "left" | "right" => (fold === "none" ? "left" : fold);
 
 /** Grows `rect` about its centre to at least 44 px wide and 36 px high. */
-export function heldTargetBox(rect: MenuHoldRect): HeldTarget {
+function heldTargetBox(rect: MenuHoldRect): HeldTarget {
   const width = Math.max(HELD_MIN_WIDTH, rect.width);
   const height = Math.max(HELD_MIN_HEIGHT, rect.height);
   const cx = rect.x + rect.width / 2;
@@ -44,30 +43,19 @@ function flightGeometry(slot: MenuHoldRect, target: MenuHoldRect) {
   };
 }
 
-export interface HoldSync {
-  openConfirm: boolean;
-  clearConfirm: boolean;
-  /** True when carry/held needs Quit's list shown before rendering the taken state. */
-  ensureQuitList: boolean;
-  /** String to write to the polite status line, or null to leave it as is. */
-  announcement: string | null;
-  focusSlotIfMissing: boolean;
-  focusQuit: boolean;
-  flight: "carry" | "return" | null;
-  dropFlight: boolean;
-}
-
 export function createMenuHold(deps: {
   mount: HTMLElement;
   store: MenuDrawStore;
   name(): string;
-  actions: {
-    take(side: "left" | "right"): void | Promise<void>;
-    putBack(): void | Promise<void>;
-    hover(over: "slot" | "held" | null): void | Promise<void>;
-  };
+  actions: Pick<MenuActions, "take" | "putBack" | "hover">;
+  focusRow(row: Element | null | undefined): void;
+  render(): void;
+  setConfirm(id: string | null): void;
+  setAnnouncement(text: string): void;
+  showQuitList(): void;
 }) {
-  const { mount, store, actions } = deps;
+  const { mount, store, actions, focusRow, render, setConfirm, setAnnouncement, showQuitList } =
+    deps;
 
   let asking = false;
   let puttingBack = false;
@@ -75,16 +63,17 @@ export function createMenuHold(deps: {
   let rect: MenuHoldRect | null = null;
   let hovered: "slot" | "held" | null = null;
   let reportedHover: "slot" | "held" | null = null;
-  let stopFlight: (() => void) | null = null;
+  const flight = createExit();
 
   const isTaken = (): boolean => phase === "carry" || phase === "held";
   const isActive = (): boolean => phase === "reach" || phase === "carry" || phase === "held";
   const canHover = (): boolean => phase === "held" && !puttingBack;
   const canConfirm = (): boolean => phase === "held" && !puttingBack;
+  const quitRow = (): Element | null => mount.querySelector(`${LIVE} [data-id="quit"]`);
+  const heldEl = (): Element | null => mount.querySelector(".yui-cmenu__held");
 
   function cancelFlight(): void {
-    stopFlight?.();
-    stopFlight = null;
+    flight.cancel();
     if (store.get().flying !== null) store.set({ flying: null });
   }
 
@@ -95,13 +84,17 @@ export function createMenuHold(deps: {
     rect = null;
     hovered = null;
     reportedHover = null;
-    stopFlight?.();
-    stopFlight = null;
+    flight.cancel();
+    setAnnouncement("");
+    const cur = store.get();
+    if (cur.held !== null || cur.flying !== null || cur.statusAnnouncement !== "") {
+      store.set({ held: null, flying: null, statusAnnouncement: "" });
+    }
   }
 
   function measureSlot(): MenuHoldRect {
     const mountRect = mount.getBoundingClientRect();
-    const slotEl = mount.querySelector<HTMLElement>(`${LIVE} [data-id="quit"]`);
+    const slotEl = quitRow();
     if (!slotEl) return { x: 0, y: 0, width: 0, height: SLOT_FALLBACK_HEIGHT };
     const r = slotEl.getBoundingClientRect();
     return {
@@ -112,30 +105,13 @@ export function createMenuHold(deps: {
     };
   }
 
-  function waitTransition(prop: "transform" | "opacity", ms: number, done: () => void): () => void {
-    const el = mount.querySelector(".yui-cmenu__flying");
-    let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = (): void => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      done();
-    };
-    const onEnd = (e: Event): void => {
-      if ((e as TransitionEvent).propertyName === prop) finish();
-    };
-    const cleanup = (): void => {
-      clearTimeout(timer);
-      el?.removeEventListener("transitionend", onEnd);
-    };
-    el?.addEventListener("transitionend", onEnd);
-    timer = setTimeout(finish, ms + FLIGHT_MARGIN_MS);
-    return cleanup;
-  }
-
   function setFlying(flying: FlyingDraw | null): void {
     store.set({ flying });
+  }
+
+  function runStep(property: "transform" | "opacity", done: () => void): void {
+    const el = mount.querySelector(".yui-cmenu__flying");
+    flight.run(el ? [el] : [], done, property);
   }
 
   function startFlight(dir: "carry" | "return"): void {
@@ -147,47 +123,45 @@ export function createMenuHold(deps: {
       setFlying({ x: geo.x, y: geo.y, transform: geo.atSlot, opacity: 1 });
       void mount.offsetWidth;
       setFlying({ x: geo.x, y: geo.y, transform: geo.atRect, opacity: 1 });
-      stopFlight = waitTransition("transform", FLIGHT_MOVE_MS, () => {
+      runStep("transform", () => {
         setFlying({ x: geo.x, y: geo.y, transform: geo.atRect, opacity: 0 });
-        stopFlight = waitTransition("opacity", FLIGHT_FADE_MS, () => {
-          stopFlight = null;
-          setFlying(null);
-        });
+        runStep("opacity", () => setFlying(null));
       });
       return;
     }
     setFlying({ x: geo.x, y: geo.y, transform: geo.atRect, opacity: 0 });
     void mount.offsetWidth;
     setFlying({ x: geo.x, y: geo.y, transform: geo.atRect, opacity: 1 });
-    stopFlight = waitTransition("opacity", FLIGHT_FADE_MS, () => {
+    runStep("opacity", () => {
       setFlying({ x: geo.x, y: geo.y, transform: geo.atSlot, opacity: 1 });
-      stopFlight = waitTransition("transform", FLIGHT_MOVE_MS, () => {
-        stopFlight = null;
-        setFlying(null);
-      });
+      runStep("transform", () => setFlying(null));
     });
   }
 
-  function requestPutBack(): boolean {
-    if (!isActive() || puttingBack) return false;
+  function requestPutBack(): void {
+    if (!isActive() || puttingBack) return;
+    const wasOnHeld = document.activeElement?.closest(".yui-cmenu__held") !== null;
     puttingBack = true;
     reportedHover = null;
     actions.putBack();
-    return true;
+    render();
+    if (wasOnHeld) focusRow(quitRow());
   }
 
-  function pickQuit(fold: Fold): "ignored" | "asked" | "put_back" {
-    if (asking || phase === "reach") return "ignored";
+  function pickQuit(fold: Fold): void {
+    if (asking || phase === "reach") return;
     if (phase === "carry" || phase === "held") {
-      return requestPutBack() ? "put_back" : "ignored";
+      requestPutBack();
+      return;
     }
     asking = true;
     actions.take(takeSide(fold));
-    return "asked";
   }
 
-  function sync(next: MenuHold | undefined): HoldSync {
+  /** Syncs the menu to `next`, owning render, flight, announcement and focus when the hold acts. */
+  function sync(next: MenuHold | undefined, focused: string | undefined): boolean {
     const prev = phase;
+    const wasOnHeld = document.activeElement?.closest(".yui-cmenu__held") !== null;
     if (next?.phase === "in_place") {
       const openConfirm = asking;
       asking = false;
@@ -195,32 +169,18 @@ export function createMenuHold(deps: {
       reportedHover = null;
       phase = "in_place";
       rect = null;
-      return {
-        openConfirm,
-        clearConfirm: false,
-        ensureQuitList: false,
-        announcement: null,
-        focusSlotIfMissing: false,
-        focusQuit: false,
-        flight: null,
-        dropFlight: false,
-      };
+      if (!openConfirm) return false;
+      setConfirm("quit");
+      render();
+      focusRow(quitRow());
+      return true;
     }
     if (next?.phase === "reach") {
       asking = false;
       reportedHover = null;
       phase = "reach";
       rect = null;
-      return {
-        openConfirm: false,
-        clearConfirm: false,
-        ensureQuitList: false,
-        announcement: null,
-        focusSlotIfMissing: false,
-        focusQuit: false,
-        flight: null,
-        dropFlight: false,
-      };
+      return false;
     }
     if (next?.phase === "carry") {
       const entered = prev !== "carry";
@@ -228,40 +188,32 @@ export function createMenuHold(deps: {
       reportedHover = null;
       phase = "carry";
       rect = next.rect;
-      return {
-        openConfirm: false,
-        clearConfirm: true,
-        ensureQuitList: true,
-        announcement: entered ? t("character_menu.hold_status", { name: deps.name() }) : null,
-        focusSlotIfMissing: entered,
-        focusQuit: false,
-        flight: entered ? "carry" : null,
-        dropFlight: false,
-      };
+      if (!quitRow()) showQuitList();
+      setConfirm(null);
+      if (entered) setAnnouncement(t("character_menu.hold_status", { name: deps.name() }));
+      render();
+      if (entered) {
+        startFlight("carry");
+        const slot = quitRow();
+        if (slot && document.activeElement !== slot) focusRow(slot);
+      }
+      return true;
     }
     if (next?.phase === "held") {
       const entered = prev !== "held";
       asking = false;
-      const announce =
-        prev !== "carry" && prev !== "held"
-          ? t("character_menu.hold_status", { name: deps.name() })
-          : null;
+      const announce = prev !== "carry" && prev !== "held";
       phase = "held";
       rect = next.rect;
+      if (!quitRow()) showQuitList();
+      setConfirm(null);
+      if (announce) setAnnouncement(t("character_menu.hold_status", { name: deps.name() }));
+      render();
       if (entered && canHover() && hovered !== null && hovered !== reportedHover) {
         reportedHover = hovered;
         actions.hover(hovered);
       }
-      return {
-        openConfirm: false,
-        clearConfirm: true,
-        ensureQuitList: true,
-        announcement: announce,
-        focusSlotIfMissing: false,
-        focusQuit: false,
-        flight: null,
-        dropFlight: false,
-      };
+      return true;
     }
     if (next?.phase === "return") {
       const entered = prev !== "return";
@@ -270,16 +222,13 @@ export function createMenuHold(deps: {
       reportedHover = null;
       phase = "return";
       rect = next.rect;
-      return {
-        openConfirm: false,
-        clearConfirm: false,
-        ensureQuitList: false,
-        announcement: "",
-        focusSlotIfMissing: false,
-        focusQuit: entered,
-        flight: entered ? "return" : null,
-        dropFlight: false,
-      };
+      setAnnouncement("");
+      render();
+      if (entered) {
+        startFlight("return");
+        if (focused === "quit" || wasOnHeld) focusRow(quitRow());
+      }
+      return true;
     }
     // Absent hold: drop from carry/held restores at once; unrelated refreshes keep asking intact.
     if (prev === "carry" || prev === "held") {
@@ -288,53 +237,31 @@ export function createMenuHold(deps: {
       reportedHover = null;
       phase = null;
       rect = null;
-      return {
-        openConfirm: false,
-        clearConfirm: false,
-        ensureQuitList: false,
-        announcement: "",
-        focusSlotIfMissing: false,
-        focusQuit: true,
-        flight: null,
-        dropFlight: true,
-      };
+      cancelFlight();
+      setAnnouncement("");
+      render();
+      if (focused === "quit" || wasOnHeld) focusRow(quitRow());
+      return true;
     }
     if (prev === "reach" || prev === "return") {
       puttingBack = false;
       reportedHover = null;
       phase = null;
       rect = null;
-      return {
-        openConfirm: false,
-        clearConfirm: false,
-        ensureQuitList: false,
-        announcement: prev === "return" ? "" : null,
-        focusSlotIfMissing: false,
-        focusQuit: false,
-        flight: null,
-        dropFlight: false,
-      };
+      if (prev === "return") setAnnouncement("");
+      return false;
     }
     phase = null;
     rect = null;
-    return {
-      openConfirm: false,
-      clearConfirm: false,
-      ensureQuitList: false,
-      announcement: null,
-      focusSlotIfMissing: false,
-      focusQuit: false,
-      flight: null,
-      dropFlight: false,
-    };
+    return false;
   }
 
-  function handleKey(e: KeyboardEvent, onPutBack: () => void): boolean {
+  function handleKey(e: KeyboardEvent): boolean {
     if (!isActive() || !mount.querySelector(".yui-cmenu")) return false;
-    if (e.key === "Enter" || e.key === " " || e.key === "Space") return true;
+    if (isActivateKey(e.key)) return true;
     e.preventDefault();
     if (e.key === "Escape") {
-      onPutBack();
+      requestPutBack();
       return true;
     }
     if (
@@ -344,10 +271,9 @@ export function createMenuHold(deps: {
       e.key === "ArrowLeft" ||
       e.key === "ArrowRight"
     ) {
-      const slot = mount.querySelector<HTMLElement>(`${LIVE} [data-id="quit"]`);
-      const heldEl = mount.querySelector<HTMLElement>(".yui-cmenu__held");
-      const target = slot && heldEl ? (document.activeElement === slot ? heldEl : slot) : slot;
-      target?.focus({ preventScroll: true });
+      const slot = quitRow();
+      const held = heldEl();
+      focusRow(slot && held ? (document.activeElement === slot ? held : slot) : slot);
     }
     return true;
   }
@@ -371,10 +297,7 @@ export function createMenuHold(deps: {
 
   return {
     reset,
-    cancelFlight,
-    startFlight,
     pickQuit,
-    requestPutBack,
     sync,
     handleKey,
     handleHover,

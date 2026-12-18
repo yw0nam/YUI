@@ -7,6 +7,9 @@
 
 .yui-cmenu {
   --yui-cmenu-resist-dur: 320ms;
+  /* Match the hand-over and crossfade of src/renderer/held-pill/presentation.ts. */
+  --yui-cmenu-flight-dur: 180ms;
+  --yui-cmenu-fade-dur: 80ms;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -192,13 +195,13 @@
   cursor: default;
   transform-origin: center;
   transition:
-    transform 180ms var(--yui-ease),
-    opacity 80ms var(--yui-ease);
+    transform var(--yui-cmenu-flight-dur) var(--yui-ease),
+    opacity var(--yui-cmenu-fade-dur) var(--yui-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .yui-cmenu__flying {
-    transition: opacity 80ms var(--yui-ease);
+    transition: opacity var(--yui-cmenu-fade-dur) var(--yui-ease);
   }
 }
 
