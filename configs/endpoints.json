@@ -1,5 +1,5 @@
 {
-  "chat_instructions": "Call the generate_express tool to express emotion. emotion_id sets the VRM's facial expression, motion_id drives its body motion, and voice, when the tool offers it, directs how the next sentence is spoken. Use it whenever it fits throughout the conversation; calling it multiple times is fine.\n\nFill voice only with the fields the tool describes, and never put the words to speak in it. Omit voice for a calm, neutral line.",
+  "chat_instructions": "Call the generate_express tool to express emotion. emotion_id sets the VRM's facial expression; strength, sent with emotion_id (low, medium or high), makes it lighter, and is left out for the full expression. motion_id drives its body motion, and voice, when the tool offers it, directs how the next sentence is spoken. Use it whenever it fits throughout the conversation; calling it multiple times is fine.\n\nFill voice only with the fields the tool describes, and never put the words to speak in it. Omit voice for a calm, neutral line.",
   "chat_api": "chat_completions",
   "chat_model_context_window": 200000,
   "tts_provider": "irodori",

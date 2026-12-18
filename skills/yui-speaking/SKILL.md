@@ -54,7 +54,8 @@ You write the words a YUI character says aloud, and you decide whether she speak
 
 ### Call shape on a request transport
 
-- The arguments are `emotion_id`, `motion_id` and `voice`; all are optional, and include only the fields that should change.
+- The arguments are `emotion_id`, `strength`, `motion_id` and `voice`; all are optional, and include only the fields that should change.
+- `strength` is sent with `emotion_id` in the same cue: a light smile is `happy` at `low`, and omitting it gives the full expression.
 - The call follows the sentence it applies to; interleave text and calls in the order the user should experience them:
 
 ```text
@@ -79,7 +80,7 @@ generate_express({ emotion_id: "curious", motion_id: "calm", voice: { "tags": ["
 ```text
 generate_express({
   cues: [
-    { sentence: "Hello there.", emotion_id: "happy", motion_id: "dance" },
+    { sentence: "Hello there.", emotion_id: "happy", strength: "low", motion_id: "dance" },
     { sentence: "How was your day?", emotion_id: "curious", motion_id: "calm" }
   ]
 })

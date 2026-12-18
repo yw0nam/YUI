@@ -15,7 +15,13 @@
  *   FALLBACK_EXPRESSION = "neutral"
  */
 
-import type { EmotionId, EmotionRegistry, EmotionSignal } from "../../contract";
+import {
+  type EmotionId,
+  type EmotionRegistry,
+  type EmotionSignal,
+  EXPRESS_STRENGTH_INTENSITY,
+  isExpressStrength,
+} from "../../contract";
 import { createLogger } from "../../logger";
 
 const log = createLogger("emotion-resolver");
@@ -25,8 +31,8 @@ const log = createLogger("emotion-resolver");
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Renderer-local emotion signal. The wire only carries the id; the playback knobs are
- * local callers (the rest ease, devtools preview).
+ * Renderer-local emotion signal. The wire carries the id and its strength; the resolver maps
+ * strength to intensity, and the playback knobs below are local callers (the rest ease, devtools preview).
  */
 export interface RenderEmotionSignal extends EmotionSignal {
   /** 0.0~1.0, default 1.0. Clamped with a warning if out of range. */
@@ -48,7 +54,7 @@ export interface ResolvedEmotion {
 interface EmotionResolverOptions {
   /** Checks if the given expression key exists in the VRM model. Default: () => true */
   hasExpression?: (key: string) => boolean;
-  /** Warns on unregistered id / intensity clamp. Default: logger.warn */
+  /** Warns on unregistered id / intensity clamp / strength outside the scale. Default: logger.warn */
   warn?: (m: string) => void;
 }
 
@@ -76,7 +82,7 @@ const FALLBACK_EXPRESSION = "neutral";
  *
  * - hasExpression: checks VRM model expression existence (enables deterministic tests when injected),
  *   default () => true (assumes all expressions exist ⇒ first key adopted immediately, no walk).
- * - warn: warns on unregistered id / intensity clamp; default logger.warn.
+ * - warn: warns on unregistered id / intensity clamp / strength outside the scale; default logger.warn.
  */
 export function createEmotionResolver(
   registry: EmotionRegistry,
@@ -122,8 +128,20 @@ export function createEmotionResolver(
 
   return {
     resolve(signal: RenderEmotionSignal): ResolvedEmotion {
-      // intensity: default 1, clamp to [0,1] after warning once if out of range.
-      let intensity = signal.intensity ?? DEFAULT_INTENSITY;
+      // intensity: explicit wins, else strength's weight, else 1; clamp to [0,1] after warning once if out of range.
+      let intensity: number;
+      if (signal.intensity !== undefined) {
+        intensity = signal.intensity;
+      } else if (isExpressStrength(signal.strength)) {
+        intensity = EXPRESS_STRENGTH_INTENSITY[signal.strength];
+      } else {
+        if (signal.strength !== undefined) {
+          warn(
+            `[EmotionResolver] strength "${String(signal.strength)}" is not low, medium or high — shown in full`,
+          );
+        }
+        intensity = DEFAULT_INTENSITY;
+      }
       if (intensity < INTENSITY_MIN || intensity > INTENSITY_MAX) {
         warn(
           `[EmotionResolver] intensity ${intensity} out of range [${INTENSITY_MIN}, ${INTENSITY_MAX}] — clamped`,
