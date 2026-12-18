@@ -68,20 +68,33 @@ export function breathOffset(elapsedS: number, knobs: LivelinessKnobs): number {
   return Math.sin((elapsedS / knobs.breath_period_s) * Math.PI * 2);
 }
 
-/** Normalized idle_sway components (roughly -1..1). Irrational-ratio multi-frequency mix for non-repeating naturalness. */
+/** Fixed golden-ratio fractions spreading each sway component across the period bounds. */
+const SWAY_PERIOD_FRACTIONS = [0, 0.382, 0.618, 1, 0.236, 0.854, 0.5] as const;
+
+/** Period (s) of each idle_sway sine component, spread across the sway period bounds. */
+export function swayPeriods(knobs: LivelinessKnobs): number[] {
+  const span = knobs.sway_max_period_s - knobs.sway_min_period_s;
+  return SWAY_PERIOD_FRACTIONS.map((fraction) => knobs.sway_min_period_s + fraction * span);
+}
+
+/** Normalized idle_sway components (roughly -1..1). Irrational phases over spread periods. */
 interface SwayOffsets {
   headYaw: number;
   headPitch: number;
   headRoll: number;
   spinePitch: number;
+  spineRoll: number;
 }
-export function swayOffsets(elapsedS: number): SwayOffsets {
-  const t = elapsedS;
+export function swayOffsets(elapsedS: number, knobs: LivelinessKnobs): SwayOffsets {
+  const periods = swayPeriods(knobs);
+  const wave = (i: number, phase: number): number =>
+    Math.sin((elapsedS / periods[i]!) * Math.PI * 2 + phase);
   return {
-    headYaw: Math.sin(t * 0.37) * 0.6 + Math.sin(t * 0.13 + 1.1) * 0.4,
-    headPitch: Math.sin(t * 0.27 + 1.3) * 0.6 + Math.sin(t * 0.11) * 0.4,
-    headRoll: Math.sin(t * 0.21 + 0.5) * 0.5,
-    spinePitch: Math.sin(t * 0.19 + 0.2) * 0.6,
+    headYaw: wave(0, 0) * 0.6 + wave(1, 1.1) * 0.4,
+    headPitch: wave(2, 1.3) * 0.6 + wave(3, 0) * 0.4,
+    headRoll: wave(4, 0.5) * 0.5,
+    spinePitch: wave(5, 0.2) * 0.6,
+    spineRoll: wave(6, 0.9) * 0.6,
   };
 }
 
@@ -102,16 +115,18 @@ export function damp(current: number, target: number, lambda: number, dt: number
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
-/** Period (s) of each idle_sway sine component, spread across the sway period bounds. */
-export function swayPeriods(_knobs: LivelinessKnobs): number[] {
-  return [];
-}
+const DEG = Math.PI / 180;
 
 /** look_around target — small yaw/pitch (radians). Kept modest around front-facing. */
 interface LookTarget {
   yaw: number;
   pitch: number;
 }
-export function nextLookTarget(_knobs: LivelinessKnobs, _rng: Rng = Math.random): LookTarget {
-  return { yaw: 0, pitch: 0 };
+export function nextLookTarget(knobs: LivelinessKnobs, rng: Rng = Math.random): LookTarget {
+  const yaw = knobs.look_yaw_deg * DEG;
+  const pitch = knobs.look_pitch_deg * DEG;
+  return {
+    yaw: randRange(-yaw, yaw, rng),
+    pitch: randRange(-pitch, pitch, rng),
+  };
 }

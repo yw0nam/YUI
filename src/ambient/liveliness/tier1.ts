@@ -7,9 +7,9 @@
  *
  * Cue table:
  *  - blink         : skewed 1.2~7s (median 2.7s), 80/40/130ms, double blink, gaze-shift blink
- *  - idle_sway     : always, head/spine multi-frequency sine
+ *  - idle_sway     : always, head/spine multi-frequency sine incl. spine roll
  *  - breath        : 4s period, chest/spine sine
- *  - look_around   : random 15~40s, head gaze target shift (damped)
+ *  - look_around   : 15~40s wait, 2~4s target hold, then back to centre
  *  - idle_returned : one slight upward gaze ~900ms
  *
  * Pure cue math lives in ./cues.ts. Here we only handle timers, state, and VRM writes.
@@ -86,6 +86,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   let lastGazeBlinkAtMs: number | null = null;
 
   // look_around state
+  let lookPhase: "wait" | "hold" = "wait";
   let nextLookAtMs: number | null = null;
   let lookTargetYaw = 0;
   let lookTargetPitch = 0;
@@ -203,18 +204,26 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     const tMs = elapsed * 1000;
 
     // ── idle_sway ──
-    const sway = cues.swayOffsets(elapsed);
+    const sway = cues.swayOffsets(elapsed, k);
 
     // ── breath ──
     const breath = cues.breathOffset(elapsed, k) * k.breath_deg * DEG;
 
-    // ── look_around ── (new target when the period is reached, damped every frame)
+    // ── look_around ── wait → hold the target → back to centre, damped every frame
     nextLookAtMs ??= tMs + cues.nextLookDelay(k);
     if (tMs >= nextLookAtMs) {
-      const t = cues.nextLookTarget();
-      lookTargetYaw = t.yaw;
-      lookTargetPitch = t.pitch;
-      nextLookAtMs = tMs + cues.nextLookDelay(k);
+      if (lookPhase === "wait") {
+        const t = cues.nextLookTarget(k);
+        lookTargetYaw = t.yaw;
+        lookTargetPitch = t.pitch;
+        lookPhase = "hold";
+        nextLookAtMs = tMs + cues.randRange(k.look_hold_min_s * 1000, k.look_hold_max_s * 1000);
+      } else {
+        lookTargetYaw = 0;
+        lookTargetPitch = 0;
+        lookPhase = "wait";
+        nextLookAtMs = tMs + cues.nextLookDelay(k);
+      }
     }
     lookYaw = cues.damp(lookYaw, lookTargetYaw, k.look_smooth, dt);
     lookPitch = cues.damp(lookPitch, lookTargetPitch, k.look_smooth, dt);
@@ -250,7 +259,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
           euler.set(
             sway.spinePitch * k.sway_spine_pitch_deg * DEG + breath * k.breath_spine_share,
             0,
-            0,
+            sway.spineRoll * k.sway_spine_roll_deg * DEG,
           ),
         ),
       );
