@@ -73,7 +73,11 @@ export interface RenderTurn {
 function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
   const merged: ExpressArgs = {};
   for (const cue of cues) {
-    if (cue.emotion_id) merged.emotion_id = cue.emotion_id;
+    if (cue.emotion_id) {
+      merged.emotion_id = cue.emotion_id;
+      if (cue.strength !== undefined) merged.strength = cue.strength;
+      else delete merged.strength;
+    }
     if (cue.motion_id) merged.motion_id = cue.motion_id;
     // The voice is whole; the id requirement is the WebSocket client's own, since a request cue skips this merge.
     if (isObject(cue.voice) && typeof cue.voice_spec_id === "string") {

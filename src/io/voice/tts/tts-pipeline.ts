@@ -13,12 +13,19 @@ import type { VoiceGate } from "./voice-gate";
 /** When synth rejects with this value it's a silent skip — takes the failed-skip path with no error log. */
 export const TTS_SKIP: unique symbol = Symbol("TTS_SKIP");
 
-/** Two cues as one: the later value wins the field it carries; a voice comes from the later cue only. */
+/** Two cues as one: the later value wins the field it carries; strength travels with its emotion_id; a voice comes from the later cue only. */
 export function mergeCues(base: ExpressArgs | null, next: ExpressArgs): ExpressArgs {
   const merged: ExpressArgs = {};
-  if (base?.emotion_id) merged.emotion_id = base.emotion_id;
+  if (base?.emotion_id) {
+    merged.emotion_id = base.emotion_id;
+    if (base.strength !== undefined) merged.strength = base.strength;
+  }
   if (base?.motion_id) merged.motion_id = base.motion_id;
-  if (next.emotion_id) merged.emotion_id = next.emotion_id;
+  if (next.emotion_id) {
+    merged.emotion_id = next.emotion_id;
+    if (next.strength !== undefined) merged.strength = next.strength;
+    else delete merged.strength;
+  }
   if (next.motion_id) merged.motion_id = next.motion_id;
   if (next.voice !== undefined) merged.voice = next.voice;
   if (next.voice_spec_id !== undefined) merged.voice_spec_id = next.voice_spec_id;
@@ -451,6 +458,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     },
 
     setCue(cue) {
+      if (cue && !cue.emotion_id && !cue.motion_id && !cue.voice && cue.strength !== undefined) {
+        return;
+      }
       const next = cue && (cue.emotion_id || cue.motion_id || cue.voice) ? cue : null;
       if (next === null) pendingCue = null;
       else pendingCue = pendingCue === null ? next : mergeCues(pendingCue, next);
