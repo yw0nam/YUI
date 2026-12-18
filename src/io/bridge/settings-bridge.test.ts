@@ -946,6 +946,42 @@ describe("Character menu channel", () => {
     { type: "action", id: "main#1", action: "settings" },
     { type: "action", id: "main#1", action: "threads", value: "terminal" },
     { type: "action", id: "main#1", action: "turnOff" },
+    { type: "action", id: "main#1", action: "take", value: "left" },
+    { type: "action", id: "main#1", action: "take", value: "right" },
+    { type: "action", id: "main#1", action: "putBack" },
+    { type: "action", id: "main#1", action: "hover", value: "slot" },
+    { type: "action", id: "main#1", action: "hover", value: "held" },
+    { type: "action", id: "main#1", action: "hover", value: null },
+    {
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, hold: { phase: "in_place" } },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "reach" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "carry", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "held", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "return", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
     { type: "closed", id: "main#1", refocus: true },
   ])("delivers the message %j", (message) => {
     const { pet, received } = pair();
@@ -965,7 +1001,7 @@ describe("Character menu channel", () => {
       action: "quit",
       value: true,
     } as never);
-    for (const action of ["quit", "step_aside", "turn-off", "rest", "reset"]) {
+    for (const action of ["step_aside", "turn-off", "rest", "reset"]) {
       pet.emitCharacterMenu({ type: "resisted", id: "main#1", action } as never);
     }
     pet.emitCharacterMenu({
@@ -976,21 +1012,43 @@ describe("Character menu channel", () => {
 
     expect(received.mock.calls).toEqual([
       [{ type: "action", id: "main#1", action: "quit" }],
-      ...["quit", "step_aside", "turn-off", "rest", "reset"].map((action) => [
+      ...["step_aside", "turn-off", "rest", "reset"].map((action) => [
         { type: "resisted", id: "main#1", action },
       ]),
     ]);
   });
 
+  it("drops take, putBack and hover actions with a value outside the contract", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take", value: "up" } as never);
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take" } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "putBack",
+      value: true,
+    } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "hover",
+      value: "other",
+    } as never);
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover" } as never);
+
+    expect(received).not.toHaveBeenCalled();
+  });
+
   it("carries resistibleActions in the menu state and drops one with an action outside the contract", () => {
     const { pet, received } = pair();
-    const state = { ...MENU_STATE, resistibleActions: ["quit", "reset"] };
+    const state = { ...MENU_STATE, resistibleActions: ["rest", "reset"] };
 
     pet.emitCharacterMenu({ type: "state", id: "main#1", state } as never);
     pet.emitCharacterMenu({
       type: "state",
       id: "main#1",
-      state: { ...MENU_STATE, resistibleActions: ["quit", "nope"] },
+      state: { ...MENU_STATE, resistibleActions: ["rest", "nope"] },
     } as never);
     pet.emitCharacterMenu({
       type: "state",
@@ -1035,6 +1093,24 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, hold: { phase: "carry", rect: { x: 1, y: 2, width: 3 } } },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "held", rect: { x: Number.NaN, y: 2, width: 3, height: 4 } },
+      },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "orbit" } } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, resistibleActions: ["quit"] } },
+    { type: "resisted", id: "main#1", action: "quit" },
     { type: "action", id: "main#1", action: "stepAside", value: true },
     { type: "action", id: "main#1", action: "clickThrough", value: "yes" },
     { type: "action", id: "main#1", action: "rest", value: true },

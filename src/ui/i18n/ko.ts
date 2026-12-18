@@ -218,6 +218,9 @@ const ko: Record<string, string> = {
   "character_menu.reset": "대화 초기화",
   "character_menu.turn_off": "끄기",
   "character_menu.quit": "종료",
+  "character_menu.put_back": "돌려놓기",
+  "character_menu.quit_held": "종료?",
+  "character_menu.hold_status": "{name}이(가) 종료 버튼을 안고 있어요. 돌려놓기 또는 종료?",
   "character_menu.quit_failed":
     "YUI를 종료하지 못했습니다. 시스템 트레이의 YUI 종료를 사용해 주세요.",
   "character_menu.resisted_status":

@@ -47,13 +47,50 @@ function portsWith(over: Record<string, unknown> = {}) {
 }
 
 it("reads the menu state for a session with the actions the gate allows resisting", () => {
-  const getResistibleActions = vi.fn(() => ["quit", "rest"] as const);
+  const getResistibleActions = vi.fn(() => ["rest", "reset"] as const);
   const ports = portsWith({ getResistibleActions });
 
   const state = ports.read("main#1");
 
   expect(getResistibleActions).toHaveBeenCalledExactlyOnceWith("main#1");
-  expect(state).toMatchObject({ resistibleActions: ["quit", "rest"] });
+  expect(state).toMatchObject({ resistibleActions: ["rest", "reset"] });
+});
+
+it("reads the hold while a take is running and leaves it out otherwise", () => {
+  const hold = { phase: "held", rect: { x: 10, y: 20, width: 30, height: 40 } } as const;
+  const quitTake = { request: vi.fn(), putBack: vi.fn(), hover: vi.fn(), hold: () => hold };
+  const idle = { request: vi.fn(), putBack: vi.fn(), hover: vi.fn(), hold: () => undefined };
+  const held = portsWith({ quitTake });
+  const resting = portsWith({ quitTake: idle });
+
+  expect([held.read("main#1").hold, "hold" in resting.read("main#1")]).toEqual([hold, false]);
+});
+
+it("forwards take, putBack and hover to the Quit take port", () => {
+  const calls: unknown[] = [];
+  const quitTake = {
+    request: (side: string) => void calls.push(["request", side]),
+    putBack: () => void calls.push(["putBack"]),
+    hover: (over: string | null) => void calls.push(["hover", over]),
+    hold: () => undefined,
+  };
+  const ports = portsWith({ quitTake });
+
+  ports.actions.take("left");
+  ports.actions.putBack();
+  ports.actions.hover("held");
+
+  expect(calls).toEqual([["request", "left"], ["putBack"], ["hover", "held"]]);
+});
+
+it("leaves the state without a hold when the Quit take port is absent", () => {
+  const ports = portsWith();
+
+  ports.actions.take("right");
+  ports.actions.putBack();
+  ports.actions.hover(null);
+
+  expect("hold" in ports.read("main#1")).toBe(false);
 });
 
 it("quits through the injected app command", async () => {

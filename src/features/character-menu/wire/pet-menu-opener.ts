@@ -32,10 +32,14 @@ export function createPetMenuOpener(deps: {
   subscribeRest(cb: () => void): () => void;
   /** Her attitude's changes, which redraw a shown menu without a click. */
   subscribeAttitude(cb: () => void): () => void;
+  /** The Quit take's changes, which redraw a shown menu without a click. */
+  subscribeHold?(cb: () => void): () => void;
   emit(message: CharacterMenu): void;
   focusWindow(): Promise<void>;
   /** The menu's first pick on a resisted action; the session names the open. */
   onResisted?: (sessionId: string, action: ResistibleAction) => void;
+  /** The menu closes, so any running Quit take lets go. */
+  onClosed?: () => void;
 }): {
   /** Asks the menu window to open, unless an open of this window is pending or shown. */
   open(): Promise<void>;
@@ -58,6 +62,7 @@ export function createPetMenuOpener(deps: {
   };
   const offRest = deps.subscribeRest(sendState);
   const offAttitude = deps.subscribeAttitude(sendState);
+  const offHold = deps.subscribeHold?.(sendState);
 
   function end(): void {
     clearTimeout(timer);
@@ -65,6 +70,7 @@ export function createPetMenuOpener(deps: {
     locomotion.hold("menu", false);
     current = null;
     shown = false;
+    deps.onClosed?.();
     onEnd?.();
     onEnd = null;
   }
@@ -171,6 +177,7 @@ export function createPetMenuOpener(deps: {
     dispose() {
       offRest();
       offAttitude();
+      offHold?.();
       if (!current) return;
       emit({ type: "close", id: current });
       end();

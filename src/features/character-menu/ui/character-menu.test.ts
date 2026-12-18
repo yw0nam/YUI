@@ -21,7 +21,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-type Resistible = "quit" | "step_aside" | "turn-off" | "rest" | "reset";
+type Resistible = "step_aside" | "turn-off" | "rest" | "reset";
 type TestState = MenuState & { resistibleActions?: readonly Resistible[] };
 
 function build(over: Partial<TestState> = {}) {
@@ -60,6 +60,9 @@ function build(over: Partial<TestState> = {}) {
     reset: vi.fn(),
     turnOff: vi.fn(),
     quit: vi.fn(() => void order.push("quit")),
+    take: vi.fn(),
+    putBack: vi.fn(),
+    hover: vi.fn(),
     resisted: vi.fn(),
   };
   const restore = vi.fn(async () => void order.push("restore"));
@@ -619,30 +622,24 @@ it("sets clickThrough and closes the menu when Click-through is picked", async (
 const statusRegion = () => mount.querySelector(".yui-cmenu__sr-status");
 const sure = () => mount.querySelector(".yui-cmenu__sure");
 
-it("resists a pointer pick on Quit once, springs the pill, and executes on the second click after the guard", async () => {
-  const { menu, actions, order, advance } = build({ resistibleActions: ["quit"] });
+it("opens Sure?/Cancel on a pointer pick on Quit without resisting, and quits on Sure?", async () => {
+  const { menu, actions, order } = build();
   await menu.open();
   click("more");
 
   tap("quit");
-  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("quit");
-  expect(pill("quit")?.classList.contains("is-resisted")).toBe(true);
+  expect(actions.resisted).not.toHaveBeenCalled();
+  expect(sure()?.textContent).toBe("Sure?");
   expect([menu.isOpen(), actions.quit.mock.calls.length]).toEqual([true, 0]);
-  expect(sure()).toBeNull();
 
-  // A second click inside the 320 ms spring is ignored.
-  tap("quit");
-  expect(actions.quit).not.toHaveBeenCalled();
-
-  advance(320);
-  tap("quit");
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
   await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
   expect(actions.quit).toHaveBeenCalledOnce();
   expect(sure()).toBeNull();
 });
 
-it("resists a keyboard pick on Quit without moving the pill, pins focus and announces through the live status region", async () => {
-  const { menu, actions, order, advance } = build({ resistibleActions: ["quit"] });
+it("opens Sure?/Cancel on a keyboard pick on Quit without resisting, with focus on Cancel", async () => {
+  const { menu, actions } = build();
   await menu.open();
   click("more");
   pill("quit")?.focus();
@@ -650,39 +647,76 @@ it("resists a keyboard pick on Quit without moving the pill, pins focus and anno
   // Programmatic activation has no click count, like Enter and Space.
   click("quit");
 
-  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("quit");
-  expect(pill("quit")?.classList.contains("is-resisted")).toBe(false);
+  expect(actions.resisted).not.toHaveBeenCalled();
   expect(focused()).toBe("quit");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  expect(statusRegion()?.textContent).toBe("");
+  expect(sure()?.textContent).toBe("Sure?");
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it("resists a pointer pick on Reset chat once, springs the pill, and executes on the second click after the guard", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("reset");
+  expect(pill("reset")?.classList.contains("is-resisted")).toBe(true);
+  expect([menu.isOpen(), actions.reset.mock.calls.length]).toEqual([true, 0]);
+  expect(sure()).toBeNull();
+
+  // A second click inside the 320 ms spring is ignored.
+  tap("reset");
+  expect(actions.reset).not.toHaveBeenCalled();
+
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+});
+
+it("resists a keyboard pick on Reset chat without moving the pill, pins focus and announces through the live status region", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+  pill("reset")?.focus();
+
+  // Programmatic activation has no click count, like Enter and Space.
+  click("reset");
+
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("reset");
+  expect(pill("reset")?.classList.contains("is-resisted")).toBe(false);
+  expect(focused()).toBe("reset");
   const region = statusRegion();
   expect(region?.getAttribute("role")).toBe("status");
   expect(region?.textContent).toBe(
-    "Yui playfully pushed back on Quit. Activate again to continue.",
+    "Yui playfully pushed back on Reset chat. Activate again to continue.",
   );
   expect(menuRoot().contains(region)).toBe(false);
-  expect(actions.quit).not.toHaveBeenCalled();
+  expect(actions.reset).not.toHaveBeenCalled();
 
   advance(320);
-  click("quit");
-  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  click("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
   expect(sure()).toBeNull();
 });
 
 it.each([
-  ["when not resistible", false, [] as readonly Resistible[]],
-  ["under reduced motion", true, ["quit"] as readonly Resistible[]],
-])("morphs Quit into Sure?/Cancel with focus on Cancel %s", async (_name, reducedMotion, resistibleActions) => {
-  const { menu, actions, order, setReduced } = build({ resistibleActions });
+  ["reduced motion is on", true, ["reset"] as readonly Resistible[], "reset"],
+])("opens Sure?/Cancel with focus on Cancel when %s", async (_name, reducedMotion, resistibleActions, action) => {
+  const { menu, actions, setReduced } = build({ resistibleActions });
   setReduced(reducedMotion);
   await menu.open();
   click("more");
 
-  tap("quit");
+  tap(action);
 
   expect(actions.resisted).not.toHaveBeenCalled();
   expect(document.activeElement?.textContent).toBe("Cancel");
   expect(sure()?.textContent).toBe("Sure?");
   mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
-  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  expect(actions.reset).toHaveBeenCalledOnce();
   expect(sure()).toBeNull();
 });
 
@@ -751,16 +785,16 @@ it("opens Rest's list on the second resisted click", async () => {
 });
 
 it("resists once on each open", async () => {
-  const { menu, actions } = build({ resistibleActions: ["quit"] });
+  const { menu, actions } = build({ resistibleActions: ["reset"] });
   await menu.open();
   click("more");
-  tap("quit");
+  tap("reset");
   expect(actions.resisted).toHaveBeenCalledTimes(1);
 
   await menu.close();
   await menu.open();
   click("more");
-  tap("quit");
+  tap("reset");
 
   expect(actions.resisted).toHaveBeenCalledTimes(2);
 });
@@ -822,12 +856,11 @@ it.each([
 });
 
 it("ignores repeated Enter and Space keydowns so a held key cannot auto-quit", async () => {
-  const { menu, actions, advance } = build({ resistibleActions: ["quit"] });
+  const { menu, actions } = build();
   await menu.open();
   click("more");
   pill("quit")?.focus();
   click("quit");
-  advance(320);
 
   for (const key of ["Enter", " "]) {
     const event = new KeyboardEvent("keydown", {

@@ -42,16 +42,16 @@ describe("createResistedReaction", () => {
   ])("with mood %s marks the pick, shows the %s face briefly and pushes the trigger", (mood, face) => {
     const h = setup({ mood });
 
-    h.reaction.handleResisted("main#1", "quit");
+    h.reaction.handleResisted("main#1", "rest");
 
-    expect(h.markResisted).toHaveBeenCalledExactlyOnceWith("main#1", "quit", 12_000);
+    expect(h.markResisted).toHaveBeenCalledExactlyOnceWith("main#1", "rest", 12_000);
     expect(h.showFace).toHaveBeenCalledExactlyOnceWith({ id: face });
     expect(h.releaseAfterHold).toHaveBeenCalledOnce();
     expect(h.push).toHaveBeenCalledExactlyOnceWith({
       source: "os_event_watcher",
       event_name: "proactive.ui_resisted",
       ts: 12_000,
-      payload: { action: "quit" },
+      payload: { action: "rest" },
     });
   });
 
