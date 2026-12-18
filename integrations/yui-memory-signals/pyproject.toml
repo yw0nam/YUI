@@ -1,0 +1,22 @@
+[project]
+name = "yui-memory-signals"
+version = "0.1.0"
+description = "Environment-neutral proactive reminder poller from yui-memory to YUI /signals ingress."
+requires-python = ">=3.10"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
