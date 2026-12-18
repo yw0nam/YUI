@@ -83,6 +83,30 @@ it("forwards take, putBack and hover to the Quit take port", () => {
   expect(calls).toEqual([["request", "left"], ["putBack"], ["hover", "held"]]);
 });
 
+it("resolves the take action only after the request it returns settles", async () => {
+  let release!: () => void;
+  const taken = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const quitTake = {
+    request: () => taken,
+    putBack: () => {},
+    hover: () => {},
+    hold: () => undefined,
+  };
+  const ports = portsWith({ quitTake });
+
+  let settled = false;
+  const done = Promise.resolve(ports.actions.take("left")).then(() => {
+    settled = true;
+  });
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  release();
+  await done;
+  expect(settled).toBe(true);
+});
+
 it("leaves the state without a hold when the Quit take port is absent", () => {
   const ports = portsWith();
 
