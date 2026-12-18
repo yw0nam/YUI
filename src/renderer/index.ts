@@ -173,6 +173,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     camera,
     getVrm: () => currentVrm,
     gaze: options.gaze ?? null,
+    attention: null,
     addRotation: boneOffsets.add,
     log,
     mountWidth: () => mount.clientWidth || 1,
