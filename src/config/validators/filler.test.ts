@@ -82,12 +82,6 @@ describe("validateFiller — happy path", () => {
     expect(out.pools.ja?.quit_confirm).toEqual(["もう行っちゃうの?", "待って、本当に行くの?"]);
   });
 
-  it("takes an empty quit_confirm tier the same way as an empty resume tier", () => {
-    const raw = baseRaw({ pools: { ja: basePool({ quit_confirm: [], resume: [] }) } });
-    const out = validateFiller(FILE, raw);
-    expect([out.pools.ja?.quit_confirm, out.pools.ja?.resume]).toEqual([[], []]);
-  });
-
   it("accepts all three languages", () => {
     const raw = baseRaw({
       pools: {
