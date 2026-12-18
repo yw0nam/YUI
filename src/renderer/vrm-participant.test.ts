@@ -144,6 +144,10 @@ describe("buildVrmParticipants", () => {
       setSaccadesEnabled: vi.fn(),
       setCursorCss: vi.fn(),
       setWorldTarget: vi.fn(),
+      setAttentionPhase: vi.fn(),
+      setAttentionConfig: vi.fn(),
+      setReducedMotion: vi.fn(),
+      isAttentionActive: vi.fn(() => false),
     };
     const emotion: EmotionCrossfade = {
       step: vi.fn(),

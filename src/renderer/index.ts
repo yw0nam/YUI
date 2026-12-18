@@ -60,6 +60,7 @@ const log = createLogger("renderer");
 const SEAT_DROP = SEAT_DROP_DEFAULT;
 
 export type { RenderEmotionSignal } from "./expression/emotion-resolver";
+export type { AttentionPhase } from "./expression/gaze/attention";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
@@ -173,10 +174,12 @@ export function createRenderer(options: RendererOptions): Renderer {
   // ── Cursor gaze (head/eye tracking) ───────────────────────────────────
   // Owns the damped gaze state + head/neck/lookAt apply; steps each frame in the rAF loop.
   const gazeShiftHooks = new Set<() => void>();
+  const attentionNodHooks = new Set<() => void>();
   const gaze: CursorGaze = createCursorGaze({
     camera,
     getVrm: () => currentVrm,
     gaze: options.gaze ?? null,
+    attention: null,
     addRotation: boneOffsets.add,
     log,
     mountWidth: () => mount.clientWidth || 1,
@@ -187,6 +190,15 @@ export function createRenderer(options: RendererOptions): Renderer {
           fn();
         } catch (err) {
           log.error("gaze_shift_hook_error", { error: String(err) });
+        }
+      }
+    },
+    onAttentionNod: () => {
+      for (const fn of attentionNodHooks) {
+        try {
+          fn();
+        } catch (err) {
+          log.error("attention_nod_hook_error", { error: String(err) });
         }
       }
     },
@@ -366,6 +378,12 @@ export function createRenderer(options: RendererOptions): Renderer {
         gazeShiftHooks.delete(fn);
       };
     },
+    onAttentionNod(fn) {
+      attentionNodHooks.add(fn);
+      return () => {
+        attentionNodHooks.delete(fn);
+      };
+    },
     onBoneOffsets(fn) {
       offsetHooks.add(fn);
       return () => {
@@ -472,6 +490,18 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setGaze(next) {
       gaze.setConfig(next);
+    },
+    setAttentionPhase(phase, held) {
+      gaze.setAttentionPhase(phase, held);
+    },
+    setAttention(knobs) {
+      gaze.setAttentionConfig(knobs);
+    },
+    setReducedMotion(reduced) {
+      gaze.setReducedMotion(reduced);
+    },
+    isAttentionActive() {
+      return gaze.isAttentionActive();
     },
     setGazeEnabled(enabled) {
       gaze.setEnabled(enabled);
