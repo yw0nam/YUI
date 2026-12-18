@@ -19,6 +19,7 @@ function basePool(overrides: Record<string, unknown> = {}): Record<string, unkno
     ask_allow_interject: ["あ、これ許可してくれる?"],
     ask_choose_interject: ["あ、どれにする?"],
     resume: ["えっと、続きね。"],
+    quit_confirm: ["もう行っちゃうの?"],
     ...overrides,
   };
 }
@@ -69,6 +70,22 @@ describe("validateFiller — happy path", () => {
       ["これでいい?"],
       ["どれにする?"],
     ]);
+  });
+
+  it("returns the quit_confirm lines from a valid pool", () => {
+    const raw = baseRaw({
+      pools: {
+        ja: basePool({ quit_confirm: ["もう行っちゃうの?", "待って、本当に行くの?"] }),
+      },
+    });
+    const out = validateFiller(FILE, raw);
+    expect(out.pools.ja?.quit_confirm).toEqual(["もう行っちゃうの?", "待って、本当に行くの?"]);
+  });
+
+  it("takes an empty quit_confirm tier the same way as an empty resume tier", () => {
+    const raw = baseRaw({ pools: { ja: basePool({ quit_confirm: [], resume: [] }) } });
+    const out = validateFiller(FILE, raw);
+    expect([out.pools.ja?.quit_confirm, out.pools.ja?.resume]).toEqual([[], []]);
   });
 
   it("accepts all three languages", () => {
@@ -248,6 +265,12 @@ describe("validateFiller — pools", () => {
     const pool = basePool();
     delete pool[tier];
     expectIssue(baseRaw({ pools: { ja: pool } }), `pools.ja.${tier} must be an array`);
+  });
+
+  it("rejects a missing quit_confirm tier — config is ours, tiers must be present", () => {
+    const pool = basePool();
+    delete pool.quit_confirm;
+    expectIssue(baseRaw({ pools: { ja: pool } }), "pools.ja.quit_confirm must be an array");
   });
 
   it("rejects a tool tier that isn't an object", () => {

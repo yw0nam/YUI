@@ -193,6 +193,19 @@ describe("the thinking-filler section", () => {
     expect(textarea(root, "tool").value).toBe("checking...\nterminal = running it");
   });
 
+  it("shows the Quit line and saves edited lines under quit_confirm", () => {
+    setLocale("en");
+    const fs = seededFiller({ language: "en" });
+    const { el: root } = buildRoot(fs);
+
+    expect(root.textContent).toContain("Quit line");
+    const quit = root.querySelector<HTMLTextAreaElement>(".yui-filler-quit-confirm-textarea")!;
+    quit.value = "You're leaving already?\nWait!";
+    act(() => fireEvent.input(quit));
+
+    expect(fs.get().customPools.en?.quit_confirm).toEqual(["You're leaving already?", "Wait!"]);
+  });
+
   it("keeps what the user is typing in a pool textarea", () => {
     const fs = seededFiller({ customPools: { ja: { first: ["a", "b", "c"] } } });
     const { el: root } = buildRoot(fs);
