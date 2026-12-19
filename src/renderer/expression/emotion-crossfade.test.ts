@@ -316,3 +316,39 @@ describe("createEmotionCrossfade — multi-key faces, lids and samples", () => {
     ).toBe(false);
   });
 });
+
+/** Reads the crossfade's resolvable-id query; undefined before the query exists. */
+function canResolve(crossfade: ReturnType<typeof createEmotionCrossfade>, id: string) {
+  return (
+    crossfade as ReturnType<typeof createEmotionCrossfade> & {
+      canResolveEmotion?: (id: string) => boolean;
+    }
+  ).canResolveEmotion?.(id);
+}
+
+describe("createEmotionCrossfade — resolvable emotion ids", () => {
+  it("treats every registry id as resolvable before a body loads, then filters by the body's expressions", () => {
+    let vrm: VRM | undefined;
+    const crossfade = createEmotionCrossfade({
+      getVrm: () => vrm,
+      getElapsedMs: () => 0,
+      registry: blendRegistry,
+      log: { warn: vi.fn(), error: vi.fn() },
+    });
+
+    expect(canResolve(crossfade, "neutral")).toBe(true);
+    expect(canResolve(crossfade, "happy")).toBe(true);
+    expect(canResolve(crossfade, "missing")).toBe(false);
+
+    const expressionManager = {
+      setValue: vi.fn(),
+      getExpression: (key: string) => (key === "relaxed" || key === "blink" ? {} : null),
+    };
+    vrm = { expressionManager } as unknown as VRM;
+    crossfade.onVrmLoaded();
+
+    expect(canResolve(crossfade, "neutral")).toBe(true);
+    expect(canResolve(crossfade, "happy")).toBe(false);
+    expect(canResolve(crossfade, "relaxed")).toBe(true);
+  });
+});

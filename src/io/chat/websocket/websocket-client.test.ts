@@ -1601,6 +1601,26 @@ describe("webSocketVocabularyOf", () => {
     ).toEqual(VOCAB);
   });
 
+  it("carries the published motion hold, null when absent", () => {
+    expect(
+      webSocketVocabularyOf({
+        emotionIds: ["neutral", "happy"],
+        motionIds: ["idle"],
+        motionHold: "sitting",
+        voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
+      }).motion_hold,
+    ).toBe("sitting");
+    expect(
+      webSocketVocabularyOf({
+        emotionIds: [],
+        motionIds: [],
+        motionHold: null,
+        voice: null,
+      }).motion_hold,
+    ).toBeNull();
+    expect(webSocketVocabularyOf(undefined).motion_hold).toBeNull();
+  });
+
   it("renders both voice keys null when no vocabulary has been published yet", () => {
     expect(webSocketVocabularyOf(undefined)).toEqual({
       emotion_ids: [],

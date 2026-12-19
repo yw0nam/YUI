@@ -52,6 +52,7 @@ import {
   type VoiceSpeakerIo,
   wireAvatarSelection,
   wireSpeakerSelection,
+  wireVrmSelection,
 } from "./wire-avatar";
 
 class TestIrodoriAdapter extends IrodoriAdapter {
@@ -1128,5 +1129,30 @@ describe("applyAvatarConfig — face hold", () => {
     });
 
     expect(setAttention).toHaveBeenCalledExactlyOnceWith(attention);
+  });
+});
+
+describe("wireVrmSelection — onVrmLoaded", () => {
+  it("announces each finished VRM load, and not a failed one", async () => {
+    const loadVRM = vi
+      .fn()
+      .mockResolvedValueOnce({ metaName: null })
+      .mockRejectedValueOnce(new Error("bad vrm"));
+    const wired = wireVrmSelection({
+      renderer: { loadVRM } as never,
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
+    const heard = vi.fn();
+    const subscribe = (
+      wired as unknown as { onVrmLoaded?: (cb: () => void) => void }
+    ).onVrmLoaded;
+    subscribe?.(heard);
+
+    await wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm");
+    expect(heard).toHaveBeenCalledTimes(1);
+
+    await expect(wired.loadVrmSerialized("/vrms/broken.vrm")).rejects.toThrow("bad vrm");
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

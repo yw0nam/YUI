@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, Posture } from "../../../contract";
 import { wireVocabulary } from "./wire-vocabulary";
 
 const CFG = {
@@ -32,11 +32,18 @@ const IRODORI: EndpointsConfig = {
 };
 
 /** The endpoints store and the motion catalog a window passes down, both observable. */
-function harness(initial: EndpointsConfig) {
+function harness(
+  initial: EndpointsConfig,
+  options: { resolvable?: readonly string[] } = {},
+) {
   let endpoints = initial;
   let agentIds: readonly string[] = ["wave"];
+  let posture: Posture = { state: "standing" };
+  let resolvable = new Set(options.resolvable ?? ["neutral", "happy"]);
   const endpointListeners = new Set<() => void>();
   const catalogListeners = new Set<() => void>();
+  const postureListeners = new Set<(posture: Posture) => void>();
+  const vrmLoadedListeners = new Set<() => void>();
   const handle = wireVocabulary({
     getConfig: () => CFG,
     getEndpoints: () => endpoints,
@@ -53,9 +60,32 @@ function harness(initial: EndpointsConfig) {
         return () => catalogListeners.delete(cb);
       },
     },
+    getPosture: () => posture,
+    onPosture(listener) {
+      postureListeners.add(listener);
+      return () => postureListeners.delete(listener);
+    },
+    canResolveEmotion: (id) => resolvable.has(id),
+    onVrmLoaded(cb) {
+      vrmLoadedListeners.add(cb);
+      return () => vrmLoadedListeners.delete(cb);
+    },
   });
   return {
     handle,
+    setPosture(next: Posture) {
+      posture = next;
+      for (const listener of postureListeners) listener(next);
+    },
+    setResolvable(ids: readonly string[]) {
+      resolvable = new Set(ids);
+      for (const cb of vrmLoadedListeners) cb();
+    },
+    triggerVrmLoaded() {
+      for (const cb of vrmLoadedListeners) cb();
+    },
+    postureListeners: () => postureListeners.size,
+    vrmLoadedListeners: () => vrmLoadedListeners.size,
     setEndpoints(next: Partial<EndpointsConfig>) {
       endpoints = { ...endpoints, ...next };
       for (const cb of endpointListeners) cb();
@@ -125,20 +155,73 @@ describe("wireVocabulary", () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it("dispose unsubscribes the endpoints store and the catalog", () => {
-    const { handle, setEndpoints, changeAgentMotionIds, endpointListeners, catalogListeners } =
-      harness(IRODORI);
+  it("publishes motionHold sitting or peeking, null for every other posture", () => {
+    const { handle, setPosture } = harness(IRODORI);
+    setPosture({ state: "sitting" });
+    expect(handle.vocabulary().motionHold).toBe("sitting");
+    setPosture({ state: "peeking" });
+    expect(handle.vocabulary().motionHold).toBe("peeking");
+    setPosture({ state: "standing" });
+    expect(handle.vocabulary().motionHold).toBeNull();
+  });
+
+  it("announces when the body enters or leaves a held pose, not on another posture change", () => {
+    const { handle, setPosture } = harness(IRODORI);
+    const heard = vi.fn();
+    handle.subscribe(heard);
+
+    setPosture({ state: "walking" });
+    setPosture({ state: "dragging" });
+    expect(heard).not.toHaveBeenCalled();
+
+    setPosture({ state: "sitting" });
+    setPosture({ state: "sitting" });
+    setPosture({ state: "peeking" });
+    setPosture({ state: "standing" });
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it("filters emotion ids through the body query and announces when a VRM load finishes", () => {
+    const { handle, setResolvable } = harness(IRODORI, { resolvable: ["neutral"] });
+    expect(handle.vocabulary().emotionIds).toEqual(["neutral"]);
+
+    const heard = vi.fn();
+    handle.subscribe(heard);
+    setResolvable(["neutral", "happy"]);
+
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(handle.vocabulary().emotionIds).toEqual(["neutral", "happy"]);
+  });
+
+  it("dispose unsubscribes the endpoints store, the catalog, posture and VRM loads", () => {
+    const {
+      handle,
+      setEndpoints,
+      changeAgentMotionIds,
+      setPosture,
+      triggerVrmLoaded,
+      endpointListeners,
+      catalogListeners,
+      postureListeners,
+      vrmLoadedListeners,
+    } = harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
     expect(endpointListeners()).toBe(1);
     expect(catalogListeners()).toBe(1);
+    expect(postureListeners()).toBe(1);
+    expect(vrmLoadedListeners()).toBe(1);
 
     handle.dispose();
 
     expect(endpointListeners()).toBe(0);
     expect(catalogListeners()).toBe(0);
+    expect(postureListeners()).toBe(0);
+    expect(vrmLoadedListeners()).toBe(0);
     setEndpoints({ tts_model: "tts-1" });
     changeAgentMotionIds();
+    setPosture({ state: "sitting" });
+    triggerVrmLoaded();
     expect(heard).not.toHaveBeenCalled();
   });
 });
