@@ -35,6 +35,7 @@ export type {
   ClientContext,
   Closeness,
   ControlEnvelope,
+  ControlReactionKind,
   // Emotion
   EmotionId,
   EmotionRegistry,
@@ -60,6 +61,7 @@ export type {
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,
   QuestionAnswer,
+  Reacted,
   ResistibleAction,
   // Client-only geometry (window-sit perch)
   ScreenPoint,
@@ -94,15 +96,18 @@ export type {
   // Voice direction schema
   VoiceSchema,
   VoiceSchemaProperty,
+  WaitedItem,
   WindowRect,
 } from "./types";
 
 export {
   BACKEND_EVENT_NAME,
   CHAT_APIS,
+  CONTROL_REACTION_KINDS,
   EXPRESS_STRENGTH_INTENSITY,
   EXPRESS_STRENGTHS,
   isChatApi,
+  isControlReactionKind,
   isExpressStrength,
   isResistibleAction,
   isWebSocketApi,

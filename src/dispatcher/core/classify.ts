@@ -146,7 +146,9 @@ export function isInstantReplyTurn(
   const family = resolveTriggerFamily(env);
   return (
     family === "ui_quit_cancelled" ||
-    ((family === "gesture_reaction" || family === "self_fall_dropped") &&
+    family === "fell" ||
+    family === "self_fall_dropped" ||
+    ((family === "touch" || family === "moved") &&
       (env.event_name.startsWith("proactive.touch_") ||
         INSTANT_REPLY_EVENT_NAMES.has(env.event_name)))
   );

@@ -37,7 +37,9 @@ const gestureMarker = (env: MarkerEnv): string =>
 
 const BACKGROUND_MARKERS = {
   idle_cue: () => "(I've gone quiet for a while)",
-  gesture_reaction: gestureMarker,
+  touch: gestureMarker,
+  moved: gestureMarker,
+  fell: gestureMarker,
   self_fall_dropped: gestureMarker,
   screen_app_switched: () => "(I just moved over to something else on my screen)",
   screen_long_session: () => "(I've been in the same thing on my screen for a while)",

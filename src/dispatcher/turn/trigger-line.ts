@@ -41,7 +41,9 @@ const TRIGGER_LINE_BY_FAMILY = {
       : translate("bubble.trigger_focus_finished", { planned: focus.planned_min });
   },
   user_turn: none,
-  gesture_reaction: none,
+  touch: none,
+  moved: none,
+  fell: none,
   self_fall_dropped: none,
   screen_long_session: none,
   signals_timer_batch: none,
