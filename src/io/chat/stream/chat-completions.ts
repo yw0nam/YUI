@@ -1,9 +1,4 @@
-/**
- * Pure Chat Completions helpers: request-message builders and a streaming chunk
- * reducer that normalizes `chat.completion.chunk` deltas into renderer-agnostic
- * items. No openai client import, no import from chat-client.ts (chat-client
- * imports from here).
- */
+/** Pure Chat Completions helpers: request-message builders and the streaming chunk reducer. */
 
 import type { Usage } from "../../../contract";
 import { renderGuideBlock } from "../../guide/guide-docs";
@@ -58,8 +53,7 @@ export function buildCCMessages(opts: BuildCCMessagesOpts): CCMessage[] {
   if (opts.postHistoryInstructions) {
     messages.push({ role: "system", content: opts.postHistoryInstructions });
   }
-  // The trailing user message carries the observation block, which changes every turn, after the
-  // transcript so provider prompt caches reuse only the unchanged prefix.
+  // The trailing user message carries the changing observation block after the cacheable transcript.
   const content = turnContent(opts.framedClientContext, opts.userText);
   const images = opts.imageDataUrls ?? [];
   const userContent: string | CCContentPart[] =
