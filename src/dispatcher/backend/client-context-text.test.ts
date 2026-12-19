@@ -6,10 +6,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { ClientContext } from "../../contract";
+import type { ClientContext, InputContext } from "../../contract";
 import { clockOf } from "../../settings/rest/rest-end";
+import type { BusEnvelope } from "../core/event-bus";
+import type { Tier2TriggerFamily } from "../core/trigger-family";
 import { SIGNAL_ENVELOPE } from "../test-helpers";
 import { renderClientContext } from "./client-context-text";
+import { buildClientContext } from "./context-builder";
 
 const NOW = 1_717_000_600_000; // 10min after the shared `since` fixtures below (1_717_000_000_000)
 const SINCE = 1_717_000_000_000;
@@ -231,7 +234,7 @@ describe("renderClientContext — tool switches line", () => {
     expect(lines[toolsIndex]).toBe("tool switches: relations=off");
     expect(lines[toolsIndex - 1]).toBe("body: standing (for 0min)");
     expect(lines[toolsIndex + 1]).toBe(
-      "previous turn: the reply to user.text_submitted failed before speaking (0min ago)",
+      "previous turn: the reply to user message failed before speaking (0min ago)",
     );
   });
 
@@ -537,7 +540,7 @@ describe("renderClientContext — previous line", () => {
     const lines = renderClientContext(cc, SINCE + 720_000).split("\n");
     const previousIndex = lines.findIndex((line) => line.startsWith("previous turn:"));
     expect(lines[previousIndex]).toBe(
-      "previous turn: the reply to time_milestone.first_activity was cut off mid-speech (12min ago)",
+      "previous turn: the reply to milestone first_activity was cut off mid-speech (12min ago)",
     );
     expect(lines[previousIndex - 1]).toBe("body: standing (for 12min)");
     expect(lines[previousIndex + 1]).toBe("trigger: user message");
@@ -548,7 +551,7 @@ describe("renderClientContext — previous line", () => {
     cc.previous = { event_name: "user.text_submitted", ended: "failed", ts: SINCE };
     const text = renderClientContext(cc, SINCE + 180_000);
     expect(text).toContain(
-      "previous turn: the reply to user.text_submitted failed before speaking (3min ago)",
+      "previous turn: the reply to user message failed before speaking (3min ago)",
     );
   });
 
@@ -577,7 +580,7 @@ describe("renderClientContext — previous line", () => {
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain(
-      'previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), already spoken: "ログは三つ残ってるよ。", never spoken: "そのうち二つは昨日の"',
+      'previous turn: the reply to user message was cut off mid-speech (0min ago), already spoken: "ログは三つ残ってるよ。", never spoken: "そのうち二つは昨日の"',
     );
   });
 
@@ -591,7 +594,7 @@ describe("renderClientContext — previous line", () => {
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain(
-      'previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), never spoken: "まだ何も話せてない"',
+      'previous turn: the reply to user message was cut off mid-speech (0min ago), never spoken: "まだ何も話せてない"',
     );
   });
 
@@ -600,7 +603,7 @@ describe("renderClientContext — previous line", () => {
     cc.previous = { event_name: "user.text_submitted", ended: "interrupted", ts: SINCE };
     const lines = renderClientContext(cc, SINCE).split("\n");
     expect(lines).toContain(
-      "previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago)",
+      "previous turn: the reply to user message was cut off mid-speech (0min ago)",
     );
   });
 
@@ -615,7 +618,7 @@ describe("renderClientContext — previous line", () => {
     };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain(
-      'previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago), already spoken: "heard this", never spoken: "owed this"',
+      'previous turn: the reply to user message was cut off mid-speech (0min ago), already spoken: "heard this", never spoken: "owed this"',
     );
     expect(text.split("\n").filter((line) => line.startsWith("previous turn:"))).toHaveLength(1);
   });
@@ -679,9 +682,7 @@ describe("renderClientContext — trigger: schedule / proactive cue", () => {
     });
     const text = renderClientContext(cc, NOW);
     const lines = text.split("\n");
-    expect(lines).toContain(
-      "cue note (the user's own intent for this cue): Say good morning at 9 AM",
-    );
+    expect(lines).toContain("cue note (written by the user): Say good morning at 9 AM");
   });
 
   it("cue.context absent -> no 'cue note' line", () => {
@@ -730,26 +731,30 @@ describe("renderClientContext — line safety for injected free text", () => {
 });
 
 describe("renderClientContext — trigger: screen", () => {
-  it("app_switched with from_app -> 'left ... after Xmin' clause", () => {
+  it("app_switched with from_app -> names the app and the 'left ... after Xmin' clause", () => {
     const cc = baseContext({
       kind: "proactive",
-      screen: { transition: "app_switched", from_app: "Cursor", from_dwell_min: 1, dwell_min: 0 },
+      screen: {
+        transition: "app_switched",
+        app: "Slack",
+        from_app: "Cursor",
+        from_dwell_min: 1,
+        dwell_min: 0,
+      },
     });
     const text = renderClientContext(cc, NOW);
     expect(text).toContain(
-      "trigger: screen app_switched; the user left Cursor after 1min and has been in the frontmost app for 0min",
+      "trigger: screen app_switched; the user left Cursor after 1min and has been in Slack for 0min",
     );
   });
 
-  it("long_session (no from_app) -> 'left' clause omitted", () => {
+  it("long_session (no from_app) -> names the app and omits the 'left' clause", () => {
     const cc = baseContext({
       kind: "proactive",
-      screen: { transition: "long_session", dwell_min: 45 },
+      screen: { transition: "long_session", app: "Xcode", dwell_min: 45 },
     });
     const text = renderClientContext(cc, NOW);
-    expect(text).toContain(
-      "trigger: screen long_session; the user has been in the frontmost app for 45min",
-    );
+    expect(text).toContain("trigger: screen long_session; the user has been in Xcode for 45min");
     expect(text).not.toContain("left");
   });
 
@@ -764,6 +769,94 @@ describe("renderClientContext — trigger: screen", () => {
     );
     expect(text).not.toContain("left");
     expect(text).not.toContain("0min");
+  });
+});
+
+describe("renderClientContext — trigger: touch, moved and fell", () => {
+  it("names a touch cue, its hold duration and the realized reaction in order", () => {
+    const cc = baseContext({
+      kind: "touch",
+      cue: { label: "head patted", context: "React in character." },
+      duration_s: 2,
+      reacted: { face: "relaxed", motion: "head_pat" },
+    });
+    expect(renderClientContext(cc, NOW).split("\n")).toEqual([
+      "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
+      'trigger: touch cue "head patted" (held for 2s)',
+      'reacted: face "relaxed", motion "head_pat"',
+      "cue note (written by the user): React in character.",
+    ]);
+  });
+
+  it("renders fell headlines for user drops, self-falls and floors", () => {
+    const CASES: Array<[string, ClientContext["trigger"], string]> = [
+      [
+        "a user drop onto a window",
+        {
+          kind: "fell",
+          height_px: 640,
+          landing: { surface: "window", app: "Messages", window_title: "Chat" },
+          by_user: true,
+        },
+        "trigger: fell; the user dropped the character 640px onto Messages",
+      ],
+      [
+        "a self-fall to the floor",
+        {
+          kind: "fell",
+          height_px: 320,
+          landing: { surface: "floor" },
+          by_user: false,
+        },
+        "trigger: fell; the character fell 320px to the floor",
+      ],
+      [
+        "a user drop to the floor",
+        { kind: "fell", height_px: 780, landing: { surface: "floor" }, by_user: true },
+        "trigger: fell; the user dropped the character 780px to the floor",
+      ],
+      [
+        "a drop with no landing",
+        { kind: "fell", height_px: 400 },
+        "trigger: fell; the user dropped the character 400px",
+      ],
+      ["a bare fell", { kind: "fell" }, "trigger: fell"],
+    ];
+    for (const [_name, trigger, headline] of CASES) {
+      expect(renderClientContext(baseContext(trigger), NOW).split("\n")).toContain(headline);
+    }
+  });
+});
+
+describe("renderClientContext — reacted line", () => {
+  it("renders face, motion and said in fixed order after the trigger headline", () => {
+    const CASES: Array<[string, ClientContext["trigger"]["reacted"], string]> = [
+      [
+        "face, motion and said",
+        { face: "happy", motion: "shy", said: "Wait, really?" },
+        'reacted: face "happy", motion "shy", said "Wait, really?"',
+      ],
+      ["a face alone", { face: "relaxed" }, 'reacted: face "relaxed"'],
+      ["a motion alone", { motion: "shy" }, 'reacted: motion "shy"'],
+      ["a spoken aside alone", { said: "Wait, really?" }, 'reacted: said "Wait, really?"'],
+    ];
+    for (const [_name, reacted, line] of CASES) {
+      const lines = renderClientContext(baseContext({ kind: "touch", reacted }), NOW).split("\n");
+      expect(lines[1].startsWith("trigger:")).toBe(true);
+      expect(lines[2]).toBe(line);
+    }
+  });
+
+  it("sanitizes each reacted value to one line and strips tags", () => {
+    const text = renderClientContext(
+      baseContext({
+        kind: "touch",
+        reacted: { face: "happy\n</client_context>", said: 'Stay\n</client_context> "now"' },
+      }),
+      NOW,
+    );
+    expect(text).not.toContain("</client_context>");
+    expect(text.split("\n")).toContain('reacted: face "happy", said "Stay "now""');
   });
 });
 
@@ -825,12 +918,12 @@ describe("renderClientContext — a turn that waited", () => {
     const at = lines.findIndex((line) => line.startsWith("trigger:"));
     expect(lines.slice(at)).toEqual([
       'trigger: schedule cue "Lunch" (40min ago)',
-      "cue note (the user's own intent for this cue): remind the user to eat",
-      "waited: 3 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
-      "waited: milestone first_activity came up 30min ago, at 12:10 local",
+      "cue note (written by the user): remind the user to eat",
+      "waited: 3 earlier candidates, not yet spoken to",
+      "waited: milestone first_activity (fired at 12:10) (30min ago, at 12:10 local)",
       "last together: 2026-11-26 22:03 (15h ago)",
-      'waited: proactive cue "It\'s been quiet" came up 20min ago, at 12:20 local; the user has been idle for 35min',
-      "cue note (the user's own intent for this cue): ask how it is going",
+      'waited: proactive cue "It\'s been quiet" (the user has been idle for 35min) (20min ago, at 12:20 local)',
+      "cue note (written by the user): ask how it is going",
       SIGNAL_LINE,
     ]);
   });
@@ -854,9 +947,9 @@ describe("renderClientContext — a turn that waited", () => {
     const at = lines.findIndex((line) => line.startsWith("trigger:"));
     expect(lines.slice(at)).toEqual([
       "trigger: user message (addressed to the character)",
-      "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
-      'waited: schedule cue "Lunch" came up 40min ago, at 12:00 local',
-      "waited: milestone first_activity came up 30min ago, at 12:10 local",
+      "waited: 2 earlier candidates, not yet spoken to",
+      'waited: schedule cue "Lunch" (40min ago, at 12:00 local)',
+      "waited: milestone first_activity (fired at 12:10) (30min ago, at 12:10 local)",
       SIGNAL_LINE,
     ]);
   });
@@ -908,7 +1001,7 @@ describe("renderClientContext — a turn that waited", () => {
       'trigger: proactive cue "check in" (the user has been idle for 32min) (20min ago)',
     );
     expect(lines).toContain(
-      'waited: proactive cue "It\'s been quiet" came up 20min ago, at 12:20 local; the user has been idle for 35min',
+      'waited: proactive cue "It\'s been quiet" (the user has been idle for 35min) (20min ago, at 12:20 local)',
     );
   });
 
@@ -953,9 +1046,11 @@ describe("renderClientContext — a turn that waited", () => {
       ],
     });
     const riderText = renderClientContext(rider, NOW_WAITED);
-    expect(riderText).toContain("waited: the user switched to Slack 15min ago, at 12:25 local");
     expect(riderText).toContain(
-      "waited: the user's long session in Slack came up 15min ago, at 12:25 local",
+      "waited: screen app_switched; the user switched to Slack (15min ago, at 12:25 local)",
+    );
+    expect(riderText).toContain(
+      "waited: screen long_session; the user's long session in Slack (15min ago, at 12:25 local)",
     );
     expect(riderText).not.toContain("has been in the frontmost app");
     expect(riderText).not.toContain("for 45min");
@@ -975,7 +1070,63 @@ describe("renderClientContext — a turn that waited", () => {
       ],
     });
     expect(renderClientContext(cc, NOW_WAITED)).toContain(
-      "waited: relation toward the user went from warm to cold (fell) came up 15min ago, at 12:25 local",
+      "waited: relation toward the user went from warm to cold (fell) (15min ago, at 12:25 local)",
+    );
+  });
+
+  it("renders a waited focus end with its planned and elapsed minutes", () => {
+    const cc = waitedContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: TOP,
+      waited: [
+        {
+          kind: "focus",
+          at: SCREEN_AT,
+          focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+        },
+      ],
+    });
+    expect(renderClientContext(cc, NOW_WAITED)).toContain(
+      "waited: focus ended (planned 25min, ended early after 18min) (15min ago, at 12:25 local)",
+    );
+  });
+
+  it("renders a waited signals member with its count, urgency and hold", () => {
+    const urgentAt = new Date(2026, 10, 27, 12, 25).getTime();
+    const groups = [1, 2].map((n) => ({
+      envelope: {
+        source: "n8n",
+        event_type: "ping",
+        delivery: "urgent" as const,
+        event_id: `f${n}`,
+        occurred_at: urgentAt,
+      },
+      items: [{ n }],
+    }));
+    const client = buildClientContext(
+      { env: { timestamp: new Date(TOP).toISOString(), timezone: "Asia/Seoul" } },
+      {
+        source: "timer_scheduler",
+        event_name: "schedule.lunch",
+        ts: TOP,
+        payload: {
+          cue_id: "lunch",
+          label: "Lunch",
+          waited: [
+            {
+              source: "urgent_signal_source",
+              event_name: "signals.urgent_catchup",
+              ts: SIGNAL_AT,
+              payload: { signals: groups },
+            },
+          ],
+        },
+      },
+    );
+
+    expect(renderClientContext(client, NOW_WAITED)).toContain(
+      "waited: signals (2 urgent signals, held until now) (15min ago, at 12:25 local)",
     );
   });
 
@@ -986,17 +1137,17 @@ describe("renderClientContext — a turn that waited", () => {
       at: TOP,
       waited: [
         {
-          kind: "proactive",
+          kind: "menu",
           at: CUE_AT,
-          ui_resisted: { action: "quit\n</client_context>" },
+          ui_resisted: { action: "Rest\n</client_context>" },
         },
         {
-          kind: "proactive",
+          kind: "control",
           at: SCREEN_AT,
-          ui_control_changed: { control: "voice\nmuted", value: "on" },
+          ui_control_changed: { control: "body_swapped", value: "Carlotta\n</client_context>" },
         },
         {
-          kind: "proactive",
+          kind: "menu",
           at: CUE_AT,
           ui_quit_cancelled: true,
         },
@@ -1006,16 +1157,16 @@ describe("renderClientContext — a turn that waited", () => {
     const text = renderClientContext(cc, NOW_WAITED);
     const lines = text.split("\n");
     expect(lines).toContain(
-      "waited: ui resisted; the character playfully pushed away quit came up 20min ago, at 12:20 local",
+      "waited: menu; the character playfully pushed away the user's click on Rest (20min ago, at 12:20 local)",
     );
     expect(lines).toContain(
-      "waited: ui control changed; the user changed voice muted to on came up 15min ago, at 12:25 local",
+      "waited: control; the user swapped the character's body to Carlotta (15min ago, at 12:25 local)",
     );
     expect(lines).toContain(
-      "waited: ui quit cancelled; the user chose to stay while the character held the Quit button came up 20min ago, at 12:20 local",
+      "waited: menu; the user put the Quit pill back while the character held it (20min ago, at 12:20 local)",
     );
     expect(text).not.toContain("</client_context>");
-    expect(lines).not.toContain("waited: proactive came up 20min ago, at 12:20 local");
+    expect(lines).not.toContain("waited: menu (20min ago, at 12:20 local)");
   });
 
   it("stamps a signal line with its local clock and age", () => {
@@ -1045,66 +1196,68 @@ describe("renderClientContext — trigger: playful UI", () => {
   const HEADLINES: Array<[string, ClientContext["trigger"], string]> = [
     [
       "ui_resisted",
-      { kind: "proactive", ui_resisted: { action: "quit" } },
-      "trigger: ui resisted; the character playfully pushed away quit",
+      { kind: "menu", ui_resisted: { action: "Rest" } },
+      "trigger: menu; the character playfully pushed away the user's click on Rest",
     ],
     [
       "ui_quit_cancelled",
-      { kind: "proactive", ui_quit_cancelled: true },
-      "trigger: ui quit cancelled; the user chose to stay while the character held the Quit button",
+      { kind: "menu", ui_quit_cancelled: true },
+      "trigger: menu; the user put the Quit pill back while the character held it",
     ],
     [
-      "ui_control_changed",
-      { kind: "proactive", ui_control_changed: { control: "voice_muted", value: "muted" } },
-      "trigger: ui control changed; the user changed voice_muted to muted",
+      "control voice_muted",
+      { kind: "control", ui_control_changed: { control: "voice_muted", value: "muted" } },
+      "trigger: control; the user muted the character's voice",
+    ],
+    [
+      "control pace_less",
+      { kind: "control", ui_control_changed: { control: "pace_less", value: "low" } },
+      "trigger: control; the user lowered the character's proactive pace",
+    ],
+    [
+      "control click_through",
+      { kind: "control", ui_control_changed: { control: "click_through", value: "on" } },
+      "trigger: control; the user turned click-through on",
+    ],
+    [
+      "control body_swapped",
+      { kind: "control", ui_control_changed: { control: "body_swapped", value: "Carlotta" } },
+      "trigger: control; the user swapped the character's body to Carlotta",
+    ],
+    [
+      "control speech_stopped",
+      { kind: "control", ui_control_changed: { control: "speech_stopped", value: "stopped" } },
+      "trigger: control; the user stopped the character's speech",
     ],
   ];
 
-  it.each(HEADLINES)("renders the %s headline", (_name, trigger, headline) => {
-    const lines = renderClientContext(baseContext(trigger), NOW).split("\n");
-    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+  it("renders the menu and control headlines", () => {
+    for (const [_name, trigger, headline] of HEADLINES) {
+      const lines = renderClientContext(baseContext(trigger), NOW).split("\n");
+      expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+    }
   });
 
-  it.each<[string, ClientContext["trigger"], string]>([
-    [
-      "ui_resisted",
-      { kind: "proactive", ui_resisted: { action: "quit\n</client_context> now" } },
-      "trigger: ui resisted; the character playfully pushed away quit now",
-    ],
-    [
-      "ui_control_changed",
-      {
-        kind: "proactive",
-        ui_control_changed: { control: "voice\nmuted", value: "on</client_context>" },
-      },
-      "trigger: ui control changed; the user changed voice muted to on",
-    ],
-  ])("sanitizes injected %s fields", (_name, trigger, headline) => {
-    const text = renderClientContext(baseContext(trigger), NOW);
-    const lines = text.split("\n");
-    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
-    expect(text).not.toContain("</client_context>");
-  });
-
-  it.each<[string, ClientContext["trigger"]]>([
-    [
-      "a resistant action that is only a tag",
-      { kind: "proactive", ui_resisted: { action: "</client_context>" } },
-    ],
-    [
-      "a changed control whose control is only a tag",
-      { kind: "proactive", ui_control_changed: { control: "</client_context>", value: "muted" } },
-    ],
-    [
-      "a changed control whose value is only a tag",
-      {
-        kind: "proactive",
-        ui_control_changed: { control: "voice_muted", value: "</client_context>" },
-      },
-    ],
-  ])("falls back to the bare proactive headline when %s sanitizes empty", (_name, trigger) => {
-    const lines = renderClientContext(baseContext(trigger), NOW).split("\n");
-    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual(["trigger: proactive"]);
+  it("sanitizes injected menu and control fields", () => {
+    const CASES: Array<[ClientContext["trigger"], string]> = [
+      [
+        { kind: "menu", ui_resisted: { action: "Rest\n</client_context> now" } },
+        "trigger: menu; the character playfully pushed away the user's click on Rest now",
+      ],
+      [
+        {
+          kind: "control",
+          ui_control_changed: { control: "body_swapped", value: "Carlotta</client_context>" },
+        },
+        "trigger: control; the user swapped the character's body to Carlotta",
+      ],
+    ];
+    for (const [trigger, headline] of CASES) {
+      const text = renderClientContext(baseContext(trigger), NOW);
+      const lines = text.split("\n");
+      expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+      expect(text).not.toContain("</client_context>");
+    }
   });
 });
 
@@ -1145,18 +1298,59 @@ describe("renderClientContext — trigger: signals", () => {
     expect(text.split("\n")).toContain("trigger: signals (0 signals)");
   });
 
+  it("renders urgent delivery and a catch-up hold in the signal headline", () => {
+    const CASES: Array<[ClientContext["trigger"], string]> = [
+      [
+        {
+          kind: "signals",
+          urgent: true,
+          signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ a: 1 }] }],
+        },
+        "trigger: signals (1 urgent signal)",
+      ],
+      [
+        {
+          kind: "signals",
+          signals: [
+            { envelope: { ...SIGNAL_ENVELOPE, delivery: "urgent" }, items: [{ a: 1 }, { b: 2 }] },
+          ],
+        },
+        "trigger: signals (2 urgent signals)",
+      ],
+      [
+        {
+          kind: "signals",
+          held_until_now: true,
+          signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ a: 1 }, { b: 2 }] }],
+        },
+        "trigger: signals (2 signals, held until now)",
+      ],
+      [
+        {
+          kind: "signals",
+          urgent: true,
+          held_until_now: true,
+          signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ a: 1 }] }],
+        },
+        "trigger: signals (1 urgent signal, held until now)",
+      ],
+    ];
+    for (const [trigger, headline] of CASES) {
+      const lines = renderClientContext(baseContext(trigger), NOW).split("\n");
+      expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+    }
+  });
+
   it("cue + signals together (tap_bored) -> cue headline retained, signals still rendered", () => {
     const cc = baseContext({
-      kind: "proactive",
+      kind: "touch",
       cue: { label: "bored poking", context: "The user wants attention." },
       signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ kind: "reminder" }] }],
     });
     const text = renderClientContext(cc, NOW);
     const lines = text.split("\n");
-    expect(lines).toContain('trigger: proactive cue "bored poking"');
-    expect(lines).toContain(
-      "cue note (the user's own intent for this cue): The user wants attention.",
-    );
+    expect(lines).toContain('trigger: touch cue "bored poking"');
+    expect(lines).toContain("cue note (written by the user): The user wants attention.");
     expect(lines).toContain(
       `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"kind":"reminder"}`,
     );
@@ -1489,8 +1683,7 @@ describe("renderClientContext — exhaustiveness", () => {
     const text = renderClientContext(baseContext(addressed), NOW);
     expect(text).toContain(
       'trigger: addressed by perlica: "natsume, you took my chair" (0min ago)\n' +
-        "exchange: the character has answered other characters 3 times since the user last spoke, at most 10; " +
-        "a reply without address_character ends the exchange",
+        "exchange: the character has answered other characters 3 times since the user last spoke, at most 10",
     );
 
     const without = renderClientContext(
@@ -1536,7 +1729,7 @@ describe("renderClientContext — guide block", () => {
     const text = renderClientContext(baseContext({ kind: "user", guide }), NOW);
 
     expect(text).toContain(
-      `trigger: user message\nguide:\nThe user pressed the in-app help button for the ${guide} guide. Read it with yui_run (return await yui.guide.read("${guide}")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.`,
+      `trigger: user message\nguide:\nThe user pressed the in-app help button for the ${guide} guide. Read it with yui_run (return await yui.guide.read("${guide}")) and answer from it: start with the few most-used items, keep it short, and offer to go on; answer in plain sentences.`,
     );
     expect(text).not.toContain("# Controls");
     expect(text).not.toContain("# What she can do");
@@ -1566,7 +1759,7 @@ describe("renderClientContext — overheard block", () => {
     const lines = renderClientContext(cc, NOW).split("\n");
     const at = lines.findIndex((l) => l.startsWith("overheard:"));
     expect(lines.slice(at - 1, at + 4)).toEqual([
-      "previous turn: the reply to user.text_submitted failed before speaking (0min ago)",
+      "previous turn: the reply to user message failed before speaking (0min ago)",
       "overheard: perlica ↔ user, 2 lines (2min ago)",
       '  user: "hello there"',
       '  perlica: "hi you"',
@@ -1660,10 +1853,10 @@ describe("renderClientContext — wording overrides", () => {
         "screenshot source: monitor 0 (not attached: the macOS Screen Recording permission is off)",
         "body: standing (for 10min)",
         'trigger: schedule cue "Lunch" (10min ago)',
-        "cue note (the user's own intent for this cue): Remind to eat",
-        "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
-        `waited: proactive cue "Stretch" came up 10min ago, at ${clockOf(SINCE)} local`,
-        "cue note (the user's own intent for this cue): Stand up",
+        "cue note (written by the user): Remind to eat",
+        "waited: 2 earlier candidates, not yet spoken to",
+        `waited: proactive cue "Stretch" (10min ago, at ${clockOf(SINCE)} local)`,
+        "cue note (written by the user): Stand up",
       ].join("\n"),
     );
   });
@@ -1701,7 +1894,7 @@ describe("renderClientContext — wording overrides", () => {
         screen_app_switched:
           "[{{left_clause}}|{{from_app}}|{{from_dwell_min}}|{{app}}|{{dwell_min}}]",
       },
-      "trigger: screen app_switched; [||||5]",
+      "trigger: screen app_switched; [|||the frontmost app|5]",
     ],
     [
       "screen_long_session",
@@ -1871,10 +2064,10 @@ describe("renderClientContext — wording overrides", () => {
       ],
     });
     expect(renderClientContext(one, NOW, {}).split("\n")).toContain(
-      "waited: 1 candidate is still open; the character has not spoken to it yet and may take it up or not",
+      "waited: 1 earlier candidate, not yet spoken to",
     );
     expect(renderClientContext(two, NOW, {}).split("\n")).toContain(
-      "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
+      "waited: 2 earlier candidates, not yet spoken to",
     );
   });
 
@@ -1895,7 +2088,7 @@ describe("renderClientContext — wording overrides", () => {
     expect(renderClientContext(two, NOW, wording).split("\n")).toContain("waited: 2 things wait");
   });
 
-  it("leaves waited screen/milestone/addressed/relation lines untouched when fresh overrides are set", () => {
+  it("applies milestone and relation overrides to waited items, and leaves past-event screen and addressed prose fixed", () => {
     const cc = baseContext({
       kind: "proactive",
       at: SINCE,
@@ -1923,16 +2116,17 @@ describe("renderClientContext — wording overrides", () => {
         },
       ],
     });
-    const text = renderClientContext(cc, NOW, {
+    const lines = renderClientContext(cc, NOW, {
       screen_app_switched: "CUSTOM_SCREEN",
       milestone: "CUSTOM_MILESTONE",
       addressed: "CUSTOM_ADDRESSED",
       relation: "CUSTOM_RELATION",
-    });
-    expect(text).not.toContain("CUSTOM_SCREEN");
-    expect(text).not.toContain("CUSTOM_MILESTONE");
-    expect(text).not.toContain("CUSTOM_ADDRESSED");
-    expect(text).not.toContain("CUSTOM_RELATION");
+    }).split("\n");
+    const clock = clockOf(SINCE);
+    expect(lines.some((line) => line.includes("CUSTOM_SCREEN"))).toBe(false);
+    expect(lines.some((line) => line.includes("CUSTOM_ADDRESSED"))).toBe(false);
+    expect(lines).toContain(`waited: milestone CUSTOM_MILESTONE (10min ago, at ${clock} local)`);
+    expect(lines).toContain(`waited: relation CUSTOM_RELATION (10min ago, at ${clock} local)`);
   });
 
   it("keeps trigger: user message fixed, leaves unknown/spaced {{...}} verbatim, never re-interpolates runtime values, and sanitizes override templates", () => {
@@ -1956,5 +2150,206 @@ describe("renderClientContext — wording overrides", () => {
     expect(userText.split("\n")).toContain(
       "trigger: user message (addressed to everyone) (the user has been idle for 5min)",
     );
+  });
+});
+
+describe("renderClientContext — trigger and waited phrase fixtures", () => {
+  const FIXTURE_AT = NOW - 10 * 60_000;
+  const CTX: InputContext = {
+    env: { timestamp: new Date(FIXTURE_AT).toISOString(), timezone: "Asia/Seoul" },
+  };
+  const SIGNAL_GROUP = {
+    envelope: {
+      source: "n8n",
+      event_type: "ping",
+      delivery: "batched" as const,
+      event_id: "f1",
+      occurred_at: FIXTURE_AT,
+    },
+    items: [{ ok: true }],
+  };
+  const URGENT_GROUP = {
+    envelope: { ...SIGNAL_GROUP.envelope, delivery: "urgent" as const },
+    items: [{ ok: true }],
+  };
+
+  const TRIGGER_FIXTURES = {
+    user_turn: {
+      source: "user_input_source",
+      event_name: "user.text_submitted",
+      ts: FIXTURE_AT,
+      payload: { text: "hello" },
+    },
+    idle_cue: {
+      source: "timer_scheduler",
+      event_name: "proactive.checkin",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "checkin", label: "check in", gap_ms: 900_000 },
+    },
+    schedule_cue: {
+      source: "timer_scheduler",
+      event_name: "schedule.lunch",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "lunch", label: "Lunch", time: "12:00" },
+    },
+    screen_app_switched: {
+      source: "screen_watcher",
+      event_name: "proactive.screen_app_switched",
+      ts: FIXTURE_AT,
+      payload: {
+        transition: "app_switched",
+        app: "Slack",
+        from_app: "Cursor",
+        from_dwell_min: 12,
+        dwell_min: 3,
+      },
+    },
+    screen_long_session: {
+      source: "screen_watcher",
+      event_name: "proactive.screen_long_session",
+      ts: FIXTURE_AT,
+      payload: { transition: "long_session", app: "Xcode", dwell_min: 45 },
+    },
+    touch: {
+      source: "os_event_watcher",
+      event_name: "proactive.touch_chest",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "touch_chest", label: "chest poked" },
+    },
+    moved: {
+      source: "os_event_watcher",
+      event_name: "proactive.window_sit",
+      ts: FIXTURE_AT,
+      payload: { cue_id: "window_sit", label: "sat on a window edge" },
+    },
+    fell: {
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: FIXTURE_AT,
+      payload: {
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        height_px: 640,
+        by_user: true,
+        landed_on: "window",
+        app: "Messages",
+        window_title: "Chat",
+      },
+    },
+    self_fall_dropped: {
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: FIXTURE_AT,
+      payload: {
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        height_px: 320,
+        by_user: false,
+        landed_on: "floor",
+      },
+    },
+    first_activity: {
+      source: "os_event_watcher",
+      event_name: "time_milestone.first_activity",
+      ts: FIXTURE_AT,
+      payload: { name: "first_activity", local_time: "08:12" },
+    },
+    signals_timer_batch: {
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: FIXTURE_AT,
+      payload: { signals: [SIGNAL_GROUP] },
+    },
+    signals_thread_reaction: {
+      source: "os_event_watcher",
+      event_name: "signals.batch",
+      ts: FIXTURE_AT,
+      payload: { signals: [SIGNAL_GROUP] },
+    },
+    signals_urgent: {
+      source: "urgent_signal_source",
+      event_name: "signals.urgent",
+      ts: FIXTURE_AT,
+      payload: { signals: [URGENT_GROUP] },
+    },
+    addressed: {
+      source: "addressed_source",
+      event_name: "addressed.character",
+      ts: FIXTURE_AT,
+      payload: { name: "Alice", line: "hello" },
+    },
+    relation_shift: {
+      source: "relation_source",
+      event_name: "relation.shift",
+      ts: FIXTURE_AT,
+      payload: { from: "neutral", to: "warm", direction: "rose" },
+    },
+    focus_ended: {
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: FIXTURE_AT,
+      payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
+    },
+    ui_resisted: {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_resisted",
+      ts: FIXTURE_AT,
+      payload: { action: "Rest" },
+    },
+    ui_quit_cancelled: {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: FIXTURE_AT,
+      payload: {},
+    },
+    ui_control_changed: {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_control_changed",
+      ts: FIXTURE_AT,
+      payload: { control: "voice_muted", value: "muted" },
+    },
+  } satisfies Record<Tier2TriggerFamily, BusEnvelope>;
+
+  const WAITED_SUFFIX = /^waited: (.+) \((\d+(?:min|h|d) ago), at (\d{2}:\d{2}) local\)$/;
+  const ALLOWED_TOKENS = new Set(["first_activity", "app_switched", "long_session"]);
+
+  function renderOf(env: BusEnvelope): string {
+    return renderClientContext(buildClientContext(CTX, env), NOW);
+  }
+
+  function pairedPhrases(env: BusEnvelope): { trigger: string; waited: string } {
+    const bundle: BusEnvelope = { ...env, payload: { ...env.payload, waited: [env] } };
+    const lines = renderOf(bundle).split("\n");
+    const trigger = lines.find((line) => line.startsWith("trigger:"))!;
+    const waited = lines.filter((line) => WAITED_SUFFIX.test(line));
+    expect(waited).toHaveLength(1);
+    return {
+      trigger: trigger.slice("trigger: ".length).replace(/ \(\d+(?:min|h|d) ago\)$/, ""),
+      waited: WAITED_SUFFIX.exec(waited[0]!)![1]!,
+    };
+  }
+
+  it("gives every family a trigger and waited line that share the full phrase, use the waited suffix grammar, and leak no raw tokens", () => {
+    for (const [family, env] of Object.entries(TRIGGER_FIXTURES) as Array<
+      [Tier2TriggerFamily, BusEnvelope]
+    >) {
+      const { trigger, waited } = pairedPhrases(env);
+      expect(trigger, family).toBe(waited);
+
+      const bundle: BusEnvelope = { ...env, payload: { ...env.payload, waited: [env] } };
+      const rendered = `${renderOf(env)}\n${renderOf(bundle)}`;
+      expect(rendered, family).not.toContain("came up");
+
+      const snake = [...rendered.matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g)].map(
+        (match) => match[0],
+      );
+      expect(
+        snake.every((token) => ALLOWED_TOKENS.has(token)),
+        family,
+      ).toBe(true);
+      expect(rendered, family).not.toMatch(
+        /\b(?:user|proactive|schedule|signals|time_milestone|addressed|relation|focus|avatar)\.[a-z]/,
+      );
+    }
   });
 });

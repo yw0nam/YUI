@@ -25,7 +25,7 @@ On Hermes, expression cues arrive on the WebSocket transport only; Chat Completi
 ## What differs by wire
 
 - **History holder.** The client keeps the conversation history on `chat_completions` and resends it, and the backend keeps it on `websocket` ([websocket-transport.md](../reference/websocket-transport.md)).
-- **A turn no user spoke.** The request transports send the background marker where the utterance would be, while WebSocket sends `text: ""` ([websocket-transport.md](../reference/websocket-transport.md)).
+- **A turn no user spoke.** The request transports send the framed `<observation>` block alone in the trailing user message, with no marker, while WebSocket sends `text: ""` ([websocket-transport.md](../reference/websocket-transport.md)).
 - **Images.** The request transports send every image of a turn, while WebSocket sends them only when the backend states image room, fitted to that room, and leaves them out otherwise ([websocket-transport.md](../reference/websocket-transport.md)).
-- **Where `client_context` rides.** It is a system message after the transcript on `chat_completions`, and the `client_context` field on `websocket` ([client-context.md](../reference/client-context.md)).
+- **Where `client_context` rides.** It is the `<observation>` block opening the trailing user message on `chat_completions`, and the `client_context` field on `websocket` ([client-context.md](../reference/client-context.md)).
 - **Tool status timing.** A tool call the client did not register shows `done` alone on `chat_completions`, when the held call is released by a `finish_reason` or the stream end ([client-tools.md](../reference/client-tools.md)).

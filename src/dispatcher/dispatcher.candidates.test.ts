@@ -353,7 +353,7 @@ describe("dispatcher — candidate records", () => {
     expect(records).toEqual([
       record({
         event_name: "proactive.touch_chest",
-        kind: "proactive",
+        kind: "touch",
         label: "touch_chest",
         due_at: NOW + 1,
         holds: [],

@@ -354,11 +354,10 @@ const realFactories: ConfiguredBootstrapFactories = {
       stepAside,
       frontmostTracker,
       activeMood,
-      relations: phase1.conversation.relationsStore,
       config,
       renderer,
       availability: () => availability,
-      speech: { speakAside: (text) => voice.speechPlayback.speakAside(text) },
+      speech: { speakAsideAndWait: (text) => voice.speechPlayback.speakAsideAndWait(text) },
       surfaces,
     });
     register(playful.dispose);

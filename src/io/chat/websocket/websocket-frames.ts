@@ -118,7 +118,7 @@ export interface ReadyFrame {
 
 export interface WebSocketTurnFrame {
   turn_id: string;
-  /** The `<client_context>` block text, exactly as the other transports send it. */
+  /** The `<observation>` block text, exactly as the other transports send it. */
   client_context: string;
   /** The user utterance; `""` on a turn no user typed or spoke. */
   text: string;

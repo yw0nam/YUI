@@ -473,6 +473,16 @@ export interface SkillTurn {
 /** A bundled guide doc the backend answers from. */
 export type GuideKey = "controls" | "capabilities";
 
+/** What Tier 1 or the Quit take realized for a gesture: the face and motion, or the aside spoken. */
+export interface Reacted {
+  /** The face the character showed. */
+  face?: string;
+  /** The motion the character played; absent when a held posture dropped it. */
+  motion?: string;
+  /** The aside the Quit take spoke and the user heard. */
+  said?: string;
+}
+
 /** trigger envelope describing what fired this backend turn. */
 export interface TriggerMeta {
   kind:
@@ -483,7 +493,12 @@ export interface TriggerMeta {
     | "milestone"
     | "addressed"
     | "relation"
-    | "focus";
+    | "focus"
+    | "touch"
+    | "moved"
+    | "fell"
+    | "menu"
+    | "control";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
   /** user only: the unified chat window's recipient pick — one preset, or everyone. */
@@ -516,7 +531,21 @@ export interface TriggerMeta {
   /** proactive.ui_quit_cancelled: the user put the Quit pill back while the character held it. */
   ui_quit_cancelled?: true;
   /** proactive.ui_control_changed — the user changed one of the character's controls. */
-  ui_control_changed?: { control: string; value: string };
+  ui_control_changed?: { control: ControlReactionKind; value: string };
+  /** proactive.head_pat — the hold in whole seconds, at least 1. */
+  duration_s?: number;
+  /** proactive.dropped — the fall distance in screen points. */
+  height_px?: number;
+  /** proactive.dropped — what caught the fall. */
+  landing?: { surface: "floor" | "window"; app?: string; window_title?: string };
+  /** proactive.dropped — the user released the drag rather than a self-started fall. */
+  by_user?: boolean;
+  /** signals.* — urgent delivery fired the turn. */
+  urgent?: boolean;
+  /** signals.* — the groups waited in their buffer until this slot. */
+  held_until_now?: boolean;
+  /** What the local Tier 1 reaction or the Quit take realized for the gesture. */
+  reacted?: Reacted;
   /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
@@ -544,9 +573,18 @@ export type WaitedItem = Pick<
   | "screen"
   | "idle_elapsed_min"
   | "relation"
+  | "focus"
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
+  | "duration_s"
+  | "height_px"
+  | "landing"
+  | "by_user"
+  | "reacted"
+  | "signals"
+  | "urgent"
+  | "held_until_now"
 > & {
   /** Epoch ms of the member's own fire. */
   at: number;
@@ -666,7 +704,7 @@ export interface ClientContext {
   together?: { first_met_on: string; day: number };
   /** The other open presets' names as the tools accept them, read this turn; absent when none. */
   open_characters?: string[];
-  /** The waiting Threads, read this turn; main's window only, on user-started turns. */
+  /** The waiting Threads, read this turn; main's window only. */
   threads_waiting?: { total: number; by_source: Array<{ source: string; count: number }> };
   /** The Threads the user attached to this turn's message; main's window only, on that turn only. */
   threads_attached?: AttachedThread[];
@@ -741,6 +779,21 @@ export type ResistibleAction = (typeof RESISTIBLE_ACTIONS)[number];
 
 export function isResistibleAction(v: unknown): v is ResistibleAction {
   return (RESISTIBLE_ACTIONS as readonly unknown[]).includes(v);
+}
+
+/** The closed set of control changes the control trigger family renders. */
+export const CONTROL_REACTION_KINDS = [
+  "voice_muted",
+  "pace_less",
+  "click_through",
+  "body_swapped",
+  "speech_stopped",
+] as const;
+
+export type ControlReactionKind = (typeof CONTROL_REACTION_KINDS)[number];
+
+export function isControlReactionKind(v: unknown): v is ControlReactionKind {
+  return (CONTROL_REACTION_KINDS as readonly unknown[]).includes(v);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

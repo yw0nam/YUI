@@ -502,7 +502,7 @@ describe("createTapSource — head pat", () => {
     ]);
   });
 
-  it("ends the pat with a tier1 release and one tier2 cue carrying the rounded hold", () => {
+  it("ends the pat with a tier1 release and one tier2 cue carrying the rounded hold duration", () => {
     const { source, pushed, setTime } = harness(headPoints(), undefined, null, patConfig());
     source.handlePatStart();
     setTime(3_400);
@@ -518,7 +518,7 @@ describe("createTapSource — head pat", () => {
         source: "os_event_watcher",
         event_name: "proactive.head_pat",
         ts: 3_400,
-        payload: { cue_id: "head_pat", label: "head patted", context: "held for 2s" },
+        payload: { cue_id: "head_pat", label: "head patted", duration_s: 2 },
       },
     ]);
   });
@@ -532,11 +532,11 @@ describe("createTapSource — head pat", () => {
     expect(pushed.at(-1)?.payload).toEqual({
       cue_id: "head_pat",
       label: "head patted",
-      context: "held for 1s",
+      duration_s: 1,
     });
   });
 
-  it("keeps the authored head cue context ahead of the hold duration", () => {
+  it("keeps the authored head cue context separate from the hold duration", () => {
     const { source, pushed, setTime } = harness(headPoints(), undefined, null, {
       ...patConfig(),
       region_cues: { head: { label: "head patted", context: "React in character." } },
@@ -548,7 +548,8 @@ describe("createTapSource — head pat", () => {
     expect(pushed.at(-1)?.payload).toEqual({
       cue_id: "head_pat",
       label: "head patted",
-      context: "React in character.; held for 2s",
+      context: "React in character.",
+      duration_s: 2,
     });
   });
 

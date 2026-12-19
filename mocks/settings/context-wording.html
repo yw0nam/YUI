@@ -573,7 +573,7 @@ const FIELDS = [
     group: "triggers",
     label: "App switched trigger headline",
     prefix: "trigger: screen app_switched;",
-    defaultText: "the user {{left_clause}}has been in the frontmost app for {{dwell_min}}min",
+    defaultText: "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
     vars: ["left_clause", "from_app", "from_dwell_min", "dwell_min", "app"],
     sample: {
       left_clause: "left Google Chrome after 12min and ",
@@ -588,7 +588,7 @@ const FIELDS = [
     group: "triggers",
     label: "Long session trigger headline",
     prefix: "trigger: screen long_session;",
-    defaultText: "the user {{left_clause}}has been in the frontmost app for {{dwell_min}}min",
+    defaultText: "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
     vars: ["left_clause", "from_app", "from_dwell_min", "dwell_min", "app"],
     sample: {
       left_clause: "",
@@ -603,7 +603,7 @@ const FIELDS = [
     group: "triggers",
     label: "Cue note wording",
     prefix: "cue note",
-    defaultText: "(the user's own intent for this cue): {{context}}",
+    defaultText: "(written by the user): {{context}}",
     vars: ["context"],
     sample: { context: "remind the user to stretch" }
   },
@@ -647,7 +647,7 @@ const FIELDS = [
     group: "status",
     label: "Waiting list intro",
     prefix: "waited:",
-    defaultText: "{{count}} candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
+    defaultText: "{{count}} earlier candidates, not yet spoken to",
     vars: ["count"],
     sample: { count: "2" }
   }

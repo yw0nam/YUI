@@ -51,7 +51,7 @@ Check: `head -1 "<workspace>/SOUL.md"` prints `# <name>`, the name from the card
 The agent loads skills from `<workspace>/skills/`, one folder per skill, ahead of every other skill source.
 
 ```bash
-mkdir -p "<workspace>/skills" && cp -R <id>/skills/<id>-tastes <YUI checkout>/skills/yui <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control "<workspace>/skills/"
+mkdir -p "<workspace>/skills" && cp -R <id>/skills/<id>-tastes <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control "<workspace>/skills/"
 ```
 
 OpenClaw reads each skill's `name` and `description`; the shared skills' `license` line is ignored. The folder is read at the next turn, with the gateway running.
@@ -62,7 +62,7 @@ Add the other shared skills when the user wants them:
 cp -R <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine <YUI checkout>/skills/thread-producer "<workspace>/skills/"
 ```
 
-Check: `openclaw skills list --agent <id>` prints `yui`, `yui-speaking`, `yui-control` and `<id>-tastes`, each `✓ ready`, beside the skills the gateway already holds.
+Check: `openclaw skills list --agent <id>` prints `yui-speaking`, `yui-control` and `<id>-tastes`, each `✓ ready`, beside the skills the gateway already holds.
 
 ## 5. Connect YUI to the gateway
 
@@ -121,7 +121,7 @@ for (text,) in db.execute(
     except ValueError:
         continue
 calls = [e.get("data") or {} for e in events if e.get("type") == "tool.call"]
-names = ("yui", "yui-speaking", "yui-control")
+names = ("yui-speaking", "yui-control")
 paths = tuple("skills/" + n + "/SKILL.md" for n in names)
 
 
@@ -144,12 +144,12 @@ print("run", run, "read " + ", ".join(read) if read
 EOF
 ```
 
-Check: send one turn from YUI that asks what she can see or do in the app, then run the script. It prints `read skills/yui/SKILL.md`, `read skills/yui-speaking/SKILL.md` or `read skills/yui-control/SKILL.md` for the agent's most recent run; a turn can read `yui-speaking` or `yui-control` without stopping at `yui`. `no events in this store` means the store holds no run at all, and `no store at` that the path is wrong.
+Check: send one turn from YUI that asks what she can see or do in the app, then run the script. It prints `read skills/yui-speaking/SKILL.md` or `read skills/yui-control/SKILL.md` for the agent's most recent run. `no events in this store` means the store holds no run at all, and `no store at` that the path is wrong.
 
-`no read of a shared YUI skill` means this run read none. A turn that needs no skill reads none: a request to show her mood ran its tools and read nothing. When a question about the app also reads none, check that step 4's list holds `yui`, and that the agent's tool policy offers a file-read or skill-read tool.
+`no read of a shared YUI skill` means this run read none. A turn that needs no skill reads none: a request to show her mood ran its tools and read nothing. When a question about the app also reads none, check that step 4's list holds `yui-speaking` and `yui-control`, and that the agent's tool policy offers a file-read or skill-read tool.
 
 ## What the agent profile holds
 
 - `SOUL.md`: the persona, in the card's language, at the workspace root.
 - `skills/<id>-tastes`: the character's tastes.
-- `skills/yui`, `skills/yui-speaking`, `skills/yui-control`: the shared YUI skills.
+- `skills/yui-speaking`, `skills/yui-control`: the shared YUI skills.

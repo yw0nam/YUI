@@ -266,7 +266,7 @@ const en: Record<string, string> = {
   "devtools.inspector.empty_sub": "Successful turns appear here.",
   "devtools.advanced.wording_heading": "Client context wording",
   "devtools.advanced.wording_note":
-    "Customize the descriptive wording inside <client_context>. Locked parser prefixes stay fixed, and trigger: user message never changes.",
+    "Customize the descriptive wording inside <observation>. Locked parser prefixes stay fixed, and trigger: user message never changes.",
   "devtools.advanced.wording_group_triggers": "Triggers",
   "devtools.advanced.wording_group_status": "Status & waiting",
   "devtools.advanced.wording_reset_all": "Reset all",

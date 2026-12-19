@@ -418,15 +418,13 @@ async def test_a_turn_reaches_the_gateway_as_context_then_utterance(client, adap
         {
             "type": "turn",
             "turn_id": "1789365854947",
-            "client_context": "<client_context>\ntrigger: user message\n</client_context>",
+            "client_context": "<observation>\ntrigger: user message\n</observation>",
             "text": "How did the tests go?",
         }
     )
     await wait_for(lambda: adapter.dispatched)
     event = adapter.dispatched[-1]
-    assert event.text == (
-        "<client_context>\ntrigger: user message\n</client_context>\n\nHow did the tests go?"
-    )
+    assert event.text == ("<observation>\ntrigger: user message\n</observation>\n\nHow did the tests go?")
     assert event.allow_gateway_control is False
     assert event.reply_expected is False
     assert event.source.chat_id == CHAT
@@ -437,10 +435,10 @@ async def test_a_turn_reaches_the_gateway_as_context_then_utterance(client, adap
 async def test_a_turn_with_no_utterance_still_carries_its_context(client, adapter):
     ws = await ready(client)
     await ws.send_json(
-        {"type": "turn", "turn_id": "7", "client_context": "<client_context>\n</client_context>", "text": ""}
+        {"type": "turn", "turn_id": "7", "client_context": "<observation>\n</observation>", "text": ""}
     )
     await wait_for(lambda: adapter.dispatched)
-    assert adapter.dispatched[-1].text == "<client_context>\n</client_context>"
+    assert adapter.dispatched[-1].text == "<observation>\n</observation>"
 
 
 def image_data_url(subtype: str, payload: bytes) -> str:

@@ -7,7 +7,9 @@ export type Tier2TriggerFamily =
   | "schedule_cue"
   | "screen_app_switched"
   | "screen_long_session"
-  | "gesture_reaction"
+  | "touch"
+  | "moved"
+  | "fell"
   | "self_fall_dropped"
   | "first_activity"
   | "signals_timer_batch"
@@ -88,7 +90,21 @@ export const FAMILY_RULES = {
     waitClass: "room",
     expiry: "none",
   },
-  gesture_reaction: {
+  touch: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
+  moved: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
+  fell: {
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -198,10 +214,20 @@ export function resolveTriggerFamily(
       if (n === "proactive.ui_resisted") return "ui_resisted";
       if (n === "proactive.ui_quit_cancelled") return "ui_quit_cancelled";
       if (n === "proactive.ui_control_changed") return "ui_control_changed";
-      // by_user is internal routing only; context-builder never serializes it.
-      return n === "proactive.dropped" && env.payload?.by_user === false
-        ? "self_fall_dropped"
-        : "gesture_reaction";
+      if (n === "proactive.dropped") {
+        return env.payload?.by_user === false ? "self_fall_dropped" : "fell";
+      }
+      if (n === "proactive.window_sit" || n === "proactive.peek" || n === "proactive.drag_held") {
+        return "moved";
+      }
+      if (
+        n === "proactive.tap_bored" ||
+        n === "proactive.head_pat" ||
+        n.startsWith("proactive.touch_")
+      ) {
+        return "touch";
+      }
+      return "idle_cue";
     }
     if (env.source === "screen_watcher") {
       if (n === "proactive.screen_long_session") return "screen_long_session";

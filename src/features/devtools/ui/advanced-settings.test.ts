@@ -59,7 +59,7 @@ describe("Advanced Settings", () => {
       name: "App switched trigger headline",
     });
     expect(appSwitched.placeholder).toBe(
-      "the user {{left_clause}}has been in the frontmost app for {{dwell_min}}min",
+      "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
     );
     expect(screen.queryByRole("textbox", { name: "Long session trigger headline" })).not.toBeNull();
     expect(screen.queryByRole("textbox", { name: "Cue note wording" })).not.toBeNull();
@@ -74,9 +74,7 @@ describe("Advanced Settings", () => {
       name: "Waiting list intro (one)",
     });
     expect(waitedOne).not.toBeNull();
-    expect(waitedOne!.placeholder).toBe(
-      "1 candidate is still open; the character has not spoken to it yet and may take it up or not",
-    );
+    expect(waitedOne!.placeholder).toBe("1 earlier candidate, not yet spoken to");
 
     const moodDirection = screen.queryByRole<HTMLTextAreaElement>("textbox", {
       name: "Mood direction",

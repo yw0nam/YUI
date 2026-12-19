@@ -18,7 +18,7 @@ export interface QuitTakeDeps {
   /** `setHeldPill` refuses a take (false) while a take is active, before the release beat of a return, and when the clips are not loaded; `contact`, `at_chest` and `release` always carry a rect; a beat that cannot be projected arrives as `dropped`. */
   renderer: Pick<Renderer, "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion">;
   bus: Pick<EventBus, "push">;
-  speech: Pick<SpeechPlayback, "speakAside">;
+  speech: Pick<SpeechPlayback, "speakAsideAndWait">;
   /** The quit_confirm tier in the current language. */
   lines(): string[];
   labels(): { label: string; heldLabel: string };
@@ -50,6 +50,12 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   let returning = false;
   let turnPushed = false;
   let lineSaid = false;
+  const facesShown: string[] = [];
+  let spokenAside: string | undefined;
+  // Bumped per take and on dispose, so a stale take's aside or turn settles nothing.
+  let takeToken = 0;
+  let asideSettlement: Promise<void> | null = null;
+  let asideSettled = true;
   let takeMirror = false;
   let faceLease: FaceLease | null = null;
   let droppedEvents = 0;
@@ -88,6 +94,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
 
   /** Shows the new face first, then gives the old lease back. */
   function showFace(id: EmotionId): void {
+    facesShown.push(id);
     const next = deps.renderer.showFace({ id });
     const previous = faceLease;
     faceLease = next;
@@ -115,12 +122,27 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   function pushTurn(): void {
     if (!returning || turnPushed) return;
     turnPushed = true;
-    deps.bus.push({
-      source: "os_event_watcher",
-      event_name: "proactive.ui_quit_cancelled",
-      ts: now(),
-      payload: {},
-    });
+    const token = takeToken;
+    const emit = (): void => {
+      if (token !== takeToken) return;
+      const face = facesShown[facesShown.length - 1];
+      deps.bus.push({
+        source: "os_event_watcher",
+        event_name: "proactive.ui_quit_cancelled",
+        ts: now(),
+        payload: {
+          reacted: {
+            ...(face !== undefined ? { face } : {}),
+            ...(spokenAside !== undefined ? { said: spokenAside } : {}),
+          },
+        },
+      });
+    };
+    if (asideSettled || asideSettlement === null) {
+      emit();
+      return;
+    }
+    void asideSettlement.then(emit);
   }
 
   function refuse(): void {
@@ -144,6 +166,11 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
       refuse();
       return;
     }
+    facesShown.length = 0;
+    spokenAside = undefined;
+    takeToken += 1;
+    asideSettlement = null;
+    asideSettled = true;
     showFace("surprised");
     const token = { cancelled: false };
     pending = token;
@@ -233,7 +260,20 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     lineSaid = true;
     if (!deps.availability.isConversationFree()) return;
     const line = lineBag.draw(deps.lines());
-    if (line !== undefined) deps.speech.speakAside(line);
+    if (line !== undefined) {
+      const token = takeToken;
+      asideSettled = false;
+      asideSettlement = deps.speech.speakAsideAndWait(line).then(
+        (outcome) => {
+          if (token !== takeToken) return;
+          if (outcome === "spoken") spokenAside = line;
+          asideSettled = true;
+        },
+        () => {
+          if (token === takeToken) asideSettled = true;
+        },
+      );
+    }
   }
 
   function onRelease(rect: MenuHoldRect): void {
@@ -284,6 +324,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     dispose() {
       if (disposed) return;
       disposed = true;
+      takeToken += 1;
       cancelPending();
       offHeldPill();
       deps.renderer.setHeldPill(null);
