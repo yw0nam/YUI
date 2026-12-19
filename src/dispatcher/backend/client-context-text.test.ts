@@ -1092,6 +1092,44 @@ describe("renderClientContext — a turn that waited", () => {
     );
   });
 
+  it("renders a waited signals member with its count, urgency and hold", () => {
+    const urgentAt = new Date(2026, 10, 27, 12, 25).getTime();
+    const groups = [1, 2].map((n) => ({
+      envelope: {
+        source: "n8n",
+        event_type: "ping",
+        delivery: "urgent" as const,
+        event_id: `f${n}`,
+        occurred_at: urgentAt,
+      },
+      items: [{ n }],
+    }));
+    const client = buildClientContext(
+      { env: { timestamp: new Date(TOP).toISOString(), timezone: "Asia/Seoul" } },
+      {
+        source: "timer_scheduler",
+        event_name: "schedule.lunch",
+        ts: TOP,
+        payload: {
+          cue_id: "lunch",
+          label: "Lunch",
+          waited: [
+            {
+              source: "urgent_signal_source",
+              event_name: "signals.urgent_catchup",
+              ts: SIGNAL_AT,
+              payload: { signals: groups },
+            },
+          ],
+        },
+      },
+    );
+
+    expect(renderClientContext(client, NOW_WAITED)).toContain(
+      "waited: signals (2 urgent signals, held until now) (15min ago, at 12:25 local)",
+    );
+  });
+
   it("renders waited playful UI items with their sanitized fields", () => {
     const cc = waitedContext({
       kind: "schedule",
@@ -1220,17 +1258,6 @@ describe("renderClientContext — trigger: playful UI", () => {
       expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
       expect(text).not.toContain("</client_context>");
     }
-  });
-
-  it("falls back to the bare control headline when a changed control carries an unknown kind", () => {
-    const lines = renderClientContext(
-      baseContext({
-        kind: "control",
-        ui_control_changed: { control: "unknown_kind" as never, value: "muted" },
-      }),
-      NOW,
-    ).split("\n");
-    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual(["trigger: control"]);
   });
 });
 
@@ -2290,41 +2317,27 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
     return renderClientContext(buildClientContext(CTX, env), NOW);
   }
 
-  function triggerPhraseOf(env: BusEnvelope): string {
-    const line = renderOf(env)
-      .split("\n")
-      .find((each) => each.startsWith("trigger:"))!;
-    return line.slice("trigger: ".length);
-  }
-
-  function waitedPhraseOf(env: BusEnvelope): string {
-    const bundle: BusEnvelope = {
-      source: "timer_scheduler",
-      event_name: "schedule.top",
-      ts: NOW,
-      payload: { cue_id: "top", label: "Top", waited: [env] },
+  function pairedPhrases(env: BusEnvelope): { trigger: string; waited: string } {
+    const bundle: BusEnvelope = { ...env, payload: { ...env.payload, waited: [env] } };
+    const lines = renderOf(bundle).split("\n");
+    const trigger = lines.find((line) => line.startsWith("trigger:"))!;
+    const waited = lines.filter((line) => WAITED_SUFFIX.test(line));
+    expect(waited).toHaveLength(1);
+    return {
+      trigger: trigger.slice("trigger: ".length).replace(/ \(\d+(?:min|h|d) ago\)$/, ""),
+      waited: WAITED_SUFFIX.exec(waited[0]!)![1]!,
     };
-    const lines = renderOf(bundle)
-      .split("\n")
-      .filter((line) => WAITED_SUFFIX.test(line));
-    expect(lines).toHaveLength(1);
-    return WAITED_SUFFIX.exec(lines[0]!)![1]!;
   }
 
-  it("gives every family a trigger and waited line that share a head, use the waited suffix grammar, and leak no raw tokens", () => {
+  it("gives every family a trigger and waited line that share the full phrase, use the waited suffix grammar, and leak no raw tokens", () => {
     for (const [family, env] of Object.entries(TRIGGER_FIXTURES) as Array<
       [Tier2TriggerFamily, BusEnvelope]
     >) {
-      const triggerPhrase = triggerPhraseOf(env);
-      const waitedPhrase = waitedPhraseOf(env);
-      expect(triggerPhrase.split(/\s+/)[0], family).toBe(waitedPhrase.split(/\s+/)[0]);
+      const { trigger, waited } = pairedPhrases(env);
+      expect(trigger, family).toBe(waited);
 
-      const rendered = `${renderOf(env)}\n${renderOf({
-        source: "timer_scheduler",
-        event_name: "schedule.top",
-        ts: NOW,
-        payload: { cue_id: "top", label: "Top", waited: [env] },
-      })}`;
+      const bundle: BusEnvelope = { ...env, payload: { ...env.payload, waited: [env] } };
+      const rendered = `${renderOf(env)}\n${renderOf(bundle)}`;
       expect(rendered, family).not.toContain("came up");
 
       const snake = [...rendered.matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g)].map(

@@ -730,6 +730,47 @@ describe("buildClientContext — waited members", () => {
     ]);
   });
 
+  it("projects signals, urgency and held-until-now onto a waited signals member", () => {
+    const groups = [
+      {
+        envelope: {
+          source: "n8n",
+          event_type: "ping",
+          delivery: "urgent" as const,
+          event_id: "f1",
+          occurred_at: 1,
+        },
+        items: [{ a: 1 }],
+      },
+      {
+        envelope: {
+          source: "n8n",
+          event_type: "ping",
+          delivery: "urgent" as const,
+          event_id: "f2",
+          occurred_at: 2,
+        },
+        items: [{ b: 2 }],
+      },
+    ];
+    const signals: BusEnvelope = {
+      source: "urgent_signal_source",
+      event_name: "signals.urgent_catchup",
+      ts: 12,
+      payload: { signals: groups },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([signals]));
+
+    expect(client.trigger.waited?.[0]).toEqual({
+      kind: "signals",
+      at: 12,
+      signals: groups,
+      urgent: true,
+      held_until_now: true,
+    });
+  });
+
   it("keeps the realized reaction on a waited gesture member", () => {
     const touch: BusEnvelope = {
       source: "os_event_watcher",
@@ -997,8 +1038,7 @@ describe("buildClientContext — playful UI forwarding", () => {
     const client = buildClientContext(
       CTX,
       playfulEnv("proactive.ui_quit_cancelled", {
-        faces_shown: ["surprised", "sad", "happy"],
-        aside_spoken: "Wait, really?",
+        reacted: { face: "happy", said: "Wait, really?" },
       }),
     );
     expect(client.trigger.kind).toBe("menu");
@@ -1007,7 +1047,7 @@ describe("buildClientContext — playful UI forwarding", () => {
 
     const quiet = buildClientContext(
       CTX,
-      playfulEnv("proactive.ui_quit_cancelled", { faces_shown: ["surprised", "sad", "happy"] }),
+      playfulEnv("proactive.ui_quit_cancelled", { reacted: { face: "happy" } }),
     );
     expect(quiet.trigger.reacted).toEqual({ face: "happy" });
   });
