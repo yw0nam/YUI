@@ -9,15 +9,6 @@ const mocks = vi.hoisted(() => ({
   createProactivePacer: vi.fn(),
 }));
 
-vi.mock("../../dispatcher/dispatcher", () => ({ createDispatcher: mocks.createDispatcher }));
-vi.mock("../../dispatcher/backend/backend-caller", () => ({
-  createBackendCaller: mocks.createBackendCaller,
-}));
-vi.mock("../../dispatcher/core/guardrails", () => ({ createGuardrails: mocks.createGuardrails }));
-vi.mock("../../dispatcher/core/proactive-pacer", () => ({
-  createProactivePacer: mocks.createProactivePacer,
-}));
-
 import type { EndpointsConfig, Posture, SignalGroup } from "../../contract";
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
@@ -136,6 +127,12 @@ describe("wireDispatcher", () => {
       return proactiveGapUnsubscribe;
     };
     const handle = wireDispatcher({
+      collaborators: {
+        createDispatcher: mocks.createDispatcher,
+        createBackendCaller: mocks.createBackendCaller,
+        createGuardrails: mocks.createGuardrails,
+        createProactivePacer: mocks.createProactivePacer,
+      },
       bus: {} as never,
       candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 60_000 }) } as never,
