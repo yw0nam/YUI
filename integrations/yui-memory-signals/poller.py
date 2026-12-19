@@ -64,25 +64,25 @@ class PollResult:
     error: str | None = None
 
 
+def _collapse_whitespace(text: str) -> str:
+    return " ".join(text.split())
+
+
 def _truncate_text(text: str, limit: int) -> str:
-    cleaned = " ".join(text.split())
+    cleaned = _collapse_whitespace(text)
     if len(cleaned) <= limit:
         return cleaned
     return cleaned[: limit - 1] + "…"
 
 
-def _build_excerpt(item: dict[str, Any], title: str) -> str | None:
-    if item.get("redacted"):
-        return None
+def _build_excerpt(item: dict[str, Any], raw_title: str) -> str | None:
     raw_body = item.get("body")
     if not isinstance(raw_body, str):
         return None
-    cleaned = " ".join(raw_body.split())
-    if not cleaned or cleaned == title:
+    cleaned = _collapse_whitespace(raw_body)
+    if not cleaned or cleaned == _collapse_whitespace(raw_title):
         return None
-    if len(cleaned) > MAX_EXCERPT_CODEPOINTS:
-        return cleaned[: MAX_EXCERPT_CODEPOINTS - 1].rstrip() + "…"
-    return cleaned
+    return _truncate_text(cleaned, MAX_EXCERPT_CODEPOINTS)
 
 
 def _deterministic_event_id(character: str, keys: list[str]) -> str:
@@ -144,7 +144,7 @@ def _select_candidates(
     active_keys: set[str] = set()
     candidates: list[tuple[datetime, str, dict[str, Any]]] = []
     for item in items:
-        if item.get("redacted") is True:
+        if item.get("redacted"):
             continue
         if str(item.get("recall_policy") or "").strip().lower() == "ask_first":
             continue
@@ -165,7 +165,8 @@ def _select_candidates(
         active_keys.add(key)
         if key in sent:
             continue
-        title = _truncate_text(str(item.get("title") or ""), MAX_TITLE_CODEPOINTS)
+        raw_title = str(item.get("title") or "")
+        title = _truncate_text(raw_title, MAX_TITLE_CODEPOINTS)
         signal_item = {
             "kind": "memory_reminder",
             "id": note_id,
@@ -174,7 +175,7 @@ def _select_candidates(
             "status": "open",
             "overdue": due_dt <= now_utc,
         }
-        excerpt = _build_excerpt(item, title)
+        excerpt = _build_excerpt(item, raw_title)
         if excerpt is not None:
             signal_item["excerpt"] = excerpt
         candidates.append((due_dt, key, signal_item))

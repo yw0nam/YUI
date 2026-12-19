@@ -452,7 +452,7 @@ def test_poll_once_caps_excerpt_at_280_codepoints_with_multibyte_text(servers, t
     excerpt = signal["excerpt"]
     assert len(excerpt) <= 280
     assert excerpt.endswith("…")
-    assert excerpt == cleaned[:279].rstrip() + "…"
+    assert excerpt == cleaned[:279] + "…"
 
 
 def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(servers, tmp_path):
@@ -470,7 +470,7 @@ def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(serv
                         "due_at": "2026-12-18T12:10:00Z",
                         "status": "open",
                         "recall_policy": "normal",
-                        "redacted": True,
+                        "redacted": "true",
                     },
                     {
                         "id": "note-same",
@@ -499,6 +499,15 @@ def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(serv
                         "recall_policy": "normal",
                         "redacted": False,
                     },
+                    {
+                        "id": "note-long-same",
+                        "title": "Planning " * 30,
+                        "body": "Planning\n" * 30,
+                        "due_at": "2026-12-18T12:50:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    },
                 ]
             },
         )
@@ -511,8 +520,15 @@ def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(serv
 
     assert poller.poll_once(cfg, now=now).status == "sent"
     signals = yui_srv.requests[0]["body"]["signals"]
-    assert [s["id"] for s in signals] == ["note-same", "note-blank", "note-control"]
+    assert [s["id"] for s in signals] == [
+        "note-same",
+        "note-blank",
+        "note-control",
+        "note-long-same",
+    ]
     assert "excerpt" in signals[2]
     assert signals[2]["excerpt"] == "Ask about the leak under the sink"
-    for signal in signals[:2]:
+    assert len(signals[3]["title"]) == poller.MAX_TITLE_CODEPOINTS
+    assert signals[3]["title"].endswith("…")
+    for signal in [signals[0], signals[1], signals[3]]:
         assert "excerpt" not in signal
