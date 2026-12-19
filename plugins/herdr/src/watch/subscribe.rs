@@ -641,7 +641,8 @@ mod tests {
             label: "local".into(),
             endpoint: Endpoint::Local(fake.sock.clone()),
         };
-        let reports = crate::watch::batch::spawn(window, notify, no_cli);
+        let reports =
+            crate::watch::batch::spawn(window, crate::pane::TAIL_DEADLINE, notify, no_cli);
         tokio::spawn(run(
             watched,
             None,

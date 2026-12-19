@@ -44,7 +44,7 @@ pub fn spawn(locate: fn() -> Option<PathBuf>, notify: Notify) {
         let root = std::env::temp_dir();
         sweep_stale(&root);
         let watched = machines::watched(locate).await;
-        let reports = batch::spawn(batch::WINDOW, notify, locate);
+        let reports = batch::spawn(batch::WINDOW, crate::pane::TAIL_DEADLINE, notify, locate);
         let dir = socket_dir(&root);
         let ssh = crate::locate::find_ssh();
         let mut remote_ok = true;

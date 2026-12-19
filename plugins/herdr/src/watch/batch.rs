@@ -47,6 +47,7 @@ struct Flight {
 /// Starts the one batcher task; it owns every machine's settled panes.
 pub fn spawn(
     window: Duration,
+    tail_deadline: Duration,
     notify: Notify,
     locate: fn() -> Option<PathBuf>,
 ) -> UnboundedSender<Report> {
@@ -77,7 +78,7 @@ pub fn spawn(
                     let keys: Vec<Key> = items.keys().cloned().collect();
                     let (tx_tails, rx_tails) = oneshot::channel();
                     tokio::spawn(async move {
-                        let tails = tails(keys, locate).await;
+                        let tails = tails(keys, tail_deadline, locate).await;
                         let _ = tx_tails.send(tails);
                     });
                     tail_rx = Some(rx_tails);
@@ -196,8 +197,12 @@ fn sort(items: &mut [Settled]) {
 }
 
 /// Reads every pane's tail under one deadline; a failed read leaves that pane without one.
-async fn tails(keys: Vec<Key>, locate: fn() -> Option<PathBuf>) -> TailMap {
-    let deadline = Instant::now() + pane::TAIL_DEADLINE;
+async fn tails(
+    keys: Vec<Key>,
+    tail_deadline: Duration,
+    locate: fn() -> Option<PathBuf>,
+) -> TailMap {
+    let deadline = Instant::now() + tail_deadline;
     let mut out = TailMap::new();
     let Some(bin) = locate() else {
         for key in &keys {
@@ -263,8 +268,9 @@ async fn sleep_until(due: Option<Instant>) {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::{next_event_id, spawn, Report};
+    use super::{spawn, Report};
     use crate::cli::tests::{fake_herdr, locate_fake};
+    use crate::pane;
     use crate::parse::AgentRow;
     use crate::watch::Notify;
     use serde_json::{json, Value};
@@ -291,11 +297,19 @@ mod tests {
         window: Duration,
         locate: fn() -> Option<PathBuf>,
     ) -> (UnboundedSender<Report>, mpsc::UnboundedReceiver<Value>) {
+        start_with(window, pane::TAIL_DEADLINE, locate)
+    }
+
+    fn start_with(
+        window: Duration,
+        tail_deadline: Duration,
+        locate: fn() -> Option<PathBuf>,
+    ) -> (UnboundedSender<Report>, mpsc::UnboundedReceiver<Value>) {
         let (tx, rx) = mpsc::unbounded_channel();
         let notify: Notify = Arc::new(move |v| {
             let _ = tx.send(v);
         });
-        (spawn(window, notify, locate), rx)
+        (spawn(window, tail_deadline, notify, locate), rx)
     }
 
     fn settled(machine: &str, label: &str, row: AgentRow, occurred_at: u64) -> Report {
@@ -335,12 +349,46 @@ mod tests {
         }
     }
 
-    #[test]
-    fn event_ids_in_the_same_millisecond_are_distinct() {
-        let mut last = None;
-        assert_eq!(next_event_id(&mut last, 1000), "window:1000");
-        assert_eq!(next_event_id(&mut last, 1000), "window:1001");
-        assert_eq!(next_event_id(&mut last, 900), "window:1002");
+    #[tokio::test]
+    async fn back_to_back_flushes_get_distinct_event_ids() {
+        let (reports, mut rx) = start(Duration::ZERO, no_cli);
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p1", "claude", "done", "T1", "/tmp"),
+                1,
+            ))
+            .unwrap();
+        let first = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("first group")
+            .expect("first value");
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p2", "claude", "done", "T2", "/tmp"),
+                2,
+            ))
+            .unwrap();
+        let second = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("second group")
+            .expect("second value");
+        let parse = |group: &Value| -> u64 {
+            group["envelope"]["event_id"]
+                .as_str()
+                .and_then(|id| id.strip_prefix("window:"))
+                .and_then(|ms| ms.parse().ok())
+                .expect("window:<ms> event_id")
+        };
+        let first_ms = parse(&first);
+        let second_ms = parse(&second);
+        assert!(
+            second_ms > first_ms,
+            "back-to-back flushes reused or reversed the event_id: {first_ms} -> {second_ms}"
+        );
     }
 
     #[tokio::test]
@@ -607,6 +655,37 @@ mod tests {
         assert!(
             group["signals"][0].get("tail").is_none(),
             "empty output sent a tail: {:?}",
+            group["signals"][0]["tail"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_slow_tail_read_times_out_at_the_deadline_without_tail() {
+        let fake = fake_herdr().await;
+        fake.write_config("read.txt", "hello\n");
+        fake.write_config("local.sleep", "1");
+        let (reports, mut rx) = start_with(Duration::ZERO, Duration::from_millis(80), locate_fake);
+        let started = Instant::now();
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p1", "claude", "done", "T1", "/tmp"),
+                1,
+            ))
+            .unwrap();
+        let group = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("group")
+            .expect("value");
+        assert!(
+            started.elapsed() < Duration::from_millis(800),
+            "the flush waited for the slow tail read: {:?}",
+            started.elapsed()
+        );
+        assert!(
+            group["signals"][0].get("tail").is_none(),
+            "a timed-out tail was emitted: {:?}",
             group["signals"][0]["tail"]
         );
     }

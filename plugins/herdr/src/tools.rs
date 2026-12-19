@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const READ_MAX: usize = 32_768;
-const TRUNCATED: &str = "[truncated]\n";
 /// One deadline for the machine list and every agent list, below the host's 20 s wait.
 const AGENTS_DEADLINE: Duration = Duration::from_secs(15);
 
@@ -366,19 +365,32 @@ async fn read(bin: &Path, machine: Option<&str>, pane: &str, lines: u64) -> Resu
     Ok(format_read(&text))
 }
 
-/// The newest non-blank, non-box-drawing lines within 32 KiB under the untrusted line.
+/// The newest non-blank lines within 32 KiB under the untrusted line.
 fn format_read(text: &str) -> String {
-    let all = pane::newest(text, usize::MAX);
-    let cut = all.join("\n").len() > READ_MAX;
-    let kept = if cut {
-        pane::newest(text, READ_MAX - TRUNCATED.len())
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+    let total: usize = lines.iter().map(|l| l.len() + 1).sum();
+    let mut cut = false;
+    let kept = if total <= READ_MAX {
+        lines.clone()
     } else {
-        all
+        cut = true;
+        let budget = READ_MAX - "[truncated]\n".len();
+        let mut kept: Vec<&str> = Vec::new();
+        let mut bytes = 0;
+        for l in lines.iter().rev() {
+            if bytes + l.len() + 1 > budget {
+                break;
+            }
+            bytes += l.len() + 1;
+            kept.push(l);
+        }
+        kept.reverse();
+        kept
     };
     let mut out = String::from(pane::UNTRUSTED);
     out.push('\n');
     if cut {
-        out.push_str(TRUNCATED);
+        out.push_str("[truncated]\n");
     }
     out.push_str(&kept.join("\n"));
     out
