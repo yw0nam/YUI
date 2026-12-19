@@ -249,7 +249,7 @@ describe("window-drop-source — sit-down before the drop", () => {
     return { promise, resolve };
   }
 
-  it("pushes the cue at drop time and the drop once the sit-down lands", async () => {
+  it("pushes the sit drop and then the cue once the sit-down lands", async () => {
     const renderer = {
       isPerched: vi.fn(() => true),
     };
@@ -265,15 +265,15 @@ describe("window-drop-source — sit-down before the drop", () => {
     await settleRelease();
 
     expect(sitDown).toHaveBeenCalledTimes(1);
-    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.window_sit"]);
+    expect(pushed).toEqual([]);
     expect(source.armedSit()).toBeNull();
 
     sit.resolve("done");
     await settleRelease();
 
     expect(pushed.map((e) => e.event_name)).toEqual([
-      "proactive.window_sit",
       "user.window_sit_drop",
+      "proactive.window_sit",
     ]);
     expect(source.armedSit()).toEqual({ windowNumber: 7, origin: "commit", charHpx: 200 });
   });
@@ -318,7 +318,7 @@ describe("window-drop-source — sit-down before the drop", () => {
     expect(pushed.some((e) => e.event_name === "user.window_sit_exit")).toBe(false);
   });
 
-  it("reports a miss when the host has gone by the time the sit-down lands", async () => {
+  it("reports a miss with no cue when the host has gone by the time the sit-down lands", async () => {
     const renderer = {
       isPerched: vi.fn(() => true),
     };
@@ -345,15 +345,12 @@ describe("window-drop-source — sit-down before the drop", () => {
     sit.resolve("done");
     await settleRelease();
 
-    expect(pushed.map((e) => e.event_name)).toEqual([
-      "proactive.window_sit",
-      "user.window_sit_exit",
-    ]);
+    expect(pushed.map((e) => e.event_name)).toEqual(["user.window_sit_exit"]);
     expect(source.armedSit()).toBeNull();
     expect(onDragMiss).toHaveBeenCalledTimes(1);
   });
 
-  it("pushes only the cue, arms nothing and reports no miss when the sit-down is lost", async () => {
+  it("pushes nothing, arms nothing and reports no miss when the sit-down is lost", async () => {
     const renderer = {
       isPerched: vi.fn(() => true),
     };
@@ -375,7 +372,7 @@ describe("window-drop-source — sit-down before the drop", () => {
     fire("main");
     await settleRelease();
 
-    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.window_sit"]);
+    expect(pushed).toEqual([]);
     expect(source.armedSit()).toBeNull();
     expect(onDragMiss).not.toHaveBeenCalled();
   });

@@ -65,6 +65,8 @@ async function wire(
       return createFaller.mock.calls[0][0] as unknown as {
         onLand(landing: { heightPx: number; surface: unknown; fell: boolean }): void;
         onCue(heightPx: number, byUser: boolean): void;
+        onStart(): void;
+        onEnd(): void;
       };
     },
     pushed,
@@ -209,6 +211,24 @@ describe("wireFaller — landing", () => {
 
     expect(pushed).toEqual([]);
     expect(onWindowLand).toHaveBeenCalledWith(TARGET);
+  });
+});
+
+describe("wireFaller — fall posture", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("pushes avatar.fall_start on start and avatar.fall_end on end", async () => {
+    const { deps, pushed } = await wire();
+
+    deps.onStart();
+    deps.onEnd();
+
+    expect(pushed).toEqual([
+      expect.objectContaining({ source: "os_event_watcher", event_name: "avatar.fall_start" }),
+      expect.objectContaining({ source: "os_event_watcher", event_name: "avatar.fall_end" }),
+    ]);
   });
 });
 

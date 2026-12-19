@@ -163,13 +163,13 @@ describe("dispatcher — posture", () => {
     [
       "user.window_sit_drop",
       { edge_local_ypx: 30, app: "Notes", window_title: "Meeting notes" },
-      { state: "sitting", perched_on: { app: "Notes", window_title: "Meeting notes" } },
+      { state: "sitting", perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" } },
     ],
     ["user.window_sit_enter", undefined, { state: "sitting" }],
     [
       "user.peek_drop",
       { side: "left", target_local_xpx: 120, app: "Messages", window_title: "Alice" },
-      { state: "peeking", perched_on: { app: "Messages", window_title: "Alice" } },
+      { state: "peeking", perched_on: { app: "Messages", window_title: "Alice", edge: "left" } },
     ],
     ["user.drag_start", undefined, { state: "dragging" }],
     ["avatar.walk_start", undefined, { state: "walking" }],
@@ -177,12 +177,64 @@ describe("dispatcher — posture", () => {
     [
       "avatar.window_sit",
       { edge_local_ypx: 420, app: "Notes", window_title: "Meeting notes" },
-      { state: "sitting", perched_on: { app: "Notes", window_title: "Meeting notes" } },
+      { state: "sitting", perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" } },
     ],
   ] as const)("derives posture from %s", async (event_name, payload, expected) => {
     dispatcher.start();
     await pushPostureEvent(event_name, payload);
     expect(dispatcher.getPosture()).toEqual(expected);
+  });
+
+  it("moves the peek edge from left to right and restamps the posture", async () => {
+    dispatcher.start();
+    await pushPostureEvent("user.peek_drop", {
+      side: "left",
+      target_local_xpx: 120,
+      app: "Orca",
+      window_title: "Notes",
+    });
+    expect(dispatcher.getPosture()).toEqual({
+      state: "peeking",
+      perched_on: { app: "Orca", window_title: "Notes", edge: "left" },
+    });
+
+    vi.setSystemTime(NOW + 60_000);
+    await pushPostureEvent("user.peek_drop", {
+      side: "right",
+      target_local_xpx: 120,
+      app: "Orca",
+      window_title: "Notes",
+    });
+    expect(dispatcher.getPosture()).toEqual({
+      state: "peeking",
+      perched_on: { app: "Orca", window_title: "Notes", edge: "right" },
+    });
+    expect(dispatcher.getBodyState()?.since).toBe(NOW + 60_000);
+  });
+
+  it("reports falling on avatar.fall_start, survives a late user.drag_end, and stands on avatar.fall_end", async () => {
+    dispatcher.start();
+    applyDirective.mockClear();
+
+    await pushPostureEvent("avatar.fall_start");
+    expect(dispatcher.getPosture()).toEqual({ state: "falling" });
+
+    await pushPostureEvent("user.drag_end");
+    expect(dispatcher.getPosture()).toEqual({ state: "falling" });
+
+    await pushPostureEvent("avatar.fall_end");
+    expect(dispatcher.getPosture()).toEqual({ state: "standing" });
+    expect(applyDirective).not.toHaveBeenCalled();
+  });
+
+  it("leaves a picked-up character dragging when avatar.fall_end arrives", async () => {
+    dispatcher.start();
+    await pushPostureEvent("avatar.fall_start");
+    expect(dispatcher.getPosture()).toEqual({ state: "falling" });
+    await pushPostureEvent("user.drag_start");
+    await pushPostureEvent("avatar.fall_end");
+
+    expect(dispatcher.getPosture()).toEqual({ state: "dragging" });
   });
 
   it("replaces sitting posture with the next peeking posture", async () => {
@@ -205,7 +257,7 @@ describe("dispatcher — posture", () => {
     });
     expect(dispatcher.getPosture()).toEqual({
       state: "peeking",
-      perched_on: { app: "Messages", window_title: "Alice" },
+      perched_on: { app: "Messages", window_title: "Alice", edge: "left" },
     });
   });
 
@@ -213,12 +265,12 @@ describe("dispatcher — posture", () => {
     [
       "user.window_sit_drop",
       { edge_local_ypx: 30, app: "Notes", window_title: null },
-      { state: "sitting", perched_on: { app: "Notes" } },
+      { state: "sitting", perched_on: { app: "Notes", edge: "top" } },
     ],
     [
       "user.peek_drop",
       { side: "right", target_local_xpx: 120, app: null, window_title: "Alice" },
-      { state: "peeking", perched_on: { window_title: "Alice" } },
+      { state: "peeking", perched_on: { window_title: "Alice", edge: "right" } },
     ],
   ] as const)("omits null identity fields from %s posture", async (event_name, payload, expected) => {
     dispatcher.start();
@@ -230,14 +282,14 @@ describe("dispatcher — posture", () => {
     [
       "user.window_sit_drop",
       { edge_local_ypx: 30, app: null, window_title: null },
-      { state: "sitting" },
+      { state: "sitting", perched_on: { edge: "top" } },
     ],
     [
       "user.peek_drop",
       { side: "right", target_local_xpx: 120, app: null, window_title: null },
-      { state: "peeking" },
+      { state: "peeking", perched_on: { edge: "right" } },
     ],
-  ] as const)("omits perched_on when %s has no identity", async (event_name, payload, expected) => {
+  ] as const)("keeps only the edge in perched_on when %s has no identity", async (event_name, payload, expected) => {
     dispatcher.start();
     await pushPostureEvent(event_name, payload);
     expect(dispatcher.getPosture()).toEqual(expected);

@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as screenGeometry from "./screen-geometry";
 import {
   clampToFloorSegments,
   clampToWorkArea,
@@ -452,5 +453,73 @@ describe("clampToWorkArea", () => {
     const r = clampToWorkArea(1800, 50, 400, 600, 1920, 0, 1920, 1080);
     expect(r.x).toBe(1920); // clamped up to left edge
     expect(r.y).toBe(50);
+  });
+});
+
+
+describe("readAvatarPosition", () => {
+  /** Both monitors keep a 40px menu bar out of the work area, in screen points. */
+  const MONITORS: ScreenMonitor[] = [
+    {
+      bounds: { x: 0, y: 0, width: 1000, height: 800 },
+      workArea: { x: 0, y: 40, width: 1000, height: 760 },
+      scaleFactor: 1,
+    },
+    {
+      bounds: { x: 1000, y: 0, width: 2000, height: 1000 },
+      workArea: { x: 1000, y: 40, width: 2000, height: 960 },
+      scaleFactor: 1,
+    },
+  ];
+
+  const read = (over: Record<string, unknown> = {}) =>
+    Promise.resolve(
+      screenGeometry.readAvatarPosition?.({
+        getWindow: () => ({ frame: async () => ({ x: 520, y: 740, width: 400, height: 300 }) }),
+        footprint: async () => ({
+          feet: { x: 720, y: 741 },
+          box: { x: 520, y: 541, width: 400, height: 200 },
+          seat: { x: 720, y: 640 },
+        }),
+        listMonitors: async () => MONITORS,
+        floorTolerancePx: () => 24,
+        ...over,
+      }),
+    );
+
+  it("finds the monitor her feet stand on when macOS left them a point and a half below its floor", async () => {
+    // Monitor 0's floor is y 800; the window origin (-50, 520) is off every monitor (#2423).
+    await expect(
+      read({
+        getWindow: () => ({
+          frame: async () => ({ x: -50, y: 520, width: 200, height: 300 }),
+        }),
+        footprint: async () => ({
+          feet: { x: 50, y: 801.7 },
+          box: { x: 0, y: 601.7, width: 100, height: 200 },
+          seat: { x: 50, y: 700 },
+        }),
+      }),
+    ).resolves.toEqual({ x: -50, y: 520, monitor: 0 });
+  });
+
+  it("reports a null monitor when no monitor contains her", async () => {
+    await expect(read({ listMonitors: async () => [] })).resolves.toEqual({
+      x: 520,
+      y: 740,
+      monitor: null,
+    });
+  });
+
+  it("answers null when the window frame cannot be read", async () => {
+    await expect(
+      read({
+        getWindow: () => ({
+          frame: async () => {
+            throw new Error("no window");
+          },
+        }),
+      }),
+    ).resolves.toBeNull();
   });
 });

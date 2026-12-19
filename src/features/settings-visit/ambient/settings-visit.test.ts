@@ -326,6 +326,18 @@ async function docked(opts: Parameters<typeof harness>[0] = {}, rect: StageSpot 
 /** Lets every pending promise and timer-0 callback run. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+describe("createSettingsVisit — place", () => {
+  it("reports the settings stage while the visit runs and desktop before and after it", async () => {
+    const h = harness();
+
+    expect(h.settingsVisit.placeOf?.()).toBe("desktop");
+    await h.finish(h.settingsVisit.onStage(stageSpot));
+    expect(h.settingsVisit.placeOf?.()).toBe("settings_stage");
+    await h.finish(h.settingsVisit.goHome());
+    expect(h.settingsVisit.placeOf?.()).toBe("desktop");
+  });
+});
+
 describe("createSettingsVisit", () => {
   it("picks her up, holds still, carries her slow, then fast, then slow facing front, and docks", async () => {
     const h = harness();

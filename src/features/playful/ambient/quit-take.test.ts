@@ -120,6 +120,22 @@ it.each<[string, SetupOptions, string[], string[]]>([
   expect(h.faceEvents).toEqual(faceEvents);
 });
 
+it("reports holding the Quit pill from the take through the return, and none before or after", async () => {
+  const h = setup();
+
+  expect(h.take.holding?.()).toBeNull();
+  await h.take.request("left");
+  expect(h.take.holding?.()).toBe("quit_pill");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  expect(h.take.holding?.()).toBe("quit_pill");
+  h.take.putBack();
+  h.emit({ beat: "release", rect: RELEASE });
+  expect(h.take.holding?.()).toBe("quit_pill");
+  h.emit({ beat: "done", rect: null });
+  expect(h.take.holding?.()).toBeNull();
+});
+
 it("reports the hold phases from reach through return to absent, one ordered list", async () => {
   const h = setup();
 
