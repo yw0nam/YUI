@@ -446,6 +446,7 @@ export async function wireTurnCore(
         skillTurns.submit(text, images, undefined, threads, skill, files);
         hooks.onSubmit();
       });
+      surfaces.onComposingChange((composing) => renderer.setAttentionPhase("composing", composing));
       return { vocabulary: published, stopTurn, cutTurn };
     },
   };

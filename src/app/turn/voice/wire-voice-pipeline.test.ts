@@ -194,6 +194,7 @@ function setup(over: SetupOptions = {}) {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
     showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+    showFaceIfResting: vi.fn(() => null),
     playMotion: vi.fn(() => null),
     endStateMotion: vi.fn(),
     setAttentionPhase: vi.fn(),
@@ -865,5 +866,59 @@ describe("wireVoicePipeline", () => {
     voice.dispose();
 
     expect(mocks.sink.stop).toHaveBeenCalledOnce();
+  });
+
+  it("drives the speaking attention phase from reportAudioOwed", async () => {
+    const state = setup();
+    state.voice.turnOutput.speak("hello.", IDENTITY);
+    await vi.waitFor(() => expect(state.surfaces.finishSpeech).toHaveBeenCalled());
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["speaking", false],
+      ["speaking", true],
+      ["speaking", false],
+      ["speaking", false],
+    ]);
+  });
+
+  it("drives the listening attention phase from the STT engine's user speech", async () => {
+    const state = setup();
+    await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+    expect(typeof options.onUserSpeech).toBe("function");
+
+    options.onUserSpeech!(true);
+    options.onUserSpeech!(false);
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+  });
+
+  it("keeps listening attention held while VAD speech or push-to-talk is active", async () => {
+    const state = setup();
+    await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+
+    options.onUserSpeech!(true);
+    state.voice.setPushToTalkHeld(true);
+    options.onUserSpeech!(false);
+    state.voice.setPushToTalkHeld(false);
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+
+    state.voice.setPushToTalkHeld(true);
+    options.onUserSpeech!(true);
+    state.voice.setPushToTalkHeld(false);
+    state.voice.dispose();
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+      ["listening", true],
+      ["listening", false],
+    ]);
   });
 });

@@ -778,7 +778,13 @@ describe("unified Backend commands", () => {
     type("/status");
     press("Enter");
     expect(controls).toEqual(
-      busy ? [] : [{ preset: "perlica", op: { op: "command", name: "status", args: "" } }],
+      busy
+        ? [{ preset: "perlica", op: { op: "composing", composing: true } }]
+        : [
+            { preset: "perlica", op: { op: "composing", composing: true } },
+            { preset: "perlica", op: { op: "command", name: "status", args: "" } },
+            { preset: "perlica", op: { op: "composing", composing: false } },
+          ],
     );
     expect(field().value).toBe(busy ? "/status" : "");
     expect(routed).toEqual([]);
@@ -850,7 +856,7 @@ it.each([
   stream("perlica", { op: "command-reply", reply: { kind: "pending", name: "status" } });
   type("/status");
   press("Enter");
-  expect(controls).toEqual([]);
+  expect(controls).toEqual([{ preset: "perlica", op: { op: "composing", composing: true } }]);
   expect(field().value).toBe("/status");
   expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe(
     "Perlica is still running /status.",
@@ -861,7 +867,9 @@ it.each([
   });
   press("Enter");
   expect(controls).toEqual([
+    { preset: "perlica", op: { op: "composing", composing: true } },
     { preset: "perlica", op: { op: "command", name: "status", args: "" } },
+    { preset: "perlica", op: { op: "composing", composing: false } },
   ]);
   expect(field().value).toBe("");
   expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe("");
@@ -896,5 +904,40 @@ describe("unified view — Skill commands", () => {
         skill: { name: "herdr", pluginId: "herdr", args: "watch the build" },
       },
     ]);
+  });
+});
+
+describe("unified view — composing attention", () => {
+  it("sends composing to the shown recipient, moves it on a pick, and reaches the cast for everyone", () => {
+    mount();
+    const controls: unknown[] = [];
+    view.onCommandControl((event) => controls.push(event));
+
+    type("hi");
+    expect(controls).toEqual([{ preset: "natsume", op: { op: "composing", composing: true } }]);
+
+    controls.length = 0;
+    pick(0);
+    expect(controls).toEqual([
+      { preset: "natsume", op: { op: "composing", composing: false } },
+      { preset: "perlica", op: { op: "composing", composing: true } },
+    ]);
+
+    controls.length = 0;
+    pick(2);
+    expect(controls).toEqual([{ preset: "natsume", op: { op: "composing", composing: true } }]);
+  });
+
+  it("clears every target when the window disposes", () => {
+    mount();
+    const controls: unknown[] = [];
+    view.onCommandControl((event) => controls.push(event));
+    type("hi");
+    controls.length = 0;
+
+    view.dispose();
+    view = undefined as never;
+
+    expect(controls).toEqual([{ preset: "natsume", op: { op: "composing", composing: false } }]);
   });
 });

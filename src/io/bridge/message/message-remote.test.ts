@@ -112,3 +112,31 @@ describe("the streamed sentences", () => {
     remote.dispose();
   });
 });
+
+describe("composing control", () => {
+  function setup() {
+    let control!: (op: MessageControlOp) => void;
+    const bridge = {
+      emitSurface: vi.fn(),
+      onControl: (cb: (op: MessageControlOp) => void) => {
+        control = cb;
+        return () => {};
+      },
+    } as unknown as MessageBridge;
+    const remote = createRemoteSurfaces(bridge);
+    return { remote, control: (op: MessageControlOp) => control(op) };
+  }
+
+  it("forwards a boolean composing op exactly and drops a non-boolean one", () => {
+    const { remote, control } = setup();
+    const seen: boolean[] = [];
+    expect(typeof remote.onComposingChange).toBe("function");
+    remote.onComposingChange((on) => seen.push(on));
+    control({ op: "composing", composing: true });
+    control({ op: "composing", composing: false });
+    control({ op: "composing", composing: "yes" } as never);
+    control({ op: "composing" } as never);
+    expect(seen).toEqual([true, false]);
+    remote.dispose();
+  });
+});

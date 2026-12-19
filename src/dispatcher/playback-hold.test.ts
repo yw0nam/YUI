@@ -157,6 +157,8 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
       turnOutput: {
         interrupt: () => speechPlayback.interrupt(),
         hasFiller: () => false,
+        waitingStart: () => {},
+        waitingEnd: () => {},
         thinkingStart: () => {},
         thinkingEnd: () => {},
         delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),

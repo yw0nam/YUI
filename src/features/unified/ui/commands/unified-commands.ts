@@ -52,6 +52,7 @@ export function createUnifiedCommands(deps: {
   });
   return {
     refresh,
+    emit,
     accept({ preset, op }: SpeechStream): void {
       switch (op.op) {
         case "commands":

@@ -117,6 +117,8 @@ function setup() {
   const turnOutput: TurnOutput = {
     interrupt: () => speechPlayback.interrupt(),
     hasFiller: () => true,
+    waitingStart: () => {},
+    waitingEnd: () => {},
     thinkingStart: () => {
       speechPlayback.holdMotion(true);
       renderer.playMotion({ id: "thinking" });

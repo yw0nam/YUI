@@ -5,11 +5,15 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
  * Speech lifecycle port between the backend caller and the voice pipeline.
  *
  * - `interrupt()` fires once on call entry, before any other member.
+ * - `waitingStart`/`waitingEnd` cover every real backend reply wait from call entry until the
+ *   first output or turn exit, driving the waiting attention phase and the resting thinking
+ *   face regardless of filler or instant reply.
  * - `hasFiller()` is queried on entry; `thinkingStart` only follows when it is true and the turn
- *   is not an instant reply.
- * - `thinkingStart`/`thinkingEnd` carry the same turn id, so an overtaken turn's late
- *   `thinkingEnd` is ignored by the implementation.
- * - `thinkingEnd` fires exactly once per turn that started thinking, on every exit path.
+ *   is not an instant reply, running the filler bridge (filler lines, motion hold and thinking
+ *   body motion) alone.
+ * - `waitingStart`/`waitingEnd` and `thinkingStart`/`thinkingEnd` carry the same turn id, so an
+ *   overtaken turn's late end is ignored by the implementation.
+ * - `waitingEnd` and `thinkingEnd` fire at most once per turn, on every exit path.
  * - `delta(text, identity)` streams speech; the first one ends thinking.
  * - `end()` closes a streamed utterance; `speak(text, identity)` is the whole-utterance fallback for a
  *   delta-less backend. Exactly one of the two per successful speaking turn — never both.
@@ -36,6 +40,11 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
 export interface TurnOutput {
   interrupt(): void;
   hasFiller(): boolean;
+  /** Starts the reply wait's waiting attention and resting thinking face; every real call. */
+  waitingStart(turnId: number): void;
+  /** Ends the reply wait at the first output or turn exit. */
+  waitingEnd(turnId: number): void;
+  /** Starts the filler bridge; only when `hasFiller()` and not an instant reply. */
   thinkingStart(turnId: number): void;
   thinkingEnd(turnId: number): void;
   delta(text: string, identity: UtteranceIdentity): void;

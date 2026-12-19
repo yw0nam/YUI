@@ -43,6 +43,8 @@ export interface SttVadOptions {
    * Distinct from onState('listening') which fires on raw speech-start.
    */
   onSpeechActive?: () => void;
+  /** Reports whether user speech is being captured or transcribed; content-free. */
+  onUserSpeech?: (active: boolean) => void;
   /** Resolves the STT server key (Bearer) per request. Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;
 }
@@ -60,7 +62,7 @@ export interface SttVad {
 }
 
 export function createSttVad(options: SttVadOptions): SttVad {
-  const { config, onVoiceSegment, onState, getApiKey, onSpeechActive } = options;
+  const { config, onVoiceSegment, onState, getApiKey, onSpeechActive, onUserSpeech } = options;
   const fetchImpl = options.fetch ?? globalThis.fetch;
 
   let vad: Awaited<ReturnType<typeof MicVAD.new>> | null = null;
@@ -72,19 +74,38 @@ export function createSttVad(options: SttVadOptions): SttVad {
   let wanted = false;
   // Bumped by stop() and dispose(): a transcription that began under an older value is dropped.
   let generation = 0;
+  let userSpeaking = false;
+  let pending = 0;
+  let userSpeechHeld = false;
+
+  function updateUserSpeech(): void {
+    const held = userSpeaking || pending > 0;
+    if (held === userSpeechHeld) return;
+    userSpeechHeld = held;
+    onUserSpeech?.(held);
+  }
+
+  function resetUserSpeech(): void {
+    userSpeaking = false;
+    pending = 0;
+    updateUserSpeech();
+  }
 
   async function onSpeechEnd(audio: Float32Array): Promise<void> {
+    userSpeaking = false;
+    pending++;
+    updateUserSpeech();
     const segmentGeneration = generation;
     const stale = (): boolean => segmentGeneration !== generation;
     onState?.("asr");
     const wav = encodeWav(audio);
-    const result = await transcribe(wav, { config: config(), fetch: fetchImpl, getApiKey });
-    if (stale()) return;
-    if (!result.ok) {
-      onState?.("error", result.detail);
-      return;
-    }
     try {
+      const result = await transcribe(wav, { config: config(), fetch: fetchImpl, getApiKey });
+      if (stale()) return;
+      if (!result.ok) {
+        onState?.("error", result.detail);
+        return;
+      }
       onVoiceSegment(result.text);
       onState?.("fired");
     } catch (err) {
@@ -92,6 +113,11 @@ export function createSttVad(options: SttVadOptions): SttVad {
       log.warn("stt_error", { error: String(err) });
       const detail = err instanceof Error ? err.message : "STT request failed";
       onState?.("error", detail);
+    } finally {
+      if (!stale()) {
+        pending = Math.max(0, pending - 1);
+        updateUserSpeech();
+      }
     }
   }
 
@@ -123,7 +149,11 @@ export function createSttVad(options: SttVadOptions): SttVad {
           getStream: takeStream,
           resumeStream: takeStream,
           onSpeechStart: () => onState?.("listening"),
-          onSpeechRealStart: () => onSpeechActive?.(),
+          onSpeechRealStart: () => {
+            onSpeechActive?.();
+            userSpeaking = true;
+            updateUserSpeech();
+          },
           onSpeechEnd,
         });
       }
@@ -174,6 +204,7 @@ export function createSttVad(options: SttVadOptions): SttVad {
     stop() {
       wanted = false;
       generation++;
+      resetUserSpeech();
       if (startPromise === null) {
         capturing = false;
         void vad?.pause();
@@ -183,6 +214,7 @@ export function createSttVad(options: SttVadOptions): SttVad {
     async dispose() {
       wanted = false;
       generation++;
+      resetUserSpeech();
       await startPromise?.catch(() => {});
       if (vad) {
         const instance = vad;

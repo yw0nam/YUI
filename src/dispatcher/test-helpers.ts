@@ -315,6 +315,8 @@ export function makeTurnOutput(): TurnOutput & Record<keyof TurnOutput, Mock> {
   return {
     interrupt: vi.fn(),
     hasFiller: vi.fn(() => false),
+    waitingStart: vi.fn(),
+    waitingEnd: vi.fn(),
     thinkingStart: vi.fn(),
     thinkingEnd: vi.fn(),
     delta: vi.fn(),

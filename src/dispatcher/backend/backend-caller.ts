@@ -129,15 +129,22 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
     if (!isWebSocket || userSpoke) deps.turnOutput?.interrupt();
     if (isWebSocket && userSpoke) deps.onWebSocketTurnCut?.();
 
-    // TTFT thinking — when filler is active, start immediately on call() entry (not judgment, first line no delay).
-    // End once on actual response speech start (first speech_delta) — usage/express/tool_status before don't
-    // break thinking. Silence/error/abort turns guaranteed end by finally.
+    // The reply wait — waiting attention and the resting thinking face — runs from call entry
+    // until the first response output (first speech_delta, express cue or render) or any turn exit.
+    // The filler bridge (filler lines and thinking body motion) starts immediately only when a
+    // filler pool is active and the reply is not an instant reaction.
     // call() may overlap turns, so keep state per-invocation local (never closure/module scope).
+    let waitingStarted = false;
     let thinkingStarted = false;
     let thinkingDone = false;
     // Everything this call feeds the shared turn feed carries this owner, so a superseded
     // call's late frames cannot touch a newer turn's chip or cycle.
     const owner = `stream:${turn.id}`;
+    const startWaiting = () => {
+      if (waitingStarted || thinkingDone) return;
+      waitingStarted = true;
+      deps.turnOutput?.waitingStart(turn.id);
+    };
     const startThinking = () => {
       if (thinkingStarted || thinkingDone) return;
       thinkingStarted = true;
@@ -147,6 +154,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       if (thinkingDone) return;
       thinkingDone = true;
       if (thinkingStarted) deps.turnOutput?.thinkingEnd(turn.id);
+      if (waitingStarted) deps.turnOutput?.waitingEnd(turn.id);
     };
 
     // Session this turn belongs to — compared again before the transcript append (R2): a reset
@@ -163,8 +171,10 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         log.warn("not_configured", { event_name: env.event_name, missing: "chat_base_url" });
         return "not_configured";
       }
-      // If filler is active, show first line immediately (synchronous start). Don't start if disabled/pool empty,
-      // or on an instant reply — a "thinking" bridge before an immediate reaction reads as dissonant.
+      // The reply wait starts synchronously at call entry for every real call. The filler bridge
+      // runs only when a filler pool is active and the reply is not an instant reaction — a
+      // "thinking" bridge before an immediate reaction reads as dissonant.
+      startWaiting();
       if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env)) {
         startThinking();
       }

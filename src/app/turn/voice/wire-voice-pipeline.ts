@@ -34,7 +34,13 @@ import { createTtsReach, type TtsReach } from "./tts-reach";
 
 type VoiceRenderer = Pick<
   Renderer,
-  "setMouthOpen" | "stopMouth" | "showFace" | "playMotion" | "endStateMotion" | "setAttentionPhase"
+  | "setMouthOpen"
+  | "stopMouth"
+  | "showFace"
+  | "showFaceIfResting"
+  | "playMotion"
+  | "endStateMotion"
+  | "setAttentionPhase"
 >;
 
 type VoiceSurfaces = Pick<
@@ -228,6 +234,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       for (const cb of [...sentenceStartListeners]) cb();
     },
     reportAudioOwed: (owed) => {
+      deps.renderer.setAttentionPhase("speaking", owed);
       deps.turnLog.setAudioOwed(owed);
       deps.onAudioOwed?.(owed);
     },
@@ -278,15 +285,19 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
     endStateMotion: (id) => deps.renderer.endStateMotion(id),
+    showFaceIfResting: (signal) => deps.renderer.showFaceIfResting(signal),
+    setAttentionPhase: (phase, held) => deps.renderer.setAttentionPhase(phase, held),
   });
 
-  // One owner for the listening attention phase: push-to-talk holds it while the key is down.
+  // One owner for the listening attention phase: VAD speech or a push-to-talk hold keeps it on.
+  let vadUserSpeech = false;
   let pttHeld = false;
   let listeningHeld = false;
   const applyListeningAttention = (): void => {
-    if (pttHeld === listeningHeld) return;
-    listeningHeld = pttHeld;
-    deps.renderer.setAttentionPhase("listening", pttHeld);
+    const held = vadUserSpeech || pttHeld;
+    if (held === listeningHeld) return;
+    listeningHeld = held;
+    deps.renderer.setAttentionPhase("listening", held);
   };
 
   async function createSttEngine(): Promise<SttVad> {
@@ -299,6 +310,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       onVoiceSegment: deps.onVoiceSegment,
       onState: (state, detail) => deps.voiceInputStatus.set(state, detail),
       onSpeechActive: speakTurn.onSpeechActive,
+      onUserSpeech: (active) => {
+        vadUserSpeech = active;
+        applyListeningAttention();
+      },
     });
   }
 
@@ -326,6 +341,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     reconnectTts: reach.reconnect,
     voiceAvailable: () => deps.ttsSettings.get().enabled && hasTtsUrl() && reach.isReachable(),
     dispose() {
+      vadUserSpeech = false;
+      pttHeld = false;
+      applyListeningAttention();
       fillerLoop?.stop();
       speechPlayback.dispose();
       unsubscribeFillerSettings?.();
