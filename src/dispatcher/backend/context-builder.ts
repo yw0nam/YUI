@@ -298,24 +298,12 @@ function byUserOf(env: BusEnvelope): boolean | undefined {
 
 function reactedOf(env: BusEnvelope): TriggerMeta["reacted"] | undefined {
   const raw = env.payload?.reacted;
-  if (raw !== null && typeof raw === "object") {
-    const { face, motion, said } = raw as { face?: unknown; motion?: unknown; said?: unknown };
-    const reacted = {
-      ...(typeof face === "string" && face !== "" ? { face } : {}),
-      ...(typeof motion === "string" && motion !== "" ? { motion } : {}),
-      ...(typeof said === "string" && said !== "" ? { said } : {}),
-    };
-    if (Object.keys(reacted).length > 0) return reacted;
-  }
-  if (env.event_name !== "proactive.ui_quit_cancelled") return undefined;
-  const faces = env.payload?.faces_shown;
-  const lastFace = Array.isArray(faces)
-    ? [...faces].reverse().find((face): face is string => typeof face === "string" && face !== "")
-    : undefined;
-  const aside = env.payload?.aside_spoken;
+  if (raw === null || typeof raw !== "object") return undefined;
+  const { face, motion, said } = raw as { face?: unknown; motion?: unknown; said?: unknown };
   const reacted = {
-    ...(lastFace !== undefined ? { face: lastFace } : {}),
-    ...(typeof aside === "string" && aside !== "" ? { said: aside } : {}),
+    ...(typeof face === "string" && face !== "" ? { face } : {}),
+    ...(typeof motion === "string" && motion !== "" ? { motion } : {}),
+    ...(typeof said === "string" && said !== "" ? { said } : {}),
   };
   return Object.keys(reacted).length > 0 ? reacted : undefined;
 }
@@ -420,6 +408,10 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const landing = landingOf(env);
   const byUser = byUserOf(env);
   const reacted = reactedOf(env);
+  const signals = signalsOf(env);
+  const family = resolveTriggerFamily(env);
+  const urgent = family !== null && signalsUrgentOf(env, family);
+  const heldUntilNow = signalsHeldOf(env);
   return {
     kind: triggerKind(env),
     at: env.ts,
@@ -438,6 +430,9 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(landing ? { landing } : {}),
     ...(byUser !== undefined ? { by_user: byUser } : {}),
     ...(reacted ? { reacted } : {}),
+    ...(signals ? { signals } : {}),
+    ...(urgent ? { urgent: true } : {}),
+    ...(heldUntilNow ? { held_until_now: true } : {}),
   };
 }
 
@@ -465,7 +460,6 @@ export function buildClientContext(
   const idleElapsedMin = idleElapsedOf(env);
   const milestone = milestoneOf(env);
   const signals = signalsOf(env);
-  const signalFamily = family;
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
@@ -478,7 +472,7 @@ export function buildClientContext(
   const landing = landingOf(env);
   const byUser = byUserOf(env);
   const reacted = reactedOf(env);
-  const urgent = signalFamily !== null && signalsUrgentOf(env, signalFamily);
+  const urgent = family !== null && signalsUrgentOf(env, family);
   const heldUntilNow = signalsHeldOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);

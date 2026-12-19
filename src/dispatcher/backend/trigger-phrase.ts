@@ -1,7 +1,4 @@
-/**
- * Trigger phrasing — the one place that turns a TriggerMeta or a WaitedItem into the
- * phrase after `trigger:` or `waited:`. The waited line appends `(<age>, at HH:MM local)`.
- */
+/** Turns a TriggerMeta or a WaitedItem into the phrase after `trigger:` or `waited:`. */
 import type {
   ControlReactionKind,
   Reacted,
@@ -212,13 +209,11 @@ function focusPhrase(item: TriggerItem): string {
     : `focus ended (planned ${focus.planned_min}min, finished after ${focus.elapsed_min}min)`;
 }
 
-const isUrgent = (item: TriggerItem): boolean => "urgent" in item && item.urgent === true;
-const isHeld = (item: TriggerItem): boolean =>
-  "held_until_now" in item && item.held_until_now === true;
+const isUrgent = (item: TriggerItem): boolean => item.urgent === true;
+const isHeld = (item: TriggerItem): boolean => item.held_until_now === true;
 
 function signalsPhrase(item: TriggerItem, nowMs: number): string {
-  const groups: SignalGroup[] =
-    "signals" in item && Array.isArray(item.signals) ? item.signals : [];
+  const groups: SignalGroup[] = Array.isArray(item.signals) ? item.signals : [];
   const count = groups.reduce((total, group) => total + group.items.length, 0);
   const urgent = isUrgent(item) || groups.some((group) => group.envelope?.delivery === "urgent");
   const held = isHeld(item);
@@ -270,12 +265,9 @@ function uiQuitCancelledPhrase(): string {
 function uiControlPhrase(item: TriggerItem): string {
   const changed = item.ui_control_changed;
   if (!changed) return "control";
-  const clause: ((value: string) => string) | undefined =
-    CONTROL_CLAUSES[changed.control as ControlReactionKind];
-  if (clause === undefined) return "control";
   const value = oneLine(changed.value);
   if (value === "") return "control";
-  return `control; ${clause(value)}`;
+  return `control; ${CONTROL_CLAUSES[changed.control](value)}`;
 }
 
 function familyOf(item: TriggerItem): Tier2TriggerFamily {
@@ -398,6 +390,7 @@ export function previousTurnHead(eventName: string): string {
   ) {
     return "touch";
   }
+  // Exact gesture names; a previous turn keeps no source to tell a timer cue id apart.
   if (
     eventName === "proactive.window_sit" ||
     eventName === "proactive.peek" ||

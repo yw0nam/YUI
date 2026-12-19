@@ -52,6 +52,10 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   let lineSaid = false;
   const facesShown: string[] = [];
   let spokenAside: string | undefined;
+  // Bumped per take and on dispose, so a stale take's aside or turn settles nothing.
+  let takeToken = 0;
+  let asideSettlement: Promise<void> | null = null;
+  let asideSettled = true;
   let takeMirror = false;
   let faceLease: FaceLease | null = null;
   let droppedEvents = 0;
@@ -118,15 +122,27 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   function pushTurn(): void {
     if (!returning || turnPushed) return;
     turnPushed = true;
-    deps.bus.push({
-      source: "os_event_watcher",
-      event_name: "proactive.ui_quit_cancelled",
-      ts: now(),
-      payload: {
-        ...(facesShown.length > 0 ? { faces_shown: [...facesShown] } : {}),
-        ...(spokenAside !== undefined ? { aside_spoken: spokenAside } : {}),
-      },
-    });
+    const token = takeToken;
+    const emit = (): void => {
+      if (token !== takeToken) return;
+      const face = facesShown[facesShown.length - 1];
+      deps.bus.push({
+        source: "os_event_watcher",
+        event_name: "proactive.ui_quit_cancelled",
+        ts: now(),
+        payload: {
+          reacted: {
+            ...(face !== undefined ? { face } : {}),
+            ...(spokenAside !== undefined ? { said: spokenAside } : {}),
+          },
+        },
+      });
+    };
+    if (asideSettled || asideSettlement === null) {
+      emit();
+      return;
+    }
+    void asideSettlement.then(emit);
   }
 
   function refuse(): void {
@@ -152,6 +168,9 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     }
     facesShown.length = 0;
     spokenAside = undefined;
+    takeToken += 1;
+    asideSettlement = null;
+    asideSettled = true;
     showFace("surprised");
     const token = { cancelled: false };
     pending = token;
@@ -242,9 +261,18 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     if (!deps.availability.isConversationFree()) return;
     const line = lineBag.draw(deps.lines());
     if (line !== undefined) {
-      void deps.speech.speakAsideAndWait(line).then((outcome) => {
-        if (outcome === "spoken") spokenAside = line;
-      });
+      const token = takeToken;
+      asideSettled = false;
+      asideSettlement = deps.speech.speakAsideAndWait(line).then(
+        (outcome) => {
+          if (token !== takeToken) return;
+          if (outcome === "spoken") spokenAside = line;
+          asideSettled = true;
+        },
+        () => {
+          if (token === takeToken) asideSettled = true;
+        },
+      );
     }
   }
 
@@ -296,6 +324,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     dispose() {
       if (disposed) return;
       disposed = true;
+      takeToken += 1;
       cancelPending();
       offHeldPill();
       deps.renderer.setHeldPill(null);

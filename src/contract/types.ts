@@ -564,6 +564,9 @@ export type WaitedItem = Pick<
   | "landing"
   | "by_user"
   | "reacted"
+  | "signals"
+  | "urgent"
+  | "held_until_now"
 > & {
   /** Epoch ms of the member's own fire. */
   at: number;
