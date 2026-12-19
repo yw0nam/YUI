@@ -76,12 +76,15 @@ describe("createTtsReach", () => {
   });
 });
 
-
 describe("voiceOutputOf", () => {
   it.each([
     ["off when TTS is disabled", { enabled: false, hasUrl: true, reachable: true }, "off"],
     ["off when no TTS URL is set", { enabled: true, hasUrl: false, reachable: true }, "off"],
-    ["on when enabled, addressed and reachable", { enabled: true, hasUrl: true, reachable: true }, "on"],
+    [
+      "on when enabled, addressed and reachable",
+      { enabled: true, hasUrl: true, reachable: true },
+      "on",
+    ],
     [
       "unreachable when enabled and addressed but the server did not answer",
       { enabled: true, hasUrl: true, reachable: false },

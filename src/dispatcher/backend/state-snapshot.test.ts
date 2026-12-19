@@ -112,9 +112,7 @@ describe("state-snapshot — Push and Pull parity", () => {
       frontmost: { app: "Notes", window_title: "Groceries", since: FRONTMOST_SINCE },
       do_not_disturb: { kind: "rest", since: REST_START, ends_local: "12:50" },
       mood: { emotion_id: "happy", intensity: "medium", reason: "the walk", updated_at: MOOD_AT },
-      relations: [
-        { target: "user", attitude: "warm", delta: 1, why: "stayed up", at: REL_AT },
-      ],
+      relations: [{ target: "user", attitude: "warm", delta: 1, why: "stayed up", at: REL_AT }],
       together: { first_met_on: "2026-11-02", day: 48 },
       last_together: "2026-12-18T22:00:00+09:00",
       characters: [
@@ -168,9 +166,7 @@ describe("state-snapshot — Push and Pull parity", () => {
         updated_at: MOOD_AT,
         for_min: 30,
       },
-      relations: [
-        { target: "user", attitude: "warm", delta: 1, why: "stayed up", at: REL_AT },
-      ],
+      relations: [{ target: "user", attitude: "warm", delta: 1, why: "stayed up", at: REL_AT }],
       together: { first_met_on: "2026-11-02", day: 48 },
       last_together: "2026-12-18T22:00:00+09:00",
       characters: [

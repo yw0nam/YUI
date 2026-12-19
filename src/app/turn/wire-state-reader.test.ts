@@ -42,7 +42,10 @@ describe("wireStateReader", () => {
   it("binds the late body, voice and place owners to the reader", () => {
     const wiring = wireStateReader(deps());
     const since = NOW - 5 * 60_000;
-    const posture = { state: "sitting" as const, perched_on: { app: "Notes", edge: "top" as const } };
+    const posture = {
+      state: "sitting" as const,
+      perched_on: { app: "Notes", edge: "top" as const },
+    };
     wiring.bindBody(() => ({ posture, since }));
     wiring.bindVoice(() => "unreachable");
     wiring.bindPlace(() => "settings_stage");

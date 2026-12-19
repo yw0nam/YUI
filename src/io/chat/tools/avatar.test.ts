@@ -145,9 +145,7 @@ describe("yui.look", () => {
     await expect(read(signal)).resolves.toEqual(expected);
   });
 
-  it.each([
-    "perch_targets",
-  ])("%s answers error: unsupported with no executor", async (method) => {
+  it.each(["perch_targets"])("%s answers error: unsupported with no executor", async (method) => {
     const { methods } = createLookApi(() => null);
     await expect(methods[method as "perch_targets"](signal)).resolves.toBe("error: unsupported");
   });
