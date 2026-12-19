@@ -28,6 +28,8 @@ export type {
   AskQuestion,
   // A Thread attached to the main character's chat input
   AttachedThread,
+  // Emotion
+  BlinkMode,
   // Current posture reported each turn
   BodyState,
   ChatApi,
@@ -37,6 +39,7 @@ export type {
   ControlEnvelope,
   ControlReactionKind,
   // Emotion
+  EmotionCandidate,
   EmotionId,
   EmotionRegistry,
   EmotionRegistryEntry,
@@ -51,6 +54,8 @@ export type {
   GuideKey,
   InputContext,
   InterruptPolicy,
+  // Face blink
+  LidExpressionKey,
   // Motion
   MotionKind,
   MotionRegistry,
@@ -102,6 +107,7 @@ export type {
 
 export {
   BACKEND_EVENT_NAME,
+  BLINK_MODES,
   CHAT_APIS,
   CONTROL_REACTION_KINDS,
   EXPRESS_STRENGTH_INTENSITY,
@@ -109,8 +115,10 @@ export {
   isChatApi,
   isControlReactionKind,
   isExpressStrength,
+  isLidExpressionKey,
   isResistibleAction,
   isWebSocketApi,
+  LID_EXPRESSION_KEYS,
   RESISTIBLE_ACTIONS,
   TOOL_KINDS,
 } from "./types";

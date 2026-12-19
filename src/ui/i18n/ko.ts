@@ -133,6 +133,8 @@ const ko: Record<string, string> = {
   "plate.key_rejected": "키 거부됨",
 
   "hotkey.register_failed": "소환 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
+  "hotkey.push_to_talk_register_failed":
+    "푸시투톡 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
   "ingress.dead_notice":
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",
 

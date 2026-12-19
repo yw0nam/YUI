@@ -1,6 +1,7 @@
 //! Serves the MCP server on stdio, removes the socket directory at exit.
 mod cli;
 mod locate;
+mod pane;
 mod parse;
 mod server;
 #[cfg(all(test, unix))]

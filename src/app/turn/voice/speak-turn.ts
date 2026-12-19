@@ -101,15 +101,19 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     speechPlayback.speakAside(phrase);
   }
 
-  function onSpeechActive(): void {
-    deps.onSpeechActive?.();
-    if (deps.bargeInEnabled() && speechPlayback.hasOutstandingSpeech()) {
-      deps.onBargeIn?.();
-      speechPlayback.interrupt({ muteCurrentTurn: true });
-      // The interrupted utterance can no longer report completion, and the user is talking, so this window's filler is over.
-      fillerLoop.stop();
-    }
+  /** Ungated barge-in: cuts the reply and filler without asking the VAD barge-in setting. */
+  function bargeIn(): void {
+    if (!speechPlayback.hasOutstandingSpeech()) return;
+    deps.onBargeIn?.();
+    speechPlayback.interrupt({ muteCurrentTurn: true });
+    // The interrupted utterance can no longer report completion, and the user is talking, so this window's filler is over.
+    fillerLoop.stop();
   }
 
-  return { turnOutput, speakFailure, resumeThinking, onSpeechActive };
+  function onSpeechActive(): void {
+    deps.onSpeechActive?.();
+    if (deps.bargeInEnabled()) bargeIn();
+  }
+
+  return { turnOutput, speakFailure, resumeThinking, onSpeechActive, bargeIn };
 }
