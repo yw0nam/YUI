@@ -69,6 +69,8 @@ interface EmotionResolverOptions {
 export interface EmotionResolver {
   /** Always non-null — returns neutral even if unregistered / no candidate matches. */
   resolve(signal: RenderEmotionSignal): ResolvedEmotion;
+  /** Whether `id` is neutral or has a candidate whose keys all exist on the body. */
+  canResolve(id: string): boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -149,6 +151,12 @@ export function createEmotionResolver(
   }
 
   return {
+    canResolve(id: string): boolean {
+      if (id === "neutral") return true;
+      const entry = registry[id as EmotionId];
+      if (!entry) return false;
+      return entry.candidates.some((candidate) => keysExist(candidate.keys));
+    },
     resolve(signal: RenderEmotionSignal): ResolvedEmotion {
       // intensity: explicit wins, else strength's weight, else 1; clamp to [0,1] after warning once if out of range.
       let intensity: number;

@@ -124,6 +124,7 @@ const OTHER_VOICE_SCHEMA: VoiceSchema = {
 const VOCAB: WebSocketVocabulary = {
   emotion_ids: ["neutral", "happy"],
   motion_ids: ["idle"],
+  motion_hold: null,
   voice_schema: VOICE_SCHEMA,
   voice_spec_id: "3fa9c1",
 };
@@ -216,6 +217,7 @@ describe("createWebSocketClient — handshake", () => {
     vocabulary = webSocketVocabularyOf({
       emotionIds: ["neutral", "happy"],
       motionIds: ["idle"],
+      motionHold: null,
       voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
     });
     socket = build();
@@ -236,6 +238,7 @@ describe("createWebSocketClient — handshake", () => {
     vocabulary = webSocketVocabularyOf({
       emotionIds: ["neutral", "happy"],
       motionIds: ["idle"],
+      motionHold: null,
       voice: { schema: OTHER_VOICE_SCHEMA, id: "b0c1d2" },
     });
     socket.sendVocabulary();
@@ -1596,6 +1599,7 @@ describe("webSocketVocabularyOf", () => {
       webSocketVocabularyOf({
         emotionIds: ["neutral", "happy"],
         motionIds: ["idle"],
+        motionHold: null,
         voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
       }),
     ).toEqual(VOCAB);
@@ -1625,15 +1629,19 @@ describe("webSocketVocabularyOf", () => {
     expect(webSocketVocabularyOf(undefined)).toEqual({
       emotion_ids: [],
       motion_ids: [],
+      motion_hold: null,
       voice_schema: null,
       voice_spec_id: null,
     });
   });
 
   it("renders both voice keys null when the provider publishes no voice schema", () => {
-    expect(webSocketVocabularyOf({ emotionIds: [], motionIds: [], voice: null })).toEqual({
+    expect(
+      webSocketVocabularyOf({ emotionIds: [], motionIds: [], motionHold: null, voice: null }),
+    ).toEqual({
       emotion_ids: [],
       motion_ids: [],
+      motion_hold: null,
       voice_schema: null,
       voice_spec_id: null,
     });

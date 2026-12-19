@@ -362,11 +362,8 @@ describe("canResolve() — resolvable emotion ids", () => {
     ["curious", (key: string) => key === "happy", true],
     ["happy", (key: string) => key === "happy", true],
     ["bogus", () => true, false],
-  ] as const)(
-    "reports %s resolvable=%s from the candidates whose keys all exist",
-    (id, hasExpression, expected) => {
-      const resolver = createEmotionResolver(realRegistry, { hasExpression });
-      expect(canResolve(resolver, id)).toBe(expected);
-    },
-  );
+  ] as const)("reports %s resolvable=%s from the candidates whose keys all exist", (id, hasExpression, expected) => {
+    const resolver = createEmotionResolver(realRegistry, { hasExpression });
+    expect(canResolve(resolver, id)).toBe(expected);
+  });
 });

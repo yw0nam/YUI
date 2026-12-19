@@ -426,6 +426,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setIdleVariants: motion.setIdleVariants,
     setEmotionRegistry: faces.setRegistry,
+    canResolveEmotion: emotion.canResolveEmotion,
     setFraming: rig.setFraming,
     setViewWindow,
     setFloorClipY(y) {

@@ -144,16 +144,19 @@ describe("deriveExpressVocabulary", () => {
     expect(p.voice).toBeNull();
   });
 
-  it.each(["sitting", "peeking", null] as const)(
-    "carries the motion hold %s",
-    (hold) => {
-      const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS, hold, () => true);
-      expect(p.motionHold).toBe(hold);
-    },
-  );
+  it.each(["sitting", "peeking", null] as const)("carries the motion hold %s", (hold) => {
+    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS, hold, () => true);
+    expect(p.motionHold).toBe(hold);
+  });
 
   it("drops emotion ids the loaded body cannot resolve, keeping the ids it can", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS, null, (id) => id === "neutral");
+    const p = deriveExpressVocabulary(
+      baseConfig(),
+      null,
+      MOTION_IDS,
+      null,
+      (id) => id === "neutral",
+    );
     expect(p.emotionIds).toEqual(["neutral"]);
   });
 

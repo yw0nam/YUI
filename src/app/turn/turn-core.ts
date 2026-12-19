@@ -369,6 +369,10 @@ export async function wireTurnCore(
         getEndpoints,
         endpointsSettings: settings.endpointsSettings,
         motionCatalog: hooks.motionCatalog,
+        getPosture: () => dispatcher.getPosture(),
+        onPosture: dispatcher.onPosture,
+        canResolveEmotion: (id) => renderer.canResolveEmotion(id),
+        onVrmLoaded: phase1.vrm.onVrmLoaded,
       });
       vocabulary = published;
       register(published.dispose);

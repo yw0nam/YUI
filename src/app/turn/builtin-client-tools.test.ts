@@ -73,6 +73,7 @@ describe("builtin-client-tools.json", () => {
     const express = createGenerateExpressTool({
       emotionIds: [],
       motionIds: [],
+      motionHold: null,
       voice: null,
     });
 
@@ -110,6 +111,7 @@ describe("builtin-client-tools.json", () => {
     const express = createGenerateExpressTool({
       emotionIds: [],
       motionIds: [],
+      motionHold: null,
       voice: null,
     });
     const panels = new Map(

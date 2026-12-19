@@ -1144,9 +1144,7 @@ describe("wireVrmSelection — onVrmLoaded", () => {
       broadcastSettings: () => {},
     });
     const heard = vi.fn();
-    const subscribe = (
-      wired as unknown as { onVrmLoaded?: (cb: () => void) => void }
-    ).onVrmLoaded;
+    const subscribe = (wired as unknown as { onVrmLoaded?: (cb: () => void) => void }).onVrmLoaded;
     subscribe?.(heard);
 
     await wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm");

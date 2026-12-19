@@ -6,20 +6,25 @@ import type { VoiceSchema } from "../../../contract";
 export interface ExpressVocabulary {
   emotionIds: string[];
   motionIds: string[];
+  /** "sitting" or "peeking" while the body holds a pose that drops motion_id; null when free. */
+  motionHold: "sitting" | "peeking" | null;
   voice: { schema: VoiceSchema; id: string } | null;
 }
 
 /**
- * Pure derivation of the vocabulary from loaded config. emotion ids = registry keys; motion ids
- * = the projected agent motion ids the catalog hands it — the one seam every vocabulary consumer
- * reads, so the generate_express tool schema and the WebSocket hello always carry the same list.
+ * Pure derivation of the vocabulary from loaded config. emotion ids = the registry keys the
+ * loaded body can resolve; motion ids = the projected agent motion ids the catalog hands it;
+ * motionHold = the posture's held pose. This is the one seam every vocabulary consumer reads, so
+ * the generate_express tool schema and the WebSocket hello always carry the same lists.
  * `voice` is the adapter's published spec; null when the provider and model take no direction.
  */
 export function deriveExpressVocabulary(
   cfg: AppConfig,
   voice: ExpressVocabulary["voice"],
   motionIds: readonly string[],
+  motionHold: ExpressVocabulary["motionHold"] = null,
+  canResolveEmotion: (id: string) => boolean = () => true,
 ): ExpressVocabulary {
-  const emotionIds = Object.keys(cfg.emotionRegistry);
-  return { emotionIds, motionIds: [...motionIds], voice };
+  const emotionIds = Object.keys(cfg.emotionRegistry).filter((id) => canResolveEmotion(id));
+  return { emotionIds, motionIds: [...motionIds], motionHold, voice };
 }

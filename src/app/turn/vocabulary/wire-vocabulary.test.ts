@@ -32,10 +32,7 @@ const IRODORI: EndpointsConfig = {
 };
 
 /** The endpoints store and the motion catalog a window passes down, both observable. */
-function harness(
-  initial: EndpointsConfig,
-  options: { resolvable?: readonly string[] } = {},
-) {
+function harness(initial: EndpointsConfig, options: { resolvable?: readonly string[] } = {}) {
   let endpoints = initial;
   let agentIds: readonly string[] = ["wave"];
   let posture: Posture = { state: "standing" };

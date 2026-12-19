@@ -1,6 +1,6 @@
 /** The derived vocabulary every consumer declares, and its change announcements. */
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, Posture } from "../../../contract";
 import {
   deriveExpressVocabulary,
   type ExpressVocabulary,
@@ -27,24 +27,55 @@ export function wireVocabulary(deps: {
     agentMotionIds(): readonly string[];
     subscribe(cb: () => void): () => void;
   };
+  /** Current posture; sitting or peeking publishes motion_hold. */
+  getPosture: () => Posture;
+  /** Announces each posture change; a change of hold republishes the vocabulary. */
+  onPosture: (listener: (posture: Posture) => void) => () => void;
+  /** Whether the loaded body can show this emotion id right now. */
+  canResolveEmotion: (id: string) => boolean;
+  /** Announces each finished VRM load; the emotion ids follow the loaded body. */
+  onVrmLoaded: (cb: () => void) => () => void;
 }): VocabularyWiring {
-  const { getConfig, getEndpoints, endpointsSettings, motionCatalog } = deps;
+  const {
+    getConfig,
+    getEndpoints,
+    endpointsSettings,
+    motionCatalog,
+    getPosture,
+    onPosture,
+    canResolveEmotion,
+    onVrmLoaded,
+  } = deps;
   const listeners = new Set<() => void>();
   const announce = (): void => {
     for (const cb of [...listeners]) cb();
   };
+  const holdOf = (posture: Posture): ExpressVocabulary["motionHold"] =>
+    posture.state === "sitting" || posture.state === "peeking" ? posture.state : null;
   const vocabulary = (): ExpressVocabulary => {
     const endpoints = getEndpoints();
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
       ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
       motionCatalog.agentMotionIds(),
+      holdOf(getPosture()),
+      canResolveEmotion,
     );
+  };
+
+  let held = holdOf(getPosture());
+  const onPostureChange = (posture: Posture): void => {
+    const next = holdOf(posture);
+    if (next === held) return;
+    held = next;
+    announce();
   };
 
   // The projection is broadcast-synced, so this fires for the settings window's edit too.
   const unsubscribeMotionCatalog = motionCatalog.subscribe(announce);
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
+  const unsubscribePosture = onPosture(onPostureChange);
+  const unsubscribeVrmLoaded = onVrmLoaded(announce);
 
   return {
     vocabulary,
@@ -56,6 +87,8 @@ export function wireVocabulary(deps: {
     dispose: () => {
       unsubscribeMotionCatalog();
       unsubscribeEndpoints();
+      unsubscribePosture();
+      unsubscribeVrmLoaded();
     },
   };
 }

@@ -9,6 +9,7 @@
       "vocabulary": {
         "emotion_ids": ["neutral", "happy", "sad"],
         "motion_ids": ["idle", "happy"],
+        "motion_hold": null,
         "voice_schema": {
           "type": "object",
           "properties": {
@@ -62,6 +63,7 @@
       "vocabulary": {
         "emotion_ids": ["neutral"],
         "motion_ids": [],
+        "motion_hold": null,
         "voice_schema": null,
         "voice_spec_id": null
       }

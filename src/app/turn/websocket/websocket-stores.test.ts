@@ -23,6 +23,7 @@ describe("createWebSocketStores", () => {
   const PAYLOAD: ExpressVocabulary = {
     emotionIds: ["happy"],
     motionIds: ["wave"],
+    motionHold: null,
     voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
   };
 
@@ -44,6 +45,7 @@ describe("createWebSocketStores", () => {
     expect(socketDeps.vocabulary()).toEqual({
       emotion_ids: [],
       motion_ids: [],
+      motion_hold: null,
       voice_schema: null,
       voice_spec_id: null,
     });
@@ -52,6 +54,7 @@ describe("createWebSocketStores", () => {
     expect(socketDeps.vocabulary()).toEqual({
       emotion_ids: ["happy"],
       motion_ids: ["wave"],
+      motion_hold: null,
       voice_schema: VOICE_SCHEMA,
       voice_spec_id: "3fa9c1",
     });

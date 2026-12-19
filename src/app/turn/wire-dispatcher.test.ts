@@ -185,6 +185,7 @@ describe("wireDispatcher", () => {
       getVocabulary: () => ({
         emotionIds: [],
         motionIds: [],
+        motionHold: null,
         voice: null,
       }),
       windowTools,
