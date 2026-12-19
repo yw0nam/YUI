@@ -24,6 +24,7 @@ import {
   type ContextWordingOverrides,
 } from "../../settings/backend/context-wording-settings";
 import { interpolateWording } from "./context-wording";
+import { minutesSince } from "./state-snapshot";
 
 const FIELD_BY_KEY = new Map<ContextWordingKey, ContextWordingField>(
   CONTEXT_WORDING_FIELDS.map((field) => [field.key, field]),
@@ -51,11 +52,6 @@ function renderWordingLine(
   return oneLine(
     `${FIELD_BY_KEY.get(key)!.lockedPrefix}${interpolateWording(templateOf(wording, key), values)}`,
   );
-}
-
-/** `max(0, round((nowMs - sinceMs) / 60000))` — never negative, rendered as a bare integer. */
-function minutesSince(sinceMs: number, nowMs: number): number {
-  return Math.max(0, Math.round((nowMs - sinceMs) / 60_000));
 }
 
 function renderFrontmost(
@@ -166,15 +162,14 @@ function postureWording(body: StateBody): string {
   return `${POSTURE_WORDING[posture.state]}${label ? ` on ${oneLine(label)}` : ""}`;
 }
 
-function renderBody(bodyState: ClientContext["body_state"], nowMs: number): string | undefined {
+function renderBody(bodyState: ClientContext["body_state"]): string | undefined {
   if (!bodyState) return undefined;
   const holding = bodyState.holding === "quit_pill" ? ", holding the Quit pill" : "";
   const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
-  const mins = minutesSince(bodyState.since, nowMs);
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
     : "";
-  return `body: ${postureWording(bodyState)}${holding}${away} (for ${mins}min)${holds}`;
+  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${holds}`;
 }
 
 function renderOutput(output: ClientContext["output"]): string | undefined {
@@ -615,8 +610,8 @@ const CORE_LINES: Record<keyof StateCore, CoreLine> = {
     const line = renderDoNotDisturb(cc.do_not_disturb, nowMs, wording);
     return line ? [line] : [];
   },
-  body: (cc, nowMs) => {
-    const line = renderBody(cc.body_state, nowMs);
+  body: (cc) => {
+    const line = renderBody(cc.body_state);
     return line ? [line] : [];
   },
   output: (cc) => {

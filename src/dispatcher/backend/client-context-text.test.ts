@@ -176,6 +176,7 @@ describe("renderClientContext — body line", () => {
       posture: { state: "peeking", perched_on: { app: "Orca" } },
       since: SINCE,
       ...STILL,
+      for_min: 2,
     };
     const text = renderClientContext(cc, SINCE + 120_000);
     expect(text).toContain(
@@ -205,7 +206,7 @@ describe("renderClientContext — body line", () => {
 
   it("standing -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 12 };
     const text = renderClientContext(cc, SINCE + 720_000);
     expect(text).toContain("body: standing (for 12min)");
 
@@ -270,27 +271,52 @@ describe("renderClientContext — body line", () => {
     ],
     [
       "standing on the Settings stage",
-      { posture: { state: "standing" as const }, since: SINCE, ...STILL, place: "settings_stage" as const },
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        place: "settings_stage" as const,
+      },
       "body: standing on the Settings stage (for 0min)",
     ],
     [
       "standing while holding the Quit pill",
-      { posture: { state: "standing" as const }, since: SINCE, ...STILL, holding: "quit_pill" as const },
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        holding: "quit_pill" as const,
+      },
       "body: standing, holding the Quit pill (for 0min)",
     ],
     [
       "stepped aside",
-      { posture: { state: "standing" as const }, since: SINCE, ...STILL, away: "stepped_aside" as const },
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "stepped_aside" as const,
+      },
       "body: standing, stepped aside (for 0min)",
     ],
     [
       "in a presentation",
-      { posture: { state: "standing" as const }, since: SINCE, ...STILL, away: "presenting" as const },
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "presenting" as const,
+      },
       "body: standing, in a presentation (for 0min)",
     ],
     [
       "screen locked",
-      { posture: { state: "standing" as const }, since: SINCE, ...STILL, away: "screen_locked" as const },
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "screen_locked" as const,
+      },
       "body: standing, screen locked (for 0min)",
     ],
   ])("body line: %s", (_name, body, line) => {
@@ -667,7 +693,7 @@ describe("renderClientContext — files attached", () => {
 describe("renderClientContext — previous line", () => {
   it("renders between the body line and the trigger line, with minutes since ts", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 12 };
     cc.previous = {
       event_name: "time_milestone.first_activity",
       ended: "interrupted",
@@ -1652,7 +1678,7 @@ describe("renderClientContext — exhaustiveness", () => {
         frontmost: { app: "App", since: SINCE },
       },
       screenshot: { enabled: true, source: { kind: "monitor", index: 0 } },
-      body_state: { posture: { state: "peeking" }, since: SINCE, ...STILL },
+      body_state: { posture: { state: "peeking" }, since: SINCE, ...STILL, for_min: 10 },
       trigger,
     };
     const text = renderClientContext(cc, NOW);
@@ -1777,7 +1803,7 @@ describe("renderClientContext — wording overrides", () => {
       },
       do_not_disturb: { kind: "focus", since: SINCE, ends_local: "10:25" },
       screenshot: { enabled: true, blocked: true, source: { kind: "monitor", index: 0 } },
-      body_state: { posture: { state: "standing" }, since: SINCE, ...STILL },
+      body_state: { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 10 },
       trigger: {
         kind: "schedule",
         cue: { label: "Lunch", context: "Remind to eat" },

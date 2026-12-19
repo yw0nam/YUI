@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as bubbleDisplay from "./bubble-display-settings";
+import { bubbleOutputOf } from "./bubble-display-settings";
 
 describe("bubbleOutputOf", () => {
   it.each([
@@ -7,6 +7,6 @@ describe("bubbleOutputOf", () => {
     ["keep", "always"],
     ["voice_only", "voice_only"],
   ] as const)("maps %s to bubble output %s", (mode, expected) => {
-    expect(bubbleDisplay.bubbleOutputOf?.(mode)).toBe(expected);
+    expect(bubbleOutputOf(mode)).toBe(expected);
   });
 });

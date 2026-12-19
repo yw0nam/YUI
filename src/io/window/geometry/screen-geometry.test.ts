@@ -7,7 +7,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as screenGeometry from "./screen-geometry";
 import {
   clampToFloorSegments,
   clampToWorkArea,
@@ -18,6 +17,7 @@ import {
   monitorAtLogical,
   monitorUnderFeet,
   monitorWithFloorAt,
+  readAvatarPosition,
   type ScreenMonitor,
 } from "./screen-geometry";
 
@@ -456,7 +456,6 @@ describe("clampToWorkArea", () => {
   });
 });
 
-
 describe("readAvatarPosition", () => {
   /** Both monitors keep a 40px menu bar out of the work area, in screen points. */
   const MONITORS: ScreenMonitor[] = [
@@ -474,7 +473,7 @@ describe("readAvatarPosition", () => {
 
   const read = (over: Record<string, unknown> = {}) =>
     Promise.resolve(
-      screenGeometry.readAvatarPosition?.({
+      readAvatarPosition({
         getWindow: () => ({ frame: async () => ({ x: 520, y: 740, width: 400, height: 300 }) }),
         footprint: async () => ({
           feet: { x: 720, y: 741 },
@@ -488,7 +487,7 @@ describe("readAvatarPosition", () => {
     );
 
   it("finds the monitor her feet stand on when macOS left them a point and a half below its floor", async () => {
-    // Monitor 0's floor is y 800; the window origin (-50, 520) is off every monitor (#2423).
+    // Monitor 0's floor is y 800; the window origin (-50, 520) is off every monitor.
     await expect(
       read({
         getWindow: () => ({

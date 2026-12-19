@@ -102,10 +102,8 @@ export function wireDispatcher(deps: {
   signalHistoryStore: ConversationStores["signalHistoryStore"];
   contextHistory: ConversationStores["contextHistory"];
   overheardStore: ConversationStores["overheardStore"];
-
   agentSettings: SettingsStores["agentSettings"];
   contextWordingSettings?: SettingsStores["contextWordingSettings"];
-
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
