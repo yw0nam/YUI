@@ -229,7 +229,7 @@ export function wireDispatcher(deps: {
   });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
-  const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary(), windowTools));
+  const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary, windowTools));
 
   const overheard = createOverheardReader({
     selfPresetId: presetIdForWindow(),

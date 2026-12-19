@@ -1,7 +1,8 @@
 /**
  * generate_express — the expression-cue tool.
  *
- * The cue plays as soon as the stream emits it, so execute only acknowledges the call.
+ * The cue plays as soon as the stream emits it, so execute acknowledges the call, or reports
+ * the motion_id it drops while the body holds a pose.
  */
 
 import { EXPRESS_STRENGTHS } from "../../../contract";
@@ -30,14 +31,16 @@ function expressDescription(withMotion: boolean, withVoice: boolean): string {
   return (
     `Place an expression cue on the speech around this call: ${listed}. Call it per sentence ` +
     "or expressive beat, at the point where the expression should change, and include only the " +
-    "fields that change. Spoken words never go in the arguments."
+    "fields that change. Arguments carry direction; the words to say stay in the reply."
   );
 }
 
 /**
  * A curated-empty motion list drops motion_id rather than declaring an unfillable empty enum.
+ * The schema is built from the first read; each execution reads the live hold from the getter.
  */
-export function createGenerateExpressTool(vocab: ExpressVocabulary): ClientTool {
+export function createGenerateExpressTool(getVocabulary: () => ExpressVocabulary): ClientTool {
+  const vocab = getVocabulary();
   const withMotion = vocab.motionIds.length > 0;
   const definition: ClientToolDefinition = {
     type: "function",
@@ -78,7 +81,17 @@ export function createGenerateExpressTool(vocab: ExpressVocabulary): ClientTool 
   return {
     name: "generate_express",
     definition,
-    execute: async () => "ok",
+    execute: async (args) => {
+      const hold = getVocabulary().motionHold;
+      if (
+        (hold === "sitting" || hold === "peeking") &&
+        args.motion_id !== undefined &&
+        args.motion_id !== null
+      ) {
+        return `partial: motion_id dropped, the body holds its ${hold} pose`;
+      }
+      return "ok";
+    },
     waitMs: 2000,
     oneWay: true,
     panel: "none",
