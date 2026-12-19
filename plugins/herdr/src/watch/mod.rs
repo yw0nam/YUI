@@ -44,6 +44,7 @@ pub fn spawn(locate: fn() -> Option<PathBuf>, notify: Notify) {
         let root = std::env::temp_dir();
         sweep_stale(&root);
         let watched = machines::watched(locate).await;
+        let reports = batch::spawn(batch::WINDOW, notify, locate);
         let dir = socket_dir(&root);
         let ssh = crate::locate::find_ssh();
         let mut remote_ok = true;
@@ -63,10 +64,10 @@ pub fn spawn(locate: fn() -> Option<PathBuf>, notify: Notify) {
             if !remote_ok && matches!(w.endpoint, machines::Endpoint::Remote { .. }) {
                 continue;
             }
-            let notify = Arc::clone(&notify);
+            let reports = reports.clone();
             let dir = dir.clone();
             let ssh = ssh.clone();
-            tokio::spawn(subscribe::run(w, ssh, dir, notify, subscribe::SETTLE));
+            tokio::spawn(subscribe::run(w, ssh, dir, reports, subscribe::SETTLE));
         }
     });
 }
@@ -116,6 +117,14 @@ fn alive(pid: libc::pid_t) -> bool {
 /// One stderr line per event, so an error's newlines never split it.
 pub(crate) fn one_line(text: &str) -> String {
     text.replace(['\n', '\r'], " ")
+}
+
+/// Milliseconds since the Unix epoch.
+pub(crate) fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 #[cfg(all(test, unix))]

@@ -1,3 +1,183 @@
+//! Collects settled pane changes across machines and flushes one signal group per window.
+
+use crate::cli;
+use crate::pane;
+use crate::parse::AgentRow;
+use crate::watch::{now_ms, one_line, signal, Notify};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::time::Duration;
+use tokio::sync::mpsc::{self, UnboundedSender};
+use tokio::time::Instant;
+
+/// Signal window aligned to Alertmanager's group_interval, inside the 5-minute prompt-cache TTL.
+pub const WINDOW: Duration = Duration::from_secs(240);
+
+/// One settled pane's latest state before the next flush.
+pub enum Report {
+    Settled {
+        machine: String,
+        label: String,
+        row: AgentRow,
+        occurred_at: u64,
+    },
+    Left {
+        machine: String,
+        pane: String,
+    },
+}
+
+struct Settled {
+    machine: String,
+    label: String,
+    row: AgentRow,
+    occurred_at: u64,
+}
+
+/// Starts the one batcher task; it owns every machine's settled panes.
+pub fn spawn(
+    window: Duration,
+    notify: Notify,
+    locate: fn() -> Option<PathBuf>,
+) -> UnboundedSender<Report> {
+    let (tx, mut rx) = mpsc::unbounded_channel::<Report>();
+    tokio::spawn(async move {
+        let mut settled: HashMap<(String, String), Settled> = HashMap::new();
+        let mut due: Option<Instant> = None;
+        let mut last_flush: Option<Instant> = None;
+        loop {
+            tokio::select! {
+                report = rx.recv() => {
+                    let Some(report) = report else { break };
+                    match report {
+                        Report::Settled { machine, label, row, occurred_at } => {
+                            if settled.is_empty() {
+                                due = Some(next_due(last_flush, window));
+                            }
+                            settled.insert((machine.clone(), row.id.clone()), Settled {
+                                machine,
+                                label,
+                                row,
+                                occurred_at,
+                            });
+                        }
+                        Report::Left { machine, pane } => {
+                            settled.remove(&(machine, pane));
+                            if settled.is_empty() {
+                                due = None;
+                            }
+                        }
+                    }
+                }
+                _ = sleep_until(due) => {
+                    if settled.is_empty() {
+                        due = None;
+                        continue;
+                    }
+                    let flushed_at = Instant::now();
+                    let flush_ms = now_ms();
+                    last_flush = Some(flushed_at);
+                    due = None;
+                    let mut items: Vec<Settled> = settled.drain().map(|(_, s)| s).collect();
+                    sort(&mut items);
+                    let tails = tails(&items, locate).await;
+                    let group: Vec<signal::Item> = items
+                        .iter()
+                        .zip(tails.iter())
+                        .map(|(s, tail)| signal::Item {
+                            machine: &s.machine,
+                            machine_label: &s.label,
+                            row: &s.row,
+                            occurred_at: s.occurred_at,
+                            tail: tail.as_deref(),
+                        })
+                        .collect();
+                    (notify)(signal::group_params(&group, &format!("window:{flush_ms}")));
+                }
+            }
+        }
+    });
+    tx
+}
+
+/// The first window ends at `now + window`; later ones align to `last_flush + window`.
+fn next_due(last_flush: Option<Instant>, window: Duration) -> Instant {
+    let now = Instant::now();
+    last_flush
+        .map(|t| t + window)
+        .filter(|d| *d > now)
+        .unwrap_or(now + window)
+}
+
+fn priority(status: &str) -> u8 {
+    match status {
+        "blocked" => 0,
+        "done" => 1,
+        _ => 2,
+    }
+}
+
+fn sort(items: &mut [Settled]) {
+    items.sort_by_key(|s| (priority(&s.row.status), s.occurred_at));
+}
+
+/// Reads every settled pane's tail under one deadline; a failed read leaves that pane without one.
+async fn tails(items: &[Settled], locate: fn() -> Option<PathBuf>) -> Vec<Option<String>> {
+    let deadline = Instant::now() + pane::TAIL_DEADLINE;
+    let Some(bin) = locate() else {
+        for item in items {
+            log_failed(&item.machine, &item.row.id, cli::NOT_FOUND);
+        }
+        return vec![None; items.len()];
+    };
+    let mut handles = Vec::with_capacity(items.len());
+    for item in items {
+        let bin = bin.clone();
+        let remote = (item.machine != "local").then(|| item.machine.clone());
+        let pane_id = item.row.id.clone();
+        let handle = tokio::spawn(async move {
+            pane::read(&bin, remote.as_deref(), &pane_id, pane::TAIL_LINES).await
+        });
+        handles.push((item.machine.clone(), item.row.id.clone(), handle));
+    }
+    let mut out = Vec::with_capacity(handles.len());
+    for (machine, pane_id, mut handle) in handles {
+        match tokio::time::timeout_at(deadline, &mut handle).await {
+            Ok(Ok(Ok(text))) => out.push(Some(pane::tail_for_signal(&text))),
+            Ok(Ok(Err(error))) => {
+                log_failed(&machine, &pane_id, &error);
+                out.push(None);
+            }
+            Ok(Err(error)) => {
+                log_failed(&machine, &pane_id, &error.to_string());
+                out.push(None);
+            }
+            Err(_) => {
+                handle.abort();
+                log_failed(&machine, &pane_id, "timed out");
+                out.push(None);
+            }
+        }
+    }
+    out
+}
+
+fn log_failed(machine: &str, pane_id: &str, error: &str) {
+    eprintln!(
+        "herdr_tail_failed machine={} pane={} error={}",
+        one_line(machine),
+        one_line(pane_id),
+        one_line(error)
+    );
+}
+
+async fn sleep_until(due: Option<Instant>) {
+    match due {
+        Some(due) => tokio::time::sleep_until(due).await,
+        None => std::future::pending().await,
+    }
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::{spawn, Report};

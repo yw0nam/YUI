@@ -1,20 +1,22 @@
 //! The per-server watch state machine: topology, status rebuild, reconcile.
 
 use crate::parse::{self, AgentRow};
+use crate::watch::batch::Report;
 use crate::watch::forward::Forward;
 use crate::watch::machines::{Endpoint, Watched};
 use crate::watch::socket::{self, Conn, SubscribeFail};
-use crate::watch::{one_line, signal, Notify};
+use crate::watch::{now_ms, one_line, signal};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tokio::sync::mpsc::UnboundedSender;
 
-/// One server's watch: its identity, its notifier, its pane cache, and the panes settling.
+/// One server's watch: its identity, the batcher it reports to, its pane cache, and the panes settling.
 struct Watch {
     machine: String,
     label: String,
-    notify: Notify,
+    reports: UnboundedSender<Report>,
     cache: HashMap<String, AgentRow>,
     settle: Duration,
     settling: HashMap<String, Settling>,
@@ -28,19 +30,33 @@ struct Settling {
 }
 
 impl Watch {
-    fn new(machine: &str, label: &str, notify: &Notify, settle: Duration) -> Self {
+    fn new(
+        machine: &str,
+        label: &str,
+        reports: &UnboundedSender<Report>,
+        settle: Duration,
+    ) -> Self {
         Self {
             machine: machine.to_string(),
             label: label.to_string(),
-            notify: std::sync::Arc::clone(notify),
+            reports: reports.clone(),
             cache: HashMap::new(),
             settle,
             settling: HashMap::new(),
         }
     }
 
+    /// Tells the batcher the pane left its settled state.
+    fn leave(&self, pane: &str) {
+        let _ = self.reports.send(Report::Left {
+            machine: self.machine.clone(),
+            pane: pane.to_string(),
+        });
+    }
+
     /// A move into done or blocked starts the settle; a move anywhere else cancels it.
     fn moved(&mut self, pane: &str, status: &str) {
+        self.leave(pane);
         if signal::event_type(status).is_some() {
             let settling = Settling {
                 due: tokio::time::Instant::now() + self.settle,
@@ -70,14 +86,13 @@ impl Watch {
             let Some(row) = self.cache.get(&pane) else {
                 continue;
             };
-            if let Some(event) = signal::event_type(&row.status) {
-                (self.notify)(signal::params(
-                    &self.machine,
-                    &self.label,
-                    row,
-                    event,
-                    settled.occurred_at,
-                ));
+            if signal::event_type(&row.status).is_some() {
+                let _ = self.reports.send(Report::Settled {
+                    machine: self.machine.clone(),
+                    label: self.label.clone(),
+                    row: row.clone(),
+                    occurred_at: settled.occurred_at,
+                });
             }
         }
     }
@@ -94,8 +109,17 @@ impl Watch {
             }
             self.cache.insert(row.id.clone(), row.clone());
         }
-        self.cache
-            .retain(|id, _| listed.iter().any(|r| &r.id == id));
+        let mut pruned = Vec::new();
+        self.cache.retain(|id, _| {
+            let keep = listed.iter().any(|r| &r.id == id);
+            if !keep {
+                pruned.push(id.clone());
+            }
+            keep
+        });
+        for pane in pruned {
+            self.leave(&pane);
+        }
         self.settling.retain(|id, _| self.cache.contains_key(id));
         // A listing confirms the state, so a due pane signals even while a rebuild keeps retrying.
         self.settle_due();
@@ -132,11 +156,11 @@ pub async fn run(
     watched: Watched,
     ssh: Option<PathBuf>,
     dir: PathBuf,
-    notify: Notify,
+    reports: UnboundedSender<Report>,
     settle: Duration,
 ) {
     // The cache outlives restarts, so a reconnect reports only what changed meanwhile.
-    let mut watch = Watch::new(&watched.machine, &watched.label, &notify, settle);
+    let mut watch = Watch::new(&watched.machine, &watched.label, &reports, settle);
     let mut backoff = Backoff {
         next: BACKOFF_MIN,
         session: None,
@@ -326,13 +350,6 @@ async fn read_status(status: Option<&mut Conn>) -> std::io::Result<Option<String
         Some(conn) => conn.next_line().await,
         None => std::future::pending().await,
     }
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
 }
 #[cfg(all(test, unix))]
 mod tests {
@@ -1000,14 +1017,14 @@ mod tests {
         }
         nothing_arrives(&mut rx, "a state left within the settle signalled").await;
         let start = tokio::time::Instant::now();
-        let moved_ms = super::now_ms();
+        let moved_ms = crate::watch::now_ms();
         fake.emit(
             "pane.agent_status_changed",
             json!({"agent": "claude", "agent_status": "blocked", "pane_id": "p1", "workspace_id": "w1"}),
         )
         .await;
         let got = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
-        let received_ms = super::now_ms();
+        let received_ms = crate::watch::now_ms();
         assert!(
             matches!(got, Ok(Some(_))),
             "no blocked notification after the settle"
