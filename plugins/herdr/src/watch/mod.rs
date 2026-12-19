@@ -1,5 +1,6 @@
 //! Watches herdr servers and signals agent state changes (unix only).
 
+pub mod batch;
 pub mod forward;
 pub mod machines;
 pub mod signal;

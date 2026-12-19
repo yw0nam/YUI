@@ -327,7 +327,9 @@ mod tests {
                     "--source",
                     "recent-unwrapped",
                     "--lines",
-                    "80"
+                    "80",
+                    "--format",
+                    "text"
                 ]),
             "calls: {calls:?}"
         );
