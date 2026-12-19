@@ -2,57 +2,46 @@
 import type {
   AttachedFile,
   AttachedThread,
-  BodyState,
+  CharacterEntry,
   ClientContext,
   FrontmostState,
   GuideKey,
   InputContext,
   PreviousTurn,
   SkillTurn,
+  StateBody,
+  StateReader,
   TriggerMeta,
 } from "../../contract";
 import { isAttitude, isControlReactionKind } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
-import type { RestState } from "../../settings/rest/rest-choices";
-import { clockOf } from "../../settings/rest/rest-end";
+import { targetLabel } from "../../settings/relations/relation-targets";
 import { ADDRESSED_EVENT, focusPayloadOf, mentionOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 import { resolveTriggerFamily, type Tier2TriggerFamily } from "../core/trigger-family";
+import { localIso, resolveTimezone } from "./state-snapshot";
 
 export interface ContextProviders {
+  /** The one StateSnapshot reader; absent only for a caller with no window state wired. */
+  reader?: StateReader;
   /** The screenshot block; undefined when the switch is off or the capture failed. */
   getScreenshot?: () => Promise<InputContext["screenshot"] | undefined>;
   onScreenshotError?: (error: unknown) => void;
-  /** The held posture; absent only for a caller with no dispatcher wired. */
-  getBodyState?: () => BodyState | undefined;
-  getFrontmost?: () => FrontmostState | undefined;
   getPrevious?: () => PreviousTurn | undefined;
   /** The switchable tools the window declares, with the switch state read at this turn. */
   getToolSwitches?: () => ClientContext["tool_switches"];
   /** The other presets' unheard lines, read once per turn. */
   getOverheard?: () => OverheardBlock[];
-  /** This character's relation toward each rated target, read once per turn. */
-  getRelations?: () => ClientContext["relations"];
-  /** This character's Mood in force, read once per turn. */
-  getMood?: () => ClientContext["mood"];
-  /** This character's first meeting and day count, read once per turn. */
-  getTogether?: () => ClientContext["together"];
-  /** The other open presets' names, read once per turn. */
-  getOpenCharacters?: () => string[];
   /** The waiting Threads, read once per turn. */
   getThreadsWaiting?: () => ClientContext["threads_waiting"];
-  /** What holds the character's own turns, read once per turn. */
-  getRest?: () => RestState | null;
 }
 
-/** The context's own projection of what holds her turns. */
-function doNotDisturbOf(rest: RestState): NonNullable<ClientContext["do_not_disturb"]> {
-  return {
-    kind: rest.kind === "quiet" ? "off_span" : rest.kind,
-    ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
-    ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
-  };
+/** The other open characters' names as the prompt shows them: open presets except this window's own. */
+function openCharactersOf(characters: CharacterEntry[]): string[] {
+  return characters
+    .filter((character) => character.open && !character.me)
+    .map((character) => targetLabel(character.name));
 }
 
 interface BuiltContext {
@@ -326,40 +315,6 @@ function signalsHeldOf(env: BusEnvelope): boolean {
   return env.event_name === "signals.catchup" || env.event_name === "signals.urgent_catchup";
 }
 
-function resolveTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
-function localIso(ts: number, timeZone: string): string {
-  const date = new Date(ts);
-  try {
-    const local = new Intl.DateTimeFormat("sv-SE", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    })
-      .format(date)
-      .replace(" ", "T");
-    const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
-      .formatToParts(date)
-      .find((part) => part.type === "timeZoneName")?.value;
-    const offset =
-      name && name !== "GMT" && name !== "UTC" ? name.replace(/^(?:GMT|UTC)/, "") : "+00:00";
-    return `${local}${offset}`;
-  } catch {
-    return date.toISOString();
-  }
-}
-
 function triggerKind(env: BusEnvelope): TriggerMeta["kind"] {
   return projectionOf(env)?.kind ?? "user";
 }
@@ -451,9 +406,7 @@ function waitedOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"]> | undefi
 export function buildClientContext(
   ctx: InputContext,
   env: BusEnvelope,
-  bodyState?: BodyState,
-  frontmost?: FrontmostState,
-  previous?: PreviousTurn,
+  state: { body?: StateBody; frontmost?: FrontmostState; previous?: PreviousTurn } = {},
 ): ClientContext {
   const family = resolveTriggerFamily(env);
   const cue = cueOf(env);
@@ -487,14 +440,14 @@ export function buildClientContext(
 
   // A turn that spoke to the end leaves nothing worth telling the backend.
   const badEnding =
-    previous && (previous.ended === "interrupted" || previous.ended === "failed")
-      ? previous
+    state.previous && (state.previous.ended === "interrupted" || state.previous.ended === "failed")
+      ? state.previous
       : undefined;
 
   return {
-    env: { ...ctx.env, ...(frontmost ? { frontmost } : {}) },
+    env: { ...ctx.env, ...(state.frontmost ? { frontmost: state.frontmost } : {}) },
     ...(screenshot ? { screenshot } : {}),
-    ...(bodyState ? { body_state: bodyState } : {}),
+    ...(state.body ? { body_state: state.body } : {}),
     ...(badEnding ? { previous: badEnding } : {}),
     trigger: {
       kind: triggerKind(env),
@@ -527,14 +480,15 @@ export async function buildContext(
   env: BusEnvelope,
   providers: ContextProviders,
 ): Promise<BuiltContext> {
-  const timezone = resolveTimezone();
+  const core = providers.reader?.core(env.ts);
+  const timezone = core?.timezone ?? resolveTimezone();
   const userText = userTextOf(env);
   const userImages = userImagesOf(env);
   const ctx: InputContext = {
     ...(userText !== undefined ? { user_text: userText } : {}),
     ...(userImages?.length ? { user_images: userImages } : {}),
     env: {
-      timestamp: localIso(env.ts, timezone),
+      timestamp: core?.time ?? localIso(env.ts, timezone),
       timezone,
     },
   };
@@ -550,42 +504,28 @@ export async function buildContext(
 
   const switches = providers.getToolSwitches?.();
   const overheard = providers.getOverheard?.() ?? [];
-  const relations = providers.getRelations?.();
-  const mood = providers.getMood?.();
-  const together = providers.getTogether?.();
-  const openCharacters = providers.getOpenCharacters?.();
   const threadsWaiting = providers.getThreadsWaiting?.();
-  const rest = providers.getRest?.();
+  const openCharacters = core ? openCharactersOf(core.characters) : [];
   const userTurn = triggerKind(env) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
   const clientContext = {
-    ...buildClientContext(
-      ctx,
-      env,
-      providers.getBodyState?.(),
-      providers.getFrontmost?.(),
-      providers.getPrevious?.(),
-    ),
-    ...(rest ? { do_not_disturb: doNotDisturbOf(rest) } : {}),
+    ...buildClientContext(ctx, env, {
+      body: core?.body,
+      frontmost: core?.frontmost,
+      previous: providers.getPrevious?.(),
+    }),
+    ...(core?.do_not_disturb ? { do_not_disturb: core.do_not_disturb } : {}),
+    ...(core?.output ? { output: core.output } : {}),
     ...(switches?.length ? { tool_switches: switches } : {}),
     ...(overheard.length
       ? { overheard: overheard.map(({ preset, name, entries }) => ({ preset, name, entries })) }
       : {}),
-    ...(relations?.length ? { relations } : {}),
-    ...(mood
-      ? {
-          mood: {
-            emotion_id: mood.emotion_id,
-            band: mood.band,
-            reason: mood.reason,
-            updated_at: mood.updated_at,
-          },
-        }
-      : {}),
-    ...(together ? { together } : {}),
-    ...(openCharacters?.length ? { open_characters: openCharacters } : {}),
+    ...(core?.relations.length ? { relations: core.relations } : {}),
+    ...(core?.mood ? { mood: core.mood } : {}),
+    ...(core?.together ? { together: core.together } : {}),
+    ...(openCharacters.length ? { open_characters: openCharacters } : {}),
     ...(threadsWaiting && threadsWaiting.total > 0 ? { threads_waiting: threadsWaiting } : {}),
     ...(attached ? { threads_attached: attached } : {}),
     ...(filesAttached ? { files_attached: filesAttached } : {}),

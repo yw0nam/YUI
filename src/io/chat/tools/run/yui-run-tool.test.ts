@@ -389,13 +389,13 @@ describe("createYuiRunTool", () => {
   });
 
   it("hands a namespace call's report to the status label, and none for settings, state or info", async () => {
-    const tool = toolWith({ look: ns({ body: async () => "ok" }) });
+    const tool = toolWith({ look: ns({ perch_targets: async () => "ok" }) });
     const status = vi.fn();
 
     const result = await parsed(
       tool.execute(
         {
-          code: "await yui.settings.read(); await yui.state.read(); await yui.info.read(); await yui.look.body(); return 1",
+          code: "await yui.settings.read(); await yui.state.read(); await yui.info.read(); await yui.look.perch_targets(); return 1",
         },
         undefined,
         { status },

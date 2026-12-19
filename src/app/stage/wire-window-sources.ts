@@ -1,6 +1,6 @@
 /** The Tauri window drop and resize sources, the avatar RPC executor, and keep-on-screen. */
 import type { GestureCuesConfig, PeekConfig } from "../../config/validators/avatar/types";
-import type { Posture, WindowRect } from "../../contract";
+import type { StateReader, WindowRect } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import {
   createWindowDropSource,
@@ -41,10 +41,8 @@ export function wireWindowSources(deps: {
   getPeekConfig: () => PeekConfig;
   getGestureCues: () => GestureCuesConfig;
   agentNotifySettings: { get(): AgentNotifySettings };
-  /** Current physical posture, for the avatar RPC state answer. */
-  getPosture: () => Posture;
-  /** Currently loaded VRM, for the avatar RPC state answer. */
-  getVrm: () => { id: string; label: string } | null;
+  /** The window's StateSnapshot reader, for the avatar RPC state answer. */
+  state: Pick<StateReader, "read">;
   /** Record that the avatar just relocated on its own — a successful move_to restamps posture. */
   noteAvatarMoved: () => void;
   /** An agent command is taking the avatar — ambient motion yields to it. Its return
@@ -68,6 +66,12 @@ export function wireWindowSources(deps: {
   onDragReleased?: () => Promise<void>;
   /** True while Ctrl+wheel is ignored: a travel parks the window, or a hold keeps her geometry. */
   isResizeLocked?: () => boolean;
+  /** Test seams for the collaborators the wiring constructs and the RPC channel. */
+  createDropSource?: typeof createWindowDropSource;
+  createResizeSource?: typeof createWindowResizeSource;
+  createExecutor?: typeof createAvatarExecutor;
+  onAvatarRpc?: typeof onAvatarRpc;
+  respondAvatarRpc?: typeof respondAvatarRpc;
   log: Logger;
 }): Pick<
   WindowDropSource,
@@ -91,8 +95,7 @@ export function wireWindowSources(deps: {
     getPeekConfig,
     getGestureCues,
     agentNotifySettings,
-    getPosture,
-    getVrm,
+    state,
     noteAvatarMoved,
     noteAgentMove,
     onRelocated,
@@ -146,7 +149,7 @@ export function wireWindowSources(deps: {
     }
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const { listen } = await import("@tauri-apps/api/event");
-    windowDropSource = createWindowDropSource({
+    windowDropSource = (deps.createDropSource ?? createWindowDropSource)({
       bus,
       renderer,
       footprint,
@@ -170,7 +173,7 @@ export function wireWindowSources(deps: {
       listMonitors: listScreenMonitors,
       setGuardPaused: (paused) => keepOnScreenPause.setPaused("perch_follow", paused),
     });
-    windowResizeSource = createWindowResizeSource({
+    windowResizeSource = (deps.createResizeSource ?? createWindowResizeSource)({
       renderer,
       footprint,
       getWindow: () => screenWindow(),
@@ -180,16 +183,15 @@ export function wireWindowSources(deps: {
     // Avatar RPC: the loopback ingress bridges `/avatar/*` here, where the state
     // lives and the movement happens. Perch gestures go through the drop source's
     // placement so they share the drag flow's geometry, arming and envelopes.
-    avatarExecutor = createAvatarExecutor({
-      subscribe: (cb) => onAvatarRpc(cb),
-      respond: (id, result) => void respondAvatarRpc(id, result),
+    avatarExecutor = (deps.createExecutor ?? createAvatarExecutor)({
+      subscribe: (cb) => (deps.onAvatarRpc ?? onAvatarRpc)(cb),
+      respond: (id, result) => void (deps.respondAvatarRpc ?? respondAvatarRpc)(id, result),
       perch: windowDropSource,
       getWindow: () => screenWindow(),
       listMonitors: listScreenMonitors,
       footprint,
       floorTolerancePx: deps.floorTolerancePx,
-      getPosture,
-      getVrm,
+      state,
       noteAvatarMoved,
       noteAgentMove,
       onRelocated,

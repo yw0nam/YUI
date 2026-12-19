@@ -83,8 +83,13 @@ import { createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
-import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
-import { windowLabel } from "../settings/preset/pet-windows";
+import {
+  presetIdForWindow,
+  readPresetList,
+  readPresetName,
+} from "../settings/preset/active-preset";
+import { readOpenPresetIds, windowLabel } from "../settings/preset/pet-windows";
+import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
@@ -117,6 +122,7 @@ import { wireCard } from "./turn/wire-card";
 import { wireFirstConversation } from "./turn/wire-first-conversation";
 import { wireGreeting } from "./turn/wire-greeting";
 import { wireDispatcherSources } from "./turn/wire-sources";
+import { wireStateReader } from "./turn/wire-state-reader";
 import { waitingItemsOf } from "./turn/wire-waiting";
 import { wireYuiRun } from "./turn/wire-yui-run";
 
@@ -361,6 +367,34 @@ const realFactories: ConfiguredBootstrapFactories = {
       surfaces,
     });
     register(playful.dispose);
+    // Late-bound: the turn core, stage and Settings visit are built below this reader.
+    const stateReader = wireStateReader({
+      frontmost: () => frontmostTracker.get(),
+      rest: () => phase1.activeHours.rest(),
+      mood: activeMood.read,
+      relations: () =>
+        readRelationLines(
+          phase1.conversation.relationsStore.all(),
+          presetIdForWindow(),
+          readPresetList(),
+          settings.relationsSwitch.get().enabled,
+        ),
+      together: (nowMs) => phase1.conversation.togetherStore.read(nowMs),
+      lastTogether: () => lastTogetherSettings.get().at,
+      presets: readPresetList,
+      openIds: readOpenPresetIds,
+      selfId: presetIdForWindow,
+      bubbleMode: () => settings.bubbleDisplaySettings.get().mode,
+      holding: () => playful.quitTake.holding(),
+      away: hold.awayKind,
+      vrm: () => {
+        const active = vrmSelection.getActive();
+        return { id: active.id, label: active.label ?? active.id };
+      },
+      threads: phase1.threads,
+      footprint,
+      floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
+    });
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
@@ -385,9 +419,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         stores: settings,
         asks,
         name: phase1.menuHost.name,
-        lastTogether: lastTogetherSettings,
-        mood: activeMood,
-        together: phase1.conversation.togetherStore,
+        state: stateReader.reader,
         vrm: phase1.vrm,
         speaker: phase1.speaker,
         runAsAgent: playful.runSuppressed,
@@ -459,7 +491,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onTurnDropped: userTurnDone.onTurnDropped,
       getCardText: card.getCardText,
       contextProviders: {
-        getFrontmost: () => frontmostTracker.get(),
+        reader: stateReader.reader,
         getThreadsWaiting: threadsWaitingProvider(phase1.threads),
       },
       screenCapturer: phase1.screenCapturer,
@@ -481,6 +513,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    stateReader.bindBody(() => dispatcher.getBodyState());
+    stateReader.bindVoice(() => voice.voiceStatus());
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
     if (isTauri()) {
       register(
@@ -624,7 +658,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       isFree: () => availability.isFree(),
       skipInitialPlace: willAttemptEntrance,
       agentNotifySettings,
-      vrmSelection,
+      state: stateReader.reader,
       onStrollEnd: (bodyReleased) => {
         if (bodyReleased) voice.resumeThinking();
       },
@@ -633,6 +667,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       log,
     });
     petTools.setLocomotion(locomotion);
+    stateReader.bindMoving(() => locomotion.getAvatarExecutor()?.isMoving() ?? false);
     const availability = createCharacterAvailability({
       away: hold.away,
       executorBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
@@ -670,7 +705,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         })
       : null;
     entrance?.reserve();
-    wireSettingsVisit({
+    const settingsVisit = wireSettingsVisit({
       boundId: phase1.menuHost.boundId,
       onSettingsStage: phase1.onSettingsStage,
       emitSettingsStageAsk: phase1.emitSettingsStageAsk,
@@ -688,6 +723,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       activeMood,
       register,
     });
+    stateReader.bindPlace(settingsVisit.place);
 
     await wireStageGestures({
       stage,

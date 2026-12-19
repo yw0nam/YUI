@@ -1,0 +1,225 @@
+/**
+ * state-snapshot.test.ts — one fixture feeds core() to Push (renderClientContext) and read() to Pull:
+ * both state the same facts, and read() adds the async facts only it reads.
+ */
+
+const previousTz = process.env.TZ;
+process.env.TZ = "Asia/Seoul";
+
+import { afterAll, describe, expect, it } from "vitest";
+import { createMoodStore } from "../../settings/mood/mood-store";
+import type { BusEnvelope } from "../core/event-bus";
+import { renderClientContext } from "./client-context-text";
+import { buildContext } from "./context-builder";
+import { createStateReader, type StateReaderPorts } from "./state-snapshot";
+
+afterAll(() => {
+  process.env.TZ = previousTz;
+});
+
+const NOW = Date.parse("2026-12-19T12:00:00+09:00");
+const BODY_SINCE = NOW - 5 * 60_000;
+const FRONTMOST_SINCE = NOW - 3 * 60_000;
+const REST_START = NOW - 10 * 60_000;
+const REST_END = NOW + 50 * 60_000;
+const MOOD_AT = NOW - 30 * 60_000;
+const REL_AT = NOW - 120 * 60_000;
+const LAST_TOGETHER = Date.parse("2026-12-18T22:00:00+09:00");
+const STARTED_AT = Date.parse("2026-12-19T09:00:00+09:00");
+
+const ENV: BusEnvelope = {
+  seq_id: 1,
+  source: "timer_scheduler",
+  event_name: "time_milestone.first_activity",
+  ts: NOW,
+  payload: { name: "first_activity", local_time: "12:00", last_together: LAST_TOGETHER },
+};
+
+function fixture(over: Partial<StateReaderPorts> = {}) {
+  let saved: unknown = null;
+  const moodStore = createMoodStore({
+    storage: {
+      load: () => saved as never,
+      save: (value) => {
+        saved = value;
+      },
+    },
+  });
+  moodStore.set({ emotion_id: "happy", intensity: "high", reason: "the walk" }, MOOD_AT);
+  const relations = [
+    { target: "user", attitude: "warm" as const, delta: 1, why: "stayed up", at: REL_AT },
+  ];
+  const ports: StateReaderPorts = {
+    now: () => NOW,
+    timezone: () => "Asia/Seoul",
+    body: () => ({
+      posture: {
+        state: "sitting",
+        perched_on: { app: "Notes", window_title: "Groceries", edge: "top" },
+      },
+      since: BODY_SINCE,
+    }),
+    place: () => "desktop",
+    holding: () => "quit_pill",
+    away: () => null,
+    output: () => ({ voice: "unreachable", bubble: "voice_only" }),
+    frontmost: () => ({ app: "Notes", window_title: "Groceries", since: FRONTMOST_SINCE }),
+    rest: () => ({ kind: "rest", choice: "hour", startedAt: REST_START, endsAt: REST_END }),
+    mood: (nowMs: number) => moodStore.read(nowMs),
+    relations: () => relations,
+    together: () => ({ first_met_on: "2026-11-02", day: 48 }),
+    lastTogether: () => LAST_TOGETHER,
+    presets: () => [
+      { id: "default", name: "Yui" },
+      { id: "mika", name: "Mika" },
+      { id: "rei", name: "Rei" },
+    ],
+    openIds: () => ["default", "mika"],
+    selfId: () => "mika",
+    vrm: () => ({ id: "carlotta", label: "Carlotta" }),
+    position: async () => ({ x: 520, y: 740, monitor: 0 }),
+    moving: () => true,
+    startedAt: async () => STARTED_AT,
+    screenRecording: async () => "granted",
+  };
+  const reader = createStateReader({ ...ports, ...over });
+  return { reader, moodStore };
+}
+
+const BODY = {
+  posture: {
+    state: "sitting",
+    perched_on: { app: "Notes", window_title: "Groceries", edge: "top" },
+  },
+  since: BODY_SINCE,
+  for_min: 5,
+  place: "desktop",
+  holding: "quit_pill",
+  away: null,
+};
+
+describe("state-snapshot — Push and Pull parity", () => {
+  it("core() feeds Push with the state facts Push renders", async () => {
+    const { reader } = fixture();
+
+    const core = reader.core(NOW);
+
+    expect(core).toEqual({
+      time: "2026-12-19T12:00:00+09:00",
+      timezone: "Asia/Seoul",
+      body: BODY,
+      output: { voice: "unreachable", bubble: "voice_only" },
+      frontmost: { app: "Notes", window_title: "Groceries", since: FRONTMOST_SINCE },
+      do_not_disturb: { kind: "rest", since: REST_START, ends_local: "12:50" },
+      mood: { emotion_id: "happy", intensity: "medium", reason: "the walk", updated_at: MOOD_AT },
+      relations: [{ target: "user", attitude: "warm", delta: 1, why: "stayed up", at: REL_AT }],
+      together: { first_met_on: "2026-11-02", day: 48 },
+      last_together: "2026-12-18T22:00:00+09:00",
+      characters: [
+        { name: "Yui", open: true, me: false },
+        { name: "Mika", open: true, me: true },
+        { name: "Rei", open: false, me: false },
+      ],
+    });
+
+    const built = await buildContext(ENV, { reader });
+
+    expect(renderClientContext(built.clientContext, NOW)).toBe(
+      [
+        "time: 2026-12-19T12:00:00+09:00 (Asia/Seoul)",
+        'frontmost: Notes — "Groceries" (for 3min)',
+        "do not disturb: the character is resting at the user's request (for 10min); the rest ends at 12:50 local",
+        "body: sitting on the top edge of Notes, holding the Quit pill (for 5min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+        "output: voice unreachable, bubble voice only",
+        'relation: toward user warm (last change +1, 2h ago: "stayed up")',
+        'mood: happy (medium, for 30min) — "the walk"',
+        "together: day 48, since 2026-11-02",
+        'open characters: "Yui"',
+        "trigger: milestone first_activity (fired at 12:00)",
+        "last together: 2026-12-18 22:00 (14h ago)",
+      ].join("\n"),
+    );
+  });
+
+  it("read() adds the async facts to the same core state for Pull and loopback", async () => {
+    const { reader } = fixture();
+
+    const snapshot = await reader.read();
+
+    expect(snapshot).toEqual({
+      time: "2026-12-19T12:00:00+09:00",
+      timezone: "Asia/Seoul",
+      body: {
+        ...BODY,
+        position: { x: 520, y: 740, monitor: 0 },
+        moving: true,
+        vrm_id: "carlotta",
+        vrm_label: "Carlotta",
+      },
+      output: { voice: "unreachable", bubble: "voice_only" },
+      frontmost: { app: "Notes", window_title: "Groceries", since: FRONTMOST_SINCE },
+      do_not_disturb: { kind: "rest", since: REST_START, ends_local: "12:50" },
+      mood: {
+        emotion_id: "happy",
+        intensity: "medium",
+        reason: "the walk",
+        updated_at: MOOD_AT,
+        for_min: 30,
+      },
+      relations: [{ target: "user", attitude: "warm", delta: 1, why: "stayed up", at: REL_AT }],
+      together: { first_met_on: "2026-11-02", day: 48 },
+      last_together: "2026-12-18T22:00:00+09:00",
+      characters: [
+        { name: "Yui", open: true, me: false },
+        { name: "Mika", open: true, me: true },
+        { name: "Rei", open: false, me: false },
+      ],
+      running_since: "2026-12-19T09:00:00+09:00",
+      permissions: { screen_recording: "granted" },
+    });
+  });
+
+  it("keeps open presets in openIds order and closed presets in registry order", () => {
+    const { reader } = fixture({
+      presets: () => [
+        { id: "a", name: "Alice" },
+        { id: "b", name: "Bob" },
+        { id: "c", name: "Cleo" },
+      ],
+      openIds: () => ["c", "a"],
+      selfId: () => "b",
+    });
+
+    expect(reader.core(NOW).characters).toEqual([
+      { name: "Cleo", open: true, me: false },
+      { name: "Alice", open: true, me: false },
+      { name: "Bob", open: false, me: true },
+    ]);
+  });
+
+  it.each([
+    [
+      "the boot stamp",
+      { startedAt: async () => Promise.reject(new Error("no boot")) },
+      {
+        running_since: "1970-01-01T09:00:00+09:00",
+        permissions: { screen_recording: "granted" },
+      },
+    ],
+    [
+      "the screen-recording permission",
+      { screenRecording: async () => Promise.reject(new Error("no permission")) },
+      {
+        running_since: "2026-12-19T09:00:00+09:00",
+        permissions: { screen_recording: "unknown" },
+      },
+    ],
+  ] as const)("degrades to fallbacks when %s rejects", async (_name, over, expected) => {
+    const { reader } = fixture(over as Partial<StateReaderPorts>);
+
+    const snapshot = await reader.read().catch(() => null);
+
+    expect(snapshot?.running_since).toBe(expected.running_since);
+    expect(snapshot?.permissions).toEqual(expected.permissions);
+  });
+});

@@ -28,10 +28,13 @@ export type {
   AskQuestion,
   // A Thread attached to the main character's chat input
   AttachedThread,
+  AvatarPosition,
+  AwayKind,
   // Emotion
   BlinkMode,
   // Current posture reported each turn
   BodyState,
+  CharacterEntry,
   ChatApi,
   // Flat system-message context (client → backend each turn)
   ClientContext,
@@ -52,15 +55,19 @@ export type {
   // Latest frontmost-window sample reported each turn
   FrontmostState,
   GuideKey,
+  Holding,
   InputContext,
   InterruptPolicy,
   // Face blink
   LidExpressionKey,
+  MoodFact,
   // Motion
   MotionKind,
   MotionRegistry,
   MotionRegistryEntry,
   MotionSignal,
+  OutputState,
+  Place,
   PlaybackOutcome,
   Posture,
   // Last turn with backend speech, as the client remembers it
@@ -81,6 +88,12 @@ export type {
   // A Skill command a message route carries, and the turn the pet window read for it
   SkillCall,
   SkillTurn,
+  StateBody,
+  StateBodySnapshot,
+  StateCore,
+  StateMoodSnapshot,
+  StateReader,
+  StateSnapshot,
   // PTY terminal shared by the user and a preset
   Terminal,
   TerminalOwner,
@@ -119,6 +132,7 @@ export {
   isResistibleAction,
   isWebSocketApi,
   LID_EXPRESSION_KEYS,
+  poseHolds,
   RESISTIBLE_ACTIONS,
   TOOL_KINDS,
 } from "./types";

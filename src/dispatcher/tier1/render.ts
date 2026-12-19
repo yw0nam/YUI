@@ -129,24 +129,26 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
   function updatePosture(env: BusEnvelope): void {
     const app = env.payload?.app;
     const windowTitle = env.payload?.window_title;
-    const perched_on =
-      typeof app === "string" || typeof windowTitle === "string"
-        ? {
-            ...(typeof app === "string" ? { app } : {}),
-            ...(typeof windowTitle === "string" ? { window_title: windowTitle } : {}),
-          }
-        : undefined;
+    const perched = {
+      ...(typeof app === "string" ? { app } : {}),
+      ...(typeof windowTitle === "string" ? { window_title: windowTitle } : {}),
+    };
+    const peekSide = env.payload?.side;
+    const peekEdge = peekSide === "left" || peekSide === "right" ? peekSide : undefined;
     let next: Posture;
     switch (env.event_name) {
       case "user.window_sit_drop":
       case "avatar.window_sit":
-        next = { state: "sitting", ...(perched_on ? { perched_on } : {}) };
+        next = { state: "sitting", perched_on: { ...perched, edge: "top" } };
         break;
       case "user.window_sit_enter":
         next = { state: "sitting" };
         break;
       case "user.peek_drop":
-        next = { state: "peeking", ...(perched_on ? { perched_on } : {}) };
+        next = {
+          state: "peeking",
+          perched_on: { ...perched, ...(peekEdge ? { edge: peekEdge } : {}) },
+        };
         break;
       case "user.drag_start":
         next = { state: "dragging" };
@@ -157,7 +159,16 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       case "avatar.climb_start":
         next = { state: "climbing" };
         break;
+      case "avatar.fall_start":
+        next = { state: "falling" };
+        break;
+      case "avatar.fall_end":
+        if (bodyState.posture.state !== "falling") return;
+        next = { state: "standing" };
+        break;
       case "user.drag_end":
+        // A drop's release can land after the fall began; the fall owns the posture until it ends.
+        if (bodyState.posture.state === "falling") return;
         next = { state: "standing" };
         break;
       case "user.window_sit_exit":

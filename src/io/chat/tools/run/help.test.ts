@@ -1,6 +1,7 @@
 /** help.test.ts — help() prints the yui API, a settings type with one literal line per exposed row, and nine rules. */
 
 import { describe, expect, expectTypeOf, it } from "vitest";
+import type { StateSnapshot } from "../../../../contract";
 import { createPluginsApi } from "../../../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../../../features/threads";
 import { createGuideApi } from "../../../guide/guide-docs";
@@ -11,7 +12,6 @@ import type { InfoDoc } from "./info-api";
 import type { RequestPlugin } from "./plugin-request-frame";
 import { type SelectionPort, selectionRows } from "./selection-rows";
 import type { WriteResults } from "./settings-api";
-import type { StateDoc } from "./state-api";
 import { createWaitingApi } from "./waiting-api";
 
 const label = (key: string) => `L(${key})`;
@@ -340,24 +340,6 @@ describe("helpText", () => {
     expect(text).toContain(
       "monitors: { index: number; name?: string; width?: number; height?: number }[]",
     );
-    expect(text).toContain(
-      '{ running_since: string; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; permissions: { screen_recording: "granted" | "denied" | "unknown" }; mood: { emotion_id: string; intensity: "low" | "medium" | "high"; reason: string; for_min: number } | null; together: { first_met_on: string; day: number } | null }',
-    );
-
-    // The printed shapes cannot drift from the real docs.
-    expectTypeOf<StateDoc>().toEqualTypeOf<{
-      running_since: string;
-      last_together: string | null;
-      characters: { name: string; open: boolean; me: boolean }[];
-      permissions: { screen_recording: "granted" | "denied" | "unknown" };
-      mood: {
-        emotion_id: string;
-        intensity: "low" | "medium" | "high";
-        reason: string;
-        for_min: number;
-      } | null;
-      together: { first_met_on: string; day: number } | null;
-    }>();
     expectTypeOf<InfoDoc>().toEqualTypeOf<{
       os: "macos" | "windows" | "other";
       bodies: { id: string; label: string }[];
@@ -372,6 +354,67 @@ describe("helpText", () => {
     >();
   });
 
+  it("prints the StateSnapshot return type of yui.state.read()", () => {
+    expect(main).toContain(
+      'state: { read(): Promise<{ time: string; timezone: string; body: { posture: { state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling"; perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" } }; since: number; for_min: number; place: "desktop" | "settings_stage"; holding: "quit_pill" | null; away: "stepped_aside" | "presenting" | "screen_locked" | null; position: { x: number; y: number; monitor: number | null } | null; moving: boolean; vrm_id: string | null; vrm_label: string | null }; output: { voice: "on" | "off" | "unreachable"; bubble: "always" | "voice_only" }; frontmost?: { app?: string; window_title?: string; since: number }; do_not_disturb?: { kind: "rest" | "focus" | "off_span"; since?: number; ends_local?: string }; mood: { emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed"; intensity: "low" | "medium" | "high"; reason: string; updated_at: number; for_min: number } | null; relations: { target: string; attitude: "hostile" | "cold" | "neutral" | "warm" | "close"; delta: number; why: string; at: number; note?: string }[]; together: { first_met_on: string; day: number } | null; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; running_since: string; permissions: { screen_recording: "granted" | "denied" | "unknown" }; threads_waiting?: { total: number; by_source: { source: string; count: number }[] } }> };',
+    );
+
+    // The printed shape cannot drift from the real StateSnapshot type.
+    expectTypeOf<StateSnapshot>().toEqualTypeOf<{
+      time: string;
+      timezone: string;
+      body: {
+        posture: {
+          state:
+            | "standing"
+            | "sitting"
+            | "peeking"
+            | "dragging"
+            | "walking"
+            | "climbing"
+            | "falling";
+          perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" };
+        };
+        since: number;
+        for_min: number;
+        place: "desktop" | "settings_stage";
+        holding: "quit_pill" | null;
+        away: "stepped_aside" | "presenting" | "screen_locked" | null;
+        position: { x: number; y: number; monitor: number | null } | null;
+        moving: boolean;
+        vrm_id: string | null;
+        vrm_label: string | null;
+      };
+      output: {
+        voice: "on" | "off" | "unreachable";
+        bubble: "always" | "voice_only";
+      };
+      frontmost?: { app?: string; window_title?: string; since: number };
+      do_not_disturb?: { kind: "rest" | "focus" | "off_span"; since?: number; ends_local?: string };
+      mood: {
+        emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed";
+        intensity: "low" | "medium" | "high";
+        reason: string;
+        updated_at: number;
+        for_min: number;
+      } | null;
+      relations: {
+        target: string;
+        attitude: "hostile" | "cold" | "neutral" | "warm" | "close";
+        delta: number;
+        why: string;
+        at: number;
+        note?: string;
+      }[];
+      together: { first_met_on: string; day: number } | null;
+      last_together: string | null;
+      characters: { name: string; open: boolean; me: boolean }[];
+      running_since: string;
+      permissions: { screen_recording: "granted" | "denied" | "unknown" };
+      threads_waiting?: { total: number; by_source: { source: string; count: number }[] };
+    }>();
+  });
+
   it("declares the window's namespaces inside yui, then the image handle, help and console", () => {
     expect(joined).toContain(
       '  info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };\n  a: {};\n  b: {};\n};\n',
@@ -381,7 +424,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules in 11,833 bytes, under 11,838", () => {
+  it("declares the yui API and nine rules in 12,638 bytes, under 12,643", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -402,6 +445,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(11838);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(12643);
   });
 });

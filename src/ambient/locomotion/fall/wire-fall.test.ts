@@ -69,6 +69,8 @@ async function wire(
           byUser: boolean,
           surface: { kind: "floor" } | { kind: "window"; target: WindowRect },
         ): void;
+        onStart(): void;
+        onEnd(): void;
       };
     },
     pushed,
@@ -213,6 +215,24 @@ describe("wireFaller — landing", () => {
 
     expect(pushed).toEqual([]);
     expect(onWindowLand).toHaveBeenCalledWith(TARGET);
+  });
+});
+
+describe("wireFaller — fall posture", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("pushes avatar.fall_start on start and avatar.fall_end on end", async () => {
+    const { deps, pushed } = await wire();
+
+    deps.onStart();
+    deps.onEnd();
+
+    expect(pushed).toEqual([
+      expect.objectContaining({ source: "os_event_watcher", event_name: "avatar.fall_start" }),
+      expect.objectContaining({ source: "os_event_watcher", event_name: "avatar.fall_end" }),
+    ]);
   });
 });
 

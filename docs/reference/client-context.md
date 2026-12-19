@@ -146,18 +146,19 @@ Everything between `<observation>` and `</observation>` is a sequence of `key: v
 3. `do not disturb`
 4. `screenshot source`
 5. `body`
-6. `relation`
-7. `mood`, then `mood direction` when the user wrote wording
-8. `together`
-9. `open characters`
-10. `threads`, then the `threads attached:` block
-11. The `files attached:` block
-12. `tool switches`
-13. `previous turn`
-14. `overheard`
-15. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
-16. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
-17. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
+6. `output`
+7. `relation`
+8. `mood`, then `mood direction` when the user wrote wording
+9. `together`
+10. `open characters`
+11. `threads`, then the `threads attached:` block
+12. The `files attached:` block
+13. `tool switches`
+14. `previous turn`
+15. `overheard`
+16. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
+17. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
+18. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
@@ -285,29 +286,67 @@ screenshot source: window Cursor — "client-context.md"
 The line says where the avatar body is. It is always present.
 
 ```text
-body: peeking on Orca (for 2min)
+body: peeking from the left edge of Orca (for 2min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: sitting on the top edge of Notes, holding the Quit pill (for 4min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: standing on the Settings stage (for 1min)
 body: walking (for 0min)
 body: climbing (for 0min)
+body: falling (for 0min)
+body: standing, stepped aside (for 12min)
 body: standing (for 12min)
 ```
 
 #### The posture value
 
-The state is `body_state.posture.state`, one of `standing`, `sitting`, `peeking`, `dragging`, `walking`, or `climbing`.
+The state is `body_state.posture.state`, one of `standing`, `sitting`, `peeking`, `dragging`, `walking`, `climbing`, or `falling`.
 
-The `on <label>` clause names `posture.perched_on.app`, falling back to `window_title` when the app did not resolve. On the Threads window the app is `YUI` and the title is `Threads`, so the clause reads `on YUI`. It is omitted when no window is under the avatar. `standing`, `walking`, and `climbing` never carry one.
+A sitting character reads `sitting on the top edge of <label>`. A host with no recorded `edge` defaults to `top`. A bare sit with neither a host nor an edge, such as `user.window_sit_enter`, reads `sitting`. A peeking character reads `peeking from the left edge of <label>` or `peeking from the right edge of <label>`.
+
+`<label>` is `posture.perched_on.app`, falling back to `window_title`; without a window the edge clause stands alone. On the Threads window the app is `YUI`, so the clause reads `of YUI`.
+
+`standing`, `dragging`, `walking`, `climbing` and `falling` carry no window clause. A peek with no recorded edge reads `peeking on <label>`.
+
+#### Settings stage, holding and away
+
+During a Settings visit, `body_state.place` is `settings_stage` and the line reads `standing on the Settings stage`.
+
+While she holds the Quit pill, `body_state.holding` is `quit_pill` and the line adds `, holding the Quit pill`.
+
+`body_state.away` adds `, stepped aside`, `, in a presentation` or `, screen locked` while that hold keeps her away.
+
+#### The pose hold
+
+While the posture is `sitting` or `peeking`, the line ends with `; the pose holds: a cue's emotion_id plays, its motion_id is dropped`.
 
 #### `walking` and `climbing`
 
-`walking` holds for the length of one ambient stroll along the work-area bottom. It returns to `standing` when the stroll ends. The stroll itself fires no turn, so the state shows on whichever turn comes next.
+`walking` holds for the length of one ambient stroll along the work-area bottom. It returns to `standing` when the stroll ends. The stroll itself fires no turn.
 
 `climbing` holds for the length of one ambient climb up or down a foreign window's side edge. An ascent ends in `sitting` on that window. A descent ends in `standing` on the floor. Neither fires a turn.
+
+#### `falling`
+
+`falling` holds from `avatar.fall_start` until she lands or the fall is cancelled. `avatar.fall_end` returns her to `standing` only while her posture is still `falling`; a landing that already seated her on a window or started a drag keeps that posture. A late `user.drag_end` does not overwrite it.
 
 #### Posture duration
 
 The duration is minutes since the last posture change (`body_state.since`). It also counts from an agent-driven `move_to`, which relocates the avatar and returns it to standing.
 
 The duration moves only when the posture itself changes or the avatar relocates. Re-affirming the same posture does not move it.
+
+### `output`
+
+The line says when her voice or reply bubble cannot deliver a reply. It is omitted while voice is `on` and the bubble is `always`.
+
+```text
+output: voice off
+output: voice unreachable
+output: bubble voice only
+output: voice off, bubble voice only
+```
+
+The `ClientContext` field is `output?: { voice, bubble }`. `voice` is `on`, `off` (TTS off or no server URL) or `unreachable` (the TTS server did not answer the last check). `bubble` is `always` for Recede and Keep until dismissed, or `voice_only` for Voice only.
 
 ### `tool switches`
 
@@ -451,9 +490,9 @@ The line says the Mood in force and how strong it still reads. It is present whe
 mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"
 ```
 
-The `ClientContext` field is `mood?: { emotion_id, band, reason, updated_at }`. `emotion_id` is one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, or `embarrassed`. `band` is `low`, `medium`, or `high`, read from the decayed strength. `reason` is the backend's text, quoted and sanitized. `updated_at` is in epoch milliseconds.
+The `ClientContext` field is `mood?: { emotion_id, intensity, reason, updated_at }`. `emotion_id` is one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, or `embarrassed`. `intensity` is `low`, `medium`, or `high`, read from the decayed strength. `reason` is the backend's text, quoted and sanitized. `updated_at` is in epoch milliseconds.
 
-The duration is minutes since `updated_at`. The strength decays by the emotion's half-life, and the client picks the band from it. The backend reads the band and the reason, not a score.
+The duration is minutes since `updated_at`. The strength decays by the emotion's half-life, and the client picks the intensity from it. The backend reads the intensity and the reason, not a score.
 
 #### `mood direction`
 

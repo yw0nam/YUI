@@ -39,6 +39,20 @@ describe("createEffectiveHold", () => {
     expect(h.effective.held()).toBe(true);
   });
 
+  it.each([
+    ["none", false, false, false, null],
+    ["manual Step aside", true, false, false, "stepped_aside"],
+    ["presentation", false, true, false, "presenting"],
+    ["screen lock", false, false, true, "screen_locked"],
+    ["manual over presentation and lock", true, true, true, "stepped_aside"],
+  ] as const)("reports the away kind for %s", (_name, manual, presentation, locked, expected) => {
+    const h = hold();
+    h.away.set({ manual, presentation });
+    h.lock.set(locked);
+
+    expect(h.effective.awayKind?.()).toBe(expected);
+  });
+
   it("Rest alone holds her turns but does not suspend her", () => {
     const h = hold();
 

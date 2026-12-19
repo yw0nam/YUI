@@ -43,10 +43,11 @@ describe("createAvatarTools", () => {
 describe("body_action — schema", () => {
   const tool = createBodyActionTool(() => null);
 
-  it("tells the model to read perch targets and the body through yui.look", () => {
+  it("tells the model to read perch targets through yui.look and the outcome through yui.state", () => {
     const description = tool.definition.function.description;
     expect(description).toContain("yui.look.perch_targets()");
-    expect(description).toContain("yui.look.body()");
+    expect(description).toContain("yui.state.read()");
+    expect(description).not.toContain("yui.look.body()");
   });
 
   it("is a function tool named body_action whose parameters carry every move and its field", () => {
@@ -119,23 +120,16 @@ describe("yui.look", () => {
 
   it("pins the help block to the spec's look declaration, with no trailing newline", () => {
     expect(createLookApi(() => null).declaration).toBe(`  look: {
-    /** Her posture, window origin and monitor, loaded body, and whether a move runs. */
-    body(): Promise<{ position: { x: number; y: number; monitor: number | null } | null; posture: string; vrm: { id: string; label: string } | null; moving: boolean } | "error: unsupported">;
     /** Windows she can sit on and the sides of the frontmost window she can peek from. */
     perch_targets(): Promise<{ windows: { app: string | null; title: string | null; rect: { x: number; y: number; width: number; height: number } }[]; edges: ("left" | "right")[] } | "error: unsupported">;
   };`);
   });
 
+  it("no longer declares yui.look.body, keeping perch_targets", () => {
+    expect(Object.keys(createLookApi(() => null).methods)).toEqual(["perch_targets"]);
+  });
+
   it.each([
-    [
-      "body",
-      {
-        position: { x: 520, y: 740, monitor: 0 },
-        posture: { state: "standing" },
-        vrm: { id: "carlotta", label: "Carlotta" },
-        moving: false,
-      },
-    ],
     [
       "perch_targets",
       {
@@ -147,28 +141,23 @@ describe("yui.look", () => {
     ],
   ])("%s returns the executor's object, not JSON text", async (method, expected) => {
     const { methods } = createLookApi(() => executor());
-    const read = methods[method as "body" | "perch_targets"];
+    const read = methods[method as "perch_targets"];
     await expect(read(signal)).resolves.toEqual(expected);
   });
 
-  it.each([
-    "body",
-    "perch_targets",
-  ])("%s answers error: unsupported with no executor", async (method) => {
+  it.each(["perch_targets"])("%s answers error: unsupported with no executor", async (method) => {
     const { methods } = createLookApi(() => null);
-    await expect(methods[method as "body" | "perch_targets"](signal)).resolves.toBe(
-      "error: unsupported",
-    );
+    await expect(methods[method as "perch_targets"](signal)).resolves.toBe("error: unsupported");
   });
 
   it("answers error: <message> when the executor read rejects", async () => {
     const { methods } = createLookApi(() =>
       executor({
-        state: vi.fn(async () => {
+        perchTargets: vi.fn(async () => {
           throw new Error("ipc failed");
         }),
       }),
     );
-    await expect(methods.body(signal)).resolves.toBe("error: ipc failed");
+    await expect(methods.perch_targets(signal)).resolves.toBe("error: ipc failed");
   });
 });

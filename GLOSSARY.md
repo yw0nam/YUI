@@ -159,7 +159,7 @@ Where she stands in screen points: her feet, her body box and her seat, read thr
 _Avoid_: anchor, window position
 
 **Posture**:
-The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, or `climbing`. Sent to the brain as context on the `body:` line.
+The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, `climbing`, or `falling`. Sent to the brain as context on the `body:` line.
 _Avoid_: state, pose, stance
 
 **Perch**:

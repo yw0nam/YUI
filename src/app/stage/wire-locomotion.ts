@@ -10,10 +10,9 @@ import { wireTravelFrame } from "../../ambient/locomotion/travel/wire-travel-fra
 import { wireStrollInstantReplyCancel, wireWalker } from "../../ambient/locomotion/walk/wire-walk";
 import type { AppConfig } from "../../config/load";
 import type { DescendConfig, FallConfig } from "../../config/validators/avatar/types";
-import type { WindowRect } from "../../contract";
+import type { StateReader, WindowRect } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
-import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type {
@@ -69,7 +68,8 @@ export function wireLocomotion(deps: {
   /** The launch Entrance owns the boot placement when set, so the faller must not place her. */
   skipInitialPlace?: boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
-  vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "getActive">;
+  /** The window's StateSnapshot reader, for the avatar RPC state answer. */
+  state: Pick<StateReader, "read">;
   onStrollEnd: (bodyReleased: boolean) => void;
   /** The window-geometry wiring, once boot has applied the saved record; absent outside Tauri. */
   windowGeometry?: {
@@ -135,7 +135,7 @@ export function wireLocomotion(deps: {
     fallSettings,
     climbSettings,
     agentNotifySettings,
-    vrmSelection,
+    state,
     onStrollEnd,
     register,
     log,
@@ -216,11 +216,7 @@ export function wireLocomotion(deps: {
     getPeekConfig: () => getConfig().avatar.peek,
     getGestureCues: () => getConfig().avatar.gesture_cues,
     agentNotifySettings,
-    getPosture: () => dispatcher.getPosture(),
-    getVrm: () => {
-      const active = vrmSelection.getActive();
-      return { id: active.id, label: active.label ?? active.id };
-    },
+    state,
     noteAvatarMoved: () => dispatcher.noteAvatarMoved(),
     noteAgentMove: () => {
       walker.cancel();

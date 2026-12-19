@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { InputContext } from "../../contract";
+import type { InputContext, StateCore } from "../../contract";
 import type { BusEnvelope } from "../core/event-bus";
 import { renderClientContext } from "./client-context-text";
 import { buildClientContext, buildContext } from "./context-builder";
@@ -11,6 +11,35 @@ const ENV: BusEnvelope = {
   ts: 1_717_000_000_000,
   payload: { text: "hello" },
 };
+
+const CORE: StateCore = {
+  time: "2026-08-18T10:17:05+09:00",
+  timezone: "Asia/Seoul",
+  body: {
+    posture: { state: "standing" },
+    since: 1_716_999_000_000,
+    for_min: 0,
+    place: "desktop",
+    holding: null,
+    away: null,
+  },
+  output: { voice: "on", bubble: "always" },
+  mood: null,
+  relations: [],
+  together: null,
+  last_together: null,
+  characters: [],
+};
+
+/** A StateReader whose core() states this fixture. */
+function readerOf(over: Partial<StateCore> = {}) {
+  return {
+    core: () => ({ ...CORE, ...over }),
+    read: async () => {
+      throw new Error("unused");
+    },
+  };
+}
 
 describe("context builder", () => {
   it("builds env.timestamp/timezone and strips screenshot data from the wire shape", async () => {
@@ -67,12 +96,27 @@ describe("context builder", () => {
     expect(built.clientContext.env).not.toHaveProperty("recent_apps");
   });
 
-  it("carries env.frontmost from the provider", async () => {
+  it("uses the core's time and timezone for the turn env", async () => {
+    const built = await buildContext(ENV, { reader: readerOf() });
+
+    expect(built.ctx.env).toEqual({
+      timestamp: "2026-08-18T10:17:05+09:00",
+      timezone: "Asia/Seoul",
+    });
+    expect(built.clientContext.env).toEqual({
+      timestamp: "2026-08-18T10:17:05+09:00",
+      timezone: "Asia/Seoul",
+    });
+  });
+
+  it("carries env.frontmost from the core reader", async () => {
     const built = await buildContext(ENV, {
-      getFrontmost: () => ({
-        app: "Cursor",
-        window_title: "contract.md",
-        since: 1_716_999_500_000,
+      reader: readerOf({
+        frontmost: {
+          app: "Cursor",
+          window_title: "contract.md",
+          since: 1_716_999_500_000,
+        },
       }),
     });
 
@@ -84,34 +128,50 @@ describe("context builder", () => {
   });
 
   it("omits env.frontmost when the provider is absent or returns undefined", async () => {
+    expect((await buildContext(ENV, { reader: readerOf() })).clientContext.env).not.toHaveProperty(
+      "frontmost",
+    );
     expect((await buildContext(ENV, {})).clientContext.env).not.toHaveProperty("frontmost");
-    expect(
-      (await buildContext(ENV, { getFrontmost: () => undefined })).clientContext.env,
-    ).not.toHaveProperty("frontmost");
   });
 
-  it("carries the held body state from the provider", async () => {
-    const built = await buildContext(ENV, {
-      getBodyState: () => ({
-        posture: { state: "sitting", perched_on: { app: "Notes" } },
-        since: 1_716_999_000_000,
-      }),
-    });
-
-    expect(built.clientContext.body_state).toEqual({
-      posture: { state: "sitting", perched_on: { app: "Notes" } },
+  it("carries the body state from the core reader", async () => {
+    const body = {
+      posture: { state: "sitting" as const, perched_on: { app: "Notes", edge: "top" as const } },
       since: 1_716_999_000_000,
-    });
-  });
+      for_min: 16,
+      place: "desktop" as const,
+      holding: "quit_pill" as const,
+      away: null,
+    };
+    const built = await buildContext(ENV, { reader: readerOf({ body }) });
 
-  it("omits body_state when the provider reports no posture", async () => {
-    const built = await buildContext(ENV, { getBodyState: () => undefined });
-    expect(built.clientContext).not.toHaveProperty("body_state");
+    expect(built.clientContext.body_state).toEqual(body);
   });
 
   it("omits body_state when the provider is absent", async () => {
     const built = await buildContext(ENV, {});
     expect(built.clientContext).not.toHaveProperty("body_state");
+  });
+
+  it("carries the core's output, mood and together facts", async () => {
+    const mood = {
+      emotion_id: "happy" as const,
+      intensity: "low" as const,
+      reason: "the walk",
+      updated_at: 1_716_998_000_000,
+    };
+    const together = { first_met_on: "2026-11-02", day: 38 };
+    const built = await buildContext(ENV, {
+      reader: readerOf({
+        output: { voice: "off", bubble: "voice_only" },
+        mood,
+        together,
+      }),
+    });
+
+    expect(built.clientContext.output).toEqual({ voice: "off", bubble: "voice_only" });
+    expect(built.clientContext.mood).toEqual(mood);
+    expect(built.clientContext.together).toEqual(together);
   });
 });
 
@@ -138,16 +198,16 @@ describe("context builder — tool switches", () => {
 });
 
 describe("context builder — relations", () => {
-  it("carries the relation entries from the provider, and omits the field when there are none", async () => {
+  it("carries the core reader's relation entries, and omits the field when there are none", async () => {
     const relations = [
       { target: "user", attitude: "warm" as const, delta: 1, why: "stayed up", at: 7 },
       { target: "perlica", attitude: "cold" as const, delta: -2, why: "took the chair", at: 8 },
     ];
 
-    const rated = await buildContext(ENV, { getRelations: () => relations });
+    const rated = await buildContext(ENV, { reader: readerOf({ relations }) });
     expect(rated.clientContext.relations).toEqual(relations);
 
-    const none = await buildContext(ENV, { getRelations: () => [] });
+    const none = await buildContext(ENV, { reader: readerOf({ relations: [] }) });
     expect("relations" in none.clientContext).toBe(false);
   });
 });
@@ -212,20 +272,23 @@ describe("context builder — threads attached", () => {
 });
 
 describe("context builder — open characters", () => {
-  it("carries the names the provider returns, read again every turn", async () => {
-    let open = ["alice"];
-    const read = () => open;
+  it("carries the other open characters from the core reader's characters, read again every turn", async () => {
+    let characters = [{ name: "alice", open: true, me: false }];
 
-    const first = await buildContext(ENV, { getOpenCharacters: read });
+    const first = await buildContext(ENV, { reader: readerOf({ characters }) });
     expect(first.clientContext.open_characters).toEqual(["alice"]);
 
-    open = ["alice", "bob"];
-    const second = await buildContext(ENV, { getOpenCharacters: read });
+    characters = [
+      { name: "alice", open: true, me: false },
+      { name: "me", open: true, me: true },
+      { name: "bob", open: true, me: false },
+    ];
+    const second = await buildContext(ENV, { reader: readerOf({ characters }) });
     expect(second.clientContext.open_characters).toEqual(["alice", "bob"]);
   });
 
   it("omits the field when the provider returns none or is absent", async () => {
-    const none = await buildContext(ENV, { getOpenCharacters: () => [] });
+    const none = await buildContext(ENV, { reader: readerOf({ characters: [] }) });
     expect("open_characters" in none.clientContext).toBe(false);
 
     const absent = await buildContext(ENV, {});
@@ -237,21 +300,13 @@ describe("context builder — do not disturb", () => {
   const local = (h: number, m: number) => new Date(2026, 10, 27, h, m).getTime();
 
   it.each([
-    [
-      "a Rest",
-      { kind: "rest", choice: "morning", startedAt: local(21, 10), endsAt: local(8, 0) },
-      { kind: "rest", since: local(21, 10), ends_local: "08:00" },
-    ],
-    ["a Rest with no recorded start", { kind: "rest", choice: "until_off" }, { kind: "rest" }],
-    [
-      "an off span",
-      { kind: "quiet", endsAt: local(12, 0) },
-      { kind: "off_span", ends_local: "12:00" },
-    ],
-  ] as const)("projects %s from the provider, read every turn", async (_name, rest, projected) => {
-    const built = await buildContext(ENV, { getRest: () => rest });
+    ["a Rest", { kind: "rest" as const, since: local(21, 10), ends_local: "08:00" }],
+    ["a Rest with no recorded start", { kind: "rest" as const }],
+    ["an off span", { kind: "off_span" as const, ends_local: "12:00" }],
+  ] as const)("carries %s from the core reader, read every turn", async (_name, dnd) => {
+    const built = await buildContext(ENV, { reader: readerOf({ do_not_disturb: dnd }) });
 
-    expect(built.clientContext.do_not_disturb).toEqual(projected);
+    expect(built.clientContext.do_not_disturb).toEqual(dnd);
   });
 });
 
@@ -1192,13 +1247,20 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
     screenshot: { enabled: true, source: { kind: "monitor", index: 0 }, data_url: "data:x" },
   };
   const BODY = {
-    posture: { state: "sitting", perched_on: { app: "Cursor" } },
+    posture: { state: "sitting" as const, perched_on: { app: "Cursor" } },
     since: NOW - 720_000,
-  } as const;
+    for_min: 12,
+    place: "desktop" as const,
+    holding: null,
+    away: null,
+  };
   const FRONTMOST = { app: "Google Chrome", window_title: "Inbox", since: NOW - 240_000 };
 
   function text(env: BusEnvelope): string {
-    return renderClientContext(buildClientContext(CTX, env, BODY, FRONTMOST), NOW);
+    return renderClientContext(
+      buildClientContext(CTX, env, { body: BODY, frontmost: FRONTMOST }),
+      NOW,
+    );
   }
 
   it("renders a schedule cue and a proactive cue", () => {
@@ -1217,7 +1279,7 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
         'frontmost: Google Chrome — "Inbox" (for 4min)',
         "screenshot source: monitor 0",
-        "body: sitting on Cursor (for 12min)",
+        "body: sitting on the top edge of Cursor (for 12min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         'trigger: schedule cue "morning call"',
         "cue note (written by the user): say good morning",
       ].join("\n"),
@@ -1239,7 +1301,7 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
         'frontmost: Google Chrome — "Inbox" (for 4min)',
         "screenshot source: monitor 0",
-        "body: sitting on Cursor (for 12min)",
+        "body: sitting on the top edge of Cursor (for 12min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         'trigger: proactive cue "check in" (the user has been idle for 21min)',
         "cue note (written by the user): ask how it is going",
       ].join("\n"),

@@ -55,8 +55,22 @@ export function wireFaller(deps: {
           listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,
           getConfig: deps.getFallConfig,
           getFloorTolerancePx: deps.getFloorTolerancePx,
-          onStart: () => deps.setHitTestMoving(true),
-          onEnd: () => deps.setHitTestMoving(false),
+          onStart: () => {
+            deps.setHitTestMoving(true);
+            bus.push({
+              source: "os_event_watcher",
+              event_name: "avatar.fall_start",
+              ts: Date.now(),
+            });
+          },
+          onEnd: () => {
+            deps.setHitTestMoving(false);
+            bus.push({
+              source: "os_event_watcher",
+              event_name: "avatar.fall_end",
+              ts: Date.now(),
+            });
+          },
           onLand: ({ heightPx, surface, fell }) => {
             const target = surface.kind === "window" ? surface.target : null;
             // A snap is a placement rather than a fall: it hands the seat over and says nothing.

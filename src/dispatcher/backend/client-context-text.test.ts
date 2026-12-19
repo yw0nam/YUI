@@ -165,15 +165,26 @@ describe("renderClientContext — screenshot line", () => {
   });
 });
 
+const STILL = {
+  for_min: 0,
+  place: "desktop" as const,
+  holding: null,
+  away: null,
+};
+
 describe("renderClientContext — body line", () => {
   it("posture + perched_on.app + duration", () => {
     const cc = baseContext({ kind: "user" });
     cc.body_state = {
       posture: { state: "peeking", perched_on: { app: "Orca" } },
       since: SINCE,
+      ...STILL,
+      for_min: 2,
     };
     const text = renderClientContext(cc, SINCE + 120_000);
-    expect(text).toContain("body: peeking on Orca (for 2min)");
+    expect(text).toContain(
+      "body: peeking on Orca (for 2min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    );
   });
 
   it("perched_on.window_title used when app absent", () => {
@@ -181,28 +192,35 @@ describe("renderClientContext — body line", () => {
     cc.body_state = {
       posture: { state: "sitting", perched_on: { window_title: "contract.md" } },
       since: SINCE,
+      ...STILL,
     };
     const text = renderClientContext(cc, SINCE);
-    expect(text).toContain("body: sitting on contract.md (for 0min)");
+    expect(text).toContain(
+      "body: sitting on the top edge of contract.md (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    );
   });
 
   it("no perched_on -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "dragging" }, since: SINCE };
+    cc.body_state = { posture: { state: "dragging" }, since: SINCE, ...STILL };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain("body: dragging (for 0min)");
   });
 
   it("standing -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 12 };
     const text = renderClientContext(cc, SINCE + 720_000);
     expect(text).toContain("body: standing (for 12min)");
+
+    const falling = baseContext({ kind: "user" });
+    falling.body_state = { posture: { state: "falling" }, since: SINCE, ...STILL };
+    expect(renderClientContext(falling, SINCE)).toContain("body: falling (for 0min)");
   });
 
   it("walking -> no 'on <x>' clause", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "walking" }, since: SINCE };
+    cc.body_state = { posture: { state: "walking" }, since: SINCE, ...STILL };
     const text = renderClientContext(cc, SINCE);
     expect(text).toContain("body: walking (for 0min)");
   });
@@ -210,6 +228,153 @@ describe("renderClientContext — body line", () => {
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("body:");
+  });
+
+  it.each([
+    [
+      "a top-edge sit with the pose-hold clause",
+      {
+        posture: {
+          state: "sitting" as const,
+          perched_on: { app: "Notes", window_title: "Groceries", edge: "top" as const },
+        },
+        since: SINCE,
+        ...STILL,
+      },
+      "body: sitting on the top edge of Notes (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "bare sitting with no perched_on",
+      { posture: { state: "sitting" as const }, since: SINCE, ...STILL },
+      "body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "a left-edge peek",
+      {
+        posture: {
+          state: "peeking" as const,
+          perched_on: { app: "Orca", edge: "left" as const },
+        },
+        since: SINCE,
+        ...STILL,
+      },
+      "body: peeking from the left edge of Orca (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "a right-edge peek",
+      {
+        posture: {
+          state: "peeking" as const,
+          perched_on: { app: "Orca", edge: "right" as const },
+        },
+        since: SINCE,
+        ...STILL,
+      },
+      "body: peeking from the right edge of Orca (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "standing on the Settings stage",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        place: "settings_stage" as const,
+      },
+      "body: standing on the Settings stage (for 0min)",
+    ],
+    [
+      "standing while holding the Quit pill",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        holding: "quit_pill" as const,
+      },
+      "body: standing, holding the Quit pill (for 0min)",
+    ],
+    [
+      "stepped aside",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "stepped_aside" as const,
+      },
+      "body: standing, stepped aside (for 0min)",
+    ],
+    [
+      "in a presentation",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "presenting" as const,
+      },
+      "body: standing, in a presentation (for 0min)",
+    ],
+    [
+      "screen locked",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        away: "screen_locked" as const,
+      },
+      "body: standing, screen locked (for 0min)",
+    ],
+  ])("body line: %s", (_name, body, line) => {
+    const cc = baseContext({ kind: "user" });
+    cc.body_state = body;
+
+    const lines = renderClientContext(cc, SINCE).split("\n");
+
+    expect(lines.find((l) => l.startsWith("body:"))).toBe(line);
+  });
+});
+
+describe("renderClientContext — output line", () => {
+  it.each([
+    ["voice off", { voice: "off" as const, bubble: "always" as const }, "output: voice off"],
+    [
+      "voice unreachable",
+      { voice: "unreachable" as const, bubble: "always" as const },
+      "output: voice unreachable",
+    ],
+    [
+      "bubble voice only",
+      { voice: "on" as const, bubble: "voice_only" as const },
+      "output: bubble voice only",
+    ],
+    [
+      "voice off and bubble voice only",
+      { voice: "off" as const, bubble: "voice_only" as const },
+      "output: voice off, bubble voice only",
+    ],
+  ])("output line: %s", (_name, output, line) => {
+    const cc = baseContext({ kind: "user" });
+    cc.output = output;
+
+    const lines = renderClientContext(cc, NOW).split("\n");
+
+    expect(lines.find((l) => l.startsWith("output:"))).toBe(line);
+  });
+
+  it("sits after the body line and before the relation lines", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.body_state = { posture: { state: "standing" }, since: NOW, ...STILL };
+    cc.output = { voice: "off", bubble: "always" };
+    cc.relations = [{ target: "user", attitude: "warm", delta: 1, why: "", at: NOW }];
+    const lines = renderClientContext(cc, NOW).split("\n");
+
+    expect(lines.slice(1, 4)).toEqual([
+      "body: standing (for 0min)",
+      "output: voice off",
+      "relation: toward user warm",
+    ]);
+
+    const always = baseContext({ kind: "user" });
+    always.output = { voice: "on", bubble: "always" };
+    expect(renderClientContext(always, NOW)).not.toContain("output:");
   });
 });
 
@@ -226,7 +391,7 @@ describe("renderClientContext — tool switches line", () => {
 
   it("sits between the body line and the previous line", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL };
     cc.tool_switches = [{ id: "relations", on: false }];
     cc.previous = { event_name: "user.text_submitted", ended: "failed", ts: SINCE };
     const lines = renderClientContext(cc, SINCE).split("\n");
@@ -314,7 +479,7 @@ describe("renderClientContext — relation line", () => {
 
   it("sits after the body line and before the open characters and tool switches lines", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: NOW };
+    cc.body_state = { posture: { state: "standing" }, since: NOW, ...STILL };
     cc.relations = [entry({ why: "" }), entry({ target: "alice", attitude: "cold", why: "" })];
     cc.open_characters = ["bob"];
     cc.tool_switches = [{ id: "relations", on: false }];
@@ -338,7 +503,7 @@ describe("renderClientContext — mood and together lines", () => {
   ): NonNullable<ClientContext["mood"]> {
     return {
       emotion_id: "happy",
-      band: "medium",
+      intensity: "medium",
       reason: "Finished the release checklist ahead of lunch",
       updated_at: NOW - 12 * MIN,
       ...over,
@@ -531,7 +696,7 @@ describe("renderClientContext — files attached", () => {
 describe("renderClientContext — previous line", () => {
   it("renders between the body line and the trigger line, with minutes since ts", () => {
     const cc = baseContext({ kind: "user" });
-    cc.body_state = { posture: { state: "standing" }, since: SINCE };
+    cc.body_state = { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 12 };
     cc.previous = {
       event_name: "time_milestone.first_activity",
       ended: "interrupted",
@@ -1565,7 +1730,7 @@ describe("renderClientContext — duration math", () => {
         timezone: "Asia/Seoul",
         frontmost: { app: "X", since: SINCE },
       },
-      body_state: { posture: { state: "sitting" }, since: SINCE },
+      body_state: { posture: { state: "sitting" }, since: SINCE, ...STILL },
       trigger: { kind: "user" },
     };
     const text = renderClientContext(cc, NOW);
@@ -1706,7 +1871,7 @@ describe("renderClientContext — exhaustiveness", () => {
         frontmost: { app: "App", since: SINCE },
       },
       screenshot: { enabled: true, source: { kind: "monitor", index: 0 } },
-      body_state: { posture: { state: "peeking" }, since: SINCE },
+      body_state: { posture: { state: "peeking" }, since: SINCE, ...STILL, for_min: 10 },
       trigger,
     };
     const text = renderClientContext(cc, NOW);
@@ -1831,7 +1996,7 @@ describe("renderClientContext — wording overrides", () => {
       },
       do_not_disturb: { kind: "focus", since: SINCE, ends_local: "10:25" },
       screenshot: { enabled: true, blocked: true, source: { kind: "monitor", index: 0 } },
-      body_state: { posture: { state: "standing" }, since: SINCE },
+      body_state: { posture: { state: "standing" }, since: SINCE, ...STILL, for_min: 10 },
       trigger: {
         kind: "schedule",
         cue: { label: "Lunch", context: "Remind to eat" },

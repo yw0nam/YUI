@@ -15,6 +15,7 @@ import {
 } from "../../settings/backend/context-wording-settings";
 import type { Tier2TriggerFamily } from "../core/trigger-family";
 import { interpolateWording } from "./context-wording";
+import { minutesSince } from "./state-snapshot";
 
 export type TriggerItem = TriggerMeta | WaitedItem;
 
@@ -57,11 +58,6 @@ function renderWordingPhrase(
 ): string {
   const line = renderWordingLine(key, values, wording);
   return line.startsWith("trigger: ") ? line.slice("trigger: ".length) : line;
-}
-
-/** `max(0, round((nowMs - sinceMs) / 60000))` — never negative, rendered as a bare integer. */
-export function minutesSince(sinceMs: number, nowMs: number): number {
-  return Math.max(0, Math.round((nowMs - sinceMs) / 60_000));
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");

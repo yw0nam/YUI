@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ServerCheck } from "../../../io/http/server-check";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
+import * as ttsReach from "./tts-reach";
 import { createTtsReach } from "./tts-reach";
 
 /** A voice list refresh whose requests settle when the test says so. */
@@ -72,5 +73,24 @@ describe("createTtsReach", () => {
 
     await Promise.all([first, second]);
     expect(held.refreshVoiceList).toHaveBeenCalledOnce();
+  });
+});
+
+describe("voiceOutputOf", () => {
+  it.each([
+    ["off when TTS is disabled", { enabled: false, hasUrl: true, reachable: true }, "off"],
+    ["off when no TTS URL is set", { enabled: true, hasUrl: false, reachable: true }, "off"],
+    [
+      "on when enabled, addressed and reachable",
+      { enabled: true, hasUrl: true, reachable: true },
+      "on",
+    ],
+    [
+      "unreachable when enabled and addressed but the server did not answer",
+      { enabled: true, hasUrl: true, reachable: false },
+      "unreachable",
+    ],
+  ] as const)("reports %s", (_name, input, expected) => {
+    expect(ttsReach.voiceOutputOf?.(input)).toBe(expected);
   });
 });

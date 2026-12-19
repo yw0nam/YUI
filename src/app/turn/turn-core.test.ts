@@ -109,7 +109,9 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     ...over,
   } as unknown as TurnCorePhase1;
   const core = wireTurnCore({} as never, phase1, {
-    contextProviders: { getFrontmost: () => undefined },
+    contextProviders: {
+      reader: { core: () => ({}) as never, read: async () => ({}) as never },
+    },
     screenCapturer: {} as never,
     openSettings: () => {},
     turnNotice: { show: () => {}, clear: () => {} },

@@ -87,7 +87,6 @@ function cycle(at = { x: -48, y: 860 }) {
       getCurrentMotionTime: () => null,
       setPeekTarget: () => true,
       getPerchProbe: () => null,
-      getCharacterAnchor: () => ({ x: 100, y: (FEET * frame.height) / 300 }),
       getFrameFit: (_width, height) => ({ feetShare: FEET / 300, scale: height / frame.height }),
       setStageFraming: () => {},
       vanish: async () => {
@@ -101,6 +100,7 @@ function cycle(at = { x: -48, y: 860 }) {
       },
     },
     hitTest: { setMoving: () => {} },
+    characterAnchor: () => ({ x: 100, y: (FEET * frame.height) / 300 }),
     dock: { attach: async () => true, detach: async () => {} },
     refitTo: async () => {},
     reducedMotion: () => false,

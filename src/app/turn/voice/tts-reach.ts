@@ -1,5 +1,6 @@
 /** Whether the pet's TTS server answers: the voice list retry, the reach synths report, and Reconnect. */
 
+import type { OutputState } from "../../../contract";
 import type { ServerCheck } from "../../../io/http/server-check";
 import { TtsUnreachableError } from "../../../io/voice/tts-providers/tts-provider-adapter";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
@@ -7,6 +8,16 @@ import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refre
 export type TtsReach = "ok" | "unreachable";
 
 const noAnswer = (kind: string): boolean => kind === "unreachable" || kind === "timeout";
+
+/** The snapshot's voice output: off when TTS is disabled or has no URL, unreachable when its server missed the last check. */
+export function voiceOutputOf(args: {
+  enabled: boolean;
+  hasUrl: boolean;
+  reachable: boolean;
+}): OutputState["voice"] {
+  if (!args.enabled || !args.hasUrl) return "off";
+  return args.reachable ? "on" : "unreachable";
+}
 
 export function createTtsReach(deps: {
   refreshVoiceList: () => Promise<VoiceListOutcome>;
