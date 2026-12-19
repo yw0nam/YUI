@@ -26,8 +26,9 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   const { speechPlayback, fillerLoop } = deps;
   // Only the current thinking turn may release its motion or update its filler.
   let thinkingTurnId: number | null = null;
-  // The resting thinking face this turn holds; a superseding turn inherits it.
-  let thinkingFace: FaceLease | null = null;
+  // Only the current reply wait may release the waiting face; a superseding wait inherits it.
+  let waitingTurnId: number | null = null;
+  let waitingFace: FaceLease | null = null;
 
   function hasFiller(): boolean {
     const pool = deps.getPools();
@@ -39,10 +40,22 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     );
   }
 
+  function onWaitingStart(turnId: number): void {
+    waitingTurnId = turnId;
+    deps.setAttentionPhase("waiting", true);
+    waitingFace ??= deps.showFaceIfResting({ id: "thinking" });
+  }
+
+  function onWaitingEnd(turnId: number): void {
+    if (turnId !== waitingTurnId) return;
+    waitingTurnId = null;
+    waitingFace?.release();
+    waitingFace = null;
+    deps.setAttentionPhase("waiting", false);
+  }
+
   function onThinkingStart(turnId: number): void {
     thinkingTurnId = turnId;
-    deps.setAttentionPhase("waiting", true);
-    thinkingFace ??= deps.showFaceIfResting({ id: "thinking" });
     // hold BEFORE the first filler can speak so no filler sentence resets the motion.
     speechPlayback.holdMotion(true);
     if (!deps.isStrolling()) deps.playMotion({ id: "thinking", loop: true });
@@ -62,14 +75,13 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     fillerLoop.stop();
     // A clip covering thinking keeps playing and hands over to baseline when it ends.
     deps.endStateMotion("thinking");
-    thinkingFace?.release();
-    thinkingFace = null;
-    deps.setAttentionPhase("waiting", false);
   }
 
   const turnOutput: TurnOutput = {
     interrupt: () => speechPlayback.interrupt(),
     hasFiller,
+    waitingStart: onWaitingStart,
+    waitingEnd: onWaitingEnd,
     thinkingStart: onThinkingStart,
     thinkingEnd: onThinkingEnd,
     delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
