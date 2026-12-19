@@ -121,10 +121,41 @@ describe("createGenerateExpressTool — definition", () => {
     expect(without).toContain("voice");
   });
 
+  it("ends the description with the positive direction sentence", () => {
+    const description = createGenerateExpressTool(vocab()).definition.function.description;
+    expect(description.endsWith("Arguments carry direction; the words to say stay in the reply.")).toBe(
+      true,
+    );
+    expect(description).not.toContain("Spoken words never go in the arguments.");
+  });
+
   it("resolves execute to ok and is one-way — its result tells the model nothing", async () => {
     const tool = createGenerateExpressTool(vocab());
     await expect(tool.execute({ emotion_id: "happy" })).resolves.toBe("ok");
     expect(tool.oneWay).toBe(true);
+  });
+
+  it("keeps the schema byte-identical across a hold while execute reports the dropped motion", async () => {
+    const live = vocab();
+    const tool = createGenerateExpressTool(live);
+    const schema = JSON.stringify(tool.definition);
+
+    expect(await tool.execute({ motion_id: "dance" })).toBe("ok");
+    live.motionHold = "sitting";
+    expect(JSON.stringify(tool.definition)).toBe(schema);
+    expect(await tool.execute({ emotion_id: "happy" })).toBe("ok");
+    expect(await tool.execute({ motion_id: "dance" })).toBe(
+      "partial: motion_id dropped, the body holds its sitting pose",
+    );
+  });
+
+  it("reads the hold from the live vocabulary at execution, not the creation snapshot", async () => {
+    const live = vocab();
+    const tool = createGenerateExpressTool(live);
+    live.motionHold = "peeking";
+    await expect(tool.execute({ motion_id: "dance" })).resolves.toBe(
+      "partial: motion_id dropped, the body holds its peeking pose",
+    );
   });
 });
 
