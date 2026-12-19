@@ -34,7 +34,13 @@ import { createTtsReach, type TtsReach } from "./tts-reach";
 
 type VoiceRenderer = Pick<
   Renderer,
-  "setMouthOpen" | "stopMouth" | "showFace" | "playMotion" | "endStateMotion"
+  | "setMouthOpen"
+  | "stopMouth"
+  | "showFace"
+  | "showFaceIfResting"
+  | "playMotion"
+  | "endStateMotion"
+  | "setAttentionPhase"
 >;
 
 type VoiceSurfaces = Pick<
@@ -224,6 +230,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       for (const cb of [...sentenceStartListeners]) cb();
     },
     reportAudioOwed: (owed) => {
+      deps.renderer.setAttentionPhase("speaking", owed);
       deps.turnLog.setAudioOwed(owed);
       deps.onAudioOwed?.(owed);
     },
@@ -274,6 +281,8 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
     endStateMotion: (id) => deps.renderer.endStateMotion(id),
+    showFaceIfResting: (signal) => deps.renderer.showFaceIfResting(signal),
+    setAttentionPhase: (phase, held) => deps.renderer.setAttentionPhase(phase, held),
   });
 
   async function createSttEngine(): Promise<SttVad> {
@@ -286,6 +295,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       onVoiceSegment: deps.onVoiceSegment,
       onState: (state, detail) => deps.voiceInputStatus.set(state, detail),
       onSpeechActive: speakTurn.onSpeechActive,
+      onUserSpeech: (active) => deps.renderer.setAttentionPhase("listening", active),
     });
   }
 

@@ -22,6 +22,7 @@ import { createCastChips } from "./cast-chips";
 import { createCastState } from "./cast-state";
 import { createUnifiedCommands } from "./commands/unified-commands";
 import { createComposer } from "./composer";
+import { createComposingFanout } from "./composing-fanout";
 import { createLaneQueue } from "./lane-queue";
 import { mergeTranscripts, type PendingSend, type Transcript } from "./merge";
 import { createSequence, SEND_TIMEOUT_MS } from "./sequence";
@@ -143,6 +144,14 @@ export function createUnifiedView(deps: {
     nameOf,
     isBusy: castState.isBusy,
   });
+  const composingFanout = createComposingFanout((preset, composing) =>
+    commands.emit({ preset, op: { op: "composing", composing } }),
+  );
+  let composing = false;
+  composer.onComposingChange((on) => {
+    composing = on;
+    composingFanout.set(on, composingTargets());
+  });
   const sequence = createSequence({
     emit: (event) => {
       for (const cb of routeCbs) cb(event);
@@ -169,6 +178,13 @@ export function createUnifiedView(deps: {
     return recipient !== undefined && !allowed(recipient) ? deps.mainId() : recipient;
   }
 
+  function composingTargets(): string[] {
+    const recipient = shown();
+    if (recipient === undefined || recipient === "") return [];
+    if (recipient === EVERYONE) return deps.cast().map((entry) => entry.id);
+    return [recipient];
+  }
+
   function paint(): void {
     const recipient = shown();
     chips.render(displayCast(), castState.stateOf, recipient, allowed);
@@ -181,6 +197,7 @@ export function createUnifiedView(deps: {
         : recipientName(recipient, nameOf),
     );
     composer.setBusy(busy());
+    composingFanout.set(composing, composingTargets());
   }
 
   lanes.onSpeaker((preset) => {
@@ -323,6 +340,7 @@ export function createUnifiedView(deps: {
     onThreadRemove: composer.onThreadRemove,
     setSkills: composer.setSkills,
     dispose() {
+      composingFanout.set(false, []);
       unsubscribeLocale();
       sequence.dispose();
       composer.dispose();

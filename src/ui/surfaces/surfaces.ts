@@ -291,6 +291,7 @@ export function createSurfaces({
     onCommandReplyClose: commandReply.onClose,
     showCommandReply: commandReply.show,
     onStop: input.onStop,
+    onComposingChange: input.onComposingChange,
     setBusy: commandInput.setBusy,
     showInputError: input.showInputError,
     setAttachmentLimits: input.setAttachmentLimits,

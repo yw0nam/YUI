@@ -46,6 +46,8 @@ export interface Composer {
   /** While busy, send becomes stop and Enter sends nothing. */
   setBusy(busy: boolean): void;
   onStop(cb: () => void): void;
+  /** Register a callback for the content-free composing state; returns an unsubscribe function. */
+  onComposingChange(cb: (composing: boolean) => void): () => void;
   /** The inline error, with a button that fixes it in place when given. */
   showError(message: string, action?: { label: string; onClick(): void }): void;
   focus(): void;
@@ -168,6 +170,7 @@ export function createComposer(deps: {
     restore: (text) => input.restoreInput(text, []),
     setBusy: input.setBusy,
     onStop: input.onStop,
+    onComposingChange: input.onComposingChange,
     showError: (message, action) => input.showInputError(message, action),
     focus: () => field.focus(),
     dispose() {

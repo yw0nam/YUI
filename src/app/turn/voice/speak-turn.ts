@@ -5,6 +5,7 @@ import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
 import { DEFAULT_TOOL_KEY, type FillerLoop } from "../../../io/voice/filler/filler-loop";
 import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import type { FaceLease } from "../../../renderer";
 
 interface SpeakTurnDeps {
   speechPlayback: SpeechPlayback;
@@ -16,6 +17,8 @@ interface SpeakTurnDeps {
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
   onSpeechActive?: () => void;
+  showFaceIfResting: (signal: { id: "thinking" }) => FaceLease | null;
+  setAttentionPhase: (phase: "waiting", held: boolean) => void;
 }
 
 /** Owns the turn's speech lifecycle; synthesis and playback remain injected I/O. */
@@ -23,6 +26,8 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   const { speechPlayback, fillerLoop } = deps;
   // Only the current thinking turn may release its motion or update its filler.
   let thinkingTurnId: number | null = null;
+  // The resting thinking face this turn holds; a superseding turn inherits it.
+  let thinkingFace: FaceLease | null = null;
 
   function hasFiller(): boolean {
     const pool = deps.getPools();
@@ -36,6 +41,8 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
 
   function onThinkingStart(turnId: number): void {
     thinkingTurnId = turnId;
+    deps.setAttentionPhase("waiting", true);
+    thinkingFace ??= deps.showFaceIfResting({ id: "thinking" });
     // hold BEFORE the first filler can speak so no filler sentence resets the motion.
     speechPlayback.holdMotion(true);
     if (!deps.isStrolling()) deps.playMotion({ id: "thinking", loop: true });
@@ -55,6 +62,9 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     fillerLoop.stop();
     // A clip covering thinking keeps playing and hands over to baseline when it ends.
     deps.endStateMotion("thinking");
+    thinkingFace?.release();
+    thinkingFace = null;
+    deps.setAttentionPhase("waiting", false);
   }
 
   const turnOutput: TurnOutput = {

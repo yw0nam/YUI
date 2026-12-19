@@ -14,6 +14,7 @@ import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
+import { createComposing } from "./composing";
 import { downscaleToJpeg } from "./image-resize";
 import { type InputDraw, TextInputView } from "./text-input-view";
 
@@ -33,6 +34,8 @@ export interface TextInput {
   onSubmit(cb: (text: string, images: string[], threads: AttachedThread[]) => void): void;
   /** Register a stop callback. Fires only when the send button is explicitly pressed while busy. */
   onStop(cb: () => void): void;
+  /** Register a callback for the content-free composing state; returns an unsubscribe function. */
+  onComposingChange(cb: (composing: boolean) => void): () => void;
   /**
    * Toggle processing state. When busy, the send button becomes stop (is-running + amber),
    * and Enter/submit becomes a no-op. Stopping fires only via a button click.
@@ -104,6 +107,10 @@ export function createTextInput(
   const submitHandlers: Array<(text: string, images: string[], threads: AttachedThread[]) => void> =
     [];
   const stopHandlers: Array<() => void> = [];
+  const composingHandlers: Array<(composing: boolean) => void> = [];
+  const composing = createComposing((value) => {
+    for (const cb of [...composingHandlers]) cb(value);
+  });
   const threadRemoveHandlers: Array<(thread: AttachedThread) => void> = [];
   const fileRemoveHandlers: Array<(token: string) => void> = [];
   let submitInterceptor: ((text: string, images: string[]) => SubmitInterception) | undefined;
@@ -229,6 +236,7 @@ export function createTextInput(
   function dismissInput(): void {
     // The composer's field is always open; closing it would drop a draft restored during the fade.
     if (keepOpen) return;
+    composing.clear();
     open = false;
     // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {
@@ -267,6 +275,7 @@ export function createTextInput(
   }
 
   function takeDraft(): InputDraft | null {
+    composing.clear();
     // Thread chips are main's, replayed to every composer, so they are no part of a draft.
     const text = field.value;
     const { attachments } = draw.get();
@@ -417,6 +426,14 @@ export function createTextInput(
     stopHandlers.push(cb);
   }
 
+  function onComposingChange(cb: (composing: boolean) => void): () => void {
+    composingHandlers.push(cb);
+    return () => {
+      const index = composingHandlers.indexOf(cb);
+      if (index >= 0) composingHandlers.splice(index, 1);
+    };
+  }
+
   // When busy: swap send→stop icon + amber, dim the field, block submit.
   function setBusy(value: boolean): void {
     // A turn reaching the backend falsifies a standing error, whatever source started it; a busy already on starts none.
@@ -457,6 +474,7 @@ export function createTextInput(
     if (intercepted !== "accepted") for (const cb of submitHandlers) cb(text, images, shown);
     clearAttachments();
     field.value = "";
+    composing.clear();
     fitField();
   }
 
@@ -493,6 +511,12 @@ export function createTextInput(
       retryButton.hidden = false;
     } else clearInputError();
   }
+  function onFieldInput(): void {
+    composing.input(field.value);
+  }
+  function onFieldBlur(): void {
+    composing.clear();
+  }
 
   function onFieldPaste(e: ClipboardEvent): void {
     const items = e.clipboardData?.items;
@@ -527,6 +551,8 @@ export function createTextInput(
   field.addEventListener("keydown", handleFieldKey);
   field.addEventListener("input", clearErrorOnInput);
   field.addEventListener("input", fitField);
+  field.addEventListener("input", onFieldInput);
+  field.addEventListener("blur", onFieldBlur);
   formEl.addEventListener("dragover", onDragOver);
   formEl.addEventListener("dragleave", onDragLeave);
   formEl.addEventListener("drop", onDrop);
@@ -538,17 +564,21 @@ export function createTextInput(
     }
     dropPendingDismiss();
     unsubscribeLocale();
+    composing.dispose();
     submitInterceptor = undefined;
     formEl.removeEventListener("submit", handleSubmit);
     field.removeEventListener("keydown", handleFieldKey);
     field.removeEventListener("input", clearErrorOnInput);
     field.removeEventListener("input", fitField);
+    field.removeEventListener("input", onFieldInput);
+    field.removeEventListener("blur", onFieldBlur);
     formEl.removeEventListener("dragover", onDragOver);
     formEl.removeEventListener("dragleave", onDragLeave);
     formEl.removeEventListener("drop", onDrop);
     view.unmount();
     submitHandlers.length = 0;
     stopHandlers.length = 0;
+    composingHandlers.length = 0;
     threadRemoveHandlers.length = 0;
     fileRemoveHandlers.length = 0;
   }
@@ -566,6 +596,7 @@ export function createTextInput(
       submitInterceptor = fn;
     },
     onStop,
+    onComposingChange,
     setBusy,
     showInputError,
     setAttachmentLimits,

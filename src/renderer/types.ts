@@ -99,6 +99,11 @@ export interface Renderer {
    */
   showFace(emotion: RenderEmotionSignal): FaceLease;
   /**
+   * Show a face only while no face is held, so a face someone else holds wins;
+   * null when one is held.
+   */
+  showFaceIfResting(emotion: RenderEmotionSignal): FaceLease | null;
+  /**
    * The expression her face rests on while no face is held: the Mood's emotion at its resting
    * weight, or null for neutral. Shown at once when no face is held.
    */
