@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { EmotionId } from "../../../contract";
+import type { EmotionId, ResistibleAction } from "../../../contract";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
 import { createResistedReaction } from "./resisted-reaction";
@@ -51,7 +51,25 @@ describe("createResistedReaction", () => {
       source: "os_event_watcher",
       event_name: "proactive.ui_resisted",
       ts: 12_000,
-      payload: { action: "rest" },
+      payload: { action: "Rest" },
+    });
+  });
+
+  it.each<[ResistibleAction, string]>([
+    ["step_aside", "Step aside"],
+    ["turn-off", "Turn off"],
+    ["rest", "Rest"],
+    ["reset", "Reset chat"],
+  ])("pushes the human menu label for %s", (action, label) => {
+    const h = setup();
+
+    h.reaction.handleResisted("main#1", action);
+
+    expect(h.push).toHaveBeenCalledExactlyOnceWith({
+      source: "os_event_watcher",
+      event_name: "proactive.ui_resisted",
+      ts: 12_000,
+      payload: { action: label },
     });
   });
 

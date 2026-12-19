@@ -4,8 +4,13 @@ import { familyRulesOf, resolveTriggerFamily } from "./trigger-family";
 
 describe("resolveTriggerFamily — the producer splits an event family", () => {
   it.each([
-    ["os_event_watcher", "proactive.dropped", "gesture_reaction"],
-    ["os_event_watcher", "proactive.touch_face", "gesture_reaction"],
+    ["os_event_watcher", "proactive.dropped", "fell"],
+    ["os_event_watcher", "proactive.touch_face", "touch"],
+    ["os_event_watcher", "proactive.head_pat", "touch"],
+    ["os_event_watcher", "proactive.tap_bored", "touch"],
+    ["os_event_watcher", "proactive.window_sit", "moved"],
+    ["os_event_watcher", "proactive.peek", "moved"],
+    ["os_event_watcher", "proactive.drag_held", "moved"],
     ["screen_watcher", "proactive.screen_app_switched", "screen_app_switched"],
     ["screen_watcher", "proactive.screen_long_session", "screen_long_session"],
     ["screen_watcher", "proactive.dropped", "idle_cue"],
@@ -29,7 +34,8 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
 describe("resolveTriggerFamily — a fall she started herself", () => {
   it.each([
     [{ by_user: false }, "self_fall_dropped"],
-    [{ by_user: true }, "gesture_reaction"],
+    [{ by_user: true }, "fell"],
+    [{}, "fell"],
   ] as const)("reads proactive.dropped with %j as %s", (payload, family) => {
     expect(
       resolveTriggerFamily({
@@ -66,6 +72,9 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
     "ui_resisted",
     "ui_quit_cancelled",
     "ui_control_changed",
+    "touch",
+    "moved",
+    "fell",
   ] as const)("%s delivers immediately without pacing, do-not-disturb hold, or presence wait", (family) => {
     expect(familyRulesOf(family)).toEqual({
       paced: false,

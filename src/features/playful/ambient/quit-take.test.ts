@@ -23,6 +23,7 @@ interface SetupOptions {
   setHeldPill?: (presentation: HeldPillPresentation | null) => boolean;
   lines?: () => string[];
   preload?: (id: string) => Promise<void>;
+  speakAsideAndWait?: (text: string) => Promise<"spoken" | "cut">;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -40,6 +41,17 @@ function setup(options: SetupOptions = {}) {
     canClaimBody: options.canClaimBody ?? true,
   };
   const listeners = new Set<(event: HeldPillEvent) => void>();
+  const speech = {
+    speakAside: (text: string) => {
+      spoken.push(text);
+    },
+    speakAsideAndWait: (text: string) => {
+      spoken.push(text);
+      return options.speakAsideAndWait
+        ? options.speakAsideAndWait(text)
+        : Promise.resolve<"spoken" | "cut">("cut");
+    },
+  };
   const take = createQuitTake({
     gate: { etiquetteAllows: () => flags.gateAllows },
     availability: {
@@ -74,7 +86,7 @@ function setup(options: SetupOptions = {}) {
         return true;
       },
     },
-    speech: { speakAside: (text) => spoken.push(text) },
+    speech,
     lines: options.lines ?? (() => ["Wait, really?"]),
     labels: () => ({ label: "Quit", heldLabel: "Quit?" }),
     now: () => 1_000,
@@ -177,7 +189,7 @@ it("pushes one cancelled turn when she releases the pill after a put-back", asyn
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: 1_000,
-      payload: {},
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
     },
   ]);
 });
@@ -196,7 +208,7 @@ it("pushes the cancelled turn at done when the release beat was skipped", async 
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: 1_000,
-      payload: {},
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
     },
   ]);
   expect(h.take.hold()).toBeUndefined();
@@ -248,7 +260,7 @@ it("pushes the cancelled turn when the pill drops after a put-back before its re
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: 1_000,
-      payload: {},
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
     },
   ]);
   expect(h.holds).toEqual([
@@ -274,7 +286,7 @@ it("pushes the cancelled turn when the menu closes after a put-back before its r
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: 1_000,
-      payload: {},
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
     },
   ]);
   expect(h.holds.at(-1)).toBeUndefined();
@@ -425,7 +437,7 @@ it("ends the take and pushes one turn when the renderer refuses the return", asy
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: 1_000,
-      payload: {},
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
     },
   ]);
   h.take.drop();
@@ -434,7 +446,7 @@ it("ends the take and pushes one turn when the renderer refuses the return", asy
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: 1_000,
-      payload: {},
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
     },
   ]);
 });
@@ -540,4 +552,45 @@ it("speaks one quit line for each of two takes in a row", async () => {
   h.emit({ beat: "at_chest", rect: CHEST });
 
   expect(h.spoken).toEqual(["Wait, really?", "Wait, really?"]);
+});
+
+it("records the aside only when it was heard, with the faces shown", async () => {
+  const heard = setup({ speakAsideAndWait: () => Promise.resolve("spoken") });
+  await heard.take.request("left");
+  heard.emit({ beat: "contact", rect: CONTACT });
+  heard.emit({ beat: "at_chest", rect: CHEST });
+  await Promise.resolve();
+  heard.take.putBack();
+  heard.emit({ beat: "release", rect: RELEASE });
+  heard.emit({ beat: "done", rect: null });
+
+  expect(heard.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: {
+        faces_shown: ["surprised", "sad", "happy"],
+        aside_spoken: "Wait, really?",
+      },
+    },
+  ]);
+
+  const cut = setup();
+  await cut.take.request("left");
+  cut.emit({ beat: "contact", rect: CONTACT });
+  cut.emit({ beat: "at_chest", rect: CHEST });
+  await Promise.resolve();
+  cut.take.putBack();
+  cut.emit({ beat: "release", rect: RELEASE });
+  cut.emit({ beat: "done", rect: null });
+
+  expect(cut.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 1_000,
+      payload: { faces_shown: ["surprised", "sad", "happy"] },
+    },
+  ]);
 });

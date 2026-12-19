@@ -64,7 +64,11 @@ async function wire(
     get deps() {
       return createFaller.mock.calls[0][0] as unknown as {
         onLand(landing: { heightPx: number; surface: unknown; fell: boolean }): void;
-        onCue(heightPx: number, byUser: boolean): void;
+        onCue(
+          heightPx: number,
+          byUser: boolean,
+          surface: { kind: "floor" } | { kind: "window"; target: WindowRect },
+        ): void;
       };
     },
     pushed,
@@ -217,17 +221,29 @@ describe("wireFaller — the dropped cue", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each([
-    false,
-    true,
-  ])("pushes proactive.dropped with by_user %s and no override", async (byUser) => {
+  it.each<[string, boolean, { kind: "floor" } | { kind: "window"; target: WindowRect }]>([
+    ["floor", false, { kind: "floor" }],
+    ["window", true, { kind: "window", target: TARGET }],
+  ])("pushes proactive.dropped with by_user, height and the %s landing, and no override", async (_name, byUser, surface) => {
     const { deps, pushed } = await wire();
 
-    deps.onCue(400, byUser);
+    deps.onCue(400, byUser, surface);
 
     expect(pushed).toHaveLength(1);
-    expect(pushed[0]?.event_name).toBe("proactive.dropped");
-    expect(pushed[0]?.payload?.by_user).toBe(byUser);
+    expect(pushed[0]).toEqual({
+      source: "os_event_watcher",
+      event_name: "proactive.dropped",
+      ts: expect.any(Number),
+      payload: {
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        height_px: 400,
+        by_user: byUser,
+        landed_on: surface.kind,
+        app: surface.kind === "window" ? "Messages" : null,
+        window_title: surface.kind === "window" ? "Chat" : null,
+      },
+    });
     expect(pushed[0]).not.toHaveProperty("dnd_override");
   });
 });
