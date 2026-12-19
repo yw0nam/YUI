@@ -63,7 +63,7 @@ A `speech` frame carries one finished sentence while the reply is still being wr
 - A `voice` without a string `voice_spec_id` is ignored at the merge ([Cues and silence](../reference/websocket-transport.md#cues-and-silence)).
 - Silence is a `render` whose speech is empty or the bare `[SILENT]` token. Cues on a silent render still play ([Cues and silence](../reference/websocket-transport.md#cues-and-silence)).
 
-Keep three speaking invariants. Treat `client_context` as the bare `<observation>` block with no header line. Continue from a `reacted:` line, which reports what the body already showed. Send the bare `[SILENT]` token when the turn stays quiet, keeping it alone on its line ([Client context](../reference/client-context.md)).
+Keep three speaking invariants. Treat `client_context` as the bare `<observation>` block with no header line. Continue from a `reacted:` line, which reports what the body already showed. Send the bare `[SILENT]` token when the turn stays quiet, as the entire reply ([Client context](../reference/client-context.md)).
 
 Whether a character speaks is the backend's judgment. Once a character has the turn, no client-side gate decides whether it speaks. YUI renders whatever text arrives ([Speech and silence](../reference/client-context.md#speech-and-silence)).
 

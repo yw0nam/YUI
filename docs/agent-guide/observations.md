@@ -50,7 +50,7 @@ A trigger fires only after its physical state or Tier-1 speech settles. Then the
 
 ### One state owner
 
-One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `yui.state.read()` in `main` and `pet-*`, and `GET /avatar/state`. A caller never re-derives posture, mood or output.
+One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `yui.state.read()` in `main` and `pet-*`, and `GET /avatar/state`. A caller never re-derives posture, mood or output. The companion contract for `StateSnapshot` — the `GET /avatar/state` answer `{ body, output }` and the `output:` line — lives in `docs/reference/client-tools.md`.
 
 ### Push: compact facts before a decision
 
@@ -83,7 +83,7 @@ The block is a bare `<observation>` tag with no meta-header line.
 ```text
 <observation>
 time: 2026-06-15T19:30:00+09:00 (Asia/Seoul)
-trigger: touch; the user patted the character's head for 2.4s
+trigger: touch cue "head patted" (held for 2s)
 </observation>
 ```
 
@@ -100,8 +100,9 @@ Describe what happened. Never tell the `Brain` how to reply.
 
 | Good | Bad |
 |---|---|
-| `trigger: touch; the user patted the character's head for 2.4s` | `trigger: touch; check in on them` |
-| `trigger: idle cue; the user has been idle 40min` | `trigger: idle cue; say something` |
+| `trigger: proactive cue "check-in" (the user has been idle for 40min)` | `trigger: proactive cue "check-in"; say something` |
+| `trigger: fell; the user dropped the character 240px to the floor` | `trigger: fell; ask if she is okay` |
+| `trigger: control; the user muted the character's voice` | `trigger: control; explain that the voice is off` |
 
 ### 3. Event-origin taxonomy and one phrase builder
 
@@ -109,13 +110,13 @@ Physical and UI events are classed by origin. Ambient and system heads stay stab
 
 | Class | Heads |
 |---|---|
-| Origin-classed | `touch`, `moved`, `fell`, `menu`, `control` |
-| Stable ambient and system | `user message`, `milestone first_activity`, `focus ended`, `idle cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed`, `relation` |
+| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control` |
+| Stable ambient and system | `user message`, `milestone`, `focus ended`, `proactive cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed over`, `relation` |
 
 One shared phrase builder renders both lines:
 
-- `trigger: <head>[; <clause>]`
-- `waited: <head>[; <clause>] (<age>, at HH:MM local)`
+- `trigger: <phrase>`
+- `waited: <phrase> (<age>, at HH:MM local)`
 
 ### 4. `reacted:` reports realized outcomes only
 
@@ -167,18 +168,20 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 | Tool result, adapters | `accepted`, with a hold warning. |
 | Tool result, Chat Completions | `partial: motion_id dropped, the body holds its <sitting\|peeking> pose`. |
 
+The companion contract for `vocabulary.motion_hold` lives in `docs/reference/websocket-transport.md`.
+
 ## 6. Authoring backend prompts and speaking skills
 
 Prompts cover four situations. Each situation has four valid answers.
 
 ### Four situations
 
-| Situation | Triggers |
-|---|---|
-| 1. Direct speech, handoff or urgent signal | `user message`, `addressed`, `handed`, `urgent` signals |
-| 2. Physical or UI event with `reacted:` | `touch`, `moved`, `fell`, `menu`, `control` |
-| 3. Ambient, idle, schedule, screen, focus or regular signal | `idle cue`, `schedule cue`, `screen`, `focus ended`, `signals` |
-| 4. Waiting `threads:` on `main` | `threads:` line on a `main` turn |
+| Situation | Triggers | What fits |
+|---|---|---|
+| Someone is talking to her | `user message`, `addressed`, `handed over` | An answer. They are waiting. |
+| The user is handling her | `touch cue`, `moved cue`, `menu`, `control` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
+| Something arrived | `signals`, `schedule cue`, `focus ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
+| She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |
 
 ### Four answers
 

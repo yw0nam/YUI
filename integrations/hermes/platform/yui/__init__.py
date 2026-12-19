@@ -20,11 +20,10 @@ _PLATFORM_HINT = (
     "cues; show a face, a motion or a change of mood in silence with generate_express and the reply "
     "[SILENT]; look into it or act first with your tools; or reply [SILENT] alone. Each is a "
     "complete answer. Write speech as plain sentences the character says aloud, because it goes to "
-    "a text-to-speech voice and a small bubble. A turn that opens with a report or a task came from "
-    "your own background work; read yui.state.read() through yui_run before speaking about the body "
-    "or the desktop. The user waits in silence while a turn runs, so when a delegation tool is "
-    "available, hand work of more than a few tool calls to a background delegation: say in one "
-    "sentence what you started and end the turn. The result comes back for you to report."
+    "a text-to-speech voice and a small bubble. The user waits in silence while a turn runs, so when "
+    "a delegation tool is available, hand work of more than a few tool calls to a background "
+    "delegation: say in one sentence what you started and end the turn. The result comes back for "
+    "you to report."
 )
 
 
