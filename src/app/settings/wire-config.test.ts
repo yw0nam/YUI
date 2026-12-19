@@ -150,7 +150,7 @@ describe("createPetConfig", () => {
 const RELOAD_CFG = {
   endpoints: { chat_api: "sse", chat_instructions: "hi" },
   guardrails: { attachments: { max_count: 2, max_mb: 8 } },
-  hotkeys: { summon_global: "Alt+Space" },
+  hotkeys: { summon_global: "Alt+Space", push_to_talk: "Alt+Shift+Space" },
   avatar: {
     framing: { zoom: 1 },
     gaze: { on: true },
@@ -199,6 +199,7 @@ describe("wireConfigReload", () => {
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
         summonHotkey: { apply: vi.fn(() => void calls.push("summonHotkey.apply")) },
+        pushToTalk: { apply: vi.fn(() => void calls.push("pushToTalk.apply")) },
         vocabulary: { onConfigChange: vi.fn(() => void calls.push("vocabulary.onConfigChange")) },
       },
       vrm: {
@@ -228,7 +229,7 @@ describe("wireConfigReload", () => {
       ["emotionRegistry", ["setEmotionRegistry", "vocabulary.onConfigChange"]],
       ["motions", ["vocabulary.onConfigChange"]],
       ["guardrails", ["guardrails.setConfig", "setAttachmentLimits", "vocabulary.onConfigChange"]],
-      ["hotkeys", ["summonHotkey.apply", "vocabulary.onConfigChange"]],
+      ["hotkeys", ["summonHotkey.apply", "pushToTalk.apply", "vocabulary.onConfigChange"]],
       ["endpoints", ["vocabulary.onConfigChange"]],
       [
         "avatar",

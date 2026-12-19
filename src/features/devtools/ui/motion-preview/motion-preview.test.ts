@@ -43,8 +43,8 @@ const motions = {
   },
 } satisfies MotionRegistry;
 const emotionRegistry = {
-  neutral: { vrm_expression: "neutral", fallback: "neutral" },
-  happy: { vrm_expression: "happy", fallback: "neutral" },
+  neutral: { candidates: [{ keys: { neutral: 1 } }] },
+  happy: { candidates: [{ keys: { happy: 1 } }] },
 } satisfies EmotionRegistry;
 
 function deferred<T>() {
@@ -174,7 +174,12 @@ describe("mountMotionPreview", () => {
     fireEvent.click(onlyButtonIn(/^wave/));
     expect(playMotion).toHaveBeenCalledWith({ id: "wave", loop: true, speed: 1.5, fade_ms: 340 });
     fireEvent.click(onlyButtonIn(/^happy/));
-    expect(showFace).toHaveBeenCalledWith({ id: "happy", intensity: 0.5, transition_ms: 400 });
+    expect(showFace).toHaveBeenCalledWith({
+      id: "happy",
+      intensity: 0.5,
+      transition_ms: 400,
+      variant: "base",
+    });
     expect(firstFace.release).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "→ neutral" }));
     expect(showFace).toHaveBeenLastCalledWith({ id: "neutral" });
@@ -210,6 +215,7 @@ describe("mountMotionPreview", () => {
       id: "happy",
       intensity: 1,
       transition_ms: 250,
+      variant: "base",
     });
   });
 

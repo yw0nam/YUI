@@ -48,15 +48,16 @@ export function EmotionPanel({
       {preview && (
         <ul className="motion-list">
           {EMOTION_ORDER.map((id) => {
-            // The registry's mapping, not the key the renderer resolves.
-            const expression = preview.emotions[id]?.vrm_expression;
+            // The base candidate's key map, not the face the renderer may pick.
+            const base = preview.emotions[id]?.candidates[0]?.keys;
+            const expression = base ? Object.keys(base).join(" + ") : undefined;
             return (
               <li key={id}>
                 <PreviewRow
                   name={id}
                   playing={active === id}
                   onPlay={() => {
-                    show({ id, intensity, transition_ms: transition });
+                    show({ id, intensity, transition_ms: transition, variant: "base" });
                     onActive(id);
                   }}
                 >

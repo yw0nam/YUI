@@ -1,26 +1,23 @@
 /**
- * EmotionResolver — determines VRM expression + traverses fallback chain.
+ * EmotionResolver — picks the face candidate and weights for an emotion.
  * NO three.js import. No rendering side-effects.
  *
- * Responsibility: registry lookup + check hasExpression existence + traverse fallback chain +
- * apply intensity clamp/default (resolve). Always returns non-null ResolvedEmotion —
- * all cases including unregistered ids resolve to final fallback "neutral".
- *
- * Exported surface (contract):
- *   createEmotionResolver(registry, opts?) → EmotionResolver
- *
- * Constants (see implementation):
- *   INTENSITY_MIN = 0, INTENSITY_MAX = 1
- *   DEFAULT_INTENSITY = 1, DEFAULT_TRANSITION_MS = 250
- *   FALLBACK_EXPRESSION = "neutral"
+ * Responsibility: registry lookup + choose the first candidate whose keys all exist on the
+ * model + choose a variant (requested or uniform random across the base and available
+ * variants) + scale non-lid weights by intensity + clamp/default the render knobs. Always
+ * returns a non-null ResolvedEmotion; unresolved faces fall back to neutral.
  */
 
 import {
+  type BlinkMode,
+  type EmotionCandidate,
   type EmotionId,
   type EmotionRegistry,
+  type EmotionRegistryEntry,
   type EmotionSignal,
   EXPRESS_STRENGTH_INTENSITY,
   isExpressStrength,
+  isLidExpressionKey,
 } from "../../contract";
 import { createLogger } from "../../logger";
 
@@ -29,6 +26,9 @@ const log = createLogger("emotion-resolver");
 // ─────────────────────────────────────────────────────────────────────────────
 // Public types
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** Which candidate of an entry was shown: the base candidate or an index into `variants`. */
+export type FaceVariant = "base" | number;
 
 /**
  * Renderer-local emotion signal. The wire carries the id and its strength; the resolver maps
@@ -39,12 +39,18 @@ export interface RenderEmotionSignal extends EmotionSignal {
   intensity?: number;
   /** Transition time in milliseconds, default 250. */
   transition_ms?: number;
+  /** Request a fixed candidate: `"base"` or an index into `variants`. Absent picks at random. */
+  variant?: FaceVariant;
 }
 
 export interface ResolvedEmotion {
   id: EmotionId;
-  /** VRM expression key from hasExpression chain traversal. */
-  vrm_expression: string;
+  /** Chosen candidate's weights: lid keys keep their weight, the rest scale by intensity. */
+  keys: Record<string, number>;
+  /** How the face treats ambient blink. */
+  blink: BlinkMode;
+  /** The candidate chosen: `"base"` or an index into `variants`. */
+  variant: FaceVariant;
   /** clamped to [0, 1] */
   intensity: number;
   /** >= 0, default 250 */
@@ -56,10 +62,12 @@ interface EmotionResolverOptions {
   hasExpression?: (key: string) => boolean;
   /** Warns on unregistered id / intensity clamp / strength outside the scale. Default: logger.warn */
   warn?: (m: string) => void;
+  /** Random source for variant selection. Default: Math.random */
+  rng?: () => number;
 }
 
 export interface EmotionResolver {
-  /** Always non-null — returns neutral even if unregistered / all fallbacks fail. */
+  /** Always non-null — returns neutral even if unregistered / no candidate matches. */
   resolve(signal: RenderEmotionSignal): ResolvedEmotion;
 }
 
@@ -71,7 +79,8 @@ const INTENSITY_MIN = 0;
 const INTENSITY_MAX = 1;
 const DEFAULT_INTENSITY = 1;
 const DEFAULT_TRANSITION_MS = 250;
-const FALLBACK_EXPRESSION = "neutral";
+/** Face shown when no emotion candidate resolves to keys the model has. */
+const NEUTRAL_CANDIDATE: EmotionCandidate = { keys: { neutral: 1 }, blink: "allow" };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Factory
@@ -81,8 +90,9 @@ const FALLBACK_EXPRESSION = "neutral";
  * Creates an EmotionResolver backed by the given registry.
  *
  * - hasExpression: checks VRM model expression existence (enables deterministic tests when injected),
- *   default () => true (assumes all expressions exist ⇒ first key adopted immediately, no walk).
+ *   default () => true.
  * - warn: warns on unregistered id / intensity clamp / strength outside the scale; default logger.warn.
+ * - rng: draws the variant when none is requested; default Math.random.
  */
 export function createEmotionResolver(
   registry: EmotionRegistry,
@@ -90,40 +100,52 @@ export function createEmotionResolver(
 ): EmotionResolver {
   const hasExpression = opts?.hasExpression ?? (() => true);
   const warn = opts?.warn ?? ((m: string) => log.warn(m));
+  const rng = opts?.rng ?? Math.random;
 
-  /**
-   * Existence-aware fallback chain traversal.
-   * - Starts from registry id → if entry.vrm_expression key exists, adopt it.
-   * - Otherwise follows entry.fallback: if fallback is a registry id, recurse into that entry's chain;
-   *   otherwise treat as literal expression key and check hasExpression.
-   * - Cycle guard via visited Set (tracks both registry ids and keys).
-   * - When chain exhausts/cycles, return final fallback "neutral" (regardless of existence).
-   */
-  function walk(id: string, visited: Set<string>): string {
-    if (visited.has(id)) return FALLBACK_EXPRESSION;
-    visited.add(id);
+  const keysExist = (keys: Record<string, number>): boolean =>
+    Object.keys(keys).every((key) => hasExpression(key));
 
-    const entry = registry[id as EmotionId];
-    if (!entry) {
-      // id not in registry → treat as literal expression key.
-      return hasExpression(id) ? id : FALLBACK_EXPRESSION;
+  /** Picks the base candidate or a requested/random available variant. */
+  function chooseCandidate(
+    entry: EmotionRegistryEntry,
+    requested: FaceVariant | undefined,
+  ): { candidate: EmotionCandidate; variant: FaceVariant } | null {
+    const base = entry.candidates.find((candidate) => keysExist(candidate.keys));
+    if (!base) return null;
+    const availableVariants = (entry.variants ?? [])
+      .map((candidate, index) => ({ candidate, variant: index }))
+      .filter(({ candidate }) => keysExist(candidate.keys));
+    const pool: Array<{ candidate: EmotionCandidate; variant: FaceVariant }> = [
+      { candidate: base, variant: "base" },
+      ...availableVariants,
+    ];
+    if (requested === "base") return pool[0]!;
+    if (typeof requested === "number") {
+      return availableVariants.find(({ variant }) => variant === requested) ?? pool[0]!;
     }
+    if (pool.length === 1) return pool[0]!;
+    const index = Math.min(pool.length - 1, Math.max(0, Math.floor(rng() * pool.length)));
+    return pool[index]!;
+  }
 
-    // Always check entry's own vrm_expression key (even if id==key homonymous).
-    const key = entry.vrm_expression;
-    if (hasExpression(key)) return key;
-
-    const fb = entry.fallback;
-    if (fb == null) return FALLBACK_EXPRESSION;
-
-    if (registry[fb as EmotionId]) {
-      // fallback is a registry id → recurse into that entry's chain.
-      return walk(fb, visited);
+  /** Scales non-lid keys by intensity; lid keys keep their weight. */
+  function scaleKeys(keys: Record<string, number>, intensity: number): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const [key, weight] of Object.entries(keys)) {
+      out[key] = isLidExpressionKey(key) ? weight : weight * intensity;
     }
-    // Treat as literal expression key.
-    if (visited.has(fb)) return FALLBACK_EXPRESSION;
-    visited.add(fb);
-    return hasExpression(fb) ? fb : FALLBACK_EXPRESSION;
+    return out;
+  }
+
+  function fallback(id: EmotionId, intensity: number, transition_ms: number): ResolvedEmotion {
+    return {
+      id,
+      keys: scaleKeys(NEUTRAL_CANDIDATE.keys, intensity),
+      blink: NEUTRAL_CANDIDATE.blink ?? "allow",
+      variant: "base",
+      intensity,
+      transition_ms,
+    };
   }
 
   return {
@@ -157,16 +179,20 @@ export function createEmotionResolver(
       const entry = registry[signal.id];
       if (!entry) {
         warn(`[EmotionResolver] unregistered emotion id: "${signal.id}"`);
-        return {
-          id: signal.id,
-          vrm_expression: FALLBACK_EXPRESSION,
-          intensity,
-          transition_ms,
-        };
+        return fallback(signal.id, intensity, transition_ms);
       }
 
-      const vrm_expression = walk(signal.id, new Set<string>());
-      return { id: signal.id, vrm_expression, intensity, transition_ms };
+      const chosen = chooseCandidate(entry, signal.variant);
+      if (!chosen) return fallback(signal.id, intensity, transition_ms);
+
+      return {
+        id: signal.id,
+        keys: scaleKeys(chosen.candidate.keys, intensity),
+        blink: chosen.candidate.blink ?? "allow",
+        variant: chosen.variant,
+        intensity,
+        transition_ms,
+      };
     },
   };
 }
