@@ -7,7 +7,7 @@ Runtime uses Python 3.10+ standard library only.
 ## Design
 
 - **Reuses server policy**: Calling `POST /v1/recall` with an empty query uses the deterministic prospective lane directly, inheriting `remind_window`, `prospective_overdue_grace`, and `ask_first` redaction without duplicating rules in Python.
-- **Privacy**: `redacted` or `ask_first` notes are skipped, and signal payloads carry metadata only (`kind`, `id`, `title`, `due_at`, `status`, `overdue`) without note bodies.
+- **Privacy**: `redacted` or `ask_first` notes are skipped. Signal payloads carry metadata (`kind`, `id`, `title`, `due_at`, `status`, `overdue`) plus an optional plain-text `excerpt` (up to 280 Unicode code points, whitespace-collapsed) taken from the note body only when the note is not redacted and the cleaned body is non-empty and differs from `title`. Raw `body` is never sent.
 - **At-most-once state**: Persists sent `(note_id, due_at)` pairs atomically (`os.replace`) with a deterministic `event_id`. Rescheduling `due_at` allows a fresh notification.
 - **YUI ingress safety**: Bundles up to `max_items_per_tick` (default 5) into one signal group per tick to respect YUI's 5-group buffer cap. `HTTP 503` (closed pet window) and connection errors defer without recording state so the next tick retries cleanly.
 

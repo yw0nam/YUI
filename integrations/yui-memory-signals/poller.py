@@ -25,6 +25,7 @@ DEFAULT_RECALL_MAX_TOKENS = 8000
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_TITLE_CODEPOINTS = 200
 MAX_LABEL_CODEPOINTS = 120
+MAX_EXCERPT_CODEPOINTS = 280
 SIGNAL_SOURCE = "yui-memory-signals"
 SIGNAL_EVENT_TYPE = "memory.prospective.due"
 
@@ -68,6 +69,20 @@ def _truncate_text(text: str, limit: int) -> str:
     if len(cleaned) <= limit:
         return cleaned
     return cleaned[: limit - 1] + "…"
+
+
+def _build_excerpt(item: dict[str, Any], title: str) -> str | None:
+    if item.get("redacted"):
+        return None
+    raw_body = item.get("body")
+    if not isinstance(raw_body, str):
+        return None
+    cleaned = " ".join(raw_body.split())
+    if not cleaned or cleaned == title:
+        return None
+    if len(cleaned) > MAX_EXCERPT_CODEPOINTS:
+        return cleaned[: MAX_EXCERPT_CODEPOINTS - 1].rstrip() + "…"
+    return cleaned
 
 
 def _deterministic_event_id(character: str, keys: list[str]) -> str:
@@ -150,14 +165,18 @@ def _select_candidates(
         active_keys.add(key)
         if key in sent:
             continue
+        title = _truncate_text(str(item.get("title") or ""), MAX_TITLE_CODEPOINTS)
         signal_item = {
             "kind": "memory_reminder",
             "id": note_id,
-            "title": _truncate_text(str(item.get("title") or ""), MAX_TITLE_CODEPOINTS),
+            "title": title,
             "due_at": due_raw.strip(),
             "status": "open",
             "overdue": due_dt <= now_utc,
         }
+        excerpt = _build_excerpt(item, title)
+        if excerpt is not None:
+            signal_item["excerpt"] = excerpt
         candidates.append((due_dt, key, signal_item))
     candidates.sort(key=lambda entry: (entry[0], entry[1]))
     return candidates, active_keys
