@@ -76,6 +76,7 @@ import {
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
+import type { VoiceInputStatusSnapshot } from "../../../ui/chips/voice-input-status";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
 const IDENTITY: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
@@ -195,6 +196,7 @@ function setup(over: SetupOptions = {}) {
     showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
     playMotion: vi.fn(() => null),
     endStateMotion: vi.fn(),
+    setAttentionPhase: vi.fn(),
   };
   const surfaces = {
     beginSpeech: vi.fn(),
@@ -210,7 +212,22 @@ function setup(over: SetupOptions = {}) {
   const onUtteranceEnd = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
-  const voiceInputStatus = { set: vi.fn() };
+  const voiceStatus = {
+    state: "idle" as VoiceInputStatusSnapshot["state"],
+    detail: "",
+    visible: false,
+  };
+  let voiceStatusListener: ((snapshot: VoiceInputStatusSnapshot) => void) | null = null;
+  const voiceInputStatus = {
+    set: vi.fn(),
+    get: () => ({ ...voiceStatus }),
+    subscribe: vi.fn((cb: (snapshot: VoiceInputStatusSnapshot) => void) => {
+      voiceStatusListener = cb;
+      return () => {
+        voiceStatusListener = null;
+      };
+    }),
+  };
 
   const voice = wireVoicePipeline({
     renderer,
@@ -252,6 +269,14 @@ function setup(over: SetupOptions = {}) {
     onBargeIn,
     onSpeechActive,
     voiceInputStatus,
+    setVoiceStatus: (next: VoiceInputStatusSnapshot["state"]) => {
+      voiceStatus.state = next;
+      voiceStatusListener?.({
+        state: next,
+        detail: "",
+        visible: next !== "idle",
+      });
+    },
     setEndpoints: (next: EndpointsConfig) => {
       currentEndpoints = next;
     },
@@ -815,6 +840,24 @@ describe("wireVoicePipeline", () => {
       pools: { ja: fillerPool({ long_wait: ["still working on it"] }) },
     });
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
+  });
+
+  it("holds the listening attention phase while VAD listens or push-to-talk is held", () => {
+    const state = setup();
+
+    state.setVoiceStatus("listening");
+    state.setVoiceStatus("idle");
+    state.voice.setPushToTalkHeld(true);
+    state.setVoiceStatus("listening");
+    state.voice.setPushToTalkHeld(false);
+    state.setVoiceStatus("idle");
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+      ["listening", true],
+      ["listening", false],
+    ]);
   });
 
   it("silences the sink when the pipeline is disposed", async () => {

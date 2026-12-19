@@ -16,6 +16,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import { createShortcutRegistry } from "./shortcut-registry";
 import { createSummonHotkey, retryOnReject, type SummonHotkeyTrigger } from "./summon-hotkey";
 
 /** Fake deps capturing registered handlers so tests can fire the shortcut. */
@@ -310,6 +311,41 @@ describe("createSummonHotkey — dispose", () => {
     const hotkey = createSummonHotkey(f.deps);
     await hotkey.dispose();
     expect(f.deps.unregister).not.toHaveBeenCalled();
+  });
+});
+
+describe("createSummonHotkey — shared registry", () => {
+  it("binds two summon hotkeys on one registry without the second wiping the first", async () => {
+    const f = fakeDeps();
+    const registry = createShortcutRegistry(f.deps);
+    const firstFocus = vi.fn(async () => {});
+    const firstSummon = vi.fn();
+    const secondFocus = vi.fn(async () => {});
+    const secondSummon = vi.fn();
+    const first = createSummonHotkey({
+      registry,
+      focusWindow: firstFocus,
+      summonInput: firstSummon,
+    });
+    const second = createSummonHotkey({
+      registry,
+      focusWindow: secondFocus,
+      summonInput: secondSummon,
+    });
+
+    await first.apply("CmdOrCtrl+Shift+Y");
+    await second.apply("CmdOrCtrl+Shift+P");
+
+    expect(f.deps.unregisterAll).toHaveBeenCalledTimes(1);
+    expect(first.current()).toBe("CmdOrCtrl+Shift+Y");
+    expect(second.current()).toBe("CmdOrCtrl+Shift+P");
+    f.trigger("CmdOrCtrl+Shift+Y");
+    f.trigger("CmdOrCtrl+Shift+P");
+    await flush();
+    expect(firstFocus).toHaveBeenCalledOnce();
+    expect(firstSummon).toHaveBeenCalledOnce();
+    expect(secondFocus).toHaveBeenCalledOnce();
+    expect(secondSummon).toHaveBeenCalledOnce();
   });
 });
 

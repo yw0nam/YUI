@@ -1,0 +1,168 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createShortcutRegistry } from "../../../io/window/pet/shortcut-registry";
+import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
+import { wirePushToTalk } from "./wire-push-to-talk";
+
+class FakeGainNode {
+  gain = { value: 1 };
+  connect = vi.fn();
+  disconnect = vi.fn();
+}
+
+class FakeSourceNode {
+  connect = vi.fn();
+  disconnect = vi.fn();
+}
+
+class FakeAudioWorkletNode {
+  static instances: FakeAudioWorkletNode[] = [];
+  port = {
+    onmessage: null as ((event: { data: Float32Array }) => void) | null,
+    close: vi.fn(),
+  };
+  connect = vi.fn();
+  disconnect = vi.fn();
+  constructor(
+    _context: unknown,
+    public name: string,
+  ) {
+    FakeAudioWorkletNode.instances.push(this);
+  }
+}
+
+class FakeAudioContext {
+  static instances: FakeAudioContext[] = [];
+  sampleRate = 48000;
+  destination = {};
+  audioWorklet = { addModule: vi.fn(async () => {}) };
+  createMediaStreamSource = vi.fn(() => new FakeSourceNode());
+  createGain = vi.fn(() => new FakeGainNode());
+  resume = vi.fn(async () => {});
+  close = vi.fn(async () => {});
+  constructor() {
+    FakeAudioContext.instances.push(this);
+  }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+function setup() {
+  FakeAudioWorkletNode.instances = [];
+  FakeAudioContext.instances = [];
+  const track = { stop: vi.fn() };
+  const stream = { getTracks: () => [track] } as unknown as MediaStream;
+  const getUserMedia = vi.fn(async () => stream);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  vi.stubGlobal("AudioWorkletNode", FakeAudioWorkletNode);
+
+  const handlers = new Map<string, (event: { state: string }) => void>();
+  const registry = createShortcutRegistry({
+    register: vi.fn(async (accelerator: string, handler: (event: { state: string }) => void) => {
+      handlers.set(accelerator, handler);
+    }),
+    unregister: vi.fn(async (accelerator: string) => {
+      handlers.delete(accelerator);
+    }),
+    unregisterAll: vi.fn(async () => {
+      handlers.clear();
+    }),
+  });
+
+  const status = createVoiceInputStatus();
+  const setStatus = vi.spyOn(status, "set");
+  const persistenceWrites: boolean[] = [];
+  status.subscribe((snapshot) => persistenceWrites.push(snapshot.state !== "idle"));
+
+  const response = deferred<Response>();
+  const fetchMock = vi.fn(() => response.promise);
+  const submit = vi.fn();
+  const bargeIn = vi.fn();
+  const ptt = wirePushToTalk({
+    registry,
+    accelerator: "CmdOrCtrl+Shift+Space",
+    getEndpoints: () => ({
+      chat_base_url: "http://chat.test/v1",
+      stt_base_url: "http://stt.test/v1",
+      tts_base_url: "http://tts.test",
+    }),
+    getSttApiKey: async () => "sk-stt",
+    openMicActive: () => status.get().state !== "idle",
+    submit,
+    bargeIn,
+    fetch: fetchMock as unknown as typeof fetch,
+    log: { warn: vi.fn() },
+  });
+
+  return {
+    ptt,
+    status,
+    setStatus,
+    persistenceWrites,
+    handlers,
+    track,
+    response,
+    fetchMock,
+    submit,
+    bargeIn,
+    getUserMedia,
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("wirePushToTalk", () => {
+  it("runs a full hold-release through STT while voiceInputStatus stays idle and no persistence is written", async () => {
+    const s = setup();
+    await s.ptt.apply("CmdOrCtrl+Shift+Space");
+    const handler = s.handlers.get("CmdOrCtrl+Shift+Space")!;
+
+    handler({ state: "Pressed" });
+    await vi.waitFor(() => expect(FakeAudioWorkletNode.instances).toHaveLength(1));
+    const context = FakeAudioContext.instances[0]!;
+    const node = FakeAudioWorkletNode.instances[0]!;
+    expect(context.audioWorklet.addModule).toHaveBeenCalledWith("/voice/pcm-tap.worklet.js");
+    expect(node.name).toBe("pcm-tap");
+    expect(s.getUserMedia).toHaveBeenCalledWith({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        autoGainControl: true,
+        noiseSuppression: true,
+      },
+    });
+    expect(s.bargeIn).toHaveBeenCalledOnce();
+    node.port.onmessage?.({ data: new Float32Array(16000).fill(0.5) });
+
+    handler({ state: "Released" });
+    await vi.waitFor(() => expect(s.fetchMock).toHaveBeenCalledOnce());
+    expect(s.track.stop).toHaveBeenCalledOnce();
+    expect(context.close).toHaveBeenCalledOnce();
+    expect(s.status.get().state).toBe("idle");
+    expect(s.setStatus).not.toHaveBeenCalled();
+    expect(s.persistenceWrites).toEqual([]);
+
+    const [url, init] = s.fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://stt.test/v1/audio/transcriptions");
+    expect(init.method).toBe("POST");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk-stt");
+
+    s.response.resolve({ ok: true, json: async () => ({ text: "hello" }) } as unknown as Response);
+    await vi.waitFor(() => expect(s.submit).toHaveBeenCalledExactlyOnceWith("hello"));
+    expect(s.status.get().state).toBe("idle");
+    expect(s.setStatus).not.toHaveBeenCalled();
+    expect(s.persistenceWrites).toEqual([]);
+
+    await s.ptt.dispose();
+  });
+});
