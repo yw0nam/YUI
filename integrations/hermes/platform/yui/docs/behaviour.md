@@ -72,7 +72,7 @@
 - Never holds a `speech` frame for a client that is away.
 - A client that disconnects mid-answer, or connects while a turn runs, gets the rest of that turn in its `render`.
 - The same holds for a turn whose text streams while no single client is connected, while the reset acknowledgement is still unspoken, or after a `speech` frame fails to send.
-- Holds reports that arrive while the client is away, up to forty, and delivers them as one summary turn when it connects again.
+- Holds reports that arrive while the client is away, up to forty, and delivers them as one turn when it connects again.
 - A reply that finishes while the client is away is held the same way and sent first when it reconnects.
 - Both live in memory, so a gateway restart while the client is away drops them.
 

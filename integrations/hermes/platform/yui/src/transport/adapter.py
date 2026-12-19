@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import contextlib
+import dataclasses
 import hmac
 import itertools
 import json
@@ -670,7 +671,7 @@ class YuiAdapter(BasePlatformAdapter):
             return
         logger.info("yui: delivering %d held report(s) chat=%s dropped=%d", len(held), chat_id, dropped)
         if len(held) == 1:
-            await super().handle_message(held[0])
+            await super().handle_message(dataclasses.replace(held[0], reply_expected=False))
             return
         await super().handle_message(
             MessageEvent(
@@ -678,6 +679,9 @@ class YuiAdapter(BasePlatformAdapter):
                 message_type=MessageType.TEXT,
                 internal=True,
                 allow_gateway_control=False,
+                # A flush may be met with silence when it carries nothing to say; unmarked, the
+                # gateway speaks a missing-reply warning in its place.
+                reply_expected=False,
                 source=self._source(chat_id),
             )
         )
