@@ -34,14 +34,14 @@ def test_a_cue_voice_is_checked_against_the_chat_schema(schema, value, kept):
         {"emotion_id": "happy", "voice": value},
         Vocabulary(emotion_ids=["happy"], voice_schema=schema, voice_spec_id="spec-1"),
     )
-    assert result["applied"]["emotion_id"] == "happy"
+    assert result["accepted"]["emotion_id"] == "happy"
     if kept:
-        assert result["applied"].get("voice") == value
-        assert result["applied"].get("voice_spec_id") == "spec-1"
+        assert result["accepted"].get("voice") == value
+        assert result["accepted"].get("voice_spec_id") == "spec-1"
         assert result["warnings"] == []
     else:
-        assert result["applied"].get("voice") is None
-        assert result["applied"].get("voice_spec_id") is None
+        assert result["accepted"].get("voice") is None
+        assert result["accepted"].get("voice_spec_id") is None
         assert len(result["warnings"]) == 1
         assert result["warnings"][0].startswith("voice")
         assert result["warnings"][0].endswith("(dropped)")
@@ -54,7 +54,7 @@ def test_an_invalid_voice_warns_with_its_first_violation_and_the_chats_schema():
         {"emotion_id": "happy", "voice": {"tags": ["😆", "🙂"]}},
         Vocabulary(emotion_ids=["happy"], voice_schema=schema, voice_spec_id="spec-1"),
     )
-    assert result["applied"] == {
+    assert result["accepted"] == {
         "emotion_id": "happy",
         "motion_id": None,
         "strength": None,
@@ -76,8 +76,8 @@ def test_a_non_string_voice_tag_warns_that_it_is_not_a_string():
 
 def test_a_chat_with_no_voice_schema_drops_the_voice():
     result = validate_cue({"emotion_id": "happy", "voice": {"tags": ["👂"]}}, vocab())
-    assert result["applied"]["emotion_id"] == "happy"
-    assert result["applied"].get("voice") is None
+    assert result["accepted"]["emotion_id"] == "happy"
+    assert result["accepted"].get("voice") is None
     assert result["warnings"] == ["voice is not offered by the live vocabulary (dropped)"]
     assert "voice_schema" not in result
 
@@ -135,20 +135,20 @@ def test_known_ids_pass_through():
     result = validate_cue({"emotion_id": "happy", "motion_id": "dance"}, vocab())
     assert result["ok"] is True
     assert result["warnings"] == []
-    assert result["applied"]["emotion_id"] == "happy"
-    assert result["applied"]["motion_id"] == "dance"
+    assert result["accepted"]["emotion_id"] == "happy"
+    assert result["accepted"]["motion_id"] == "dance"
 
 
 def test_unknown_emotion_id_is_dropped_with_a_warning():
     result = validate_cue({"emotion_id": "smug"}, vocab())
     assert result["ok"] is True
-    assert result["applied"]["emotion_id"] is None
+    assert result["accepted"]["emotion_id"] is None
     assert result["warnings"] == ["emotion_id 'smug' not in live vocabulary (dropped)"]
 
 
 def test_unknown_motion_id_is_dropped_with_a_warning():
     result = validate_cue({"motion_id": "moonwalk"}, vocab())
-    assert result["applied"]["motion_id"] is None
+    assert result["accepted"]["motion_id"] is None
     assert result["warnings"] == ["motion_id 'moonwalk' not in live vocabulary (dropped)"]
 
 
@@ -156,7 +156,7 @@ def test_unknown_motion_id_is_dropped_with_a_warning():
 def test_a_strength_in_scale_passes_beside_an_applied_emotion(strength):
     result = validate_cue({"emotion_id": "happy", "strength": strength}, vocab())
     assert result["warnings"] == []
-    assert cue_of(result["applied"]) == {"emotion_id": "happy", "strength": strength}
+    assert cue_of(result["accepted"]) == {"emotion_id": "happy", "strength": strength}
 
 
 @pytest.mark.parametrize(
@@ -168,21 +168,21 @@ def test_a_strength_in_scale_passes_beside_an_applied_emotion(strength):
 )
 def test_a_strength_outside_the_scale_is_dropped_with_a_warning(strength, warning):
     result = validate_cue({"emotion_id": "happy", "strength": strength}, vocab())
-    assert result["applied"]["emotion_id"] == "happy"
-    assert result["applied"].get("strength") is None
+    assert result["accepted"]["emotion_id"] == "happy"
+    assert result["accepted"].get("strength") is None
     assert result["warnings"] == [warning]
 
 
 def test_a_strength_with_no_emotion_is_dropped_with_a_warning():
     result = validate_cue({"strength": "low"}, vocab())
-    assert result["applied"].get("strength") is None
+    assert result["accepted"].get("strength") is None
     assert result["warnings"] == ["strength needs an emotion_id in the same cue (dropped)"]
 
 
 def test_a_strength_beside_a_dropped_emotion_is_dropped_too():
     result = validate_cue({"emotion_id": "smug", "strength": "low"}, vocab())
-    assert result["applied"]["emotion_id"] is None
-    assert result["applied"].get("strength") is None
+    assert result["accepted"]["emotion_id"] is None
+    assert result["accepted"].get("strength") is None
     assert result["warnings"] == [
         "emotion_id 'smug' not in live vocabulary (dropped)",
         "strength needs an emotion_id in the same cue (dropped)",
@@ -191,12 +191,12 @@ def test_a_strength_beside_a_dropped_emotion_is_dropped_too():
 
 def test_cue_of_omits_absent_fields():
     result = validate_cue({"emotion_id": "happy"}, vocab())
-    assert cue_of(result["applied"]) == {"emotion_id": "happy"}
+    assert cue_of(result["accepted"]) == {"emotion_id": "happy"}
 
 
 def test_an_empty_call_applies_nothing():
     result = validate_cue({}, vocab())
-    assert cue_of(result["applied"]) == {}
+    assert cue_of(result["accepted"]) == {}
     assert result["ok"] is True
 
 
@@ -235,9 +235,7 @@ def test_vocabulary_from_payload_reads_motion_hold(raw, expected):
 
 @pytest.mark.parametrize("hold", ["sitting", "peeking"])
 def test_a_motion_id_under_a_held_pose_is_dropped_and_warned(hold):
-    held = Vocabulary.from_payload(
-        {"emotion_ids": ["happy"], "motion_ids": ["dance"], "motion_hold": hold}
-    )
+    held = Vocabulary.from_payload({"emotion_ids": ["happy"], "motion_ids": ["dance"], "motion_hold": hold})
     result = validate_cue({"emotion_id": "happy", "motion_id": "dance"}, held)
     accepted = result.get("accepted")
     assert accepted is not None

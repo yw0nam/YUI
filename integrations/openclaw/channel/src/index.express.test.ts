@@ -144,14 +144,14 @@ describe("generate_express cues on the YUI socket", () => {
     {
       value: "an emotion_id outside the vocabulary",
       cue: { emotion_id: "angry", motion_id: "happy" },
-      result: { ok: true, applied: { motion_id: "happy" }, warnings: ["emotion_id 'angry' not in live vocabulary (dropped)"] },
+      result: { ok: true, accepted: { motion_id: "happy" }, warnings: ["emotion_id 'angry' not in live vocabulary (dropped)"] },
     },
     {
       value: "a voice outside the chat's schema",
       cue: { emotion_id: "happy", voice: { tags: ["🙂"] } },
       result: {
         ok: true,
-        applied: { emotion_id: "happy" },
+        accepted: { emotion_id: "happy" },
         warnings: ["voice.tags[0] is not an allowed value (dropped)"],
         voice_schema: VOICE_SCHEMA,
       },
@@ -161,7 +161,7 @@ describe("generate_express cues on the YUI socket", () => {
       cue: { emotion_id: "happy", voice: { tags: ["😆", 1] } },
       result: {
         ok: true,
-        applied: { emotion_id: "happy" },
+        accepted: { emotion_id: "happy" },
         warnings: ["voice.tags[1] is not a string (dropped)"],
         voice_schema: VOICE_SCHEMA,
       },
@@ -254,10 +254,10 @@ describe("generate_express cues on the YUI socket", () => {
         cues: [
           {
             ok: true,
-            applied: { emotion_id: "happy" },
+            accepted: { emotion_id: "happy" },
             warnings: ["strength 'loud' is not low, medium or high (dropped)"],
           },
-          { ok: true, applied: {}, warnings: ["strength needs an emotion_id in the same cue (dropped)"] },
+          { ok: true, accepted: {}, warnings: ["strength needs an emotion_id in the same cue (dropped)"] },
         ],
       });
       await delivery.deliver({ text: "All green. Two failed." }, { kind: "final" });
@@ -344,7 +344,7 @@ describe("generate_express cues on the YUI socket", () => {
     const answer = (await express([{ emotion_id: "happy", voice: { tags: ["😆"] } }])) as { content: { text: string }[] };
     expect(JSON.parse(answer.content[0].text)).toEqual({
       ok: true,
-      cues: [{ ok: true, applied: { emotion_id: "happy" }, warnings: ["voice is not offered by the live vocabulary (dropped)"] }],
+      cues: [{ ok: true, accepted: { emotion_id: "happy" }, warnings: ["voice is not offered by the live vocabulary (dropped)"] }],
     });
   });
 
@@ -395,8 +395,8 @@ describe("generate_express cues on the YUI socket", () => {
       await chatWith({ emotion_ids: ["happy"], motion_ids: [], voice_schema: schema, voice_spec_id: voiceSpecId });
       const answer = (await express([...accept, ...reject].map((voice) => ({ voice })))) as { content: { text: string }[] };
       const { cues } = JSON.parse(answer.content[0].text) as { cues: unknown[] };
-      const kept = accept.map((voice) => ({ ok: true, applied: { voice, voice_spec_id: voiceSpecId }, warnings: [] }));
-      const dropped = reject.map(() => ({ ok: true, applied: {}, warnings: [expect.any(String)], voice_schema: schema }));
+      const kept = accept.map((voice) => ({ ok: true, accepted: { voice, voice_spec_id: voiceSpecId }, warnings: [] }));
+      const dropped = reject.map(() => ({ ok: true, accepted: {}, warnings: [expect.any(String)], voice_schema: schema }));
       expect(cues).toEqual([...kept, ...dropped]);
     },
   );

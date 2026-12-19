@@ -143,9 +143,7 @@ def test_a_call_with_no_cues_succeeds_and_buffers_nothing():
 def test_a_motion_id_under_a_held_pose_is_not_buffered():
     state.set_vocabulary(
         "yui",
-        Vocabulary.from_payload(
-            {"emotion_ids": ["happy"], "motion_ids": ["idle"], "motion_hold": "sitting"}
-        ),
+        Vocabulary.from_payload({"emotion_ids": ["happy"], "motion_ids": ["idle"], "motion_hold": "sitting"}),
     )
     result = json.loads(tools.handler({"cues": [{"motion_id": "idle", "sentence": "One"}]}))
     cue_result = result["cues"][0]
