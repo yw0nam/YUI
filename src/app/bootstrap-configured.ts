@@ -7,6 +7,7 @@ import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/ti
 import type { Sitter } from "../ambient/locomotion/sitter";
 import { resolveUserFileSrcSync } from "../config/asset-url";
 import type { AppConfig } from "../config/load";
+import { STT_API_KEY_SECRET } from "../config/secrets";
 import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
@@ -101,7 +102,7 @@ import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
-import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
+import { type ShortcutHandle, wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPetWindowTools } from "./turn/pet-window-tools";
@@ -182,6 +183,7 @@ export interface ConfiguredBootstrapHandles {
   dispatcher: Dispatcher;
   guardrails: Guardrails;
   summonHotkey: SummonHotkey;
+  pushToTalk: ShortcutHandle;
   vocabulary: VocabularyWiring;
   /** The seat transitions — the dev perch plays its sit-down through it. */
   sitter: Pick<Sitter, "sitDown">;
@@ -720,7 +722,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
 
-    const summonHotkey = wireSummonHotkey({
+    const { summonHotkey, pushToTalk } = wireGlobalShortcuts({
       bound: phase1.bound,
       surfaces,
       bus,
@@ -729,16 +731,37 @@ const realFactories: ConfiguredBootstrapFactories = {
         active: () => peekState?.active() ?? false,
         exit: () => peekState?.exit() ?? Promise.resolve(),
       },
-      accelerator: cfg.hotkeys.summon_global,
+      summonAccelerator: cfg.hotkeys.summon_global,
       isInputBlocked: () => entrance?.isRunning() ?? false,
-      onRegisterFailed: (accelerator) => {
+      onSummonRegisterFailed: (accelerator) => {
         surfaces.beginSpeech();
         surfaces.pushSpeech(t("hotkey.register_failed", { accelerator }));
         surfaces.endSpeech();
       },
+      pushToTalk: {
+        accelerator: cfg.hotkeys.push_to_talk,
+        getEndpoints: phase1.getEndpoints,
+        getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
+        openMicActive: () => phase1.voiceInputStatus.get().state !== "idle",
+        submit: (text) => {
+          core.submitVoice(text);
+          proactiveSource.noteInteraction();
+        },
+        bargeIn: () => core.bargeIn(),
+        onMicError: (code) => {
+          phase1.turnNotice.show({ message: t(`voice.error.${code}`) });
+        },
+        onHeld: (held) => core.voice.setPushToTalkHeld(held),
+        onRegisterFailed: (accelerator) => {
+          surfaces.beginSpeech();
+          surfaces.pushSpeech(t("hotkey.push_to_talk_register_failed", { accelerator }));
+          surfaces.endSpeech();
+        },
+      },
       log,
     });
     register(() => void summonHotkey.dispose());
+    register(() => void pushToTalk.dispose());
     // Main alone owns the unified chat window and the tray; a bound pet window never touches them.
     if (phase1.bound !== true) {
       register(
@@ -884,6 +907,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       dispatcher,
       guardrails,
       summonHotkey,
+      pushToTalk,
       vocabulary,
       sitter: locomotion.sitter,
       locomotion,

@@ -359,7 +359,7 @@ export function goodFixture(): Record<string, unknown> {
         },
       },
     },
-    "hotkeys.json": { summon_global: "CmdOrCtrl+Shift+Y" },
+    "hotkeys.json": { summon_global: "CmdOrCtrl+Shift+Y", push_to_talk: "" },
     "screen.json": {
       prev_dwell_ms: 600000,
       settle_ms: 90000,

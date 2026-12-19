@@ -90,6 +90,7 @@ function setup(
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
       endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
     },
     surfaces,
     turnLog: createTurnLog(),

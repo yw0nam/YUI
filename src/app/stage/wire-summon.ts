@@ -1,6 +1,8 @@
-/** Peek state and exit triggers, tray summon, and the global summon hotkey. */
+/** Peek state and exit triggers, tray summon, and the global summon and push-to-talk hotkeys. */
 import type { EventBus } from "../../dispatcher/core/event-bus";
+import { type PushToTalkWireDeps, wirePushToTalk } from "../../features/push-to-talk";
 import { createPeekState, type PeekState } from "../../io/window/pet/peek-state";
+import { createShortcutRegistry } from "../../io/window/pet/shortcut-registry";
 import { createSummonHotkey, type SummonHotkey } from "../../io/window/pet/summon-hotkey";
 import { createLogger, type Logger } from "../../logger";
 import { isTauri } from "../../tauri-env";
@@ -95,11 +97,99 @@ export async function wirePeek(deps: {
   return peekState;
 }
 
+/** A hotkey handle whose accelerator can change at runtime; no-op outside Tauri and on bound windows. */
+export interface ShortcutHandle {
+  apply(accelerator: string): Promise<void>;
+  current(): string | null;
+  dispose(): Promise<void>;
+}
+
+function createDeferredShortcut(initial: string): {
+  handle: ShortcutHandle;
+  attach(binding: ShortcutHandle): void;
+} {
+  let binding: ShortcutHandle | null = null;
+  let desired = initial;
+  let disposed = false;
+  return {
+    handle: {
+      apply(next) {
+        desired = next;
+        return binding?.apply(next) ?? Promise.resolve();
+      },
+      current: () => binding?.current() ?? null,
+      async dispose() {
+        disposed = true;
+        await binding?.dispose();
+      },
+    },
+    attach(next) {
+      binding = next;
+      if (disposed) void next.dispose();
+      else void next.apply(desired);
+    },
+  };
+}
+
+/**
+ * Global shortcuts (Tauri-only — skipped in browser dev and on bound pet windows). Registers
+ * the summon and push-to-talk accelerators OS-globally through one shared registry; registration
+ * failure fails soft (warns, treats the accelerator as inactive).
+ */
+export function wireGlobalShortcuts(deps: {
+  bound?: boolean;
+  surfaces: Pick<Surfaces, "summonInput">;
+  bus: EventBus;
+  /** Clears the Step aside holds before the window is shown. */
+  resume: () => Promise<void>;
+  peek: { active(): boolean; exit(): Promise<void> };
+  summonAccelerator: string;
+  /** Something else owns her attention right now (an entrance walk, a fall): stay quiet. */
+  isInputBlocked?: () => boolean;
+  /** The summon accelerator failed to register after every retry (OS/another app holds it). */
+  onSummonRegisterFailed?: (accelerator: string) => void;
+  pushToTalk?: Omit<PushToTalkWireDeps, "registry">;
+  log: Logger;
+}): { summonHotkey: SummonHotkey; pushToTalk: ShortcutHandle } {
+  const summon = createDeferredShortcut(deps.summonAccelerator);
+  const pushToTalk = createDeferredShortcut(deps.pushToTalk?.accelerator ?? "");
+  if (deps.bound || !isTauri()) {
+    return { summonHotkey: summon.handle, pushToTalk: pushToTalk.handle };
+  }
+  void (async () => {
+    const [plugin, { getCurrentWindow }] = await Promise.all([
+      import("@tauri-apps/plugin-global-shortcut"),
+      import("@tauri-apps/api/window"),
+    ]);
+    const registry = createShortcutRegistry(plugin);
+    const summonHotkey = createSummonHotkey({
+      registry,
+      // On macOS, include background app activation, bring forward (show before hidden).
+      focusWindow: async () => {
+        await showAndFocusFromSummon({
+          win: getCurrentWindow(),
+          resume: deps.resume,
+          peek: deps.peek,
+          bus: deps.bus,
+        });
+      },
+      summonInput: () => deps.surfaces.summonInput(),
+      isBlocked: deps.isInputBlocked,
+      ...(deps.onSummonRegisterFailed ? { onRegisterFailed: deps.onSummonRegisterFailed } : {}),
+    });
+    summon.attach(summonHotkey);
+    if (deps.pushToTalk) {
+      pushToTalk.attach(wirePushToTalk({ registry, ...deps.pushToTalk }));
+    }
+  })().catch((err) => deps.log.warn("global_shortcut_wire_failed", { error: String(err) }));
+  return { summonHotkey: summon.handle, pushToTalk: pushToTalk.handle };
+}
+
 /**
  * Global summon hotkey (Tauri-only — skipped in browser dev). Registers the configured
  * accelerator OS-globally; on fire, show+focus the window then summon input. Registration
- * failure fails soft (summon-hotkey warns, treats as inactive). The returned handle remains
- * stable while the asynchronous Tauri implementation initializes.
+ * failure fails soft (the shared registry warns and treats it as inactive). The returned handle
+ * remains stable while the asynchronous Tauri implementation initializes.
  */
 export function wireSummonHotkey(deps: {
   bound?: boolean;
@@ -115,41 +205,15 @@ export function wireSummonHotkey(deps: {
   onRegisterFailed?: (accelerator: string) => void;
   log: Logger;
 }): SummonHotkey {
-  const { surfaces, accelerator, log, bus, peek } = deps;
-  let summonHotkey: SummonHotkey | null = null;
-  let desiredAccelerator = accelerator;
-  let disposed = false;
-  const handle: SummonHotkey = {
-    apply(next) {
-      desiredAccelerator = next;
-      return summonHotkey?.apply(next) ?? Promise.resolve();
-    },
-    current: () => summonHotkey?.current() ?? null,
-    async dispose() {
-      disposed = true;
-      await summonHotkey?.dispose();
-    },
-  };
-  if (deps.bound || !isTauri()) return handle;
-  void (async () => {
-    const { register, unregister, unregisterAll } = await import(
-      "@tauri-apps/plugin-global-shortcut"
-    );
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    summonHotkey = createSummonHotkey({
-      register,
-      unregister,
-      unregisterAll,
-      // On macOS, include background app activation, bring forward (show before hidden).
-      focusWindow: async () => {
-        await showAndFocusFromSummon({ win: getCurrentWindow(), resume: deps.resume, peek, bus });
-      },
-      summonInput: () => surfaces.summonInput(),
-      isBlocked: deps.isInputBlocked,
-      ...(deps.onRegisterFailed ? { onRegisterFailed: deps.onRegisterFailed } : {}),
-    });
-    if (disposed) return void summonHotkey.dispose();
-    await summonHotkey.apply(desiredAccelerator);
-  })().catch((err) => log.warn("summon_hotkey_wire_failed", { error: String(err) }));
-  return handle;
+  return wireGlobalShortcuts({
+    bound: deps.bound,
+    surfaces: deps.surfaces,
+    bus: deps.bus,
+    resume: deps.resume,
+    peek: deps.peek,
+    summonAccelerator: deps.accelerator,
+    isInputBlocked: deps.isInputBlocked,
+    onSummonRegisterFailed: deps.onRegisterFailed,
+    log: deps.log,
+  }).summonHotkey;
 }

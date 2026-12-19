@@ -23,8 +23,8 @@ describe("downsampleTo16k", () => {
   });
 
   it("passes 16 kHz audio through unchanged", () => {
-    const out = downsampleTo16k(new Float32Array([0.1, -0.2, 0.3]), 16000);
+    const out = downsampleTo16k(new Float32Array([0.5, -0.25, 0.125]), 16000);
 
-    expect(Array.from(out)).toEqual([0.1, -0.2, 0.3]);
+    expect(Array.from(out)).toEqual([0.5, -0.25, 0.125]);
   });
 });

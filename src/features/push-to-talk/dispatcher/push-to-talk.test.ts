@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
-import { createPushToTalk, type CapturedAudio, type PushToTalkDeps } from "./push-to-talk";
+import { type CapturedAudio, createPushToTalk, type PushToTalkDeps } from "./push-to-talk";
 
 const ENDPOINTS: EndpointsConfig = {
   chat_base_url: "http://chat.test/v1",

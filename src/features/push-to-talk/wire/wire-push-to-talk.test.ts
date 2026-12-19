@@ -16,16 +16,15 @@ class FakeSourceNode {
 
 class FakeAudioWorkletNode {
   static instances: FakeAudioWorkletNode[] = [];
+  name: string;
   port = {
     onmessage: null as ((event: { data: Float32Array }) => void) | null,
     close: vi.fn(),
   };
   connect = vi.fn();
   disconnect = vi.fn();
-  constructor(
-    _context: unknown,
-    public name: string,
-  ) {
+  constructor(_context: unknown, name: string) {
+    this.name = name;
     FakeAudioWorkletNode.instances.push(this);
   }
 }
