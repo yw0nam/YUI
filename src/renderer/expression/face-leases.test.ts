@@ -19,12 +19,13 @@ const realRegistry: EmotionRegistry = JSON.parse(
 
 type WrittenWeight = [key: string, weight: number];
 
-function makeManager() {
+function makeManager(unavailable: readonly string[] = []) {
   const calls: WrittenWeight[] = [];
+  const missing = new Set(unavailable);
   return {
     calls,
     setValue: (key: string, weight: number) => calls.push([key, weight]),
-    getExpression: (_key: string) => ({}),
+    getExpression: (key: string) => (missing.has(key) ? null : {}),
   };
 }
 
@@ -63,8 +64,8 @@ function createFixture(
     step() {
       crossfade.step(0.016);
     },
-    loadNewModel() {
-      manager = makeManager();
+    loadNewModel(unavailable: readonly string[] = []) {
+      manager = makeManager(unavailable);
       faces.onVrmLoaded();
     },
   };
@@ -397,6 +398,27 @@ describe("createFaceLeases — variants", () => {
     setTime(1000);
     step();
     expect(lastWeight("happy")).toBeCloseTo(1);
+  });
+
+  it("keeps a pinned variant across a model that lacks it and restores it on the next reload", () => {
+    const { faces, setTime, step, lastWeight, loadNewModel } = createFixture(
+      realRegistry,
+      () => 0.5,
+    );
+    faces.show({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(0.45);
+
+    loadNewModel(["blinkLeft"]);
+    setTime(400);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(1);
+
+    loadNewModel();
+    setTime(700);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(0.45);
   });
 
   it("holds a selected variant until the face hold ends", () => {

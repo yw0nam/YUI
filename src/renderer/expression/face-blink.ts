@@ -1,5 +1,6 @@
 /**
- * Face blink owner — the sole writer of the lid expressions (blink, blinkLeft, blinkRight).
+ * Face blink owner — the sole procedural writer of the lid expressions (alongside VRMA clip
+ * expression tracks in motion-playback).
  *
  * Combines the face's lid weight from the emotion crossfade with Tier 1's ambient blink pulse,
  * compensates for three-vrm's overrideBlink multiplier, and assigns expression.weight directly
@@ -16,6 +17,8 @@ export interface BlinkExpression {
   overrideBlink: string;
   /** Weight after isBinary; the value three-vrm uses for override amounts. */
   outputWeight: number;
+  /** Binary expressions treat any weight over 0.5 as 1. */
+  isBinary?: boolean;
 }
 
 export interface LidWeightInput {
@@ -32,12 +35,23 @@ export interface LidWeightInput {
 }
 
 /** Sum of non-lid expressions' overrideBlink amounts, as three-vrm computes its blink multiplier. */
-export function overrideBlinkSum(expressions: readonly BlinkExpression[]): number {
+export function overrideBlinkSum(
+  expressions: readonly BlinkExpression[],
+  weights?: Readonly<Record<string, number>>,
+): number {
   let sum = 0;
   for (const expression of expressions) {
     if (isLidExpressionKey(expression.expressionName)) continue;
-    if (expression.overrideBlink === "blend") sum += expression.outputWeight;
-    else if (expression.overrideBlink === "block" && expression.outputWeight > 0) sum += 1;
+    const name = expression.expressionName;
+    let weight: number;
+    if (weights && Object.hasOwn(weights, name)) {
+      const sampled = weights[name]!;
+      weight = expression.isBinary ? (sampled > 0.5 ? 1 : 0) : sampled;
+    } else {
+      weight = expression.outputWeight;
+    }
+    if (expression.overrideBlink === "blend") sum += weight;
+    else if (expression.overrideBlink === "block" && weight > 0) sum += 1;
   }
   return sum;
 }
@@ -52,6 +66,8 @@ export function lidWeight({
 }: LidWeightInput): number {
   const v = Math.max(faceLid, gate * ambientPulse);
   const m = Math.max(0, 1 - overrideSum);
+  // A zero multiplier hides every lid, so dividing to compose would only spike the weight.
+  if (m <= 0) return v;
   const d = 1 - comp * (1 - m);
   return d > 0 ? v / d : v;
 }
@@ -81,7 +97,7 @@ export function createFaceBlink(deps: FaceBlinkDeps): FaceBlink {
       const em = deps.getVrm()?.expressionManager;
       if (!em) return;
       const sample = deps.sampleFace(deps.getElapsedMs());
-      const overrideSum = overrideBlinkSum(em.expressions);
+      const overrideSum = overrideBlinkSum(em.expressions, sample.nonLid);
       for (const name of LID_EXPRESSION_KEYS) {
         const expression = em.getExpression(name);
         if (!expression) continue;

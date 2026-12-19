@@ -60,10 +60,16 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     return transition_ms === undefined ? base : { ...base, transition_ms };
   }
 
+  /** Re-shows a held face on its pinned candidate, keeping the pin when the current model lacks it. */
+  function reapply(face: HeldFace, transition_ms?: number): void {
+    const chosen = crossfade.setEmotion(pinnedSignal(face, transition_ms));
+    if (face.variant === null) face.variant = chosen;
+  }
+
   function reveal(revealMs: number = REVEAL_MS): void {
     const top = held.at(-1);
     if (top) {
-      top.variant = crossfade.setEmotion(pinnedSignal(top, revealMs));
+      reapply(top, revealMs);
       return;
     }
     showRest(revealMs);
@@ -116,7 +122,7 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     onVrmLoaded() {
       crossfade.onVrmLoaded();
       const top = held.at(-1);
-      if (top) top.variant = crossfade.setEmotion(pinnedSignal(top));
+      if (top) reapply(top);
       else if (rest) showRest(REVEAL_MS);
     },
     dispose() {

@@ -119,7 +119,11 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
           }
         }
         // Face-blink writes the lids before the mixer so a clip's expression track still wins.
-        faceBlink.step();
+        try {
+          faceBlink.step();
+        } catch (err) {
+          log.error("face_blink_error", { error: String(err) });
+        }
         // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
         motion.step(ctx);
         rootYaw.step(ctx);

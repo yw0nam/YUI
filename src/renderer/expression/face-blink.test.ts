@@ -53,12 +53,17 @@ describe("lidWeight", () => {
     expect(weight).toBe(1);
     expect(Number.isFinite(weight)).toBe(true);
   });
+
+  it("keeps the lid weight at v while comp fades under a full block override", () => {
+    const weight = lidWeight({ faceLid: 1, ambientPulse: 0, gate: 0, comp: 0.99, overrideSum: 1 });
+    expect(weight).toBe(1);
+  });
 });
 
 describe("createFaceBlink — real three-vrm expression manager", () => {
-  function setup() {
+  function setup(lidName: "blink" | "blinkLeft" = "blink") {
     const manager = new VRMExpressionManager();
-    const blink = new VRMExpression("blink");
+    const blink = new VRMExpression(lidName);
     const happy = new VRMExpression("happy");
     manager.registerExpression(blink);
     manager.registerExpression(happy);
@@ -98,5 +103,30 @@ describe("createFaceBlink — real three-vrm expression manager", () => {
     faceBlink.step();
     manager.update();
     expect(applied()).toBe(0);
+  });
+
+  it("lands a frame-1 suppress wink at 1 when the manager still holds the previous weight", () => {
+    const { manager, happy, applied } = setup("blinkLeft");
+    happy.overrideBlink = "blend";
+    happy.weight = 0;
+    const sample: FaceSample = {
+      nonLid: { happy: 0.45 },
+      lids: { blinkLeft: 1 },
+      gate: 0,
+      comp: 1,
+    };
+    const vrm = { expressionManager: manager } as unknown as VRM;
+    const faceBlink = createFaceBlink({
+      getVrm: () => vrm,
+      getElapsedMs: () => 0,
+      sampleFace: () => sample,
+    });
+
+    faceBlink.setAmbient(0);
+    faceBlink.step();
+    // The crossfade writes the sampled emotion key later in the same frame.
+    manager.setValue("happy", 0.45);
+    manager.update();
+    expect(applied()).toBeCloseTo(1, 5);
   });
 });
