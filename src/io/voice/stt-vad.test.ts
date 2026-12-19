@@ -1108,3 +1108,113 @@ describe("createSttVad — live config getter tracks settings-UI overrides (#611
     expect(MicVAD.new).not.toHaveBeenCalled();
   });
 });
+
+describe("createSttVad — onUserSpeech", () => {
+  function deferredFetch() {
+    const resolvers: Array<(text: string) => void> = [];
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolvers.push((text) =>
+            resolve({ ok: true, json: () => Promise.resolve({ text }) } as unknown as Response),
+          );
+        }),
+    );
+    return {
+      fetch: fetchMock as unknown as typeof fetch,
+      resolvers,
+      finish: (index: number, text: string) => resolvers[index]!(text),
+    };
+  }
+
+  it("starts on real speech, stays on through transcription, and ends after fired", async () => {
+    const { fetch: fetchMock, resolvers, finish } = deferredFetch();
+    const onUserSpeech = vi.fn();
+    const stt = createSttVad({
+      config: () => CONFIG,
+      onVoiceSegment: vi.fn(),
+      onUserSpeech,
+      fetch: fetchMock,
+    });
+    await stt.start();
+
+    triggerSpeechStart!();
+    expect(onUserSpeech).not.toHaveBeenCalled();
+    triggerSpeechRealStart!();
+    expect(onUserSpeech.mock.calls).toEqual([[true]]);
+
+    const pending = triggerSpeechEnd!(new Float32Array([0.1]));
+    expect(onUserSpeech.mock.calls).toEqual([[true]]);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
+    finish(0, "hi");
+    await pending;
+    expect(onUserSpeech.mock.calls).toEqual([[true], [false]]);
+    await stt.dispose();
+  });
+
+  it("ends after a failed transcription", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    const onUserSpeech = vi.fn();
+    const stt = createSttVad({
+      config: () => CONFIG,
+      onVoiceSegment: vi.fn(),
+      onUserSpeech,
+      fetch: fetchMock,
+    });
+    await stt.start();
+
+    triggerSpeechRealStart!();
+    await triggerSpeechEnd!(new Float32Array([0.1]));
+
+    expect(onUserSpeech.mock.calls).toEqual([[true], [false]]);
+    await stt.dispose();
+  });
+
+  it.each([
+    "stop",
+    "dispose",
+  ] as const)("%s() during speech turns listening off", async (how) => {
+    const onUserSpeech = vi.fn();
+    const stt = createSttVad({
+      config: () => CONFIG,
+      onVoiceSegment: vi.fn(),
+      onUserSpeech,
+    });
+    await stt.start();
+    triggerSpeechRealStart!();
+
+    if (how === "stop") stt.stop();
+    else await stt.dispose();
+
+    expect(onUserSpeech.mock.calls).toEqual([[true], [false]]);
+    if (how === "stop") await stt.dispose();
+  });
+
+  it("stays on until every overlapping utterance is transcribed", async () => {
+    const { fetch: fetchMock, finish } = deferredFetch();
+    const onUserSpeech = vi.fn();
+    const stt = createSttVad({
+      config: () => CONFIG,
+      onVoiceSegment: vi.fn(),
+      onUserSpeech,
+      fetch: fetchMock,
+    });
+    await stt.start();
+
+    triggerSpeechRealStart!();
+    const first = triggerSpeechEnd!(new Float32Array([0.1]));
+    triggerSpeechRealStart!();
+    const second = triggerSpeechEnd!(new Float32Array([0.2]));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(onUserSpeech.mock.calls).toEqual([[true]]);
+
+    finish(0, "one");
+    await first;
+    expect(onUserSpeech.mock.calls).toEqual([[true]]);
+    finish(1, "two");
+    await second;
+    expect(onUserSpeech.mock.calls).toEqual([[true], [false]]);
+    await stt.dispose();
+  });
+});

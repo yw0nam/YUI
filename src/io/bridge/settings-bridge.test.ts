@@ -893,6 +893,24 @@ describe("speech stream", () => {
   });
 });
 
+it("carries a unified composing control and rejects a malformed one", () => {
+  const transport = createFakeTransport();
+  const pet = createSettingsBridge(transport, { windowKind: "pet" });
+  const unified = createSettingsBridge(transport, { windowKind: "unified" });
+  const control = vi.fn();
+  pet.onSpeechStreamControl(control);
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: true } });
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: false } });
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: 1 } } as never);
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing" } } as never);
+  expect(control.mock.calls).toEqual([
+    [{ preset: "yui", op: { op: "composing", composing: true } }],
+    [{ preset: "yui", op: { op: "composing", composing: false } }],
+  ]);
+  pet.dispose();
+  unified.dispose();
+});
+
 it.each([
   { op: "command", name: "status", args: "" },
   { op: "command-reply-close" },

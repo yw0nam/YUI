@@ -52,13 +52,22 @@ beforeEach(() => {
   mocks = createFakes();
 });
 
-function setup(over: { isStrolling?: () => boolean } = {}) {
+function setup(
+  over: {
+    isStrolling?: () => boolean;
+    face?: { release: () => void; releaseAfterHold: () => void } | null;
+  } = {},
+) {
   let pools: FillerPool = fillerPool({ first: ["first"], repeat: ["repeat"] });
   let bargeIn = false;
   const renderer = { playMotion: vi.fn() };
   const endStateMotion = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
+  const lease = { release: vi.fn(), releaseAfterHold: vi.fn() };
+  const face = over.face === undefined ? lease : over.face;
+  const showFaceIfResting = vi.fn((_signal: { id: "thinking" }) => face);
+  const setAttentionPhase = vi.fn();
   const voice = createSpeakTurn({
     ...mocks,
     getPools: () => pools,
@@ -68,6 +77,8 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     bargeInEnabled: () => bargeIn,
     onBargeIn,
     onSpeechActive,
+    showFaceIfResting,
+    setAttentionPhase,
   });
   return {
     voice,
@@ -75,6 +86,9 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     endStateMotion,
     onBargeIn,
     onSpeechActive,
+    lease,
+    showFaceIfResting,
+    setAttentionPhase,
     setPools: (next: FillerPool) => {
       pools = next;
     },
@@ -363,5 +377,75 @@ describe("speakTurn", () => {
     ].map((fn) => fn.mock.invocationCallOrder[0]!);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
+  });
+});
+
+describe("speakTurn — waiting attention and the resting thinking face", () => {
+  it("holds the waiting attention and leases one thinking face for the turn, giving both back on end", () => {
+    const { voice, showFaceIfResting, setAttentionPhase, lease } = setup();
+
+    voice.turnOutput.thinkingStart(1);
+    expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
+    expect(showFaceIfResting).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
+
+    voice.turnOutput.thinkingEnd(1);
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
+    expect(lease.release).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the held face when a newer turn supersedes the thinking turn", () => {
+    const { voice, showFaceIfResting, lease } = setup();
+
+    voice.turnOutput.thinkingStart(1);
+    voice.turnOutput.thinkingStart(2);
+
+    expect(showFaceIfResting).toHaveBeenCalledOnce();
+    voice.turnOutput.thinkingEnd(2);
+    expect(lease.release).toHaveBeenCalledOnce();
+  });
+
+  it("ignores a superseded turn's late thinkingEnd, keeping the face and waiting attention", () => {
+    const { voice, showFaceIfResting, setAttentionPhase, lease } = setup();
+
+    voice.turnOutput.thinkingStart(1);
+    voice.turnOutput.thinkingStart(2);
+    expect(showFaceIfResting).toHaveBeenCalledOnce();
+    setAttentionPhase.mockClear();
+    vi.clearAllMocks();
+
+    voice.turnOutput.thinkingEnd(1);
+
+    expect(lease.release).not.toHaveBeenCalled();
+    expect(setAttentionPhase).not.toHaveBeenCalled();
+    expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalledWith(false);
+  });
+
+  it("releases the thinking face after holdMotion(false) when its turn ends", () => {
+    const { voice, lease } = setup();
+
+    voice.turnOutput.thinkingStart(1);
+    voice.turnOutput.thinkingEnd(1);
+
+    expect(lease.release).toHaveBeenCalledOnce();
+    const unheld = mocks.speechPlayback.holdMotion.mock.invocationCallOrder[
+      mocks.speechPlayback.holdMotion.mock.calls.findIndex((call) => call[0] === false)
+    ]!;
+    expect(unheld).toBeLessThan(lease.release.mock.invocationCallOrder[0]!);
+  });
+
+  it("ends waiting attention when no face could be leased", () => {
+    const { voice, showFaceIfResting, setAttentionPhase } = setup({ face: null });
+
+    voice.turnOutput.thinkingStart(1);
+    voice.turnOutput.thinkingEnd(1);
+
+    expect(showFaceIfResting).toHaveBeenCalledOnce();
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
   });
 });

@@ -77,6 +77,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     surfaces: {
       onStop: (cb: () => void) => (onStop = cb),
       onSubmit: () => {},
+      onComposingChange: () => {},
       setCommands: () => {},
       onCommand: () => {},
       showCommandReply: () => {},
@@ -241,6 +242,7 @@ describe("wireTurnCore", () => {
         surfaces: {
           onStop: () => {},
           onSubmit: (cb: Submit) => submits.push(cb),
+          onComposingChange: () => {},
           setCommands: () => {},
           onCommand: () => {},
           showCommandReply: () => {},
