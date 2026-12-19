@@ -22,9 +22,11 @@
   published, and whose `voice`, when the chat published a voice schema, takes that schema's shape.
   The model calls it once per reply, listing every cue in speaking order
   and naming the sentence each one belongs before. An id outside the vocabulary is dropped, and so
-  is a `voice` that fails the chat's schema or arrives where the chat published none: the cue keeps
-  its other fields, its result warns with the first violation and carries the chat's schema when it
-  has one, and a published schema outside the subset leaves the tool with no `voice`. Hermes defers
+  is a `voice` that fails the chat's schema or arrives where the chat published none; a published
+  `motion_hold` of `sitting` or `peeking` drops `motion_id` with a warning naming the held pose.
+  The cue keeps its other fields under `accepted`, its result warns with the first violation and
+  carries the chat's schema when it has one, and a published schema outside the subset leaves the
+  tool with no `voice`. Hermes defers
   the tool behind its tool search:
   with `tools.tool_search.enabled` at its default `auto`, a tool that is neither a core Hermes tool
   nor in a direct-surface toolset leaves the model's tool list, and the `tool_search`,

@@ -18,7 +18,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 | Name | Purpose | Arguments and result | Transports | Panel | Schema built in | Call executed in |
 |---|---|---|---|---|---|---|
-| `generate_express` | Places an Express cue (face, body motion, voice direction) on the speech around the call | Arguments `emotion_id`, `strength`, `motion_id`, `voice`, each optional ([cue contract](client-context.md#tool-arguments)). Result: the string `ok` | Chat Completions as a declared tool. WebSocket as cues inside `render` and `speech` segments | `none` | `createGenerateExpressTool` in `src/io/chat/tools/express.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts` |
+| `generate_express` | Places an Express cue (face, body motion, voice direction) on the speech around the call | Arguments `emotion_id`, `strength`, `motion_id`, `voice`, each optional ([cue contract](client-context.md#tool-arguments)). Result: `ok`, or `partial: motion_id dropped, the body holds its <sitting\|peeking> pose` when a `motion_id` arrives under a held pose | Chat Completions as a declared tool. WebSocket as cues inside `render` and `speech` segments | `none` | `createGenerateExpressTool` in `src/io/chat/tools/express.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts` |
 | `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `set_mood` | Sets this character's lasting Mood, with a reason, or clears it | Arguments `emotion_id` (one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`, or `null` to clear), `intensity` (`low`, `medium` or `high`) and `reason`. Result: `<emotion> (<band>)` such as `happy (medium)`, `neutral` for a clear, or a refusal such as `error: mood is off` ([details](#set_mood)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createSetMoodTool` in `src/io/chat/tools/mood.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
@@ -79,12 +79,14 @@ A switch never changes the declared set. The client reads it when the call runs,
 
 | Parameter | Schema |
 |---|---|
-| `emotion_id` | `string`, `enum` = the loaded emotion registry's ids |
+| `emotion_id` | `string`, `enum` = the registry ids the loaded VRM can resolve; `neutral` always, and every registry id before a VRM loads |
 | `strength` | `string`, `enum` `low`, `medium`, `high`, declared beside `emotion_id` |
 | `motion_id` | `string`, `enum` = the loaded motion registry's ids minus reactive, ambient and `broker_publish: false` motions, narrowed by the user's expression-motion selection |
 | `voice` | `object`. Its `properties`, `required` and bounds are the active TTS provider's voice schema ([cue contract](client-context.md#voice-schema)). The property is absent when the provider or model declares no voice schema |
 
 Every parameter is optional and `additionalProperties` is `false`.
+
+While the body holds a `sitting` or `peeking` pose, the schema stays byte-identical. Each call drops `motion_id` and answers `partial: motion_id dropped, the body holds its <sitting|peeking> pose`.
 
 A `voice` is a voice direction: per-sentence direction for the TTS voice, in the active provider's own terms. The provider's voice schema declares its properties, their bounds and their allowed values, plus a `description` for each. The tool's `voice` property carries a description that says it directs the speech around the call and never holds the words to speak.
 
@@ -96,7 +98,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 Each request of a turn carries the whole declared set again, round trips included. The main window declares twelve tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
 
-The schema bytes change only when the vocabulary does: the emotion registry, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
+The schema bytes change only when the vocabulary does: the emotion registry, the loaded VRM, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
 ### Motion selection
 
@@ -141,6 +143,8 @@ It then executes the held calls in index order, and `generate_express` plays its
 
 The cue plays before any round trip is sent.
 
+On Chat Completions the model sees a `partial:` result only on a multi-tool or follow-up round trip: the client sends it when another tool needs an answer or the model waited for the call (`shouldAnswer` in `src/io/chat/stream/client-tool-run.ts`).
+
 ### When results go back
 
 The results go back to the model in two cases:
@@ -149,6 +153,7 @@ The results go back to the model in two cases:
 2. Only cue-only tools ran and the response had no text, so the model is waiting for them. On Chat Completions `finish_reason` plays no part, because servers report different values on a response that called tools.
 
 `generate_express` is cue-only. A response that spoke alongside its cues is a complete turn, and answering it makes the model say the reply again.
+
 
 A model stays silent by answering that round trip with no text, and the turn ends with no speech (firing ≠ judgment).
 
