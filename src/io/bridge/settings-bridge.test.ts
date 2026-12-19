@@ -901,7 +901,10 @@ it("carries a unified composing control and rejects a malformed one", () => {
   pet.onSpeechStreamControl(control);
   unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: true } });
   unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: false } });
-  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: 1 } } as never);
+  unified.emitSpeechStreamControl({
+    preset: "yui",
+    op: { op: "composing", composing: 1 },
+  } as never);
   unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing" } } as never);
   expect(control.mock.calls).toEqual([
     [{ preset: "yui", op: { op: "composing", composing: true } }],

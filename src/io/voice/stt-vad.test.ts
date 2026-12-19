@@ -1171,10 +1171,7 @@ describe("createSttVad — onUserSpeech", () => {
     await stt.dispose();
   });
 
-  it.each([
-    "stop",
-    "dispose",
-  ] as const)("%s() during speech turns listening off", async (how) => {
+  it.each(["stop", "dispose"] as const)("%s() during speech turns listening off", async (how) => {
     const onUserSpeech = vi.fn();
     const stt = createSttVad({
       config: () => CONFIG,

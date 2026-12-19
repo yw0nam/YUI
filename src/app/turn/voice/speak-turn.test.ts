@@ -442,9 +442,10 @@ describe("speakTurn — waiting attention and the resting thinking face", () => 
     wait.end(1);
 
     expect(lease.release).toHaveBeenCalledOnce();
-    const unheld = mocks.speechPlayback.holdMotion.mock.invocationCallOrder[
-      mocks.speechPlayback.holdMotion.mock.calls.findIndex((call) => call[0] === false)
-    ]!;
+    const unheld =
+      mocks.speechPlayback.holdMotion.mock.invocationCallOrder[
+        mocks.speechPlayback.holdMotion.mock.calls.findIndex((call) => call[0] === false)
+      ]!;
     expect(unheld).toBeLessThan(lease.release.mock.invocationCallOrder[0]!);
   });
 
