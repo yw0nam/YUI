@@ -279,9 +279,7 @@ def test_poll_once_truncates_label_and_caps_batch_size(servers, tmp_path):
                     {
                         "id": f"note-{i}",
                         "title": f"Task {i}",
-                        "due_at": (now + timedelta(minutes=10 * (i + 1))).strftime(
-                            "%Y-%m-%dT%H:%M:%SZ"
-                        ),
+                        "due_at": (now + timedelta(minutes=10 * (i + 1))).strftime("%Y-%m-%dT%H:%M:%SZ"),
                         "status": "open",
                         "recall_policy": "normal",
                         "redacted": False,
