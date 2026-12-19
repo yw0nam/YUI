@@ -103,7 +103,7 @@
   another platform or a delegated child, and a call whose usage lacks one of the three figures send
   no `usage`.
 - Holds reports that arrive while the client is away, up to forty, and delivers them as one
-  summary turn when it connects again. A reply that finishes while the client is away is held the
+  turn when it connects again. A reply that finishes while the client is away is held the
   same way and sent first when it reconnects. Both live in memory, so a gateway restart while the
   client is away drops them.
 - Starts a new conversation on `reset` and ends the delegations still running for that chat. The
