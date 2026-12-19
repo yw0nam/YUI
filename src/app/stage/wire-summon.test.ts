@@ -17,9 +17,9 @@ vi.mock("@tauri-apps/api/window", () => ({
 import { createLogger } from "../../logger";
 import {
   showAndFocusFromSummon,
+  wireGlobalShortcuts,
   wirePeek,
   wirePeekExitTriggers,
-  wireSummonHotkey,
 } from "./wire-summon";
 
 describe("wirePeek", () => {
@@ -201,13 +201,13 @@ describe("showAndFocusFromSummon", () => {
   });
 });
 
-describe("wireSummonHotkey", () => {
+describe("wireGlobalShortcuts", () => {
   it("ignores the OS accelerator while the input is blocked and summons once it clears", async () => {
     mocks.isTauri.mockReturnValue(true);
     const order: string[] = [];
     let blocked = true;
-    const handle = wireSummonHotkey({
-      accelerator: "CmdOrCtrl+Shift+Y",
+    const { summonHotkey } = wireGlobalShortcuts({
+      summonAccelerator: "CmdOrCtrl+Shift+Y",
       surfaces: { summonInput: () => void order.push("summon") },
       bus: { push: vi.fn() } as never,
       resume: async () => void order.push("resume"),
@@ -226,6 +226,6 @@ describe("wireSummonHotkey", () => {
     blocked = false;
     press();
     await vi.waitFor(() => expect(order).toEqual(["resume", "summon"]));
-    await handle.dispose();
+    await summonHotkey.dispose();
   });
 });

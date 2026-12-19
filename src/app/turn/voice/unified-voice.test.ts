@@ -39,4 +39,13 @@ describe("createUnifiedVoice", () => {
 
     expect(h.emitSpeechOnset).toHaveBeenCalledTimes(row.onsets);
   });
+
+  it("bargeIn() tells the unified window even when the barge-in setting is off", () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const h = setup(true, false);
+
+    h.voice.bargeIn();
+
+    expect(h.emitSpeechOnset).toHaveBeenCalledOnce();
+  });
 });

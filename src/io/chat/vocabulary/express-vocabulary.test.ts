@@ -97,7 +97,7 @@ describe("deriveExpressVocabulary", () => {
         long_wait_ms: 40000,
         pools: {},
       },
-      hotkeys: { summon_global: "" },
+      hotkeys: { summon_global: "", push_to_talk: "" },
       screen: {
         prev_dwell_ms: 600000,
         settle_ms: 90000,
