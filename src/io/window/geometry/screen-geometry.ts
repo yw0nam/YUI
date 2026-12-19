@@ -251,7 +251,7 @@ export function clampToWorkArea(
   };
 }
 
-const log = createLogger("avatar-position");
+const log = createLogger("screen-geometry");
 
 /** Index of the monitor whose bounds contain the point, or null. */
 function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number | null {
