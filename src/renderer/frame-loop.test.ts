@@ -47,6 +47,7 @@ function setup(): Harness {
   const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
   const loop = createFrameLoop({
     participants,
+    faceBlink: { step: () => order.push("faceBlink") },
     motion: { isConverging: () => false, step: () => order.push("motion") },
     rig: { isConverging: () => false, step: () => order.push("rig") },
     rootYaw: { isConverging: () => false, step: () => order.push("rootYaw") },
@@ -126,6 +127,7 @@ describe("createFrameLoop", () => {
     expect(h.order).toEqual([
       "rig",
       "hook",
+      "faceBlink",
       "motion",
       "rootYaw",
       "offsetHook",
@@ -134,6 +136,14 @@ describe("createFrameLoop", () => {
       "render",
       "restore",
     ]);
+    h.loop.dispose();
+  });
+
+  it("steps face-blink after the tick hooks and before the mixer", () => {
+    const h = setup();
+    h.hooks.add(() => h.order.push("hook"));
+    h.loop.start();
+    expect(h.order.slice(0, 4)).toEqual(["rig", "hook", "faceBlink", "motion"]);
     h.loop.dispose();
   });
 
@@ -152,6 +162,7 @@ describe("createFrameLoop", () => {
     } as unknown as VRM;
     const loop = createFrameLoop({
       participants: [{ step: () => boneOffsets.add(head, xDeg(2)), isConverging: () => false }],
+      faceBlink: { step: () => {} },
       motion: {
         isConverging: () => true,
         step: (ctx) => {
@@ -197,6 +208,7 @@ describe("createFrameLoop", () => {
           isConverging: () => false,
         },
       ],
+      faceBlink: { step: () => {} },
       motion: { isConverging: () => true, step: (ctx) => mixer.update(ctx.dt) },
       rig: { isConverging: () => false, step: () => {} },
       rootYaw: { isConverging: () => false, step: () => {} },

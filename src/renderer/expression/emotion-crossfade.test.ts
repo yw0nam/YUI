@@ -1,7 +1,7 @@
 /**
  * emotion-crossfade.test.ts — stateful VRM emotion application.
  *
- * Pins crossfade timing, retargeting, held weights, and lifecycle behavior
+ * Pins crossfade timing, multi-key retargeting, blended samples, and lifecycle behavior
  * against a fake expressionManager and controllable clock.
  */
 
@@ -16,7 +16,17 @@ const realRegistry: EmotionRegistry = JSON.parse(
   readFileSync(resolve(process.cwd(), "configs/emotion_registry.json"), "utf-8"),
 );
 
-function createFixture(registry: EmotionRegistry | null = realRegistry) {
+/** One base face, one suppress variant and one two-key floor face for exact blends. */
+const blendRegistry: EmotionRegistry = {
+  neutral: { candidates: [{ keys: { neutral: 1 }, blink: "allow" }] },
+  happy: {
+    candidates: [{ keys: { happy: 1 }, blink: "allow" }],
+    variants: [{ keys: { blinkLeft: 1, happy: 0.5 }, blink: "suppress" }],
+  },
+  relaxed: { candidates: [{ keys: { relaxed: 0.5, blink: 0.5 }, blink: "floor" }] },
+};
+
+function createFixture(registry: EmotionRegistry | null = realRegistry, rng: () => number = () => 0) {
   let elapsedMs = 0;
   const setValue = vi.fn<(key: string, weight: number) => void>();
   const expressionManager = {
@@ -29,6 +39,7 @@ function createFixture(registry: EmotionRegistry | null = realRegistry) {
     getVrm: () => vrm,
     getElapsedMs: () => elapsedMs,
     registry: registry ?? undefined,
+    rng,
     log,
   });
   crossfade.onVrmLoaded();
@@ -46,6 +57,12 @@ function createFixture(registry: EmotionRegistry | null = realRegistry) {
 function lastWeight(setValue: ReturnType<typeof vi.fn>, key: string): number | undefined {
   const calls = setValue.mock.calls.filter(([calledKey]) => calledKey === key);
   return calls.at(-1)?.[1] as number | undefined;
+}
+
+/** Reads a blended sample; asserts the method exists first so an absent seam fails on an assertion. */
+function sampleAt(crossfade: ReturnType<typeof createEmotionCrossfade>, now: number) {
+  expect(typeof crossfade.sampleAt).toBe("function");
+  return crossfade.sampleAt(now);
 }
 
 describe("createEmotionCrossfade — setup and lifecycle", () => {
@@ -103,7 +120,7 @@ describe("createEmotionCrossfade — timing and held target", () => {
     const previousZeroCalls = setValue.mock.calls.filter(
       ([key, weight]) => key === "happy" && weight === 0,
     );
-    expect(previousZeroCalls).toHaveLength(2);
+    expect(previousZeroCalls).toHaveLength(1);
 
     setValue.mockClear();
     setTime(300);
@@ -172,7 +189,7 @@ describe("createEmotionCrossfade — the end of a fade", () => {
     expect(setValue).toHaveBeenCalledWith("happy", 1);
   });
 
-  it("zeroes every expression but the last target and the one fading out", () => {
+  it("retargets from the current blend so every departing key keeps decaying", () => {
     const { crossfade, setTime, setValue } = createFixture();
     crossfade.setEmotion({ id: "happy", transition_ms: 1000 });
     setTime(100);
@@ -189,7 +206,108 @@ describe("createEmotionCrossfade — the end of a fade", () => {
 
     expect(lastWeight(setValue, "relaxed")).toBeCloseTo(0.1);
     expect(lastWeight(setValue, "angry")).toBeCloseTo(0.09);
-    expect(lastWeight(setValue, "happy")).toBe(0);
-    expect(lastWeight(setValue, "sad")).toBe(0);
+    expect(lastWeight(setValue, "sad")).toBeCloseTo(0.081);
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.0729);
+  });
+});
+
+describe("createEmotionCrossfade — multi-key faces, lids and samples", () => {
+  it("samples blended non-lid keys, lids and blink gate/comp at a time", () => {
+    const { crossfade, setTime } = createFixture(blendRegistry);
+    crossfade.setEmotion({ id: "happy", variant: 0, transition_ms: 100 });
+
+    expect(sampleAt(crossfade, 0)).toEqual({
+      nonLid: { happy: 0 },
+      lids: { blinkLeft: 0 },
+      gate: 1,
+      comp: 0,
+    });
+    setTime(50);
+    expect(sampleAt(crossfade, 50)).toEqual({
+      nonLid: { happy: 0.25 },
+      lids: { blinkLeft: 0.5 },
+      gate: 0.5,
+      comp: 0.5,
+    });
+    setTime(100);
+    expect(sampleAt(crossfade, 100)).toEqual({
+      nonLid: { happy: 0.5 },
+      lids: { blinkLeft: 1 },
+      gate: 0,
+      comp: 1,
+    });
+  });
+
+  it("samples floor as gate 1 and comp 1", () => {
+    const { crossfade } = createFixture(blendRegistry);
+    crossfade.setEmotion({ id: "relaxed", transition_ms: 100 });
+    const sample = sampleAt(crossfade, 100);
+    expect(sample).toEqual({
+      nonLid: { relaxed: 0.5 },
+      lids: { blink: 0.5 },
+      gate: 1,
+      comp: 1,
+    });
+  });
+
+  it("holds a variant's lid weight after its transition ends", () => {
+    const { crossfade, setTime } = createFixture(blendRegistry);
+    crossfade.setEmotion({ id: "happy", variant: 0, transition_ms: 100 });
+    setTime(100);
+    expect(sampleAt(crossfade, 100).lids).toEqual({ blinkLeft: 1 });
+    setTime(5000);
+    expect(sampleAt(crossfade, 5000).lids).toEqual({ blinkLeft: 1 });
+  });
+
+  it("retargets mid-fade from the sampled weight with no jump", () => {
+    const { crossfade, setTime, setValue } = createFixture(blendRegistry);
+    crossfade.setEmotion({ id: "happy", variant: 0, transition_ms: 100 });
+    setTime(50);
+    crossfade.step(0.016);
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.25);
+
+    crossfade.setEmotion({ id: "neutral", transition_ms: 100 });
+    crossfade.step(0.016);
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.25);
+    expect(lastWeight(setValue, "neutral")).toBeCloseTo(0);
+
+    setTime(100);
+    crossfade.step(0.016);
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.125);
+    expect(lastWeight(setValue, "neutral")).toBeCloseTo(0.5);
+  });
+
+  it("writes departing non-lid keys to zero once and then drops them", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setEmotion({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    crossfade.step(0.016);
+
+    crossfade.setEmotion({ id: "sad", transition_ms: 100 });
+    setTime(200);
+    crossfade.step(0.016);
+    const happyZeroWrites = setValue.mock.calls.filter(([key, weight]) => key === "happy" && weight === 0);
+    expect(happyZeroWrites).toHaveLength(1);
+    expect(lastWeight(setValue, "sad")).toBe(1);
+
+    setValue.mockClear();
+    setTime(300);
+    crossfade.step(0.016);
+    expect(setValue).toHaveBeenCalledTimes(1);
+    expect(setValue).toHaveBeenCalledWith("sad", 1);
+  });
+
+  it("never writes lid keys, though it blends them", () => {
+    const { crossfade, setTime, setValue } = createFixture(blendRegistry);
+    crossfade.setEmotion({ id: "happy", variant: 0, transition_ms: 100 });
+    setTime(100);
+    crossfade.step(0.016);
+
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.5);
+    expect(
+      setValue.mock.calls.some(
+        ([key]) => key === "blink" || key === "blinkLeft" || key === "blinkRight",
+      ),
+    ).toBe(false);
   });
 });

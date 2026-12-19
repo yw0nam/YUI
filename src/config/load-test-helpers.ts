@@ -275,8 +275,8 @@ export function goodFixture(): Record<string, unknown> {
     },
     "avatar.json": avatarFixture(),
     "emotion_registry.json": {
-      neutral: { vrm_expression: "neutral", fallback: "neutral" },
-      happy: { vrm_expression: "happy", fallback: "neutral" },
+      neutral: { candidates: [{ keys: { neutral: 1 } }] },
+      happy: { candidates: [{ keys: { happy: 1 } }] },
     },
     "motions.json": {
       idle: {

@@ -1,28 +1,25 @@
 /**
  * emotion-resolver.test.ts
  *
- * Encodes the contract that emotion-resolver.ts implements.
+ * Pins candidate resolution, fallback, variant selection and strength scaling.
  *
  * Conventions:
- *  - Small synthetic registries for cycle-guard / edge cases.
- *  - Real configs/emotion_registry.json (loaded with readFileSync) for
- *    fallback chain / existence-aware resolution tests.
- *  - `hasExpression` / `warn` are injected for determinism.
+ *  - Synthetic registries for edge cases.
+ *  - The validated configs/emotion_registry.json for the shipped chains and happy variants.
+ *  - `hasExpression`, `warn` and `rng` are injected for determinism.
  */
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { validateEmotionRegistry } from "../../config/validators/emotion-registry";
 import type { EmotionId, EmotionRegistry, ExpressStrength } from "../../contract";
 import { createEmotionResolver } from "./emotion-resolver";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Load the real emotion_registry.json from the project root (vitest cwd = project root). */
-const realRegistry: EmotionRegistry = JSON.parse(
-  readFileSync(resolve(process.cwd(), "configs/emotion_registry.json"), "utf-8"),
+/** The shipped registry as the app loads it, with inferred blink modes filled. */
+const realRegistry: EmotionRegistry = validateEmotionRegistry(
+  "emotion_registry.json",
+  JSON.parse(readFileSync(resolve(process.cwd(), "configs/emotion_registry.json"), "utf-8")),
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,24 +27,29 @@ const realRegistry: EmotionRegistry = JSON.parse(
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("resolve() — defaults and intensity clamp", () => {
-  it("resolve({id:'happy'}) with hasExpression:()=>true → {id:'happy', vrm_expression:'happy', intensity:1, transition_ms:250}", () => {
+  it("resolve({id:'happy'}) with rng 0 → base keys {happy:1}, blink allow, variant base, intensity 1, transition_ms 250", () => {
     const resolver = createEmotionResolver(realRegistry, {
       hasExpression: () => true,
+      rng: () => 0,
     });
     const result = resolver.resolve({ id: "happy" });
     expect(result.id).toBe("happy");
-    expect(result.vrm_expression).toBe("happy");
+    expect(result.keys).toEqual({ happy: 1 });
+    expect(result.blink).toBe("allow");
+    expect(result.variant).toBe("base");
     expect(result.intensity).toBe(1);
     expect(result.transition_ms).toBe(250);
   });
 
-  it("intensity:0.5 and transition_ms:400 in signal are preserved", () => {
+  it("intensity:0.5 and transition_ms:400 in signal are preserved and scale the non-lid keys", () => {
     const resolver = createEmotionResolver(realRegistry, {
       hasExpression: () => true,
+      rng: () => 0,
     });
     const result = resolver.resolve({ id: "happy", intensity: 0.5, transition_ms: 400 });
     expect(result.intensity).toBe(0.5);
     expect(result.transition_ms).toBe(400);
+    expect(result.keys).toEqual({ happy: 0.5 });
   });
 
   it("intensity:1.5 → clamped to 1 AND warn called once", () => {
@@ -95,7 +97,11 @@ describe("resolve() — defaults and intensity clamp", () => {
 
 describe("resolve() — strength", () => {
   const resolveWith = (strength: ExpressStrength, warn = vi.fn()) =>
-    createEmotionResolver(realRegistry, { hasExpression: () => true, warn }).resolve({
+    createEmotionResolver(realRegistry, {
+      hasExpression: () => true,
+      warn,
+      rng: () => 0,
+    }).resolve({
       id: "happy",
       strength,
     });
@@ -129,101 +135,206 @@ describe("resolve() — strength", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// §2  fallback chain — existence-aware (core logic)
+// §2  candidate fallback — the first candidate whose keys all exist
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("fallback chain — existence-aware resolution", () => {
-  it("embarrassed with hasExpression:k=>k!=='ex_blush' → vrm_expression:'surprised' (one hop: ex_blush absent → surprised present)", () => {
-    // embarrassed: vrm_expression="ex_blush", fallback="surprised"
-    // surprised entry: vrm_expression="surprised", fallback="neutral"
-    // ex_blush absent → follow fallback to "surprised" entry → "surprised" present → use "surprised"
-    const resolver = createEmotionResolver(realRegistry, {
-      hasExpression: (k) => k !== "ex_blush",
-    });
-    const result = resolver.resolve({ id: "embarrassed" });
-    expect(result.vrm_expression).toBe("surprised");
-  });
-
-  it("embarrassed with hasExpression:k=>k==='neutral' → vrm_expression:'neutral' (full walk ex_blush→surprised→neutral)", () => {
-    // ex_blush absent → follow "surprised" entry → "surprised" absent → follow "neutral" entry → "neutral" present
-    const resolver = createEmotionResolver(realRegistry, {
-      hasExpression: (k) => k === "neutral",
-    });
-    const result = resolver.resolve({ id: "embarrassed" });
-    expect(result.vrm_expression).toBe("neutral");
-  });
-
-  it("thinking with hasExpression:k=>k==='relaxed' → vrm_expression:'relaxed' (ex_thinking absent → relaxed)", () => {
-    // thinking: vrm_expression="ex_thinking", fallback="relaxed"
-    // relaxed entry: vrm_expression="relaxed", fallback="neutral"
-    // ex_thinking absent → follow "relaxed" entry → "relaxed" present
-    const resolver = createEmotionResolver(realRegistry, {
-      hasExpression: (k) => k === "relaxed",
-    });
-    const result = resolver.resolve({ id: "thinking" });
-    expect(result.vrm_expression).toBe("relaxed");
-  });
-
-  it("curious with hasExpression:k=>k==='surprised' → vrm_expression:'surprised'", () => {
-    // curious: vrm_expression="ex_curious", fallback="surprised"
-    // surprised entry: vrm_expression="surprised", fallback="neutral"
-    // ex_curious absent → follow "surprised" entry → "surprised" present
+describe("candidate fallback — existence-aware resolution", () => {
+  it("embarrassed skips ex_blush and picks the first candidate whose keys all exist", () => {
     const resolver = createEmotionResolver(realRegistry, {
       hasExpression: (k) => k === "surprised",
     });
-    const result = resolver.resolve({ id: "curious" });
-    expect(result.vrm_expression).toBe("surprised");
+    const result = resolver.resolve({ id: "embarrassed" });
+    expect(result.keys).toEqual({ surprised: 1 });
+    expect(result.blink).toBe("allow");
+    expect(result.variant).toBe("base");
   });
 
-  it("happy with hasExpression:()=>true → vrm_expression:'happy' (own key present, no walk)", () => {
-    // happy: vrm_expression="happy" → present immediately → no fallback walk
+  it("embarrassed falls back to neutral when no candidate's keys all exist", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: () => false,
+    });
+    const result = resolver.resolve({ id: "embarrassed" });
+    expect(result.keys).toEqual({ neutral: 1 });
+    expect(result.blink).toBe("allow");
+    expect(result.variant).toBe("base");
+  });
+
+  it("a multi-key candidate is skipped when any of its keys is missing", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k === "relaxed",
+    });
+    const result = resolver.resolve({ id: "sleepy" });
+    expect(result.keys).toEqual({ relaxed: 1 });
+    expect(result.blink).toBe("allow");
+  });
+
+  it("sleepy picks the blended floor candidate when relaxed and blink exist", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k === "relaxed" || k === "blink",
+    });
+    const result = resolver.resolve({ id: "sleepy" });
+    expect(result.keys).toEqual({ relaxed: 0.4, blink: 0.5 });
+    expect(result.blink).toBe("floor");
+  });
+
+  it("thinking picks the blended floor candidate when sad and blink exist", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k === "sad" || k === "blink",
+    });
+    const result = resolver.resolve({ id: "thinking" });
+    expect(result.keys).toEqual({ sad: 0.25, blink: 0.2 });
+    expect(result.blink).toBe("floor");
+  });
+
+  it("curious picks the two-key candidate when surprised and happy exist", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k === "surprised" || k === "happy",
+    });
+    const result = resolver.resolve({ id: "curious" });
+    expect(result.keys).toEqual({ surprised: 0.45, happy: 0.25 });
+  });
+
+  it("curious falls to its happy candidate when surprised is missing", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k === "happy",
+    });
+    const result = resolver.resolve({ id: "curious" });
+    expect(result.keys).toEqual({ happy: 0.35 });
+  });
+
+  it("happy with all expressions present and rng 0 → base keys {happy:1}", () => {
     const resolver = createEmotionResolver(realRegistry, {
       hasExpression: () => true,
+      rng: () => 0,
     });
     const result = resolver.resolve({ id: "happy" });
-    expect(result.vrm_expression).toBe("happy");
+    expect(result.keys).toEqual({ happy: 1 });
   });
 
-  it("default predicate (no opts) behaves as ()=>true: resolve({id:'thinking'}) → ex_thinking (first key wins)", () => {
-    // No hasExpression → default () => true → ex_thinking is present → use it directly
+  it("default predicate (no opts) behaves as ()=>true: resolve({id:'thinking'}) → ex_thinking", () => {
     const resolver = createEmotionResolver(realRegistry);
     const result = resolver.resolve({ id: "thinking" });
-    expect(result.vrm_expression).toBe("ex_thinking");
+    expect(result.keys).toEqual({ ex_thinking: 1 });
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// §3  cycle guard + edge cases
+// §2b variants — random selection, availability, pins, lid scaling
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("cycle guard + edge cases", () => {
-  it("synthetic cycle a→b→a with hasExpression:()=>false → terminates and returns vrm_expression:'neutral'", () => {
-    // Synthetic registry with a cycle: a.fallback="b", b.fallback="a"
-    // hasExpression: () => false → neither "x" nor "y" is present
-    // Walk: a → try "x" (absent) → follow fallback "b" → try "y" (absent) →
-    //       follow fallback "a" → already visited → terminate → return "neutral"
-    const cyclicRegistry: EmotionRegistry = {
-      a: { vrm_expression: "x", fallback: "b" },
-      b: { vrm_expression: "y", fallback: "a" },
-    } as unknown as EmotionRegistry;
+describe("resolve() — variants", () => {
+  it.each([
+    { rng: 0, variant: "base", keys: { happy: 1 }, blink: "allow" },
+    { rng: 0.25, variant: 0, keys: { happy: 0.6, blink: 1 }, blink: "suppress" },
+    { rng: 0.5, variant: 1, keys: { blinkLeft: 1, happy: 0.45 }, blink: "suppress" },
+    { rng: 0.75, variant: 2, keys: { blinkRight: 1, happy: 0.45 }, blink: "suppress" },
+  ])(
+    "rng $rng picks variant $variant from the base and every available variant",
+    ({ rng, variant, keys, blink }) => {
+      const resolver = createEmotionResolver(realRegistry, {
+        hasExpression: () => true,
+        rng: () => rng,
+      });
+      const result = resolver.resolve({ id: "happy" });
+      expect(result.keys).toEqual(keys);
+      expect(result.variant).toBe(variant);
+      expect(result.blink).toBe(blink);
+    },
+  );
 
-    const resolver = createEmotionResolver(cyclicRegistry, {
-      hasExpression: () => false,
+  it("excludes a variant whose keys are not all on the model", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k !== "blinkLeft",
+      rng: () => 0.5,
     });
-
-    // This call MUST return synchronously (no infinite loop) — if it hangs, test fails on timeout
-    const result = resolver.resolve({ id: "a" as EmotionId });
-    expect(result.vrm_expression).toBe("neutral");
+    const result = resolver.resolve({ id: "happy" });
+    expect(result.keys).toEqual({ happy: 0.6, blink: 1 });
+    expect(result.variant).toBe(0);
   });
 
-  it("unregistered id with hasExpression:()=>false → vrm_expression:'neutral' AND warn called once", () => {
+  it("keeps the original variant index when an earlier variant is unavailable", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k !== "blink",
+    });
+    const result = resolver.resolve({ id: "happy", variant: 2 });
+    expect(result.keys).toEqual({ blinkRight: 1, happy: 0.45 });
+    expect(result.variant).toBe(2);
+  });
+
+  it("a requested base ignores the available variants", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: () => true,
+      rng: () => 0.75,
+    });
+    const result = resolver.resolve({ id: "happy", variant: "base" });
+    expect(result.keys).toEqual({ happy: 1 });
+    expect(result.variant).toBe("base");
+    expect(result.blink).toBe("allow");
+  });
+
+  it("a requested variant index that is unavailable falls back to the base", () => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: (k) => k !== "blinkLeft",
+    });
+    const result = resolver.resolve({ id: "happy", variant: 1 });
+    expect(result.keys).toEqual({ happy: 1 });
+    expect(result.variant).toBe("base");
+  });
+
+  it.each([
+    {
+      label: "strength low on a closed smile",
+      signal: { id: "happy", strength: "low", variant: 0 } as const,
+      expectedLid: "blink",
+      lidKey: "blink",
+      happy: 0.27,
+      intensity: 0.45,
+    },
+    {
+      label: "intensity 0.5 on a wink",
+      signal: { id: "happy", intensity: 0.5, variant: 1 } as const,
+      expectedLid: "blinkLeft",
+      lidKey: "blinkLeft",
+      happy: 0.225,
+      intensity: 0.5,
+    },
+  ])("$label scales the non-lid keys and leaves the lid key at full weight", (row) => {
+    const resolver = createEmotionResolver(realRegistry, { hasExpression: () => true });
+    const result = resolver.resolve(row.signal);
+    expect(result.intensity).toBe(row.intensity);
+    expect(result.keys?.[row.lidKey]).toBe(1);
+    expect(result.keys?.happy).toBeCloseTo(row.happy, 6);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §3  edge cases
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("edge cases", () => {
+  it("an entry with no matching candidate returns neutral synchronously", () => {
+    const emptyRegistry: EmotionRegistry = {
+      sad: { candidates: [{ keys: { missing: 1 }, blink: "allow" }] },
+    };
+    const resolver = createEmotionResolver(emptyRegistry, {
+      hasExpression: () => false,
+    });
+    const result = resolver.resolve({ id: "sad" });
+    expect(result.keys).toEqual({ neutral: 1 });
+    expect(result.blink).toBe("allow");
+    expect(result.variant).toBe("base");
+  });
+
+  it("unregistered id with hasExpression:()=>false → neutral keys AND warn called once", () => {
     const warn = vi.fn();
     const resolver = createEmotionResolver(realRegistry, {
       hasExpression: () => false,
       warn,
     });
     const result = resolver.resolve({ id: "bogus" as EmotionId });
-    expect(result.vrm_expression).toBe("neutral");
+    expect(result.keys).toEqual({ neutral: 1 });
+    expect(result.blink).toBe("allow");
+    expect(result.variant).toBe("base");
     expect(warn).toHaveBeenCalledOnce();
   });
 });

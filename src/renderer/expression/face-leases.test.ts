@@ -28,7 +28,7 @@ function makeManager() {
   };
 }
 
-function createFixture(registry: EmotionRegistry | null = realRegistry) {
+function createFixture(registry: EmotionRegistry | null = realRegistry, rng: () => number = () => 0) {
   let elapsedMs = 0;
   let manager = makeManager();
   const vrm = {
@@ -41,6 +41,7 @@ function createFixture(registry: EmotionRegistry | null = realRegistry) {
     getVrm: () => vrm,
     getElapsedMs: () => elapsedMs,
     registry: registry ?? undefined,
+    rng,
     log,
   });
   const faces = createFaceLeases({ crossfade });
@@ -355,5 +356,65 @@ describe("createFaceLeases — model reload and a late registry", () => {
     setTime(2000);
     step();
     expect(lastWeight("happy")).toBeCloseTo(0.35);
+  });
+});
+
+describe("createFaceLeases — variants", () => {
+  const variantRegistry: EmotionRegistry = {
+    happy: {
+      candidates: [{ keys: { happy: 1 }, blink: "allow" }],
+      variants: [{ keys: { happy: 0.5, blinkLeft: 1 }, blink: "suppress" }],
+    },
+  };
+
+  it("keeps a held face's chosen variant on a reveal", () => {
+    const draws = [0.5, 0]; // first pick: happy variant 1 (wink); a re-roll would pick the base
+    const { faces, setTime, step, lastWeight } = createFixture(
+      realRegistry,
+      () => draws.shift() ?? 0,
+    );
+    faces.show({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(0.45);
+
+    const sad = faces.show({ id: "sad", transition_ms: 100 });
+    setTime(200);
+    step();
+    sad.release();
+    setTime(1200);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(0.45);
+    expect(lastWeight("sad")).toBe(0);
+  });
+
+  it("rests on the base face even when rng would pick a variant", () => {
+    const { faces, setTime, step, lastWeight } = createFixture(variantRegistry, () => 0.9);
+    faces.setRest({ id: "happy", weight: 1 });
+    setTime(1000);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(1);
+  });
+
+  it("holds a selected variant until the face hold ends", () => {
+    vi.useFakeTimers();
+    const { faces, setTime, step, lastWeight } = createFixture(variantRegistry, () => 0.9);
+    faces.setHoldMs(4000);
+    faces.setRest({ id: "happy", weight: 1 });
+    const lease = faces.show({ id: "happy", transition_ms: 100 });
+    lease.releaseAfterHold();
+    setTime(100);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(0.5);
+
+    vi.advanceTimersByTime(3999);
+    setTime(3900);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(0.5);
+
+    vi.advanceTimersByTime(1);
+    setTime(5000);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(1);
   });
 });

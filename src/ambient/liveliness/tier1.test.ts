@@ -55,6 +55,7 @@ interface Hooks {
   setMotion: (motion: ReturnType<Renderer["getCurrentMotion"]>) => void;
   setAttentionActive: (active: boolean) => void;
   attentionNod: () => void;
+  ambientPulse: () => number;
 }
 
 /** Minimal fake renderer that captures onTick(fn), onBoneOffsets(fn), onGazeShift(fn) and onAttentionNod(fn). */
@@ -65,6 +66,7 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
   let attentionNod: (() => void) | null = null;
   let attentionActive = false;
   let currentMotion: ReturnType<Renderer["getCurrentMotion"]> = null;
+  let ambientPulse = 0;
   const gazeSaccades: boolean[] = [];
   const renderer = {
     onTick: (fn: TickFn) => {
@@ -93,6 +95,9 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
     },
     isAttentionActive: () => attentionActive,
     getCurrentMotion: () => currentMotion,
+    setAmbientBlink: (weight: number) => {
+      ambientPulse = weight;
+    },
     setGazeSaccades: (enabled: boolean) => {
       gazeSaccades.push(enabled);
     },
@@ -115,6 +120,7 @@ function makeRenderer(): { renderer: Renderer; hooks: () => Hooks } {
         attentionActive = active;
       },
       attentionNod: () => attentionNod?.(),
+      ambientPulse: () => ambientPulse,
     }),
   };
 }
@@ -151,7 +157,7 @@ function drive(hooks: Hooks, m: ReturnType<typeof makeVrm>, durationS: number, f
       spineX: m.bones.spine.rotation.x,
       spineZ: m.bones.spine.rotation.z,
       chestX: m.bones.upperChest.rotation.x,
-      blink: m.exprValues.blink ?? 0,
+      blink: hooks.ambientPulse(),
     });
   }
   return samples;
@@ -267,29 +273,25 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     ]).toEqual([1, 1, 1]);
   });
 
-  it("writes auto-blink before the mixer, so a clip's later expression write wins", () => {
+  it("publishes the auto-blink pulse on the renderer without writing expressions itself", () => {
     // Pin rng: 0.5 clamps to the 1.2 s interval; peak within a 5 s window.
-    const CLIP_WEIGHT = 0.42;
     const { renderer, hooks } = makeRenderer();
     const m = makeVrm();
     const engine = createTier1Engine(renderer, () => 0.5);
     engine.setConfig(KNOBS);
     engine.start();
-    const { tick, bones } = hooks();
+    const h = hooks();
     const dt = 1 / 60;
-    let blinkOnTick = 0;
-    let blinkAfterBones = 0;
+    let maxPulse = 0;
     for (let i = 0; i < 5 * 60; i++) {
       m.elapsed += dt;
       const ctx: TickContext = { vrm: m.vrm as never, dt, elapsed: m.elapsed };
-      tick?.(ctx);
-      blinkOnTick = Math.max(blinkOnTick, m.exprValues.blink ?? 0);
-      m.exprValues.blink = CLIP_WEIGHT; // the mixer's clip write, between the two hooks
-      bones?.(ctx, addOnRest);
-      blinkAfterBones = m.exprValues.blink ?? 0;
+      h.tick?.(ctx);
+      maxPulse = Math.max(maxPulse, h.ambientPulse());
+      h.bones?.(ctx, addOnRest);
     }
-    expect(blinkOnTick).toBeGreaterThan(0.85);
-    expect(blinkAfterBones).toBe(CLIP_WEIGHT);
+    expect(maxPulse).toBeGreaterThan(0.85);
+    expect(m.exprValues.blink).toBeUndefined();
   });
 
   it("idle_sway + breath continuously move head/spine/chest (alive, not frozen)", () => {
