@@ -234,9 +234,9 @@ export function createTextInput(
   }
 
   function dismissInput(): void {
+    composing.clear();
     // The composer's field is always open; closing it would drop a draft restored during the fade.
     if (keepOpen) return;
-    composing.clear();
     open = false;
     // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {

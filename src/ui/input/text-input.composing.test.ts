@@ -19,11 +19,11 @@ describe("composing — content-free typing state", () => {
     dispose(): void;
   };
 
-  function setup(): ComposingSetup {
+  function setup(options: { keepOpen?: boolean } = {}): ComposingSetup {
     const mount = document.createElement("div");
     document.body.appendChild(mount);
     const input = createTextInput(
-      { mount, images: false, pop: false },
+      { mount, images: false, pop: false, ...(options.keepOpen ? { keepOpen: true } : {}) },
       { liftAboveInput() {}, resetPosition() {} },
     );
     const events: boolean[] = [];
@@ -126,6 +126,18 @@ describe("composing — content-free typing state", () => {
       t.type("hi");
       clear(t);
       expect(t.events).toEqual([true, false]);
+    } finally {
+      t.dispose();
+    }
+  });
+
+  it("clears on Escape in the always-open composer", () => {
+    const t = setup({ keepOpen: true });
+    try {
+      t.type("hi");
+      t.field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      expect(t.events).toEqual([true, false]);
+      expect(t.field.value).toBe("hi");
     } finally {
       t.dispose();
     }

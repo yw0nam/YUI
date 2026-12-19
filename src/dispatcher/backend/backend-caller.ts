@@ -130,7 +130,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
     if (isWebSocket && userSpoke) deps.onWebSocketTurnCut?.();
 
     // The reply wait — waiting attention and the resting thinking face — runs from call entry
-    // until the first response output (first speech_delta / first render) or any turn exit.
+    // until the first response output (first speech_delta, express cue or render) or any turn exit.
     // The filler bridge (filler lines and thinking body motion) starts immediately only when a
     // filler pool is active and the reply is not an instant reaction.
     // call() may overlap turns, so keep state per-invocation local (never closure/module scope).

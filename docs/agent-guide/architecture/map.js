@@ -244,7 +244,7 @@ globalThis.YUI_MAP =
     {"id":"ui/react-root","module":"display","label":"react root","role":"Mounts a React root, one or more per window, in a render boundary that shows a titled fallback or nothing and logs render_failed; a view can wrap a part in one; and a draw store a facade renders from.","paths":["src/ui/react-root"]}
   ],
   "edges": [
-    {"id":"input-submit","from":"ui/input","to":"ui/surfaces","carries":"submit(text, images, threads) and stop; the Thread chips shown; interceptSubmit(text, images); setThreads, onThreadRemove(thread), setFilePills(items), onFileRemove(token), setSubmitGate(gate)","kind":"callback","transport":"shared"},
+    {"id":"input-submit","from":"ui/input","to":"ui/surfaces","carries":"submit(text, images, threads), stop, onComposingChange(composing); Thread chips; interceptSubmit(text, images); setThreads, onThreadRemove, setFilePills, onFileRemove, setSubmitGate(gate)","kind":"callback","transport":"shared"},
     {"id":"surfaces-submit","from":"ui/surfaces","to":"dispatcher/sources/user-input","carries":"skillTurns.submit(text, images, undefined, threads, skill, files) after the Skill body is read and the gate activates the dropped files; a failed read sends the plain line","kind":"callback","transport":"shared","wiring":"src/app/turn/turn-core.ts"},
     {"id":"skill-body","from":"dispatcher/sources/user-input","to":"io/mcp-host","carries":"read(call) → mcpHost.skill(name, pluginId): the skill's body; a failed read submits the plain <name> <args> line instead","kind":"callback","transport":"shared","wiring":"src/app/turn/turn-core.ts"},
     {"id":"stt-http","from":"io/voice/stt","to":"stt-service","carries":"POST {stt_base_url}/audio/transcriptions, transcript text back","kind":"http","transport":"shared"},

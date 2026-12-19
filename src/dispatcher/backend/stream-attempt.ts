@@ -95,8 +95,7 @@ export function createStreamAttempt(
         if (externalSignal?.aborted) break;
         switch (ev.type) {
           case "speech_delta": {
-            // Actual response speech start — end thinking only here (thinkingDone ensures only first delta).
-            // usage/express/tool_status before don't break thinking.
+            // Actual response output — end any thinking still running (thinkingDone makes it once).
             endThinking();
             // A bare [SILENT] token stays held in the filter — only real speech reaches the bubble.
             const speech = silenceFilter.push(ev.text);
@@ -110,6 +109,8 @@ export function createStreamAttempt(
             break;
           }
           case "express":
+            // A cue is output — end the reply wait and thinking bridge before it, as a WebSocket render does.
+            endThinking();
             // Pass the entire cue as-is — TTS pipeline applies audio-timed at sentence playback.
             deps.turnOutput?.cue(ev.args);
             deps.turnOutput?.activity(turn.id);
