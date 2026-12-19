@@ -28,10 +28,10 @@ import type { TogetherReading } from "../../settings/together/together-store";
 /** The reader plus the setters for owners the bootstrap builds after the reader. */
 export interface StateReaderWiring {
   reader: StateReader;
-  setBody(get: () => BodyState): void;
-  setVoice(get: () => OutputState["voice"]): void;
-  setPlace(get: () => Place): void;
-  setMoving(get: () => boolean): void;
+  bindBody(get: () => BodyState): void;
+  bindVoice(get: () => OutputState["voice"]): void;
+  bindPlace(get: () => Place): void;
+  bindMoving(get: () => boolean): void;
 }
 
 export function wireStateReader(deps: {
@@ -88,16 +88,16 @@ export function wireStateReader(deps: {
 
   return {
     reader: createStateReader(ports),
-    setBody(get) {
+    bindBody(get) {
       body = get;
     },
-    setVoice(get) {
+    bindVoice(get) {
       voice = get;
     },
-    setPlace(get) {
+    bindPlace(get) {
       place = get;
     },
-    setMoving(get) {
+    bindMoving(get) {
       moving = get;
     },
   };

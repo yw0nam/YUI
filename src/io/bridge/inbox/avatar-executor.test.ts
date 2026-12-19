@@ -205,23 +205,23 @@ describe("avatar-executor — state", () => {
       state: {
         read: async () => ({
           ...SNAPSHOT,
-          body: { ...SNAPSHOT.body, moving: h.executor.isMoving?.() ?? false },
+          body: { ...SNAPSHOT.body, moving: h.executor.isMoving() ?? false },
         }),
       },
     });
 
     h.fire("command", { action: "move_to", spot: "center" });
     await flush();
-    expect(h.executor.isMoving?.()).toBe(true);
+    expect(h.executor.isMoving()).toBe(true);
     expect(await h.call("state")).toMatchObject({ body: { moving: true } });
 
     gate.resolve();
     await flush();
-    expect(h.executor.isMoving?.()).toBe(false);
+    expect(h.executor.isMoving()).toBe(false);
     expect(await h.call("state")).toMatchObject({ body: { moving: false } });
 
     h.executor.noteUserDrag();
-    expect(h.executor.isMoving?.()).toBe(false);
+    expect(h.executor.isMoving()).toBe(false);
     expect(h.executor.isBusy()).toBe(true);
     expect(await h.call("state")).toMatchObject({ body: { moving: false } });
     h.executor.noteUserDragEnd();

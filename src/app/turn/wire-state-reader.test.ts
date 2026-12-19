@@ -43,9 +43,9 @@ describe("wireStateReader", () => {
     const wiring = wireStateReader(deps());
     const since = NOW - 5 * 60_000;
     const posture = { state: "sitting" as const, perched_on: { app: "Notes", edge: "top" as const } };
-    wiring.bindBody?.(() => ({ posture, since }));
-    wiring.bindVoice?.(() => "unreachable");
-    wiring.bindPlace?.(() => "settings_stage");
+    wiring.bindBody(() => ({ posture, since }));
+    wiring.bindVoice(() => "unreachable");
+    wiring.bindPlace(() => "settings_stage");
 
     const core = wiring.reader.core(NOW);
 
@@ -62,7 +62,7 @@ describe("wireStateReader", () => {
 
   it("binds the late moving port and omits threads_waiting without a Threads client", async () => {
     const wiring = wireStateReader(deps({ threads: null }));
-    wiring.bindMoving?.(() => true);
+    wiring.bindMoving(() => true);
 
     const snapshot = await wiring.reader.read();
 

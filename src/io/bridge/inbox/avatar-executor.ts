@@ -94,6 +94,8 @@ export interface AvatarExecutor {
   noteUserDrag(): void;
   /** The user let go; agent commands are accepted again. */
   noteUserDragEnd(): void;
+  /** Whether an agent move command is in flight (not a user drag). */
+  isMoving(): boolean;
   /** Whether a command is running or the user is dragging, so a new command would be refused. */
   isBusy(): boolean;
 }
@@ -351,6 +353,7 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     noteUserDragEnd() {
       dragging = false;
     },
+    isMoving: () => moving,
     isBusy: () => dragging || moving,
     command,
     state: () => readState(),

@@ -114,16 +114,18 @@ function charactersOf(
   openIds: string[],
   selfId: string,
 ): CharacterEntry[] {
-  const open = presets.filter((preset) => openIds.includes(preset.id));
-  const listed = new Set(open.map((preset) => preset.id));
-  const openUnlisted = openIds.filter((id) => !listed.has(id)).map((id) => ({ id, name: id }));
+  const byId = new Map(presets.map((preset) => [preset.id, preset]));
+  const open = openIds.map((id) => byId.get(id) ?? { id, name: id });
   const rest = presets.filter((preset) => !openIds.includes(preset.id));
-  return [...open, ...openUnlisted, ...rest].map((preset) => ({
+  return [...open, ...rest].map((preset) => ({
     name: preset.name,
     open: openIds.includes(preset.id),
     me: preset.id === selfId,
   }));
 }
+
+/** Epoch ms for running_since when the boot probe rejects. */
+const BOOT_FALLBACK_MS = 0;
 
 export function createStateReader(ports: StateReaderPorts): StateReader {
   const now = ports.now ?? Date.now;
@@ -170,8 +172,8 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
     const at = now();
     const base = core(at);
     const [startedAt, permission, position] = await Promise.all([
-      ports.startedAt(),
-      ports.screenRecording(),
+      ports.startedAt().catch(() => BOOT_FALLBACK_MS),
+      ports.screenRecording().catch(() => "unknown"),
       ports.position(),
     ]);
     const vrm = ports.vrm();

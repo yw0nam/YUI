@@ -152,7 +152,9 @@ function postureWording(body: StateBody): string {
   const perched = posture.perched_on;
   const side = perched?.edge === "left" || perched?.edge === "right" ? perched.edge : null;
   if (posture.state === "sitting") {
-    const edge = side ?? "top";
+    const host = perched?.app ?? perched?.window_title;
+    const edge = perched?.edge ?? (host !== undefined ? "top" : null);
+    if (edge === null) return POSTURE_WORDING.sitting;
     return `${POSTURE_WORDING.sitting} on the ${edge} edge${perched ? perchLabel(perched) : ""}`;
   }
   if (posture.state === "peeking") {

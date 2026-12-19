@@ -277,7 +277,8 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     hover,
     drop,
     hold: () => holdValue,
-    holding: () => (holdValue && holdValue.phase !== "in_place" ? "quit_pill" : null),
+    holding: () =>
+      holdValue?.phase === "carry" || holdValue?.phase === "held" ? "quit_pill" : null,
     subscribe(cb) {
       subscribers.add(cb);
       return () => {

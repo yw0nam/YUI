@@ -510,8 +510,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
-    stateReader.setBody(() => dispatcher.getBodyState());
-    stateReader.setVoice(() => voice.voiceStatus());
+    stateReader.bindBody(() => dispatcher.getBodyState());
+    stateReader.bindVoice(() => voice.voiceStatus());
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
     if (isTauri()) {
       register(
@@ -664,7 +664,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       log,
     });
     petTools.setLocomotion(locomotion);
-    stateReader.setMoving(() => locomotion.getAvatarExecutor()?.isBusy() ?? false);
+    stateReader.bindMoving(() => locomotion.getAvatarExecutor()?.isMoving() ?? false);
     const availability = createCharacterAvailability({
       away: hold.away,
       executorBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
@@ -720,7 +720,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       activeMood,
       register,
     });
-    stateReader.setPlace(settingsVisit.place);
+    stateReader.bindPlace(settingsVisit.place);
 
     await wireStageGestures({
       stage,
