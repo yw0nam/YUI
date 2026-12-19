@@ -380,3 +380,139 @@ def test_poll_once_blocks_redirects_handles_go_fractional_due_and_corrupt_ledger
     assert [s["id"] for s in sent_signals] == ["note-frac", "note-nano"]
     assert len(sent_signals[0]["title"]) == poller.MAX_TITLE_CODEPOINTS
     assert sent_signals[0]["title"].endswith("…")
+
+
+def test_poll_once_attaches_whitespace_collapsed_excerpt_distinct_from_title(servers, tmp_path):
+    memory_srv, yui_srv = servers
+    now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    memory_srv.set_responder(
+        lambda rec: (
+            200,
+            {
+                "items": [
+                    {
+                        "id": "note-excerpt",
+                        "title": "Buy Milk",
+                        "body": "  Pick up\n\t oat   milk\nfrom the corner shop  ",
+                        "due_at": "2026-12-18T12:20:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    }
+                ]
+            },
+        )
+    )
+    cfg = _make_config(
+        memory_srv.base_url,
+        f"{yui_srv.base_url}/presets/alice/signals",
+        tmp_path / "state.json",
+    )
+
+    assert poller.poll_once(cfg, now=now).status == "sent"
+    signal = yui_srv.requests[0]["body"]["signals"][0]
+    assert "excerpt" in signal
+    assert signal["excerpt"] == "Pick up oat milk from the corner shop"
+    assert "body" not in signal
+
+
+def test_poll_once_caps_excerpt_at_280_codepoints_with_multibyte_text(servers, tmp_path):
+    memory_srv, yui_srv = servers
+    now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    body = "한국어 메모 " * 60
+    cleaned = " ".join(body.split())
+    assert len(cleaned) > 280
+    memory_srv.set_responder(
+        lambda rec: (
+            200,
+            {
+                "items": [
+                    {
+                        "id": "note-long",
+                        "title": "Long Korean Memo",
+                        "body": body,
+                        "due_at": "2026-12-18T12:20:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    }
+                ]
+            },
+        )
+    )
+    cfg = _make_config(
+        memory_srv.base_url,
+        f"{yui_srv.base_url}/presets/alice/signals",
+        tmp_path / "state.json",
+    )
+
+    assert poller.poll_once(cfg, now=now).status == "sent"
+    signal = yui_srv.requests[0]["body"]["signals"][0]
+    assert "excerpt" in signal
+    excerpt = signal["excerpt"]
+    assert len(excerpt) <= 280
+    assert excerpt.endswith("…")
+    assert excerpt == cleaned[:279].rstrip() + "…"
+
+
+def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(servers, tmp_path):
+    memory_srv, yui_srv = servers
+    now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    memory_srv.set_responder(
+        lambda rec: (
+            200,
+            {
+                "items": [
+                    {
+                        "id": "note-redacted",
+                        "title": "Private Medical Note",
+                        "body": "Top secret details",
+                        "due_at": "2026-12-18T12:10:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": True,
+                    },
+                    {
+                        "id": "note-same",
+                        "title": "Water Plants",
+                        "body": "  Water\n Plants  ",
+                        "due_at": "2026-12-18T12:20:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    },
+                    {
+                        "id": "note-blank",
+                        "title": "Stretch",
+                        "body": " \n\t ",
+                        "due_at": "2026-12-18T12:30:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    },
+                    {
+                        "id": "note-control",
+                        "title": "Call Plumber",
+                        "body": "Ask about the leak under the sink",
+                        "due_at": "2026-12-18T12:40:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    },
+                ]
+            },
+        )
+    )
+    cfg = _make_config(
+        memory_srv.base_url,
+        f"{yui_srv.base_url}/presets/alice/signals",
+        tmp_path / "state.json",
+    )
+
+    assert poller.poll_once(cfg, now=now).status == "sent"
+    signals = yui_srv.requests[0]["body"]["signals"]
+    assert [s["id"] for s in signals] == ["note-same", "note-blank", "note-control"]
+    assert "excerpt" in signals[2]
+    assert signals[2]["excerpt"] == "Ask about the leak under the sink"
+    for signal in signals[:2]:
+        assert "excerpt" not in signal
