@@ -80,9 +80,13 @@ pub fn newest(text: &str, budget: usize) -> Vec<&str> {
     kept
 }
 
-/// The untrusted line over the newest plain-text output within TAIL_MAX bytes.
-pub fn tail_for_signal(pane_output: &str) -> String {
-    format!("{UNTRUSTED}\n{}", newest(pane_output, TAIL_MAX).join("\n"))
+/// The untrusted line over the newest plain-text output within TAIL_MAX bytes, if any.
+pub fn tail_for_signal(pane_output: &str) -> Option<String> {
+    let kept = newest(pane_output, TAIL_MAX);
+    if kept.is_empty() {
+        return None;
+    }
+    Some(format!("{UNTRUSTED}\n{}", kept.join("\n")))
 }
 
 #[cfg(test)]
@@ -109,7 +113,7 @@ mod tests {
     #[test]
     fn tail_for_signal_wraps_the_body_under_the_untrusted_line() {
         let long = "a".repeat(2000);
-        let tail = tail_for_signal(&long);
+        let tail = tail_for_signal(&long).expect("a tail");
         let (marker, body) = tail.split_once('\n').expect("two lines");
         assert_eq!(
             marker,
@@ -117,5 +121,11 @@ mod tests {
         );
         assert_eq!(body, "a".repeat(1536));
         assert!(!tail.contains("[truncated]"));
+    }
+
+    #[test]
+    fn tail_for_signal_omits_empty_and_box_drawing_only_output() {
+        assert_eq!(tail_for_signal(""), None);
+        assert_eq!(tail_for_signal("\n   \n──────────\n  ──  \n"), None);
     }
 }

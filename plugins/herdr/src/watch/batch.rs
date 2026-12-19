@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::sync::mpsc::{self, UnboundedSender};
+use tokio::sync::oneshot;
 use tokio::time::Instant;
 
 /// Signal window aligned to Alertmanager's group_interval, inside the 5-minute prompt-cache TTL.
@@ -27,11 +28,20 @@ pub enum Report {
     },
 }
 
+type Key = (String, String);
+type TailMap = HashMap<Key, Option<String>>;
+
 struct Settled {
     machine: String,
     label: String,
     row: AgentRow,
     occurred_at: u64,
+}
+
+/// The group being read at a flush, while reports still arrive.
+struct Flight {
+    items: HashMap<Key, Settled>,
+    flush_ms: u64,
 }
 
 /// Starts the one batcher task; it owns every machine's settled panes.
@@ -42,34 +52,19 @@ pub fn spawn(
 ) -> UnboundedSender<Report> {
     let (tx, mut rx) = mpsc::unbounded_channel::<Report>();
     tokio::spawn(async move {
-        let mut settled: HashMap<(String, String), Settled> = HashMap::new();
+        let mut settled: HashMap<Key, Settled> = HashMap::new();
+        let mut flight: Option<Flight> = None;
+        let mut tail_rx: Option<oneshot::Receiver<TailMap>> = None;
         let mut due: Option<Instant> = None;
         let mut last_flush: Option<Instant> = None;
+        let mut last_id_ms: Option<u64> = None;
         loop {
             tokio::select! {
                 report = rx.recv() => {
                     let Some(report) = report else { break };
-                    match report {
-                        Report::Settled { machine, label, row, occurred_at } => {
-                            if settled.is_empty() {
-                                due = Some(next_due(last_flush, window));
-                            }
-                            settled.insert((machine.clone(), row.id.clone()), Settled {
-                                machine,
-                                label,
-                                row,
-                                occurred_at,
-                            });
-                        }
-                        Report::Left { machine, pane } => {
-                            settled.remove(&(machine, pane));
-                            if settled.is_empty() {
-                                due = None;
-                            }
-                        }
-                    }
+                    apply(report, &mut settled, &mut flight, &mut due, last_flush, window);
                 }
-                _ = sleep_until(due) => {
+                _ = sleep_until(due), if flight.is_none() => {
                     if settled.is_empty() {
                         due = None;
                         continue;
@@ -78,26 +73,95 @@ pub fn spawn(
                     let flush_ms = now_ms();
                     last_flush = Some(flushed_at);
                     due = None;
-                    let mut items: Vec<Settled> = settled.drain().map(|(_, s)| s).collect();
+                    let items: HashMap<Key, Settled> = std::mem::take(&mut settled);
+                    let keys: Vec<Key> = items.keys().cloned().collect();
+                    let (tx_tails, rx_tails) = oneshot::channel();
+                    tokio::spawn(async move {
+                        let tails = tails(keys, locate).await;
+                        let _ = tx_tails.send(tails);
+                    });
+                    tail_rx = Some(rx_tails);
+                    flight = Some(Flight { items, flush_ms });
+                }
+                done = recv_tails(&mut tail_rx) => {
+                    while let Ok(report) = rx.try_recv() {
+                        apply(report, &mut settled, &mut flight, &mut due, last_flush, window);
+                    }
+                    tail_rx = None;
+                    let Some(flushed) = flight.take() else { continue };
+                    if flushed.items.is_empty() {
+                        continue;
+                    }
+                    let mut items: Vec<Settled> = flushed.items.into_values().collect();
                     sort(&mut items);
-                    let tails = tails(&items, locate).await;
                     let group: Vec<signal::Item> = items
                         .iter()
-                        .zip(tails.iter())
-                        .map(|(s, tail)| signal::Item {
-                            machine: &s.machine,
-                            machine_label: &s.label,
-                            row: &s.row,
-                            occurred_at: s.occurred_at,
-                            tail: tail.as_deref(),
+                        .map(|s| {
+                            let key = (s.machine.clone(), s.row.id.clone());
+                            signal::Item {
+                                machine: &s.machine,
+                                machine_label: &s.label,
+                                row: &s.row,
+                                occurred_at: s.occurred_at,
+                                tail: done.get(&key).and_then(|t| t.as_deref()),
+                            }
                         })
                         .collect();
-                    (notify)(signal::group_params(&group, &format!("window:{flush_ms}")));
+                    let id = next_event_id(&mut last_id_ms, flushed.flush_ms);
+                    (notify)(signal::group_params(&group, &id));
                 }
             }
         }
     });
     tx
+}
+
+/// Applies one report to the pending window or to the group being read.
+fn apply(
+    report: Report,
+    settled: &mut HashMap<Key, Settled>,
+    flight: &mut Option<Flight>,
+    due: &mut Option<Instant>,
+    last_flush: Option<Instant>,
+    window: Duration,
+) {
+    match report {
+        Report::Settled {
+            machine,
+            label,
+            row,
+            occurred_at,
+        } => {
+            let key = (machine.clone(), row.id.clone());
+            let entry = Settled {
+                machine,
+                label,
+                row,
+                occurred_at,
+            };
+            if let Some(item) = flight.as_mut().and_then(|f| f.items.get_mut(&key)) {
+                *item = entry;
+            } else {
+                if settled.is_empty() {
+                    *due = Some(next_due(last_flush, window));
+                }
+                settled.insert(key, entry);
+            }
+        }
+        Report::Left { machine, pane } => {
+            let key = (machine, pane);
+            if flight
+                .as_mut()
+                .is_some_and(|f| f.items.remove(&key).is_some())
+            {
+                return;
+            }
+            settled.remove(&key);
+            if settled.is_empty() {
+                *due = None;
+            }
+        }
+    }
 }
 
 /// The first window ends at `now + window`; later ones align to `last_flush + window`.
@@ -107,6 +171,16 @@ fn next_due(last_flush: Option<Instant>, window: Duration) -> Instant {
         .map(|t| t + window)
         .filter(|d| *d > now)
         .unwrap_or(now + window)
+}
+
+/// A `window:<ms>` id that strictly increases across flushes, even within one millisecond.
+fn next_event_id(last_id_ms: &mut Option<u64>, flush_ms: u64) -> String {
+    let ms = match *last_id_ms {
+        Some(prev) => flush_ms.max(prev.saturating_add(1)),
+        None => flush_ms,
+    };
+    *last_id_ms = Some(ms);
+    format!("window:{ms}")
 }
 
 fn priority(status: &str) -> u8 {
@@ -121,45 +195,54 @@ fn sort(items: &mut [Settled]) {
     items.sort_by_key(|s| (priority(&s.row.status), s.occurred_at));
 }
 
-/// Reads every settled pane's tail under one deadline; a failed read leaves that pane without one.
-async fn tails(items: &[Settled], locate: fn() -> Option<PathBuf>) -> Vec<Option<String>> {
+/// Reads every pane's tail under one deadline; a failed read leaves that pane without one.
+async fn tails(keys: Vec<Key>, locate: fn() -> Option<PathBuf>) -> TailMap {
     let deadline = Instant::now() + pane::TAIL_DEADLINE;
+    let mut out = TailMap::new();
     let Some(bin) = locate() else {
-        for item in items {
-            log_failed(&item.machine, &item.row.id, cli::NOT_FOUND);
+        for key in &keys {
+            log_failed(&key.0, &key.1, cli::NOT_FOUND);
+            out.insert(key.clone(), None);
         }
-        return vec![None; items.len()];
+        return out;
     };
-    let mut handles = Vec::with_capacity(items.len());
-    for item in items {
+    let mut handles = Vec::with_capacity(keys.len());
+    for key in keys {
         let bin = bin.clone();
-        let remote = (item.machine != "local").then(|| item.machine.clone());
-        let pane_id = item.row.id.clone();
+        let remote = (key.0 != "local").then(|| key.0.clone());
+        let pane_id = key.1.clone();
         let handle = tokio::spawn(async move {
             pane::read(&bin, remote.as_deref(), &pane_id, pane::TAIL_LINES).await
         });
-        handles.push((item.machine.clone(), item.row.id.clone(), handle));
+        handles.push((key, handle));
     }
-    let mut out = Vec::with_capacity(handles.len());
-    for (machine, pane_id, mut handle) in handles {
-        match tokio::time::timeout_at(deadline, &mut handle).await {
-            Ok(Ok(Ok(text))) => out.push(Some(pane::tail_for_signal(&text))),
+    for (key, mut handle) in handles {
+        let tail = match tokio::time::timeout_at(deadline, &mut handle).await {
+            Ok(Ok(Ok(text))) => pane::tail_for_signal(&text),
             Ok(Ok(Err(error))) => {
-                log_failed(&machine, &pane_id, &error);
-                out.push(None);
+                log_failed(&key.0, &key.1, &error);
+                None
             }
             Ok(Err(error)) => {
-                log_failed(&machine, &pane_id, &error.to_string());
-                out.push(None);
+                log_failed(&key.0, &key.1, &error.to_string());
+                None
             }
             Err(_) => {
                 handle.abort();
-                log_failed(&machine, &pane_id, "timed out");
-                out.push(None);
+                log_failed(&key.0, &key.1, "timed out");
+                None
             }
-        }
+        };
+        out.insert(key, tail);
     }
     out
+}
+
+async fn recv_tails(rx: &mut Option<oneshot::Receiver<TailMap>>) -> TailMap {
+    match rx.as_mut() {
+        Some(rx) => rx.await.unwrap_or_default(),
+        None => std::future::pending().await,
+    }
 }
 
 fn log_failed(machine: &str, pane_id: &str, error: &str) {
@@ -180,7 +263,7 @@ async fn sleep_until(due: Option<Instant>) {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::{spawn, Report};
+    use super::{next_event_id, spawn, Report};
     use crate::cli::tests::{fake_herdr, locate_fake};
     use crate::parse::AgentRow;
     use crate::watch::Notify;
@@ -235,6 +318,29 @@ mod tests {
     async fn nothing_arrives(rx: &mut mpsc::UnboundedReceiver<Value>, message: &str) {
         let got = tokio::time::timeout(Duration::from_millis(250), rx.recv()).await;
         assert!(got.is_err(), "{message}");
+    }
+
+    async fn wait_for_read(fake: &crate::cli::tests::FakeHerdr) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if fake
+                .argv_calls()
+                .iter()
+                .any(|call| call.iter().any(|arg| arg == "read"))
+            {
+                return;
+            }
+            assert!(Instant::now() < deadline, "no tail read started");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    #[test]
+    fn event_ids_in_the_same_millisecond_are_distinct() {
+        let mut last = None;
+        assert_eq!(next_event_id(&mut last, 1000), "window:1000");
+        assert_eq!(next_event_id(&mut last, 1000), "window:1001");
+        assert_eq!(next_event_id(&mut last, 900), "window:1002");
     }
 
     #[tokio::test]
@@ -360,6 +466,78 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_pane_that_leaves_during_the_tail_read_is_not_emitted() {
+        let fake = fake_herdr().await;
+        fake.write_config("read.txt", "hello\n");
+        fake.write_config("local.sleep", "0.4");
+        let (reports, mut rx) = start(Duration::from_millis(20), locate_fake);
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p1", "claude", "done", "T1", "/tmp"),
+                1,
+            ))
+            .unwrap();
+        wait_for_read(&fake).await;
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        reports
+            .send(Report::Left {
+                machine: "local".into(),
+                pane: "p1".into(),
+            })
+            .unwrap();
+        let got = tokio::time::timeout(Duration::from_millis(700), rx.recv()).await;
+        assert!(
+            got.is_err(),
+            "a pane that left during the tail read was still signalled: {got:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_pane_settling_during_the_tail_read_joins_the_next_window() {
+        let fake = fake_herdr().await;
+        fake.write_config("read.txt", "hello\n");
+        fake.write_config("local.sleep", "0.15");
+        let (reports, mut rx) = start(Duration::from_millis(20), locate_fake);
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p1", "claude", "done", "T1", "/tmp"),
+                1,
+            ))
+            .unwrap();
+        wait_for_read(&fake).await;
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p2", "codex", "done", "T2", "/home"),
+                2,
+            ))
+            .unwrap();
+        let first = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("first group")
+            .expect("first value");
+        let first_signals = first["signals"].as_array().unwrap();
+        assert_eq!(
+            first_signals.len(),
+            1,
+            "the new pane joined a group being flushed: {first_signals:?}"
+        );
+        assert_eq!(first_signals[0]["pane"], json!("p1"));
+        let second = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("second group")
+            .expect("second value");
+        assert_eq!(second["signals"].as_array().unwrap().len(), 1);
+        assert_eq!(second["signals"][0]["pane"], json!("p2"));
+    }
+
+    #[tokio::test]
     async fn the_tail_drops_box_drawing_lines() {
         let fake = fake_herdr().await;
         fake.write_config("read.txt", "keep one\n──────────\n  ── ──  \nkeep two\n");
@@ -407,6 +585,30 @@ mod tests {
         assert_eq!(body, format!("{}x", "가".repeat(511)));
         assert!(body.len() <= 1536, "tail body over budget: {}", body.len());
         assert!(line.ends_with(body), "tail is not the newest trailing text");
+    }
+
+    #[tokio::test]
+    async fn empty_or_box_drawing_only_output_omits_the_tail() {
+        let fake = fake_herdr().await;
+        fake.write_config("read.txt", "\n   \n──────────\n  ──  \n");
+        let (reports, mut rx) = start(Duration::from_millis(20), locate_fake);
+        reports
+            .send(settled(
+                "local",
+                "local",
+                row("p1", "claude", "done", "T1", "/tmp"),
+                1,
+            ))
+            .unwrap();
+        let group = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("group")
+            .expect("value");
+        assert!(
+            group["signals"][0].get("tail").is_none(),
+            "empty output sent a tail: {:?}",
+            group["signals"][0]["tail"]
+        );
     }
 
     #[tokio::test]
