@@ -335,7 +335,7 @@ describe("wireLocomotion", () => {
       } as never,
       isFree: opts.isFree ?? (() => true),
       agentNotifySettings: { get: () => ({ enabled: false, port: 8770 }) } as never,
-      vrmSelection: { getActive: () => ({ id: "test", url: "/vrms/test.vrm" }) } as never,
+      state: { read: async () => ({}) as never },
       onStrollEnd: (bodyReleased: boolean) => strollEnds.push(bodyReleased),
       windowGeometry: {
         onResizeApplied: (bounds: { x: number; y: number; width: number; height: number }) =>

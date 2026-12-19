@@ -1,6 +1,6 @@
 /** Wires filler, TTS, and speech playback to the turn lifecycle. */
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig, UtteranceIdentity } from "../../../contract";
+import type { EndpointsConfig, OutputState, UtteranceIdentity } from "../../../contract";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnLog } from "../../../dispatcher/turn/turn";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
@@ -30,7 +30,7 @@ import type { TtsParamsSettings } from "../../../settings/voice/tts-params/tts-p
 import type { VoiceInputStatus } from "../../../ui/chips/voice-input-status";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
-import { createTtsReach, type TtsReach } from "./tts-reach";
+import { createTtsReach, type TtsReach, voiceOutputOf } from "./tts-reach";
 
 type VoiceRenderer = Pick<
   Renderer,
@@ -104,6 +104,8 @@ export interface VoicePipeline {
   reconnectTts(): Promise<boolean>;
   /** True when TTS is on, a TTS URL is configured, and the server is not marked unreachable. */
   voiceAvailable(): boolean;
+  /** Whether the voice can speak: off, on, or unreachable. */
+  voiceStatus(): OutputState["voice"];
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
@@ -307,6 +309,12 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,
     voiceAvailable: () => deps.ttsSettings.get().enabled && hasTtsUrl() && reach.isReachable(),
+    voiceStatus: () =>
+      voiceOutputOf({
+        enabled: deps.ttsSettings.get().enabled,
+        hasUrl: hasTtsUrl(),
+        reachable: reach.isReachable(),
+      }),
     dispose() {
       fillerLoop?.stop();
       speechPlayback.dispose();

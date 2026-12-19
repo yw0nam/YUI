@@ -15,7 +15,7 @@ const BODY_ACTION_DESCRIPTION =
   "position; leaves a perch or a peek. The " +
   "result is ok, or one word: not_found (no such window), blocked (every candidate window is " +
   "covered), interrupted (the user is holding her), busy (another move runs), unsupported, or " +
-  "timeout — the action is still running, and yui.look.body() tells the outcome.";
+  "timeout — the action is still running, and yui.state.read() tells the outcome.";
 
 function createBodyActionTool(getExecutor: () => AvatarExecutor | null): ClientTool {
   return {
@@ -77,8 +77,6 @@ export function createAvatarTools(getExecutor: () => AvatarExecutor | null): Cli
 
 /** The look block as help() prints it; read through createLookApi's declaration. */
 const LOOK_DECLARATION = `  look: {
-    /** Her posture, window origin and monitor, loaded body, and whether a move runs. */
-    body(): Promise<{ position: { x: number; y: number; monitor: number | null } | null; posture: string; vrm: { id: string; label: string } | null; moving: boolean } | "error: unsupported">;
     /** Windows she can sit on and the sides of the frontmost window she can peek from. */
     perch_targets(): Promise<{ windows: { app: string | null; title: string | null; rect: { x: number; y: number; width: number; height: number } }[]; edges: ("left" | "right")[] } | "error: unsupported">;
   };`;
@@ -97,7 +95,6 @@ export function createLookApi(getExecutor: () => AvatarExecutor | null): YuiName
   };
   return {
     methods: {
-      body: () => read((executor) => executor.state()),
       perch_targets: () => read((executor) => executor.perchTargets()),
     },
     declaration: LOOK_DECLARATION,

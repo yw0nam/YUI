@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { Posture, StateSnapshot } from "../../../contract";
+import type { StateSnapshot } from "../../../contract";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -97,7 +97,6 @@ function harness(over: Partial<AvatarExecutorDeps> & { snapshot?: StateSnapshot 
   );
   const release = vi.fn();
   const perchTargets = vi.fn(async () => TARGETS);
-  const posture: Posture = { state: "sitting" };
   const noteAvatarMoved = vi.fn();
   const noteAgentMove = vi.fn();
   const onRelocated = vi.fn(async () => {});
@@ -126,8 +125,6 @@ function harness(over: Partial<AvatarExecutorDeps> & { snapshot?: StateSnapshot 
       seat: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + 100 },
     }),
     floorTolerancePx: () => 24,
-    getPosture: () => posture,
-    getVrm: () => ({ id: "carlotta", label: "Carlotta" }),
     state: { read: readSnapshot },
     noteAvatarMoved,
     noteAgentMove,

@@ -18,7 +18,8 @@ export function samePosture(a: Posture, b: Posture): boolean {
   return (
     a.state === b.state &&
     a.perched_on?.app === b.perched_on?.app &&
-    a.perched_on?.window_title === b.perched_on?.window_title
+    a.perched_on?.window_title === b.perched_on?.window_title &&
+    a.perched_on?.edge === b.perched_on?.edge
   );
 }
 
@@ -30,7 +31,7 @@ export function samePosture(a: Posture, b: Posture): boolean {
  *  - avatar.walk_* → no render; the ambient walker owns the walk clip and only the posture moves.
  *  - avatar.climb_* → no render; the climber owns the climb clips and only the posture moves.
  *  - avatar.window_sit → the sit the climber reached on its own, rendered like a drop.
- *  - user.fall_land → no render; the faller owns the falling/landing clips and the posture is unchanged.
+ *  - user.fall_land, avatar.fall_start, avatar.fall_end → no render; the faller owns the clips and the posture moves.
  *  - avatar.jump → no render; the jumper owns the jump clip and the posture stays walking.
  * Returning null means no render.
  */
@@ -53,6 +54,8 @@ export function tier1Directive(env: BusEnvelope, log: Logger): ControlEnvelope |
       return { speech_text: "", motion: null };
     case "user.tap":
     case "user.fall_land":
+    case "avatar.fall_start":
+    case "avatar.fall_end":
     case "avatar.jump":
     case "avatar.climb_start":
     case "avatar.climb_end":

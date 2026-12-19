@@ -1,6 +1,7 @@
 /** help.test.ts — help() prints the yui API, a settings type with one literal line per exposed row, and nine rules. */
 
 import { describe, expect, expectTypeOf, it } from "vitest";
+import type { StateSnapshot } from "../../../../contract";
 import { createPluginsApi } from "../../../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../../../features/threads";
 import { createGuideApi } from "../../../guide/guide-docs";
@@ -11,7 +12,6 @@ import type { InfoDoc } from "./info-api";
 import type { RequestPlugin } from "./plugin-request-frame";
 import { type SelectionPort, selectionRows } from "./selection-rows";
 import type { WriteResults } from "./settings-api";
-import type { StateSnapshot } from "../../../../contract";
 import { createWaitingApi } from "./waiting-api";
 
 const label = (key: string) => `L(${key})`;
@@ -424,7 +424,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules in 11,833 bytes, under 11,838", () => {
+  it("declares the yui API and nine rules in 12,638 bytes, under 12,643", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -445,6 +445,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(11838);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(12643);
   });
 });

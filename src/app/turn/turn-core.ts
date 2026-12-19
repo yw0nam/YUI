@@ -210,9 +210,6 @@ export async function wireTurnCore(
     chatHistoryStore,
     signalHistoryStore,
     overheardStore,
-    relationsStore,
-    moodStore,
-    togetherStore,
   } = conversation;
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
@@ -296,13 +293,8 @@ export async function wireTurnCore(
     signalHistoryStore,
     contextHistory,
     overheardStore,
-    relationsStore,
-    moodStore,
-    togetherStore,
     agentSettings: settings.agentSettings,
     contextWordingSettings: settings.contextWordingSettings,
-    relationsSwitch: settings.relationsSwitch,
-    moodSwitch: settings.moodSwitch,
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
     toolPanelsSettings: settings.toolPanelsSettings,

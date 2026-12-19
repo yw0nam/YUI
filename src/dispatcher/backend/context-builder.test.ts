@@ -300,10 +300,7 @@ describe("context builder — do not disturb", () => {
   const local = (h: number, m: number) => new Date(2026, 10, 27, h, m).getTime();
 
   it.each([
-    [
-      "a Rest",
-      { kind: "rest" as const, since: local(21, 10), ends_local: "08:00" },
-    ],
+    ["a Rest", { kind: "rest" as const, since: local(21, 10), ends_local: "08:00" }],
     ["a Rest with no recorded start", { kind: "rest" as const }],
     ["an off span", { kind: "off_span" as const, ends_local: "12:00" }],
   ] as const)("carries %s from the core reader, read every turn", async (_name, dnd) => {
@@ -1077,13 +1074,20 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
     screenshot: { enabled: true, source: { kind: "monitor", index: 0 }, data_url: "data:x" },
   };
   const BODY = {
-    posture: { state: "sitting", perched_on: { app: "Cursor" } },
+    posture: { state: "sitting" as const, perched_on: { app: "Cursor" } },
     since: NOW - 720_000,
-  } as const;
+    for_min: 12,
+    place: "desktop" as const,
+    holding: null,
+    away: null,
+  };
   const FRONTMOST = { app: "Google Chrome", window_title: "Inbox", since: NOW - 240_000 };
 
   function text(env: BusEnvelope): string {
-    return renderClientContext(buildClientContext(CTX, env, BODY, FRONTMOST), NOW);
+    return renderClientContext(
+      buildClientContext(CTX, env, { body: BODY, frontmost: FRONTMOST }),
+      NOW,
+    );
   }
 
   it("renders a schedule cue and a proactive cue", () => {
@@ -1102,7 +1106,7 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
         'frontmost: Google Chrome — "Inbox" (for 4min)',
         "screenshot source: monitor 0",
-        "body: sitting on Cursor (for 12min)",
+        "body: sitting on the top edge of Cursor (for 12min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         'trigger: schedule cue "morning call"',
         "cue note (the user's own intent for this cue): say good morning",
       ].join("\n"),
@@ -1124,7 +1128,7 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
         'frontmost: Google Chrome — "Inbox" (for 4min)',
         "screenshot source: monitor 0",
-        "body: sitting on Cursor (for 12min)",
+        "body: sitting on the top edge of Cursor (for 12min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         'trigger: proactive cue "check in" (the user has been idle for 21min)',
         "cue note (the user's own intent for this cue): ask how it is going",
       ].join("\n"),

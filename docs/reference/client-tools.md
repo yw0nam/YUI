@@ -352,9 +352,16 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
-- `yui.state.read()` returns `running_since`, `last_together`, the `characters` with their `open` and `me` flags, `permissions.screen_recording`, and the `mood` and `together` readings.
-- `mood` is `{ emotion_id, intensity, reason, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
-- `together` is `{ first_met_on, day }`, or `null` before the first meeting.
+
+#### The state snapshot
+
+- `yui.state.read()` returns the window's one `StateSnapshot`: `time`, `timezone`, `body`, `output`, `frontmost`, `do_not_disturb`, `mood`, `relations`, `together`, `last_together`, `characters`, `running_since` and `permissions`, plus `threads_waiting` in `main` when a Thread waits.
+- `body` is `{ posture, since, for_min, place, holding, away, position, moving, vrm_id, vrm_label }`. `posture` carries the held posture and any `perched_on` window and `edge`.
+- `place` is `desktop` or `settings_stage`, `holding` is `quit_pill` or `null`, and `away` is `stepped_aside`, `presenting`, `screen_locked` or `null`.
+- `output` is `{ voice, bubble }`: `voice` is `on`, `off` or `unreachable`, and `bubble` is `always` or `voice_only`. `body.position` is the pet window's origin and monitor.
+- `mood` is `{ emotion_id, intensity, reason, updated_at, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
+- `together` is `{ first_met_on, day }`, or `null` before the first meeting. `characters` lists every preset with its `open` and `me` flags.
+- `permissions.screen_recording` is `granted`, `denied` or `unknown`.
 - `yui.info.read()` returns `os` as `"macos"`, `"windows"` or `"other"`, and the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
 
 A yui call that fails returns its error text as a value. Only a wrong argument throws: each namespace checks its own arguments and throws a `TypeError` whose message starts `yui.<namespace>.<method>:`. The guest reads that as `Error: yui.<namespace>.<method>: …`, because the sandbox hands a host rejection over as a plain `Error`.
@@ -452,10 +459,9 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 
 ### yui.look
 
-`yui.look` is in `main` only. It reads her body and her perch targets. Her moves stay with the `body_action` tool, and a screenshot with the `yui_look_screen` tool.
+`yui.look` is in `main` only. It reads her perch targets; her body state is `yui.state.read()`. Her moves stay with the `body_action` tool, and a screenshot with the `yui_look_screen` tool.
 
-- `body()` returns her body state: her position, posture, loaded body and whether a move runs. Without an executor it answers `error: unsupported`; a failed read answers `error: <message>`.
-- `perch_targets()` returns the windows she can sit on and the sides of the frontmost window she can peek from.
+- `perch_targets()` returns the windows she can sit on and the sides of the frontmost window she can peek from. Without an executor it answers `error: unsupported`; a failed read answers `error: <message>`.
 
 ### yui.threads
 

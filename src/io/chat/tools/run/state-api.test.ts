@@ -45,19 +45,7 @@ const SNAPSHOT: StateSnapshot = {
 describe("createStateApi", () => {
   it("returns the reader's snapshot unchanged", async () => {
     const read = vi.fn(async () => SNAPSHOT);
-    const deps = {
-      startedAt: async () => 0,
-      lastTogether: () => null,
-      presets: () => [],
-      openIds: () => [],
-      selfId: () => "",
-      screenRecording: async () => "granted",
-      mood: () => null,
-      together: () => null,
-      read,
-    };
-
-    const state = await createStateApi(deps)();
+    const state = await createStateApi({ read })();
 
     expect(state).toEqual(SNAPSHOT);
     expect(read).toHaveBeenCalledOnce();
@@ -68,18 +56,7 @@ describe("createStateApi", () => {
     const second = { ...SNAPSHOT, last_together: "2026-12-19T11:30:00+09:00" };
     const read = vi.fn<() => Promise<StateSnapshot>>();
     read.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
-    const deps = {
-      startedAt: async () => 0,
-      lastTogether: () => null,
-      presets: () => [],
-      openIds: () => [],
-      selfId: () => "",
-      screenRecording: async () => "granted",
-      mood: () => null,
-      together: () => null,
-      read,
-    };
-    const state = createStateApi(deps);
+    const state = createStateApi({ read });
 
     expect(await state()).toEqual(first);
     expect(await state()).toEqual(second);

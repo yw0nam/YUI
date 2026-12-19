@@ -6,7 +6,14 @@
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { InputContext, PreviousTurn, ToolStatus, Usage } from "../../contract";
+import type {
+  InputContext,
+  PreviousTurn,
+  StateCore,
+  StateReader,
+  ToolStatus,
+  Usage,
+} from "../../contract";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
@@ -35,6 +42,32 @@ function clientContextOf(messages: unknown): string {
     (m) => m.role === "system" && m.content.startsWith("<client_context>\n"),
   )!;
   return clientContextTextOf(block.content);
+}
+
+const STATE_CORE: StateCore = {
+  time: "2026-07-31T09:30:00+09:00",
+  timezone: "Asia/Seoul",
+  body: {
+    posture: { state: "standing" },
+    since: 0,
+    for_min: 0,
+    place: "desktop",
+    holding: null,
+    away: null,
+  },
+  output: { voice: "on", bubble: "always" },
+  mood: null,
+  relations: [],
+  together: null,
+  last_together: null,
+  characters: [],
+};
+
+function readerOf(over: Partial<StateCore>): StateReader {
+  return {
+    core: () => ({ ...STATE_CORE, ...over }),
+    read: async () => ({}) as never,
+  };
 }
 
 const script = createScriptedStream();
@@ -672,8 +705,6 @@ describe("backend_caller — do not disturb line on the request transports", () 
   it("carries the line in its serialized request", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env = userEnv("hi");
-    const endsAt = new Date();
-    endsAt.setHours(8, 0, 0, 0);
     caller = createBackendCaller({
       config: CONFIG,
       renderer: { applyDirective } as never,
@@ -682,11 +713,12 @@ describe("backend_caller — do not disturb line on the request transports", () 
       stream: script.stream,
       turnOutput,
       contextProviders: {
-        getRest: () => ({
-          kind: "rest",
-          choice: "morning",
-          startedAt: Date.now() - 720_000,
-          endsAt: endsAt.getTime() + 86_400_000,
+        reader: readerOf({
+          do_not_disturb: {
+            kind: "rest",
+            since: Date.now() - 720_000,
+            ends_local: "08:00",
+          },
         }),
       },
     });
@@ -705,8 +737,6 @@ describe("backend_caller — context wording overrides", () => {
       dnd_rest: "custom rest{{age}}{{ends}}",
       cue_note: "custom intent: {{context}}",
     }));
-    const endsAt = new Date();
-    endsAt.setHours(8, 0, 0, 0);
     caller = createBackendCaller({
       config: CONFIG,
       renderer: { applyDirective } as never,
@@ -716,11 +746,12 @@ describe("backend_caller — context wording overrides", () => {
       turnOutput,
       getContextWording,
       contextProviders: {
-        getRest: () => ({
-          kind: "rest",
-          choice: "morning",
-          startedAt: Date.now() - 720_000,
-          endsAt: endsAt.getTime() + 86_400_000,
+        reader: readerOf({
+          do_not_disturb: {
+            kind: "rest",
+            since: Date.now() - 720_000,
+            ends_local: "08:00",
+          },
         }),
       },
     });
@@ -754,11 +785,7 @@ describe("backend_caller — context wording overrides", () => {
       turnOutput,
       getContextWording: () => ({ dnd_rest: "x".repeat(260 * 1024) }),
       contextProviders: {
-        getRest: () => ({
-          kind: "rest",
-          choice: "until_off",
-          startedAt: Date.now(),
-        }),
+        reader: readerOf({ do_not_disturb: { kind: "rest", since: Date.now() } }),
       },
     });
     const details: number[] = [];
@@ -797,11 +824,8 @@ describe("backend_caller — context wording overrides", () => {
       turnOutput,
       getContextWording,
       contextProviders: {
-        getRest: () => ({
-          kind: "focus",
-          choice: "focus_25",
-          startedAt: Date.now() - 300_000,
-          endsAt: Date.now() + 1_200_000,
+        reader: readerOf({
+          do_not_disturb: { kind: "focus", since: Date.now() - 300_000 },
         }),
       },
       webSocketTurn: (frame) => {

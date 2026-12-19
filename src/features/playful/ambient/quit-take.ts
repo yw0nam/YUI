@@ -1,7 +1,7 @@
 /** Her side of the Quit take: answers in place or takes the held pill, holds it, and pushes one turn after a put-back. */
 
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
-import type { EmotionId } from "../../../contract";
+import type { EmotionId, Holding } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { MenuHold, MenuHoldRect } from "../../../io/bridge/settings-bridge";
 import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
@@ -33,6 +33,8 @@ export interface QuitTake {
   /** The menu closed (also the path of a confirmed quit, whose close comes first): she lets go. */
   drop(): void;
   hold(): MenuHold | undefined;
+  /** Whether she holds the Quit pill this moment. */
+  holding(): Holding;
   subscribe(cb: () => void): () => void;
   dispose(): void;
 }
@@ -275,6 +277,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     hover,
     drop,
     hold: () => holdValue,
+    holding: () => (holdValue && holdValue.phase !== "in_place" ? "quit_pill" : null),
     subscribe(cb) {
       subscribers.add(cb);
       return () => {

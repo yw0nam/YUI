@@ -197,9 +197,6 @@ function harness(
       opts.charHpx === null
         ? null
         : { seatPx: { x: 200, y: 300 }, charHpx: charHpxAt(drawn, drawnK) },
-    // Projected with the last fit onto the page as it is now.
-    getCharacterAnchor: () =>
-      opts.feet === null ? null : { x: 200, y: feetShareAt(drawn, drawnK) * real.height },
     getFrameFit: (width: number, height: number, k: number) =>
       opts.feet === null
         ? null
@@ -224,6 +221,9 @@ function harness(
     locomotion,
     renderer,
     hitTest: { setMoving: vi.fn() },
+    // Projected with the last fit onto the page as it is now.
+    characterAnchor: () =>
+      opts.feet === null ? null : { x: 200, y: feetShareAt(drawn, drawnK) * real.height },
     dock,
     ...(opts.windows && { placeAtScale }),
     refitTo,

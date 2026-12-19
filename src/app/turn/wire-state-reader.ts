@@ -1,0 +1,104 @@
+/** Wires this window's one StateSnapshot reader over its stores, Tauri reads and late-bound stage owners. */
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  AwayKind,
+  BodyState,
+  ClientContext,
+  FrontmostState,
+  Holding,
+  OutputState,
+  Place,
+  StateReader,
+} from "../../contract";
+import { createStateReader, type StateReaderPorts } from "../../dispatcher/backend/state-snapshot";
+import type { ThreadsClient } from "../../io/threads/threads-client";
+import { threadsWaitingProvider } from "../../io/threads/threads-waiting";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
+import { readAvatarPosition } from "../../io/window/geometry/screen-geometry";
+import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
+import {
+  type BubbleDisplay,
+  bubbleOutputOf,
+} from "../../settings/appearance/bubble-display-settings";
+import type { ActiveMood } from "../../settings/mood/mood-store";
+import type { PresetEntry } from "../../settings/preset/active-preset";
+import type { RestState } from "../../settings/rest/rest-choices";
+import type { TogetherReading } from "../../settings/together/together-store";
+
+/** The reader plus the setters for owners the bootstrap builds after the reader. */
+export interface StateReaderWiring {
+  reader: StateReader;
+  setBody(get: () => BodyState): void;
+  setVoice(get: () => OutputState["voice"]): void;
+  setPlace(get: () => Place): void;
+  setMoving(get: () => boolean): void;
+}
+
+export function wireStateReader(deps: {
+  frontmost(): FrontmostState | undefined;
+  rest(): RestState | null;
+  mood(nowMs: number): ActiveMood | null;
+  relations(): NonNullable<ClientContext["relations"]>;
+  together(nowMs: number): TogetherReading | null;
+  lastTogether(): number | null;
+  presets(): Pick<PresetEntry, "id" | "name">[];
+  openIds(): string[];
+  selfId(): string;
+  bubbleMode(): BubbleDisplay;
+  holding(): Holding;
+  away(): AwayKind;
+  vrm(): { id: string; label: string } | null;
+  threads: Pick<ThreadsClient, "threads"> | null;
+  footprint: ReadFootprint;
+  floorTolerancePx(): number;
+}): StateReaderWiring {
+  let body: () => BodyState = () => ({ posture: { state: "standing" }, since: Date.now() });
+  let voice: () => OutputState["voice"] = () => "off";
+  let place: () => Place = () => "desktop";
+  let moving: () => boolean = () => false;
+
+  const ports: StateReaderPorts = {
+    body: () => body(),
+    place: () => place(),
+    holding: deps.holding,
+    away: deps.away,
+    output: () => ({ voice: voice(), bubble: bubbleOutputOf(deps.bubbleMode()) }),
+    frontmost: deps.frontmost,
+    rest: deps.rest,
+    mood: deps.mood,
+    relations: deps.relations,
+    together: deps.together,
+    lastTogether: deps.lastTogether,
+    presets: deps.presets,
+    openIds: deps.openIds,
+    selfId: deps.selfId,
+    vrm: deps.vrm,
+    position: () =>
+      readAvatarPosition({
+        getWindow: screenWindow,
+        footprint: deps.footprint,
+        listMonitors: listScreenMonitors,
+        floorTolerancePx: deps.floorTolerancePx,
+      }),
+    moving: () => moving(),
+    startedAt: () => invoke<number>("app_started_at"),
+    screenRecording: () => invoke<string>("screen_recording_permission"),
+    threadsWaiting: threadsWaitingProvider(deps.threads),
+  };
+
+  return {
+    reader: createStateReader(ports),
+    setBody(get) {
+      body = get;
+    },
+    setVoice(get) {
+      voice = get;
+    },
+    setPlace(get) {
+      place = get;
+    },
+    setMoving(get) {
+      moving = get;
+    },
+  };
+}

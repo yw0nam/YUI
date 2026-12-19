@@ -39,6 +39,8 @@ export function classify(env: BusEnvelope): Classification {
     n === "avatar.climb_end" ||
     n === "avatar.window_sit" ||
     n === "avatar.jump" ||
+    n === "avatar.fall_start" ||
+    n === "avatar.fall_end" ||
     n === "user.fall_land"
   ) {
     return { tier: 1, target: "tier1" };

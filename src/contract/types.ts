@@ -235,11 +235,13 @@ export type ScreenSource =
   | { kind: "window"; app: string; window_title: string };
 
 export interface Posture {
-  state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing";
+  state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling";
   perched_on?: {
     /** Stable app-owner name. */
     app?: string;
     window_title?: string;
+    /** The edge she rests on: the top of a window she sits on, or the left or right side she peeks from. */
+    edge?: "top" | "left" | "right";
   };
 }
 
@@ -248,6 +250,106 @@ export interface BodyState {
   posture: Posture;
   /** Epoch ms (wall clock) of the posture change — survives the window being hidden. */
   since: number;
+}
+
+/** Whether the pose holds: a cue's emotion plays and its motion is dropped. */
+export function poseHolds(posture: Pick<Posture, "state">): boolean {
+  return posture.state === "sitting" || posture.state === "peeking";
+}
+
+/** Pet window origin in screen points, plus the monitor holding it. */
+export interface AvatarPosition {
+  x: number;
+  y: number;
+  monitor: number | null;
+}
+
+/** Where the body is: on the desktop, or on the Settings stage during a visit. */
+export type Place = "desktop" | "settings_stage";
+/** What she holds, if anything: the Quit pill during a Quit take. */
+export type Holding = "quit_pill" | null;
+/** What keeps her away, if anything: manual Step aside, a presentation hold, or the OS screen lock. */
+export type AwayKind = "stepped_aside" | "presenting" | "screen_locked" | null;
+
+/** Whether her voice can speak, and whether the reply bubble shows. */
+export interface OutputState {
+  voice: "on" | "off" | "unreachable";
+  bubble: "always" | "voice_only";
+}
+
+/** The body facts every turn and every Pull reads. */
+export interface StateBody {
+  posture: Posture;
+  since: number;
+  /** Whole minutes since `since`. */
+  for_min: number;
+  place: Place;
+  holding: Holding;
+  away: AwayKind;
+}
+
+/** The body facts Pull and loopback HTTP add to the core. */
+export interface StateBodySnapshot extends StateBody {
+  position: AvatarPosition | null;
+  moving: boolean;
+  vrm_id: string | null;
+  vrm_label: string | null;
+}
+
+/** One character's Mood in force at the snapshot's time: the decayed intensity, never the stored record's. */
+export interface MoodFact {
+  emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed";
+  /** The strength after decay. */
+  intensity: "low" | "medium" | "high";
+  reason: string;
+  updated_at: number;
+}
+
+/** One preset in the window registry: its name, whether its window is open, and whether it is this window's preset. */
+export interface CharacterEntry {
+  name: string;
+  open: boolean;
+  me: boolean;
+}
+
+/** The facts every turn and every Pull reads, from one reader. */
+export interface StateCore {
+  /** ISO 8601 local wall-clock time with offset. */
+  time: string;
+  /** IANA time zone name. */
+  timezone: string;
+  body: StateBody;
+  output: OutputState;
+  frontmost?: FrontmostState;
+  do_not_disturb?: ClientContext["do_not_disturb"];
+  mood: MoodFact | null;
+  relations: NonNullable<ClientContext["relations"]>;
+  together: { first_met_on: string; day: number } | null;
+  /** Local ISO time of the last recorded presence, or null before the first. */
+  last_together: string | null;
+  /** Every preset, open ones in open order then the rest in registry order. */
+  characters: CharacterEntry[];
+}
+
+/** The Mood facts Pull adds the minutes since the write to. */
+export interface StateMoodSnapshot extends MoodFact {
+  for_min: number;
+}
+
+/** Everything Pull and loopback HTTP read: the core plus the async facts only they need. */
+export interface StateSnapshot extends StateCore {
+  body: StateBodySnapshot;
+  mood: StateMoodSnapshot | null;
+  running_since: string;
+  permissions: { screen_recording: "granted" | "denied" | "unknown" };
+  /** Main's window only, when a Thread waits. */
+  threads_waiting?: ClientContext["threads_waiting"];
+}
+
+/** The one state reader: core() is synchronous for Push; read() adds the async facts. */
+export interface StateReader {
+  core(nowMs?: number): StateCore;
+  read(): Promise<StateSnapshot>;
 }
 
 /** Latest frontmost-window sample. Fields absent when the platform did not resolve them. */
@@ -606,7 +708,9 @@ export interface ClientContext {
     blocked?: true;
   };
   /** Populated on every turn; `standing` is the free-state posture. */
-  body_state?: BodyState;
+  body_state?: StateBody;
+  /** Whether her voice can speak and whether the reply bubble shows; absent when no reader is wired. */
+  output?: OutputState;
   /** Present while a Rest, a Focus or an active-hours off span holds the character's own turns. */
   do_not_disturb?: {
     kind: "rest" | "focus" | "off_span";
@@ -637,13 +741,7 @@ export interface ClientContext {
     note?: string;
   }[];
   /** This character's Mood in force; absent while the Mood switch is off or the Mood decayed under its floor. */
-  mood?: {
-    emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed";
-    /** The strength after decay: `low`, `medium`, or `high`. */
-    band: "low" | "medium" | "high";
-    reason: string;
-    updated_at: number;
-  };
+  mood?: MoodFact;
   /** The day the character first met the user and the calendar day count; absent until a first meeting. */
   together?: { first_met_on: string; day: number };
   /** The other open presets' names as the tools accept them, read this turn; absent when none. */

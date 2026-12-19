@@ -38,16 +38,9 @@ import { createPresence } from "../../io/presence/presence";
 import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Renderer } from "../../renderer";
-import { createActiveMood } from "../../settings/mood/active-mood";
 import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
-import {
-  presetIdForWindow,
-  readPresetList,
-  readPresetName,
-} from "../../settings/preset/active-preset";
-import { readOpenPresetEntries, readOpenPresetIds } from "../../settings/preset/pet-windows";
-import { readRelationLines } from "../../settings/relations/relation-lines";
-import { targetLabels } from "../../settings/relations/relation-targets";
+import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
+import { readOpenPresetIds } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { applyToolStatus } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
@@ -109,13 +102,10 @@ export function wireDispatcher(deps: {
   signalHistoryStore: ConversationStores["signalHistoryStore"];
   contextHistory: ConversationStores["contextHistory"];
   overheardStore: ConversationStores["overheardStore"];
-  relationsStore: ConversationStores["relationsStore"];
-  moodStore: ConversationStores["moodStore"];
-  togetherStore: ConversationStores["togetherStore"];
+
   agentSettings: SettingsStores["agentSettings"];
   contextWordingSettings?: SettingsStores["contextWordingSettings"];
-  relationsSwitch: SettingsStores["relationsSwitch"];
-  moodSwitch: SettingsStores["moodSwitch"];
+
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
@@ -124,7 +114,7 @@ export function wireDispatcher(deps: {
   /** The character's dominant hand the panel state follows. */
   dominantHandSettings: SettingsStores["dominantHandSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
-  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest">;
+  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap">;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
   hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
@@ -132,8 +122,10 @@ export function wireDispatcher(deps: {
   scheduleSettings: Pick<SettingsStores["scheduleSettings"], "get" | "setEnabled">;
   screenshotSettings: SettingsStores["screenshotSettings"];
   screenCapturer: ScreenCapturer;
-  contextProviders: Required<Pick<ContextProviders, "getFrontmost">> &
-    Pick<ContextProviders, "getThreadsWaiting">;
+  contextProviders: { reader: NonNullable<ContextProviders["reader"]> } & Pick<
+    ContextProviders,
+    "getThreadsWaiting"
+  >;
   voice: Pick<VoicePipeline, "turnOutput" | "speakFailure">;
   turnLog: TurnLog;
   previousTurn: PreviousTurnSlot;
@@ -152,6 +144,13 @@ export function wireDispatcher(deps: {
   isDeferringProactive?: CreateDeps["isDeferringProactive"];
   /** Records one line per self-started candidate when it ended. */
   candidates: CandidateRecorder;
+  /** Test seams: the collaborators the wiring constructs. */
+  collaborators?: {
+    createDispatcher?: typeof createDispatcher;
+    createBackendCaller?: typeof createBackendCaller;
+    createGuardrails?: typeof createGuardrails;
+    createProactivePacer?: typeof createProactivePacer;
+  };
   register: (teardown: () => void) => void;
 }): {
   dispatcher: Dispatcher;
@@ -179,12 +178,7 @@ export function wireDispatcher(deps: {
     signalHistoryStore,
     contextHistory,
     overheardStore,
-    relationsStore,
-    moodStore,
-    togetherStore,
     agentSettings,
-    relationsSwitch,
-    moodSwitch,
     getCardText,
     guardrailsSettings,
     toolPanelsSettings,
@@ -231,6 +225,13 @@ export function wireDispatcher(deps: {
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
   const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary(), windowTools));
 
+  const {
+    createDispatcher: buildDispatcher = createDispatcher,
+    createBackendCaller: buildBackendCaller = createBackendCaller,
+    createGuardrails: buildGuardrails = createGuardrails,
+    createProactivePacer: buildPacer = createProactivePacer,
+  } = deps.collaborators ?? {};
+
   const overheard = createOverheardReader({
     selfPresetId: presetIdForWindow(),
     otherPresetIds: readOpenPresetIds,
@@ -239,13 +240,7 @@ export function wireDispatcher(deps: {
     cursors: overheardStore,
   });
 
-  const activeMood = createActiveMood({
-    store: moodStore,
-    enabled: () => moodSwitch.get().enabled,
-    subscribeEnabled: moodSwitch.subscribe,
-  });
-
-  const backendCaller = createBackendCaller({
+  const backendCaller = buildBackendCaller({
     get config() {
       return getEndpoints();
     },
@@ -267,21 +262,9 @@ export function wireDispatcher(deps: {
         const capture = await screenCapturer.capture(screenshot.source);
         return buildScreenshotBlock(screenshot, capture ?? undefined);
       },
-      getBodyState: () => dispatcher.getBodyState(),
       getPrevious: previousTurn.get,
       getToolSwitches: () => turnTools().switches(),
       getOverheard: overheard.read,
-      getRelations: () =>
-        readRelationLines(
-          relationsStore.all(),
-          presetIdForWindow(),
-          readPresetList(),
-          relationsSwitch.get().enabled,
-        ),
-      getMood: () => activeMood.read(Date.now()) ?? undefined,
-      getTogether: () => togetherStore.read(Date.now()) ?? undefined,
-      getOpenCharacters: () => [...targetLabels(readOpenPresetEntries(presetIdForWindow())).keys()],
-      getRest: () => activeHours.rest(),
     },
     commitOverheard: overheard.commit,
     contextHistory,
@@ -301,10 +284,10 @@ export function wireDispatcher(deps: {
         if (state.kind !== "ready") cb();
       }) ?? (() => {}),
   });
-  const guardrails = createGuardrails(getGuardrails());
+  const guardrails = buildGuardrails(getGuardrails());
   // Read per envelope, so an edited row applies to the next one.
   const addressedChain = createAddressedChain(() => getGuardrails().rate_limit.addressed_chain_max);
-  const pacer = createProactivePacer({ getIntervalMs: activeHours.gapMs });
+  const pacer = buildPacer({ getIntervalMs: activeHours.gapMs });
   register(pacer.stop);
   register(activeHours.subscribeGap(() => pacer.noteIntervalChanged()));
   register(wireGuardrailsOverrides({ guardrails, store: guardrailsSettings, getGuardrails }));
@@ -321,7 +304,7 @@ export function wireDispatcher(deps: {
     turnNotice,
     showVoiceError,
   });
-  const dispatcher = createDispatcher({
+  const dispatcher = buildDispatcher({
     bus,
     renderer,
     backendCaller,

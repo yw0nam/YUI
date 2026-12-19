@@ -163,7 +163,10 @@ describe("dispatcher — posture", () => {
     [
       "user.window_sit_drop",
       { edge_local_ypx: 30, app: "Notes", window_title: "Meeting notes" },
-      { state: "sitting", perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" } },
+      {
+        state: "sitting",
+        perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" },
+      },
     ],
     ["user.window_sit_enter", undefined, { state: "sitting" }],
     [
@@ -177,7 +180,10 @@ describe("dispatcher — posture", () => {
     [
       "avatar.window_sit",
       { edge_local_ypx: 420, app: "Notes", window_title: "Meeting notes" },
-      { state: "sitting", perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" } },
+      {
+        state: "sitting",
+        perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" },
+      },
     ],
   ] as const)("derives posture from %s", async (event_name, payload, expected) => {
     dispatcher.start();
@@ -198,6 +204,7 @@ describe("dispatcher — posture", () => {
       perched_on: { app: "Orca", window_title: "Notes", edge: "left" },
     });
 
+    const first = dispatcher.getBodyState()!.since;
     vi.setSystemTime(NOW + 60_000);
     await pushPostureEvent("user.peek_drop", {
       side: "right",
@@ -209,7 +216,7 @@ describe("dispatcher — posture", () => {
       state: "peeking",
       perched_on: { app: "Orca", window_title: "Notes", edge: "right" },
     });
-    expect(dispatcher.getBodyState()?.since).toBe(NOW + 60_000);
+    expect(dispatcher.getBodyState()?.since).toBeGreaterThan(first);
   });
 
   it("reports falling on avatar.fall_start, survives a late user.drag_end, and stands on avatar.fall_end", async () => {
@@ -218,10 +225,12 @@ describe("dispatcher — posture", () => {
 
     await pushPostureEvent("avatar.fall_start");
     expect(dispatcher.getPosture()).toEqual({ state: "falling" });
+    expect(applyDirective).not.toHaveBeenCalled();
 
     await pushPostureEvent("user.drag_end");
     expect(dispatcher.getPosture()).toEqual({ state: "falling" });
 
+    applyDirective.mockClear();
     await pushPostureEvent("avatar.fall_end");
     expect(dispatcher.getPosture()).toEqual({ state: "standing" });
     expect(applyDirective).not.toHaveBeenCalled();
@@ -246,7 +255,7 @@ describe("dispatcher — posture", () => {
     });
     expect(dispatcher.getPosture()).toEqual({
       state: "sitting",
-      perched_on: { app: "Notes", window_title: "Meeting notes" },
+      perched_on: { app: "Notes", window_title: "Meeting notes", edge: "top" },
     });
 
     await pushPostureEvent("user.peek_drop", {
@@ -483,7 +492,10 @@ describe("dispatcher — posture", () => {
   it("noteAvatarMoved() restamps standing and resets since", async () => {
     dispatcher.start();
     await pushPostureEvent("user.window_sit_drop", { edge_local_ypx: 30 });
-    expect(dispatcher.getPosture()).toEqual({ state: "sitting" });
+    expect(dispatcher.getPosture()).toEqual({
+      state: "sitting",
+      perched_on: { edge: "top" },
+    });
 
     vi.setSystemTime(NOW + 60_000);
     dispatcher.noteAvatarMoved();

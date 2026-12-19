@@ -11,10 +11,10 @@
  *   2. seatGlobal = the seat the footprint reports (screen points).
  *   3. windows = invoke("list_windows")  (front-to-back, topmost first).
  *   4. target = first window whose catch zone contains the seat (topmost wins).
- *   5. hit → proactive.window_sit at once, the sit crossfades in place, then
- *      user.window_sit_drop { edge_local_ypx } + arm the poll on target.windowNumber,
- *      both read off the host as it is when the sit lands; miss → user.window_sit_exit
- *      when the character was sitting or peeking at pickup.
+ *   5. hit → the sit crossfades in place, then user.window_sit_drop { edge_local_ypx }
+ *      and proactive.window_sit are pushed and the poll arms on target.windowNumber,
+ *      both read off the host as it is when the sit lands; a lost sit pushes nothing;
+ *      miss → user.window_sit_exit when the character was sitting or peeking at pickup.
  *
  * A mover that seated the character itself adopts the same poll through `adoptSit`,
  * which arms on a window without pushing anything. The armed state and its detach
@@ -276,18 +276,6 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
     charHpx: number,
     suppressCue: boolean,
   ): Promise<SettleOutcome> {
-    if (!suppressCue) {
-      const windowSitCue = getGestureCues().window_sit;
-      bus.push({
-        source: "os_event_watcher",
-        event_name: "proactive.window_sit",
-        ts: Date.now(),
-        payload: {
-          cue_id: "window_sit",
-          ...cueFields(windowSitCue, dropped.name),
-        },
-      });
-    }
     if ((await deps.sitDown()) !== "done") {
       log.debug("perch.sit_interrupted", { targetWindowNumber: dropped.windowNumber });
       return { kind: "interrupted" };
@@ -312,6 +300,18 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
         window_title: target.name,
       },
     });
+    if (!suppressCue) {
+      const windowSitCue = getGestureCues().window_sit;
+      bus.push({
+        source: "os_event_watcher",
+        event_name: "proactive.window_sit",
+        ts: Date.now(),
+        payload: {
+          cue_id: "window_sit",
+          ...cueFields(windowSitCue, target.name),
+        },
+      });
+    }
     perch.arm("sit", target.windowNumber, { x: target.x, y: target.y }, charHpx, "commit");
     return { kind: "sit", app: target.ownerName, window_title: target.name };
   }

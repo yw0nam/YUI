@@ -23,6 +23,7 @@
 
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
 import type { StageConfig } from "../../../config/validators/avatar/types";
+import type { Place } from "../../../contract";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
 import {
   clampToWorkArea,
@@ -84,7 +85,6 @@ export interface SettingsVisitDeps {
     | "getCurrentMotionTime"
     | "setPeekTarget"
     | "getPerchProbe"
-    | "getCharacterAnchor"
     | "getFrameFit"
     | "setStageFraming"
     | "vanish"
@@ -92,6 +92,8 @@ export interface SettingsVisitDeps {
     | "land"
   >;
   hitTest: { setMoving(moving: boolean): void };
+  /** Her feet anchor in her window's client CSS px, or null when no VRM is loaded. */
+  characterAnchor(): { x: number; y: number } | null;
   /** Links her window into the settings window; resolves whether a native link is in effect. */
   dock: { attach(): Promise<boolean>; detach(): Promise<void> };
   /** Windows: frames her in the settings window's physical px; resolves false when she is already there. */
@@ -116,6 +118,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   place(): Promise<void>;
   /** A mover took her window: a desktop size she is owed comes back, bottom-centre where she is. */
   restoreSize(): Promise<void>;
+  /** Where she is for the snapshot: on the Settings stage while this window's visit runs, else desktop. */
+  placeOf(): Place;
 } {
   const { locomotion, renderer } = deps;
   const key = `yui.settings-visit.${deps.settingsLabel}`;
@@ -221,7 +225,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   /** She is picked up and held still; no VRM ticks the clock, so none holds her. */
   async function pickUp(): Promise<void> {
     dragClaim = renderer.playMotion({ id: DRAG_MOTION_ID });
-    const holdMs = renderer.getCharacterAnchor() ? deps.stage().pickup_hold_ms : 0;
+    const holdMs = deps.characterAnchor() ? deps.stage().pickup_hold_ms : 0;
     if (holdMs > 0) await tickUntil((elapsedMs) => elapsedMs >= holdMs);
   }
 
@@ -271,7 +275,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       await deps.refitTo(to.width, to.height);
       if (id !== move) return;
       hidden = false;
-      const feet = renderer.getCharacterAnchor();
+      const feet = deps.characterAnchor();
       await (mode === "vanish" && feet ? renderer.land(feet) : renderer.appear());
       log.info("settings_visit_move", {
         mode,
@@ -459,7 +463,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     log.info("settings_visit_docked", {
       native,
       stageSpot: spot,
-      feet: renderer.getCharacterAnchor()?.y ?? null,
+      feet: deps.characterAnchor()?.y ?? null,
       frame: target,
     });
     if (angry) setDown({ id: SULK_MOTION_ID });
@@ -590,5 +594,6 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     goHome: () => releaseOnFailure(goHome()),
     place,
     restoreSize,
+    placeOf: () => (session === "on-stage" ? "settings_stage" : "desktop"),
   };
 }

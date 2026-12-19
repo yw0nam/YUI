@@ -5,7 +5,16 @@
  * `trigger: user message` line with its idle clause, so those shapes stay stable.
  */
 
-import type { ClientContext, TriggerMeta, TurnEnded } from "../../contract";
+import type {
+  AwayKind,
+  ClientContext,
+  Posture,
+  StateBody,
+  StateCore,
+  TriggerMeta,
+  TurnEnded,
+} from "../../contract";
+import { poseHolds } from "../../contract";
 import { oneLine, stripContextTags } from "../../io/chat/one-line";
 import { renderGuideBlock } from "../../io/guide/guide-docs";
 import {
@@ -115,13 +124,64 @@ function renderScreenshot(
   return `screenshot source: window ${oneLine(source.app)} — "${oneLine(source.window_title)}"${blocked}`;
 }
 
+/** The body state word for every posture state; sitting and peeking add their edge below. */
+const POSTURE_WORDING = {
+  standing: "standing",
+  sitting: "sitting",
+  peeking: "peeking",
+  dragging: "dragging",
+  walking: "walking",
+  climbing: "climbing",
+  falling: "falling",
+} satisfies Record<Posture["state"], string>;
+
+const AWAY_WORDING = {
+  stepped_aside: ", stepped aside",
+  presenting: ", in a presentation",
+  screen_locked: ", screen locked",
+} satisfies Record<NonNullable<AwayKind>, string>;
+
+function perchLabel(perched: Posture["perched_on"]): string {
+  const label = perched?.app ?? perched?.window_title;
+  return label ? ` of ${oneLine(label)}` : "";
+}
+
+function postureWording(body: StateBody): string {
+  const posture = body.posture;
+  if (body.place === "settings_stage") return `${posture.state} on the Settings stage`;
+  const perched = posture.perched_on;
+  const side = perched?.edge === "left" || perched?.edge === "right" ? perched.edge : null;
+  if (posture.state === "sitting") {
+    const edge = side ?? "top";
+    return `${POSTURE_WORDING.sitting} on the ${edge} edge${perched ? perchLabel(perched) : ""}`;
+  }
+  if (posture.state === "peeking") {
+    if (side) return `${POSTURE_WORDING.peeking} from the ${side} edge${perchLabel(perched)}`;
+    const label = perched?.app ?? perched?.window_title;
+    return `${POSTURE_WORDING.peeking}${label ? ` on ${oneLine(label)}` : ""}`;
+  }
+  const label = perched?.app ?? perched?.window_title;
+  return `${POSTURE_WORDING[posture.state]}${label ? ` on ${oneLine(label)}` : ""}`;
+}
+
 function renderBody(bodyState: ClientContext["body_state"], nowMs: number): string | undefined {
   if (!bodyState) return undefined;
-  const perchedOn = bodyState.posture.perched_on;
-  const onLabel = perchedOn?.app ?? perchedOn?.window_title;
-  const on = onLabel ? ` on ${oneLine(onLabel)}` : "";
+  const holding = bodyState.holding === "quit_pill" ? ", holding the Quit pill" : "";
+  const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
   const mins = minutesSince(bodyState.since, nowMs);
-  return `body: ${bodyState.posture.state}${on} (for ${mins}min)`;
+  const holds = poseHolds(bodyState.posture)
+    ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
+    : "";
+  return `body: ${postureWording(bodyState)}${holding}${away} (for ${mins}min)${holds}`;
+}
+
+function renderOutput(output: ClientContext["output"]): string | undefined {
+  if (!output) return undefined;
+  const parts: string[] = [];
+  if (output.voice === "off") parts.push("voice off");
+  else if (output.voice === "unreachable") parts.push("voice unreachable");
+  if (output.bubble === "voice_only") parts.push("bubble voice only");
+  return parts.length > 0 ? `output: ${parts.join(", ")}` : undefined;
 }
 
 /** `Nmin ago` under an hour, `Nh ago` under a day, else `Nd ago`. */
@@ -173,7 +233,7 @@ function renderMood(
 ): string[] {
   if (!mood) return [];
   const lines = [
-    `mood: ${mood.emotion_id} (${mood.band}, for ${minutesSince(mood.updated_at, nowMs)}min) — "${oneLine(mood.reason)}"`,
+    `mood: ${mood.emotion_id} (${mood.intensity}, for ${minutesSince(mood.updated_at, nowMs)}min) — "${oneLine(mood.reason)}"`,
   ];
   if (wordingOverride(wording, "mood_direction")) {
     lines.push(renderWordingLine("mood_direction", {}, wording));
@@ -407,10 +467,11 @@ function waitedLines(
 }
 
 function renderTrigger(
-  trigger: TriggerMeta,
+  clientContext: ClientContext,
   nowMs: number,
   wording: ContextWordingOverrides | undefined,
 ): string[] {
+  const trigger = clientContext.trigger;
   const lines: string[] = [];
   const idleMin =
     trigger.idle_elapsed_min == null
@@ -453,8 +514,7 @@ function renderTrigger(
         wording,
       )}${waitedAge}`,
     );
-    const lastTogether = lastTogetherOf(trigger.milestone, nowMs);
-    if (lastTogether) lines.push(lastTogether);
+    lines.push(...CORE_LINES.last_together(clientContext, nowMs, wording));
   } else if (trigger.addressed) {
     lines.push(addressedHeadline(trigger.addressed, nowMs, wording));
     if (trigger.addressed.exchange) lines.push(exchangeLine(trigger.addressed.exchange));
@@ -535,32 +595,68 @@ function renderSkill(skill: ClientContext["skill"]): string | undefined {
   );
 }
 
+type CoreLine = (
+  clientContext: ClientContext,
+  nowMs: number,
+  wording?: ContextWordingOverrides,
+) => string[];
+
+/** Every StateCore key Push renders, so a new core fact cannot be silently left out of the prompt block. */
+const CORE_LINES: Record<keyof StateCore, CoreLine> = {
+  time: (cc) => [`time: ${cc.env.timestamp} (${cc.env.timezone})`],
+  timezone: () => [],
+  frontmost: (cc, nowMs) => {
+    const line = renderFrontmost(cc.env.frontmost, nowMs);
+    return line ? [line] : [];
+  },
+  do_not_disturb: (cc, nowMs, wording) => {
+    const line = renderDoNotDisturb(cc.do_not_disturb, nowMs, wording);
+    return line ? [line] : [];
+  },
+  body: (cc, nowMs) => {
+    const line = renderBody(cc.body_state, nowMs);
+    return line ? [line] : [];
+  },
+  output: (cc) => {
+    const line = renderOutput(cc.output);
+    return line ? [line] : [];
+  },
+  relations: (cc, nowMs) => renderRelations(cc.relations, nowMs),
+  mood: (cc, nowMs, wording) => renderMood(cc.mood, nowMs, wording),
+  together: (cc) => {
+    const line = renderTogether(cc.together);
+    return line ? [line] : [];
+  },
+  last_together: (cc, nowMs) => {
+    const milestone = cc.trigger.milestone;
+    const line = milestone ? lastTogetherOf(milestone, nowMs) : undefined;
+    return line ? [line] : [];
+  },
+  characters: (cc) => {
+    const line = renderOpenCharacters(cc.open_characters);
+    return line ? [line] : [];
+  },
+} satisfies Record<keyof StateCore, CoreLine>;
+
 export function renderClientContext(
   clientContext: ClientContext,
   nowMs: number,
   wording?: ContextWordingOverrides,
 ): string {
-  const lines: string[] = [`time: ${clientContext.env.timestamp} (${clientContext.env.timezone})`];
-
-  const frontmost = renderFrontmost(clientContext.env.frontmost, nowMs);
-  if (frontmost) lines.push(frontmost);
-
-  const dnd = renderDoNotDisturb(clientContext.do_not_disturb, nowMs, wording);
-  if (dnd) lines.push(dnd);
+  const lines: string[] = [];
+  lines.push(...CORE_LINES.time(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.frontmost(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.do_not_disturb(clientContext, nowMs, wording));
 
   const screenshot = renderScreenshot(clientContext.screenshot, wording);
   if (screenshot) lines.push(screenshot);
 
-  const body = renderBody(clientContext.body_state, nowMs);
-  if (body) lines.push(body);
-
-  lines.push(...renderRelations(clientContext.relations, nowMs));
-  lines.push(...renderMood(clientContext.mood, nowMs, wording));
-  const together = renderTogether(clientContext.together);
-  if (together) lines.push(together);
-
-  const openCharacters = renderOpenCharacters(clientContext.open_characters);
-  if (openCharacters) lines.push(openCharacters);
+  lines.push(...CORE_LINES.body(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.output(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.relations(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.mood(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.together(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.characters(clientContext, nowMs, wording));
 
   const threads = renderThreadsWaiting(clientContext.threads_waiting);
   if (threads) lines.push(threads);
@@ -576,7 +672,7 @@ export function renderClientContext(
 
   lines.push(...renderOverheard(clientContext.overheard, nowMs));
 
-  lines.push(...renderTrigger(clientContext.trigger, nowMs, wording));
+  lines.push(...renderTrigger(clientContext, nowMs, wording));
 
   if (clientContext.trigger.guide) lines.push(renderGuideBlock(clientContext.trigger.guide));
 

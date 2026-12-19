@@ -1,9 +1,196 @@
 /** One canonical StateSnapshot reader: core() feeds Push, read() feeds Pull and loopback HTTP. */
 
-/** Builds the one state reader over the window's owners. */
-export function createStateReader(_ports: unknown): {
-  core(nowMs?: number): unknown;
-  read(): Promise<unknown>;
-} {
-  return { core: () => ({}), read: async () => ({}) };
+import type {
+  AvatarPosition,
+  AwayKind,
+  BodyState,
+  CharacterEntry,
+  ClientContext,
+  FrontmostState,
+  Holding,
+  OutputState,
+  Place,
+  StateCore,
+  StateReader,
+  StateSnapshot,
+} from "../../contract";
+import type { ActiveMood } from "../../settings/mood/mood-store";
+import type { PresetEntry } from "../../settings/preset/active-preset";
+import type { RestState } from "../../settings/rest/rest-choices";
+import { clockOf } from "../../settings/rest/rest-end";
+import type { TogetherReading } from "../../settings/together/together-store";
+
+/** The clock, posture ledger and store reads the reader asks; every port is synchronous except the Pull-only reads. */
+export interface StateReaderPorts {
+  /** Wall clock in epoch ms; defaults to Date.now. */
+  now?: () => number;
+  /** IANA time zone name; defaults to the host's. */
+  timezone?: () => string;
+  /** The held posture ledger. */
+  body(): BodyState;
+  place(): Place;
+  holding(): Holding;
+  away(): AwayKind;
+  output(): OutputState;
+  frontmost(): FrontmostState | undefined;
+  /** The Rest, Focus or off span holding her own turns, or null. */
+  rest(): RestState | null;
+  /** This character's Mood in force at nowMs, or null. */
+  mood(nowMs: number): ActiveMood | null;
+  /** The relation lines toward each rated target. */
+  relations(): NonNullable<ClientContext["relations"]>;
+  together(nowMs: number): TogetherReading | null;
+  /** Epoch ms of the user's last recorded presence, or null before the first. */
+  lastTogether(): number | null;
+  presets(): Pick<PresetEntry, "id" | "name">[];
+  openIds(): string[];
+  selfId(): string;
+  vrm(): { id: string; label: string } | null;
+  position(): Promise<AvatarPosition | null>;
+  moving(): boolean;
+  startedAt(): Promise<number>;
+  screenRecording(): Promise<string>;
+  threadsWaiting?: () => ClientContext["threads_waiting"];
+}
+
+const MINUTE = 60_000;
+
+/** `max(0, round((nowMs - sinceMs) / 60000))`. */
+export function minutesSince(sinceMs: number, nowMs: number): number {
+  return Math.max(0, Math.round((nowMs - sinceMs) / MINUTE));
+}
+
+export function resolveTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/** Epoch ms as ISO 8601 in `timeZone`, with its offset. */
+export function localIso(ts: number, timeZone: string): string {
+  const date = new Date(ts);
+  try {
+    const local = new Intl.DateTimeFormat("sv-SE", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    })
+      .format(date)
+      .replace(" ", "T");
+    const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+      .formatToParts(date)
+      .find((part) => part.type === "timeZoneName")?.value;
+    const offset =
+      name && name !== "GMT" && name !== "UTC" ? name.replace(/^(?:GMT|UTC)/, "") : "+00:00";
+    return `${local}${offset}`;
+  } catch {
+    return date.toISOString();
+  }
+}
+
+/** The context's own projection of what holds her turns. */
+export function doNotDisturbOf(rest: RestState): NonNullable<ClientContext["do_not_disturb"]> {
+  return {
+    kind: rest.kind === "quiet" ? "off_span" : rest.kind,
+    ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
+    ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
+  };
+}
+
+function screenRecordingOf(permission: string): StateSnapshot["permissions"]["screen_recording"] {
+  return permission === "granted" || permission === "denied" ? permission : "unknown";
+}
+
+/** Every preset: the open ones in open order, then the rest in registry order. */
+function charactersOf(
+  presets: Pick<PresetEntry, "id" | "name">[],
+  openIds: string[],
+  selfId: string,
+): CharacterEntry[] {
+  const open = presets.filter((preset) => openIds.includes(preset.id));
+  const listed = new Set(open.map((preset) => preset.id));
+  const openUnlisted = openIds.filter((id) => !listed.has(id)).map((id) => ({ id, name: id }));
+  const rest = presets.filter((preset) => !openIds.includes(preset.id));
+  return [...open, ...openUnlisted, ...rest].map((preset) => ({
+    name: preset.name,
+    open: openIds.includes(preset.id),
+    me: preset.id === selfId,
+  }));
+}
+
+export function createStateReader(ports: StateReaderPorts): StateReader {
+  const now = ports.now ?? Date.now;
+  const timezone = () => ports.timezone?.() ?? resolveTimezone();
+
+  function core(nowMs?: number): StateCore {
+    const at = nowMs ?? now();
+    const zone = timezone();
+    const ledger = ports.body();
+    const mood = ports.mood(at);
+    const rest = ports.rest();
+    const frontmost = ports.frontmost();
+    const last = ports.lastTogether();
+    return {
+      time: localIso(at, zone),
+      timezone: zone,
+      body: {
+        posture: ledger.posture,
+        since: ledger.since,
+        for_min: minutesSince(ledger.since, at),
+        place: ports.place(),
+        holding: ports.holding(),
+        away: ports.away(),
+      },
+      output: ports.output(),
+      ...(frontmost ? { frontmost } : {}),
+      ...(rest ? { do_not_disturb: doNotDisturbOf(rest) } : {}),
+      mood: mood
+        ? {
+            emotion_id: mood.emotion_id,
+            intensity: mood.band,
+            reason: mood.reason,
+            updated_at: mood.updated_at,
+          }
+        : null,
+      relations: ports.relations(),
+      together: ports.together(at),
+      last_together: last === null ? null : localIso(last, zone),
+      characters: charactersOf(ports.presets(), ports.openIds(), ports.selfId()),
+    };
+  }
+
+  async function read(): Promise<StateSnapshot> {
+    const at = now();
+    const base = core(at);
+    const [startedAt, permission, position] = await Promise.all([
+      ports.startedAt(),
+      ports.screenRecording(),
+      ports.position(),
+    ]);
+    const vrm = ports.vrm();
+    const waiting = ports.threadsWaiting?.();
+    return {
+      ...base,
+      body: {
+        ...base.body,
+        position,
+        moving: ports.moving(),
+        vrm_id: vrm?.id ?? null,
+        vrm_label: vrm?.label ?? null,
+      },
+      mood: base.mood ? { ...base.mood, for_min: minutesSince(base.mood.updated_at, at) } : null,
+      running_since: localIso(startedAt, base.timezone),
+      permissions: { screen_recording: screenRecordingOf(permission) },
+      ...(waiting && waiting.total > 0 ? { threads_waiting: waiting } : {}),
+    };
+  }
+
+  return { core, read };
 }

@@ -13,7 +13,9 @@
  * origin, y down.
  */
 
-import type { ScreenPoint, ScreenRect } from "../../../contract";
+import type { AvatarPosition, ScreenPoint, ScreenRect } from "../../../contract";
+import { createLogger } from "../../../logger";
+import type { Footprint, ReadFootprint } from "./footprint";
 
 /** A window as every consumer reads and moves it. Everything is in screen points. */
 export interface ScreenWindow {
@@ -247,4 +249,44 @@ export function clampToWorkArea(
     x: Math.max(workX, Math.min(x, workX + workW - w)),
     y: Math.max(workY, Math.min(y, workY + workH - h)),
   };
+}
+
+const log = createLogger("avatar-position");
+
+/** Index of the monitor whose bounds contain the point, or null. */
+function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number | null {
+  const monitor = monitorAtLogical(monitors, x, y);
+  return monitor === null ? null : monitors.indexOf(monitor);
+}
+
+/** Index of the monitor under her feet, else of the one holding the window's origin, or null. */
+export function monitorIndexOf(
+  monitors: ScreenMonitor[],
+  frame: { x: number; y: number },
+  footprint: Footprint | null,
+  tolerancePx: number,
+): number | null {
+  const byFeet = footprint ? monitorUnderFeet(monitors, footprint.feet, tolerancePx) : null;
+  return byFeet ? monitors.indexOf(byFeet) : monitorIndexAt(monitors, frame.x, frame.y);
+}
+
+/** The pet window's screen-point origin and monitor, or null when the window or footprint cannot be read. */
+export async function readAvatarPosition(deps: {
+  getWindow: () => Pick<ScreenWindow, "frame">;
+  footprint: ReadFootprint;
+  listMonitors: () => Promise<ScreenMonitor[]>;
+  floorTolerancePx: () => number;
+}): Promise<AvatarPosition | null> {
+  try {
+    const [frame, footprint] = await Promise.all([deps.getWindow().frame(), deps.footprint()]);
+    const monitors = await deps.listMonitors().catch((): ScreenMonitor[] => []);
+    return {
+      x: frame.x,
+      y: frame.y,
+      monitor: monitorIndexOf(monitors, frame, footprint, deps.floorTolerancePx()),
+    };
+  } catch (err) {
+    log.debug("position_unavailable", { degrade: true, error: String(err) });
+    return null;
+  }
 }

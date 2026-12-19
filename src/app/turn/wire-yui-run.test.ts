@@ -149,19 +149,16 @@ it("reads yui.state.read() from the shared StateSnapshot reader", async () => {
     stores: createSettingsStores(),
     asks: { put: vi.fn(), remove: vi.fn() },
     name: () => "Yui",
-    lastTogether: { get: () => ({ at: null }) },
-    mood: { read: () => null },
-    together: { read: () => null },
     state: { read },
     vrm: {
       vrmSelection: { list: () => [], getActiveId: () => "" },
       swapVrm: vi.fn(async () => {}),
-    },
+    } as never,
     speaker: {
       speakerSelection: { list: () => [], getActiveId: () => "" },
       swapSpeaker: vi.fn(async () => {}),
-    },
-  } as never);
+    } as never,
+  });
 
   await expect(ports.state()).resolves.toEqual(SNAPSHOT);
   expect(read).toHaveBeenCalledOnce();

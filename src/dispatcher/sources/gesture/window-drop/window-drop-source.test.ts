@@ -1000,7 +1000,7 @@ describe("window-drop-source — occlusion poll arm/hold (J1)", () => {
     await source.start();
     fire("main");
     await settleRelease();
-    expect(pushed.at(-1)?.event_name).toBe("user.window_sit_drop");
+    expect(pushed.some((e) => e.event_name === "user.window_sit_drop")).toBe(true);
 
     // poll now armed: a tick with the unchanged list HOLDS (no exit).
     await tick();
@@ -1045,7 +1045,7 @@ describe("window-drop-source — occlusion poll default cadence (J1b)", () => {
     await source.start();
     fire("main");
     await settleRelease();
-    expect(pushed.at(-1)?.event_name).toBe("user.window_sit_drop");
+    expect(pushed.some((e) => e.event_name === "user.window_sit_drop")).toBe(true);
 
     // Window now absent → an unambiguous loss fires exit on the first tick.
     invoke.mockImplementation(async () => []);
@@ -1459,7 +1459,7 @@ describe("window-drop-source — arm-baseline detach policy (#191)", () => {
     await source.start();
     fire("main");
     await settleRelease();
-    expect(pushed.at(-1)?.event_name).toBe("user.window_sit_drop");
+    expect(pushed.some((e) => e.event_name === "user.window_sit_drop")).toBe(true);
     return { source, invoke, armed };
   }
 
@@ -1481,7 +1481,7 @@ describe("window-drop-source — arm-baseline detach policy (#191)", () => {
     await source.start();
     fire("main");
     await settleRelease();
-    expect(pushed.at(-1)?.event_name).toBe("user.window_sit_drop");
+    expect(pushed.some((e) => e.event_name === "user.window_sit_drop")).toBe(true);
 
     // Armed rect UNCHANGED across many ticks → no displacement → no detach,
     // even though the seat sits strictly above the window's top edge.
@@ -2128,7 +2128,7 @@ describe("window-drop-source — host loss fall", () => {
     await source.start();
     fire("main");
     await settleRelease();
-    expect(pushed.at(-1)?.event_name).toBe("user.window_sit_drop");
+    expect(pushed.some((e) => e.event_name === "user.window_sit_drop")).toBe(true);
     order.length = 0;
     return { source, invoke, armed, onSitLost, order };
   }

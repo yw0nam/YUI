@@ -14,7 +14,7 @@
  * unit-testable without the Tauri runtime.
  */
 
-import type { Posture } from "../../../contract";
+import type { StateReader } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { Footprint, ReadFootprint } from "../../window/geometry/footprint";
 import type {
@@ -27,8 +27,7 @@ import {
   clampToFloorSegments,
   floorPx,
   floorSegments,
-  monitorAtLogical,
-  monitorUnderFeet,
+  monitorIndexOf,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../window/geometry/screen-geometry";
@@ -37,7 +36,6 @@ import type {
   AvatarCommandResult,
   AvatarFailure,
   AvatarPerchTargets,
-  AvatarPosition,
   AvatarRpcRequest,
   AvatarSpot,
   AvatarState,
@@ -65,8 +63,8 @@ export interface AvatarExecutorDeps {
   footprint: ReadFootprint;
   /** How far her feet may sit from a floor and still stand on it (walk.floor_tolerance_px). */
   floorTolerancePx(): number;
-  getPosture(): Posture;
-  getVrm(): { id: string; label: string } | null;
+  /** The one StateSnapshot reader the HTTP state answer projects `{ body, output }` from. */
+  state: Pick<StateReader, "read">;
   /** Record that the avatar just relocated on its own — a successful move_to restamps posture. */
   noteAvatarMoved(): void;
   /** A successful move_to or a stand can leave the window mid-air — start the fall, fire-and-forget. */
@@ -150,23 +148,6 @@ function parseCommand(params: unknown): AvatarCommand | AvatarCommandParse | nul
   }
 }
 
-/** Index of the monitor whose bounds contain the point, or null. */
-function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number | null {
-  const monitor = monitorAtLogical(monitors, x, y);
-  return monitor === null ? null : monitors.indexOf(monitor);
-}
-
-/** Index of the monitor under her feet, else of the one holding the window's origin, or null. */
-function monitorIndexOf(
-  monitors: ScreenMonitor[],
-  frame: { x: number; y: number },
-  footprint: Footprint | null,
-  tolerancePx: number,
-): number | null {
-  const byFeet = footprint ? monitorUnderFeet(monitors, footprint.feet, tolerancePx) : null;
-  return byFeet ? monitors.indexOf(byFeet) : monitorIndexAt(monitors, frame.x, frame.y);
-}
-
 /**
  * Screen-point origin that puts `frame` at `spot` of `monitor`'s work area. With a
  * footprint, left/right inset her body box (top keeps the window edge so her hair stays
@@ -216,7 +197,7 @@ function spotOrigin(
 const OWNED_METHODS: ReadonlySet<string> = new Set(["state", "perch_targets", "command"]);
 
 export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
-  const { perch, getWindow, listMonitors, getPosture, getVrm, noteAvatarMoved } = deps;
+  const { perch, getWindow, listMonitors, noteAvatarMoved } = deps;
 
   let unsubscribe: (() => void) | undefined;
   let moving = false;
@@ -317,28 +298,9 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     return "error" in parsed ? parsed : runParsed(parsed);
   }
 
-  async function readPosition(): Promise<AvatarPosition | null> {
-    try {
-      const [frame, footprint] = await Promise.all([getWindow().frame(), deps.footprint()]);
-      const monitors = await listMonitors().catch((): ScreenMonitor[] => []);
-      return {
-        x: frame.x,
-        y: frame.y,
-        monitor: monitorIndexOf(monitors, frame, footprint, deps.floorTolerancePx()),
-      };
-    } catch (err) {
-      log.debug("position_unavailable", { degrade: true, error: String(err) });
-      return null;
-    }
-  }
-
   async function readState(): Promise<AvatarState> {
-    return {
-      position: await readPosition(),
-      posture: getPosture(),
-      vrm: getVrm(),
-      moving,
-    };
+    const snapshot = await deps.state.read();
+    return { body: snapshot.body, output: snapshot.output };
   }
 
   async function readPerchTargets(): Promise<AvatarPerchTargets> {
