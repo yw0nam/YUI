@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createShortcutRegistry, type ShortcutEvent } from "./shortcut-registry";
+import { createShortcutRegistry, retryOnReject, type ShortcutEvent } from "./shortcut-registry";
 
 function fakeRegistryDeps() {
   const handlers = new Map<string, (event: ShortcutEvent) => void>();
@@ -62,5 +62,23 @@ describe("createShortcutRegistry", () => {
     f.trigger("CmdOrCtrl+Shift+P", "Released");
 
     expect(events).toEqual(["Pressed", "Released"]);
+  });
+});
+
+describe("retryOnReject", () => {
+  it("stops attempting once a try succeeds", async () => {
+    const op = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("busy"))
+      .mockRejectedValueOnce(new Error("busy"))
+      .mockResolvedValue(undefined);
+    await retryOnReject(op, 5, 0);
+    expect(op).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects with the last rejection reason after exhausting every attempt", async () => {
+    const op = vi.fn<() => Promise<void>>().mockRejectedValue(new Error("still held"));
+    await expect(retryOnReject(op, 3, 0)).rejects.toThrow("still held");
+    expect(op).toHaveBeenCalledTimes(3);
   });
 });

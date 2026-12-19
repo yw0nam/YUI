@@ -10,7 +10,7 @@ import {
   releaseTracks,
   transcribe,
 } from "../../../io/voice/transcribe";
-import type { ShortcutRegistry } from "../../../io/window/pet/shortcut-registry";
+import type { ShortcutBinding, ShortcutRegistry } from "../../../io/window/pet/shortcut-registry";
 import { createLogger, type Logger } from "../../../logger";
 import { createPushToTalk, type HoldCapture } from "../dispatcher/push-to-talk";
 
@@ -36,12 +36,6 @@ export interface PushToTalkWireDeps {
   onRegisterFailed?: (accelerator: string) => void;
   fetch?: typeof fetch;
   log?: Pick<Logger, "warn">;
-}
-
-export interface PushToTalkHandle {
-  apply(accelerator: string): Promise<void>;
-  current(): string | null;
-  dispose(): Promise<void>;
 }
 
 /** Taps a mic stream through the same-origin pcm-tap worklet into mono Float32 chunks. */
@@ -97,7 +91,7 @@ function openAudioCapture(stream: MediaStream): HoldCapture {
   };
 }
 
-export function wirePushToTalk(deps: PushToTalkWireDeps): PushToTalkHandle {
+export function wirePushToTalk(deps: PushToTalkWireDeps): ShortcutBinding {
   const logPort = deps.log ?? log;
   const ptt = createPushToTalk({
     getEndpoints: deps.getEndpoints,
@@ -112,7 +106,6 @@ export function wirePushToTalk(deps: PushToTalkWireDeps): PushToTalkHandle {
         fetch: deps.fetch ?? (await selectFetch()),
         getApiKey: deps.getSttApiKey,
       });
-      if (!result.ok) logPort.warn("stt_failed", { detail: result.detail });
       return result.ok ? result.text : null;
     },
     submit: deps.submit,
@@ -127,9 +120,16 @@ export function wirePushToTalk(deps: PushToTalkWireDeps): PushToTalkHandle {
     else if (event.state === "Released") ptt.release();
   }, deps.onRegisterFailed);
 
+  let accelerator = deps.accelerator;
   let disposed = false;
   return {
-    apply: (accelerator) => binding.apply(accelerator),
+    apply(next) {
+      if (next !== accelerator) {
+        accelerator = next;
+        ptt.cancel();
+      }
+      return binding.apply(next);
+    },
     current: () => binding.current(),
     async dispose() {
       if (disposed) return;

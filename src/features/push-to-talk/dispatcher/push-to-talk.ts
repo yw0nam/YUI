@@ -2,11 +2,17 @@
 
 import type { EndpointsConfig } from "../../../contract";
 import { type MicErrorCode, micErrorCode } from "../../../io/voice/mic-error";
+import type { VoiceInputState } from "../../../io/voice/stt-vad";
 
 /** Shortest captured audio (ms) that counts as a spoken turn; a shorter tap posts nothing. */
 export const MIN_CAPTURED_MS = 200;
 /** Longest hold (ms); reaching it releases the hold and submits what was captured. */
 export const MAX_HOLD_MS = 60_000;
+
+/** Open-mic VAD owns the mic while it listens, posts, or delivers a segment; an error does not hold it. */
+export function openMicOwnsMic(state: VoiceInputState): boolean {
+  return state === "listening" || state === "asr" || state === "fired";
+}
 
 export interface CapturedAudio {
   samples: Float32Array;
@@ -42,17 +48,21 @@ export type PushToTalkState = "idle" | "arming" | "recording";
 export interface PushToTalk {
   press(): void;
   release(): void;
+  /** Cancels an active hold: stops capture and drops it with no STT request. */
+  cancel(): void;
   state(): PushToTalkState;
   /** Registers a listener for hold start and end; returns an unsubscribe. */
   onHeld(cb: (held: boolean) => void): () => void;
-  /** Stops capture, drops any hold and discards an in-flight transcription. */
+  /** Stops capture, drops any hold and discards in-flight transcriptions. */
   dispose(): void;
 }
 
 export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
   let phase: PushToTalkState = "idle";
-  // Bumped on every hold end and dispose; a pending arming or transcription under an older value is stale.
-  let token = 0;
+  // Per-hold generation: guards arming and the max-hold timer against stale async work.
+  let holdToken = 0;
+  // Only dispose() cancels transcriptions already in flight; a new hold must not drop an older one.
+  let disposed = false;
   let yieldHold = false;
   let capture: HoldCapture | null = null;
   let maxTimer: ReturnType<typeof setTimeout> | undefined;
@@ -72,11 +82,11 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
     }
   }
 
-  function startMaxTimer(holdToken: number): void {
+  function startMaxTimer(myHold: number): void {
     clearMaxTimer();
     maxTimer = setTimeout(() => {
       maxTimer = undefined;
-      if (holdToken !== token) return;
+      if (myHold !== holdToken) return;
       finishHold();
     }, MAX_HOLD_MS);
   }
@@ -98,27 +108,31 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
     }
   }
 
-  function dropHold(): void {
+  /** Stops any capture and drops the active hold without submitting anything. */
+  function stopHold(): void {
+    holdToken += 1;
     clearMaxTimer();
     yieldHold = false;
-    phase = "idle";
+    const active = capture;
     capture = null;
+    phase = "idle";
+    if (active) safeStop(active);
     setHeld(false);
   }
 
-  async function arm(holdToken: number): Promise<void> {
+  async function arm(myHold: number): Promise<void> {
     let acquired: MediaStream;
     try {
       acquired = await deps.getStream();
     } catch (err) {
-      if (holdToken !== token) return;
+      if (myHold !== holdToken) return;
       const code = micErrorCode(err);
       if (code) deps.onMicError?.(code);
       else deps.log?.warn("mic_open_failed", { error: String(err) });
-      dropHold();
+      stopHold();
       return;
     }
-    if (holdToken !== token || phase !== "arming") {
+    if (myHold !== holdToken || phase !== "arming") {
       releaseStream(acquired);
       return;
     }
@@ -128,7 +142,7 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
       capture = opened;
       await opened.ready();
     } catch (err) {
-      if (holdToken !== token || phase !== "arming") {
+      if (myHold !== holdToken || phase !== "arming") {
         if (opened !== null && capture === opened) {
           capture = null;
           safeStop(opened);
@@ -142,10 +156,10 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
         releaseStream(acquired);
       }
       deps.log?.warn("capture_start_failed", { error: String(err) });
-      dropHold();
+      stopHold();
       return;
     }
-    if (holdToken !== token || phase !== "arming") {
+    if (myHold !== holdToken || phase !== "arming") {
       if (capture === opened) {
         capture = null;
         safeStop(opened);
@@ -160,7 +174,7 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
     const wasArming = phase === "arming";
     const wasYield = yieldHold;
     yieldHold = false;
-    token += 1;
+    holdToken += 1;
     clearMaxTimer();
     const active = capture;
     capture = null;
@@ -172,54 +186,52 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
     if (wasArming || wasYield || openMicNow || captured === null) return;
     if (captured.sampleRate <= 0 || captured.samples.length === 0) return;
     if ((captured.samples.length / captured.sampleRate) * 1000 < MIN_CAPTURED_MS) return;
-    const submitToken = token;
     void deps.transcribe(captured).then(
       (text) => {
-        if (submitToken !== token) return;
+        if (disposed) return;
         if (text !== null && text.trim() !== "") deps.submit(text);
       },
       (err: unknown) => {
-        if (submitToken !== token) return;
+        if (disposed) return;
         deps.log?.warn("transcribe_failed", { error: String(err) });
       },
     );
   }
 
   function press(): void {
-    if (phase !== "idle") return;
+    if (disposed || phase !== "idle") return;
     // Without stt_base_url, push-to-talk is unavailable.
     if (!deps.getEndpoints().stt_base_url) return;
-    const holdToken = token + 1;
-    token = holdToken;
+    const myHold = holdToken + 1;
+    holdToken = myHold;
     deps.bargeIn();
     setHeld(true);
     if (deps.openMicActive()) {
       // Open-mic VAD already owns the mic: hold listening only and open no second mic.
       yieldHold = true;
       phase = "recording";
-      startMaxTimer(holdToken);
+      startMaxTimer(myHold);
       return;
     }
     phase = "arming";
-    startMaxTimer(holdToken);
-    void arm(holdToken);
+    startMaxTimer(myHold);
+    void arm(myHold);
+  }
+
+  function cancel(): void {
+    stopHold();
   }
 
   function dispose(): void {
-    token += 1;
-    clearMaxTimer();
-    yieldHold = false;
-    const active = capture;
-    capture = null;
-    phase = "idle";
-    if (active) safeStop(active);
-    setHeld(false);
+    disposed = true;
+    stopHold();
     heldListeners.clear();
   }
 
   return {
     press,
     release: finishHold,
+    cancel,
     state: () => phase,
     onHeld(cb) {
       heldListeners.add(cb);

@@ -36,6 +36,7 @@ import {
   wirePetFileDrop,
 } from "../features/local-access";
 import { wirePlayful } from "../features/playful";
+import { openMicOwnsMic } from "../features/push-to-talk";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -73,6 +74,7 @@ import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
+import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
@@ -102,7 +104,7 @@ import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
-import { type ShortcutHandle, wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
+import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPetWindowTools } from "./turn/pet-window-tools";
@@ -183,7 +185,7 @@ export interface ConfiguredBootstrapHandles {
   dispatcher: Dispatcher;
   guardrails: Guardrails;
   summonHotkey: SummonHotkey;
-  pushToTalk: ShortcutHandle;
+  pushToTalk: ShortcutBinding;
   vocabulary: VocabularyWiring;
   /** The seat transitions — the dev perch plays its sit-down through it. */
   sitter: Pick<Sitter, "sitDown">;
@@ -742,7 +744,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         accelerator: cfg.hotkeys.push_to_talk,
         getEndpoints: phase1.getEndpoints,
         getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
-        openMicActive: () => phase1.voiceInputStatus.get().state !== "idle",
+        openMicActive: () => openMicOwnsMic(phase1.voiceInputStatus.get().state),
         submit: (text) => {
           core.submitVoice(text);
           proactiveSource.noteInteraction();

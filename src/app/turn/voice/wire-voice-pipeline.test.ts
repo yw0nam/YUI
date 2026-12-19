@@ -842,19 +842,16 @@ describe("wireVoicePipeline", () => {
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
   });
 
-  it("holds the listening attention phase while VAD listens or push-to-talk is held", () => {
+  it("holds the listening attention phase only while push-to-talk is held", () => {
     const state = setup();
 
     state.setVoiceStatus("listening");
     state.setVoiceStatus("idle");
     state.voice.setPushToTalkHeld(true);
-    state.setVoiceStatus("listening");
     state.voice.setPushToTalkHeld(false);
-    state.setVoiceStatus("idle");
+    state.setVoiceStatus("listening");
 
     expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
-      ["listening", true],
-      ["listening", false],
       ["listening", true],
       ["listening", false],
     ]);

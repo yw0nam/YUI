@@ -260,7 +260,7 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 | Key | Shipped default | Purpose |
 | --- | --- | --- |
 | `summon_global` | `CmdOrCtrl+Shift+Y` | OS-wide: brings the window forward and opens the text input from any app |
-| `push_to_talk` | `""` (off) | OS-wide: hold to record speech, release to transcribe and submit; works from any app |
+| `push_to_talk` | `""` (off) | OS-wide, requires `stt_base_url`: hold to record speech, release to submit; holds under 200 ms are ignored and a 60 s hold auto-submits |
 
 An empty string disables a shortcut. If another app holds a shortcut, registration fails and a notice names the accelerator.
 

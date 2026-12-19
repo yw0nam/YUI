@@ -67,8 +67,7 @@ interface VoicePipelineDeps {
   speakerSelection: { getActive(): SpeakerOption };
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
-  voiceInputStatus: Pick<VoiceInputStatus, "set"> &
-    Partial<Pick<VoiceInputStatus, "get" | "subscribe">>;
+  voiceInputStatus: Pick<VoiceInputStatus, "set" | "get" | "subscribe">;
   onVoiceSegment: (text: string) => void;
   /** A backend utterance opened. */
   onUtteranceStart: (identity: UtteranceIdentity) => void;
@@ -111,7 +110,7 @@ export interface VoicePipeline {
   filler: Pick<FillerLoop, "pause" | "resume">;
   /** Ungated barge-in: interrupts speech and cuts the active reply. */
   bargeIn: () => void;
-  /** Push-to-talk holds the listening attention phase alongside VAD speech. */
+  /** Push-to-talk holds the listening attention phase while the shortcut is held. */
   setPushToTalkHeld: (held: boolean) => void;
   createSttEngine: () => Promise<SttVad>;
   dispose: () => void;
@@ -281,21 +280,14 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     endStateMotion: (id) => deps.renderer.endStateMotion(id),
   });
 
-  // One owner for the listening attention phase: VAD speech and push-to-talk both hold it.
-  let vadListening = deps.voiceInputStatus.get?.().state === "listening";
+  // One owner for the listening attention phase: push-to-talk holds it while the key is down.
   let pttHeld = false;
   let listeningHeld = false;
   const applyListeningAttention = (): void => {
-    const next = vadListening || pttHeld;
-    if (next === listeningHeld) return;
-    listeningHeld = next;
-    deps.renderer.setAttentionPhase("listening", next);
+    if (pttHeld === listeningHeld) return;
+    listeningHeld = pttHeld;
+    deps.renderer.setAttentionPhase("listening", pttHeld);
   };
-  if (vadListening) applyListeningAttention();
-  const unsubscribeListening = deps.voiceInputStatus.subscribe?.((snapshot) => {
-    vadListening = snapshot.state === "listening";
-    applyListeningAttention();
-  });
 
   async function createSttEngine(): Promise<SttVad> {
     const { createSttVad } = await import("../../../io/voice/stt-vad");
@@ -338,7 +330,6 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       speechPlayback.dispose();
       unsubscribeFillerSettings?.();
       unsubscribeReadings?.();
-      unsubscribeListening?.();
       if (prewarmTimer !== undefined) clearTimeout(prewarmTimer);
     },
   };

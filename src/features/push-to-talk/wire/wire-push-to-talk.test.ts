@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createShortcutRegistry } from "../../../io/window/pet/shortcut-registry";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
+import { openMicOwnsMic } from "../dispatcher/push-to-talk";
 import { wirePushToTalk } from "./wire-push-to-talk";
 
 class FakeGainNode {
@@ -92,7 +93,7 @@ function setup() {
       tts_base_url: "http://tts.test",
     }),
     getSttApiKey: async () => "sk-stt",
-    openMicActive: () => status.get().state !== "idle",
+    openMicActive: () => openMicOwnsMic(status.get().state),
     submit,
     bargeIn,
     fetch: fetchMock as unknown as typeof fetch,
@@ -163,5 +164,69 @@ describe("wirePushToTalk", () => {
     expect(s.persistenceWrites).toEqual([]);
 
     await s.ptt.dispose();
+  });
+
+  it("records normally when voiceInputStatus is in error", async () => {
+    const s = setup();
+    s.status.set("error", "mic_denied");
+    s.setStatus.mockClear();
+    s.persistenceWrites.length = 0;
+    await s.ptt.apply("CmdOrCtrl+Shift+Space");
+    const handler = s.handlers.get("CmdOrCtrl+Shift+Space")!;
+
+    handler({ state: "Pressed" });
+    await vi.waitFor(() => expect(FakeAudioWorkletNode.instances).toHaveLength(1));
+    const node = FakeAudioWorkletNode.instances[0]!;
+    node.port.onmessage?.({ data: new Float32Array(16000).fill(0.5) });
+    handler({ state: "Released" });
+    await vi.waitFor(() => expect(s.fetchMock).toHaveBeenCalledOnce());
+
+    s.response.resolve({
+      ok: true,
+      json: async () => ({ text: "from error" }),
+    } as unknown as Response);
+    await vi.waitFor(() => expect(s.submit).toHaveBeenCalledExactlyOnceWith("from error"));
+    expect(s.status.get().state).toBe("error");
+    expect(s.setStatus).not.toHaveBeenCalled();
+    expect(s.persistenceWrites).toEqual([]);
+    await s.ptt.dispose();
+  });
+
+  it("cancels an active hold when apply changes the accelerator", async () => {
+    const s = setup();
+    await s.ptt.apply("CmdOrCtrl+Shift+Space");
+    const handler = s.handlers.get("CmdOrCtrl+Shift+Space")!;
+
+    handler({ state: "Pressed" });
+    await vi.waitFor(() => expect(FakeAudioWorkletNode.instances).toHaveLength(1));
+    const context = FakeAudioContext.instances[0]!;
+    const node = FakeAudioWorkletNode.instances[0]!;
+    node.port.onmessage?.({ data: new Float32Array(16000).fill(0.5) });
+
+    await s.ptt.apply("CmdOrCtrl+Shift+Space");
+    expect(s.track.stop).not.toHaveBeenCalled();
+
+    await s.ptt.apply("Alt+Shift+Space");
+    expect(s.track.stop).toHaveBeenCalledOnce();
+    expect(context.close).toHaveBeenCalledOnce();
+    expect(s.fetchMock).not.toHaveBeenCalled();
+    expect(s.submit).not.toHaveBeenCalled();
+
+    handler({ state: "Released" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.fetchMock).not.toHaveBeenCalled();
+    await s.ptt.dispose();
+  });
+});
+
+describe("openMicOwnsMic", () => {
+  it.each([
+    ["idle", false],
+    ["listening", true],
+    ["asr", true],
+    ["fired", true],
+    ["error", false],
+  ] as const)("%s → %s", (state, owns) => {
+    expect(openMicOwnsMic(state)).toBe(owns);
   });
 });

@@ -274,6 +274,49 @@ describe("createPushToTalk", () => {
     expect(s.transcribe).not.toHaveBeenCalled();
   });
 
+  it("submits both transcripts when a second hold starts while the first transcription is pending", async () => {
+    const first = deferred<string | null>();
+    const second = deferred<string | null>();
+    let calls = 0;
+    const s = setup({ transcribe: () => (calls++ === 0 ? first.promise : second.promise) });
+
+    s.ptt.press();
+    await flush();
+    s.ptt.release();
+    await flush();
+    expect(s.transcribe).toHaveBeenCalledTimes(1);
+
+    s.ptt.press();
+    await flush();
+    s.ptt.release();
+    await flush();
+    expect(s.transcribe).toHaveBeenCalledTimes(2);
+
+    first.resolve("first words");
+    await flush();
+    expect(s.submit).toHaveBeenCalledExactlyOnceWith("first words");
+
+    second.resolve("second words");
+    await flush();
+    expect(s.submit.mock.calls).toEqual([["first words"], ["second words"]]);
+  });
+
+  it("cancel() stops capture and drops the hold with no STT request", async () => {
+    const s = setup();
+
+    s.ptt.press();
+    await flush();
+    s.ptt.cancel();
+
+    expect(s.captureStop).toHaveBeenCalledOnce();
+    expect(s.ptt.state()).toBe("idle");
+    expect(s.held).toEqual([true, false]);
+    s.ptt.release();
+    await flush();
+    expect(s.transcribe).not.toHaveBeenCalled();
+    expect(s.submit).not.toHaveBeenCalled();
+  });
+
   it("dispose() while arming stops the stream once it resolves and posts nothing", async () => {
     const pending = deferred<MediaStream>();
     const s = setup({ getStream: () => pending.promise });

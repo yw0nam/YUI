@@ -7,20 +7,12 @@
  */
 
 import { createLogger } from "../../../logger";
-import {
-  createShortcutRegistry,
-  type ShortcutBinding,
-  type ShortcutRegistry,
-} from "./shortcut-registry";
-
-export { retryOnReject } from "./shortcut-registry";
+import type { ShortcutBinding, ShortcutRegistry } from "./shortcut-registry";
 
 const log = createLogger("summon-hotkey");
 
-/** Plugin shortcut event handler — state "Pressed" | "Released". */
-export type SummonHotkeyTrigger = (event: { state: string }) => void;
-
-interface SummonHotkeyBaseDeps {
+export interface SummonHotkeyDeps {
+  registry: ShortcutRegistry;
   /** Bring the window forward + focus (including activating the app from the background). */
   focusWindow(): Promise<void>;
   summonInput(): void;
@@ -30,21 +22,9 @@ interface SummonHotkeyBaseDeps {
   onRegisterFailed?(accelerator: string): void;
 }
 
-export type SummonHotkeyDeps = SummonHotkeyBaseDeps &
-  (
-    | { registry: ShortcutRegistry }
-    | {
-        register(accelerator: string, handler: SummonHotkeyTrigger): Promise<void>;
-        unregister(accelerator: string): Promise<void>;
-        /** Releases every shortcut this process holds. */
-        unregisterAll(): Promise<void>;
-      }
-  );
-
 export type SummonHotkey = ShortcutBinding;
 
 export function createSummonHotkey(deps: SummonHotkeyDeps): SummonHotkey {
-  const registry = "registry" in deps ? deps.registry : createShortcutRegistry(deps);
   // Only one focus+summon cycle at a time; a repeat while it runs would ask for focus again.
   let inFlight = false;
 
@@ -65,5 +45,5 @@ export function createSummonHotkey(deps: SummonHotkeyDeps): SummonHotkey {
       });
   }
 
-  return registry.bind(onTrigger, deps.onRegisterFailed);
+  return deps.registry.bind(onTrigger, deps.onRegisterFailed);
 }
