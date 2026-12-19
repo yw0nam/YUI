@@ -8,7 +8,7 @@
 import type { Usage } from "../../../contract";
 import { renderGuideBlock } from "../../guide/guide-docs";
 import type { ChatHistoryEntry } from "../conversation/chat-history-store";
-import { frameClientContext } from "./client-context-frame";
+import { frameClientContext, turnContent } from "./client-context-frame";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Request messages
@@ -34,12 +34,12 @@ export type CCMessage =
 
 interface BuildCCMessagesOpts {
   instructions?: string;
-  /** One system message after the transcript, before client_context; omitted when empty. */
+  /** One system message after the transcript, before the trailing user message; omitted when empty. */
   postHistoryInstructions?: string;
   /** This turn's client_context block, already framed. */
   framedClientContext: string;
   transcript: ChatHistoryEntry[];
-  userText: string;
+  userText: string | undefined;
   imageDataUrls?: string[];
 }
 
@@ -50,27 +50,24 @@ export function buildCCMessages(opts: BuildCCMessagesOpts): CCMessage[] {
     messages.push({ role: "system", content: opts.instructions });
   }
   for (const entry of opts.transcript) {
-    if (entry.guide) {
-      messages.push({
-        role: "system",
-        content: frameClientContext(renderGuideBlock(entry.guide)),
-      });
-    }
-    messages.push({ role: entry.role, content: entry.text });
+    const content = entry.guide
+      ? turnContent(frameClientContext(renderGuideBlock(entry.guide)), entry.text)
+      : entry.text;
+    messages.push({ role: entry.role, content });
   }
   if (opts.postHistoryInstructions) {
     messages.push({ role: "system", content: opts.postHistoryInstructions });
   }
-  // After the transcript: it changes every turn, and provider prompt caches reuse only the unchanged prefix.
-  messages.push({ role: "system", content: opts.framedClientContext });
-
+  // The trailing user message carries the observation block, which changes every turn, after the
+  // transcript so provider prompt caches reuse only the unchanged prefix.
+  const content = turnContent(opts.framedClientContext, opts.userText);
   const images = opts.imageDataUrls ?? [];
   const userContent: string | CCContentPart[] =
     images.length === 0
-      ? opts.userText
+      ? content
       : [
           ...images.map((url): CCContentPart => ({ type: "image_url", image_url: { url } })),
-          { type: "text", text: opts.userText },
+          { type: "text", text: content },
         ];
   messages.push({ role: "user", content: userContent });
 

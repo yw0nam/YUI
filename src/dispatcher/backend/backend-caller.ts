@@ -181,7 +181,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         nowMs,
         deps.getContextWording?.(),
       );
-      const turnInput = buildTurnInput(ctx, env, clientContext, clientContextText);
+      const turnInput = buildTurnInput(ctx, clientContextText);
       // The overheard lines are heard only once the turn that carried them ended ok.
       const done = (outcome: TurnOutcome): TurnOutcome => {
         if (outcome === "ok") deps.commitOverheard?.(overheard);
@@ -253,7 +253,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         framedClientContext: turnInput.framedClientContext,
         transcript: sentTranscript,
         postHistoryInstructions: cardText?.postHistory,
-        userText: turnInput.requestText,
+        userText: turnInput.userText,
         ...(turnInput.images.length ? { imageDataUrls: turnInput.images } : {}),
       });
 

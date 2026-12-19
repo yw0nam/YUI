@@ -419,11 +419,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
-    yui/                             # Backend-agnostic skill: the router, read first to find the YUI skill for each job
-    yui-speaking/                    # Backend-agnostic skill: the words a character speaks, Express cues, silence, and the mood, relation, addressing and file tools
+    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the four situations and answers, observation continuation, and the mood, relation and addressing tools
     yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
-    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
+    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads, settings, and file and command consent
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
     yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over WebSocket or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)

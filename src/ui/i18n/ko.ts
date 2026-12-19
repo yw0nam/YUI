@@ -265,7 +265,7 @@ const ko: Record<string, string> = {
   "devtools.inspector.empty_sub": "성공한 턴이 여기에 표시돼요.",
   "devtools.advanced.wording_heading": "클라이언트 컨텍스트 문구",
   "devtools.advanced.wording_note":
-    "<client_context> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
+    "<observation> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
   "devtools.advanced.wording_group_triggers": "트리거",
   "devtools.advanced.wording_group_status": "상태 및 대기",
   "devtools.advanced.wording_reset_all": "모두 재설정",

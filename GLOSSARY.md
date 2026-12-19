@@ -138,11 +138,11 @@ The JSON Schema subset in which a TTS provider adapter declares its voice direct
 Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch), or puts the Quit pill back during a Quit take: she answers at once, with no thinking filler first.
 _Avoid_: reflex turn, reflex gesture, reflex cue
 
-**Background marker**:
-The placeholder user-content text on turns with no real user utterance.
-
 **Client context**:
-The per-turn block of plain-text `key: value` lines with the environment and trigger state the client injects ahead of the utterance, inside `<client_context>` tags under a header line that marks it client-injected and its quoted values as data.
+The per-turn block of plain-text `key: value` lines with the environment and trigger state the client injects ahead of the utterance, inside a bare `<observation>` tag with no header line. Its `<observation>` tag and the `reacted:` line take the environment-observation name used by Farama Gymnasium `Env.step` and OpenHands `ObservationEvent`.
+_Avoid_: background marker, header line, client_context block
+
+Sources (read 2026-12-19): Farama Gymnasium `Env.step` returns a tuple whose first element is the observation (https://gymnasium.farama.org/api/env/); OpenHands SDK `ObservationEvent` names what an agent observes (https://docs.openhands.dev/sdk/arch/events).
 
 ### Presence & body
 

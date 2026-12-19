@@ -266,7 +266,7 @@ const ja: Record<string, string> = {
   "devtools.inspector.empty_sub": "成功したターンがここに表示されます。",
   "devtools.advanced.wording_heading": "クライアントコンテキストの文言",
   "devtools.advanced.wording_note":
-    "<client_context> 内の説明文を調整します。固定のパーサー接頭辞と trigger: user message は変更されません。",
+    "<observation> 内の説明文を調整します。固定のパーサー接頭辞と trigger: user message は変更されません。",
   "devtools.advanced.wording_group_triggers": "トリガー",
   "devtools.advanced.wording_group_status": "状態と待機",
   "devtools.advanced.wording_reset_all": "すべてリセット",
