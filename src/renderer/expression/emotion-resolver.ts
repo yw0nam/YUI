@@ -20,6 +20,7 @@ import {
   isLidExpressionKey,
 } from "../../contract";
 import { createLogger } from "../../logger";
+import { isEmotionResolvable } from "./emotion-resolvability";
 
 const log = createLogger("emotion-resolver");
 
@@ -152,10 +153,7 @@ export function createEmotionResolver(
 
   return {
     canResolve(id: string): boolean {
-      if (id === "neutral") return true;
-      const entry = registry[id as EmotionId];
-      if (!entry) return false;
-      return entry.candidates.some((candidate) => keysExist(candidate.keys));
+      return isEmotionResolvable(id, registry, { loaded: true, hasKey: hasExpression });
     },
     resolve(signal: RenderEmotionSignal): ResolvedEmotion {
       // intensity: explicit wins, else strength's weight, else 1; clamp to [0,1] after warning once if out of range.

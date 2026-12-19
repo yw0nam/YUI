@@ -1,13 +1,14 @@
 /** Derives the express vocabulary from the loaded config, the motion catalog and the voice spec. */
 import type { AppConfig } from "../../../config/load";
 import type { VoiceSchema } from "../../../contract";
+import type { MotionHold } from "./motion-hold";
 
 /** The emotion ids, motion ids, and published voice spec the agent may cue with generate_express. */
 export interface ExpressVocabulary {
   emotionIds: string[];
   motionIds: string[];
   /** "sitting" or "peeking" while the body holds a pose that drops motion_id; null when free. */
-  motionHold: "sitting" | "peeking" | null;
+  motionHold: MotionHold | null;
   voice: { schema: VoiceSchema; id: string } | null;
 }
 
@@ -22,7 +23,7 @@ export function deriveExpressVocabulary(
   cfg: AppConfig,
   voice: ExpressVocabulary["voice"],
   motionIds: readonly string[],
-  motionHold: ExpressVocabulary["motionHold"] = null,
+  motionHold: MotionHold | null = null,
   canResolveEmotion: (id: string) => boolean = () => true,
 ): ExpressVocabulary {
   const emotionIds = Object.keys(cfg.emotionRegistry).filter((id) => canResolveEmotion(id));

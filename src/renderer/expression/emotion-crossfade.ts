@@ -10,12 +10,8 @@
  */
 
 import type { VRM } from "@pixiv/three-vrm";
-import {
-  type BlinkMode,
-  type EmotionId,
-  type EmotionRegistry,
-  isLidExpressionKey,
-} from "../../contract";
+import { type BlinkMode, type EmotionRegistry, isLidExpressionKey } from "../../contract";
+import { isEmotionResolvable } from "./emotion-resolvability";
 import {
   createEmotionResolver,
   type EmotionResolver,
@@ -238,11 +234,11 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
 
   /** Neutral always; before a body loads every registry id; after, ids the body can resolve. */
   function canResolveEmotion(id: string): boolean {
-    if (id === "neutral") return true;
-    const entry = emotionRegistry?.[id as EmotionId];
-    if (!entry) return false;
-    if (!getVrm()) return true;
-    return emotionResolver?.canResolve(id) ?? false;
+    const loaded = getVrm() !== undefined;
+    const body = loaded
+      ? { loaded, hasKey: hasExpressionCache ?? (() => false) }
+      : { loaded, hasKey: () => true };
+    return isEmotionResolvable(id, emotionRegistry, body);
   }
 
   return {

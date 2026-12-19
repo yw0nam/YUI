@@ -5,6 +5,7 @@ import {
   deriveExpressVocabulary,
   type ExpressVocabulary,
 } from "../../../io/chat/vocabulary/express-vocabulary";
+import { motionHoldOf, watchMotionHold } from "../../../io/chat/vocabulary/motion-hold";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
 
 export interface VocabularyWiring {
@@ -50,31 +51,21 @@ export function wireVocabulary(deps: {
   const announce = (): void => {
     for (const cb of [...listeners]) cb();
   };
-  const holdOf = (posture: Posture): ExpressVocabulary["motionHold"] =>
-    posture.state === "sitting" || posture.state === "peeking" ? posture.state : null;
   const vocabulary = (): ExpressVocabulary => {
     const endpoints = getEndpoints();
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
       ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
       motionCatalog.agentMotionIds(),
-      holdOf(getPosture()),
+      motionHoldOf(getPosture()),
       canResolveEmotion,
     );
-  };
-
-  let held = holdOf(getPosture());
-  const onPostureChange = (posture: Posture): void => {
-    const next = holdOf(posture);
-    if (next === held) return;
-    held = next;
-    announce();
   };
 
   // The projection is broadcast-synced, so this fires for the settings window's edit too.
   const unsubscribeMotionCatalog = motionCatalog.subscribe(announce);
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
-  const unsubscribePosture = onPosture(onPostureChange);
+  const unsubscribePosture = watchMotionHold({ getPosture, onPosture, onChange: announce });
   const unsubscribeVrmLoaded = onVrmLoaded(announce);
 
   return {
