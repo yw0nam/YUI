@@ -287,6 +287,7 @@ The line says where the avatar body is. It is always present.
 ```text
 body: peeking from the left edge of Orca (for 2min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting on the top edge of Notes, holding the Quit pill (for 4min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: standing on the Settings stage (for 1min)
 body: walking (for 0min)
 body: climbing (for 0min)
@@ -299,7 +300,7 @@ body: standing (for 12min)
 
 The state is `body_state.posture.state`, one of `standing`, `sitting`, `peeking`, `dragging`, `walking`, `climbing`, or `falling`.
 
-A sitting character reads `sitting on the top edge of <label>`. A peeking character reads `peeking from the left edge of <label>` or `peeking from the right edge of <label>`.
+A sitting character reads `sitting on the top edge of <label>`. A host with no recorded `edge` defaults to `top`. A bare sit with neither a host nor an edge, such as `user.window_sit_enter`, reads `sitting`. A peeking character reads `peeking from the left edge of <label>` or `peeking from the right edge of <label>`.
 
 `<label>` is `posture.perched_on.app`, falling back to `window_title`; without a window the edge clause stands alone. On the Threads window the app is `YUI`, so the clause reads `of YUI`.
 
@@ -325,7 +326,7 @@ While the posture is `sitting` or `peeking`, the line ends with `; the pose hold
 
 #### `falling`
 
-`falling` holds from `avatar.fall_start` until she lands or the fall is cancelled, then `avatar.fall_end` returns her to `standing`. A late `user.drag_end` does not overwrite it.
+`falling` holds from `avatar.fall_start` until she lands or the fall is cancelled. `avatar.fall_end` returns her to `standing` only while her posture is still `falling`; a landing that already seated her on a window or started a drag keeps that posture. A late `user.drag_end` does not overwrite it.
 
 #### Posture duration
 
