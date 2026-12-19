@@ -194,6 +194,39 @@ describe("avatar-executor — state", () => {
     expect(h.readSnapshot).toHaveBeenCalledOnce();
   });
 
+  it("reports isMoving true only while an agent move command is in flight, not during a user drag", async () => {
+    const gate = deferred<void>();
+    let h!: ReturnType<typeof harness>;
+    h = harness({
+      getWindow: () => ({
+        frame: async () => ({ ...WINDOW_POS, ...WINDOW_SIZE }),
+        moveTo: () => gate.promise,
+      }),
+      state: {
+        read: async () => ({
+          ...SNAPSHOT,
+          body: { ...SNAPSHOT.body, moving: h.executor.isMoving?.() ?? false },
+        }),
+      },
+    });
+
+    h.fire("command", { action: "move_to", spot: "center" });
+    await flush();
+    expect(h.executor.isMoving?.()).toBe(true);
+    expect(await h.call("state")).toMatchObject({ body: { moving: true } });
+
+    gate.resolve();
+    await flush();
+    expect(h.executor.isMoving?.()).toBe(false);
+    expect(await h.call("state")).toMatchObject({ body: { moving: false } });
+
+    h.executor.noteUserDrag();
+    expect(h.executor.isMoving?.()).toBe(false);
+    expect(h.executor.isBusy()).toBe(true);
+    expect(await h.call("state")).toMatchObject({ body: { moving: false } });
+    h.executor.noteUserDragEnd();
+  });
+
   it("omits the private snapshot facts from the HTTP answer", async () => {
     const h = harness();
 

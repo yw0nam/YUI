@@ -120,20 +120,38 @@ it.each<[string, SetupOptions, string[], string[]]>([
   expect(h.faceEvents).toEqual(faceEvents);
 });
 
-it("reports holding the Quit pill from the take through the return, and none before or after", async () => {
+it("reports holding the Quit pill only while she has it, from contact through put-back", async () => {
   const h = setup();
 
-  expect(h.take.holding?.()).toBeNull();
+  expect(h.take.holding()).toBeNull();
   await h.take.request("left");
-  expect(h.take.holding?.()).toBe("quit_pill");
+  expect(h.take.holding()).toBeNull();
   h.emit({ beat: "contact", rect: CONTACT });
+  expect(h.take.holding()).toBe("quit_pill");
   h.emit({ beat: "at_chest", rect: CHEST });
-  expect(h.take.holding?.()).toBe("quit_pill");
+  expect(h.take.holding()).toBe("quit_pill");
   h.take.putBack();
+  expect(h.take.holding()).toBe("quit_pill");
   h.emit({ beat: "release", rect: RELEASE });
-  expect(h.take.holding?.()).toBe("quit_pill");
+  expect(h.take.holding()).toBeNull();
   h.emit({ beat: "done", rect: null });
-  expect(h.take.holding?.()).toBeNull();
+  expect(h.take.holding()).toBeNull();
+});
+
+it("clears holding when a take is put back before contact or disposed while held", async () => {
+  const aborted = setup();
+  await aborted.take.request("left");
+  expect(aborted.take.holding()).toBeNull();
+  aborted.take.putBack();
+  expect(aborted.take.holding()).toBeNull();
+
+  const disposed = setup();
+  await disposed.take.request("left");
+  disposed.emit({ beat: "contact", rect: CONTACT });
+  disposed.emit({ beat: "at_chest", rect: CHEST });
+  expect(disposed.take.holding()).toBe("quit_pill");
+  disposed.take.dispose();
+  expect(disposed.take.holding()).toBeNull();
 });
 
 it("reports the hold phases from reach through return to absent, one ordered list", async () => {

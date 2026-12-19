@@ -11,7 +11,7 @@ import { createMoodStore } from "../../settings/mood/mood-store";
 import type { BusEnvelope } from "../core/event-bus";
 import { renderClientContext } from "./client-context-text";
 import { buildContext } from "./context-builder";
-import { createStateReader } from "./state-snapshot";
+import { createStateReader, type StateReaderPorts } from "./state-snapshot";
 
 afterAll(() => {
   process.env.TZ = previousTz;
@@ -35,7 +35,7 @@ const ENV: BusEnvelope = {
   payload: { name: "first_activity", local_time: "12:00", last_together: LAST_TOGETHER },
 };
 
-function fixture() {
+function fixture(over: Partial<StateReaderPorts> = {}) {
   let saved: unknown = null;
   const moodStore = createMoodStore({
     storage: {
@@ -49,7 +49,7 @@ function fixture() {
   const relations = [
     { target: "user", attitude: "warm" as const, delta: 1, why: "stayed up", at: REL_AT },
   ];
-  const reader = createStateReader({
+  const ports: StateReaderPorts = {
     now: () => NOW,
     timezone: () => "Asia/Seoul",
     body: () => ({
@@ -81,7 +81,8 @@ function fixture() {
     moving: () => true,
     startedAt: async () => STARTED_AT,
     screenRecording: async () => "granted",
-  });
+  };
+  const reader = createStateReader({ ...ports, ...over });
   return { reader, moodStore };
 }
 
@@ -180,5 +181,49 @@ describe("state-snapshot — Push and Pull parity", () => {
       running_since: "2026-12-19T09:00:00+09:00",
       permissions: { screen_recording: "granted" },
     });
+  });
+
+  it("keeps open presets in openIds order and closed presets in registry order", () => {
+    const { reader } = fixture({
+      presets: () => [
+        { id: "a", name: "Alice" },
+        { id: "b", name: "Bob" },
+        { id: "c", name: "Cleo" },
+      ],
+      openIds: () => ["c", "a"],
+      selfId: () => "b",
+    });
+
+    expect(reader.core(NOW).characters).toEqual([
+      { name: "Cleo", open: true, me: false },
+      { name: "Alice", open: true, me: false },
+      { name: "Bob", open: false, me: true },
+    ]);
+  });
+
+  it.each([
+    [
+      "the boot stamp",
+      { startedAt: async () => Promise.reject(new Error("no boot")) },
+      {
+        running_since: "1970-01-01T09:00:00+09:00",
+        permissions: { screen_recording: "granted" },
+      },
+    ],
+    [
+      "the screen-recording permission",
+      { screenRecording: async () => Promise.reject(new Error("no permission")) },
+      {
+        running_since: "2026-12-19T09:00:00+09:00",
+        permissions: { screen_recording: "unknown" },
+      },
+    ],
+  ] as const)("degrades to fallbacks when %s rejects", async (_name, over, expected) => {
+    const { reader } = fixture(over as Partial<StateReaderPorts>);
+
+    const snapshot = await reader.read().catch(() => null);
+
+    expect(snapshot?.running_since).toBe(expected.running_since);
+    expect(snapshot?.permissions).toEqual(expected.permissions);
   });
 });

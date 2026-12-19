@@ -240,6 +240,11 @@ describe("renderClientContext — body line", () => {
       "body: sitting on the top edge of Notes (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
     ],
     [
+      "bare sitting with no perched_on",
+      { posture: { state: "sitting" as const }, since: SINCE, ...STILL },
+      "body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
       "a left-edge peek",
       {
         posture: {
