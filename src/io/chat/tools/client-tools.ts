@@ -93,10 +93,13 @@ export function createClientToolRegistry(tools: readonly ClientTool[]): ClientTo
   };
 }
 
-/** Every tool a window declares: generate_express, then the window tools it is given. */
+/**
+ * Every tool a window declares: generate_express, then the window tools it is given.
+ * generate_express is built once from the first read and executes against the live getter.
+ */
 export function createClientTools(
-  vocab: ExpressVocabulary,
+  getVocabulary: () => ExpressVocabulary,
   windowTools: readonly ClientTool[] = [],
 ): ClientTool[] {
-  return [createGenerateExpressTool(vocab), ...windowTools];
+  return [createGenerateExpressTool(getVocabulary), ...windowTools];
 }

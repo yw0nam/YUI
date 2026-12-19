@@ -55,8 +55,9 @@ function parameters(vocabulary: Vocabulary) {
   };
 }
 
-/** `record` keeps each gated cue for the reply it was placed in. */
-export function expressTool(vocabulary: Vocabulary, record: (placements: Placement[]) => void): AnyAgentTool {
+/** `record` keeps each gated cue for the reply it was placed in; the schema uses the creation-time vocabulary and each call gates against the live one. */
+export function expressTool(getVocabulary: () => Vocabulary, record: (placements: Placement[]) => void): AnyAgentTool {
+  const vocabulary = getVocabulary();
   return {
     name: EXPRESS_TOOL,
     label: "Expression",
@@ -65,12 +66,13 @@ export function expressTool(vocabulary: Vocabulary, record: (placements: Placeme
     catalogMode: "direct-only",
     parameters: parameters(vocabulary) as unknown as AnyAgentTool["parameters"],
     execute: async (_toolCallId, params) => {
+      const liveVocabulary = getVocabulary();
       const calls = (params as { cues?: unknown } | undefined)?.cues;
       const results = (Array.isArray(calls) ? calls : []).map((call) => {
         const args = typeof call === "object" && call ? (call as Record<string, unknown>) : {};
-        const { cue, warnings, voiceSchema } = gateCue(args, vocabulary);
+        const { cue, warnings, voiceSchema } = gateCue(args, liveVocabulary);
         if (Object.keys(cue).length) record([{ cue, sentence: typeof args.sentence === "string" ? args.sentence : "" }]);
-        return { ok: true, applied: cue, warnings, ...(voiceSchema ? { voice_schema: voiceSchema } : {}) };
+        return { ok: true, accepted: cue, warnings, ...(voiceSchema ? { voice_schema: voiceSchema } : {}) };
       });
       return textResult(JSON.stringify({ ok: true, cues: results }), undefined);
     },

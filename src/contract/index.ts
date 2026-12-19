@@ -30,6 +30,8 @@ export type {
   AttachedThread,
   AvatarPosition,
   AwayKind,
+  // Emotion
+  BlinkMode,
   // Current posture reported each turn
   BodyState,
   CharacterEntry,
@@ -38,7 +40,9 @@ export type {
   ClientContext,
   Closeness,
   ControlEnvelope,
+  ControlReactionKind,
   // Emotion
+  EmotionCandidate,
   EmotionId,
   EmotionRegistry,
   EmotionRegistryEntry,
@@ -54,6 +58,8 @@ export type {
   Holding,
   InputContext,
   InterruptPolicy,
+  // Face blink
+  LidExpressionKey,
   MoodFact,
   // Motion
   MotionKind,
@@ -67,6 +73,7 @@ export type {
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,
   QuestionAnswer,
+  Reacted,
   ResistibleAction,
   // Client-only geometry (window-sit perch)
   ScreenPoint,
@@ -107,18 +114,24 @@ export type {
   // Voice direction schema
   VoiceSchema,
   VoiceSchemaProperty,
+  WaitedItem,
   WindowRect,
 } from "./types";
 
 export {
   BACKEND_EVENT_NAME,
+  BLINK_MODES,
   CHAT_APIS,
+  CONTROL_REACTION_KINDS,
   EXPRESS_STRENGTH_INTENSITY,
   EXPRESS_STRENGTHS,
   isChatApi,
+  isControlReactionKind,
   isExpressStrength,
+  isLidExpressionKey,
   isResistibleAction,
   isWebSocketApi,
+  LID_EXPRESSION_KEYS,
   poseHolds,
   RESISTIBLE_ACTIONS,
   TOOL_KINDS,

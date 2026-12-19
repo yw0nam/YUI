@@ -66,6 +66,7 @@ import {
   withoutSignals,
   withWaited,
 } from "./core/waiting-release";
+import { createGestureReactedPairer } from "./tier1/gesture-reacted";
 import { createTier1Render } from "./tier1/render";
 import type { Turn, TurnLog } from "./turn/turn";
 
@@ -266,6 +267,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     peek: deps.peek,
     log,
   });
+  const gestureReacted = createGestureReactedPairer();
 
   const busySubscribers = new Set<(busy: boolean) => void>();
 
@@ -411,6 +413,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       else enterList(env);
     }
     for (const t of tier1Leftover) tier1.render(t);
+    gestureReacted.clear();
   }
 
   /** Start a tier2 backend call (occupies in-flight). On completion, release the waiting list into the slot. */
@@ -590,10 +593,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     const classified = classify(env);
     if (classified.target === "tier1") {
       // tier1 is never gated (independent of guardrails).
-      tier1.render(env);
+      gestureReacted.record(env, tier1.render(env));
       return;
     }
     if (classified.target === "backend_caller") {
+      env = gestureReacted.attach(env);
       if (admission.droppedByDnd(env)) return;
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
@@ -650,6 +654,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     while ((env = bus.pop()) !== null) {
       handle(env);
     }
+    gestureReacted.clear();
     release();
   }
 
@@ -679,6 +684,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       }
       releaseGate();
       tier1.dispose();
+      gestureReacted.clear();
       setState("stopped");
     },
     queue() {

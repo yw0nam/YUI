@@ -24,6 +24,7 @@ import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
 import { createCameraRig } from "./camera/rig";
 import type { ViewWindow } from "./camera/view-window";
 import { createEmotionCrossfade, type EmotionCrossfade } from "./expression/emotion-crossfade";
+import { createFaceBlink } from "./expression/face-blink";
 import { createFaceLeases } from "./expression/face-leases";
 import { type CursorGaze, createCursorGaze } from "./expression/gaze/cursor-gaze";
 import {
@@ -236,6 +237,12 @@ export function createRenderer(options: RendererOptions): Renderer {
   });
   // Owns which face is held, the rest beneath it, and the face hold; the crossfade blends.
   const faces = createFaceLeases({ crossfade: emotion });
+  // Sole writer of the lid expressions: blends the face's lids with Tier 1's ambient pulse.
+  const faceBlink = createFaceBlink({
+    getVrm: () => currentVrm,
+    getElapsedMs: () => frameLoop.elapsedMs(),
+    sampleFace: (now) => emotion.sampleAt(now),
+  });
 
   // ── VrmParticipant unification ──────────────────────────────────────────
   // pins/grounding/gaze/emotion/mouth share the same per-frame lifecycle (adopt on load,
@@ -290,6 +297,7 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   const frameLoop: FrameLoop = createFrameLoop({
     participants,
+    faceBlink,
     motion,
     rig,
     rootYaw,
@@ -310,6 +318,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   function disposeCurrent(): void {
     motion.onVrmDisposed();
     clips.onVrmDisposed();
+    faceBlink.reset();
     // Drop each participant's VRM-bound state (reset in-flight fade/bone refs/damped
     // state) so nothing carries to the next VRM or writes to the disposed one.
     notifyVrmDisposed(participants);
@@ -394,6 +403,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       return routeDirective(env, { showFace: faces.show, playMotion: motion.playMotion });
     },
     showFace: faces.show,
+    showFaceIfResting: faces.showIfResting,
     setRestingEmotion: faces.setRest,
     setFaceHoldMs: faces.setHoldMs,
     setMouthOpen(value) {
@@ -402,6 +412,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     stopMouth() {
       mouth.stop();
     },
+    setAmbientBlink: faceBlink.setAmbient,
     playMotion: motion.playMotion,
     releaseKeptMotion: motion.releaseKept,
     endStateMotion: motion.endStateMotion,
@@ -416,6 +427,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setIdleVariants: motion.setIdleVariants,
     setEmotionRegistry: faces.setRegistry,
+    canResolveEmotion: emotion.canResolveEmotion,
     setFraming: rig.setFraming,
     setViewWindow,
     setFloorClipY(y) {

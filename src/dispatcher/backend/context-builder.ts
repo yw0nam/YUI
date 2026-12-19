@@ -13,7 +13,7 @@ import type {
   StateReader,
   TriggerMeta,
 } from "../../contract";
-import { isAttitude } from "../../contract/types";
+import { isAttitude, isControlReactionKind } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
 import { targetLabel } from "../../settings/relations/relation-targets";
@@ -115,8 +115,10 @@ const TRIGGER_PROJECTION = {
   schedule_cue: { kind: "schedule", signals: "waited_only" },
   screen_app_switched: { kind: "proactive", signals: "waited_only", field: "screen" },
   screen_long_session: { kind: "proactive", signals: "waited_only", field: "screen" },
-  gesture_reaction: { kind: "proactive", signals: "tap_bored" },
-  self_fall_dropped: { kind: "proactive", signals: "waited_only" },
+  touch: { kind: "touch", signals: "tap_bored" },
+  moved: { kind: "moved", signals: "waited_only" },
+  fell: { kind: "fell", signals: "waited_only" },
+  self_fall_dropped: { kind: "fell", signals: "waited_only" },
   first_activity: { kind: "milestone", signals: "always", field: "milestone" },
   signals_timer_batch: { kind: "signals", signals: "always" },
   signals_thread_reaction: { kind: "signals", signals: "always" },
@@ -124,9 +126,9 @@ const TRIGGER_PROJECTION = {
   addressed: { kind: "addressed", signals: "waited_only", field: "addressed" },
   relation_shift: { kind: "relation", signals: "waited_only", field: "relation" },
   focus_ended: { kind: "focus", signals: "waited_only", field: "focus" },
-  ui_resisted: { kind: "proactive", signals: "waited_only", field: "ui_resisted" },
-  ui_quit_cancelled: { kind: "proactive", signals: "waited_only", field: "ui_quit_cancelled" },
-  ui_control_changed: { kind: "proactive", signals: "waited_only", field: "ui_control_changed" },
+  ui_resisted: { kind: "menu", signals: "waited_only", field: "ui_resisted" },
+  ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
+  ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
 
 function projectionOf(env: BusEnvelope): Projection | undefined {
@@ -248,9 +250,69 @@ function uiQuitCancelledOf(env: BusEnvelope): TriggerMeta["ui_quit_cancelled"] |
 
 function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"] | undefined {
   if (fieldOf(env) !== "ui_control_changed") return undefined;
-  const control = promptText(env.payload?.control);
+  const control = env.payload?.control;
   const value = promptText(env.payload?.value);
-  return control === undefined || value === undefined ? undefined : { control, value };
+  return !isControlReactionKind(control) || value === undefined ? undefined : { control, value };
+}
+
+function durationOf(env: BusEnvelope): number | undefined {
+  const duration = env.payload?.duration_s;
+  return typeof duration === "number" && Number.isFinite(duration) && duration > 0
+    ? duration
+    : undefined;
+}
+
+function heightOf(env: BusEnvelope): number | undefined {
+  const height = env.payload?.height_px;
+  return typeof height === "number" && Number.isFinite(height) ? height : undefined;
+}
+
+function landingOf(env: BusEnvelope): TriggerMeta["landing"] | undefined {
+  const landedOn = env.payload?.landed_on;
+  if (landedOn === "floor") return { surface: "floor" };
+  if (landedOn !== "window") return undefined;
+  const app = promptText(env.payload?.app);
+  const windowTitle = promptText(env.payload?.window_title);
+  return {
+    surface: "window",
+    ...(app !== undefined ? { app } : {}),
+    ...(windowTitle !== undefined ? { window_title: windowTitle } : {}),
+  };
+}
+
+function byUserOf(env: BusEnvelope): boolean | undefined {
+  const byUser = env.payload?.by_user;
+  return typeof byUser === "boolean" ? byUser : undefined;
+}
+
+function reactedOf(env: BusEnvelope): TriggerMeta["reacted"] | undefined {
+  const raw = env.payload?.reacted;
+  if (raw === null || typeof raw !== "object") return undefined;
+  const { face, motion, said } = raw as { face?: unknown; motion?: unknown; said?: unknown };
+  const reacted = {
+    ...(typeof face === "string" && face !== "" ? { face } : {}),
+    ...(typeof motion === "string" && motion !== "" ? { motion } : {}),
+    ...(typeof said === "string" && said !== "" ? { said } : {}),
+  };
+  return Object.keys(reacted).length > 0 ? reacted : undefined;
+}
+
+function signalsUrgentOf(env: BusEnvelope, family: Tier2TriggerFamily): boolean {
+  if (family === "signals_urgent" || env.event_name.startsWith("signals.urgent")) return true;
+  const groups = env.payload?.signals;
+  return (
+    Array.isArray(groups) &&
+    groups.some(
+      (group) =>
+        group !== null &&
+        typeof group === "object" &&
+        (group as { envelope?: { delivery?: unknown } }).envelope?.delivery === "urgent",
+    )
+  );
+}
+
+function signalsHeldOf(env: BusEnvelope): boolean {
+  return env.event_name === "signals.catchup" || env.event_name === "signals.urgent_catchup";
 }
 
 function triggerKind(env: BusEnvelope): TriggerMeta["kind"] {
@@ -291,10 +353,20 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
+  const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
   const idleElapsedMin = idleElapsedOf(env);
+  const duration = durationOf(env);
+  const height = heightOf(env);
+  const landing = landingOf(env);
+  const byUser = byUserOf(env);
+  const reacted = reactedOf(env);
+  const signals = signalsOf(env);
+  const family = resolveTriggerFamily(env);
+  const urgent = family !== null && signalsUrgentOf(env, family);
+  const heldUntilNow = signalsHeldOf(env);
   return {
     kind: triggerKind(env),
     at: env.ts,
@@ -303,10 +375,19 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(screen ? { screen } : {}),
     ...(addressed ? { addressed } : {}),
     ...(relation ? { relation } : {}),
+    ...(focus ? { focus } : {}),
     ...(uiResisted ? { ui_resisted: uiResisted } : {}),
     ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
     ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
+    ...(duration !== undefined ? { duration_s: duration } : {}),
+    ...(height !== undefined ? { height_px: height } : {}),
+    ...(landing ? { landing } : {}),
+    ...(byUser !== undefined ? { by_user: byUser } : {}),
+    ...(reacted ? { reacted } : {}),
+    ...(signals ? { signals } : {}),
+    ...(urgent ? { urgent: true } : {}),
+    ...(heldUntilNow ? { held_until_now: true } : {}),
   };
 }
 
@@ -327,6 +408,7 @@ export function buildClientContext(
   env: BusEnvelope,
   state: { body?: StateBody; frontmost?: FrontmostState; previous?: PreviousTurn } = {},
 ): ClientContext {
+  const family = resolveTriggerFamily(env);
   const cue = cueOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   const milestone = milestoneOf(env);
@@ -338,6 +420,13 @@ export function buildClientContext(
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
+  const duration = durationOf(env);
+  const height = heightOf(env);
+  const landing = landingOf(env);
+  const byUser = byUserOf(env);
+  const reacted = reactedOf(env);
+  const urgent = family !== null && signalsUrgentOf(env, family);
+  const heldUntilNow = signalsHeldOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -375,6 +464,13 @@ export function buildClientContext(
       ...(uiResisted ? { ui_resisted: uiResisted } : {}),
       ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
       ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+      ...(duration !== undefined ? { duration_s: duration } : {}),
+      ...(height !== undefined ? { height_px: height } : {}),
+      ...(landing ? { landing } : {}),
+      ...(byUser !== undefined ? { by_user: byUser } : {}),
+      ...(reacted ? { reacted } : {}),
+      ...(urgent ? { urgent: true } : {}),
+      ...(heldUntilNow ? { held_until_now: true } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
   };
@@ -430,9 +526,7 @@ export async function buildContext(
     ...(core?.mood ? { mood: core.mood } : {}),
     ...(core?.together ? { together: core.together } : {}),
     ...(openCharacters.length ? { open_characters: openCharacters } : {}),
-    ...(userTurn && threadsWaiting && threadsWaiting.total > 0
-      ? { threads_waiting: threadsWaiting }
-      : {}),
+    ...(threadsWaiting && threadsWaiting.total > 0 ? { threads_waiting: threadsWaiting } : {}),
     ...(attached ? { threads_attached: attached } : {}),
     ...(filesAttached ? { files_attached: filesAttached } : {}),
     ...(skill ? { skill } : {}),

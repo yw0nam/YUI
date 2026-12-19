@@ -36,8 +36,9 @@ export interface RendererOptions {
    */
   motionRegistry?: MotionRegistry;
   /**
-   * emotion registry (configs/emotion_registry.json). When injected, a face resolves
-   * through it; if absent, showFace warns then no-ops. Can be injected later via setEmotionRegistry.
+   * emotion registry (configs/emotion_registry.json). When injected, a face resolves through
+   * its candidates and variants; if absent, showFace warns then no-ops. Can be injected later
+   * via setEmotionRegistry.
    */
   emotionRegistry?: EmotionRegistry;
   /** Fit-to-bounds framing; live path is setFraming. Absent until the config arrives. */
@@ -99,6 +100,11 @@ export interface Renderer {
    */
   showFace(emotion: RenderEmotionSignal): FaceLease;
   /**
+   * Show a face only while no face is held, so a face someone else holds wins;
+   * null when one is held.
+   */
+  showFaceIfResting(emotion: RenderEmotionSignal): FaceLease | null;
+  /**
    * The expression her face rests on while no face is held: the Mood's emotion at its resting
    * weight, or null for neutral. Shown at once when no face is held.
    */
@@ -110,6 +116,8 @@ export interface Renderer {
    * relative to current VRM and (re)generates EmotionResolver.
    */
   setEmotionRegistry(registry: EmotionRegistry): void;
+  /** Whether the loaded body (or, before one loads, the registry) can show this emotion id. */
+  canResolveEmotion(id: string): boolean;
   /**
    * Set lipsync mouth-open target (amplitude-only). Value is clamped to [0,1] and
    * smoothly (lerp) applied each frame via `aa` preset. Does not touch blink/lookAt/emotion keys.
@@ -117,6 +125,8 @@ export interface Renderer {
   setMouthOpen(value: number): void;
   /** Stop lipsync — ease mouth to 0 (closed). */
   stopMouth(): void;
+  /** Feed Tier 1's ambient blink pulse (0..1) to face-blink, which writes the lids each frame. */
+  setAmbientBlink(weight: number): void;
   /** Lookup motion registry and play VRMA. Registry must be injected to operate. Returns the claim of the clip it started, or null when none started. */
   playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept (a null `playMotion`) plays now. */

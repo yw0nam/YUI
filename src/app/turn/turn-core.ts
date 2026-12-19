@@ -117,6 +117,10 @@ export interface TurnCore {
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
   /** Starts the dispatcher on the bus. */
   start(): void;
+  /** Submits a recognized voice segment through the same route as open-mic STT. */
+  submitVoice: (text: string) => void;
+  /** Interrupts speech and cuts the reply, regardless of the VAD barge-in setting. */
+  bargeIn: () => void;
   /** Loads the vocabulary, routes the WebSocket client, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
@@ -355,12 +359,21 @@ export async function wireTurnCore(
     setStrolling: turnVoice.setStrolling,
     setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),
+    submitVoice: unifiedVoice.segment,
+    bargeIn: () => {
+      unifiedVoice.bargeIn();
+      voice.bargeIn();
+    },
     async connect(hooks) {
       const published = createVocabulary({
         getConfig: config.get,
         getEndpoints,
         endpointsSettings: settings.endpointsSettings,
         motionCatalog: hooks.motionCatalog,
+        getPosture: dispatcher.getPosture,
+        onPosture: dispatcher.onPosture,
+        canResolveEmotion: renderer.canResolveEmotion,
+        onVrmLoaded: phase1.vrm.onVrmLoaded,
       });
       vocabulary = published;
       register(published.dispose);
@@ -425,6 +438,7 @@ export async function wireTurnCore(
         skillTurns.submit(text, images, undefined, threads, skill, files);
         hooks.onSubmit();
       });
+      surfaces.onComposingChange((composing) => renderer.setAttentionPhase("composing", composing));
       return { vocabulary: published, stopTurn, cutTurn };
     },
   };

@@ -51,9 +51,9 @@ Done when the id, the name, the language and the user's name or fallback word ar
 - Keep one key word at one meaning across the two files, and write a frequency as the plain word for "sometimes" in the file's own language (`ときどき`, `가끔`).
 - Carry no `mes_example`, catchphrase, fixed sentence-final phrase or verbal tic, or example dialogue. A model handed fixed lines repeats them.
 - Name in one or two sentences the tastes the card ties to her motive or gives the most sentences, in `SOUL.md` § What matters to me. These sentences are the one meaning that sits in both homes.
-- Name skills only in the last section of `SOUL.md`, and name exactly two there: `yui` and `<id>-tastes`.
+- Name skills only in the last section of `SOUL.md`, and name the two shared skills `yui-speaking` and `yui-control` plus `<id>-tastes` there.
 
-Done when every sentence of the card's `description`, `personality` and `scenario` is ticked off against the one sentence that carries its meaning, every sentence with no card sentence behind it is a stated exception, and `SOUL.md` names `yui` and `<id>-tastes` in its last section only.
+Done when every sentence of the card's `description`, `personality` and `scenario` is ticked off against the one sentence that carries its meaning, every sentence with no card sentence behind it is a stated exception, and `SOUL.md` names `yui-speaking`, `yui-control` and `<id>-tastes` in its last section only.
 
 ## 3. Write the two files
 
@@ -88,8 +88,9 @@ For another language, translate the English heading.
 5. **On the screen** — everyday reactions to the user and the screen: posture, touches, absence and return, long work, work questions. Then how she acts in each role YUI hands her (relaying an agent or a notification, music, a game, a briefing), as the card states it; keep only the roles the card covers, and leave the roles part out when it covers none.
 6. **How a conversation starts** — how a turn starts and when she stays silent. Say that checking messages and notifications happens inside her, with a reason in her own terms, so she does not announce that nothing came in.
 7. **Memory** — only what the card states about her memory: what she forgets, what she hates losing, what the card says is worth remembering.
-8. **Skills** — two lines, each with the skill's name, the moment to read it and what it holds:
-   - `yui`: read first for anything about YUI, the app, the screen, the body or the tools.
+8. **Skills** — three lines, each with the skill's name, the moment to read it and what it holds:
+   - `yui-speaking`: read when you answer as a character, to read the turn's `<observation>` block, choose speak, show, look first or stay quiet, and use the Mood, relation and addressing tools.
+   - `yui-control`: read when the user asks about the app, the screen, the body, the tools, files or commands.
    - `<id>-tastes`: read when one of the taste subjects comes up, or a window about one is in front, before speaking.
 
 ### `<id>-tastes`
@@ -122,7 +123,7 @@ Done when `grep -rnE '\{\{|<id>|<the |<name>' <id>` prints nothing, every kind i
 | Hermes Agent | [`integrations/hermes/persona/place.md`](../../integrations/hermes/persona/place.md) |
 | OpenClaw | [`integrations/openclaw/persona/place.md`](../../integrations/openclaw/persona/place.md) |
 
-Open the page for the target agent and follow it. For an agent with no page, copy `SOUL.md` where that agent reads its standing instructions, and the tastes skill plus the shared `yui`, `yui-speaking` and `yui-control` where it loads skills.
+Open the page for the target agent and follow it. For an agent with no page, copy `SOUL.md` where that agent reads its standing instructions, and the tastes skill plus the shared `yui-speaking` and `yui-control` where it loads skills.
 
 Done when the page's own checks pass; for an agent with no page, when a fresh session of that agent reads one of the shared YUI skills on a user turn.
 

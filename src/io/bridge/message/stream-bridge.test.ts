@@ -114,3 +114,15 @@ it("sends each sentence as it arrives, stamped with its preset and its number", 
   ]);
   remote.dispose();
 });
+
+it("delivers composing only to the preset it names", () => {
+  const { remote, control } = setup();
+  const seen: boolean[] = [];
+  expect(typeof remote.onComposingChange).toBe("function");
+  remote.onComposingChange((on) => seen.push(on));
+  control({ preset: "other", op: { op: "composing", composing: true } });
+  control({ preset: "yui", op: { op: "composing", composing: true } });
+  control({ preset: "yui", op: { op: "composing", composing: false } });
+  expect(seen).toEqual([true, false]);
+  remote.dispose();
+});

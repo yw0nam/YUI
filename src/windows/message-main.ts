@@ -119,6 +119,7 @@ async function bootstrap(): Promise<void> {
     ),
   });
   surfaces.el.classList.add("yui-ui--message");
+  surfaces.onComposingChange((composing) => bridge.emitControl({ op: "composing", composing }));
   surfaces.onSubmit((text, images, threads, skill) =>
     bridge.emitControl({ op: "submit", text, images, threads, ...(skill ? { skill } : {}) }),
   );

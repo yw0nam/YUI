@@ -1,6 +1,6 @@
 /** Tier-1 rendering: local directives, posture ledger, pin targets and the tap and pat faces, with no backend involved. */
 import type { PeekConfig } from "../../config/validators/avatar/types";
-import type { BodyState, Posture } from "../../contract";
+import type { BodyState, ControlEnvelope, Posture, Reacted } from "../../contract";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { Logger } from "../../logger";
 import type { FaceLease, Renderer } from "../../renderer";
@@ -25,7 +25,7 @@ export interface Tier1RenderDeps {
 }
 
 export interface Tier1Render {
-  render(env: BusEnvelope): void;
+  render(env: BusEnvelope): Reacted;
   getBodyState(): BodyState;
   /** The avatar moved on its own; posture returns to standing with a fresh stamp. */
   noteAvatarMoved(): void;
@@ -40,6 +40,8 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
 
   // The face the pat currently holds, given back on release and on teardown.
   let patFace: FaceLease | null = null;
+  // What the pat's start realized, handed back with its release so the head pat cue can report it.
+  let patReacted: Reacted | null = null;
   // Wall clock, not the frame clock — since keeps running while the window is hidden.
   let bodyState: BodyState = { posture: { state: "standing" }, since: Date.now() };
   const postureListeners = new Set<(posture: Posture) => void>();
@@ -49,8 +51,23 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     for (const listener of postureListeners) listener(posture);
   }
 
+  /** What the directive realized: the face it showed and the motion it actually started. */
+  function realizedOf(directive: ControlEnvelope, face: FaceLease | null): Reacted {
+    const realized: Reacted = {};
+    if (face !== null && directive.emotion) realized.face = directive.emotion.id;
+    const motionId = directive.motion?.id;
+    if (motionId !== undefined) {
+      try {
+        if (renderer.getCurrentMotion()?.id === motionId) realized.motion = motionId;
+      } catch (err) {
+        log.warn("tier1.current_motion_read_failed", { error: String(err) });
+      }
+    }
+    return realized;
+  }
+
   /** tier1 event → renderer.applyDirective (local, backend-independent). */
-  function renderTier1(env: BusEnvelope): void {
+  function renderTier1(env: BusEnvelope): Reacted {
     const peekDrop = env.event_name === "user.peek_drop" ? parsePeekDropPayload(env) : null;
     const sitDropEdge =
       isSitDrop(env.event_name) &&
@@ -60,42 +77,52 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
         : null;
     if (env.event_name === "user.peek_drop" && !peekDrop) {
       log.warn("peek_drop.malformed", { seq_id: env.seq_id, payload: env.payload });
-      return;
+      return {};
     }
     if (isSitDrop(env.event_name) && sitDropEdge === null) {
       log.warn("perch_target.malformed", { seq_id: env.seq_id, payload: env.payload });
-      return;
+      return {};
     }
     updatePosture(env);
     const directive = tier1Directive(env, log);
-    if (!directive) return;
+    if (!directive) return {};
     log.info("fire", { seq_id: env.seq_id, event_name: env.event_name, tier: 1 });
     applyPinTargets(env, peekDrop, sitDropEdge);
     applyPeekState(env);
     try {
       // The sitter started window_sit; a repeat request would crossfade into another variant.
       if (isSeatEntry(env.event_name) && renderer.getCurrentMotion()?.id === PERCH_MOTION_ID)
-        return;
+        return {};
       if (peekDrop) {
         renderer.playMotion({
           id: "peek",
           mirror: peekDrop.side === deps.peekConfig().mirror_side,
         });
-        return;
+        return {};
       }
       const face = renderer.applyDirective(directive);
+      const realized = realizedOf(directive, face);
       // The pat holds its face for the whole press; its release gives it back after the face hold.
       if (env.event_name === "user.pat_start") {
         patFace?.release();
         patFace = face;
-      } else if (env.event_name === "user.pat_end") {
+        patReacted = realized;
+        return realized;
+      }
+      if (env.event_name === "user.pat_end") {
         patFace?.releaseAfterHold();
         patFace = null;
-      } else if (env.event_name === "user.tap_region") {
+        const pat = patReacted ?? {};
+        patReacted = null;
+        return pat;
+      }
+      if (env.event_name === "user.tap_region") {
         face?.releaseAfterHold();
       }
+      return realized;
     } catch (err) {
       log.error("tier1.render_error", { error: String(err) });
+      return {};
     }
   }
 
@@ -225,6 +252,7 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     dispose() {
       patFace?.release();
       patFace = null;
+      patReacted = null;
     },
   };
 }

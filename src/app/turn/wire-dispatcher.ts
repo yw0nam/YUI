@@ -2,20 +2,26 @@
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET } from "../../config/secrets";
 import type { EndpointsConfig, Usage } from "../../contract";
-import { createBackendCaller } from "../../dispatcher/backend/backend-caller";
+import { createBackendCaller as createRealBackendCaller } from "../../dispatcher/backend/backend-caller";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
 import { createAddressedChain } from "../../dispatcher/core/addressed-chain";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import {
-  createGuardrails,
+  createGuardrails as createRealGuardrails,
   type Guardrails,
   type GuardrailsConfig,
 } from "../../dispatcher/core/guardrails";
-import { createProactivePacer, type ProactivePacer } from "../../dispatcher/core/proactive-pacer";
+import {
+  createProactivePacer as createRealProactivePacer,
+  type ProactivePacer,
+} from "../../dispatcher/core/proactive-pacer";
 import { createTurnGate } from "../../dispatcher/core/turn-gate";
-import { createDispatcher, type Dispatcher } from "../../dispatcher/dispatcher";
+import {
+  createDispatcher as createRealDispatcher,
+  type Dispatcher,
+} from "../../dispatcher/dispatcher";
 import type { QuotedTurn } from "../../dispatcher/turn/quoted-turn";
 import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
@@ -50,7 +56,7 @@ import type { ConversationStores } from "../settings/conversation-stores";
 import { createTurnFailureReporter } from "./report-turn-failure";
 import type { VoicePipeline } from "./voice/wire-voice-pipeline";
 
-type CreateDeps = Parameters<typeof createDispatcher>[0];
+type CreateDeps = Parameters<typeof createRealDispatcher>[0];
 
 type RequiredSources = Required<
   Pick<CreateDeps, "drainSignals" | "drainUrgentSignals" | "restoreSignals" | "onTurnSpoken">
@@ -142,12 +148,12 @@ export function wireDispatcher(deps: {
   isDeferringProactive?: CreateDeps["isDeferringProactive"];
   /** Records one line per self-started candidate when it ended. */
   candidates: CandidateRecorder;
-  /** Test seams: the collaborators the wiring constructs. */
+  /** Module factories a test substitutes; defaults are the real ones. */
   collaborators?: {
-    createDispatcher?: typeof createDispatcher;
-    createBackendCaller?: typeof createBackendCaller;
-    createGuardrails?: typeof createGuardrails;
-    createProactivePacer?: typeof createProactivePacer;
+    createDispatcher?: typeof createRealDispatcher;
+    createBackendCaller?: typeof createRealBackendCaller;
+    createGuardrails?: typeof createRealGuardrails;
+    createProactivePacer?: typeof createRealProactivePacer;
   };
   register: (teardown: () => void) => void;
 }): {
@@ -200,8 +206,13 @@ export function wireDispatcher(deps: {
     turnNotice,
     appendTurnRecord,
     candidates,
+    collaborators,
     register,
   } = deps;
+  const createDispatcher = collaborators?.createDispatcher ?? createRealDispatcher;
+  const createBackendCaller = collaborators?.createBackendCaller ?? createRealBackendCaller;
+  const createGuardrails = collaborators?.createGuardrails ?? createRealGuardrails;
+  const createProactivePacer = collaborators?.createProactivePacer ?? createRealProactivePacer;
 
   // Bound once the availability owner exists; until then no in-turn reaction starts.
   let availabilityRef: { isInTurnReactionFree(): boolean } | null = null;
@@ -221,14 +232,7 @@ export function wireDispatcher(deps: {
   });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
-  const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary(), windowTools));
-
-  const {
-    createDispatcher: buildDispatcher = createDispatcher,
-    createBackendCaller: buildBackendCaller = createBackendCaller,
-    createGuardrails: buildGuardrails = createGuardrails,
-    createProactivePacer: buildPacer = createProactivePacer,
-  } = deps.collaborators ?? {};
+  const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary, windowTools));
 
   const overheard = createOverheardReader({
     selfPresetId: presetIdForWindow(),
@@ -238,7 +242,7 @@ export function wireDispatcher(deps: {
     cursors: overheardStore,
   });
 
-  const backendCaller = buildBackendCaller({
+  const backendCaller = createBackendCaller({
     get config() {
       return getEndpoints();
     },
@@ -282,10 +286,10 @@ export function wireDispatcher(deps: {
         if (state.kind !== "ready") cb();
       }) ?? (() => {}),
   });
-  const guardrails = buildGuardrails(getGuardrails());
+  const guardrails = createGuardrails(getGuardrails());
   // Read per envelope, so an edited row applies to the next one.
   const addressedChain = createAddressedChain(() => getGuardrails().rate_limit.addressed_chain_max);
-  const pacer = buildPacer({ getIntervalMs: activeHours.gapMs });
+  const pacer = createProactivePacer({ getIntervalMs: activeHours.gapMs });
   register(pacer.stop);
   register(activeHours.subscribeGap(() => pacer.noteIntervalChanged()));
   register(wireGuardrailsOverrides({ guardrails, store: guardrailsSettings, getGuardrails }));
@@ -302,7 +306,7 @@ export function wireDispatcher(deps: {
     turnNotice,
     showVoiceError,
   });
-  const dispatcher = buildDispatcher({
+  const dispatcher = createDispatcher({
     bus,
     renderer,
     backendCaller,

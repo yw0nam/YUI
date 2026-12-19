@@ -133,6 +133,8 @@ const ko: Record<string, string> = {
   "plate.key_rejected": "키 거부됨",
 
   "hotkey.register_failed": "소환 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
+  "hotkey.push_to_talk_register_failed":
+    "푸시투톡 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
   "ingress.dead_notice":
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",
 
@@ -265,7 +267,7 @@ const ko: Record<string, string> = {
   "devtools.inspector.empty_sub": "성공한 턴이 여기에 표시돼요.",
   "devtools.advanced.wording_heading": "클라이언트 컨텍스트 문구",
   "devtools.advanced.wording_note":
-    "<client_context> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
+    "<observation> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
   "devtools.advanced.wording_group_triggers": "트리거",
   "devtools.advanced.wording_group_status": "상태 및 대기",
   "devtools.advanced.wording_reset_all": "모두 재설정",

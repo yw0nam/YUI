@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { VoiceSchema } from "../../../contract";
-import type { ExpressVocabulary } from "../../../io/chat/vocabulary/express-vocabulary";
-
-const { createWebSocketClient } = vi.hoisted(() => ({ createWebSocketClient: vi.fn() }));
-vi.mock("../../../io/chat/websocket/websocket-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../io/chat/websocket/websocket-client")>()),
-  createWebSocketClient,
-}));
-
 import { createAvatarTools } from "../../../io/chat/tools/avatar";
+import type { ExpressVocabulary } from "../../../io/chat/vocabulary/express-vocabulary";
+import type {
+  WebSocketClient,
+  WebSocketClientDeps,
+} from "../../../io/chat/websocket/websocket-client";
 import { createWebSocketStores } from "./websocket-stores";
 
 describe("createWebSocketStores", () => {
@@ -23,19 +20,22 @@ describe("createWebSocketStores", () => {
   const PAYLOAD: ExpressVocabulary = {
     emotionIds: ["happy"],
     motionIds: ["wave"],
+    motionHold: null,
     voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
   };
 
   function createStores() {
-    createWebSocketClient.mockReset();
-    createWebSocketClient.mockImplementation(() => ({ dispose: vi.fn() }));
+    const createClient = vi.fn(
+      (_deps: WebSocketClientDeps) => ({ dispose: vi.fn() }) as unknown as WebSocketClient,
+    );
     const register = vi.fn();
     const stores = createWebSocketStores({
       getEndpoints: () => ({ chat_base_url: "http://localhost:8646" }),
       getChatKey: async () => undefined,
       register,
+      createClient,
     });
-    return { stores, register, socketDeps: createWebSocketClient.mock.calls[0][0] };
+    return { stores, register, socketDeps: createClient.mock.calls[0]![0] };
   }
 
   it("serves an empty vocabulary until bind, then the bound one", () => {
@@ -44,6 +44,7 @@ describe("createWebSocketStores", () => {
     expect(socketDeps.vocabulary()).toEqual({
       emotion_ids: [],
       motion_ids: [],
+      motion_hold: null,
       voice_schema: null,
       voice_spec_id: null,
     });
@@ -52,6 +53,7 @@ describe("createWebSocketStores", () => {
     expect(socketDeps.vocabulary()).toEqual({
       emotion_ids: ["happy"],
       motion_ids: ["wave"],
+      motion_hold: null,
       voice_schema: VOICE_SCHEMA,
       voice_spec_id: "3fa9c1",
     });

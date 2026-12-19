@@ -70,11 +70,12 @@ function windowTools(bound = false, relationsEnabled = false) {
 describe("builtin-client-tools.json", () => {
   it("lists every client tool a main pet window declares under Tauri", () => {
     const tools = windowTools();
-    const express = createGenerateExpressTool({
+    const express = createGenerateExpressTool(() => ({
       emotionIds: [],
       motionIds: [],
+      motionHold: null,
       voice: null,
-    });
+    }));
 
     expect([...tools, express].map((tool) => tool.name).sort()).toEqual(builtinNames);
   });
@@ -107,11 +108,12 @@ describe("builtin-client-tools.json", () => {
   });
 
   it("names every client tool's panel", () => {
-    const express = createGenerateExpressTool({
+    const express = createGenerateExpressTool(() => ({
       emotionIds: [],
       motionIds: [],
+      motionHold: null,
       voice: null,
-    });
+    }));
     const panels = new Map(
       [...windowTools(false), ...windowTools(true), express].map((tool) => [tool.name, tool.panel]),
     );

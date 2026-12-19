@@ -227,7 +227,10 @@ export type CharacterMenu =
 /** The unified chat window's error action, Backend command or Command reply close for one preset. */
 export interface SpeechStreamControl {
   preset: string;
-  op: Extract<MessageControlOp, { op: "input-error-action" | "command" | "command-reply-close" }>;
+  op: Extract<
+    MessageControlOp,
+    { op: "input-error-action" | "command" | "command-reply-close" | "composing" }
+  >;
 }
 
 const isString = (v: unknown): v is string => typeof v === "string";
@@ -561,6 +564,8 @@ export const channels = {
         deliver({ preset, op: { op: op.op } });
       else if (op.op === "command" && isString(op.name) && isString(op.args))
         deliver({ preset, op: { op: "command", name: op.name, args: op.args } });
+      else if (op.op === "composing" && isBool(op.composing))
+        deliver({ preset, op: { op: "composing", composing: op.composing } });
     },
   },
   /** A pet window asking an open settings window to show its character and page; delivered to every window, receivers filter on `preset`. */

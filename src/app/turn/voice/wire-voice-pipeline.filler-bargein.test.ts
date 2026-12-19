@@ -67,8 +67,10 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceIfResting: vi.fn(() => null),
       playMotion: vi.fn(() => null),
       endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
     },
     surfaces: {
       beginSpeech: vi.fn(),
@@ -111,7 +113,11 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),

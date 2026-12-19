@@ -60,6 +60,7 @@ export type MessageControlOp =
     }
   | { op: "stop" }
   | { op: "file-remove"; token: string }
+  | { op: "composing"; composing: boolean }
   | { op: "input-open"; open: boolean }
   | { op: "input-draft"; id: number; draft?: InputDraft }
   | { op: "input-error-action" }
@@ -107,6 +108,12 @@ export function createMessageBridge(
           if (!op || typeof op.op !== "string") return;
           // The pill's × carries a token, and a malformed one names nothing to remove.
           if (op.op === "file-remove" && typeof op.token !== "string") return;
+          // Composing carries only the boolean; a rebuild drops anything else a sender attached.
+          if (op.op === "composing") {
+            if (typeof op.composing !== "boolean") return;
+            cb({ op: "composing", composing: op.composing });
+            return;
+          }
           cb(op);
         },
         { scoped: true },

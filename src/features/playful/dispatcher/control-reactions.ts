@@ -1,11 +1,10 @@
 /** Single-owner observer for fourth-wall control reactions. */
 
-import type { Attitude } from "../../../contract/types";
+import type { ControlReactionKind } from "../../../contract/types";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { SelectionChangeCause } from "../../../io/assets/selection-store";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
-import type { MoodEmotion } from "../../../settings/mood/mood-store";
-import type { ControlReactionKind, PlayfulGate } from "./playful-gate";
+import type { PlayfulGate } from "./playful-gate";
 
 export interface ControlReactionsDeps {
   playfulGate: Pick<PlayfulGate, "canEmitControlReaction" | "markControlReaction">;
@@ -30,12 +29,11 @@ export interface ControlReactionsDeps {
   };
   vrmSelection: {
     getActiveId(): string;
+    getActive(): { id: string; label?: string };
     subscribe(cb: (active: { id: string }, cause: SelectionChangeCause) => void): () => void;
   };
   /** The explicit Stop button/control only — never voice barge-in or unified-chat stop relays. */
   onExplicitStop: (cb: () => void) => () => void;
-  mood: () => MoodEmotion | null;
-  attitude: () => Attitude;
   now?: () => number;
 }
 
@@ -55,12 +53,7 @@ export function createControlReactions(deps: ControlReactionsDeps): {
       source: "os_event_watcher",
       event_name: "proactive.ui_control_changed",
       ts: at,
-      payload: {
-        control,
-        value,
-        mood: deps.mood(),
-        attitude: deps.attitude(),
-      },
+      payload: { control, value },
     });
     if (pushed) deps.playfulGate.markControlReaction(control, at);
   }
@@ -116,7 +109,8 @@ export function createControlReactions(deps: ControlReactionsDeps): {
       const previous = prevVrmId;
       prevVrmId = active.id;
       if ((cause === "select" || cause === "reload") && previous !== active.id) {
-        emit("body_swapped", active.id, now());
+        const activeVrm = deps.vrmSelection.getActive();
+        emit("body_swapped", activeVrm.label ?? activeVrm.id, now());
       }
     }),
   );

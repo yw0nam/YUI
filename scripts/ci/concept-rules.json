@@ -131,11 +131,6 @@
         "text": "vi.mock(\".",
         "count": 1
       },
-      {
-        "file": "src/app/turn/websocket/websocket-stores.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
       { "file": "src/app/turn/voice/wire-voice.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/wire-sources.same-tick.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/wire-sources.test.ts", "text": "vi.mock(\".", "count": 7 },

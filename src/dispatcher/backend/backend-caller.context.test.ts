@@ -35,13 +35,10 @@ import { createTurnFeed } from "../turn/turn-feed";
 import { createWebSocketTurns } from "../turn/websocket-turn";
 import type { BackendCaller } from "./backend-caller";
 
-/** Decode the rendered client_context text from the system message that carries the block. */
+/** Decode the rendered client_context text from the observation block in the trailing user message. */
 function clientContextOf(messages: unknown): string {
   const items = messages as Array<{ role: string; content: string }>;
-  const block = items.find(
-    (m) => m.role === "system" && m.content.startsWith("<client_context>\n"),
-  )!;
-  return clientContextTextOf(block.content);
+  return clientContextTextOf(items[items.length - 1]!.content);
 }
 
 const STATE_CORE: StateCore = {
@@ -470,7 +467,7 @@ describe("backend_caller — user_images (chat attachments)", () => {
 describe("backend_caller — flat client_context envelope", () => {
   function userMessageContentOf(messages: unknown): unknown {
     const items = messages as Array<{ role: string; content: unknown }>;
-    return items.find((m) => m.role === "user")!.content;
+    return items[items.length - 1]!.content;
   }
 
   function proactiveEnv(): BusEnvelope {
@@ -483,7 +480,7 @@ describe("backend_caller — flat client_context envelope", () => {
     };
   }
 
-  it("(a) proactive envelope → trigger line carries kind + idle_elapsed_min; NO input_context/dispatcher_state; user message is proactive marker", async () => {
+  it("(a) proactive envelope → trigger line carries kind + idle_elapsed_min; NO input_context/dispatcher_state; trailing user message is the observation block alone", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(proactiveEnv()));
     const [, request] = script.spy.mock.calls[0];
@@ -496,8 +493,8 @@ describe("backend_caller — flat client_context envelope", () => {
     // no raw event_name/source/seq_id anywhere in the block
     expect(text).not.toContain("event_name");
     expect(text).not.toContain("seq_id");
-    // proactive turn (no user_text) → proactive background marker string
-    expect(userMessageContentOf(request.messages)).toContain("(I've gone quiet for a while)");
+    // proactive turn (no user_text) → the observation block alone, with no marker
+    expect(userMessageContentOf(request.messages)).toBe(`<observation>\n${text}\n</observation>`);
   });
 
   it("(b) user turn → trigger line is 'user message'; time line has timestamp+timezone; no user_text leaks into the client_context block", async () => {
@@ -531,7 +528,7 @@ describe("backend_caller — flat client_context envelope", () => {
     expect(text).not.toMatch(/the user has been idle/);
   });
 
-  it("(c2) first_activity milestone envelope → trigger headline + the day-start marker", async () => {
+  it("(c2) first_activity milestone envelope → trigger headline + the day-start observation alone", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 6,
@@ -542,13 +539,12 @@ describe("backend_caller — flat client_context envelope", () => {
     };
     await caller.call(turnOf(env));
     const [, request] = script.spy.mock.calls[0];
-    expect(clientContextOf(request.messages)).toContain(
-      "trigger: milestone first_activity (fired at 08:12)",
-    );
-    expect(userMessageContentOf(request.messages)).toContain("(I've just started my day)");
+    const text = clientContextOf(request.messages);
+    expect(text).toContain("trigger: milestone first_activity (fired at 08:12)");
+    expect(userMessageContentOf(request.messages)).toBe(`<observation>\n${text}\n</observation>`);
   });
 
-  it("(d) voice envelope → user message content is the STT transcript text, not the proactive marker", async () => {
+  it("(d) voice envelope → user message carries the STT transcript after the observation block", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 9,
@@ -560,7 +556,9 @@ describe("backend_caller — flat client_context envelope", () => {
     };
     await caller.call(turnOf(env));
     const [, request] = script.spy.mock.calls[0];
-    expect(userMessageContentOf(request.messages)).toContain("こんにちは");
+    expect(userMessageContentOf(request.messages)).toBe(
+      `<observation>\n${clientContextOf(request.messages)}\n</observation>\n\nこんにちは`,
+    );
   });
 });
 
@@ -650,7 +648,7 @@ describe("backend_caller — previous-turn line", () => {
     const [, request] = script.spy.mock.calls[0];
     const text = clientContextOf(request.messages);
     expect(text).toContain(
-      "previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago)",
+      "previous turn: the reply to user message was cut off mid-speech (0min ago)",
     );
   });
 

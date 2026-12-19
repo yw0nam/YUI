@@ -418,15 +418,13 @@ async def test_a_turn_reaches_the_gateway_as_context_then_utterance(client, adap
         {
             "type": "turn",
             "turn_id": "1789365854947",
-            "client_context": "<client_context>\ntrigger: user message\n</client_context>",
+            "client_context": "<observation>\ntrigger: user message\n</observation>",
             "text": "How did the tests go?",
         }
     )
     await wait_for(lambda: adapter.dispatched)
     event = adapter.dispatched[-1]
-    assert event.text == (
-        "<client_context>\ntrigger: user message\n</client_context>\n\nHow did the tests go?"
-    )
+    assert event.text == ("<observation>\ntrigger: user message\n</observation>\n\nHow did the tests go?")
     assert event.allow_gateway_control is False
     assert event.reply_expected is False
     assert event.source.chat_id == CHAT
@@ -437,10 +435,10 @@ async def test_a_turn_reaches_the_gateway_as_context_then_utterance(client, adap
 async def test_a_turn_with_no_utterance_still_carries_its_context(client, adapter):
     ws = await ready(client)
     await ws.send_json(
-        {"type": "turn", "turn_id": "7", "client_context": "<client_context>\n</client_context>", "text": ""}
+        {"type": "turn", "turn_id": "7", "client_context": "<observation>\n</observation>", "text": ""}
     )
     await wait_for(lambda: adapter.dispatched)
-    assert adapter.dispatched[-1].text == "<client_context>\n</client_context>"
+    assert adapter.dispatched[-1].text == "<observation>\n</observation>"
 
 
 def image_data_url(subtype: str, payload: bytes) -> str:
@@ -914,7 +912,7 @@ async def test_a_held_report_is_accepted_so_the_gateway_stops_retrying(adapter):
     assert event._gateway_accepted is True
 
 
-async def test_several_reports_held_while_away_arrive_as_one_summary_turn(client, adapter):
+async def test_several_reports_held_while_away_arrive_as_one_factual_turn(client, adapter):
     for text in ("first", "second", "third"):
         await adapter.handle_message(internal_event(adapter, text))
     await ready(client)
@@ -922,15 +920,22 @@ async def test_several_reports_held_while_away_arrive_as_one_summary_turn(client
     event = adapter.dispatched[-1]
     assert event.internal is True
     assert event.allow_gateway_control is False
+    assert event.reply_expected is False
     assert event.text.split("\n\n") == [
-        (
-            "While the client was disconnected, 3 reports arrived. "
-            "Summarise them for the user in one short reply, most important first."
-        ),
+        ("While the client was disconnected, 3 reports arrived. They follow, oldest first."),
         "first",
         "second",
         "third",
     ]
+
+
+async def test_a_single_held_report_is_flushed_with_no_reply_expected(client, adapter):
+    event = internal_event(adapter, "the build finished")
+    event.reply_expected = True
+    await adapter.handle_message(event)
+    await ready(client)
+    await wait_for(lambda: adapter.dispatched)
+    assert adapter.dispatched[-1].reply_expected is False
 
 
 async def test_a_flood_of_reports_keeps_forty_and_counts_the_rest(client, adapter):

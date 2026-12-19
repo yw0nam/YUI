@@ -255,13 +255,14 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 ## Hotkeys
 
-`configs/hotkeys.json` holds one key.
+`configs/hotkeys.json` holds the global shortcut accelerators.
 
 | Key | Shipped default | Purpose |
 | --- | --- | --- |
 | `summon_global` | `CmdOrCtrl+Shift+Y` | OS-wide: brings the window forward and opens the text input from any app |
+| `push_to_talk` | `""` (off) | OS-wide, requires `stt_base_url`: hold to record speech, release to submit; holds under 200 ms are ignored and a 60 s hold auto-submits |
 
-An empty string disables the shortcut. If another app holds the shortcut, registration fails and a notice names the accelerator.
+An empty string disables a shortcut. If another app holds a shortcut, registration fails and a notice names the accelerator.
 
 ## Filler
 

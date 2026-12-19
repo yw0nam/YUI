@@ -13,7 +13,7 @@ import type { ControlEnvelope } from "../contract";
 import type { Logger } from "../logger";
 import type { BackendCaller } from "./backend/backend-caller";
 import { classify, isPaced } from "./core/classify";
-import { createEventBus, type EventBus } from "./core/event-bus";
+import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type Guardrails } from "./core/guardrails";
 import { createDispatcher, type Dispatcher } from "./dispatcher";
 import {
@@ -716,5 +716,124 @@ describe("dispatcher — tap and pat faces take a lease", () => {
     dispatcher.stop();
 
     expect(faces[0]!.release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("dispatcher — realized gesture reactions", () => {
+  const TOUCH_PAYLOAD = { cue_id: "touch_chest", label: "chest poked" };
+
+  function callTrigger(index: number): BusEnvelope {
+    return (backendCaller.call as ReturnType<typeof vi.fn>).mock.calls[index][0]
+      .trigger as BusEnvelope;
+  }
+
+  function scriptMotion(dropsMotion: boolean): void {
+    let current: { id: string; vrma_path: string; kind: "oneshot" } | null = null;
+    renderer.applyDirective.mockImplementation((envelope: ControlEnvelope) => {
+      if (!dropsMotion && envelope.motion) {
+        current = {
+          id: envelope.motion.id,
+          vrma_path: `/motions/${envelope.motion.id}.vrma`,
+          kind: "oneshot",
+        };
+      }
+      if (!envelope.emotion) return null;
+      const face = { release: vi.fn(), releaseAfterHold: vi.fn() };
+      faces.push(face);
+      return face;
+    });
+    renderer.getCurrentMotion.mockImplementation(() => current);
+  }
+
+  it("stamps the realized face and motion on the matching touch cue, never on a later lone cue", async () => {
+    scriptMotion(false);
+    dispatcher.start();
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "user.tap_region",
+        ts: NOW,
+        payload: { motion_id: "shy", emotion_id: "embarrassed" },
+      }),
+    );
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "proactive.touch_chest",
+        ts: NOW,
+        payload: TOUCH_PAYLOAD,
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(callDeferred).toHaveLength(1);
+    expect(callTrigger(0).payload?.reacted).toEqual({ face: "embarrassed", motion: "shy" });
+    callDeferred[0]!.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "proactive.touch_chest",
+        ts: NOW + 1_000,
+        payload: TOUCH_PAYLOAD,
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(callDeferred).toHaveLength(2);
+    expect(callTrigger(1).payload?.reacted).toBeUndefined();
+  });
+
+  it("omits the motion when a held posture drops it", async () => {
+    scriptMotion(true);
+    dispatcher.start();
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "user.tap_region",
+        ts: NOW,
+        payload: { motion_id: "shy", emotion_id: "relaxed" },
+      }),
+    );
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "proactive.touch_chest",
+        ts: NOW,
+        payload: TOUCH_PAYLOAD,
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(callDeferred).toHaveLength(1);
+    expect(callTrigger(0).payload?.reacted).toEqual({ face: "relaxed" });
+  });
+
+  it("stamps a pat's realized face and motion on its head pat cue", async () => {
+    scriptMotion(false);
+    dispatcher.start();
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "user.pat_start",
+        ts: NOW,
+        payload: { motion_id: "head_pat", emotion_id: "relaxed" },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(20);
+    bus.push(env({ source: "os_event_watcher", event_name: "user.pat_end", ts: NOW + 1_000 }));
+    bus.push(
+      env({
+        source: "os_event_watcher",
+        event_name: "proactive.head_pat",
+        ts: NOW + 1_000,
+        payload: { cue_id: "head_pat", label: "head patted", duration_s: 1 },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(callDeferred).toHaveLength(1);
+    expect(callTrigger(0).payload?.reacted).toEqual({ face: "relaxed", motion: "head_pat" });
   });
 });

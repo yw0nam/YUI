@@ -223,16 +223,17 @@ beforeEach(() => {
 });
 
 describe("backend_caller — WebSocket transport", () => {
-  it("sends one turn frame carrying the client_context block and the utterance", async () => {
+  it("sends one turn frame carrying the bare observation block and the utterance", async () => {
     const outcome = await callerWith(true).call(turnOf(userEnv("안녕"), 7));
 
     expect(outcome).toBe("ok");
     expect(sent).toHaveLength(1);
     expect(sent[0]!.turn_id).toBe("7");
     expect(sent[0]!.text).toBe("안녕");
-    expect(sent[0]!.client_context).toMatch(/^<client_context>\n/);
-    expect(sent[0]!.client_context).toMatch(/<\/client_context>$/);
+    expect(sent[0]!.client_context).toMatch(/^<observation>\n/);
+    expect(sent[0]!.client_context).toMatch(/<\/observation>$/);
     expect(sent[0]!.client_context).toContain("trigger: user message");
+    expect(sent[0]!.client_context).not.toContain("Client-injected");
   });
 
   it("carries the tools line in the frame's client_context", async () => {

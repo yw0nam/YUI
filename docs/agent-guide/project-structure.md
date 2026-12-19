@@ -29,7 +29,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
     endpoints.json                   # Chat, STT, and TTS configuration, including per-language default voices and TTS concurrency. The shipped file leaves service URLs and the speaker unset.
-    emotion_registry.json            # emotion id -> vrm_expression + fallback
+    emotion_registry.json            # emotion id -> candidate key maps and optional variants
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
     filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume/quit_confirm phrase pools
@@ -74,7 +74,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
-      expression/                    # Emotion, mouth, and attention-gaze apply layers over the face
+      expression/                    # Emotion, face-blink lids, mouth, and attention-gaze apply layers over the face
         gaze/                        # Gaze arbitrator: cursor-gaze and attention math, eye-saccade math, and the three.js apply layer
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
       held-pill/                     # 3D held Quit pill mesh, canvas art, clip beats, and VrmParticipant
@@ -419,11 +419,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
-    yui/                             # Backend-agnostic skill: the router, read first to find the YUI skill for each job
-    yui-speaking/                    # Backend-agnostic skill: the words a character speaks, Express cues, silence, and the mood, relation, addressing and file tools
+    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the four situations and answers, observation continuation, and the mood, relation and addressing tools
     yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
-    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
+    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads, settings, and file and command consent
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
     yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over WebSocket or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)

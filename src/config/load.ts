@@ -7,7 +7,7 @@
  * Load targets (configs/ at the YUI root; vite dev serves them under `/configs/*`):
  *  - endpoints.json          → EndpointsConfig (chat/stt/tts base url + chat endpoint)
  *  - avatar.json             → AvatarConfig (vrm_url)
- *  - emotion_registry.json   → EmotionRegistry (emotion id → vrm_expression + fallback)
+ *  - emotion_registry.json   → EmotionRegistry (emotion id → candidate key maps and variants)
  *  - motions.json            → MotionRegistry (id → vrma_path + playback policy)
  *  - screen.json             → ScreenConfig (frontmost-transition detector thresholds)
  *  - persona.json            → PersonaConfig (default cards, framing, `{{user}}` fallback per UI language)

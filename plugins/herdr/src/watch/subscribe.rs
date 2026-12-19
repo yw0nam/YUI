@@ -1,20 +1,22 @@
 //! The per-server watch state machine: topology, status rebuild, reconcile.
 
 use crate::parse::{self, AgentRow};
+use crate::watch::batch::Report;
 use crate::watch::forward::Forward;
 use crate::watch::machines::{Endpoint, Watched};
 use crate::watch::socket::{self, Conn, SubscribeFail};
-use crate::watch::{one_line, signal, Notify};
+use crate::watch::{now_ms, one_line, signal};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tokio::sync::mpsc::UnboundedSender;
 
-/// One server's watch: its identity, its notifier, its pane cache, and the panes settling.
+/// One server's watch: its identity, the batcher it reports to, its pane cache, and the panes settling.
 struct Watch {
     machine: String,
     label: String,
-    notify: Notify,
+    reports: UnboundedSender<Report>,
     cache: HashMap<String, AgentRow>,
     settle: Duration,
     settling: HashMap<String, Settling>,
@@ -28,19 +30,33 @@ struct Settling {
 }
 
 impl Watch {
-    fn new(machine: &str, label: &str, notify: &Notify, settle: Duration) -> Self {
+    fn new(
+        machine: &str,
+        label: &str,
+        reports: &UnboundedSender<Report>,
+        settle: Duration,
+    ) -> Self {
         Self {
             machine: machine.to_string(),
             label: label.to_string(),
-            notify: std::sync::Arc::clone(notify),
+            reports: reports.clone(),
             cache: HashMap::new(),
             settle,
             settling: HashMap::new(),
         }
     }
 
+    /// Tells the batcher the pane left its settled state.
+    fn leave(&self, pane: &str) {
+        let _ = self.reports.send(Report::Left {
+            machine: self.machine.clone(),
+            pane: pane.to_string(),
+        });
+    }
+
     /// A move into done or blocked starts the settle; a move anywhere else cancels it.
     fn moved(&mut self, pane: &str, status: &str) {
+        self.leave(pane);
         if signal::event_type(status).is_some() {
             let settling = Settling {
                 due: tokio::time::Instant::now() + self.settle,
@@ -70,14 +86,13 @@ impl Watch {
             let Some(row) = self.cache.get(&pane) else {
                 continue;
             };
-            if let Some(event) = signal::event_type(&row.status) {
-                (self.notify)(signal::params(
-                    &self.machine,
-                    &self.label,
-                    row,
-                    event,
-                    settled.occurred_at,
-                ));
+            if signal::event_type(&row.status).is_some() {
+                let _ = self.reports.send(Report::Settled {
+                    machine: self.machine.clone(),
+                    label: self.label.clone(),
+                    row: row.clone(),
+                    occurred_at: settled.occurred_at,
+                });
             }
         }
     }
@@ -94,8 +109,17 @@ impl Watch {
             }
             self.cache.insert(row.id.clone(), row.clone());
         }
-        self.cache
-            .retain(|id, _| listed.iter().any(|r| &r.id == id));
+        let mut pruned = Vec::new();
+        self.cache.retain(|id, _| {
+            let keep = listed.iter().any(|r| &r.id == id);
+            if !keep {
+                pruned.push(id.clone());
+            }
+            keep
+        });
+        for pane in pruned {
+            self.leave(&pane);
+        }
         self.settling.retain(|id, _| self.cache.contains_key(id));
         // A listing confirms the state, so a due pane signals even while a rebuild keeps retrying.
         self.settle_due();
@@ -132,11 +156,11 @@ pub async fn run(
     watched: Watched,
     ssh: Option<PathBuf>,
     dir: PathBuf,
-    notify: Notify,
+    reports: UnboundedSender<Report>,
     settle: Duration,
 ) {
     // The cache outlives restarts, so a reconnect reports only what changed meanwhile.
-    let mut watch = Watch::new(&watched.machine, &watched.label, &notify, settle);
+    let mut watch = Watch::new(&watched.machine, &watched.label, &reports, settle);
     let mut backoff = Backoff {
         next: BACKOFF_MIN,
         session: None,
@@ -326,13 +350,6 @@ async fn read_status(status: Option<&mut Conn>) -> std::io::Result<Option<String
         Some(conn) => conn.next_line().await,
         None => std::future::pending().await,
     }
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
 }
 #[cfg(all(test, unix))]
 mod tests {
@@ -601,21 +618,36 @@ mod tests {
         watch_settling(fake, notify, Duration::from_millis(50))
     }
 
+    fn no_cli() -> Option<PathBuf> {
+        None
+    }
+
     fn watch_settling(
         fake: &FakeServer,
         notify: Notify,
         settle: Duration,
+    ) -> tokio::task::JoinHandle<()> {
+        watch_with(fake, notify, settle, Duration::ZERO)
+    }
+
+    fn watch_with(
+        fake: &FakeServer,
+        notify: Notify,
+        settle: Duration,
+        window: Duration,
     ) -> tokio::task::JoinHandle<()> {
         let watched = Watched {
             machine: "local".into(),
             label: "local".into(),
             endpoint: Endpoint::Local(fake.sock.clone()),
         };
+        let reports =
+            crate::watch::batch::spawn(window, crate::pane::TAIL_DEADLINE, notify, no_cli);
         tokio::spawn(run(
             watched,
             None,
             fake.dir.path().to_path_buf(),
-            notify,
+            reports,
             settle,
         ))
     }
@@ -838,8 +870,8 @@ mod tests {
         assert_eq!(params["envelope"]["source"], json!("herdr"));
         assert_eq!(params["envelope"]["event_type"], json!("agent_done"));
         assert_eq!(params["envelope"]["delivery"], json!("batched"));
-        let event_id = params["envelope"]["event_id"].clone();
-        assert_eq!(event_id, json!("local:p1"));
+        let event_id = params["envelope"]["event_id"].as_str().unwrap().to_string();
+        assert!(event_id.starts_with("window:"), "event_id: {event_id}");
         assert_eq!(params["envelope"]["label"], json!("T1 · claude · local"));
         fake.emit(
             "pane.agent_status_changed",
@@ -871,7 +903,9 @@ mod tests {
         let params = got.unwrap().unwrap();
         assert_eq!(params["envelope"]["event_type"], json!("agent_blocked"));
         assert_eq!(params["envelope"]["delivery"], json!("urgent"));
-        assert_eq!(params["envelope"]["event_id"], event_id);
+        let second_id = params["envelope"]["event_id"].as_str().unwrap();
+        assert!(second_id.starts_with("window:"), "event_id: {second_id}");
+        assert_ne!(second_id, event_id, "the second group reused the event_id");
         assert_eq!(params["envelope"]["label"], json!("T1 · claude · local"));
         assert_eq!(params["signals"][0]["status"], json!("blocked"));
         task.abort();
@@ -984,14 +1018,14 @@ mod tests {
         }
         nothing_arrives(&mut rx, "a state left within the settle signalled").await;
         let start = tokio::time::Instant::now();
-        let moved_ms = super::now_ms();
+        let moved_ms = crate::watch::now_ms();
         fake.emit(
             "pane.agent_status_changed",
             json!({"agent": "claude", "agent_status": "blocked", "pane_id": "p1", "workspace_id": "w1"}),
         )
         .await;
         let got = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
-        let received_ms = super::now_ms();
+        let received_ms = crate::watch::now_ms();
         assert!(
             matches!(got, Ok(Some(_))),
             "no blocked notification after the settle"
@@ -1008,6 +1042,114 @@ mod tests {
             "occurred_at is not the moment the pane moved"
         );
         nothing_arrives(&mut rx, "a held blocked signalled twice").await;
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_pane_that_blocks_after_settling_done_emits_only_its_blocked_state() {
+        let fake = FakeServer::start().await;
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+        let (notify, mut rx) = notifier();
+        let task = watch_with(
+            &fake,
+            notify,
+            Duration::from_millis(20),
+            Duration::from_millis(400),
+        );
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_subscribes() >= 1).await,
+            "no status subscription"
+        );
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "done", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "blocked", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        let got = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+        assert!(
+            matches!(got, Ok(Some(_))),
+            "no blocked notification arrived"
+        );
+        let params = got.unwrap().unwrap();
+        assert_eq!(params["envelope"]["event_type"], json!("agent_blocked"));
+        assert_eq!(params["envelope"]["delivery"], json!("urgent"));
+        assert_eq!(params["envelope"]["label"], json!("T1 · claude · local"));
+        assert_eq!(
+            params["signals"],
+            json!([{"machine": "local", "machine_label": "local", "pane": "p1", "agent": "claude", "status": "blocked", "title": "T1", "cwd": "/tmp"}])
+        );
+        nothing_arrives(&mut rx, "one window emitted more than one group").await;
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_pane_that_returns_to_working_inside_the_window_sends_nothing() {
+        let fake = FakeServer::start().await;
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+        let (notify, mut rx) = notifier();
+        let task = watch_with(
+            &fake,
+            notify,
+            Duration::from_millis(20),
+            Duration::from_millis(300),
+        );
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_subscribes() >= 1).await,
+            "no status subscription"
+        );
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "done", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "working", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        let got = tokio::time::timeout(Duration::from_millis(450), rx.recv()).await;
+        assert!(got.is_err(), "a pane that left the window signalled");
+        task.abort();
+    }
+
+    #[tokio::test]
+    async fn a_pane_closed_before_the_flush_is_dropped() {
+        let fake = FakeServer::start().await;
+        fake.state.lock().await.panes = vec![pane("p1", "claude", "working", "T1", "/tmp")];
+        let (notify, mut rx) = notifier();
+        let task = watch_with(
+            &fake,
+            notify,
+            Duration::from_millis(20),
+            Duration::from_millis(300),
+        );
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.status_subscribes() >= 1).await,
+            "no status subscription"
+        );
+        fake.emit(
+            "pane.agent_status_changed",
+            json!({"agent": "claude", "agent_status": "done", "pane_id": "p1", "workspace_id": "w1"}),
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        fake.state.lock().await.panes.clear();
+        let before = fake.listings();
+        fake.emit("pane.closed", json!({"pane": {"pane_id": "p1"}}))
+            .await;
+        assert!(
+            wait_until(Duration::from_secs(5), || fake.listings() >= before + 2).await,
+            "no rebuild after pane.closed"
+        );
+        let got = tokio::time::timeout(Duration::from_millis(450), rx.recv()).await;
+        assert!(got.is_err(), "a closed pane signalled");
         task.abort();
     }
 

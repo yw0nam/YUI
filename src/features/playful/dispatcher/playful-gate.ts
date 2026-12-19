@@ -1,16 +1,13 @@
 /** Playful gate: etiquette and cooldown holds for menu resistance and fourth-wall control reactions; the Quit take asks etiquetteAllows. */
 
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
-import { RESISTIBLE_ACTIONS, type ResistibleAction } from "../../../contract/types";
+import {
+  type ControlReactionKind,
+  RESISTIBLE_ACTIONS,
+  type ResistibleAction,
+} from "../../../contract/types";
 
-export type { ResistibleAction };
-
-export type ControlReactionKind =
-  | "voice_muted"
-  | "pace_less"
-  | "click_through"
-  | "body_swapped"
-  | "speech_stopped";
+export type { ControlReactionKind, ResistibleAction };
 
 export interface PlayfulGateInput {
   playfulEnabled: boolean;

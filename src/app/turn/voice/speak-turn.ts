@@ -5,6 +5,7 @@ import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
 import { DEFAULT_TOOL_KEY, type FillerLoop } from "../../../io/voice/filler/filler-loop";
 import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import type { FaceLease } from "../../../renderer";
 
 interface SpeakTurnDeps {
   speechPlayback: SpeechPlayback;
@@ -16,6 +17,8 @@ interface SpeakTurnDeps {
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
   onSpeechActive?: () => void;
+  showFaceIfResting: (signal: { id: "thinking" }) => FaceLease | null;
+  setAttentionPhase: (phase: "waiting", held: boolean) => void;
 }
 
 /** Owns the turn's speech lifecycle; synthesis and playback remain injected I/O. */
@@ -23,6 +26,9 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   const { speechPlayback, fillerLoop } = deps;
   // Only the current thinking turn may release its motion or update its filler.
   let thinkingTurnId: number | null = null;
+  // Only the current reply wait may release the waiting face; a superseding wait inherits it.
+  let waitingTurnId: number | null = null;
+  let waitingFace: FaceLease | null = null;
 
   function hasFiller(): boolean {
     const pool = deps.getPools();
@@ -32,6 +38,20 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
       pool.long_wait.length > 0 ||
       Object.keys(pool.tool).length > 0
     );
+  }
+
+  function onWaitingStart(turnId: number): void {
+    waitingTurnId = turnId;
+    deps.setAttentionPhase("waiting", true);
+    waitingFace ??= deps.showFaceIfResting({ id: "thinking" });
+  }
+
+  function onWaitingEnd(turnId: number): void {
+    if (turnId !== waitingTurnId) return;
+    waitingTurnId = null;
+    waitingFace?.release();
+    waitingFace = null;
+    deps.setAttentionPhase("waiting", false);
   }
 
   function onThinkingStart(turnId: number): void {
@@ -60,6 +80,8 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   const turnOutput: TurnOutput = {
     interrupt: () => speechPlayback.interrupt(),
     hasFiller,
+    waitingStart: onWaitingStart,
+    waitingEnd: onWaitingEnd,
     thinkingStart: onThinkingStart,
     thinkingEnd: onThinkingEnd,
     delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),
@@ -101,15 +123,19 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     speechPlayback.speakAside(phrase);
   }
 
-  function onSpeechActive(): void {
-    deps.onSpeechActive?.();
-    if (deps.bargeInEnabled() && speechPlayback.hasOutstandingSpeech()) {
-      deps.onBargeIn?.();
-      speechPlayback.interrupt({ muteCurrentTurn: true });
-      // The interrupted utterance can no longer report completion, and the user is talking, so this window's filler is over.
-      fillerLoop.stop();
-    }
+  /** Ungated barge-in: cuts the reply and filler without asking the VAD barge-in setting. */
+  function bargeIn(): void {
+    if (!speechPlayback.hasOutstandingSpeech()) return;
+    deps.onBargeIn?.();
+    speechPlayback.interrupt({ muteCurrentTurn: true });
+    // The interrupted utterance can no longer report completion, and the user is talking, so this window's filler is over.
+    fillerLoop.stop();
   }
 
-  return { turnOutput, speakFailure, resumeThinking, onSpeechActive };
+  function onSpeechActive(): void {
+    deps.onSpeechActive?.();
+    if (deps.bargeInEnabled()) bargeIn();
+  }
+
+  return { turnOutput, speakFailure, resumeThinking, onSpeechActive, bargeIn };
 }
