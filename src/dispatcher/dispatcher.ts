@@ -28,7 +28,7 @@
  */
 
 import type { PeekConfig } from "../config/validators/avatar/types";
-import type { BodyState, Posture, SignalGroup } from "../contract";
+import type { BodyState, Posture, Reacted, SignalGroup } from "../contract";
 import type { CandidateOutcome, CandidateReason } from "../io/chat/record/turn-record-log";
 import type { Logger, LogLevel } from "../logger";
 import { createLogger } from "../logger";
@@ -244,6 +244,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   } | null = null;
   const focusQueue: BusEnvelope[] = [];
   const list = createWaitingList();
+  // The last local gesture's realized reaction, paired with the cue of the same gesture.
+  let pendingReacted: { gesture: string; ts: number; reacted: Reacted } | null = null;
   // Whether a lone signals.catchup could go out at the last release; groups alone leave only on its rising edge.
   let catchupFree = false;
   const drops: DropRecord[] = [];
@@ -362,6 +364,30 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     }
   }
 
+  /** Whether a cue envelope belongs to the local gesture that realized `reacted`. */
+  function pairsReacted(gesture: string, cue: string): boolean {
+    if (gesture === "user.tap_region") return cue.startsWith("proactive.touch_");
+    if (gesture === "user.pat_start" || gesture === "user.pat_end")
+      return cue === "proactive.head_pat";
+    if (gesture === "user.window_sit_drop") return cue === "proactive.window_sit";
+    if (gesture === "user.peek_drop") return cue === "proactive.peek";
+    if (gesture === "user.drag_start") return cue === "proactive.drag_held";
+    return false;
+  }
+
+  /** Stamp the realized reaction on the gesture's own cue envelope, once. */
+  function withGestureReacted(env: BusEnvelope): BusEnvelope {
+    const pending = pendingReacted;
+    if (!pending || pending.ts !== env.ts) return env;
+    if (!pairsReacted(pending.gesture, env.event_name)) return env;
+    pendingReacted = null;
+    return { ...env, payload: { ...env.payload, reacted: { ...pending.reacted } } };
+  }
+
+  function clearGestureReacted(): void {
+    pendingReacted = null;
+  }
+
   function expireOnActivity(): void {
     for (const e of list.expireOnActivity()) {
       deps.candidates?.end(e.env, "expired", "activity", e.id);
@@ -411,6 +437,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       else enterList(env);
     }
     for (const t of tier1Leftover) tier1.render(t);
+    clearGestureReacted();
   }
 
   /** Start a tier2 backend call (occupies in-flight). On completion, release the waiting list into the slot. */
@@ -590,10 +617,14 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     const classified = classify(env);
     if (classified.target === "tier1") {
       // tier1 is never gated (independent of guardrails).
-      tier1.render(env);
+      const reacted = tier1.render(env);
+      if (reacted.face !== undefined || reacted.motion !== undefined) {
+        pendingReacted = { gesture: env.event_name, ts: env.ts, reacted };
+      }
       return;
     }
     if (classified.target === "backend_caller") {
+      env = withGestureReacted(env);
       if (admission.droppedByDnd(env)) return;
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
@@ -650,6 +681,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     while ((env = bus.pop()) !== null) {
       handle(env);
     }
+    clearGestureReacted();
     release();
   }
 
@@ -679,6 +711,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       }
       releaseGate();
       tier1.dispose();
+      clearGestureReacted();
       setState("stopped");
     },
     queue() {

@@ -18,7 +18,7 @@ export interface QuitTakeDeps {
   /** `setHeldPill` refuses a take (false) while a take is active, before the release beat of a return, and when the clips are not loaded; `contact`, `at_chest` and `release` always carry a rect; a beat that cannot be projected arrives as `dropped`. */
   renderer: Pick<Renderer, "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion">;
   bus: Pick<EventBus, "push">;
-  speech: Pick<SpeechPlayback, "speakAside">;
+  speech: Pick<SpeechPlayback, "speakAsideAndWait">;
   /** The quit_confirm tier in the current language. */
   lines(): string[];
   labels(): { label: string; heldLabel: string };
@@ -50,6 +50,8 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
   let returning = false;
   let turnPushed = false;
   let lineSaid = false;
+  const facesShown: string[] = [];
+  let spokenAside: string | undefined;
   let takeMirror = false;
   let faceLease: FaceLease | null = null;
   let droppedEvents = 0;
@@ -88,6 +90,7 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
 
   /** Shows the new face first, then gives the old lease back. */
   function showFace(id: EmotionId): void {
+    facesShown.push(id);
     const next = deps.renderer.showFace({ id });
     const previous = faceLease;
     faceLease = next;
@@ -119,7 +122,10 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
       source: "os_event_watcher",
       event_name: "proactive.ui_quit_cancelled",
       ts: now(),
-      payload: {},
+      payload: {
+        ...(facesShown.length > 0 ? { faces_shown: [...facesShown] } : {}),
+        ...(spokenAside !== undefined ? { aside_spoken: spokenAside } : {}),
+      },
     });
   }
 
@@ -144,6 +150,8 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
       refuse();
       return;
     }
+    facesShown.length = 0;
+    spokenAside = undefined;
     showFace("surprised");
     const token = { cancelled: false };
     pending = token;
@@ -233,7 +241,11 @@ export function createQuitTake(deps: QuitTakeDeps): QuitTake {
     lineSaid = true;
     if (!deps.availability.isConversationFree()) return;
     const line = lineBag.draw(deps.lines());
-    if (line !== undefined) deps.speech.speakAside(line);
+    if (line !== undefined) {
+      void deps.speech.speakAsideAndWait(line).then((outcome) => {
+        if (outcome === "spoken") spokenAside = line;
+      });
+    }
   }
 
   function onRelease(rect: MenuHoldRect): void {

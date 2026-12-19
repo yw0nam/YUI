@@ -21,7 +21,7 @@ export function readGuide(key: GuideKey): string {
 
 /** The `guide:` block of the client context: the instruction that names the guide and how to read it. */
 export function renderGuideBlock(key: GuideKey): string {
-  return `guide:\nThe user pressed the in-app help button for the ${key} guide. Read it with yui_run (return await yui.guide.read("${key}")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.`;
+  return `guide:\nThe user pressed the in-app help button for the ${key} guide. Read it with yui_run (return await yui.guide.read("${key}")) and answer from it: start with the few most-used items, keep it short, and offer to go on; answer in plain sentences.`;
 }
 
 const GUIDE_DECLARATION = `  guide: {

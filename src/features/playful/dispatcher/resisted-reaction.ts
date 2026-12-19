@@ -18,6 +18,14 @@ export interface ResistedReaction {
   handleResisted(sessionId: string, action: ResistibleAction): void;
 }
 
+/** The menu item's label as the prompt shows it. */
+const RESISTIBLE_LABELS = {
+  step_aside: "Step aside",
+  "turn-off": "Turn off",
+  rest: "Rest",
+  reset: "Reset chat",
+} satisfies Record<ResistibleAction, string>;
+
 export function createResistedReaction(deps: ResistedReactionDeps): ResistedReaction {
   const now = deps.now ?? Date.now;
   return {
@@ -31,7 +39,7 @@ export function createResistedReaction(deps: ResistedReactionDeps): ResistedReac
         source: "os_event_watcher",
         event_name: "proactive.ui_resisted",
         ts: at,
-        payload: { action },
+        payload: { action: RESISTIBLE_LABELS[action] },
       });
     },
   };

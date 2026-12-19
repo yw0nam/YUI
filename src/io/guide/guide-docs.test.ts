@@ -16,7 +16,7 @@ describe("renderGuideBlock", () => {
   it("names the controls guide and its yui.guide.read call instead of carrying the document", () => {
     const block = renderGuideBlock("controls");
     expect(block).toBe(
-      'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.',
+      'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; answer in plain sentences.',
     );
     expect(block).not.toContain("# Controls");
   });

@@ -72,7 +72,7 @@ One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `
 |---|---|
 | `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `recent_turns` | `yui.state.read()` only |
 
-`GET /avatar/state` is an unauthenticated loopback route. It carries body state only: no window titles, relationships or conversation text.
+`GET /avatar/state` is an unauthenticated loopback route. It carries body and output state only: no relationships, mood reason or conversation text.
 
 ## 4. Six rules for `<observation>` lines
 
@@ -163,7 +163,7 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 | Surface | Report |
 |---|---|
 | `body:` (before the call) | The current hold. |
-| `vocabulary.motion_hold` (WebSocket) | The hold the VRM can play. |
+| `vocabulary.motion_hold` (WebSocket) | `"sitting"`, `"peeking"`, or `null`. |
 | Tool result, adapters | `accepted`, with a hold warning. |
 | Tool result, Chat Completions | `partial: motion_id dropped, the body holds its <sitting\|peeking> pose`. |
 

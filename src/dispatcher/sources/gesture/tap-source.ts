@@ -107,7 +107,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
       }
       lastTouchCueTs = ts;
       // A pat is at least pat_hold_ms long — never report the hold as no time at all.
-      const held = `held for ${Math.max(1, Math.round(heldMs / 1000))}s`;
+      const durationS = Math.max(1, Math.round(heldMs / 1000));
       deps.bus.push({
         source: "os_event_watcher",
         event_name: "proactive.head_pat",
@@ -115,7 +115,8 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         payload: {
           cue_id: "head_pat",
           label: cue.label,
-          context: cue.context !== undefined ? `${cue.context}; ${held}` : held,
+          ...(cue.context !== undefined ? { context: cue.context } : {}),
+          duration_s: durationS,
         },
       });
     } catch (error) {

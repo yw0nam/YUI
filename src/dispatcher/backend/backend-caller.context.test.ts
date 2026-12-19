@@ -615,7 +615,7 @@ describe("backend_caller — previous-turn line", () => {
     const [, request] = script.spy.mock.calls[0];
     const text = clientContextOf(request.messages);
     expect(text).toContain(
-      "previous turn: the reply to user.text_submitted was cut off mid-speech (0min ago)",
+      "previous turn: the reply to user message was cut off mid-speech (0min ago)",
     );
   });
 

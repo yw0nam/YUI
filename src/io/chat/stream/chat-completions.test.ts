@@ -86,7 +86,7 @@ describe("buildCCMessages", () => {
 
   it("folds a replayed guide entry into its user entry as the same observation block", () => {
     const guideText =
-      'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.';
+      'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; answer in plain sentences.';
     const msgs = buildCCMessages({
       framedClientContext: framedBlock("trigger: user message"),
       transcript: [{ role: "user", text: "how do I use this", ts: 1, guide: "controls" }],

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersistedStorage } from "../persisted-store";
 import {
+  CONTEXT_WORDING_FIELDS,
   type ContextWordingKey,
   type ContextWordingOverrides,
   createContextWordingSettings,
@@ -125,5 +126,33 @@ describe("createContextWordingSettings", () => {
 
     expect(store.get()).toEqual({});
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("context wording default templates", () => {
+  const field = (key: ContextWordingKey) =>
+    CONTEXT_WORDING_FIELDS.find((each) => each.key === key)!;
+
+  it("names {{app}} in both screen headlines", () => {
+    expect(field("screen_app_switched").defaultTemplate).toBe(
+      "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
+    );
+    expect(field("screen_long_session").defaultTemplate).toBe(
+      "the user {{left_clause}}has been in {{app}} for {{dwell_min}}min",
+    );
+  });
+
+  it("labels a cue note as written by the user under its locked prefix", () => {
+    expect(field("cue_note").lockedPrefix).toBe("cue note ");
+    expect(field("cue_note").defaultTemplate).toBe("(written by the user): {{context}}");
+  });
+
+  it("uses the earlier-candidate wording for both waited intros", () => {
+    expect(field("waited_intro_one").defaultTemplate).toBe(
+      "1 earlier candidate, not yet spoken to",
+    );
+    expect(field("waited_intro").defaultTemplate).toBe(
+      "{{count}} earlier candidates, not yet spoken to",
+    );
   });
 });

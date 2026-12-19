@@ -10,8 +10,6 @@ import { effectiveFillerPool } from "../../../io/voice/filler/filler-pool";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import type { Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
-import type { Relations } from "../../../settings/relations/relations-store";
-import { userAttitude } from "../../../settings/relations/user-closeness";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import { t } from "../../../ui/i18n";
@@ -30,7 +28,6 @@ export interface WirePlayfulDeps {
     | "ttsSettings"
     | "basePaceSettings"
     | "excludedAppsSettings"
-    | "relationsSwitch"
     | "fillerSettings"
   >;
   /** This window's per-label Click-through flag. */
@@ -45,7 +42,6 @@ export interface WirePlayfulDeps {
     isFullscreen(): boolean;
   };
   activeMood: { read(nowMs: number): ActiveMood | null };
-  relations: { current(): Readonly<Relations> };
   config: { get(): { avatar: { playful: PlayfulConfig }; filler: FillerConfig } };
   renderer: Pick<Renderer, "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion">;
   /** Her standing, conversation and body readiness, created after this wiring. */
@@ -54,7 +50,7 @@ export interface WirePlayfulDeps {
     "isStanding" | "isConversationFree" | "canClaimBody"
   >;
   /** Her speech playback, once the voice pipeline exists. */
-  speech: Pick<SpeechPlayback, "speakAside">;
+  speech: Pick<SpeechPlayback, "speakAsideAndWait">;
   /** The pet window's composer, whose explicit Stop is one control reaction. */
   surfaces: { onStop(cb: () => void): void };
   now?: () => number;
@@ -109,12 +105,6 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
         active = false;
       };
     },
-    mood: () => deps.activeMood.read(now())?.emotion_id ?? null,
-    attitude: () =>
-      userAttitude({
-        relations: deps.relations,
-        relationsSwitch: deps.settings.relationsSwitch,
-      }),
     now,
   });
   const resistedReaction = createResistedReaction({

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Attitude } from "../../../contract/types";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { SelectionChangeCause } from "../../../io/assets/selection-store";
 import { createVrmSelection } from "../../../io/assets/vrm-selection";
@@ -27,18 +26,12 @@ interface SetupOptions {
   vrmSelection?: ControlReactionsDeps["vrmSelection"];
 }
 
-function envelope(
-  control: ControlReactionKind,
-  value: string,
-  ts: number,
-  mood: MoodEmotion | null = null,
-  attitude: Attitude = "neutral",
-): BusEnvelope {
+function envelope(control: ControlReactionKind, value: string, ts: number): BusEnvelope {
   return {
     source: "os_event_watcher",
     event_name: "proactive.ui_control_changed",
     ts,
-    payload: { control, value, mood, attitude },
+    payload: { control, value },
   };
 }
 
@@ -103,6 +96,7 @@ function setup(opts: SetupOptions = {}) {
     return {
       seam: {
         getActiveId: () => active,
+        getActive: () => ({ id: active, label: active }),
         subscribe(cb: (value: { id: string }, cause: SelectionChangeCause) => void) {
           callbacks.add(cb);
           return () => {
@@ -189,7 +183,7 @@ function setup(opts: SetupOptions = {}) {
     for (const cb of stopCallbacks) cb();
   };
 
-  const deps: ControlReactionsDeps = {
+  const deps = {
     playfulGate,
     bus,
     speakerSelection,
@@ -201,7 +195,7 @@ function setup(opts: SetupOptions = {}) {
     mood: () => state.mood,
     attitude: () => userAttitude(relationSources()),
     now: () => now.value,
-  };
+  } as ControlReactionsDeps;
   const reactions = createControlReactions(deps);
 
   return {
@@ -315,18 +309,6 @@ describe("createControlReactions", () => {
     expect(h.pushes).toEqual([envelope("speech_stopped", "stopped", 9_000)]);
   });
 
-  it("emits control reactions under a neutral Mood and Attitude", () => {
-    const h = setup({ mood: null, relationValue: 0 });
-    h.emitClickThrough(true);
-    h.emitPace("low");
-    h.pressStop();
-    expect(h.pushes).toEqual([
-      envelope("click_through", "on", 5_000, null, "neutral"),
-      envelope("pace_less", "low", 5_000, null, "neutral"),
-      envelope("speech_stopped", "stopped", 5_000, null, "neutral"),
-    ]);
-  });
-
   it("pauses control reactions while an etiquette blocker holds", () => {
     const h = setup();
     h.state.dnd = true;
@@ -347,18 +329,6 @@ describe("createControlReactions", () => {
     expect(h.pushes).toHaveLength(2);
     h.pressStop();
     expect(h.pushes).toHaveLength(2);
-  });
-
-  it("reads mood and attitude when it emits", () => {
-    const h = setup({ mood: null, relationValue: 0 });
-    h.emitClickThrough(true);
-    h.state.mood = "happy";
-    h.state.relationValue = 12;
-    h.emitPace("low");
-    expect(h.pushes).toEqual([
-      envelope("click_through", "on", 5_000, null, "neutral"),
-      envelope("pace_less", "low", 5_000, "happy", "close"),
-    ]);
   });
 
   it("suppresses emissions while runSuppressed is active, keeps snapshots fresh and handles nesting", async () => {
@@ -400,11 +370,10 @@ describe("createControlReactions", () => {
       },
       vrmSelection: {
         getActiveId: () => "body-a",
+        getActive: () => ({ id: "body-a", label: "body-a" }),
         subscribe: () => () => {},
       },
       onExplicitStop: () => () => {},
-      mood: () => null,
-      attitude: () => "neutral",
     };
 
     const reactions = createControlReactions(deps);
@@ -455,7 +424,7 @@ describe("createControlReactions", () => {
     expect(h.pushes).toEqual([]);
 
     vrmSelection.select("carlotta");
-    expect(h.pushes).toEqual([envelope("body_swapped", "carlotta", 5_000)]);
+    expect(h.pushes).toEqual([envelope("body_swapped", "Carlotta", 5_000)]);
   });
 
   it("ignores speaker manifest and owner changes and emits voice_muted on an explicit speaker mute", () => {
