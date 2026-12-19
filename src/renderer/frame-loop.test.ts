@@ -14,6 +14,7 @@ interface Harness {
   loop: ReturnType<typeof createFrameLoop>;
   hooks: Set<TickFn>;
   offsetHooks: Set<BoneOffsetFn>;
+  faceBlink: { step(): void };
   dts: number[];
   log: Logger;
   setConverging(on: boolean): void;
@@ -45,8 +46,10 @@ function setup(): Harness {
   const hooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
   const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
+  const faceBlink = { step: () => order.push("faceBlink") };
   const loop = createFrameLoop({
     participants,
+    faceBlink,
     motion: { isConverging: () => false, step: () => order.push("motion") },
     rig: { isConverging: () => false, step: () => order.push("rig") },
     rootYaw: { isConverging: () => false, step: () => order.push("rootYaw") },
@@ -62,6 +65,7 @@ function setup(): Harness {
     loop,
     hooks,
     offsetHooks,
+    faceBlink,
     dts,
     log,
     setConverging: (on) => {
@@ -126,6 +130,7 @@ describe("createFrameLoop", () => {
     expect(h.order).toEqual([
       "rig",
       "hook",
+      "faceBlink",
       "motion",
       "rootYaw",
       "offsetHook",
@@ -135,6 +140,25 @@ describe("createFrameLoop", () => {
       "restore",
     ]);
     h.loop.dispose();
+  });
+
+  it("keeps the frame going when face-blink throws", () => {
+    const h = setup();
+    h.faceBlink.step = () => {
+      throw new Error("boom");
+    };
+    let thrown: unknown;
+    try {
+      h.loop.start();
+    } catch (err) {
+      thrown = err;
+    }
+    h.loop.dispose();
+    expect(thrown).toBeUndefined();
+    expect(h.log.error).toHaveBeenCalledWith("face_blink_error", { error: "Error: boom" });
+    expect(h.order).toContain("motion");
+    expect(h.order).toContain("vrm.update");
+    expect(h.order.slice(-2)).toEqual(["render", "restore"]);
   });
 
   it("a held clip keeps its rotation under two offsets every frame, and the bone holds the clip's rotation between frames", () => {
@@ -152,6 +176,7 @@ describe("createFrameLoop", () => {
     } as unknown as VRM;
     const loop = createFrameLoop({
       participants: [{ step: () => boneOffsets.add(head, xDeg(2)), isConverging: () => false }],
+      faceBlink: { step: () => {} },
       motion: {
         isConverging: () => true,
         step: (ctx) => {
@@ -197,6 +222,7 @@ describe("createFrameLoop", () => {
           isConverging: () => false,
         },
       ],
+      faceBlink: { step: () => {} },
       motion: { isConverging: () => true, step: (ctx) => mixer.update(ctx.dt) },
       rig: { isConverging: () => false, step: () => {} },
       rootYaw: { isConverging: () => false, step: () => {} },

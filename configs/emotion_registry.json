@@ -1,12 +1,43 @@
 {
-  "neutral": { "vrm_expression": "neutral", "fallback": "neutral" },
-  "happy": { "vrm_expression": "happy", "fallback": "neutral" },
-  "angry": { "vrm_expression": "angry", "fallback": "neutral" },
-  "sad": { "vrm_expression": "sad", "fallback": "neutral" },
-  "relaxed": { "vrm_expression": "relaxed", "fallback": "neutral" },
-  "surprised": { "vrm_expression": "surprised", "fallback": "neutral" },
-  "thinking": { "vrm_expression": "ex_thinking", "fallback": "relaxed" },
-  "curious": { "vrm_expression": "ex_curious", "fallback": "surprised" },
-  "sleepy": { "vrm_expression": "ex_sleepy", "fallback": "relaxed" },
-  "embarrassed": { "vrm_expression": "ex_blush", "fallback": "surprised" }
+  "neutral": { "candidates": [{ "keys": { "neutral": 1 } }] },
+  "happy": {
+    "candidates": [{ "keys": { "happy": 1 } }],
+    "variants": [
+      { "keys": { "happy": 0.6, "blink": 1.0 }, "blink": "suppress" },
+      { "keys": { "blinkLeft": 1.0, "happy": 0.45 }, "blink": "suppress" },
+      { "keys": { "blinkRight": 1.0, "happy": 0.45 }, "blink": "suppress" }
+    ]
+  },
+  "angry": { "candidates": [{ "keys": { "angry": 1 } }] },
+  "sad": { "candidates": [{ "keys": { "sad": 1 } }] },
+  "relaxed": { "candidates": [{ "keys": { "relaxed": 1 } }] },
+  "surprised": { "candidates": [{ "keys": { "surprised": 1 } }] },
+  "thinking": {
+    "candidates": [
+      { "keys": { "ex_thinking": 1 } },
+      { "keys": { "sad": 0.25, "blink": 0.2 } },
+      { "keys": { "relaxed": 1 } }
+    ]
+  },
+  "curious": {
+    "candidates": [
+      { "keys": { "ex_curious": 1 } },
+      { "keys": { "surprised": 0.45, "happy": 0.25 } },
+      { "keys": { "happy": 0.35 } }
+    ]
+  },
+  "sleepy": {
+    "candidates": [
+      { "keys": { "ex_sleepy": 1 } },
+      { "keys": { "relaxed": 0.4, "blink": 0.5 } },
+      { "keys": { "relaxed": 1 } }
+    ]
+  },
+  "embarrassed": {
+    "candidates": [
+      { "keys": { "ex_blush": 1 } },
+      { "keys": { "sad": 0.3, "happy": 0.35 } },
+      { "keys": { "surprised": 1 } }
+    ]
+  }
 }
