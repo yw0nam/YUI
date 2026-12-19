@@ -114,7 +114,11 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
     speakerSelection: speaker.speakerSelection,
     refreshVoiceList: speaker.refreshVoiceList,
     checkTtsServer: speaker.checkTtsServer,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),

@@ -314,6 +314,20 @@ describe("speakTurn", () => {
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
   });
 
+  it("bargeIn() interrupts active playback even when barge-in is disabled", () => {
+    const state = setup();
+    state.voice.turnOutput.delta("여기 있어.", { turn_id: "7", event_name: "user.text_submitted" });
+    state.voice.turnOutput.end();
+    expect(mocks.speechPlayback.hasOutstandingSpeech()).toBe(true);
+
+    state.voice.bargeIn();
+
+    expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
+    expect(state.onBargeIn).toHaveBeenCalledOnce();
+    expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
+    expect(state.onSpeechActive).not.toHaveBeenCalled();
+  });
+
   it("reports the start of a voice turn even with barge-in off", () => {
     const state = setup();
 

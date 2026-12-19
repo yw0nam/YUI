@@ -19,8 +19,8 @@ describe("deriveExpressVocabulary", () => {
       },
       avatar: avatarFixture(),
       emotionRegistry: {
-        neutral: { vrm_expression: "neutral", fallback: "neutral" },
-        happy: { vrm_expression: "happy", fallback: "neutral" },
+        neutral: { candidates: [{ keys: { neutral: 1 } }] },
+        happy: { candidates: [{ keys: { happy: 1 } }] },
       },
       motions: {
         idle: {
@@ -97,7 +97,7 @@ describe("deriveExpressVocabulary", () => {
         long_wait_ms: 40000,
         pools: {},
       },
-      hotkeys: { summon_global: "" },
+      hotkeys: { summon_global: "", push_to_talk: "" },
       screen: {
         prev_dwell_ms: 600000,
         settle_ms: 90000,

@@ -88,6 +88,7 @@ export function wireConfigReload(deps: {
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
     summonHotkey: Pick<ConfiguredBootstrapHandles["summonHotkey"], "apply">;
+    pushToTalk: Pick<ConfiguredBootstrapHandles["pushToTalk"], "apply">;
     vocabulary: Pick<ConfiguredBootstrapHandles["vocabulary"], "onConfigChange">;
   };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "loadVrmSerialized">;
@@ -99,7 +100,10 @@ export function wireConfigReload(deps: {
       deps.configured.guardrails.setConfig(deps.getGuardrails());
       deps.surfaces.setAttachmentLimits(cfg.guardrails.attachments);
     }
-    if (changed.has("hotkeys")) void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
+    if (changed.has("hotkeys")) {
+      void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
+      void deps.configured.pushToTalk.apply(cfg.hotkeys.push_to_talk);
+    }
     deps.configured.vocabulary.onConfigChange();
     if (!changed.has("avatar")) return;
     deps.renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);

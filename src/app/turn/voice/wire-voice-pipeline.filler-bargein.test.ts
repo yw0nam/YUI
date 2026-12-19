@@ -113,7 +113,11 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
-    voiceInputStatus: { set: vi.fn() },
+    voiceInputStatus: {
+      set: vi.fn(),
+      get: () => ({ state: "idle" as const, detail: "", visible: false }),
+      subscribe: vi.fn(() => () => {}),
+    },
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),

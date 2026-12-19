@@ -36,8 +36,9 @@ export interface RendererOptions {
    */
   motionRegistry?: MotionRegistry;
   /**
-   * emotion registry (configs/emotion_registry.json). When injected, a face resolves
-   * through it; if absent, showFace warns then no-ops. Can be injected later via setEmotionRegistry.
+   * emotion registry (configs/emotion_registry.json). When injected, a face resolves through
+   * its candidates and variants; if absent, showFace warns then no-ops. Can be injected later
+   * via setEmotionRegistry.
    */
   emotionRegistry?: EmotionRegistry;
   /** Fit-to-bounds framing; live path is setFraming. Absent until the config arrives. */
@@ -122,6 +123,8 @@ export interface Renderer {
   setMouthOpen(value: number): void;
   /** Stop lipsync — ease mouth to 0 (closed). */
   stopMouth(): void;
+  /** Feed Tier 1's ambient blink pulse (0..1) to face-blink, which writes the lids each frame. */
+  setAmbientBlink(weight: number): void;
   /** Lookup motion registry and play VRMA. Registry must be injected to operate. Returns the claim of the clip it started, or null when none started. */
   playMotion(motion: RenderMotionSignal | null): MotionClaim | null;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept (a null `playMotion`) plays now. */
