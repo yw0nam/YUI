@@ -17,12 +17,13 @@ sequenceDiagram
 
 The signal carries facts, not a script. The brain decides what she says.
 
-The work takes four steps:
+The work takes five steps:
 
 1. [Pick a class](#pick-a-class)
 2. [Write a label](#write-a-label)
-3. [Choose an `event_id`](#choose-an-event-id)
-4. [Send it](#send-it)
+3. [Include the evidence](#include-the-evidence)
+4. [Choose an `event_id`](#choose-an-event-id)
+5. [Send it](#send-it)
 
 ## Pick a class
 
@@ -38,6 +39,12 @@ Drop a signal by not sending it: `delivery` has no drop value.
 ## Write a label
 
 `label` is one optional line on where the signal came from: `devbox · tmux yui:2 · YUI (main)`. A label over 120 code points is cut to 119 and `…`.
+
+## Include the evidence
+
+The backend speaks from the signal alone, so include the facts that show what changed: the relevant excerpt, value, or output. Put terminal text under its untrusted-content line. A bare state-change signal that needs a follow-up read call is not enough.
+
+This covers coding-agent Thread signals too: the signal carries the evidence in its items or points to Thread entries that hold it, not only the state.
 
 ## Choose an event_id
 
