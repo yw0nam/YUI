@@ -79,6 +79,8 @@ function setup() {
   const turnOutput: TurnOutput = {
     interrupt: () => speechPlayback.interrupt(),
     hasFiller: () => false,
+    waitingStart: () => {},
+    waitingEnd: () => {},
     thinkingStart: () => {},
     thinkingEnd: () => {},
     delta: (text, identity) => speechPlayback.onSpeechDelta(text, identity),

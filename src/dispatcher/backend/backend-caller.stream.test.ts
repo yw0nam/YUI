@@ -73,10 +73,13 @@ type OutEvent =
     the trigger a supersede scenario needs to abort the external signal as a delta lands. */
 function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
   const output: OutEvent[] = [];
+  const waiting: Array<{ kind: "waitingStart" | "waitingEnd"; turnId: number }> = [];
   let fillerActive = false;
   const fake: TurnOutput = {
     interrupt: () => output.push({ kind: "interrupt" }),
     hasFiller: () => fillerActive,
+    waitingStart: (turnId) => waiting.push({ kind: "waitingStart", turnId }),
+    waitingEnd: (turnId) => waiting.push({ kind: "waitingEnd", turnId }),
     thinkingStart: (turnId) => output.push({ kind: "thinkingStart", turnId }),
     thinkingEnd: (turnId) => output.push({ kind: "thinkingEnd", turnId }),
     delta: (text, identity) => {
@@ -96,7 +99,7 @@ function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
     hasOutstandingSpeech: () => false,
     onQueueDrained: () => {},
   };
-  return { fake, output, setFiller: (active: boolean) => (fillerActive = active) };
+  return { fake, output, waiting, setFiller: (active: boolean) => (fillerActive = active) };
 }
 
 const kindsOf = (output: OutEvent[]) => output.map((e) => e.kind);
@@ -758,6 +761,25 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
   });
 
+  it.each([
+    { name: "an inactive filler", filler: false, env: userEnv },
+    {
+      name: "an instant reply (proactive.ui_quit_cancelled)",
+      filler: true,
+      env: uiQuitCancelledEnv,
+    },
+  ])("$name still holds the reply wait while no thinking bridge runs", async ({ filler, env }) => {
+    caller = makeCaller(filler);
+    script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
+    const res = await caller.call(turnOf(env(), 9));
+    expect(res).toBe("ok");
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 9 },
+      { kind: "waitingEnd", turnId: 9 },
+    ]);
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
+  });
+
   it("thinkingStart and thinkingEnd both carry the id of the turn passed to call()", async () => {
     caller = makeCaller(true);
     script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
@@ -767,6 +789,10 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     ).toEqual([
       { kind: "thinkingStart", turnId: 42 },
       { kind: "thinkingEnd", turnId: 42 },
+    ]);
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 42 },
+      { kind: "waitingEnd", turnId: 42 },
     ]);
   });
 

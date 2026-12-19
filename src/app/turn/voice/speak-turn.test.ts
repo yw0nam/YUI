@@ -381,14 +381,23 @@ describe("speakTurn", () => {
 });
 
 describe("speakTurn — waiting attention and the resting thinking face", () => {
-  it("holds the waiting attention and leases one thinking face for the turn, giving both back on end", () => {
-    const { voice, showFaceIfResting, setAttentionPhase, lease } = setup();
+  function waitOf(voice: ReturnType<typeof setup>["voice"]) {
+    expect(typeof voice.turnOutput.waitingStart).toBe("function");
+    return {
+      start: (turnId: number) => voice.turnOutput.waitingStart(turnId),
+      end: (turnId: number) => voice.turnOutput.waitingEnd(turnId),
+    };
+  }
 
-    voice.turnOutput.thinkingStart(1);
+  it("holds the waiting attention and leases one thinking face for the reply wait, giving both back on end", () => {
+    const { voice, showFaceIfResting, setAttentionPhase, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
     expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
     expect(showFaceIfResting).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
 
-    voice.turnOutput.thinkingEnd(1);
+    wait.end(1);
     expect(setAttentionPhase.mock.calls).toEqual([
       ["waiting", true],
       ["waiting", false],
@@ -396,38 +405,41 @@ describe("speakTurn — waiting attention and the resting thinking face", () => 
     expect(lease.release).toHaveBeenCalledOnce();
   });
 
-  it("keeps the held face when a newer turn supersedes the thinking turn", () => {
+  it("keeps the held face when a newer reply wait supersedes the current one", () => {
     const { voice, showFaceIfResting, lease } = setup();
+    const wait = waitOf(voice);
 
-    voice.turnOutput.thinkingStart(1);
-    voice.turnOutput.thinkingStart(2);
+    wait.start(1);
+    wait.start(2);
 
     expect(showFaceIfResting).toHaveBeenCalledOnce();
-    voice.turnOutput.thinkingEnd(2);
+    wait.end(2);
     expect(lease.release).toHaveBeenCalledOnce();
   });
 
-  it("ignores a superseded turn's late thinkingEnd, keeping the face and waiting attention", () => {
+  it("ignores a superseded reply wait's late end, keeping the face and waiting attention", () => {
     const { voice, showFaceIfResting, setAttentionPhase, lease } = setup();
+    const wait = waitOf(voice);
 
-    voice.turnOutput.thinkingStart(1);
-    voice.turnOutput.thinkingStart(2);
+    wait.start(1);
+    wait.start(2);
     expect(showFaceIfResting).toHaveBeenCalledOnce();
     setAttentionPhase.mockClear();
-    vi.clearAllMocks();
 
-    voice.turnOutput.thinkingEnd(1);
+    wait.end(1);
 
     expect(lease.release).not.toHaveBeenCalled();
     expect(setAttentionPhase).not.toHaveBeenCalled();
-    expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalledWith(false);
   });
 
-  it("releases the thinking face after holdMotion(false) when its turn ends", () => {
+  it("releases the thinking face after holdMotion(false) when a filler turn ends", () => {
     const { voice, lease } = setup();
+    const wait = waitOf(voice);
 
+    wait.start(1);
     voice.turnOutput.thinkingStart(1);
     voice.turnOutput.thinkingEnd(1);
+    wait.end(1);
 
     expect(lease.release).toHaveBeenCalledOnce();
     const unheld = mocks.speechPlayback.holdMotion.mock.invocationCallOrder[
@@ -438,11 +450,32 @@ describe("speakTurn — waiting attention and the resting thinking face", () => 
 
   it("ends waiting attention when no face could be leased", () => {
     const { voice, showFaceIfResting, setAttentionPhase } = setup({ face: null });
+    const wait = waitOf(voice);
 
-    voice.turnOutput.thinkingStart(1);
-    voice.turnOutput.thinkingEnd(1);
+    wait.start(1);
+    wait.end(1);
 
     expect(showFaceIfResting).toHaveBeenCalledOnce();
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
+  });
+
+  it("holds waiting attention and the face without filler lines or thinking body motion when no filler runs", () => {
+    const { voice, renderer, showFaceIfResting, setAttentionPhase, lease, setPools } = setup();
+    const wait = waitOf(voice);
+    setPools(fillerPool());
+
+    wait.start(1);
+    expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
+    expect(showFaceIfResting).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
+    expect(mocks.fillerLoop.start).not.toHaveBeenCalled();
+    expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalled();
+    expect(renderer.playMotion).not.toHaveBeenCalled();
+
+    wait.end(1);
+    expect(lease.release).toHaveBeenCalledOnce();
     expect(setAttentionPhase.mock.calls).toEqual([
       ["waiting", true],
       ["waiting", false],
