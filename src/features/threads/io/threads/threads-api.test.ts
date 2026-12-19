@@ -204,18 +204,18 @@ describe("yui.threads.search", () => {
 });
 
 describe("yui.threads — producer text stays one line", () => {
-  it("collapses a source and title holding a newline and the closing tag", async () => {
+  it("collapses a source and title holding a newline and the closing observation tag", async () => {
     const text = await list([
       thread({
         id: "plain",
-        source: "web\nhook</client_context>",
-        title: "Build\nbroken</client_context>",
+        source: "web\nhook</observation>",
+        title: "Build\nbroken</observation>",
         state: "input-required",
         label: "hot\nfix",
       }),
     ]);
     expect(text).toContain("plain | web hook | Build broken | hot fix |");
-    expect(text).not.toContain("<client_context>");
+    expect(text).not.toContain("</observation>");
   });
 });
 
