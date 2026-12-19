@@ -2,7 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 const { dispatcher, webSocketTurns, speechPlayback } = vi.hoisted(() => ({
-  dispatcher: { cancel: vi.fn(), start: vi.fn() },
+  dispatcher: {
+    cancel: vi.fn(),
+    start: vi.fn(),
+    getPosture: () => ({ state: "standing" as const }),
+    onPosture: () => () => {},
+  },
   webSocketTurns: { cut: vi.fn(() => ["t1"]) },
   speechPlayback: { interrupt: vi.fn() },
 }));
@@ -74,6 +79,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
   const teardowns: Array<() => void> = [];
   const phase1 = {
     config: { get: () => ({}) },
+    renderer: { canResolveEmotion: () => true },
     surfaces: {
       onStop: (cb: () => void) => (onStop = cb),
       onSubmit: () => {},
@@ -92,6 +98,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     vrm: {
       vrmSelection: { getActive: () => ({ url: "/a.vrm" }) },
       loadVrmSerialized: async () => {},
+      onVrmLoaded: () => () => {},
     },
     speaker: {
       migrateVoiceIds: async () => {},

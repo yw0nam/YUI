@@ -108,17 +108,17 @@ describe("deriveExpressVocabulary", () => {
   }
 
   it("derives emotion ids from registry keys", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS);
+    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS, null, () => true);
     expect([...p.emotionIds].sort()).toEqual(["happy", "neutral"]);
   });
 
   it("keeps the motion ids the catalog hands it in its order", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, ["wave", "happy"]);
+    const p = deriveExpressVocabulary(baseConfig(), null, ["wave", "happy"], null, () => true);
     expect(p.motionIds).toEqual(["wave", "happy"]);
   });
 
   it("publishes no motions when the catalog hands none", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, []);
+    const p = deriveExpressVocabulary(baseConfig(), null, [], null, () => true);
     expect(p.motionIds).toEqual([]);
   });
 
@@ -134,18 +134,34 @@ describe("deriveExpressVocabulary", () => {
       },
       id: "3fa9c1",
     };
-    const p = deriveExpressVocabulary(baseConfig(), voice, MOTION_IDS);
+    const p = deriveExpressVocabulary(baseConfig(), voice, MOTION_IDS, null, () => true);
     expect(p.voice).toEqual(voice);
   });
 
   // A provider that takes no direction derives this on every turn, so it is not a warning.
   it("a null voice spec publishes null", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS);
+    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS, null, () => true);
     expect(p.voice).toBeNull();
   });
 
+  it.each(["sitting", "peeking", null] as const)("carries the motion hold %s", (hold) => {
+    const p = deriveExpressVocabulary(baseConfig(), null, MOTION_IDS, hold, () => true);
+    expect(p.motionHold).toBe(hold);
+  });
+
+  it("drops emotion ids the loaded body cannot resolve, keeping the ids it can", () => {
+    const p = deriveExpressVocabulary(
+      baseConfig(),
+      null,
+      MOTION_IDS,
+      null,
+      (id) => id === "neutral",
+    );
+    expect(p.emotionIds).toEqual(["neutral"]);
+  });
+
   it("leaves emotion ids untouched — the selection curates motions only", () => {
-    const p = deriveExpressVocabulary(baseConfig(), null, []);
+    const p = deriveExpressVocabulary(baseConfig(), null, [], null, () => true);
     expect([...p.emotionIds].sort()).toEqual(["happy", "neutral"]);
   });
 });

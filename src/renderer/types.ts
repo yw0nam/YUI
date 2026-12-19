@@ -111,6 +111,8 @@ export interface Renderer {
    * relative to current VRM and (re)generates EmotionResolver.
    */
   setEmotionRegistry(registry: EmotionRegistry): void;
+  /** Whether the loaded body (or, before one loads, the registry) can show this emotion id. */
+  canResolveEmotion(id: string): boolean;
   /**
    * Set lipsync mouth-open target (amplitude-only). Value is clamped to [0,1] and
    * smoothly (lerp) applied each frame via `aa` preset. Does not touch blink/lookAt/emotion keys.

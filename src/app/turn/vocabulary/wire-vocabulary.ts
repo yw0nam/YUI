@@ -1,10 +1,11 @@
 /** The derived vocabulary every consumer declares, and its change announcements. */
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, Posture } from "../../../contract";
 import {
   deriveExpressVocabulary,
   type ExpressVocabulary,
 } from "../../../io/chat/vocabulary/express-vocabulary";
+import { motionHoldOf, watchMotionHold } from "../../../io/chat/vocabulary/motion-hold";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
 
 export interface VocabularyWiring {
@@ -27,8 +28,25 @@ export function wireVocabulary(deps: {
     agentMotionIds(): readonly string[];
     subscribe(cb: () => void): () => void;
   };
+  /** Current posture; sitting or peeking publishes motion_hold. */
+  getPosture: () => Posture;
+  /** Announces each posture change; a change of hold republishes the vocabulary. */
+  onPosture: (listener: (posture: Posture) => void) => () => void;
+  /** Whether the loaded body can show this emotion id right now. */
+  canResolveEmotion: (id: string) => boolean;
+  /** Announces each finished VRM load; the emotion ids follow the loaded body. */
+  onVrmLoaded: (cb: () => void) => () => void;
 }): VocabularyWiring {
-  const { getConfig, getEndpoints, endpointsSettings, motionCatalog } = deps;
+  const {
+    getConfig,
+    getEndpoints,
+    endpointsSettings,
+    motionCatalog,
+    getPosture,
+    onPosture,
+    canResolveEmotion,
+    onVrmLoaded,
+  } = deps;
   const listeners = new Set<() => void>();
   const announce = (): void => {
     for (const cb of [...listeners]) cb();
@@ -39,12 +57,16 @@ export function wireVocabulary(deps: {
       { ...getConfig(), endpoints },
       ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
       motionCatalog.agentMotionIds(),
+      motionHoldOf(getPosture()),
+      canResolveEmotion,
     );
   };
 
   // The projection is broadcast-synced, so this fires for the settings window's edit too.
   const unsubscribeMotionCatalog = motionCatalog.subscribe(announce);
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
+  const unsubscribePosture = watchMotionHold({ getPosture, onPosture, onChange: announce });
+  const unsubscribeVrmLoaded = onVrmLoaded(announce);
 
   return {
     vocabulary,
@@ -56,6 +78,8 @@ export function wireVocabulary(deps: {
     dispose: () => {
       unsubscribeMotionCatalog();
       unsubscribeEndpoints();
+      unsubscribePosture();
+      unsubscribeVrmLoaded();
     },
   };
 }

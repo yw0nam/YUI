@@ -11,6 +11,7 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import { type BlinkMode, type EmotionRegistry, isLidExpressionKey } from "../../contract";
+import { isEmotionResolvable } from "./emotion-resolvability";
 import {
   createEmotionResolver,
   type EmotionResolver,
@@ -61,6 +62,8 @@ export interface EmotionCrossfade {
   sampleAt(nowMs: number): FaceSample;
   /** Inject/replace the registry, then recompute the has-expression predicate + resolver. */
   setRegistry(registry: EmotionRegistry): void;
+  /** Whether the loaded body (or, before one loads, the registry) can show this emotion id. */
+  canResolveEmotion(id: string): boolean;
   /** VRM load hook — recomputes the per-model predicate + resolver. */
   onVrmLoaded(): void;
   /** Drop the in-flight crossfade (hotswap/dispose) so it can't write to a disposed VRM. */
@@ -229,11 +232,18 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
     recompute();
   }
 
+  /** Neutral always; before a body loads every registry id; after, ids the body can resolve. */
+  function canResolveEmotion(id: string): boolean {
+    const hasKey = getVrm() === undefined ? undefined : hasExpressionCache;
+    return isEmotionResolvable(id, emotionRegistry, hasKey);
+  }
+
   return {
     step,
     setEmotion,
     sampleAt,
     setRegistry,
+    canResolveEmotion,
     onVrmLoaded() {
       // Recompute only when a registry is present.
       if (emotionRegistry) recompute();

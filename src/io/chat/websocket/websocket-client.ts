@@ -11,6 +11,7 @@ import { TOOL_KINDS, type VoiceSchema } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
+import type { MotionHold } from "../vocabulary/motion-hold";
 import {
   type AnswerFrame,
   type AskFrame,
@@ -59,6 +60,8 @@ const OPEN_FAILED_CODE = 0;
 export interface WebSocketVocabulary {
   emotion_ids: string[];
   motion_ids: string[];
+  /** "sitting" or "peeking" while the body holds a pose that drops motion_id; null when free. */
+  motion_hold: MotionHold | null;
   /** The active provider and model's voice schema; null when they take no direction. */
   voice_schema: VoiceSchema | null;
   /** The schema's id, echoed back with a cue's voice; null with the schema. */
@@ -148,6 +151,7 @@ export function webSocketVocabularyOf(
   return {
     emotion_ids: published?.emotionIds ?? [],
     motion_ids: published?.motionIds ?? [],
+    motion_hold: published?.motionHold ?? null,
     voice_schema: published?.voice?.schema ?? null,
     voice_spec_id: published?.voice?.id ?? null,
   };

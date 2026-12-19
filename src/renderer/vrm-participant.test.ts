@@ -154,6 +154,7 @@ describe("buildVrmParticipants", () => {
       setEmotion: vi.fn(),
       sampleAt: vi.fn(() => ({ nonLid: {}, lids: {}, gate: 1, comp: 0 })),
       setRegistry: vi.fn(),
+      canResolveEmotion: vi.fn(() => true),
       onVrmLoaded: vi.fn(),
       reset: vi.fn(),
       isFading: vi.fn(() => false),

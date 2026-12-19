@@ -9,15 +9,6 @@ const mocks = vi.hoisted(() => ({
   createProactivePacer: vi.fn(),
 }));
 
-vi.mock("../../dispatcher/dispatcher", () => ({ createDispatcher: mocks.createDispatcher }));
-vi.mock("../../dispatcher/backend/backend-caller", () => ({
-  createBackendCaller: mocks.createBackendCaller,
-}));
-vi.mock("../../dispatcher/core/guardrails", () => ({ createGuardrails: mocks.createGuardrails }));
-vi.mock("../../dispatcher/core/proactive-pacer", () => ({
-  createProactivePacer: mocks.createProactivePacer,
-}));
-
 import type { EndpointsConfig, Posture, SignalGroup } from "../../contract";
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
@@ -25,6 +16,7 @@ import type { Turn } from "../../dispatcher/turn/turn";
 import { createWindowActiveHours } from "../../features/active-hours";
 import { createAvatarTools } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
+import type { ExpressVocabulary } from "../../io/chat/vocabulary/express-vocabulary";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
 import { createDominantHandSettings } from "../../settings/avatar/dominant-hand-settings";
@@ -92,6 +84,12 @@ describe("wireDispatcher", () => {
     let postureChanged: ((posture: Posture) => void) | null = null;
     const postureUnsubscribe = vi.fn();
     const toolPanelsSettings = createFlagSettings(true);
+    let vocabulary: ExpressVocabulary = {
+      emotionIds: [],
+      motionIds: [],
+      motionHold: null,
+      voice: null,
+    };
     const dispatcher = {
       stop: vi.fn(),
       subscribeBusy: vi.fn((_cb: (busy: boolean) => void) => busyUnsubscribe),
@@ -129,6 +127,12 @@ describe("wireDispatcher", () => {
       return proactiveGapUnsubscribe;
     };
     const handle = wireDispatcher({
+      collaborators: {
+        createDispatcher: mocks.createDispatcher,
+        createBackendCaller: mocks.createBackendCaller,
+        createGuardrails: mocks.createGuardrails,
+        createProactivePacer: mocks.createProactivePacer,
+      },
       bus: {} as never,
       candidates: { held: vi.fn(), end: vi.fn() },
       presenceSettings: { get: () => ({ value: 60_000 }) } as never,
@@ -182,11 +186,7 @@ describe("wireDispatcher", () => {
       quotedTurn,
       webSocketTurns: {} as never,
       webSocketClient: null,
-      getVocabulary: () => ({
-        emotionIds: [],
-        motionIds: [],
-        voice: null,
-      }),
+      getVocabulary: () => vocabulary,
       windowTools,
       openSettings,
       showVoiceError,
@@ -221,8 +221,28 @@ describe("wireDispatcher", () => {
       dominantHandSettings,
       posture: (next: Posture) => postureChanged?.(next),
       postureUnsubscribe,
+      setVocabulary: (next: ExpressVocabulary) => {
+        vocabulary = next;
+      },
     };
   };
+
+  it("reads the live vocabulary when generate_express executes, so a hold drops motion_id", async () => {
+    const s = setup();
+    const { clientTools } = mocks.createBackendCaller.mock.calls.at(-1)![0];
+    const tool = clientTools().get("generate_express")!;
+
+    s.setVocabulary({
+      emotionIds: ["neutral"],
+      motionIds: ["wave"],
+      motionHold: "sitting",
+      voice: null,
+    });
+
+    await expect(tool.execute({ motion_id: "wave" })).resolves.toBe(
+      "partial: motion_id dropped, the body holds its sitting pose",
+    );
+  });
 
   it("builds each turn's tools from generate_express and the avatar tools it was given", () => {
     setup(createAvatarTools(() => null));

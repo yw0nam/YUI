@@ -38,6 +38,8 @@ export function createWebSocketStores(deps: {
   getEndpoints: () => Pick<EndpointsConfig, "chat_base_url">;
   getChatKey: () => Promise<string | undefined>;
   register: (fn: () => void) => void;
+  /** Builds the socket; tests pass a fake that captures its deps. Default: createWebSocketClient. */
+  createClient?: typeof createWebSocketClient;
 }): {
   webSocketClient: WebSocketClient;
   delegations: DelegationsStore;
@@ -57,7 +59,8 @@ export function createWebSocketStores(deps: {
   // closure exists once the configured bootstrap has wired it.
   let stopTurn: () => void = () => {};
   const chatIdSettings = createChatIdSettings({ storage: localStorageChatIdStorage() });
-  const webSocketClient = createWebSocketClient({
+  const createClient = deps.createClient ?? createWebSocketClient;
+  const webSocketClient = createClient({
     chatBaseUrl: () => deps.getEndpoints().chat_base_url,
     chatId: () => chatIdSettings.get().chat_id,
     getKey: deps.getChatKey,

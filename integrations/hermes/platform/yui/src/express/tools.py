@@ -111,7 +111,7 @@ def handler(args: dict, **_kwargs: Any) -> str:
     results = []
     for call in calls if isinstance(calls, list) else []:
         result = validate_cue(call if isinstance(call, dict) else {}, vocab)
-        cue = cue_of(result["applied"])
+        cue = cue_of(result["accepted"])
         sentence = call.get("sentence") if isinstance(call, dict) else None
         state.append_cue(chat_id, cue, str(sentence or ""))
         if result["warnings"]:

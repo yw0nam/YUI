@@ -138,3 +138,16 @@ def test_a_call_with_no_cues_succeeds_and_buffers_nothing():
     result = json.loads(tools.handler({}))
     assert result["ok"] is True
     assert state.pop_cues("yui") == []
+
+
+def test_a_motion_id_under_a_held_pose_is_not_buffered():
+    state.set_vocabulary(
+        "yui",
+        Vocabulary.from_payload({"emotion_ids": ["happy"], "motion_ids": ["idle"], "motion_hold": "sitting"}),
+    )
+    result = json.loads(tools.handler({"cues": [{"motion_id": "idle", "sentence": "One"}]}))
+    cue_result = result["cues"][0]
+    assert cue_result.get("accepted") is not None
+    assert cue_result["accepted"]["motion_id"] is None
+    assert cue_result["warnings"] == ["motion_id 'idle' dropped: the body holds its sitting pose"]
+    assert state.pop_cues("yui") == []

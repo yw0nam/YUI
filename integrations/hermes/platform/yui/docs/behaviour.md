@@ -32,7 +32,8 @@
 - Registers `generate_express`, whose enums are the emotion ids and motion ids the client published, and whose `voice`, when the chat published a voice schema, takes that schema's shape.
 - The model calls it once per reply, listing every cue in speaking order and naming the sentence each one belongs before.
 - An id outside the vocabulary is dropped, and so is a `voice` that fails the chat's schema or arrives where the chat published none.
-- The cue keeps its other fields, and its result warns with the first violation and carries the chat's schema when it has one.
+- A published `motion_hold` of `sitting` or `peeking` drops `motion_id` with a warning naming the held pose.
+- The cue keeps its other fields under `accepted`, its result warns with the first violation and carries the chat's schema when it has one.
 - A published schema outside the subset leaves the tool with no `voice`.
 - When the client published emotion ids, `generate_express` offers `strength` (`low`, `medium`, `high`) on each cue. It sets how strongly the cue's `emotion_id` shows: send it with `emotion_id` in the same cue, and omit it for the full expression.
 - A `strength` outside `low`, `medium` or `high`, or sent with no applied `emotion_id` in the same cue, is dropped with a warning in the tool result.

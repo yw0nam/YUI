@@ -316,3 +316,30 @@ describe("createEmotionCrossfade — multi-key faces, lids and samples", () => {
     ).toBe(false);
   });
 });
+
+describe("createEmotionCrossfade — resolvable emotion ids", () => {
+  it("treats every registry id as resolvable before a body loads, then filters by the body's expressions", () => {
+    let vrm: VRM | undefined;
+    const crossfade = createEmotionCrossfade({
+      getVrm: () => vrm,
+      getElapsedMs: () => 0,
+      registry: blendRegistry,
+      log: { warn: vi.fn(), error: vi.fn() },
+    });
+
+    expect(crossfade.canResolveEmotion("neutral")).toBe(true);
+    expect(crossfade.canResolveEmotion("happy")).toBe(true);
+    expect(crossfade.canResolveEmotion("missing")).toBe(false);
+
+    const expressionManager = {
+      setValue: vi.fn(),
+      getExpression: (key: string) => (key === "relaxed" || key === "blink" ? {} : null),
+    };
+    vrm = { expressionManager } as unknown as VRM;
+    crossfade.onVrmLoaded();
+
+    expect(crossfade.canResolveEmotion("neutral")).toBe(true);
+    expect(crossfade.canResolveEmotion("happy")).toBe(false);
+    expect(crossfade.canResolveEmotion("relaxed")).toBe(true);
+  });
+});

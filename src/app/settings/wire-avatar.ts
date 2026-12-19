@@ -62,6 +62,8 @@ export function wireVrmSelection(deps: {
   loadVrmSerialized: (url: string) => Promise<VrmLoadResult>;
   swapVrm: (option: { id: string; url: string }) => Promise<void>;
   importVrm: () => Promise<void>;
+  /** Subscribes to each finished serialized VRM load; returns an unsubscribe function. */
+  onVrmLoaded: (cb: () => void) => () => void;
 } {
   const { renderer, log, broadcastSettings } = deps;
   // VRM selection store + swap. The pet window is renderer-backed: commit the store
@@ -77,11 +79,21 @@ export function wireVrmSelection(deps: {
   // pass through this chain. loadVRM is not re-entrant safe, so serialize it while
   // still propagating failures to the caller.
   let vrmSwap: Promise<unknown> = Promise.resolve();
+  const vrmLoadedListeners = new Set<() => void>();
   function loadVrmSerialized(url: string): Promise<VrmLoadResult> {
     // Resolve the logical path (/vrms/*.vrm) to a runtime URL — dev passthrough, Tauri bundled-resource absolute URL.
     const next = vrmSwap.then(async () => renderer.loadVRM(await resolveAssetUrl(url)));
     vrmSwap = next.catch(() => {}); // keep the chain alive even on failure,
-    return next; // but propagate the reject only to this caller.
+    return next.then((result) => {
+      for (const listener of [...vrmLoadedListeners]) {
+        try {
+          listener();
+        } catch (err) {
+          log.error("vrm_loaded_listener", { error: String(err) });
+        }
+      }
+      return result;
+    }); // and propagate the reject only to this caller.
   }
   // Commit the store only on load success. On failure the await throws → store not committed (UI shows error + auto-recovers).
   const swapVrm = async (option: { id: string; url: string }): Promise<void> => {
@@ -113,7 +125,16 @@ export function wireVrmSelection(deps: {
   };
   // Announce cross-window so the VRM picked in this window reflects in the settings-window UI (loop guard lives in broadcastSettings).
   vrmSelection.subscribe(broadcastSettings);
-  return { vrmSelection, loadVrmSerialized, swapVrm, importVrm };
+  return {
+    vrmSelection,
+    loadVrmSerialized,
+    swapVrm,
+    importVrm,
+    onVrmLoaded(cb) {
+      vrmLoadedListeners.add(cb);
+      return () => vrmLoadedListeners.delete(cb);
+    },
+  };
 }
 
 /**
