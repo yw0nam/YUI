@@ -26,7 +26,10 @@ const blendRegistry: EmotionRegistry = {
   relaxed: { candidates: [{ keys: { relaxed: 0.5, blink: 0.5 }, blink: "floor" }] },
 };
 
-function createFixture(registry: EmotionRegistry | null = realRegistry, rng: () => number = () => 0) {
+function createFixture(
+  registry: EmotionRegistry | null = realRegistry,
+  rng: () => number = () => 0,
+) {
   let elapsedMs = 0;
   const setValue = vi.fn<(key: string, weight: number) => void>();
   const expressionManager = {
@@ -286,7 +289,9 @@ describe("createEmotionCrossfade — multi-key faces, lids and samples", () => {
     crossfade.setEmotion({ id: "sad", transition_ms: 100 });
     setTime(200);
     crossfade.step(0.016);
-    const happyZeroWrites = setValue.mock.calls.filter(([key, weight]) => key === "happy" && weight === 0);
+    const happyZeroWrites = setValue.mock.calls.filter(
+      ([key, weight]) => key === "happy" && weight === 0,
+    );
     expect(happyZeroWrites).toHaveLength(1);
     expect(lastWeight(setValue, "sad")).toBe(1);
 

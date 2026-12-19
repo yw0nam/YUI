@@ -50,15 +50,33 @@ export interface EmotionSignal {
   strength?: ExpressStrength;
 }
 
+/** How a face leaves the eyes to ambient blink. */
+export const BLINK_MODES = ["allow", "floor", "suppress"] as const;
+export type BlinkMode = (typeof BLINK_MODES)[number];
+
+/** VRM preset expressions the face-blink owner writes. */
+export const LID_EXPRESSION_KEYS = ["blink", "blinkLeft", "blinkRight"] as const;
+export type LidExpressionKey = (typeof LID_EXPRESSION_KEYS)[number];
+export const isLidExpressionKey = (key: string): key is LidExpressionKey =>
+  (LID_EXPRESSION_KEYS as readonly string[]).includes(key);
+
+/** One face a candidate shows: VRM expression keys and their weights. */
+export interface EmotionCandidate {
+  /** Literal VRM expression keys shown together; every key must exist on the loaded model. */
+  keys: Record<string, number>;
+  /** Ambient blink handling; omitted means the validator infers it from the lid weights. */
+  blink?: BlinkMode;
+}
+
 /**
  * A single entry from configs/emotion_registry.json.
- * emotion enum → VRM expression key + fallback chain. Final fallback is always "neutral".
+ * Candidates are the fallback chain; variants are alternative faces for the same emotion.
  */
 export interface EmotionRegistryEntry {
-  /** VRM expression key (standard preset key or model-custom key). */
-  vrm_expression: string;
-  /** Emotion id or expression key to fall back to when the expression is unavailable. */
-  fallback: string;
+  /** Face candidates in fallback order; the first whose keys all exist on the model is the base. */
+  candidates: EmotionCandidate[];
+  /** Alternative faces, each usable when all its keys exist on the model. */
+  variants?: EmotionCandidate[];
 }
 
 export type EmotionRegistry = Partial<Record<EmotionId, EmotionRegistryEntry>>;

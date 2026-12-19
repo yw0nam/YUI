@@ -28,7 +28,10 @@ function makeManager() {
   };
 }
 
-function createFixture(registry: EmotionRegistry | null = realRegistry, rng: () => number = () => 0) {
+function createFixture(
+  registry: EmotionRegistry | null = realRegistry,
+  rng: () => number = () => 0,
+) {
   let elapsedMs = 0;
   let manager = makeManager();
   const vrm = {

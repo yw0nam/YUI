@@ -2,9 +2,10 @@
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
  * Always on, **backend-independent** (no network). It uses renderer hooks: `onTick`, before the mixer,
- * sets the blink expression (a clip's expression track then wins over it); `onBoneOffsets`, after the mixer,
- * adds bone (head/spine/chest) rotations on top of what the motion wrote; `onGazeShift` starts a blink;
- * `onAttentionNod` queues a listening nod. The frame hooks run just before vrm.update.
+ * sets the ambient blink pulse on the renderer (face-blink writes the lids, and a clip's expression
+ * track then wins over it); `onBoneOffsets`, after the mixer, adds bone (head/spine/chest) rotations
+ * on top of what the motion wrote; `onGazeShift` starts a blink; `onAttentionNod` queues a listening
+ * nod. The frame hooks run just before vrm.update.
  *
  * Cue table:
  *  - blink         : skewed 1.2~7s (median 2.7s), 80/40/130ms, double blink, gaze-shift blink
@@ -58,8 +59,6 @@ interface Caps {
   pitchSign: 1 | -1;
   spine: Object3D | null;
   chest: Object3D | null;
-  /** Blink expression names to use (single 'blink', or blinkLeft/Right). */
-  blinkNames: string[];
 }
 
 interface OneShot {
@@ -162,19 +161,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       h?.getNormalizedBoneNode("upperChest") ?? h?.getNormalizedBoneNode("chest") ?? null;
     const spine = h?.getNormalizedBoneNode("spine") ?? null;
 
-    const em = vrm.expressionManager;
-    let blinkNames: string[] = [];
-    if (em) {
-      if (em.getExpression("blink")) {
-        blinkNames = ["blink"];
-      } else {
-        const pair: string[] = [];
-        if (em.getExpression("blinkLeft")) pair.push("blinkLeft");
-        if (em.getExpression("blinkRight")) pair.push("blinkRight");
-        blinkNames = pair;
-      }
-    }
-    return { head, pitchSign: downPitchSign(vrm), spine, chest, blinkNames };
+    return { head, pitchSign: downPitchSign(vrm), spine, chest };
   }
 
   /** The live VRM's caps, re-resolved only when the model is hot-swapped. */
@@ -186,13 +173,11 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
     return caps!;
   }
 
-  /** Pre-mixer: the blink expression, so a clip's own expression track still wins over it. */
+  /** Pre-mixer: the ambient blink pulse, so a clip's own expression track still wins over it. */
   const blinkTick: TickFn = (ctx) => {
     if (!knobs) return;
     const k = knobs;
-    const { vrm } = ctx;
     const tMs = ctx.elapsed * 1000;
-    const c = capsFor(vrm);
 
     // Gaze-shift blink starts on the tick after the shift, past its cooldown.
     if (gazeBlinkPending) {
@@ -231,9 +216,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
         }
       }
     }
-    if (vrm.expressionManager) {
-      for (const name of c.blinkNames) vrm.expressionManager.setValue(name, blinkW);
-    }
+    renderer.setAmbientBlink(blinkW);
   };
 
   /** Post-mixer: ambient bone turns on top of what the motion wrote. */
@@ -439,6 +422,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       driftWeight = 1;
       breathWeight = 1;
       oneShots.length = 0;
+      renderer.setAmbientBlink(0);
     },
   };
 }

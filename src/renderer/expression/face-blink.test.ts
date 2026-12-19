@@ -6,10 +6,10 @@
  * at zero under a block override.
  */
 
-import { VRMExpression, VRMExpressionManager, type VRM } from "@pixiv/three-vrm";
+import { type VRM, VRMExpression, VRMExpressionManager } from "@pixiv/three-vrm";
 import { describe, expect, it } from "vitest";
 import type { FaceSample } from "./emotion-crossfade";
-import { createFaceBlink, lidWeight, overrideBlinkSum, type BlinkExpression } from "./face-blink";
+import { type BlinkExpression, createFaceBlink, lidWeight, overrideBlinkSum } from "./face-blink";
 
 describe("overrideBlinkSum", () => {
   it("sums blend weights and active block overrides from non-lid expressions", () => {
@@ -26,16 +26,16 @@ describe("overrideBlinkSum", () => {
 
 describe("lidWeight", () => {
   it("shows the ambient pulse while the face allows blink", () => {
-    expect(
-      lidWeight({ faceLid: 0, ambientPulse: 0.6, gate: 1, comp: 0, overrideSum: 0 }),
-    ).toBe(0.6);
+    expect(lidWeight({ faceLid: 0, ambientPulse: 0.6, gate: 1, comp: 0, overrideSum: 0 })).toBe(
+      0.6,
+    );
   });
 
   it("gates ambient blink under suppress and composes floor and suppress lids over a blend override", () => {
     expect(lidWeight({ faceLid: 0, ambientPulse: 0.8, gate: 0, comp: 1, overrideSum: 0 })).toBe(0);
-    expect(
-      lidWeight({ faceLid: 0.5, ambientPulse: 0.8, gate: 0, comp: 1, overrideSum: 0 }),
-    ).toBe(0.5);
+    expect(lidWeight({ faceLid: 0.5, ambientPulse: 0.8, gate: 0, comp: 1, overrideSum: 0 })).toBe(
+      0.5,
+    );
     expect(lidWeight({ faceLid: 0, ambientPulse: 0.5, gate: 1, comp: 1, overrideSum: 0.5 })).toBe(
       1,
     );

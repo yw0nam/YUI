@@ -3,7 +3,7 @@
 
 import type { EmotionId, EmotionRegistry } from "../../contract";
 import type { EmotionCrossfade } from "./emotion-crossfade";
-import type { RenderEmotionSignal } from "./emotion-resolver";
+import type { FaceVariant, RenderEmotionSignal } from "./emotion-resolver";
 
 /** One held face. */
 export interface FaceLease {
@@ -32,6 +32,8 @@ const REVEAL_MS = 1000;
 
 interface HeldFace {
   signal: RenderEmotionSignal;
+  /** Candidate chosen when the face was shown, reused on reveals and VRM reloads. */
+  variant: FaceVariant | null;
   timer: ReturnType<typeof setTimeout> | null;
   held: boolean;
 }
@@ -46,15 +48,22 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
   function showRest(transition_ms: number): void {
     crossfade.setEmotion(
       rest
-        ? { id: rest.id, intensity: rest.weight, transition_ms }
-        : { id: "neutral", transition_ms },
+        ? { id: rest.id, intensity: rest.weight, transition_ms, variant: "base" }
+        : { id: "neutral", transition_ms, variant: "base" },
     );
+  }
+
+  /** The face's signal with its pinned candidate, so a reveal never re-rolls a variant. */
+  function pinnedSignal(face: HeldFace, transition_ms?: number): RenderEmotionSignal {
+    const base =
+      face.variant === null ? { ...face.signal } : { ...face.signal, variant: face.variant };
+    return transition_ms === undefined ? base : { ...base, transition_ms };
   }
 
   function reveal(revealMs: number = REVEAL_MS): void {
     const top = held.at(-1);
     if (top) {
-      crossfade.setEmotion({ ...top.signal, transition_ms: revealMs });
+      top.variant = crossfade.setEmotion(pinnedSignal(top, revealMs));
       return;
     }
     showRest(revealMs);
@@ -75,9 +84,9 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
   }
 
   function pushFace(signal: RenderEmotionSignal): FaceLease {
-    const face: HeldFace = { signal, timer: null, held: true };
+    const variant = crossfade.setEmotion(signal);
+    const face: HeldFace = { signal, variant, timer: null, held: true };
     held.push(face);
-    crossfade.setEmotion(signal);
     return {
       release: (revealMs?: number) => giveBack(face, revealMs ?? REVEAL_MS),
       releaseAfterHold: () => {
@@ -107,7 +116,7 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     onVrmLoaded() {
       crossfade.onVrmLoaded();
       const top = held.at(-1);
-      if (top) crossfade.setEmotion(top.signal);
+      if (top) top.variant = crossfade.setEmotion(pinnedSignal(top));
       else if (rest) showRest(REVEAL_MS);
     },
     dispose() {

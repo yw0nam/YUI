@@ -21,6 +21,8 @@ interface FrameStepper {
 
 interface FrameLoopDeps {
   participants: readonly VrmParticipant[];
+  /** Writes the lid expressions after the tick hooks and before the mixer. */
+  faceBlink: { step(): void };
   motion: FrameStepper & { step(ctx: TickContext): void };
   rig: FrameStepper & { step(dt: number): void };
   rootYaw: FrameStepper & { step(ctx: TickContext): void };
@@ -50,6 +52,7 @@ export interface FrameLoop {
 export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   const {
     participants,
+    faceBlink,
     motion,
     rig,
     rootYaw,
@@ -115,6 +118,8 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
             }
           }
         }
+        // Face-blink writes the lids before the mixer so a clip's expression track still wins.
+        faceBlink.step();
         // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
         motion.step(ctx);
         rootYaw.step(ctx);

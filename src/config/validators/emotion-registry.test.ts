@@ -66,10 +66,7 @@ describe("validateEmotionRegistry — top-level shape", () => {
 
 describe("validateEmotionRegistry — key/entry validation", () => {
   it("rejects an id outside the emotion enum", () => {
-    expectIssue(
-      { bogus: { candidates: [{ keys: { x: 1 } }] } },
-      "bogus: not a known emotion id",
-    );
+    expectIssue({ bogus: { candidates: [{ keys: { x: 1 } }] } }, "bogus: not a known emotion id");
   });
 
   it("rejects a non-object entry", () => {

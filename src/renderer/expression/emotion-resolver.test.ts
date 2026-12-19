@@ -228,19 +228,21 @@ describe("resolve() — variants", () => {
     { rng: 0.25, variant: 0, keys: { happy: 0.6, blink: 1 }, blink: "suppress" },
     { rng: 0.5, variant: 1, keys: { blinkLeft: 1, happy: 0.45 }, blink: "suppress" },
     { rng: 0.75, variant: 2, keys: { blinkRight: 1, happy: 0.45 }, blink: "suppress" },
-  ])(
-    "rng $rng picks variant $variant from the base and every available variant",
-    ({ rng, variant, keys, blink }) => {
-      const resolver = createEmotionResolver(realRegistry, {
-        hasExpression: () => true,
-        rng: () => rng,
-      });
-      const result = resolver.resolve({ id: "happy" });
-      expect(result.keys).toEqual(keys);
-      expect(result.variant).toBe(variant);
-      expect(result.blink).toBe(blink);
-    },
-  );
+  ])("rng $rng picks variant $variant from the base and every available variant", ({
+    rng,
+    variant,
+    keys,
+    blink,
+  }) => {
+    const resolver = createEmotionResolver(realRegistry, {
+      hasExpression: () => true,
+      rng: () => rng,
+    });
+    const result = resolver.resolve({ id: "happy" });
+    expect(result.keys).toEqual(keys);
+    expect(result.variant).toBe(variant);
+    expect(result.blink).toBe(blink);
+  });
 
   it("excludes a variant whose keys are not all on the model", () => {
     const resolver = createEmotionResolver(realRegistry, {
