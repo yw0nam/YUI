@@ -36,8 +36,9 @@ export interface RendererOptions {
    */
   motionRegistry?: MotionRegistry;
   /**
-   * emotion registry (configs/emotion_registry.json). When injected, a face resolves
-   * through it; if absent, showFace warns then no-ops. Can be injected later via setEmotionRegistry.
+   * emotion registry (configs/emotion_registry.json). When injected, a face resolves through
+   * its candidates and variants; if absent, showFace warns then no-ops. Can be injected later
+   * via setEmotionRegistry.
    */
   emotionRegistry?: EmotionRegistry;
   /** Fit-to-bounds framing; live path is setFraming. Absent until the config arrives. */
