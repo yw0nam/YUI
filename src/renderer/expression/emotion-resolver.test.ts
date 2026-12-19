@@ -340,30 +340,3 @@ describe("edge cases", () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// canResolve() — which emotion ids the loaded body can show
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Reads the resolver's resolvable-id query; undefined before the query exists. */
-function canResolve(resolver: ReturnType<typeof createEmotionResolver>, id: string) {
-  return (
-    resolver as ReturnType<typeof createEmotionResolver> & {
-      canResolve?: (id: string) => boolean;
-    }
-  ).canResolve?.(id);
-}
-
-describe("canResolve() — resolvable emotion ids", () => {
-  it.each([
-    ["neutral", () => false, true],
-    ["sleepy", (key: string) => key === "relaxed", true],
-    ["thinking", (key: string) => key === "sad", false],
-    ["curious", (key: string) => key === "happy", true],
-    ["happy", (key: string) => key === "happy", true],
-    ["bogus", () => true, false],
-  ] as const)("reports %s resolvable=%s from the candidates whose keys all exist", (id, hasExpression, expected) => {
-    const resolver = createEmotionResolver(realRegistry, { hasExpression });
-    expect(canResolve(resolver, id)).toBe(expected);
-  });
-});

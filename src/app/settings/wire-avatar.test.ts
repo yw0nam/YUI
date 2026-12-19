@@ -1154,3 +1154,23 @@ describe("wireVrmSelection — onVrmLoaded", () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("wireVrmSelection — a throwing onVrmLoaded listener", () => {
+  it("does not reject the load or skip the next listener", async () => {
+    const wired = wireVrmSelection({
+      renderer: { loadVRM: vi.fn(async () => ({ metaName: null })) } as never,
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
+    const second = vi.fn();
+    wired.onVrmLoaded(() => {
+      throw new Error("boom");
+    });
+    wired.onVrmLoaded(second);
+
+    await expect(wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm")).resolves.toEqual({
+      metaName: null,
+    });
+    expect(second).toHaveBeenCalledOnce();
+  });
+});

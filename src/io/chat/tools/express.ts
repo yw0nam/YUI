@@ -83,11 +83,8 @@ export function createGenerateExpressTool(getVocabulary: () => ExpressVocabulary
     definition,
     execute: async (args) => {
       const hold = getVocabulary().motionHold;
-      if (
-        (hold === "sitting" || hold === "peeking") &&
-        args.motion_id !== undefined &&
-        args.motion_id !== null
-      ) {
+      const hasMotion = args.motion_id !== undefined && args.motion_id !== null;
+      if (hold !== null && hasMotion) {
         return `partial: motion_id dropped, the body holds its ${hold} pose`;
       }
       return "ok";

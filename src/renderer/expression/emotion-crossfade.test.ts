@@ -317,15 +317,6 @@ describe("createEmotionCrossfade — multi-key faces, lids and samples", () => {
   });
 });
 
-/** Reads the crossfade's resolvable-id query; undefined before the query exists. */
-function canResolve(crossfade: ReturnType<typeof createEmotionCrossfade>, id: string) {
-  return (
-    crossfade as ReturnType<typeof createEmotionCrossfade> & {
-      canResolveEmotion?: (id: string) => boolean;
-    }
-  ).canResolveEmotion?.(id);
-}
-
 describe("createEmotionCrossfade — resolvable emotion ids", () => {
   it("treats every registry id as resolvable before a body loads, then filters by the body's expressions", () => {
     let vrm: VRM | undefined;
@@ -336,9 +327,9 @@ describe("createEmotionCrossfade — resolvable emotion ids", () => {
       log: { warn: vi.fn(), error: vi.fn() },
     });
 
-    expect(canResolve(crossfade, "neutral")).toBe(true);
-    expect(canResolve(crossfade, "happy")).toBe(true);
-    expect(canResolve(crossfade, "missing")).toBe(false);
+    expect(crossfade.canResolveEmotion("neutral")).toBe(true);
+    expect(crossfade.canResolveEmotion("happy")).toBe(true);
+    expect(crossfade.canResolveEmotion("missing")).toBe(false);
 
     const expressionManager = {
       setValue: vi.fn(),
@@ -347,8 +338,8 @@ describe("createEmotionCrossfade — resolvable emotion ids", () => {
     vrm = { expressionManager } as unknown as VRM;
     crossfade.onVrmLoaded();
 
-    expect(canResolve(crossfade, "neutral")).toBe(true);
-    expect(canResolve(crossfade, "happy")).toBe(false);
-    expect(canResolve(crossfade, "relaxed")).toBe(true);
+    expect(crossfade.canResolveEmotion("neutral")).toBe(true);
+    expect(crossfade.canResolveEmotion("happy")).toBe(false);
+    expect(crossfade.canResolveEmotion("relaxed")).toBe(true);
   });
 });

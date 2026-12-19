@@ -23,8 +23,8 @@ export function deriveExpressVocabulary(
   cfg: AppConfig,
   voice: ExpressVocabulary["voice"],
   motionIds: readonly string[],
-  motionHold: MotionHold | null = null,
-  canResolveEmotion: (id: string) => boolean = () => true,
+  motionHold: MotionHold | null,
+  canResolveEmotion: (id: string) => boolean,
 ): ExpressVocabulary {
   const emotionIds = Object.keys(cfg.emotionRegistry).filter((id) => canResolveEmotion(id));
   return { emotionIds, motionIds: [...motionIds], motionHold, voice };

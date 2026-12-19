@@ -85,7 +85,13 @@ export function wireVrmSelection(deps: {
     const next = vrmSwap.then(async () => renderer.loadVRM(await resolveAssetUrl(url)));
     vrmSwap = next.catch(() => {}); // keep the chain alive even on failure,
     return next.then((result) => {
-      for (const cb of [...vrmLoadedListeners]) cb();
+      for (const listener of [...vrmLoadedListeners]) {
+        try {
+          listener();
+        } catch (err) {
+          log.error("vrm_loaded_listener", { error: String(err) });
+        }
+      }
       return result;
     }); // and propagate the reject only to this caller.
   }

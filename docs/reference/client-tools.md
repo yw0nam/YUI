@@ -86,7 +86,7 @@ A switch never changes the declared set. The client reads it when the call runs,
 
 Every parameter is optional and `additionalProperties` is `false`.
 
-While the body holds a `sitting` or `peeking` pose, the schema stays byte-identical. Each call drops `motion_id` and answers `partial: motion_id dropped, the body holds its <sitting|peeking> pose`.
+While the body holds a `sitting` or `peeking` pose, the schema stays byte-identical. A call that carries `motion_id` drops it and answers `partial: motion_id dropped, the body holds its <sitting|peeking> pose`.
 
 A `voice` is a voice direction: per-sentence direction for the TTS voice, in the active provider's own terms. The provider's voice schema declares its properties, their bounds and their allowed values, plus a `description` for each. The tool's `voice` property carries a description that says it directs the speech around the call and never holds the words to speak.
 
@@ -153,7 +153,6 @@ The results go back to the model in two cases:
 2. Only cue-only tools ran and the response had no text, so the model is waiting for them. On Chat Completions `finish_reason` plays no part, because servers report different values on a response that called tools.
 
 `generate_express` is cue-only. A response that spoke alongside its cues is a complete turn, and answering it makes the model say the reply again.
-
 
 A model stays silent by answering that round trip with no text, and the turn ends with no speech (firing ≠ judgment).
 

@@ -234,11 +234,8 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
 
   /** Neutral always; before a body loads every registry id; after, ids the body can resolve. */
   function canResolveEmotion(id: string): boolean {
-    const loaded = getVrm() !== undefined;
-    const body = loaded
-      ? { loaded, hasKey: hasExpressionCache ?? (() => false) }
-      : { loaded, hasKey: () => true };
-    return isEmotionResolvable(id, emotionRegistry, body);
+    const hasKey = getVrm() === undefined ? undefined : hasExpressionCache;
+    return isEmotionResolvable(id, emotionRegistry, hasKey);
   }
 
   return {
