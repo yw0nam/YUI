@@ -172,6 +172,77 @@ describe("generate_express cues on the YUI socket", () => {
     expect(JSON.parse(answer.content[0].text)).toEqual({ ok: true, cues: [result] });
   });
 
+  it("names the accepted cue accepted and not applied", async () => {
+    await chat();
+    const answer = (await express([{ emotion_id: "happy" }])) as { content: { text: string }[] };
+    expect(JSON.parse(answer.content[0].text)).toEqual({
+      ok: true,
+      cues: [{ ok: true, accepted: { emotion_id: "happy" }, warnings: [] }],
+    });
+  });
+
+  it.each(["sitting", "peeking"])(
+    "drops a motion_id under a $hold hold and warns under accepted",
+    async (hold) => {
+      await chatWith({ ...fixtures.client.hello.vocabulary, motion_hold: hold });
+      const answer = (await express([
+        { emotion_id: "sad", motion_id: "happy", sentence: "Two failed" },
+      ])) as { content: { text: string }[] };
+      expect(JSON.parse(answer.content[0].text)).toEqual({
+        ok: true,
+        cues: [
+          {
+            ok: true,
+            accepted: { emotion_id: "sad" },
+            warnings: [`motion_id 'happy' dropped: the body holds its ${hold} pose`],
+          },
+        ],
+      });
+    },
+  );
+
+  it("reads a malformed motion_hold as no hold", async () => {
+    await chatWith({
+      emotion_ids: ["happy"],
+      motion_ids: ["happy"],
+      motion_hold: "standing",
+      voice_schema: null,
+      voice_spec_id: null,
+    });
+    const answer = (await express([{ motion_id: "happy" }])) as { content: { text: string }[] };
+    expect(JSON.parse(answer.content[0].text)).toEqual({
+      ok: true,
+      cues: [{ ok: true, accepted: { motion_id: "happy" }, warnings: [] }],
+    });
+  });
+
+  it("gates a call against the vocabulary declared after the tool was registered", async () => {
+    const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
+      const answer = (await registered.execute("call-1", {
+        cues: [{ motion_id: "happy", sentence: "All green" }],
+      })) as { content: { text: string }[] };
+      expect(JSON.parse(answer.content[0].text)).toEqual({
+        ok: true,
+        cues: [
+          {
+            ok: true,
+            accepted: {},
+            warnings: ["motion_id 'happy' dropped: the body holds its sitting pose"],
+          },
+        ],
+      });
+      await delivery.deliver({ text: "All green." }, { kind: "final" });
+      replyOptions.onAgentRunTerminalOutcome("completed");
+    });
+    const registered = toolNamed("generate_express")!;
+    await client.send({
+      type: "vocabulary",
+      vocabulary: { ...fixtures.client.hello.vocabulary, motion_hold: "sitting" },
+    });
+    await client.send(turn("1"));
+    expect(await client.take(2)).toEqual([render("1", ["All green."]), turnEnd("1")]);
+  });
+
   it("drops an invalid or orphaned strength from the cue and keeps both off the frames", async () => {
     const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
       const answer = (await express([

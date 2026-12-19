@@ -221,3 +221,39 @@ def test_vocabulary_from_payload_takes_the_published_ids():
     v = Vocabulary.from_payload({"emotion_ids": ["happy"], "motion_ids": ["dance"]})
     assert v.emotion_ids == ["happy"]
     assert v.motion_ids == ["dance"]
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [("sitting", "sitting"), ("peeking", "peeking"), ("standing", None), (5, None), (None, None)],
+)
+def test_vocabulary_from_payload_reads_motion_hold(raw, expected):
+    v = Vocabulary.from_payload({"motion_hold": raw})
+    assert hasattr(v, "motion_hold")
+    assert v.motion_hold == expected
+
+
+@pytest.mark.parametrize("hold", ["sitting", "peeking"])
+def test_a_motion_id_under_a_held_pose_is_dropped_and_warned(hold):
+    held = Vocabulary.from_payload(
+        {"emotion_ids": ["happy"], "motion_ids": ["dance"], "motion_hold": hold}
+    )
+    result = validate_cue({"emotion_id": "happy", "motion_id": "dance"}, held)
+    accepted = result.get("accepted")
+    assert accepted is not None
+    assert accepted["emotion_id"] == "happy"
+    assert accepted["motion_id"] is None
+    assert result["warnings"] == [f"motion_id 'dance' dropped: the body holds its {hold} pose"]
+
+
+def test_the_hold_check_wins_over_an_unknown_motion_id():
+    held = Vocabulary.from_payload(
+        {"emotion_ids": ["happy"], "motion_ids": ["dance"], "motion_hold": "sitting"}
+    )
+    result = validate_cue({"motion_id": "moonwalk"}, held)
+    assert result["warnings"] == ["motion_id 'moonwalk' dropped: the body holds its sitting pose"]
+
+
+def test_the_gate_reports_accepted_not_applied():
+    result = validate_cue({"emotion_id": "happy"}, vocab())
+    assert set(result) == {"ok", "accepted", "warnings"}
