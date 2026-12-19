@@ -151,7 +151,7 @@
 
 ## Tool search
 
-- Hermes defers the tool behind its tool search: with `tools.tool_search.enabled` at its default `auto`, a tool that is neither a core Hermes tool nor in a direct-surface toolset leaves the model's tool list.
+- Hermes defers `generate_express` behind its tool search: with `tools.tool_search.enabled` at its default `auto`, a tool that is neither a core Hermes tool nor in a direct-surface toolset leaves the model's tool list.
 - The `tool_search`, `tool_describe` and `tool_call` bridge tools take its place, with a listing of names and descriptions.
 - `generate_express` is in this plugin's `yui` toolset, so the model reaches it through that bridge.
 
