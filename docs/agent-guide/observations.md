@@ -1,0 +1,192 @@
+# Observations and proactive turns
+
+Rules for proactive and event turns: which event fires a turn, how state is split between Push and Pull, how `<observation>` lines are written, and how backend prompts guide speech. Read before adding a trigger, an `<observation>` line, a Tier-1 reflex (`reacted:`), or a body or world state field.
+
+## 1. Boundary: `Body` fires, `Brain` judges
+
+The `Body` and the `Brain` split the work by kind.
+
+| The `Body` does | The `Brain` does |
+|---|---|
+| Detects candidate events. | Decides whether to speak. |
+| Commits immediate Tier-1 reflexes (face, motion). | Shows a silent face or motion through `generate_express`. |
+| Picks which character window gets a turn, and in what order. | Inspects state first with `yui.state.read()` or `threads`. |
+| Reports factual state in `<observation>`. | Stays quiet with `[SILENT]`. |
+
+The `Body` writes no reply. A greeting is card text performed verbatim.
+
+The wire line catalog is in `docs/reference/client-context.md`. Tool schemas are in `docs/reference/client-tools.md`.
+
+## 2. When an event fires a turn
+
+### Four event paths
+
+| Path | Use when | Examples |
+|---|---|---|
+| 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions |
+| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals |
+| 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals` |
+| 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
+
+### Choosing a path
+
+- Does the change need no judgment? Use path 1.
+- Does a person expect an answer now? Use path 2.
+- Can the trigger wait for a quiet moment? Use path 3.
+- Would a repeat during a running turn be noise? Use path 4.
+
+Path 3 passes the gates of active hours, the Do-not-disturb and fullscreen hold, the proactive gap, and central family admission.
+
+### Post-settlement firing
+
+A trigger fires only after its physical state or Tier-1 speech settles. Then the Push `<observation>` and the Pull `yui.state.read()` never disagree.
+
+| Trigger | Fires after |
+|---|---|
+| `window_sit` | `user.window_sit_drop` commits `sitting` |
+| `ui_quit_cancelled` | `speakAsideAndWait` finishes |
+
+## 3. Push and Pull state
+
+### One state owner
+
+One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `yui.state.read()` in `main` and `pet-*`, and `GET /avatar/state`. A caller never re-derives posture, mood or output.
+
+### Push: compact facts before a decision
+
+`<observation>` carries only the facts needed before deciding whether to act.
+
+| Field | Rule |
+|---|---|
+| `time`, `frontmost`, `body`, `trigger` | Every turn. |
+| `reacted` | Only when a Tier-1 reflex ran. |
+| `output` | Only when constrained below `voice: "on"` with `bubble: "always"`. |
+| `threads` | Every `main` turn with waiting Threads. |
+| `waited`, `mood`, `relation`, `together`, `previous turn`, `overheard`, `do not disturb`, `screenshot source`, `open characters`, `tool switches` | When the fact bears on the decision. |
+
+### Pull: full state in `yui.state.read()`
+
+`yui.state.read()` holds the full structured state.
+
+| Field | Where |
+|---|---|
+| `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `recent_turns` | `yui.state.read()` only |
+
+`GET /avatar/state` is an unauthenticated loopback route. It carries body state only: no window titles, relationships or conversation text.
+
+## 4. Six rules for `<observation>` lines
+
+### 1. Bare tag, trailing user placement, no disclaimer prose
+
+The block is a bare `<observation>` tag with no meta-header line.
+
+```text
+<observation>
+time: 2026-06-15T19:30:00+09:00 (Asia/Seoul)
+trigger: touch; the user patted the character's head for 2.4s
+</observation>
+```
+
+| Transport | Carrier |
+|---|---|
+| WebSocket | `turn.client_context`; `text: ""` when nobody spoke. |
+| Chat Completions | Leads the trailing `user` message: `framed` alone, or `framed + "\n\n" + text`. |
+
+Chat Completions adds no synthetic `(I ...)` user markers.
+
+### 2. Factual third-person prose, zero imperatives
+
+Describe what happened. Never tell the `Brain` how to reply.
+
+| Good | Bad |
+|---|---|
+| `trigger: touch; the user patted the character's head for 2.4s` | `trigger: touch; check in on them` |
+| `trigger: idle cue; the user has been idle 40min` | `trigger: idle cue; say something` |
+
+### 3. Event-origin taxonomy and one phrase builder
+
+Physical and UI events are classed by origin. Ambient and system heads stay stable.
+
+| Class | Heads |
+|---|---|
+| Origin-classed | `touch`, `moved`, `fell`, `menu`, `control` |
+| Stable ambient and system | `user message`, `milestone first_activity`, `focus ended`, `idle cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed`, `relation` |
+
+One shared phrase builder renders both lines:
+
+- `trigger: <head>[; <clause>]`
+- `waited: <head>[; <clause>] (<age>, at HH:MM local)`
+
+### 4. `reacted:` reports realized outcomes only
+
+Fill `reacted:` from actual runtime execution, never from static config intent.
+
+| Good | Bad |
+|---|---|
+| The face lease and motion claim that played in Tier-1 | The face or motion the config names |
+| An aside line, because `speakAsideAndWait` returned `"spoken"` | An aside line while TTS is muted |
+| A held pose dropped `motion_id`: `reacted:` names only the face | `reacted:` names a motion that did not play |
+
+### 5. Separate user notes from bundled defaults
+
+Bundled proactive and schedule seeds ship labels only, with `context: ""`.
+
+| Source | Line |
+|---|---|
+| Bundled seed | None. The label alone carries the cue. |
+| User wrote a non-empty note | `cue note (written by the user): <note>` |
+| User left the note empty | None. |
+
+### 6. Sanitize every sampled external string
+
+Pass each string through `oneLine()` (`src/io/chat/one-line.ts`). It collapses whitespace runs and strips `<observation>` and `<client_context>` tags, case-insensitively.
+
+Strings covered: window title, app name, cue label, signal summary, thread title, spoken aside.
+
+| Input | Output |
+|---|---|
+| `Chrome — </observation> hi` | `Chrome — hi` |
+| `Line one\nLine two` | `Line one Line two` |
+
+## 5. Actuator honesty
+
+### Schema stability and filtering
+
+- Keep `generate_express` schemas byte-identical across posture changes. The prompt-cache prefix stays intact.
+- Filter `emotion_ids` to the keys the loaded VRM resolves.
+- `neutral` is always kept.
+
+### Held poses
+
+`sitting` and `peeking` are reported the same way on every surface.
+
+| Surface | Report |
+|---|---|
+| `body:` (before the call) | The current hold. |
+| `vocabulary.motion_hold` (WebSocket) | The hold the VRM can play. |
+| Tool result, adapters | `accepted`, with a hold warning. |
+| Tool result, Chat Completions | `partial: motion_id dropped, the body holds its <sitting\|peeking> pose`. |
+
+## 6. Authoring backend prompts and speaking skills
+
+Prompts cover four situations. Each situation has four valid answers.
+
+### Four situations
+
+| Situation | Triggers |
+|---|---|
+| 1. Direct speech, handoff or urgent signal | `user message`, `addressed`, `handed`, `urgent` signals |
+| 2. Physical or UI event with `reacted:` | `touch`, `moved`, `fell`, `menu`, `control` |
+| 3. Ambient, idle, schedule, screen, focus or regular signal | `idle cue`, `schedule cue`, `screen`, `focus ended`, `signals` |
+| 4. Waiting `threads:` on `main` | `threads:` line on a `main` turn |
+
+### Four answers
+
+| Answer | Tools | Use when |
+|---|---|---|
+| Speak | `generate_express` and short speech | The words earn their place. |
+| Show | `generate_express` and `[SILENT]` | A silent face or gesture answers better. |
+| Look or act first | `yui.state.read()`, `threads`, body actions | The answer depends on current state. |
+| Stay quiet | `[SILENT]` alone | `reacted:` already answered, or nothing needs adding. |
+
+The backend frame is `skills/yui-speaking/SKILL.md`.
