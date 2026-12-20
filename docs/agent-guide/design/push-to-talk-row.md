@@ -2,7 +2,7 @@
 
 The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut. It renders from `createPushToTalkRow` (`src/features/push-to-talk/settings-window.ts`), which the settings window of main injects in the desktop app; a bound character's settings window and the browser build leave it out.
 
-The row uses `Row` (`src/ui/controls/row/row.tsx`): label "Push to talk" over its two-sentence description on the left, and a quiet field-like control (`.yui-ptt-field` on `--yui-field`, `--yui-edge` border, `--yui-radius-control` corners) on the right holding one `<button>` trigger (`.yui-ptt-trigger`) and, while a shortcut is set and idle, a clear icon button (`.yui-iconbtn.yui-ptt-clear`, 26×26 px target, wrapped in `Tip`).
+The row uses `Row` (`src/ui/controls/row/row.tsx`): label "Push to talk" over its two-sentence description on the left, and a quiet field-like control (`.yui-push-to-talk__field` on `--yui-field`, `--yui-edge` border, `--yui-radius-control` corners) on the right holding one `<button>` trigger (`.yui-push-to-talk__trigger`) and, while a shortcut is set and idle, a clear icon button (`.yui-iconbtn.yui-push-to-talk__clear`, 26×26 px target, wrapped in `Tip`).
 
 **States:**
 - **Empty:** trigger reads "Set shortcut" in Amber ink (`--yui-accent-ink`), no clear button.

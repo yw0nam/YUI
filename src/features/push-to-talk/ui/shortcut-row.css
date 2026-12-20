@@ -1,10 +1,10 @@
 /* Push-to-talk shortcut row in Settings › Listening and bubble. */
 
-.yui-ptt-row {
+.yui-push-to-talk {
   align-items: center;
 }
 
-.yui-ptt-ctrl {
+.yui-push-to-talk__control {
   flex: 0 1 15rem;
   min-width: min(11.5rem, 100%);
   display: flex;
@@ -13,7 +13,7 @@
   gap: 0.375rem;
 }
 
-.yui-ptt-field {
+.yui-push-to-talk__field {
   display: flex;
   align-items: center;
   width: 100%;
@@ -28,39 +28,38 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .yui-ptt-field:hover {
+  .yui-push-to-talk__field:hover {
     border-color: var(--yui-edge-strong);
   }
 }
 
-.yui-ptt-field:focus-within,
-.yui-ptt-field.is-listening {
+.yui-push-to-talk__field:focus-within,
+.yui-push-to-talk__field.is-listening {
   border-color: var(--yui-accent);
   box-shadow: 0 0 0 1px var(--yui-accent-soft);
 }
 
-.yui-ptt-field:has(.yui-ptt-trigger:focus-visible) {
+.yui-push-to-talk__field:has(.yui-push-to-talk__trigger:focus-visible) {
   border-color: var(--yui-accent);
   box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
 
-.yui-ptt-field.is-error {
+.yui-push-to-talk__field.is-error {
   border-color: var(--yui-danger);
-  background: var(--yui-field);
 }
 
-.yui-ptt-field.is-error:focus-within,
-.yui-ptt-field.is-error.is-listening {
+.yui-push-to-talk__field.is-error:focus-within,
+.yui-push-to-talk__field.is-error.is-listening {
   border-color: var(--yui-danger);
   box-shadow: 0 0 0 1px var(--yui-danger-soft);
 }
 
-.yui-ptt-field.is-error:has(.yui-ptt-trigger:focus-visible) {
+.yui-push-to-talk__field.is-error:has(.yui-push-to-talk__trigger:focus-visible) {
   border-color: var(--yui-danger);
   box-shadow: 0 0 0 2px var(--yui-danger-soft);
 }
 
-.yui-ptt-trigger {
+.yui-push-to-talk__trigger {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 2rem;
@@ -84,32 +83,32 @@
     transform var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-ptt-trigger:active:not(:disabled) {
+.yui-push-to-talk__trigger:active {
   transform: scale(0.97);
 }
 
-.yui-ptt-trigger--empty {
+.yui-push-to-talk__trigger--empty {
   color: var(--yui-accent-ink);
 }
 
-.yui-ptt-trigger__dot {
+.yui-push-to-talk__dot {
   flex: none;
   width: 0.42rem;
   height: 0.42rem;
   border-radius: 50%;
   background: var(--yui-accent);
   box-shadow: 0 0 0 3px var(--yui-accent-faint);
-  animation: yui-ptt-pulse 1.4s ease-in-out infinite;
+  animation: yui-push-to-talk-pulse 1.4s ease-in-out infinite;
 }
 
-.yui-ptt-trigger__warn {
+.yui-push-to-talk__trigger-warn {
   flex: none;
   width: 0.95rem;
   height: 0.95rem;
   color: var(--yui-danger);
 }
 
-@keyframes yui-ptt-pulse {
+@keyframes yui-push-to-talk-pulse {
   0%,
   100% {
     opacity: 1;
@@ -119,20 +118,20 @@
   }
 }
 
-.yui-ptt-trigger__text {
+.yui-push-to-talk__text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.yui-ptt-trigger__text.is-value {
+.yui-push-to-talk__text.is-value {
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--yui-text);
 }
 
-.yui-ptt-trigger__prev {
+.yui-push-to-talk__previous {
   margin-left: auto;
   flex: none;
   display: inline-flex;
@@ -143,19 +142,19 @@
   color: var(--yui-text-dim);
 }
 
-.yui-ptt-sym {
+.yui-push-to-talk__symbol {
   font-family: var(--yui-font-symbol);
   font-size: 1.04em;
   line-height: 1;
 }
 
-.yui-ptt-sym--ctrl {
+.yui-push-to-talk__symbol--control {
   display: inline-block;
   font-size: 1.15em;
   transform: translateY(0.1em);
 }
 
-.yui-ptt-clear {
+.yui-push-to-talk__clear {
   flex: none;
   width: 1.625rem;
   height: 1.625rem;
@@ -168,19 +167,19 @@
     transform var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-ptt-clear:active:not(:disabled) {
+.yui-push-to-talk__clear:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .yui-ptt-clear:hover {
+  .yui-push-to-talk__clear:hover {
     background: var(--yui-hover);
     color: var(--yui-text);
   }
 }
 
 /* Reserves two sub-lines while recording so an inline refusal keeps row height steady. */
-.yui-ptt-meta {
+.yui-push-to-talk__footer {
   flex-basis: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -189,21 +188,19 @@
   min-width: 0;
 }
 
-.yui-ptt-meta.is-listening {
+.yui-push-to-talk__footer.is-listening {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15rem;
   min-height: calc(2 * 1.45 * var(--yui-fs-sub) + 0.15rem);
 }
 
-.yui-ptt-meta.is-empty {
-  position: relative;
-  height: 0;
-  margin-top: -0.5rem;
-  overflow: hidden;
+/* Out of the flow, so an empty footer adds no line and no gap to the row. */
+.yui-push-to-talk__footer.is-empty {
+  position: absolute;
 }
 
-.yui-ptt-status-line {
+.yui-push-to-talk__status {
   display: inline-flex;
   align-items: flex-start;
   gap: 0.35rem;
@@ -213,11 +210,11 @@
   color: var(--yui-text-dim);
 }
 
-.yui-ptt-status-line.is-error {
+.yui-push-to-talk__status.is-error {
   color: var(--yui-danger);
 }
 
-.yui-ptt-status-line.is-sr {
+.yui-push-to-talk__status.is-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -229,21 +226,21 @@
   border: 0;
 }
 
-.yui-ptt-status-icon {
+.yui-push-to-talk__status-icon {
   flex: none;
   width: 0.9rem;
   height: 0.9rem;
   margin-top: 0.14rem;
 }
 
-.yui-ptt-hint {
+.yui-push-to-talk__hint {
   display: block;
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
   color: var(--yui-text-dim);
 }
 
-.yui-ptt-stt-link {
+.yui-push-to-talk__stt-link {
   padding: 0.125rem 0.15rem;
   min-height: 24px;
   display: inline-flex;
@@ -252,25 +249,25 @@
 }
 
 @container (width <= 39rem) {
-  .yui-row > .yui-ptt-ctrl {
+  .yui-row > .yui-push-to-talk__control {
     flex-grow: 1;
     justify-content: flex-start;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yui-ptt-field,
-  .yui-ptt-trigger,
-  .yui-ptt-clear {
+  .yui-push-to-talk__field,
+  .yui-push-to-talk__trigger,
+  .yui-push-to-talk__clear {
     transition: none;
   }
 
-  .yui-ptt-trigger:active:not(:disabled),
-  .yui-ptt-clear:active:not(:disabled) {
+  .yui-push-to-talk__trigger:active,
+  .yui-push-to-talk__clear:active {
     transform: none;
   }
 
-  .yui-ptt-trigger__dot {
+  .yui-push-to-talk__dot {
     animation: none;
   }
 }

@@ -20,8 +20,8 @@ type RowStatus = "idle" | "recording";
 type RefusalReason = "keys" | "reserved" | "win_key" | "f12";
 
 const NOOP_SUBSCRIBE = () => () => {};
-const TRIGGER_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-ptt-trigger__warn" } as const;
-const STATUS_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-ptt-status-icon" } as const;
+const TRIGGER_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-push-to-talk__trigger-warn" } as const;
+const STATUS_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-push-to-talk__status-icon" } as const;
 
 export interface PushToTalkRowDeps {
   store: Pick<PushToTalkSettingsStore, "get" | "set" | "subscribe">;
@@ -55,14 +55,14 @@ function formatDisplay(accel: string, isMac: boolean): ReactNode {
     .map((part) => {
       if (part === "⌃") {
         return (
-          <span key={part} className="yui-ptt-sym yui-ptt-sym--ctrl">
+          <span key={part} className="yui-push-to-talk__symbol yui-push-to-talk__symbol--control">
             {part}
           </span>
         );
       }
       if (part === "⌥" || part === "⇧" || part === "⌘") {
         return (
-          <span key={part} className="yui-ptt-sym">
+          <span key={part} className="yui-push-to-talk__symbol">
             {part}
           </span>
         );
@@ -232,20 +232,20 @@ function ShortcutRow({
 
   return (
     <Row
-      className="yui-ptt-row"
+      className="yui-push-to-talk"
       label={t("push_to_talk.label")}
       sub={<span id="yui-ptt-sub">{t("push_to_talk.sub")}</span>}
     >
-      <div className="yui-ptt-ctrl">
+      <div className="yui-push-to-talk__control">
         <div
-          className={clsx("yui-ptt-field", isRecording && "is-listening", isError && "is-error")}
+          className={clsx("yui-push-to-talk__field", isRecording && "is-listening", isError && "is-error")}
         >
           <button
             ref={triggerRef}
             type="button"
             className={clsx(
-              "yui-ptt-trigger",
-              !isRecording && !hasShortcut && "yui-ptt-trigger--empty",
+              "yui-push-to-talk__trigger",
+              !isRecording && !hasShortcut && "yui-push-to-talk__trigger--empty",
             )}
             aria-label={accessibleName}
             aria-describedby="yui-ptt-sub yui-ptt-status"
@@ -256,11 +256,11 @@ function ShortcutRow({
             onBlur={handleBlur}
           >
             {isRecording && !isError ? (
-              <span className="yui-ptt-trigger__dot" aria-hidden="true" />
+              <span className="yui-push-to-talk__dot" aria-hidden="true" />
             ) : null}
             {isError ? <Glyph attrs={TRIGGER_WARN_ATTRS} paths={WARN_PATHS} /> : null}
             <span
-              className={clsx("yui-ptt-trigger__text", !isRecording && hasShortcut && "is-value")}
+              className={clsx("yui-push-to-talk__text", !isRecording && hasShortcut && "is-value")}
             >
               {isRecording
                 ? t("push_to_talk.listening")
@@ -269,7 +269,7 @@ function ShortcutRow({
                   : t("push_to_talk.set")}
             </span>
             {isRecording && hasShortcut ? (
-              <span className="yui-ptt-trigger__prev">
+              <span className="yui-push-to-talk__previous">
                 <span>{t("push_to_talk.now")}</span>
                 <span>{formattedShortcut}</span>
               </span>
@@ -279,7 +279,7 @@ function ShortcutRow({
             <Tip text={t("push_to_talk.clear")}>
               <button
                 type="button"
-                className="yui-iconbtn yui-ptt-clear"
+                className="yui-iconbtn yui-push-to-talk__clear"
                 aria-label={t("push_to_talk.clear")}
                 onClick={() => clearShortcut(true)}
               >
@@ -290,21 +290,21 @@ function ShortcutRow({
         </div>
       </div>
       <div
-        className={clsx("yui-ptt-meta", isRecording && "is-listening", isMetaEmpty && "is-empty")}
+        className={clsx("yui-push-to-talk__footer", isRecording && "is-listening", isMetaEmpty && "is-empty")}
       >
         <span
-          className={clsx("yui-ptt-status-line", isError && "is-error", isMetaEmpty && "is-sr")}
+          className={clsx("yui-push-to-talk__status", isError && "is-error", isMetaEmpty && "is-sr")}
         >
           {isError ? <Glyph attrs={STATUS_WARN_ATTRS} paths={WARN_PATHS} /> : null}
           <span id="yui-ptt-status" role="status" aria-live="polite" aria-atomic="true">
             {statusText}
           </span>
         </span>
-        {showHint ? <span className="yui-ptt-hint">{cancelHint}</span> : null}
+        {showHint ? <span className="yui-push-to-talk__hint">{cancelHint}</span> : null}
         {showGoStt ? (
           <button
             type="button"
-            className="yui-link-btn yui-page-link yui-ptt-stt-link"
+            className="yui-link-btn yui-page-link yui-push-to-talk__stt-link"
             onClick={handleGoToStt}
           >
             {t("push_to_talk.go_to_stt")}
