@@ -47,41 +47,25 @@ function pair() {
 }
 
 describe("wireShortcutSetting", () => {
-  it("applies the effective shortcut once on a store change", () => {
+  it("applies the stored shortcut at start, then once per store change", () => {
     const { petBridge } = pair();
     const apply = vi.fn(async (_next: string) => {});
     const store = fakeStore();
+    let effective = "Ctrl+Shift+K";
     const dispose = wireShortcutSetting({
       bound: false,
       store,
-      getPushToTalk: () => "Ctrl+Shift+K",
+      getPushToTalk: () => effective,
       shortcut: { apply },
       refused: createRefusedShortcut(),
       bridge: petBridge,
     });
-
-    store.change();
-
     expect(apply.mock.calls).toEqual([["Ctrl+Shift+K"]]);
-    dispose();
-  });
 
-  it("applies an empty accelerator when the shortcut is cleared", () => {
-    const { petBridge } = pair();
-    const apply = vi.fn(async (_next: string) => {});
-    const store = fakeStore();
-    const dispose = wireShortcutSetting({
-      bound: false,
-      store,
-      getPushToTalk: () => "",
-      shortcut: { apply },
-      refused: createRefusedShortcut(),
-      bridge: petBridge,
-    });
-
+    effective = "";
     store.change();
 
-    expect(apply.mock.calls).toEqual([[""]]);
+    expect(apply.mock.calls).toEqual([["Ctrl+Shift+K"], [""]]);
     dispose();
   });
 
@@ -105,40 +89,26 @@ describe("wireShortcutSetting", () => {
     mirror.dispose();
   });
 
-  it("applies and publishes only when unbound", () => {
+  it("applies and publishes nothing in a bound window", () => {
     const { petBridge, settingsBridge } = pair();
-    const unboundApply = vi.fn(async (_next: string) => {});
-    const unboundStore = fakeStore();
-    const disposeUnbound = wireShortcutSetting({
-      bound: false,
-      store: unboundStore,
-      getPushToTalk: () => "Ctrl+Shift+K",
-      shortcut: { apply: unboundApply },
-      refused: createRefusedShortcut(),
-      bridge: petBridge,
-    });
-    unboundStore.change();
-    expect(unboundApply.mock.calls).toEqual([["Ctrl+Shift+K"]]);
-    disposeUnbound();
-
-    const boundRefused = createRefusedShortcut();
-    const boundApply = vi.fn(async () => {});
-    const boundStore = fakeStore();
-    const disposeBound = wireShortcutSetting({
+    const refused = createRefusedShortcut();
+    const apply = vi.fn(async () => {});
+    const store = fakeStore();
+    const dispose = wireShortcutSetting({
       bound: true,
-      store: boundStore,
+      store,
       getPushToTalk: () => "Ctrl+Shift+K",
-      shortcut: { apply: boundApply },
-      refused: boundRefused,
+      shortcut: { apply },
+      refused,
       bridge: petBridge,
     });
-    boundStore.change();
-    boundRefused.set("Ctrl+Shift+K");
+    store.change();
+    refused.set("Ctrl+Shift+K");
     const mirror = createMirroredRefusedShortcut({ bridge: settingsBridge });
 
-    expect(boundApply).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
     expect(mirror.get()).toBeNull();
-    disposeBound();
+    dispose();
     mirror.dispose();
   });
 });

@@ -222,9 +222,10 @@ describe("wireSettingsWindow", () => {
     expect(models?.authorization).toBe("Bearer stt-key-1841");
   });
 
-  it("injects pushToTalkRow only on an unbound Tauri settings window", async () => {
+  it("injects pushToTalkRow only on an unbound Tauri settings window, and asks for the refusal again on focus", async () => {
+    const invoke = vi.fn(async (_command: string, _args?: { event?: string }) => null);
     vi.stubGlobal("__TAURI_INTERNALS__", {
-      invoke: vi.fn(async () => null),
+      invoke,
       transformCallback: vi.fn(() => 0),
       metadata: {
         currentWindow: { label: "settings" },
@@ -242,6 +243,13 @@ describe("wireSettingsWindow", () => {
     history.replaceState(null, "", "/settings.html");
     await open(() => "http://localhost:8643/v1");
     expect(typeof createQuickControls.mock.calls[0]![0].pushToTalkRow).toBe("function");
+
+    const asks = () =>
+      invoke.mock.calls.filter(([, args]) => args?.event === "yui://push-to-talk-refused-ask")
+        .length;
+    await vi.waitFor(() => expect(asks()).toBe(1));
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(asks()).toBe(2));
 
     lifecycle.current.dispose();
     history.replaceState(null, "", "/settings.html?preset=b");

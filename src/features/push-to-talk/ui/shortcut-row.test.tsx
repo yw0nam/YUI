@@ -62,10 +62,11 @@ function mountRow({
     log,
   });
 
+  const goToSttUrl = vi.fn();
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   act(() => {
-    root.render(<TooltipHost>{renderRow()}</TooltipHost>);
+    root.render(<TooltipHost>{renderRow(goToSttUrl)}</TooltipHost>);
   });
   mounted.push({ unmount: () => root.unmount() });
 
@@ -73,15 +74,15 @@ function mountRow({
     host,
     store,
     refused,
-    log,
+    goToSttUrl,
     setSttUrl(next: string) {
       currentSttUrl = next;
       act(() => sttServerSettings.set({ stt_base_url: next }));
     },
-    trigger: () => host.querySelector<HTMLButtonElement>(".yui-ptt-trigger"),
-    field: () => host.querySelector<HTMLElement>(".yui-ptt-field"),
+    trigger: () => host.querySelector<HTMLButtonElement>(".yui-push-to-talk__trigger"),
+    field: () => host.querySelector<HTMLElement>(".yui-push-to-talk__field"),
     status: () => host.querySelector<HTMLElement>('[role="status"]'),
-    clearButton: () => host.querySelector<HTMLButtonElement>(".yui-ptt-clear"),
+    clearButton: () => host.querySelector<HTMLButtonElement>(".yui-push-to-talk__clear"),
   };
 }
 
@@ -241,11 +242,25 @@ describe("createPushToTalkRow", () => {
     expect(clear).not.toBeNull();
     expect(clear!.getAttribute("aria-label")).toBe("Clear shortcut");
 
+    clear!.focus();
     fireEvent.click(clear!);
     expect(row.store.get()).toBe("");
     expect(document.activeElement).toBe(trigger);
     expect(trigger!.textContent).toBe("Set shortcut");
     expect(status!.textContent).toBe("Shortcut cleared.");
+  });
+
+  it.each([
+    ["Escape", { code: "Escape", key: "Escape", shiftKey: true }],
+    ["Backspace", { code: "Backspace", key: "Backspace", ctrlKey: true }],
+  ])("refuses %s with a modifier instead of cancelling or clearing", (_key, init) => {
+    const row = mountRow({ bundled: "Ctrl+Alt+K", os: "macos" });
+    fireEvent.click(row.trigger()!);
+    fireEvent.keyDown(row.trigger()!, init);
+
+    expect(row.trigger()!.getAttribute("aria-pressed")).toBe("true");
+    expect(row.field()!.classList.contains("is-error")).toBe(true);
+    expect(row.store.get()).toBeNull();
   });
 
   it("blur and Tab cancel recording without changing the shortcut", () => {
@@ -316,7 +331,7 @@ describe("createPushToTalkRow", () => {
     expect(trigger!.getAttribute("aria-pressed")).toBe("true");
     expect(row.field()!.classList.contains("is-error")).toBe(true);
     expect(status!.textContent).toBe(expected);
-    expect(row.host.querySelector(".yui-ptt-hint")?.textContent).toBe("Esc to cancel");
+    expect(row.host.querySelector(".yui-push-to-talk__hint")?.textContent).toBe("Esc to cancel");
     expect(row.status()).toBe(status);
   });
 
@@ -340,10 +355,7 @@ describe("createPushToTalkRow", () => {
     expect(row.status()).toBe(status);
   });
 
-  it("shows the no-STT notice when STT server URL is empty, focuses #yui-ep-stt_base_url, and clears once set", () => {
-    const sttInput = document.body.appendChild(document.createElement("input"));
-    sttInput.id = "yui-ep-stt_base_url";
-
+  it("shows the no-STT notice with its link while no STT server URL is set", () => {
     const row = mountRow({ bundled: "Ctrl+Alt+K", os: "macos", sttUrl: "" });
     const status = row.status();
     expect(status).not.toBeNull();
@@ -352,7 +364,7 @@ describe("createPushToTalkRow", () => {
     const link = within(row.host).queryByRole("button", { name: "Go to STT server URL" });
     expect(link).not.toBeNull();
     fireEvent.click(link!);
-    expect(document.activeElement).toBe(sttInput);
+    expect(row.goToSttUrl).toHaveBeenCalledOnce();
 
     row.setSttUrl("http://localhost:8178/v1");
     expect(within(row.host).queryByRole("button", { name: "Go to STT server URL" })).toBeNull();

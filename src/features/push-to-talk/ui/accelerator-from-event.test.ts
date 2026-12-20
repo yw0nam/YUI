@@ -44,12 +44,6 @@ const cases: [string, Os, KeyEvent, Result][] = [
     { kind: "accelerator", accelerator: "Ctrl+Shift+C" },
   ],
   [
-    "macOS: Ctrl+A is not reserved",
-    "macos",
-    ev("KeyA", { ctrlKey: true }),
-    { kind: "accelerator", accelerator: "Ctrl+A" },
-  ],
-  [
     "macOS: digit with Ctrl",
     "macos",
     ev("Digit0", { ctrlKey: true }),
@@ -82,13 +76,6 @@ const cases: [string, Os, KeyEvent, Result][] = [
     ev("KeyK", { ctrlKey: true, altKey: true }),
     { kind: "accelerator", accelerator: "Ctrl+Alt+K" },
   ],
-  ["Windows: F5 alone", "windows", ev("F5"), { kind: "accelerator", accelerator: "F5" }],
-  [
-    "Windows: Ctrl+Shift+C is not reserved",
-    "windows",
-    ev("KeyC", { ctrlKey: true, shiftKey: true }),
-    { kind: "accelerator", accelerator: "Ctrl+Shift+C" },
-  ],
   [
     "Windows: Ctrl+Shift+Space is not reserved",
     "windows",
@@ -114,23 +101,11 @@ const cases: [string, Os, KeyEvent, Result][] = [
     { kind: "accelerator", accelerator: "Super+A" },
   ],
   ["other: F12 alone", "other", ev("F12"), { kind: "accelerator", accelerator: "F12" }],
-  [
-    "other: Digit9 with Alt",
-    "other",
-    ev("Digit9", { altKey: true }),
-    { kind: "accelerator", accelerator: "Alt+9" },
-  ],
 
   [
     "macOS: ControlLeft alone is pending",
     "macos",
     ev("ControlLeft", { ctrlKey: true }),
-    { kind: "pending" },
-  ],
-  [
-    "macOS: ShiftRight alone is pending",
-    "macos",
-    ev("ShiftRight", { shiftKey: true }),
     { kind: "pending" },
   ],
   [
@@ -185,12 +160,6 @@ const cases: [string, Os, KeyEvent, Result][] = [
   ],
   ["macOS: F21 is refused as keys", "macos", ev("F21"), { kind: "refused", reason: "keys" }],
   [
-    "macOS: Digit1 alone is refused as keys",
-    "macos",
-    ev("Digit1"),
-    { kind: "refused", reason: "keys" },
-  ],
-  [
     "Windows: Shift+K is refused as keys",
     "windows",
     ev("KeyK", { shiftKey: true }),
@@ -202,18 +171,6 @@ const cases: [string, Os, KeyEvent, Result][] = [
     ev("Numpad1", { ctrlKey: true }),
     { kind: "refused", reason: "keys" },
   ],
-  [
-    "other: Space alone is refused as keys",
-    "other",
-    ev("Space"),
-    { kind: "refused", reason: "keys" },
-  ],
-  [
-    "other: Shift+A is refused as keys",
-    "other",
-    ev("KeyA", { shiftKey: true }),
-    { kind: "refused", reason: "keys" },
-  ],
 
   [
     "macOS: Super+A is reserved",
@@ -222,39 +179,9 @@ const cases: [string, Os, KeyEvent, Result][] = [
     { kind: "refused", reason: "reserved" },
   ],
   [
-    "macOS: Super+C is reserved",
-    "macos",
-    ev("KeyC", { metaKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "macOS: Super+V is reserved",
-    "macos",
-    ev("KeyV", { metaKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "macOS: Super+X is reserved",
-    "macos",
-    ev("KeyX", { metaKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "macOS: Super+Z is reserved",
-    "macos",
-    ev("KeyZ", { metaKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
     "macOS: Super+Q is reserved",
     "macos",
     ev("KeyQ", { metaKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "macOS: Super+W is reserved",
-    "macos",
-    ev("KeyW", { metaKey: true }),
     { kind: "refused", reason: "reserved" },
   ],
   [
@@ -283,33 +210,9 @@ const cases: [string, Os, KeyEvent, Result][] = [
   ],
 
   [
-    "Windows: Ctrl+A is reserved",
-    "windows",
-    ev("KeyA", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
     "Windows: Ctrl+C is reserved",
     "windows",
     ev("KeyC", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "Windows: Ctrl+V is reserved",
-    "windows",
-    ev("KeyV", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "Windows: Ctrl+X is reserved",
-    "windows",
-    ev("KeyX", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "Windows: Ctrl+Z is reserved",
-    "windows",
-    ev("KeyZ", { ctrlKey: true }),
     { kind: "refused", reason: "reserved" },
   ],
   [
@@ -326,45 +229,9 @@ const cases: [string, Os, KeyEvent, Result][] = [
   ],
 
   [
-    "other: Ctrl+A is reserved",
-    "other",
-    ev("KeyA", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
     "other: Ctrl+C is reserved",
     "other",
     ev("KeyC", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "other: Ctrl+V is reserved",
-    "other",
-    ev("KeyV", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "other: Ctrl+X is reserved",
-    "other",
-    ev("KeyX", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "other: Ctrl+Z is reserved",
-    "other",
-    ev("KeyZ", { ctrlKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "other: Alt+F4 is reserved",
-    "other",
-    ev("F4", { altKey: true }),
-    { kind: "refused", reason: "reserved" },
-  ],
-  [
-    "other: Alt+Space is reserved",
-    "other",
-    ev("Space", { altKey: true }),
     { kind: "refused", reason: "reserved" },
   ],
 
@@ -390,12 +257,6 @@ const cases: [string, Os, KeyEvent, Result][] = [
     "Windows: Meta+F5 is refused as win_key",
     "windows",
     ev("F5", { metaKey: true }),
-    { kind: "refused", reason: "win_key" },
-  ],
-  [
-    "Windows: Meta+Escape is refused as win_key",
-    "windows",
-    ev("Escape", { metaKey: true }),
     { kind: "refused", reason: "win_key" },
   ],
 

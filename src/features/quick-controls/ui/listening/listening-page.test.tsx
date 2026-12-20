@@ -5,7 +5,7 @@
  */
 
 import { fireEvent, within } from "@testing-library/react";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/http/server-check";
@@ -48,7 +48,7 @@ function build({
   bubbleDisplaySettings,
 }: {
   showVoiceInput?: boolean;
-  pushToTalkRow?: () => import("react").ReactNode;
+  pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
   checkSttServer?: () => Promise<ServerCheck | null>;
   getEndpoints?: () => EndpointsConfig | null;
   getSttServerDefaults?: () => SttServerOverrides | undefined;
@@ -139,13 +139,19 @@ describe("createListeningPage — voice input", () => {
 
   it("renders pushToTalkRow in the voice group under the switch, and omits it without the dep", () => {
     const withRow = build({
-      pushToTalkRow: () => <div data-testid="ptt-row">Push to talk</div>,
+      pushToTalkRow: (goToSttUrl) => (
+        <button data-testid="ptt-row" type="button" onClick={goToSttUrl}>
+          Push to talk
+        </button>
+      ),
     });
     const voiceGroup = withRow.voiceSwitch!.closest(".yui-group");
     expect(voiceGroup).not.toBeNull();
     const row = voiceGroup!.querySelector('[data-testid="ptt-row"]');
     expect(row).not.toBeNull();
     expect(voiceGroup!.children[1]).toBe(row);
+    fireEvent.click(row!);
+    expect(document.activeElement?.id).toBe("yui-ep-stt_base_url");
 
     const withoutRow = build();
     const plainGroup = withoutRow.voiceSwitch!.closest(".yui-group")!;
