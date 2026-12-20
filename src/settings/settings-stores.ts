@@ -89,6 +89,10 @@ import {
 } from "./threads/thread-turns-settings";
 import { createUnifiedChatSwitch } from "./unified/unified-chat-switch";
 import { createFillerSettings, localStorageFillerStorage } from "./voice/filler-settings";
+import {
+  createPushToTalkSettings,
+  localStoragePushToTalkStorage,
+} from "./voice/push-to-talk-settings";
 import { createReadingsSettings, localStorageReadingsStorage } from "./voice/readings-settings";
 import {
   createTtsParamsSettings,
@@ -281,6 +285,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const excludedAppsSettings = createExcludedAppsSettings({
     storage: localStorageExcludedAppsStorage(),
   });
+  // Device-wide push-to-talk shortcut: null = bundled value applies, "" = off.
+  const pushToTalkSettings = createPushToTalkSettings({
+    storage: localStoragePushToTalkStorage(),
+  });
 
   return {
     screenshotSettings,
@@ -337,6 +345,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     contextWordingSettings,
     playfulReactionsSettings,
     excludedAppsSettings,
+    pushToTalkSettings,
   };
 }
 
@@ -407,6 +416,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   contextWordingSettings: "broadcast",
   playfulReactionsSettings: "broadcast",
   excludedAppsSettings: "broadcast",
+  pushToTalkSettings: "broadcast",
 };
 
 /** Stores that reload on a remote signal — the `storage` event and a bridge settings-changed alike. */

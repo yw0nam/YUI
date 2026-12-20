@@ -135,7 +135,10 @@ const ja: Record<string, string> = {
   "hotkey.register_failed":
     "呼び出しショートカット {accelerator} を登録できませんでした。他のアプリが使用中かもしれません",
   "hotkey.push_to_talk_register_failed":
-    "押して話すショートカット {accelerator} を登録できませんでした。他のアプリが使用中かもしれません",
+    "プッシュトゥトークは使えません。システムがショートカット {accelerator} を拒否しました",
+  "push_to_talk.stt_failed":
+    "音声認識が応答しませんでした。ショートカットを押し直してもう一度お試しください。",
+  "push_to_talk.open_listening": "「聞き取りと吹き出し」を開く",
   "ingress.dead_notice":
     "エージェントイベントの受信を開始できませんでした（ポート {port} 使用中）。このセッションでは外部シグナルが無効です",
 

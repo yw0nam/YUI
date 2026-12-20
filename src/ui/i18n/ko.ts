@@ -134,7 +134,9 @@ const ko: Record<string, string> = {
 
   "hotkey.register_failed": "소환 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
   "hotkey.push_to_talk_register_failed":
-    "푸시투톡 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
+    "눌러서 말하기를 쓸 수 없어요. 시스템이 {accelerator} 단축키를 거부했어요",
+  "push_to_talk.stt_failed": "음성 인식이 응답하지 않았어요. 단축키를 다시 눌러 시도해 보세요.",
+  "push_to_talk.open_listening": "듣기와 말풍선 열기",
   "ingress.dead_notice":
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",
 

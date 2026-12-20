@@ -55,10 +55,7 @@ function deferred<T>() {
 function setup(
   over: {
     refused?: { set(value: string | null): void };
-    register?: (
-      accelerator: string,
-      handler: (event: { state: string }) => void,
-    ) => Promise<void>;
+    register?: (accelerator: string, handler: (event: { state: string }) => void) => Promise<void>;
   } = {},
 ) {
   FakeAudioWorkletNode.instances = [];

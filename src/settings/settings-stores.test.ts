@@ -74,6 +74,7 @@ describe("createSettingsStores", () => {
       "contextWordingSettings",
       "playfulReactionsSettings",
       "excludedAppsSettings",
+      "pushToTalkSettings",
     ]);
   });
 

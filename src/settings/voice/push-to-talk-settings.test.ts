@@ -20,14 +20,17 @@ describe("createPushToTalkSettings", () => {
     expect(createPushToTalkSettings({ storage }).get()).toBe(accelerator);
   });
 
-  it.each([["Ctrl+Shift+K"], [{ accelerator: 42 }], [{ accelerator: false }], [{}], [[]]])(
-    "falls back to null for a bad stored value %j",
-    (bad) => {
-      const storage = memoryStorage(bad as never);
+  it.each([
+    ["Ctrl+Shift+K"],
+    [{ accelerator: 42 }],
+    [{ accelerator: false }],
+    [{}],
+    [[]],
+  ])("falls back to null for a bad stored value %j", (bad) => {
+    const storage = memoryStorage(bad as never);
 
-      expect(createPushToTalkSettings({ storage }).get()).toBeNull();
-    },
-  );
+    expect(createPushToTalkSettings({ storage }).get()).toBeNull();
+  });
 });
 
 describe("mergePushToTalk", () => {
