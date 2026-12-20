@@ -200,6 +200,12 @@ _Avoid_: cue, page animation
 She leaves the screen: every open character window and its floating companions hide where they stand, her rendering, movement and speech stop, and her self-started turns wait until **Resume** brings her back where she was. It is not Do-not-disturb, and the screen lock is a separate hold that suspends her without hiding her.
 _Avoid_: hide, minimize, away mode, pause
 
+**Push to talk**:
+Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message. While Voice input is listening it sends the message instead, and the hold only interrupts her. The shortcut is one setting for the device, on Settings › Listening and bubble.
+_Avoid_: PTT, hold to talk, walkie-talkie mode
+
+Sources (read 2026-12-20): Wispr Flow "Customize keyboard and mouse shortcuts" (https://docs.wisprflow.ai/articles/2612050838-supported-unsupported-keyboard-hotkey-shortcuts); Superwhisper shortcut settings (https://superwhisper.com/docs/get-started/settings-shortcuts.md).
+
 **Click-through**:
 Her window ignores the mouse, so clicks reach the app behind her; it is kept per character window across a restart. While it is on, the way to type is the summon hotkey, which shows and focuses her window.
 _Avoid_: passthrough, ghost mode, mouse-through

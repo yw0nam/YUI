@@ -390,6 +390,13 @@ The Motions section of Settings › Body (`features/user-motions/ui/motions-sect
 - **Spec:** [`docs/agent-guide/design/motions-section.md`](docs/agent-guide/design/motions-section.md)
 - **Surface:** `src/features/user-motions/ui`
 
+### Push-to-talk row
+
+The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut.
+
+- **Spec:** [`docs/agent-guide/design/push-to-talk-row.md`](docs/agent-guide/design/push-to-talk-row.md)
+- **Surface:** `src/features/push-to-talk/ui`
+
 ### Plugin request card
 
 The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.

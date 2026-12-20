@@ -52,7 +52,13 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function setup() {
+function setup(
+  over: {
+    refused?: { set(value: string | null): void };
+    onTranscribeFailed?: () => void;
+    register?: (accelerator: string, handler: (event: { state: string }) => void) => Promise<void>;
+  } = {},
+) {
   FakeAudioWorkletNode.instances = [];
   FakeAudioContext.instances = [];
   const track = { stop: vi.fn() };
@@ -64,9 +70,12 @@ function setup() {
 
   const handlers = new Map<string, (event: { state: string }) => void>();
   const registry = createShortcutRegistry({
-    register: vi.fn(async (accelerator: string, handler: (event: { state: string }) => void) => {
-      handlers.set(accelerator, handler);
-    }),
+    register: vi.fn(
+      over.register ??
+        (async (accelerator: string, handler: (event: { state: string }) => void) => {
+          handlers.set(accelerator, handler);
+        }),
+    ),
     unregister: vi.fn(async (accelerator: string) => {
       handlers.delete(accelerator);
     }),
@@ -86,7 +95,6 @@ function setup() {
   const bargeIn = vi.fn();
   const ptt = wirePushToTalk({
     registry,
-    accelerator: "CmdOrCtrl+Shift+Space",
     getEndpoints: () => ({
       chat_base_url: "http://chat.test/v1",
       stt_base_url: "http://stt.test/v1",
@@ -98,6 +106,8 @@ function setup() {
     bargeIn,
     fetch: fetchMock as unknown as typeof fetch,
     log: { warn: vi.fn() },
+    refused: over.refused,
+    onTranscribeFailed: over.onTranscribeFailed,
   });
 
   return {
@@ -215,6 +225,80 @@ describe("wirePushToTalk", () => {
     handler({ state: "Released" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(s.fetchMock).not.toHaveBeenCalled();
+    await s.ptt.dispose();
+  });
+
+  it("reports a rejected accelerator as refused and clears it on the next good apply", async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: Array<string | null> = [];
+      const s = setup({
+        refused: { set: (value) => void seen.push(value) },
+        register: async (accelerator) => {
+          if (accelerator === "Ctrl+Shift+K") throw new Error("refused");
+        },
+      });
+
+      const failed = s.ptt.apply("Ctrl+Shift+K");
+      await vi.advanceTimersByTimeAsync(2500);
+      await failed;
+      expect(seen).toEqual(["Ctrl+Shift+K"]);
+
+      await s.ptt.apply("Alt+Space");
+      expect(seen).toEqual(["Ctrl+Shift+K", null]);
+
+      await s.ptt.apply("");
+      expect(seen.at(-1)).toBeNull();
+      await s.ptt.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends with nothing refused when A, B, A queue up and only the first A is refused", async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: Array<string | null> = [];
+      let tries = 0;
+      const s = setup({
+        refused: { set: (value) => void seen.push(value) },
+        register: async (accelerator) => {
+          if (accelerator === "Ctrl+Shift+K" && ++tries <= 6) throw new Error("refused");
+        },
+      });
+
+      const applies = [
+        s.ptt.apply("Ctrl+Shift+K"),
+        s.ptt.apply("Alt+Space"),
+        s.ptt.apply("Ctrl+Shift+K"),
+      ];
+      await vi.advanceTimersByTimeAsync(2500);
+      await Promise.all(applies);
+
+      expect(s.ptt.current()).toBe("Ctrl+Shift+K");
+      expect(seen.at(-1)).toBeNull();
+      await s.ptt.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a hold the STT server refused", async () => {
+    const onTranscribeFailed = vi.fn();
+    const s = setup({ onTranscribeFailed });
+    s.response.resolve(new Response("", { status: 401 }));
+    await s.ptt.apply("CmdOrCtrl+Shift+Space");
+    const handler = s.handlers.get("CmdOrCtrl+Shift+Space")!;
+    handler({ state: "Pressed" });
+    await vi.waitFor(() => expect(FakeAudioWorkletNode.instances).toHaveLength(1));
+    FakeAudioWorkletNode.instances[0]!.port.onmessage?.({
+      data: new Float32Array(16000).fill(0.5),
+    });
+    await vi.waitFor(() => expect(FakeAudioContext.instances[0]!.resume).toHaveBeenCalled());
+    handler({ state: "Released" });
+
+    await vi.waitFor(() => expect(onTranscribeFailed).toHaveBeenCalledOnce());
+    expect(s.submit).not.toHaveBeenCalled();
     await s.ptt.dispose();
   });
 });

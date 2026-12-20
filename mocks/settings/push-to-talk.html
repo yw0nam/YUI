@@ -1,0 +1,2016 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Push-to-talk shortcut row · #2684</title>
+<!-- Real tokens and the real settings, Listening, stage and status-label stylesheets; the markup uses their
+     class names. Mock-only staging (the page, the demo bar, the frame list, the window edges, the desktop
+     stand-in, the live event readout and the string table) lives in the style block below, alongside the
+     proposed .yui-ptt-* rules for the new row. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/select/select.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/endpoint-fields/endpoints-section.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/key-row/key-row.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/status-line/chat-status.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/listening/bubble-display/bubble-display-radio.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/listening/readings/readings-section.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Proposed component CSS: Push-to-talk shortcut row (.yui-ptt-*) ── */
+.yui-ptt-row {
+  align-items: center;
+}
+
+.yui-ptt-ctrl {
+  flex: 0 1 15rem;
+  min-width: min(11.5rem, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.yui-ptt-ctrl--caps {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Look A: one quiet field-like control holding the shortcut, with the clear button inside. */
+.yui-ptt-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 0.2rem 0 0;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    box-shadow var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-ptt-field:hover {
+    border-color: var(--yui-edge-strong);
+  }
+}
+
+.yui-ptt-field:focus-within,
+.yui-ptt-field.is-listening {
+  border-color: var(--yui-accent);
+  box-shadow: 0 0 0 1px var(--yui-accent-soft);
+}
+
+.yui-ptt-field.is-focus-shown {
+  border-color: var(--yui-accent);
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+/* Error look (frames 3 and 7): danger border and icon, no red fill. */
+.yui-ptt-field.is-error {
+  border-color: var(--yui-danger);
+  background: var(--yui-field);
+}
+
+.yui-ptt-field.is-error:focus-within,
+.yui-ptt-field.is-error.is-listening {
+  border-color: var(--yui-danger);
+  box-shadow: 0 0 0 1px var(--yui-danger-soft);
+}
+
+.yui-ptt-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: calc(var(--yui-radius-control) - 1px);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ptt-trigger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.yui-ptt-trigger--empty {
+  color: var(--yui-accent-ink);
+}
+
+.yui-ptt-trigger__dot {
+  flex: none;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  box-shadow: 0 0 0 3px var(--yui-accent-faint);
+  animation: yui-ptt-pulse 1.4s ease-in-out infinite;
+}
+
+.yui-ptt-trigger__dot[hidden],
+.yui-ptt-trigger__warn[hidden],
+.yui-ptt-trigger__prev[hidden],
+.yui-ptt-clear[hidden],
+.yui-ptt-caps-slot[hidden],
+.yui-ptt-status-icon[hidden],
+.yui-ptt-hint[hidden],
+.yui-ptt-stt-link[hidden] {
+  display: none;
+}
+
+.yui-ptt-trigger__warn {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--yui-danger);
+}
+
+@keyframes yui-ptt-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.yui-ptt-trigger__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yui-ptt-trigger__text.is-value {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--yui-text);
+}
+
+.yui-ptt-trigger__prev {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text-dim);
+}
+
+/* System symbol font so macOS ⌃ ⌥ ⇧ ⌘ render at matching cap height and vertical alignment. */
+.yui-ptt-sym {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple Symbols", system-ui, sans-serif;
+  font-size: 1.04em;
+  line-height: 1;
+}
+
+.yui-ptt-sym--ctrl {
+  display: inline-block;
+  font-size: 1.15em;
+  transform: translateY(0.1em);
+}
+
+/* Clear icon button: >= 24x24 target (26px x 26px), dim colour meets 4.5:1 in Dawn and Hearth. */
+.yui-ptt-clear {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--yui-text-dim);
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ptt-clear:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-ptt-clear:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+/* Look B: separate key caps with a "Change" text button and a clear button. */
+.yui-ptt-caps-slot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.yui-ptt-now-lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+}
+
+.yui-ptt-caps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.yui-ptt-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7rem;
+  min-height: 1.7rem;
+  padding: 0.1rem 0.44rem;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-compact);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 1px 0 var(--yui-edge);
+}
+
+.yui-ptt-cap--sym {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple Symbols", system-ui, sans-serif;
+  font-size: calc(var(--yui-fs-body) * 1.05);
+}
+
+.yui-ptt-cap--ctrl {
+  font-size: calc(var(--yui-fs-body) * 1.2);
+  padding-top: 0.24rem;
+}
+
+/* Error look on Look B key caps: danger border and icon, no red fill. */
+.yui-ptt-cap.is-error {
+  border-color: var(--yui-danger);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  box-shadow: none;
+}
+
+.yui-ptt-cap.is-old {
+  color: var(--yui-text-dim);
+  border-color: var(--yui-edge);
+  box-shadow: none;
+}
+
+.yui-ptt-plus {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  user-select: none;
+}
+
+.yui-ptt-caps-warn {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--yui-danger);
+}
+
+/* Look B trigger button switches class in place without replacing the DOM node. */
+.yui-ptt-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 24px;
+  min-height: 2rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--yui-radius-link);
+  background: transparent;
+  color: var(--yui-accent-ink);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-ptt-action-btn:hover {
+    color: var(--yui-text);
+  }
+}
+
+.yui-ptt-action-btn:focus-visible,
+.yui-ptt-action-btn.is-focus-shown {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-ptt-listen-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 24px;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--yui-accent);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  box-shadow: 0 0 0 1px var(--yui-accent-soft);
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    box-shadow var(--yui-dur-fast) var(--yui-ease);
+}
+
+/* Error look on Look B listening box: danger border and icon, no red fill. */
+.yui-ptt-listen-box.is-error {
+  border-color: var(--yui-danger);
+  background: var(--yui-field);
+  box-shadow: 0 0 0 1px var(--yui-danger-soft);
+}
+
+/* Row footer: single mounted role="status" node whose text alone updates.
+   When listening, reserves two sub-lines so frame 2 and frame 3 keep the same row height. */
+.yui-ptt-meta {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.65rem;
+  min-width: 0;
+}
+
+.yui-ptt-meta.is-listening {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-height: calc(2 * 1.45 * var(--yui-fs-sub) + 0.15rem);
+}
+
+.yui-ptt-meta.is-empty {
+  position: relative;
+  height: 0;
+  margin-top: -0.5rem;
+  overflow: hidden;
+}
+
+.yui-ptt-status-line {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+}
+
+.yui-ptt-status-line.is-error {
+  color: var(--yui-danger);
+}
+
+.yui-ptt-status-line.is-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.yui-ptt-status-icon {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: 0.14rem;
+}
+
+.yui-ptt-hint {
+  display: block;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+}
+
+.yui-ptt-stt-link {
+  padding: 0.125rem 0.15rem;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--yui-fs-sub);
+}
+
+@container (width <= 39rem) {
+  .yui-row > .yui-ptt-ctrl {
+    flex-grow: 1;
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-ptt-field,
+  .yui-ptt-trigger,
+  .yui-ptt-clear,
+  .yui-ptt-action-btn,
+  .yui-ptt-listen-box {
+    transition: none;
+  }
+  .yui-ptt-trigger:active:not(:disabled),
+  .yui-ptt-clear:active:not(:disabled) {
+    transform: none;
+  }
+  .yui-ptt-trigger__dot {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-reduced-motion="true"] .yui-ptt-trigger:active,
+:root[data-reduced-motion="true"] .yui-ptt-clear:active,
+:root[data-reduced-motion="true"] .yui-pill:active {
+  transform: none !important;
+}
+
+/* ── Staging: the mock page around the frames (matches voice-tuning.html) ── */
+* { box-sizing: border-box; }
+html, body { overflow: auto; }
+html { background: var(--yui-panel-bg); }
+body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+header { display: grid; gap: 6px; }
+h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600; color: var(--yui-text); }
+.lede { margin: 0; color: var(--yui-text-dim); max-width: 82ch; }
+.mute { color: var(--yui-text-dim); font-size: var(--yui-fs-sub); }
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.bar__group { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-dim); white-space: nowrap; }
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  overflow: hidden;
+  width: fit-content;
+}
+.seg button {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--yui-edge); }
+.seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.seg button:disabled { color: var(--yui-text-mute); opacity: 0.55; cursor: default; }
+.seg button:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: -2px; }
+.mock-step {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+}
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.55; }
+.mock-step:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+.mock-count { min-width: 58px; text-align: center; font-size: var(--yui-fs-sub); color: var(--yui-text-dim); font-variant-numeric: tabular-nums; }
+.bar__frames { margin-left: auto; }
+
+.frame-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.frame-jump {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.frame-jump[aria-current="step"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.frame-jump:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+
+.frame-cap {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+}
+.frame-cap b { color: var(--yui-text); font-weight: 600; }
+
+#frame { display: flex; min-width: 0; }
+
+.win {
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+}
+.mock-stage { position: relative; }
+.mock-stage__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.mock-stage__her { height: 94%; width: auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+
+.mock-desk {
+  --mock-desk-a: oklch(0.86 0.01 250);
+  --mock-desk-b: oklch(0.42 0.05 240);
+  --mock-win-edge: oklch(0.25 0.01 250 / 0.5);
+}
+:root[data-theme="hearth"] .mock-desk {
+  --mock-desk-a: oklch(0.3 0.006 250);
+  --mock-desk-b: oklch(0.6 0.05 230);
+  --mock-win-edge: oklch(0.95 0.01 250 / 0.45);
+}
+.mock-pet {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--mock-win-edge);
+  box-shadow: var(--yui-float);
+  background: linear-gradient(90deg, var(--mock-desk-a) 56%, var(--mock-desk-b) 56%);
+}
+.mock-pet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+.mock-pet__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 96%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mock-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-live b { color: var(--yui-text); font-weight: 600; }
+.mock-live code {
+  font-family: var(--yui-font-mono);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+.mock-live__reset { margin-left: auto; }
+
+.str-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.str-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+  text-align: left;
+}
+.str-table th,
+.str-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--yui-edge);
+  vertical-align: top;
+}
+.str-table tr:last-child td { border-bottom: 0; }
+.str-table th {
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  background: var(--yui-hover);
+  white-space: nowrap;
+}
+.str-table td code {
+  font-family: var(--yui-font-mono);
+  font-size: 0.9em;
+  color: var(--yui-text);
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="mute">mocks/settings · #2684</span>
+    <h1>Push-to-talk shortcut row</h1>
+    <p class="lede">Settings › Listening and bubble with the push-to-talk shortcut row in place. Step through frames 1 to 9 or click the shortcut control directly in any settings frame to test live key capture with <code>event.code</code>.</p>
+  </header>
+
+  <div class="bar" role="group" aria-label="Mock controls">
+    <div class="bar__group">
+      <span class="bar__lbl">Theme</span>
+      <div class="seg" id="segTheme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Text</span>
+      <div class="seg" id="segScale">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Motion</span>
+      <div class="seg" id="segMotion">
+        <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-v="reduce" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Platform</span>
+      <div class="seg" id="segOs">
+        <button type="button" data-v="mac" aria-pressed="true">macOS</button>
+        <button type="button" data-v="win" aria-pressed="false">Windows</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Window</span>
+      <div class="seg" id="segSize">
+        <button type="button" data-v="default" data-size-pick aria-pressed="true">1160 × 680</button>
+        <button type="button" data-v="min" data-size-pick aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Placement</span>
+      <div class="seg" id="segPlacement">
+        <button type="button" data-v="A" aria-pressed="true">A · Under Voice input</button>
+        <button type="button" data-v="B" aria-pressed="false">B · Own section</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Shortcut look</span>
+      <div class="seg" id="segLook">
+        <button type="button" data-v="A" aria-pressed="true">A · Quiet field</button>
+        <button type="button" data-v="B" aria-pressed="false">B · Key caps + Change</button>
+      </div>
+    </div>
+    <div class="bar__group bar__frames">
+      <button class="mock-step" type="button" id="prev">Previous</button>
+      <span class="mock-count" id="count" aria-live="polite">1 / 9</span>
+      <button class="mock-step" type="button" id="next">Next</button>
+    </div>
+  </div>
+
+  <nav class="frame-list" id="frameList" aria-label="Storyboard frames"></nav>
+
+  <p class="frame-cap" id="frameCap"></p>
+  <div id="frame"></div>
+
+  <div class="mock-live" id="liveReadout">
+    <span><b>Live recorder:</b> click the push-to-talk control above and press keys.</span>
+    <span>Stored: <code id="liveStored">(empty)</code></span>
+    <span>Last key: <code id="liveKey">—</code></span>
+    <span>Result: <code id="liveOutcome">ready</code></span>
+    <button class="mock-step mock-live__reset" type="button" id="resetFrame">Reset frame</button>
+  </div>
+
+  <section aria-labelledby="strings-heading">
+    <h2 class="mock-h2" id="strings-heading">Proposed strings (en · ko · ja)</h2>
+    <div class="str-wrap">
+      <table class="str-table" id="strTable">
+        <thead>
+          <tr>
+            <th>Key</th>
+            <th>Use</th>
+            <th>English (en)</th>
+            <th>Korean (ko)</th>
+            <th>Japanese (ja)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // ── Glyphs, copied from src/ui (listening-page-view.tsx, glyph-markup.ts, status-label-view.tsx). ──
+  const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 15.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9.5 18.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const CROSS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+  const WARN_SVG = (cls, idAttr, hiddenAttr) =>
+    `<svg class="${cls}"${idAttr ? ` id="${idAttr}"` : ""}${hiddenAttr ? " hidden" : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg>`;
+
+  const icon = (paths) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${paths.replace(/<path /g, '<path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ')}</svg>`;
+  const TABS = {
+    conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+    voice: '<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+    body: '<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>',
+    hist: '<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>',
+    together: '<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+    listening: '<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>',
+    perms: '<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>',
+    plugins: '<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>',
+    react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+    motion: '<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>',
+    general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+  const RAIL = [
+    { kind: "group", text: "Yui" },
+    { id: "conn", name: "Connection" },
+    { id: "voice", name: "Voice" },
+    { id: "persona", name: "Persona" },
+    { id: "body", name: "Body" },
+    { id: "hist", name: "History" },
+    { kind: "group", text: "Every character" },
+    { id: "together", name: "Together" },
+    { id: "listening", name: "Listening and bubble" },
+    { id: "perms", name: "Permissions" },
+    { id: "plugins", name: "Plugins" },
+    { id: "react", name: "Proactive" },
+    { id: "motion", name: "Motion and desktop" },
+    { id: "general", name: "General" },
+  ];
+
+  // Exact existing strings from src/ui/i18n/en.ts
+  const EN = {
+    scopeEvery: "Applies to every character",
+    pageTitle: "Listening and bubble",
+    search: "Search settings",
+    voiceLabel: "Voice input",
+    voiceSub: "When you stop speaking, STT runs and sends it as user input",
+    svcStt: "STT",
+    svcSttHint: "OpenAI-compatible",
+    svcTypeLabel: "Type",
+    svcSttType: "OpenAI-compatible",
+    sttUrlLabel: "Speech recognition (STT) server URL",
+    fieldSub: "Leave empty to use the default",
+    sttModelLabel: "STT model",
+    sttLangLabel: "STT language",
+    sttLangSub: "Leave empty to auto-detect",
+    serverConnected: "Connected · localhost:8178",
+    resetStt: "Reset STT",
+    sttKeyLabel: "STT API key",
+    sttKeySub: "Using the default: leave empty to use the build-time key",
+    sttKeyShow: "Show key",
+    sttKeyClear: "Clear key",
+    silenceLabel: "Silence threshold",
+    silenceSub: "Waits this long after speech ends before sending",
+    bargeinLabel: "Barge-in",
+    bargeinAria: "Barge-in (character stops when you speak)",
+    bubbleLabel: "Bubble display",
+    bubbleRecede: "Recede",
+    bubbleRecedeSub: "Holds after she speaks, then settles out of view; Backlog stays as the way back.",
+    bubbleKeep: "Keep until dismissed",
+    bubbleKeepSub: "Stays at full opacity until you dismiss it.",
+    bubbleVoiceOnly: "Voice only",
+    bubbleVoiceOnlySub: "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
+    readingSection: "Pronunciation list",
+    readingNote: "Changes how the voice reads a word; the speech bubble keeps the original text.",
+    readingSub: "One per line as word=reading. Applies to replies, greetings and interjections",
+    readingAria: "Pronunciation list entries",
+    readingFoot: "Case-sensitive. Where words overlap, the longest one is replaced first.",
+    failureIcon: "Something went wrong",
+  };
+
+  // Proposed push-to-talk strings (en, ko, ja)
+  const PROPOSED = [
+    { key: "ptt.label", use: "Row label (Placement A) and section title (Placement B)", en: "Push to talk", ko: "눌러서 말하기", ja: "プッシュトゥトーク" },
+    { key: "ptt.shortcut_label", use: "Row label inside section (Placement B)", en: "Shortcut", ko: "단축키", ja: "ショートカット" },
+    { key: "ptt.sub", use: "Row description", en: "Hold the shortcut in any app to talk, release to send. Works with Voice input off.", ko: "어느 앱에서든 단축키를 누른 채 말하고, 떼면 전송해요. 음성 입력이 꺼져 있어도 작동해요.", ja: "どのアプリからでもショートカットを押しながら話し、離すと送信します。音声入力がオフでも使えます。" },
+    { key: "ptt.aria_empty", use: "Accessible value phrase when unset", en: "Push to talk shortcut, not set", ko: "눌러서 말하기 단축키, 설정 안 됨", ja: "プッシュトゥトークのショートカット、未設定" },
+    { key: "ptt.aria_set", use: "Accessible value phrase when set (spoken modifiers)", en: "Push to talk shortcut, {shortcut}", ko: "눌러서 말하기 단축키, {shortcut}", ja: "プッシュトゥトークのショートカット、{shortcut}" },
+    { key: "ptt.set", use: "Button label when no shortcut is set", en: "Set shortcut", ko: "단축키 설정", ja: "ショートカットを設定" },
+    { key: "ptt.change", use: "Action link when set (Look B)", en: "Change", ko: "변경", ja: "変更" },
+    { key: "ptt.clear", use: "Clear button accessible name and tooltip", en: "Clear shortcut", ko: "단축키 지우기", ja: "ショートカットを消去" },
+    { key: "ptt.listening", use: "Prompt while recording keys", en: "Press a shortcut", ko: "단축키를 누르세요", ja: "ショートカットを押してください" },
+    { key: "ptt.now", use: "Prefix labelling the existing shortcut while changing (Frame 5)", en: "Now", ko: "현재", ja: "現在" },
+    { key: "ptt.cancel_hint", use: "Hint while recording with no shortcut set", en: "Esc to cancel", ko: "Esc로 취소", ja: "Esc でキャンセル" },
+    { key: "ptt.cancel_clear_mac", use: "Hint while changing an existing shortcut (macOS)", en: "Esc to cancel · Delete to clear", ko: "Esc로 취소 · Delete로 지우기", ja: "Esc でキャンセル · Delete で消去" },
+    { key: "ptt.cancel_clear_win", use: "Hint while changing an existing shortcut (Windows)", en: "Esc to cancel · Backspace to clear", ko: "Esc로 취소 · Backspace로 지우기", ja: "Esc でキャンセル · Backspace で消去" },
+    { key: "ptt.refuse_key_mac", use: "Merged key/modifier refusal (macOS)", en: "Use a letter, number or Space with Control, Option or Command, or an F key.", ko: "문자, 숫자 또는 Space에 Control, Option, Command 중 하나를 함께 누르거나 F 키를 사용하세요.", ja: "文字、数字、または Space に Control、Option、Command のいずれかを加えるか、F キーを使ってください。" },
+    { key: "ptt.refuse_key_win", use: "Merged key/modifier refusal (Windows)", en: "Use a letter, number or Space with Ctrl or Alt, or an F key.", ko: "문자, 숫자 또는 Space에 Ctrl 또는 Alt를 함께 누르거나 F 키를 사용하세요.", ja: "文字、数字、または Space に Ctrl または Alt を加えるか、F キーを使ってください。" },
+    { key: "ptt.refuse_reserved", use: "Refusal for shortcuts every app needs", en: "Other apps need this shortcut. Pick another one.", ko: "다른 앱에서 쓰는 단축키예요. 다른 키를 고르세요.", ja: "ほかのアプリで使うショートカットです。別のキーを選んでください。" },
+    { key: "ptt.refuse_win_key", use: "Refusal for Win-key shortcut (Windows)", en: "Windows key shortcuts are reserved by the system. Pick another one.", ko: "Windows 키 조합은 시스템에 예약되어 있어요. 다른 키를 고르세요.", ja: "Windows キーの組み合わせはシステムで予約されています。別のキーを選んでください。" },
+    { key: "ptt.refuse_f12", use: "Refusal for F12 (Windows)", en: "F12 is reserved by Windows. Pick another key.", ko: "F12는 Windows에 예약되어 있어요. 다른 키를 고르세요.", ja: "F12 は Windows に予約されています。別のキーを選んでください。" },
+    { key: "ptt.register_failed", use: "OS refused shortcut after ~2.5 s (Frame 7)", en: "Not active. The system refused this shortcut. Pick another one.", ko: "활성화되지 않았어요. 시스템이 이 단축키를 거부했어요. 다른 키를 고르세요.", ja: "有効になっていません。システムがこのショートカットを拒否しました。別のキーを選んでください。" },
+    { key: "ptt.no_stt", use: "Line under row when STT server URL is empty (Frame 8)", en: "No STT server is set. Add its URL to use this.", ko: "STT 서버가 설정되어 있지 않아요. 사용하려면 URL을 입력하세요.", ja: "STT サーバーが設定されていません。使うには URL を入力してください。" },
+    { key: "ptt.go_to_stt", use: "Inline link to STT server URL field (Frame 8)", en: "Go to STT server URL", ko: "STT 서버 URL로 이동", ja: "STT サーバー URL へ移動" },
+    { key: "ptt.status_set", use: "Screen-reader status when shortcut is saved", en: "Shortcut set to {shortcut}.", ko: "단축키가 {shortcut}(으)로 설정되었어요.", ja: "ショートカットを {shortcut} に設定しました。" },
+    { key: "ptt.status_cleared", use: "Screen-reader status when shortcut is cleared", en: "Shortcut cleared.", ko: "단축키를 지웠어요.", ja: "ショートカットを消去しました。" },
+    { key: "ptt.status_cancelled", use: "Screen-reader status when recording is cancelled", en: "Cancelled.", ko: "취소했어요.", ja: "キャンセルしました。" },
+    { key: "ptt.stt_failed", use: "Character window status-label notice (Frame 9)", en: "Speech recognition did not answer. Hold the shortcut to try again.", ko: "음성 인식이 응답하지 않았어요. 단축키를 다시 눌러 시도해 보세요.", ja: "音声認識が応答しませんでした。ショートカットを押し直してもう一度お試しください。" },
+    { key: "ptt.open_listening", use: "Status-label action link naming the page (Frame 9)", en: "Open Listening and bubble", ko: "듣기와 말풍선 열기", ja: "「聞き取りと吹き出し」を開く" },
+  ];
+  const P = Object.fromEntries(PROPOSED.map((r) => [r.key, r.en]));
+
+  const tbody = $("#strTable tbody");
+  tbody.innerHTML = PROPOSED.map((r) =>
+    `<tr><td><code>${esc(r.key)}</code></td><td>${esc(r.use)}</td><td>${esc(r.en)}</td><td>${esc(r.ko)}</td><td>${esc(r.ja)}</td></tr>`
+  ).join("");
+
+  // ── Refused shortcuts every app needs (canonical Control/Alt/Shift/Meta + Key) ──
+  const RESERVED_APP_SHORTCUTS = {
+    mac: new Set([
+      "Meta+A", "Meta+C", "Meta+V", "Meta+X", "Meta+Z", "Meta+Q", "Meta+W",
+      "Meta+Space", "Control+Space", "Control+Alt+Space", "Alt+Meta+Space",
+    ]),
+    win: new Set([
+      "Control+A", "Control+C", "Control+V", "Control+X", "Control+Z",
+      "Alt+F4", "Alt+Space",
+    ]),
+  };
+
+  // Example shortcut used across frames (not in RESERVED_APP_SHORTCUTS): Control+Option+K / Ctrl+Alt+K
+  const DEFAULT_SHORTCUT = { ctrl: true, alt: true, shift: false, meta: false, key: "K" };
+
+  function tokensOf(sc, os) {
+    if (!sc) return [];
+    const out = [];
+    if (os === "mac") {
+      if (sc.ctrl) out.push({ text: "⌃", sym: true, ctrl: true });
+      if (sc.alt) out.push({ text: "⌥", sym: true, ctrl: false });
+      if (sc.shift) out.push({ text: "⇧", sym: true, ctrl: false });
+      if (sc.meta) out.push({ text: "⌘", sym: true, ctrl: false });
+      out.push({ text: sc.key, sym: false, ctrl: false });
+    } else {
+      if (sc.ctrl) out.push({ text: "Ctrl", sym: false, ctrl: false });
+      if (sc.alt) out.push({ text: "Alt", sym: false, ctrl: false });
+      if (sc.shift) out.push({ text: "Shift", sym: false, ctrl: false });
+      if (sc.meta) out.push({ text: "Win", sym: false, ctrl: false });
+      out.push({ text: sc.key, sym: false, ctrl: false });
+    }
+    return out;
+  }
+
+  function formatShortcutText(sc, os) {
+    const toks = tokensOf(sc, os).map((t) => t.text);
+    return os === "mac" ? toks.join("") : toks.join("+");
+  }
+
+  function formatShortcutHTML(sc, os) {
+    const toks = tokensOf(sc, os);
+    if (os !== "mac") return esc(toks.map((t) => t.text).join("+"));
+    return toks.map((t) => {
+      if (!t.sym) return esc(t.text);
+      return `<span class="yui-ptt-sym${t.ctrl ? " yui-ptt-sym--ctrl" : ""}">${esc(t.text)}</span>`;
+    }).join("");
+  }
+
+  function spokenShortcut(sc, os) {
+    if (!sc) return "";
+    const words = [];
+    if (os === "mac") {
+      if (sc.ctrl) words.push("Control");
+      if (sc.alt) words.push("Option");
+      if (sc.shift) words.push("Shift");
+      if (sc.meta) words.push("Command");
+    } else {
+      if (sc.ctrl) words.push("Ctrl");
+      if (sc.alt) words.push("Alt");
+      if (sc.shift) words.push("Shift");
+    }
+    words.push(sc.key);
+    return words.join(" ");
+  }
+
+  function canonicalAccel(sc) {
+    if (!sc) return "";
+    const parts = [];
+    if (sc.ctrl) parts.push("Control");
+    if (sc.alt) parts.push("Alt");
+    if (sc.shift) parts.push("Shift");
+    if (sc.meta) parts.push("Meta");
+    parts.push(sc.key);
+    return parts.join("+");
+  }
+
+  // Parse event.code only (never event.key)
+  const MODIFIER_CODES = new Set([
+    "ControlLeft", "ControlRight",
+    "AltLeft", "AltRight",
+    "ShiftLeft", "ShiftRight",
+    "MetaLeft", "MetaRight",
+  ]);
+
+  function parseAllowedCode(code) {
+    if (code === "Space") return { key: "Space", isFn: false };
+    const letter = /^Key([A-Z])$/.exec(code);
+    if (letter) return { key: letter[1], isFn: false };
+    const digit = /^Digit([0-9])$/.exec(code);
+    if (digit) return { key: digit[1], isFn: false };
+    const fn = /^F([1-9]|1[0-9]|20)$/.exec(code);
+    if (fn) return { key: `F${fn[1]}`, isFn: true };
+    return null;
+  }
+
+  // ── Storyboard frames 1..9 (fixed to storyboard.md) ──
+  const FRAMES = [
+    {
+      n: 1, short: "1 Empty", screen: "settings",
+      sees: 'Row "Push to talk" with no shortcut set, its two-sentence description and the "Set shortcut" button.',
+      does: 'Clicks "Set shortcut" to start recording.',
+      init: { shortcut: null, listening: false, errorKind: null, sttUrl: "http://localhost:8178/v1", focusTrigger: false, announce: "" },
+    },
+    {
+      n: 2, short: "2 Listening", screen: "settings",
+      sees: 'The control listens for keys ("Press a shortcut") and shows "Esc to cancel".',
+      does: "Presses a key combination.",
+      init: { shortcut: null, listening: true, errorKind: null, sttUrl: "http://localhost:8178/v1", focusTrigger: true, announce: "" },
+    },
+    {
+      n: 3, short: "3 Refused key", screen: "settings",
+      sees: "An ordinary key with no modifier (or Shift only) was pressed: danger border and icon, no red fill, refusal above Esc to cancel.",
+      does: "Adds a modifier, or presses F1 to F20.",
+      init: { shortcut: null, listening: true, errorKind: "refuse_key", sttUrl: "http://localhost:8178/v1", focusTrigger: true, announce: "" },
+    },
+    {
+      n: 4, short: "4 Set", screen: "settings",
+      sees: "The set shortcut (⌃⌥K on macOS, Ctrl+Alt+K on Windows) with a clear button.",
+      does: "Holds the shortcut from any app to talk, or clicks it to change.",
+      init: { shortcut: { ...DEFAULT_SHORTCUT }, listening: false, errorKind: null, sttUrl: "http://localhost:8178/v1", focusTrigger: false, announce: "" },
+    },
+    {
+      n: 5, short: "5 Changing", screen: "settings",
+      sees: 'Changing it: the control listens again while the existing shortcut stays readable and marked "Now".',
+      does: "Presses a new shortcut, Escape to cancel, Delete/Backspace to clear, or Tab to leave.",
+      init: { shortcut: { ...DEFAULT_SHORTCUT }, listening: true, errorKind: null, sttUrl: "http://localhost:8178/v1", focusTrigger: true, announce: "" },
+    },
+    {
+      n: 6, short: "6 Cleared", screen: "settings",
+      sees: "Cleared: the row is back to frame 1 with visible focus on the Set shortcut button.",
+      does: "Continues on the page or presses Enter to set another shortcut.",
+      init: { shortcut: null, listening: false, errorKind: null, sttUrl: "http://localhost:8178/v1", focusTrigger: true, announce: P["ptt.status_cleared"] },
+    },
+    {
+      n: 7, short: "7 System refused", screen: "settings",
+      sees: "About 2.5 s after picking it, the system refused the shortcut: danger border and icon (no red fill), shortcut kept and marked not active.",
+      does: "Clicks the shortcut to pick another one, or clears it.",
+      init: { shortcut: { ...DEFAULT_SHORTCUT }, listening: false, errorKind: "register_failed", sttUrl: "http://localhost:8178/v1", focusTrigger: false, announce: "" },
+    },
+    {
+      n: 8, short: "8 No STT URL", screen: "settings",
+      sees: "A shortcut is set and no STT server URL is set: one line under the row with a link to the STT server URL field.",
+      does: 'Clicks "Go to STT server URL" to jump to the field on the same page.',
+      init: { shortcut: { ...DEFAULT_SHORTCUT }, listening: false, errorKind: null, sttUrl: "", focusTrigger: false, announce: "" },
+    },
+    {
+      n: 9, short: "9 STT failed", screen: "pet",
+      sees: 'Character window (400 × 600): a hold ended and speech recognition did not answer; status label shows the notice and "Open Listening and bubble".',
+      does: 'Holds the shortcut again to retry, or clicks "Open Listening and bubble".',
+      init: { shortcut: { ...DEFAULT_SHORTCUT }, listening: false, errorKind: null, sttUrl: "http://localhost:8178/v1", focusTrigger: false, announce: "" },
+    },
+  ];
+
+  // ── App state ──
+  const state = {
+    theme: "dawn",
+    scale: 1,
+    motion: "normal",
+    os: "mac",
+    size: "default",
+    placement: "A",
+    look: "A",
+    index: 0,
+    // Live recorder & page state
+    shortcut: null,
+    listening: false,
+    errorKind: null, // null | "refuse_key" | "refuse_reserved" | "refuse_win_key" | "refuse_f12" | "register_failed"
+    announce: "",
+    focusShown: false,
+    // Live page controls
+    voiceInputOn: false,
+    sttUrl: "http://localhost:8178/v1",
+    silenceMs: 1500,
+    bargeInOn: true,
+    bubbleMode: "recede",
+    keyRevealed: false,
+    // Live readout
+    lastKey: "—",
+    lastOutcome: "ready",
+  };
+
+  let mountedScreen = null;
+  let pendingTabCancel = false;
+
+  function currentFrame() {
+    return FRAMES[state.index];
+  }
+
+  function applyFrame(idx) {
+    state.index = Math.max(0, Math.min(FRAMES.length - 1, idx));
+    const f = currentFrame();
+    state.shortcut = f.init.shortcut ? { ...f.init.shortcut } : null;
+    state.listening = f.init.listening;
+    state.errorKind = f.init.errorKind;
+    state.sttUrl = f.init.sttUrl;
+    state.announce = f.init.announce;
+    state.focusShown = Boolean(f.init.focusTrigger);
+    state.lastKey = "—";
+    state.lastOutcome = f.init.listening ? "listening" : f.init.errorKind ? f.init.errorKind : f.init.shortcut ? "set" : "empty";
+  }
+
+  function errorMessageOf(kind) {
+    switch (kind) {
+      case "refuse_key":
+        return state.os === "mac" ? P["ptt.refuse_key_mac"] : P["ptt.refuse_key_win"];
+      case "refuse_reserved":
+        return P["ptt.refuse_reserved"];
+      case "refuse_win_key":
+        return P["ptt.refuse_win_key"];
+      case "refuse_f12":
+        return P["ptt.refuse_f12"];
+      case "register_failed":
+        return P["ptt.register_failed"];
+      default:
+        return "";
+    }
+  }
+
+  function cancelHintText() {
+    if (!state.shortcut) return P["ptt.cancel_hint"];
+    return state.os === "mac" ? P["ptt.cancel_clear_mac"] : P["ptt.cancel_clear_win"];
+  }
+
+  // Accessible name carries spoken value and starts with visible word label where one is visible (WCAG 2.5.3).
+  function triggerAccessibleName() {
+    const valuePhrase = state.shortcut
+      ? P["ptt.aria_set"].replace("{shortcut}", spokenShortcut(state.shortcut, state.os))
+      : P["ptt.aria_empty"];
+
+    if (state.listening) return `${P["ptt.listening"]}, ${valuePhrase}`;
+    if (!state.shortcut) return `${P["ptt.set"]}, ${valuePhrase}`;
+    if (state.look === "B") return `${P["ptt.change"]}, ${valuePhrase}`;
+    return valuePhrase;
+  }
+
+  // ── Static skeleton of the Push-to-talk row (mounted once; syncPttRow updates in place) ──
+  function pttRowSkeletonHTML(inOwnSection) {
+    const labelText = inOwnSection ? P["ptt.shortcut_label"] : P["ptt.label"];
+    const ctrlHTML = state.look === "A"
+      ? `<div class="yui-ptt-ctrl" id="yui-ptt-ctrl">
+          <div class="yui-ptt-field" id="yui-ptt-field">
+            <button type="button" class="yui-ptt-trigger" id="yui-ptt-trigger" aria-describedby="yui-ptt-sub yui-ptt-status" aria-pressed="false">
+              <span class="yui-ptt-trigger__dot" id="yui-ptt-dot" aria-hidden="true" hidden></span>
+              ${WARN_SVG("yui-ptt-trigger__warn", "yui-ptt-warn", true)}
+              <span class="yui-ptt-trigger__text" id="yui-ptt-text"></span>
+              <span class="yui-ptt-trigger__prev" id="yui-ptt-prev" hidden></span>
+            </button>
+            <button type="button" class="yui-iconbtn yui-ptt-clear" id="yui-ptt-clear" aria-label="${esc(P["ptt.clear"])}" title="${esc(P["ptt.clear"])}" hidden>${CROSS_ICON}</button>
+          </div>
+        </div>`
+      : `<div class="yui-ptt-ctrl yui-ptt-ctrl--caps" id="yui-ptt-ctrl">
+          <span class="yui-ptt-caps-slot" id="yui-ptt-caps-slot" aria-hidden="true" hidden></span>
+          <button type="button" class="yui-ptt-action-btn" id="yui-ptt-trigger" aria-describedby="yui-ptt-sub yui-ptt-status" aria-pressed="false">
+            <span class="yui-ptt-trigger__dot" id="yui-ptt-dot" aria-hidden="true" hidden></span>
+            ${WARN_SVG("yui-ptt-trigger__warn", "yui-ptt-warn", true)}
+            <span class="yui-ptt-trigger__text" id="yui-ptt-text"></span>
+          </button>
+          <button type="button" class="yui-iconbtn yui-ptt-clear" id="yui-ptt-clear" aria-label="${esc(P["ptt.clear"])}" title="${esc(P["ptt.clear"])}" hidden>${CROSS_ICON}</button>
+        </div>`;
+
+    return `<div class="yui-row yui-ptt-row" data-ptt-row>
+      <div class="yui-row__main">
+        <span class="yui-row__label" id="yui-ptt-label">${esc(labelText)}</span>
+        <span class="yui-row__sub" id="yui-ptt-sub">${esc(P["ptt.sub"])}</span>
+      </div>
+      ${ctrlHTML}
+      <div class="yui-ptt-meta" id="yui-ptt-meta">
+        <span class="yui-ptt-status-line" id="yui-ptt-status-line">
+          ${WARN_SVG("yui-ptt-status-icon", "yui-ptt-status-icon", true)}
+          <span id="yui-ptt-status" role="status" aria-live="polite" aria-atomic="true"></span>
+        </span>
+        <span class="yui-ptt-hint" id="yui-ptt-hint" hidden></span>
+        <button type="button" class="yui-link-btn yui-page-link yui-ptt-stt-link" id="yui-ptt-go-stt" hidden>${esc(P["ptt.go_to_stt"])}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderCapsInner(sc, mode) {
+    // mode: "active" | "error" | "old"
+    const toks = tokensOf(sc, state.os);
+    const extraCls = mode === "error" ? " is-error" : mode === "old" ? " is-old" : "";
+    const caps = toks.map((t, i) => {
+      const plus = state.os === "win" && i > 0 ? '<span class="yui-ptt-plus">+</span>' : "";
+      const symCls = t.sym ? (t.ctrl ? " yui-ptt-cap--sym yui-ptt-cap--ctrl" : " yui-ptt-cap--sym") : "";
+      return `${plus}<kbd class="yui-ptt-cap${symCls}${extraCls}">${esc(t.text)}</kbd>`;
+    }).join("");
+    const warn = mode === "error" ? WARN_SVG("yui-ptt-caps-warn", "", false) : "";
+    const now = mode === "old" ? `<span class="yui-ptt-now-lbl">${esc(P["ptt.now"])}</span>` : "";
+    return `${warn}${now}<span class="yui-ptt-caps">${caps}</span>`;
+  }
+
+  const setHidden = (el, hide) => { if (el) el.toggleAttribute("hidden", Boolean(hide)); };
+
+  // Updates the mounted row in place: never recreates the row, trigger button, or role="status" node.
+  function syncPttRow() {
+    const trig = $("#yui-ptt-trigger");
+    if (!trig) return;
+
+    const dot = $("#yui-ptt-dot");
+    const warn = $("#yui-ptt-warn");
+    const textEl = $("#yui-ptt-text");
+    const prevEl = $("#yui-ptt-prev");
+    const clearBtn = $("#yui-ptt-clear");
+    const field = $("#yui-ptt-field");
+    const capsSlot = $("#yui-ptt-caps-slot");
+    const meta = $("#yui-ptt-meta");
+    const statusLine = $("#yui-ptt-status-line");
+    const statusIcon = $("#yui-ptt-status-icon");
+    const statusEl = $("#yui-ptt-status");
+    const hintEl = $("#yui-ptt-hint");
+    const goStt = $("#yui-ptt-go-stt");
+
+    const hasShortcut = Boolean(state.shortcut);
+    const isError = Boolean(state.errorKind);
+    const isInactive = state.errorKind === "register_failed";
+    const errText = errorMessageOf(state.errorKind);
+    const noStt = hasShortcut && !state.listening && state.sttUrl.trim() === "";
+
+    trig.setAttribute("aria-label", triggerAccessibleName());
+    trig.setAttribute("aria-pressed", String(state.listening));
+
+    if (state.look === "A") {
+      field.classList.toggle("is-listening", state.listening);
+      field.classList.toggle("is-error", isError);
+      field.classList.toggle("is-focus-shown", state.focusShown && !state.listening);
+
+      trig.classList.toggle("yui-ptt-trigger--empty", !state.listening && !hasShortcut);
+      setHidden(dot, !(state.listening && !isError));
+      setHidden(warn, !isError);
+
+      if (state.listening) {
+        textEl.classList.remove("is-value");
+        textEl.textContent = P["ptt.listening"];
+        if (hasShortcut) {
+          prevEl.innerHTML = `<span>${esc(P["ptt.now"])}</span><span>${formatShortcutHTML(state.shortcut, state.os)}</span>`;
+          prevEl.hidden = false;
+        } else {
+          prevEl.hidden = true;
+          prevEl.textContent = "";
+        }
+      } else if (hasShortcut) {
+        textEl.classList.add("is-value");
+        textEl.innerHTML = formatShortcutHTML(state.shortcut, state.os);
+        prevEl.hidden = true;
+        prevEl.textContent = "";
+      } else {
+        textEl.classList.remove("is-value");
+        textEl.textContent = P["ptt.set"];
+        prevEl.hidden = true;
+        prevEl.textContent = "";
+      }
+
+      clearBtn.hidden = !(hasShortcut && !state.listening);
+    } else {
+      // Look B: toggle trigger classes in place so the <button> keeps native focus.
+      trig.className = state.listening
+        ? `yui-ptt-listen-box${isError ? " is-error" : ""}`
+        : `yui-ptt-action-btn${state.focusShown ? " is-focus-shown" : ""}`;
+
+      setHidden(dot, !(state.listening && !isError));
+      setHidden(warn, !(state.listening && isError));
+
+      if (state.listening) {
+        textEl.textContent = P["ptt.listening"];
+        if (hasShortcut) {
+          capsSlot.innerHTML = renderCapsInner(state.shortcut, "old");
+          capsSlot.hidden = false;
+        } else {
+          capsSlot.hidden = true;
+          capsSlot.innerHTML = "";
+        }
+      } else if (hasShortcut) {
+        textEl.textContent = P["ptt.change"];
+        capsSlot.innerHTML = renderCapsInner(state.shortcut, isInactive ? "error" : "active");
+        capsSlot.hidden = false;
+      } else {
+        textEl.textContent = P["ptt.set"];
+        capsSlot.hidden = true;
+        capsSlot.innerHTML = "";
+      }
+
+      clearBtn.hidden = !(hasShortcut && !state.listening);
+    }
+
+    // Single mounted role="status" node: only its textContent updates.
+    meta.classList.toggle("is-listening", state.listening);
+    meta.classList.remove("is-empty");
+    statusLine.classList.remove("is-error", "is-sr");
+
+    if (errText) {
+      statusLine.classList.add("is-error");
+      setHidden(statusIcon, false);
+      statusEl.textContent = errText;
+      if (state.listening) {
+        hintEl.textContent = cancelHintText();
+        hintEl.hidden = false;
+      } else {
+        hintEl.hidden = true;
+        hintEl.textContent = "";
+      }
+      goStt.hidden = true;
+    } else if (state.listening) {
+      setHidden(statusIcon, true);
+      statusEl.textContent = cancelHintText();
+      hintEl.hidden = true;
+      hintEl.textContent = "";
+      goStt.hidden = true;
+    } else if (noStt) {
+      setHidden(statusIcon, true);
+      statusEl.textContent = P["ptt.no_stt"];
+      hintEl.hidden = true;
+      hintEl.textContent = "";
+      goStt.hidden = false;
+    } else {
+      setHidden(statusIcon, true);
+      statusLine.classList.add("is-sr");
+      statusEl.textContent = state.announce;
+      hintEl.hidden = true;
+      hintEl.textContent = "";
+      goStt.hidden = true;
+      meta.classList.add("is-empty");
+    }
+
+    updateReadout();
+  }
+
+  // ── Real Listening and bubble page (src/features/quick-controls/ui/listening/listening-page-view.tsx) ──
+  function railHTML() {
+    const tabs = RAIL.map((r) => {
+      if (r.kind === "group") return `<p class="yui-tabs__group" role="presentation">${esc(r.text)}</p>`;
+      return `<button type="button" role="tab" class="yui-tab"${r.id === "general" ? ' id="yui-tab-general"' : ""} aria-label="${esc(r.name)}" aria-selected="${r.id === "listening"}">${icon(TABS[r.id])}<span class="yui-tab__label">${esc(r.name)}</span></button>`;
+    }).join("");
+    return `<div class="yui-rail"><input class="yui-search__input" type="search" placeholder="${EN.search}" aria-label="${EN.search}" autocomplete="off" spellcheck="false"><div class="yui-tabs" role="tablist" aria-orientation="vertical">${tabs}</div></div>`;
+  }
+
+  function voiceGroupHTML() {
+    return `<div class="yui-sec">
+      <div class="yui-group">
+        <div class="yui-row">
+          <div class="yui-row__main">
+            <span class="yui-row__label">${MIC_ICON}${EN.voiceLabel}</span>
+            <span class="yui-row__sub">${EN.voiceSub}</span>
+          </div>
+          <button class="yui-switch yui-voice-switch" id="yui-voice-switch" type="button" role="switch" aria-checked="${state.voiceInputOn}" aria-label="${EN.voiceLabel}"></button>
+        </div>
+        ${state.placement === "A" ? pttRowSkeletonHTML(false) : ""}
+      </div>
+    </div>`;
+  }
+
+  function sttSectionHTML() {
+    const hasUrl = state.sttUrl.trim() !== "";
+    return `<section class="yui-sec yui-endpoints yui-svc" data-svc="stt">
+      <div class="yui-sec__head">
+        <h2 class="yui-sec__title">${EN.svcStt}</h2>
+        <span class="yui-endpoints__hint">${EN.svcSttHint}</span>
+      </div>
+      <div class="yui-group">
+        <div class="yui-row">
+          <div class="yui-row__main"><label class="yui-row__label" for="yui-svc-stt-type">${EN.svcTypeLabel}</label></div>
+          <button type="button" id="yui-svc-stt-type" class="yui-select yui-select--single" disabled aria-label="${EN.svcTypeLabel}">${EN.svcSttType}</button>
+        </div>
+        <div class="yui-row yui-input-row" data-ep-field="stt_base_url">
+          <div class="yui-row__main">
+            <label class="yui-row__label" for="yui-ep-stt_base_url">${EN.sttUrlLabel}</label>
+            <span class="yui-row__sub">${EN.fieldSub}</span>
+          </div>
+          <div class="yui-input-wrap">
+            <input class="yui-ep-input yui-ep-input--url" id="yui-ep-stt_base_url" type="text" spellcheck="false" inputmode="url" autocomplete="off" placeholder="${hasUrl ? "http://localhost:8178/v1" : "Not set"}" value="${esc(state.sttUrl)}">
+          </div>
+        </div>
+        <div class="yui-row yui-input-row" data-ep-field="stt_model">
+          <div class="yui-row__main">
+            <label class="yui-row__label" for="yui-ep-stt_model">${EN.sttModelLabel}</label>
+            <span class="yui-row__sub">${EN.fieldSub}</span>
+          </div>
+          <div class="yui-input-wrap">
+            <input class="yui-ep-input" id="yui-ep-stt_model" type="text" spellcheck="false" autocomplete="off" placeholder="whisper-1" value="">
+          </div>
+        </div>
+        <div class="yui-row yui-input-row" data-ep-field="stt_language">
+          <div class="yui-row__main">
+            <label class="yui-row__label" for="yui-ep-stt_language">${EN.sttLangLabel}</label>
+            <span class="yui-row__sub">${EN.sttLangSub}</span>
+          </div>
+          <div class="yui-input-wrap">
+            <input class="yui-ep-input" id="yui-ep-stt_language" type="text" spellcheck="false" autocomplete="off" placeholder="auto" value="">
+          </div>
+        </div>
+        <p class="yui-chat-status is-ready" id="yui-stt-server-line"${hasUrl ? "" : " hidden"}>
+          <span class="yui-chat-status__dot" aria-hidden="true"></span>
+          <span class="yui-chat-status__text">${EN.serverConnected}</span>
+        </p>
+        <div class="yui-row yui-row--action">
+          <button class="yui-link-btn yui-svc-reset" type="button" data-svc-reset="stt">${EN.resetStt}</button>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function pttOwnSectionHTML() {
+    if (state.placement !== "B") return "";
+    return `<section class="yui-sec" data-ptt-section>
+      <div class="yui-sec__head">
+        <h2 class="yui-sec__title">${esc(P["ptt.label"])}</h2>
+      </div>
+      <div class="yui-group">
+        ${pttRowSkeletonHTML(true)}
+      </div>
+    </section>`;
+  }
+
+  function middleGroupHTML() {
+    const fill = (state.silenceMs - 300) / (3000 - 300);
+    const modes = [
+      ["recede", EN.bubbleRecede, EN.bubbleRecedeSub],
+      ["keep", EN.bubbleKeep, EN.bubbleKeepSub],
+      ["voice_only", EN.bubbleVoiceOnly, EN.bubbleVoiceOnlySub],
+    ];
+    return `<div class="yui-sec">
+      <div class="yui-group">
+        <div class="yui-row yui-input-row yui-chatkey" data-key-prefix="sttkey">
+          <div class="yui-row__main">
+            <label class="yui-row__label" for="yui-sttkey-input">${EN.sttKeyLabel}</label>
+            <span class="yui-row__sub">${EN.sttKeySub}</span>
+          </div>
+          <div class="yui-input-wrap yui-chatkey__wrap">
+            <input class="yui-ep-input yui-chatkey__input" id="yui-sttkey-input" type="${state.keyRevealed ? "text" : "password"}" autocomplete="off" spellcheck="false" aria-label="${EN.sttKeyLabel}" value="">
+            <button class="yui-iconbtn yui-chatkey__toggle" id="yui-sttkey-toggle" type="button" aria-label="${EN.sttKeyShow}" aria-pressed="${state.keyRevealed}">${EYE_ICON}</button>
+            <button class="yui-iconbtn yui-chatkey__clear" id="yui-sttkey-clear" type="button" aria-label="${EN.sttKeyClear}">${CROSS_ICON}</button>
+          </div>
+        </div>
+        <div class="yui-gain">
+          <div class="yui-gain__head">
+            <span class="yui-gain__label">${EN.silenceLabel}</span>
+            <span class="yui-gain__value yui-vad__value" id="yui-vad-val">${state.silenceMs} ms</span>
+          </div>
+          <span class="yui-gain__sub">${EN.silenceSub}</span>
+          <input class="yui-gain__slider yui-vad__slider" id="yui-vad-slider" type="range" min="300" max="3000" step="50" value="${state.silenceMs}" style="--fill:${fill}" aria-label="${EN.silenceLabel}">
+        </div>
+        <div class="yui-row">
+          <div class="yui-row__main"><span class="yui-row__label">${EN.bargeinLabel}</span></div>
+          <button class="yui-switch yui-bargein-switch" id="yui-bargein-switch" type="button" role="switch" aria-checked="${state.bargeInOn}" aria-label="${EN.bargeinAria}"></button>
+        </div>
+        <div class="yui-stack yui-bubble-display">
+          <span class="yui-row__label">${EN.bubbleLabel}</span>
+          <div class="yui-radio-list" role="radiogroup" aria-label="${EN.bubbleLabel}">
+            ${modes.map(([id, name, desc]) => `
+              <button type="button" class="yui-radio-opt" role="radio" data-mode="${id}" aria-checked="${state.bubbleMode === id}" tabindex="${state.bubbleMode === id ? 0 : -1}">
+                <span class="yui-radio-opt__dot" aria-hidden="true"></span>
+                <span class="yui-radio-opt__copy">
+                  <span class="yui-radio-opt__name">${name}</span>
+                  <span class="yui-radio-opt__desc">${desc}</span>
+                </span>
+              </button>`).join("")}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function readingsSectionHTML() {
+    return `<div class="yui-sec yui-reading">
+      <div class="yui-sec__head"><h2 class="yui-sec__title">${EN.readingSection}</h2></div>
+      <p class="yui-sec__note">${EN.readingNote}</p>
+      <div class="yui-group">
+        <div class="yui-stack yui-input-row yui-reading__entry">
+          <span class="yui-row__sub">${EN.readingSub}</span>
+          <textarea class="yui-textarea yui-textarea--short" spellcheck="false" rows="4" aria-label="${EN.readingAria}" placeholder="小明=シャオミン&#10;東雲=しののめ"></textarea>
+        </div>
+      </div>
+      <p class="yui-sec__foot">${EN.readingFoot}</p>
+    </div>`;
+  }
+
+  function settingsHTML() {
+    const g = state.size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const fits = Math.min(g.h - 80, (g.w - 480) * 1.5);
+    const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+    const spotW = Math.round((spotH * 2) / 3);
+    return `<div class="win" style="width:${g.w + 2}px;height:${g.h + 2}px">
+      <div class="mock-app" style="display:flex;height:100%">
+        <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
+          <div class="mock-stage__spot"><img class="mock-stage__her" src="../../docs/public/shots/pet.png" alt=""></div>
+          <div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">Yui</span><span class="yui-settings-stage__meta">Main window</span></div>
+        </div>
+        <div class="yui-settings-panel">
+          <div class="yui-quick" role="dialog" aria-label="Settings">
+            <div class="yui-quick__cols">
+              ${railHTML()}
+              <div class="yui-quick__body">
+                <div class="yui-tabpanel" role="tabpanel" aria-label="${EN.pageTitle}">
+                  <p class="yui-tabpanel__scope">${EN.scopeEvery}</p>
+                  <h1 class="yui-tabpanel__title">${EN.pageTitle}</h1>
+                  <div class="yui-tab-stack">
+                    ${voiceGroupHTML()}
+                    ${sttSectionHTML()}
+                    ${pttOwnSectionHTML()}
+                    ${middleGroupHTML()}
+                    ${readingsSectionHTML()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── Frame 9: Character window at 400 x 600 with the real status-label failure segment ──
+  function petHTML() {
+    return `<div class="mock-desk"><div class="mock-pet">
+      <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
+      <div class="yui-ui">
+        <div class="yui-status is-visible has-failure" data-wrap data-message role="status" aria-live="polite">
+          <span class="yui-status__seg is-open" data-status-seg="failure">
+            <button class="yui-status__btn yui-status__failure" data-status-btn="failure" type="button" aria-label="${EN.failureIcon}" title="${EN.failureIcon}" aria-expanded="true">
+              ${WARN_SVG("yui-status__icon", "", false)}
+            </button>
+            <span class="yui-status__detail">
+              <span class="yui-status__label">${esc(P["ptt.stt_failed"])}</span>
+              <button class="yui-status__action" id="yui-pet-open-listening" type="button">${esc(P["ptt.open_listening"])}</button>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  // ── Live recorder logic (reads event.code, never event.key; mutates in place so button keeps focus) ──
+  function updateReadout() {
+    $("#liveStored").textContent = state.shortcut ? canonicalAccel(state.shortcut) : "(empty)";
+    $("#liveKey").textContent = state.lastKey;
+    $("#liveOutcome").textContent = state.lastOutcome;
+  }
+
+  function startListening() {
+    if (state.listening) return;
+    state.listening = true;
+    state.errorKind = null;
+    state.announce = "";
+    state.focusShown = false;
+    state.lastOutcome = "listening";
+    syncPttRow();
+  }
+
+  function cancelListening(reason) {
+    if (!state.listening) return;
+    state.listening = false;
+    state.errorKind = null;
+    state.announce = P["ptt.status_cancelled"];
+    state.focusShown = false;
+    state.lastOutcome = reason || "cancelled";
+    syncPttRow();
+  }
+
+  function clearShortcut(reason, moveFocusToTrigger) {
+    state.shortcut = null;
+    state.listening = false;
+    state.errorKind = null;
+    state.announce = P["ptt.status_cleared"];
+    state.focusShown = false;
+    state.lastOutcome = reason || "cleared";
+    syncPttRow();
+    if (moveFocusToTrigger) {
+      const trig = $("#yui-ptt-trigger");
+      if (trig) trig.focus({ preventScroll: true });
+    }
+  }
+
+  function handleRecorderKeyDown(e) {
+    if (!state.listening) return;
+    if (e.repeat) {
+      e.preventDefault();
+      return;
+    }
+
+    const code = e.code;
+    const modDesc = [
+      e.ctrlKey ? "Ctrl" : "",
+      e.altKey ? "Alt" : "",
+      e.shiftKey ? "Shift" : "",
+      e.metaKey ? "Meta" : "",
+    ].filter(Boolean);
+    state.lastKey = modDesc.length ? `${modDesc.join("+")}+${code}` : code;
+
+    // Tab leaves the control naturally (WCAG 2.1.2); blur cancels listening once focus moves.
+    if (code === "Tab") {
+      pendingTabCancel = true;
+      return;
+    }
+
+    // Escape cancels and does not close anything.
+    if (code === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelListening("escape (cancelled)");
+      return;
+    }
+
+    // Delete or Backspace clears (trigger keeps focus naturally).
+    if (code === "Backspace" || code === "Delete") {
+      e.preventDefault();
+      e.stopPropagation();
+      clearShortcut(`${code.toLowerCase()} (cleared)`, false);
+      return;
+    }
+
+    // Modifier alone keeps listening.
+    if (MODIFIER_CODES.has(code)) {
+      e.preventDefault();
+      state.lastOutcome = "modifier-only (still listening)";
+      updateReadout();
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const parsed = parseAllowedCode(code);
+    if (!parsed) {
+      state.errorKind = "refuse_key";
+      state.lastOutcome = "refused (disallowed key)";
+      syncPttRow();
+      return;
+    }
+
+    // Windows-specific OS refusals: Win-key combinations and F12.
+    if (state.os === "win") {
+      if (e.metaKey) {
+        state.errorKind = "refuse_win_key";
+        state.lastOutcome = "refused (Win key on Windows)";
+        syncPttRow();
+        return;
+      }
+      if (parsed.key === "F12") {
+        state.errorKind = "refuse_f12";
+        state.lastOutcome = "refused (F12 on Windows)";
+        syncPttRow();
+        return;
+      }
+    }
+
+    // Ordinary keys require a non-Shift modifier; F1..F20 alone are accepted.
+    const hasNonShiftMod = state.os === "win"
+      ? (e.ctrlKey || e.altKey)
+      : (e.ctrlKey || e.altKey || e.metaKey);
+
+    if (!parsed.isFn && !hasNonShiftMod) {
+      state.errorKind = "refuse_key";
+      state.lastOutcome = e.shiftKey ? "refused (Shift only)" : "refused (no modifier)";
+      syncPttRow();
+      return;
+    }
+
+    const candidate = {
+      ctrl: e.ctrlKey,
+      alt: e.altKey,
+      shift: e.shiftKey,
+      meta: state.os === "mac" ? e.metaKey : false,
+      key: parsed.key,
+    };
+
+    // Refuse shortcuts every app needs (from RESERVED_APP_SHORTCUTS table).
+    const canon = canonicalAccel(candidate);
+    if (RESERVED_APP_SHORTCUTS[state.os].has(canon)) {
+      state.errorKind = "refuse_reserved";
+      state.lastOutcome = `refused (reserved app shortcut: ${canon})`;
+      syncPttRow();
+      return;
+    }
+
+    // Valid combination accepted.
+    state.shortcut = candidate;
+    state.listening = false;
+    state.errorKind = null;
+    state.focusShown = false;
+    state.announce = P["ptt.status_set"].replace("{shortcut}", spokenShortcut(candidate, state.os));
+    state.lastOutcome = `accepted (${formatShortcutText(candidate, state.os)})`;
+    syncPttRow();
+  }
+
+  function bindPage() {
+    const trig = $("#yui-ptt-trigger");
+    if (trig) {
+      trig.addEventListener("click", () => {
+        if (!state.listening) startListening();
+      });
+      trig.addEventListener("keydown", handleRecorderKeyDown);
+      trig.addEventListener("blur", () => {
+        const reason = pendingTabCancel ? "tab-left (cancelled)" : "blur (cancelled)";
+        pendingTabCancel = false;
+        if (state.listening) cancelListening(reason);
+      });
+    }
+
+    const clear = $("#yui-ptt-clear");
+    if (clear) {
+      clear.addEventListener("click", () => clearShortcut("clear button (cleared)", true));
+    }
+
+    const goStt = $("#yui-ptt-go-stt");
+    if (goStt) {
+      goStt.addEventListener("click", () => {
+        const sttInput = $("#yui-ep-stt_base_url");
+        if (sttInput) {
+          sttInput.scrollIntoView({ block: "center", behavior: state.motion === "reduce" ? "auto" : "smooth" });
+          sttInput.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    const voiceSw = $("#yui-voice-switch");
+    if (voiceSw) {
+      voiceSw.addEventListener("click", () => {
+        state.voiceInputOn = !state.voiceInputOn;
+        voiceSw.setAttribute("aria-checked", String(state.voiceInputOn));
+      });
+    }
+
+    const sttUrl = $("#yui-ep-stt_base_url");
+    if (sttUrl) {
+      sttUrl.addEventListener("input", () => {
+        const hadUrl = state.sttUrl.trim() !== "";
+        state.sttUrl = sttUrl.value;
+        const hasUrl = state.sttUrl.trim() !== "";
+        const line = $("#yui-stt-server-line");
+        if (line) line.hidden = !hasUrl;
+        sttUrl.placeholder = hasUrl ? "http://localhost:8178/v1" : "Not set";
+        if (hadUrl !== hasUrl) syncPttRow();
+      });
+    }
+
+    const bargeSw = $("#yui-bargein-switch");
+    if (bargeSw) {
+      bargeSw.addEventListener("click", () => {
+        state.bargeInOn = !state.bargeInOn;
+        bargeSw.setAttribute("aria-checked", String(state.bargeInOn));
+      });
+    }
+
+    const slider = $("#yui-vad-slider");
+    if (slider) {
+      slider.addEventListener("input", () => {
+        state.silenceMs = Number(slider.value);
+        const val = $("#yui-vad-val");
+        if (val) val.textContent = `${state.silenceMs} ms`;
+        slider.style.setProperty("--fill", String((state.silenceMs - 300) / (3000 - 300)));
+      });
+    }
+
+    for (const opt of $$(".yui-radio-opt")) {
+      opt.addEventListener("click", () => {
+        state.bubbleMode = opt.dataset.mode;
+        for (const other of $$(".yui-radio-opt")) {
+          const on = other.dataset.mode === state.bubbleMode;
+          other.setAttribute("aria-checked", String(on));
+          other.tabIndex = on ? 0 : -1;
+        }
+      });
+    }
+
+    const keyToggle = $("#yui-sttkey-toggle");
+    if (keyToggle) {
+      keyToggle.addEventListener("click", () => {
+        state.keyRevealed = !state.keyRevealed;
+        keyToggle.setAttribute("aria-pressed", String(state.keyRevealed));
+        const inp = $("#yui-sttkey-input");
+        if (inp) inp.type = state.keyRevealed ? "text" : "password";
+      });
+    }
+
+    const keyClear = $("#yui-sttkey-clear");
+    if (keyClear) {
+      keyClear.addEventListener("click", () => {
+        const inp = $("#yui-sttkey-input");
+        if (inp) { inp.value = ""; inp.focus(); }
+      });
+    }
+
+    const openListening = $("#yui-pet-open-listening");
+    if (openListening) {
+      openListening.addEventListener("click", () => {
+        applyFrame(3);
+        paint({ forceRemount: true, focusPtt: false });
+      });
+    }
+  }
+
+  // ── Rendering & scroll reveal ──
+  const frameEl = $("#frame");
+
+  function revealPttRow() {
+    const body = $(".yui-quick__body");
+    const row = $("[data-ptt-row]");
+    if (!body || !row) return;
+    body.scrollTop = 0;
+    const br = body.getBoundingClientRect();
+    const targetEl = state.placement === "B" ? ($("[data-ptt-section]") || row) : row;
+    const rect = targetEl.getBoundingClientRect();
+    if (rect.bottom > br.bottom - 12) {
+      const delta = rect.bottom - br.bottom + 24;
+      body.scrollTop = Math.max(0, Math.min(delta, body.scrollHeight - body.clientHeight));
+    }
+  }
+
+  function updateFrameChrome() {
+    const f = currentFrame();
+    const dims = f.screen === "pet"
+      ? "400 × 600"
+      : (state.size === "min" ? "880 × 640" : "1160 × 680");
+    $("#frameCap").innerHTML =
+      `<b>Frame ${f.n} / ${FRAMES.length} (${dims})</b> · <b>Sees:</b> ${esc(f.sees)} <b>Does:</b> ${esc(f.does)}`;
+    $("#count").textContent = `${f.n} / ${FRAMES.length}`;
+    $("#prev").disabled = state.index === 0;
+    $("#next").disabled = state.index === FRAMES.length - 1;
+
+    for (const btn of $$(".frame-jump")) {
+      const on = Number(btn.dataset.idx) === state.index;
+      if (on) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+    }
+
+    for (const b of $$("[data-size-pick]")) {
+      b.disabled = f.screen === "pet";
+      b.setAttribute("aria-pressed", String(b.dataset.v === state.size));
+    }
+
+    $("#liveReadout").hidden = f.screen === "pet";
+    updateReadout();
+  }
+
+  function syncSettingsPageInPlace(focusPtt) {
+    const sttInput = $("#yui-ep-stt_base_url");
+    const hasUrl = state.sttUrl.trim() !== "";
+    if (sttInput) {
+      sttInput.value = state.sttUrl;
+      sttInput.placeholder = hasUrl ? "http://localhost:8178/v1" : "Not set";
+    }
+    const line = $("#yui-stt-server-line");
+    if (line) line.hidden = !hasUrl;
+    syncPttRow();
+    revealPttRow();
+    if (focusPtt) {
+      const trig = $("#yui-ptt-trigger");
+      if (trig) trig.focus({ preventScroll: true });
+    }
+    updateFrameChrome();
+  }
+
+  function paint(opts) {
+    const f = currentFrame();
+    const force = Boolean(opts && opts.forceRemount);
+    const wantFocus = opts && opts.focusPtt !== undefined ? opts.focusPtt : f.init.focusTrigger;
+
+    // Keep the row and role="status" node mounted across settings frame steps.
+    if (!force && f.screen === "settings" && mountedScreen === "settings") {
+      syncSettingsPageInPlace(wantFocus);
+      return;
+    }
+
+    frameEl.innerHTML = f.screen === "pet" ? petHTML() : settingsHTML();
+    mountedScreen = f.screen;
+    bindPage();
+    if (f.screen === "settings") {
+      syncPttRow();
+      revealPttRow();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(revealPttRow);
+      }
+      if (wantFocus) {
+        const trig = $("#yui-ptt-trigger");
+        if (trig) trig.focus({ preventScroll: true });
+      }
+    }
+    updateFrameChrome();
+  }
+
+  // ── Demo bar controls ──
+  function setSeg(id, v) {
+    for (const b of $(id).querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String(b.dataset.v === String(v)));
+    }
+  }
+
+  function setTheme(v, noPaint) {
+    state.theme = v === "hearth" ? "hearth" : "dawn";
+    setSeg("#segTheme", state.theme);
+    if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
+    else document.documentElement.removeAttribute("data-theme");
+    if (!noPaint) updateFrameChrome();
+  }
+
+  function setScale(v, noPaint) {
+    state.scale = Number(v) === 1.4 ? 1.4 : 1;
+    setSeg("#segScale", state.scale);
+    document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+    if (!noPaint && mountedScreen === "settings") revealPttRow();
+  }
+
+  function setMotion(v, noPaint) {
+    state.motion = v === "reduce" ? "reduce" : "normal";
+    setSeg("#segMotion", state.motion);
+    if (state.motion === "reduce") document.documentElement.setAttribute("data-reduced-motion", "true");
+    else document.documentElement.removeAttribute("data-reduced-motion");
+    if (!noPaint) updateFrameChrome();
+  }
+
+  function setOs(v, noPaint) {
+    state.os = v === "win" ? "win" : "mac";
+    setSeg("#segOs", state.os);
+    if (!noPaint && mountedScreen === "settings") syncPttRow();
+  }
+
+  function setSize(v, noPaint) {
+    state.size = v === "min" ? "min" : "default";
+    setSeg("#segSize", state.size);
+    if (!noPaint) paint({ forceRemount: true, focusPtt: false });
+  }
+
+  function setPlacement(v, noPaint) {
+    state.placement = v === "B" ? "B" : "A";
+    setSeg("#segPlacement", state.placement);
+    if (!noPaint) paint({ forceRemount: true, focusPtt: false });
+  }
+
+  function setLook(v, noPaint) {
+    state.look = v === "B" ? "B" : "A";
+    setSeg("#segLook", state.look);
+    if (!noPaint) paint({ forceRemount: true, focusPtt: false });
+  }
+
+  function wireSeg(id, fn) {
+    for (const b of $(id).querySelectorAll("button")) {
+      b.addEventListener("click", () => fn(b.dataset.v));
+    }
+  }
+
+  const frameList = $("#frameList");
+  frameList.innerHTML = FRAMES.map((f, i) =>
+    `<button type="button" class="frame-jump" data-idx="${i}">${esc(f.short)}</button>`
+  ).join("");
+  for (const btn of $$(".frame-jump")) {
+    btn.addEventListener("click", () => {
+      applyFrame(Number(btn.dataset.idx));
+      paint();
+    });
+  }
+
+  wireSeg("#segTheme", setTheme);
+  wireSeg("#segScale", setScale);
+  wireSeg("#segMotion", setMotion);
+  wireSeg("#segOs", setOs);
+  wireSeg("#segSize", setSize);
+  wireSeg("#segPlacement", setPlacement);
+  wireSeg("#segLook", setLook);
+
+  $("#prev").addEventListener("click", () => {
+    if (state.index > 0) {
+      applyFrame(state.index - 1);
+      paint();
+    }
+  });
+  $("#next").addEventListener("click", () => {
+    if (state.index < FRAMES.length - 1) {
+      applyFrame(state.index + 1);
+      paint();
+    }
+  });
+  $("#resetFrame").addEventListener("click", () => {
+    applyFrame(state.index);
+    paint();
+  });
+
+  const qp = new URLSearchParams(location.search);
+  if (qp.has("theme")) setTheme(qp.get("theme"), true);
+  if (qp.has("scale")) setScale(qp.get("scale"), true);
+  if (qp.has("motion")) setMotion(qp.get("motion"), true);
+  if (qp.has("os")) setOs(qp.get("os"), true);
+  if (qp.has("size")) setSize(qp.get("size"), true);
+  if (qp.has("placement")) setPlacement(qp.get("placement"), true);
+  if (qp.has("look")) setLook(qp.get("look"), true);
+  const startFrame = qp.has("frame") ? Number(qp.get("frame")) - 1 : 0;
+
+  applyFrame(Number.isFinite(startFrame) ? startFrame : 0);
+  paint({ forceRemount: true });
+})();
+</script>
+</body>
+</html>

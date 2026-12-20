@@ -13,6 +13,7 @@ import {
 import type { ShortcutBinding, ShortcutRegistry } from "../../../io/window/pet/shortcut-registry";
 import { createLogger, type Logger } from "../../../logger";
 import { createPushToTalk, type HoldCapture } from "../dispatcher/push-to-talk";
+import type { RefusedShortcut } from "../io/refused-shortcut";
 
 const log = createLogger("wire-push-to-talk");
 
@@ -21,7 +22,6 @@ const PCM_TAP_PROCESSOR = "pcm-tap";
 
 export interface PushToTalkWireDeps {
   registry: ShortcutRegistry;
-  accelerator: string;
   getEndpoints: () => EndpointsConfig;
   getSttApiKey: () => Promise<string | undefined>;
   /** Open-mic VAD already owns the microphone. */
@@ -31,9 +31,13 @@ export interface PushToTalkWireDeps {
   /** Interrupt speech and cut the active reply, regardless of the VAD barge-in setting. */
   bargeIn: () => void;
   onMicError?: (code: MicErrorCode) => void;
+  /** STT returned no transcript or its request rejected. */
+  onTranscribeFailed?(): void;
   /** Push-to-talk holds the listening attention phase while true. */
   onHeld?: (held: boolean) => void;
   onRegisterFailed?: (accelerator: string) => void;
+  /** Where the accelerator the OS refused is reported. */
+  refused?: Pick<RefusedShortcut, "set">;
   fetch?: typeof fetch;
   log?: Pick<Logger, "warn">;
 }
@@ -111,6 +115,7 @@ export function wirePushToTalk(deps: PushToTalkWireDeps): ShortcutBinding {
     submit: deps.submit,
     bargeIn: deps.bargeIn,
     onMicError: deps.onMicError,
+    onTranscribeFailed: deps.onTranscribeFailed,
     log: logPort,
   });
   if (deps.onHeld) ptt.onHeld(deps.onHeld);
@@ -120,15 +125,16 @@ export function wirePushToTalk(deps: PushToTalkWireDeps): ShortcutBinding {
     else if (event.state === "Released") ptt.release();
   }, deps.onRegisterFailed);
 
-  let accelerator = deps.accelerator;
+  let accelerator = "";
   let disposed = false;
   return {
-    apply(next) {
+    async apply(next) {
       if (next !== accelerator) {
         accelerator = next;
         ptt.cancel();
       }
-      return binding.apply(next);
+      await binding.apply(next);
+      deps.refused?.set(next !== "" && binding.current() !== next ? next : null);
     },
     current: () => binding.current(),
     async dispose() {

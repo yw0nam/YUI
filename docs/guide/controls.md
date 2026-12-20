@@ -60,6 +60,7 @@ Every key, click, and menu that moves her.
 | Action | What happens |
 | --- | --- |
 | Listen | Listen in her Character menu, main window only, or **Voice input** on Listening and bubble |
+| Push to talk | Hold your shortcut in any app, speak, and let go to send; set it under **Push to talk** on Listening and bubble ([how](voice.md#push-to-talk)) |
 | Barge-in | On by default; speaking while she talks cuts her off |
 | Pronunciation list | Changes only the text sent to the voice, never the bubble |
 

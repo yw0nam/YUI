@@ -13,6 +13,7 @@ const loaded = {
       stt_model: "w",
     },
     persona: { framing: { en: "f" } },
+    hotkeys: { summon_global: "", push_to_talk: "Ctrl+Alt+K" },
     motions: {
       idle: { kind: "ambient" },
       wave: { kind: "gesture" },
@@ -51,5 +52,10 @@ describe("quickControlsConfigDefaults", () => {
     expect(d.getEndpointDefaults()).toBeUndefined();
     expect(d.getSttServerDefaults()).toBeUndefined();
     expect(d.getDefaultChatApi()).toBeUndefined();
+  });
+
+  it("reads hotkeys.push_to_talk and falls back to empty before load", () => {
+    expect(quickControlsConfigDefaults(loaded).getPushToTalkDefault()).toBe("Ctrl+Alt+K");
+    expect(quickControlsConfigDefaults(unloaded).getPushToTalkDefault()).toBe("");
   });
 });

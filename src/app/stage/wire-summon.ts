@@ -148,7 +148,7 @@ export function wireGlobalShortcuts(deps: {
   log: Logger;
 }): { summonHotkey: SummonHotkey; pushToTalk: ShortcutBinding } {
   const summon = createDeferredShortcut(deps.summonAccelerator);
-  const pushToTalk = createDeferredShortcut(deps.pushToTalk?.accelerator ?? "");
+  const pushToTalk = createDeferredShortcut("");
   if (deps.bound || !isTauri()) {
     return { summonHotkey: summon.handle, pushToTalk: pushToTalk.handle };
   }

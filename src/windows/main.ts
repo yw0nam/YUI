@@ -383,6 +383,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       onMotionPreview: windowBridge.onMotionPreview,
       bridgeListening: windowBridge.listening,
       characterMenu: windowBridge,
+      pushToTalkBridge: windowBridge,
       menuHost: {
         boundId,
         name: characterName.get,
@@ -401,6 +402,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       reasoning: webSocket.reasoning,
       getEndpoints: petConfig.getEndpoints,
       getGuardrails: petConfig.getGuardrails,
+      getPushToTalk: petConfig.getPushToTalk,
       isDisposed,
     });
     restoreSignals = configured.restoreSignals;
@@ -509,6 +511,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
         surfaces,
         ambient,
         getGuardrails: petConfig.getGuardrails,
+        getPushToTalk: petConfig.getPushToTalk,
         configured,
         vrm,
         log,
