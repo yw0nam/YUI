@@ -392,7 +392,7 @@ The Motions section of Settings › Body (`features/user-motions/ui/motions-sect
 
 ### Push-to-talk row
 
-The Push to talk row in Settings › Listening and bubble (`features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch on unbound Tauri windows: one quiet field-like trigger button and clear button that record a global shortcut from `event.code`, with one always-mounted `role="status"` footer for hints, key or OS refusals (danger border and icon, no fill), and a no-STT link to `#yui-ep-stt_base_url`.
+The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut.
 
 - **Spec:** [`docs/agent-guide/design/push-to-talk-row.md`](docs/agent-guide/design/push-to-talk-row.md)
 - **Surface:** `src/features/push-to-talk/ui`

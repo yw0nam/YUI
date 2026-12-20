@@ -143,10 +143,8 @@
   color: var(--yui-text-dim);
 }
 
-/* System symbol font keeps macOS modifier glyphs at matching cap height. */
 .yui-ptt-sym {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple Symbols", system-ui, sans-serif;
+  font-family: var(--yui-font-symbol);
   font-size: 1.04em;
   line-height: 1;
 }

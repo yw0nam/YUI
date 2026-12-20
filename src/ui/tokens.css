@@ -97,6 +97,8 @@
   --yui-shift-faded-lo: oklch(0.46 0.07 15);
 
   --yui-font: "Pretendard JP Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* macOS modifier glyphs at one cap height. */
+  --yui-font-symbol: -apple-system, "Apple Symbols", system-ui, sans-serif;
   /* Code spans and the Threads window's terminal, where text aligns by column */
   --yui-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --yui-fs-caption: calc(0.6875rem * var(--yui-text-scale, 1)); /* 11px: units, footnotes */
