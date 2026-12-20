@@ -30,6 +30,7 @@ function emptyStores() {
     chatKeySettings: fakeKeyStore(),
     sttKeySettings: fakeKeyStore(),
     ttsKeySettings: fakeKeyStore(),
+    pushToTalkSettings: { get: () => null },
     createStore: (opts?: { secrets?: unknown }) =>
       ({
         get: () => CFG,
@@ -196,6 +197,7 @@ describe("wireConfigReload", () => {
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
       ambient: { setConfig: vi.fn((_knobs: unknown) => void calls.push("ambient.setConfig")) },
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
+      getPushToTalk: (): string => "Alt+Shift+Space",
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
         summonHotkey: { apply: vi.fn(() => void calls.push("summonHotkey.apply")) },
@@ -258,6 +260,30 @@ describe("wireConfigReload", () => {
         );
       }
     }
+  });
+
+  it("a hotkeys reload applies the stored push-to-talk shortcut over the bundled one", () => {
+    const cfg = {
+      ...CFG,
+      hotkeys: { summon_global: "Alt+Space", push_to_talk: "Alt+Shift+Space" },
+    } as unknown as AppConfig;
+    const pet = createPetConfig({
+      ...emptyStores(),
+      createStore: (opts?: { secrets?: unknown }) =>
+        ({
+          get: () => cfg,
+          load: async () => cfg,
+          secrets: opts?.secrets,
+        }) as unknown as ConfigStore,
+      pushToTalkSettings: { get: () => "Ctrl+Shift+K" },
+      log: { warn: vi.fn() },
+    });
+    const { deps, listeners } = reloadDeps();
+    deps.getPushToTalk = pet.getPushToTalk;
+
+    listeners[0]!(RELOAD_CFG, new Set(["hotkeys"]));
+
+    expect(deps.configured.pushToTalk.apply).toHaveBeenCalledExactlyOnceWith("Ctrl+Shift+K");
   });
 
   it("sections with no reload wiring reach only the vocabulary", () => {

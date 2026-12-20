@@ -178,6 +178,12 @@ const rows: Record<keyof typeof channels, Row> = {
   DelegationsAsk: { name: "yui://delegations-ask", scope: "preset", ...none },
   Reasoning: { name: "yui://reasoning", scope: "preset", ...same({ text: "x", live: true }) },
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset", ...none },
+  PushToTalkRefused: {
+    name: "yui://push-to-talk-refused",
+    scope: "shared",
+    ...same(null),
+  },
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared", ...none },
   HelpGuide: {
     name: "yui://help-guide",
     scope: "preset",
@@ -304,6 +310,8 @@ describe("every channel", () => {
     ["VoiceSet", undefined, [[false]]],
     ["Delegations", "garbage", [[[]]]],
     ["Reasoning", null, []],
+    ["PushToTalkRefused", "Ctrl+Shift+K", [["Ctrl+Shift+K"]]],
+    ["PushToTalkRefused", 42, []],
     [
       "ThreadsAttachRequest",
       { op: "remove", thread: { ...THREAD, extra: 1 } },

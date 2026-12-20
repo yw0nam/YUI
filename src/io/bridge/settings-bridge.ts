@@ -770,6 +770,8 @@ export const channels = {
   },
   /** A window with no socket of its own asking the owner to send the current reasoning state. */
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset" },
+  PushToTalkRefused: { name: "yui://push-to-talk-refused", scope: "shared" },
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared", read() {} },
   /** A window with no input source of its own asking the pet window to submit a guide request. */
   HelpGuide: {
     name: "yui://help-guide",

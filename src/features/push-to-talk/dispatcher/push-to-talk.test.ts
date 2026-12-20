@@ -56,6 +56,7 @@ function setup(
   const submit = vi.fn((text: string) => void calls.push(`submit:${text}`));
   const bargeIn = vi.fn(() => void calls.push("bargeIn"));
   const onMicError = vi.fn((code: string) => void calls.push(`mic:${code}`));
+  const onTranscribeFailed = vi.fn();
   const deps: PushToTalkDeps = {
     getEndpoints: () => over.endpoints ?? ENDPOINTS,
     openMicActive: () => openMic,
@@ -68,6 +69,7 @@ function setup(
     submit,
     bargeIn,
     onMicError,
+    onTranscribeFailed,
   };
   const ptt = createPushToTalk(deps);
   const held: boolean[] = [];
@@ -87,6 +89,7 @@ function setup(
     submit,
     bargeIn,
     onMicError,
+    onTranscribeFailed,
     setOpenMic: (next: boolean) => {
       openMic = next;
     },
@@ -364,5 +367,47 @@ describe("createPushToTalk", () => {
     await flush();
 
     expect(s.submit).not.toHaveBeenCalled();
+  });
+
+  it("reports a null transcript and a rejection once each, and an empty or blank transcript not at all", async () => {
+    const results: Array<() => Promise<string | null>> = [
+      () => Promise.resolve(null),
+      () => Promise.reject(new Error("stt down")),
+      () => Promise.resolve(""),
+      () => Promise.resolve("   "),
+    ];
+    let next = 0;
+    const s = setup({ transcribe: () => results[next++]!() });
+
+    for (let i = 0; i < results.length; i += 1) {
+      s.ptt.press();
+      await flush();
+      s.ptt.release();
+      await flush();
+    }
+
+    expect(s.onTranscribeFailed.mock.calls).toHaveLength(2);
+  });
+
+  it("reports once and reports nothing for a transcription that settles after dispose", async () => {
+    const late = deferred<string | null>();
+    let calls = 0;
+    const s = setup({
+      transcribe: () => (calls++ === 0 ? Promise.resolve(null) : late.promise),
+    });
+
+    s.ptt.press();
+    await flush();
+    s.ptt.release();
+    await flush();
+    s.ptt.press();
+    await flush();
+    s.ptt.release();
+    await flush();
+    s.ptt.dispose();
+    late.resolve(null);
+    await flush();
+
+    expect(s.onTranscribeFailed).toHaveBeenCalledOnce();
   });
 });
