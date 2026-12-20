@@ -389,7 +389,7 @@ describe("createPushToTalk", () => {
     expect(s.onTranscribeFailed.mock.calls).toHaveLength(2);
   });
 
-  it("reports once and reports nothing for a transcription that settles after dispose", async () => {
+  it("reports nothing for a transcription that fails after dispose", async () => {
     const late = deferred<string | null>();
     let calls = 0;
     const s = setup({

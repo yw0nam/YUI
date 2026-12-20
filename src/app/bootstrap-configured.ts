@@ -39,6 +39,7 @@ import { wirePlayful } from "../features/playful";
 import {
   createRefusedShortcut,
   openMicOwnsMic,
+  type RefusedShortcutBridge,
   wireShortcutSetting,
 } from "../features/push-to-talk";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
@@ -184,7 +185,7 @@ interface Phase1Handles extends TurnCorePhase1 {
   /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Main's side of the push-to-talk refusal channel. */
-  pushToTalkBridge: Pick<SettingsBridge, "emitPushToTalkRefused" | "onPushToTalkRefusedAsk">;
+  pushToTalkBridge: RefusedShortcutBridge;
   /** Settles once this window's bridge listeners are in place. */
   bridgeListening: SettingsBridge["listening"];
   /** The modules the turn core composes; a test substitutes them to stop after tool composition. */
@@ -823,7 +824,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(() => void pushToTalk.dispose());
     register(
       wireShortcutSetting({
-        bound: phase1.bound === true,
+        bound: phase1.bound,
         store: settings.pushToTalkSettings,
         getPushToTalk: phase1.getPushToTalk,
         shortcut: pushToTalk,

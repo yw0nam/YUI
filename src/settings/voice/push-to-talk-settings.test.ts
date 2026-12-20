@@ -12,10 +12,13 @@ function memoryStorage(initial: { accelerator: string | null } | null) {
 }
 
 describe("createPushToTalkSettings", () => {
-  it.each([null, "", "Ctrl+Shift+K"])("keeps %j across a reload", (accelerator) => {
-    const storage = memoryStorage({ accelerator });
-    const store = createPushToTalkSettings({ storage });
-    if (accelerator !== null) store.set(accelerator);
+  it("reads null when nothing is stored", () => {
+    expect(createPushToTalkSettings({ storage: memoryStorage(null) }).get()).toBeNull();
+  });
+
+  it.each(["", "Ctrl+Shift+K"])("keeps %j across a reload", (accelerator) => {
+    const storage = memoryStorage(null);
+    createPushToTalkSettings({ storage }).set(accelerator);
 
     expect(createPushToTalkSettings({ storage }).get()).toBe(accelerator);
   });

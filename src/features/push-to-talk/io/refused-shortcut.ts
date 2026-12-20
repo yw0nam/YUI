@@ -10,12 +10,7 @@ export interface RefusedShortcut {
   subscribe(cb: (value: string | null) => void): () => void;
 }
 
-type PublishRefusedBridge = Pick<
-  SettingsBridge,
-  "emitPushToTalkRefused" | "onPushToTalkRefusedAsk"
->;
-type MirrorRefusedBridge = Pick<SettingsBridge, "onPushToTalkRefused" | "emitPushToTalkRefusedAsk">;
-type RefusedChannelBridge = Pick<
+export type RefusedShortcutBridge = Pick<
   SettingsBridge,
   | "emitPushToTalkRefused"
   | "onPushToTalkRefused"
@@ -45,16 +40,14 @@ export function createRefusedShortcut(): RefusedShortcut {
 /** Owner side: publishes every refusal and answers a mirror's ask. Returns its teardown. */
 export function publishRefusedShortcut(deps: {
   store: Pick<RefusedShortcut, "get" | "subscribe">;
-  bridge: PublishRefusedBridge;
+  bridge: RefusedShortcutBridge;
 }): () => void {
-  return channelMirror(channels, "PushToTalkRefused", deps.bridge as RefusedChannelBridge).publish(
-    deps.store,
-  );
+  return channelMirror(channels, "PushToTalkRefused", deps.bridge).publish(deps.store);
 }
 
 /** Reader side: mirrors the refusal the owning window last published. */
 export function createMirroredRefusedShortcut(deps: {
-  bridge: MirrorRefusedBridge;
+  bridge: RefusedShortcutBridge;
 }): StateMirror<string | null> {
-  return channelMirror(channels, "PushToTalkRefused", deps.bridge as RefusedChannelBridge).create();
+  return channelMirror(channels, "PushToTalkRefused", deps.bridge).create();
 }
