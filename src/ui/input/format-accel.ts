@@ -36,3 +36,7 @@ export function formatAccel(accel: string, isMac: boolean): string {
 
   return parts.join(isMac ? "" : "+");
 }
+
+export function speakAccel(_accel: string, _isMac: boolean): string {
+  return "";
+}
