@@ -41,12 +41,14 @@ const pages: { unmount(): void }[] = [];
 
 function build({
   showVoiceInput = true,
+  pushToTalkRow,
   checkSttServer,
   getEndpoints,
   getSttServerDefaults,
   bubbleDisplaySettings,
 }: {
   showVoiceInput?: boolean;
+  pushToTalkRow?: () => import("react").ReactNode;
   checkSttServer?: () => Promise<ServerCheck | null>;
   getEndpoints?: () => EndpointsConfig | null;
   getSttServerDefaults?: () => SttServerOverrides | undefined;
@@ -61,6 +63,7 @@ function build({
   const page = renderPage(
     createListeningPage({
       showVoiceInput,
+      pushToTalkRow,
       voiceStatus,
       vad,
       sttKeySettings,
@@ -132,6 +135,22 @@ describe("createListeningPage — voice input", () => {
     const before = vad.get().silenceMs;
     fireEvent.change(slider, { target: { value: String(VAD_SILENCE_MIN + 300) } });
     expect(vad.get().silenceMs).toBe(before);
+  });
+
+  it("renders pushToTalkRow in the voice group under the switch, and omits it without the dep", () => {
+    const withRow = build({
+      pushToTalkRow: () => <div data-testid="ptt-row">Push to talk</div>,
+    });
+    const voiceGroup = withRow.voiceSwitch!.closest(".yui-group");
+    expect(voiceGroup).not.toBeNull();
+    const row = voiceGroup!.querySelector('[data-testid="ptt-row"]');
+    expect(row).not.toBeNull();
+    expect(voiceGroup!.children[1]).toBe(row);
+
+    const withoutRow = build();
+    const plainGroup = withoutRow.voiceSwitch!.closest(".yui-group")!;
+    expect(plainGroup.querySelector('[data-testid="ptt-row"]')).toBeNull();
+    expect(plainGroup.children.length).toBe(1);
   });
 });
 
