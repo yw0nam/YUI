@@ -7,6 +7,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 ### Highlights
 
 - **Custom motions.** Add your own `.vrma` clips from Settings › Body › Motions, preview them on her, and use them in place of her built-in clips, in her idle rotation, or as motions the agent picks in conversation ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
+- **Push to talk.** Hold a shortcut in any app, speak, and let go to send. Set it on Settings › Listening and bubble ([Push to talk](voice.md#push-to-talk), [#2684](https://github.com/yw0nam/YUI/issues/2684)).
 
 ### Breaking changes
 
