@@ -208,6 +208,19 @@ describe("createPushToTalkRow", () => {
     expect(trigger!.getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("starts recording on the next Space when the committed Space never sent its keyup", () => {
+    const row = mountRow({ os: "macos" });
+    const trigger = row.trigger()!;
+    fireEvent.click(trigger);
+    fireEvent.keyDown(trigger, { code: "Space", key: " ", shiftKey: true, metaKey: true });
+    expect(row.store.get()).toBe("Shift+Super+Space");
+
+    fireEvent.keyDown(trigger, { code: "Space", key: " " });
+
+    // An event left alone (true) is what lets the browser activate the button.
+    expect(fireEvent.keyUp(trigger, { code: "Space", key: " " })).toBe(true);
+  });
+
   it("Backspace clears to empty string and the clear button clears and moves focus to the trigger", () => {
     const row = mountRow({ bundled: "Ctrl+Alt+K", os: "macos" });
     const trigger = row.trigger();
