@@ -3,6 +3,7 @@ import type { FillerPool } from "../../../config/validators/filler";
 import type { FillerLoop } from "../../../io/voice/filler/filler-loop";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import { createFaceLeases } from "../../../renderer/expression/face-leases";
 import { createSpeakTurn } from "./speak-turn";
 
 function createFakes() {
@@ -56,6 +57,7 @@ function setup(
   over: {
     isStrolling?: () => boolean;
     face?: { release: () => void; releaseAfterHold: () => void } | null;
+    faces?: ReturnType<typeof createFaceLeases>;
   } = {},
 ) {
   let pools: FillerPool = fillerPool({ first: ["first"], repeat: ["repeat"] });
@@ -66,7 +68,9 @@ function setup(
   const onSpeechActive = vi.fn();
   const lease = { release: vi.fn(), releaseAfterHold: vi.fn() };
   const face = over.face === undefined ? lease : over.face;
-  const showFaceIfResting = vi.fn((_signal: { id: "thinking" }) => face);
+  const showFaceIfResting = vi.fn((signal: { id: "thinking" }) =>
+    over.faces ? over.faces.showIfResting(signal) : face,
+  );
   const setAttentionPhase = vi.fn();
   const voice = createSpeakTurn({
     ...mocks,
@@ -475,6 +479,32 @@ describe("speakTurn — waiting attention and the resting thinking face", () => 
       ["waiting", true],
       ["waiting", false],
     ]);
+  });
+
+  it("shows the thinking face for the rest of a wait that started under a held face", () => {
+    const shown: string[] = [];
+    const faces = createFaceLeases({
+      crossfade: {
+        setEmotion: (signal) => {
+          shown.push(signal.id);
+          return "base";
+        },
+        setRegistry: () => {},
+        onVrmLoaded: () => {},
+      } as Parameters<typeof createFaceLeases>[0]["crossfade"],
+    });
+    const { voice } = setup({ faces });
+    const wait = waitOf(voice);
+    const happy = faces.show({ id: "happy" });
+
+    wait.start(1);
+    expect(shown).toEqual(["happy"]);
+
+    happy.release();
+    expect(shown).toEqual(["happy", "thinking"]);
+
+    wait.end(1);
+    expect(shown).toEqual(["happy", "thinking", "neutral"]);
   });
 
   it("holds waiting attention and the face without filler lines or thinking body motion when no filler runs", () => {
