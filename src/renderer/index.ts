@@ -403,7 +403,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       return routeDirective(env, { showFace: faces.show, playMotion: motion.playMotion });
     },
     showFace: faces.show,
-    showFaceIfResting: faces.showIfResting,
+    showFaceBeneath: faces.showBeneath,
     setRestingEmotion: faces.setRest,
     setFaceHoldMs: faces.setHoldMs,
     setMouthOpen(value) {
