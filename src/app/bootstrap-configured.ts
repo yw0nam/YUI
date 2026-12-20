@@ -36,7 +36,12 @@ import {
   wirePetFileDrop,
 } from "../features/local-access";
 import { wirePlayful } from "../features/playful";
-import { openMicOwnsMic } from "../features/push-to-talk";
+import {
+  createRefusedShortcut,
+  openMicOwnsMic,
+  type RefusedShortcutBridge,
+  wireShortcutSetting,
+} from "../features/push-to-talk";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -96,6 +101,7 @@ import { createUnifiedWindowSettings } from "../settings/unified/unified-window-
 import { isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
+import { formatAccel } from "../ui/input/format-accel";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
 import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
@@ -178,6 +184,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   onRelationPreview: SettingsBridge["onRelationPreview"];
   /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
+  /** Main's side of the push-to-talk refusal channel. */
+  pushToTalkBridge: RefusedShortcutBridge;
   /** Settles once this window's bridge listeners are in place. */
   bridgeListening: SettingsBridge["listening"];
   /** The modules the turn core composes; a test substitutes them to stop after tool composition. */
@@ -759,6 +767,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
 
+    const refusedShortcut = createRefusedShortcut();
     const { summonHotkey, pushToTalk } = wireGlobalShortcuts({
       bound: phase1.bound,
       surfaces,
@@ -776,7 +785,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         surfaces.endSpeech();
       },
       pushToTalk: {
-        accelerator: cfg.hotkeys.push_to_talk,
+        accelerator: phase1.getPushToTalk(),
         getEndpoints: phase1.getEndpoints,
         getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
         openMicActive: () => openMicOwnsMic(phase1.voiceInputStatus.get().state),
@@ -788,17 +797,41 @@ const realFactories: ConfiguredBootstrapFactories = {
         onMicError: (code) => {
           phase1.turnNotice.show({ message: t(`voice.error.${code}`) });
         },
+        onTranscribeFailed: () => {
+          phase1.turnNotice.show({
+            message: t("push_to_talk.stt_failed"),
+            action: {
+              label: t("push_to_talk.open_listening"),
+              onClick: () => phase1.openSettings("listening"),
+            },
+          });
+        },
         onHeld: (held) => core.voice.setPushToTalkHeld(held),
         onRegisterFailed: (accelerator) => {
           surfaces.beginSpeech();
-          surfaces.pushSpeech(t("hotkey.push_to_talk_register_failed", { accelerator }));
+          surfaces.pushSpeech(
+            t("hotkey.push_to_talk_register_failed", {
+              accelerator: formatAccel(accelerator, isMacOS()),
+            }),
+          );
           surfaces.endSpeech();
         },
+        refused: refusedShortcut,
       },
       log,
     });
     register(() => void summonHotkey.dispose());
     register(() => void pushToTalk.dispose());
+    register(
+      wireShortcutSetting({
+        bound: phase1.bound,
+        store: settings.pushToTalkSettings,
+        getPushToTalk: phase1.getPushToTalk,
+        shortcut: pushToTalk,
+        refused: refusedShortcut,
+        bridge: phase1.pushToTalkBridge,
+      }),
+    );
     // Main alone owns the unified chat window and the tray; a bound pet window never touches them.
     if (phase1.bound !== true) {
       register(

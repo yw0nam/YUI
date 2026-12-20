@@ -40,6 +40,8 @@ export interface PushToTalkDeps {
   /** Interrupts speech and cuts the active reply, regardless of the VAD barge-in setting. */
   bargeIn(): void;
   onMicError?(code: MicErrorCode): void;
+  /** STT returned no transcript or its request rejected. */
+  onTranscribeFailed?(): void;
   log?: { warn(event: string, fields?: Record<string, unknown>): void };
 }
 
@@ -190,10 +192,12 @@ export function createPushToTalk(deps: PushToTalkDeps): PushToTalk {
       (text) => {
         if (disposed) return;
         if (text !== null && text.trim() !== "") deps.submit(text);
+        else if (text === null) deps.onTranscribeFailed?.();
       },
       (err: unknown) => {
         if (disposed) return;
         deps.log?.warn("transcribe_failed", { error: String(err) });
+        deps.onTranscribeFailed?.();
       },
     );
   }

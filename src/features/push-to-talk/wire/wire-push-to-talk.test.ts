@@ -52,7 +52,12 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function setup() {
+function setup(
+  over: {
+    refused?: { set(value: string | null): void };
+    register?: (accelerator: string, handler: (event: { state: string }) => void) => Promise<void>;
+  } = {},
+) {
   FakeAudioWorkletNode.instances = [];
   FakeAudioContext.instances = [];
   const track = { stop: vi.fn() };
@@ -64,9 +69,12 @@ function setup() {
 
   const handlers = new Map<string, (event: { state: string }) => void>();
   const registry = createShortcutRegistry({
-    register: vi.fn(async (accelerator: string, handler: (event: { state: string }) => void) => {
-      handlers.set(accelerator, handler);
-    }),
+    register: vi.fn(
+      over.register ??
+        (async (accelerator: string, handler: (event: { state: string }) => void) => {
+          handlers.set(accelerator, handler);
+        }),
+    ),
     unregister: vi.fn(async (accelerator: string) => {
       handlers.delete(accelerator);
     }),
@@ -98,6 +106,7 @@ function setup() {
     bargeIn,
     fetch: fetchMock as unknown as typeof fetch,
     log: { warn: vi.fn() },
+    ...(over.refused ? { refused: over.refused } : {}),
   });
 
   return {
@@ -216,6 +225,58 @@ describe("wirePushToTalk", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(s.fetchMock).not.toHaveBeenCalled();
     await s.ptt.dispose();
+  });
+
+  it("reports a rejected accelerator as refused and clears it on the next good apply", async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: Array<string | null> = [];
+      const s = setup({
+        refused: { set: (value) => void seen.push(value) },
+        register: async (accelerator) => {
+          if (accelerator === "Ctrl+Shift+K") throw new Error("refused");
+        },
+      });
+
+      const failed = s.ptt.apply("Ctrl+Shift+K");
+      await vi.advanceTimersByTimeAsync(2500);
+      await failed;
+      expect(seen).toEqual(["Ctrl+Shift+K"]);
+
+      await s.ptt.apply("Alt+Space");
+      expect(seen).toEqual(["Ctrl+Shift+K", null]);
+      await s.ptt.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends at null when A is refused only the first time across A, B, A", async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: Array<string | null> = [];
+      let aCalls = 0;
+      const s = setup({
+        refused: { set: (value) => void seen.push(value) },
+        register: async (accelerator) => {
+          if (accelerator === "Ctrl+Shift+K") {
+            aCalls += 1;
+            if (aCalls <= 6) throw new Error("refused");
+          }
+        },
+      });
+
+      const failed = s.ptt.apply("Ctrl+Shift+K");
+      await vi.advanceTimersByTimeAsync(2500);
+      await failed;
+      await s.ptt.apply("Alt+Space");
+      await s.ptt.apply("Ctrl+Shift+K");
+
+      expect(seen.at(-1)).toBeNull();
+      await s.ptt.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

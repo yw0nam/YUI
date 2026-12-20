@@ -84,6 +84,8 @@ export interface TurnCorePhase1 {
   getEndpoints(): EndpointsConfig;
   /** Effective guardrails — the editable caps layered on configs/guardrails.json. */
   getGuardrails(): GuardrailsConfig;
+  /** Effective push-to-talk shortcut: the stored value over the bundled hotkeys.push_to_talk. */
+  getPushToTalk(): string;
   /** Subscribes to the unified chat window's stop button or its answer to speech onset; every pet
    * window stops its running turn and speech. */
   onStopTurns(cb: () => void): () => void;

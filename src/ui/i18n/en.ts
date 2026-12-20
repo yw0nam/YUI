@@ -136,7 +136,9 @@ const en: Record<string, string> = {
   "hotkey.register_failed":
     "Summon hotkey {accelerator} could not be registered: another app may hold it",
   "hotkey.push_to_talk_register_failed":
-    "Push-to-talk hotkey {accelerator} could not be registered: another app may hold it",
+    "Push to talk is not active: the system refused {accelerator}",
+  "push_to_talk.stt_failed": "Speech recognition did not answer. Hold the shortcut to try again.",
+  "push_to_talk.open_listening": "Open Listening and bubble",
   "ingress.dead_notice":
     "Could not start local notification receiver (port {port} in use), so External signals are off this session",
 

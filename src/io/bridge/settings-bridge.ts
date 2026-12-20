@@ -770,6 +770,17 @@ export const channels = {
   },
   /** A window with no socket of its own asking the owner to send the current reasoning state. */
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset" },
+  /** The push-to-talk accelerator the OS refused; main publishes it and the settings window mirrors it. */
+  PushToTalkRefused: {
+    name: "yui://push-to-talk-refused",
+    scope: "shared",
+    read(value, deliver: (value: string | null) => void) {
+      if (value === null || isString(value)) deliver(value);
+    },
+    mirror: { ask: "PushToTalkRefusedAsk" as const, initial: null as string | null },
+  },
+  /** A settings window asking main for the refused push-to-talk accelerator. */
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared" },
   /** A window with no input source of its own asking the pet window to submit a guide request. */
   HelpGuide: {
     name: "yui://help-guide",
