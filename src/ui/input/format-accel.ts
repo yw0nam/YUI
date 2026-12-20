@@ -23,20 +23,49 @@ const MODIFIER_NONMAC: Record<string, string> = {
   option: "Option",
 };
 
-export function formatAccel(accel: string, isMac: boolean): string {
-  const trimmed = accel.trim();
-  if (!trimmed) return "";
+const SPEAK_MAC: Record<string, string> = {
+  cmdorctrl: "Command",
+  cmd: "Command",
+  super: "Command",
+  ctrl: "Control",
+  shift: "Shift",
+  alt: "Option",
+  option: "Option",
+};
 
-  const modifierMap = isMac ? MODIFIER_MAC : MODIFIER_NONMAC;
-  const parts = trimmed
+const SPEAK_NONMAC: Record<string, string> = {
+  cmdorctrl: "Ctrl",
+  cmd: "Win",
+  super: "Win",
+  ctrl: "Ctrl",
+  shift: "Shift",
+  alt: "Alt",
+  option: "Alt",
+};
+
+function parseAccel(accel: string): string[] {
+  return accel
+    .trim()
     .split("+")
     .map((tok) => tok.trim())
-    .filter((tok) => tok.length > 0)
-    .map((tok) => modifierMap[tok.toLowerCase()] ?? tok.toUpperCase());
+    .filter((tok) => tok.length > 0);
+}
 
+function formatToken(tok: string, modifiers: Record<string, string>): string {
+  const modifier = modifiers[tok.toLowerCase()];
+  if (modifier) return modifier;
+  return tok.toLowerCase() === "space" ? "Space" : tok.toUpperCase();
+}
+
+export function formatAccel(accel: string, isMac: boolean): string {
+  const modifiers = isMac ? MODIFIER_MAC : MODIFIER_NONMAC;
+  const parts = parseAccel(accel).map((tok) => formatToken(tok, modifiers));
   return parts.join(isMac ? "" : "+");
 }
 
-export function speakAccel(_accel: string, _isMac: boolean): string {
-  return "";
+export function speakAccel(accel: string, isMac: boolean): string {
+  const modifiers = isMac ? SPEAK_MAC : SPEAK_NONMAC;
+  return parseAccel(accel)
+    .map((tok) => formatToken(tok, modifiers))
+    .join(" ");
 }
