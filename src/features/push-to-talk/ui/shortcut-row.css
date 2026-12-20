@@ -1,0 +1,278 @@
+/* Push-to-talk shortcut row in Settings › Listening and bubble. */
+
+.yui-ptt-row {
+  align-items: center;
+}
+
+.yui-ptt-ctrl {
+  flex: 0 1 15rem;
+  min-width: min(11.5rem, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.yui-ptt-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 0.2rem 0 0;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    box-shadow var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-ptt-field:hover {
+    border-color: var(--yui-edge-strong);
+  }
+}
+
+.yui-ptt-field:focus-within,
+.yui-ptt-field.is-listening {
+  border-color: var(--yui-accent);
+  box-shadow: 0 0 0 1px var(--yui-accent-soft);
+}
+
+.yui-ptt-field:has(.yui-ptt-trigger:focus-visible) {
+  border-color: var(--yui-accent);
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-ptt-field.is-error {
+  border-color: var(--yui-danger);
+  background: var(--yui-field);
+}
+
+.yui-ptt-field.is-error:focus-within,
+.yui-ptt-field.is-error.is-listening {
+  border-color: var(--yui-danger);
+  box-shadow: 0 0 0 1px var(--yui-danger-soft);
+}
+
+.yui-ptt-field.is-error:has(.yui-ptt-trigger:focus-visible) {
+  border-color: var(--yui-danger);
+  box-shadow: 0 0 0 2px var(--yui-danger-soft);
+}
+
+.yui-ptt-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: calc(var(--yui-radius-control) - 1px);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ptt-trigger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.yui-ptt-trigger--empty {
+  color: var(--yui-accent-ink);
+}
+
+.yui-ptt-trigger__dot {
+  flex: none;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  box-shadow: 0 0 0 3px var(--yui-accent-faint);
+  animation: yui-ptt-pulse 1.4s ease-in-out infinite;
+}
+
+.yui-ptt-trigger__warn {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--yui-danger);
+}
+
+@keyframes yui-ptt-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.yui-ptt-trigger__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yui-ptt-trigger__text.is-value {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--yui-text);
+}
+
+.yui-ptt-trigger__prev {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text-dim);
+}
+
+/* System symbol font keeps macOS modifier glyphs at matching cap height. */
+.yui-ptt-sym {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple Symbols", system-ui, sans-serif;
+  font-size: 1.04em;
+  line-height: 1;
+}
+
+.yui-ptt-sym--ctrl {
+  display: inline-block;
+  font-size: 1.15em;
+  transform: translateY(0.1em);
+}
+
+.yui-ptt-clear {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--yui-text-dim);
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ptt-clear:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-ptt-clear:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+/* Reserves two sub-lines while recording so an inline refusal keeps row height steady. */
+.yui-ptt-meta {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.65rem;
+  min-width: 0;
+}
+
+.yui-ptt-meta.is-listening {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-height: calc(2 * 1.45 * var(--yui-fs-sub) + 0.15rem);
+}
+
+.yui-ptt-meta.is-empty {
+  position: relative;
+  height: 0;
+  margin-top: -0.5rem;
+  overflow: hidden;
+}
+
+.yui-ptt-status-line {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+}
+
+.yui-ptt-status-line.is-error {
+  color: var(--yui-danger);
+}
+
+.yui-ptt-status-line.is-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.yui-ptt-status-icon {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: 0.14rem;
+}
+
+.yui-ptt-hint {
+  display: block;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+}
+
+.yui-ptt-stt-link {
+  padding: 0.125rem 0.15rem;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--yui-fs-sub);
+}
+
+@container (width <= 39rem) {
+  .yui-row > .yui-ptt-ctrl {
+    flex-grow: 1;
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-ptt-field,
+  .yui-ptt-trigger,
+  .yui-ptt-clear {
+    transition: none;
+  }
+
+  .yui-ptt-trigger:active:not(:disabled),
+  .yui-ptt-clear:active:not(:disabled) {
+    transform: none;
+  }
+
+  .yui-ptt-trigger__dot {
+    animation: none;
+  }
+}

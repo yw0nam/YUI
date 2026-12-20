@@ -51,7 +51,7 @@ export function createListeningPage(
     log: Logger;
   },
 ): ListeningPage {
-  const { voiceStatus, pushToTalkRow: _pushToTalkRow, ...view } = deps;
+  const { voiceStatus, ...view } = deps;
   const props = { ...view, ...switchStores(voiceStatus, deps.vad) };
   const sttKeyCommit = createRef<KeyRowCommit>();
   const stt = createRef<SttServerHandle>();

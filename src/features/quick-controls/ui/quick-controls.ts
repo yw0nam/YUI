@@ -487,6 +487,7 @@ export function createQuickControls({
   onReplayFirstConversation,
   localAccessSection,
   motionsSection,
+  pushToTalkRow,
   clearLocalAccess,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
@@ -695,6 +696,7 @@ export function createQuickControls({
   // ── Listening page (voice switch · STT server · STT key · silence threshold · barge-in · bubble · readings) ──
   const listeningPage = createListeningPage({
     showVoiceInput,
+    pushToTalkRow,
     voiceStatus,
     vad,
     sttKeySettings,

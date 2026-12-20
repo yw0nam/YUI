@@ -136,6 +136,34 @@ const ja: Record<string, string> = {
     "呼び出しショートカット {accelerator} を登録できませんでした。他のアプリが使用中かもしれません",
   "hotkey.push_to_talk_register_failed":
     "プッシュトゥトークは使えません。システムがショートカット {accelerator} を拒否しました",
+  "push_to_talk.label": "プッシュトゥトーク",
+  "push_to_talk.sub":
+    "どのアプリからでもショートカットを押しながら話し、離すと送信します。音声入力がオフでも使えます。",
+  "push_to_talk.aria_empty": "プッシュトゥトークのショートカット、未設定",
+  "push_to_talk.aria_set": "プッシュトゥトークのショートカット、{shortcut}",
+  "push_to_talk.set": "ショートカットを設定",
+  "push_to_talk.clear": "ショートカットを消去",
+  "push_to_talk.listening": "ショートカットを押してください",
+  "push_to_talk.now": "現在",
+  "push_to_talk.cancel_hint": "Esc でキャンセル",
+  "push_to_talk.cancel_clear_mac": "Esc でキャンセル · Delete で消去",
+  "push_to_talk.cancel_clear_win": "Esc でキャンセル · Backspace で消去",
+  "push_to_talk.refuse_key_mac":
+    "文字、数字、または Space に Control、Option、Command のいずれかを加えるか、F キーを使ってください。",
+  "push_to_talk.refuse_key_win":
+    "文字、数字、または Space に Ctrl または Alt を加えるか、F キーを使ってください。",
+  "push_to_talk.refuse_reserved":
+    "ほかのアプリで使うショートカットです。別のキーを選んでください。",
+  "push_to_talk.refuse_win_key":
+    "Windows キーの組み合わせはシステムで予約されています。別のキーを選んでください。",
+  "push_to_talk.refuse_f12": "F12 は Windows に予約されています。別のキーを選んでください。",
+  "push_to_talk.register_failed":
+    "有効になっていません。システムがこのショートカットを拒否しました。別のキーを選んでください。",
+  "push_to_talk.no_stt": "STT サーバーが設定されていません。使うには URL を入力してください。",
+  "push_to_talk.go_to_stt": "STT サーバー URL へ移動",
+  "push_to_talk.status_set": "ショートカットを {shortcut} に設定しました。",
+  "push_to_talk.status_cleared": "ショートカットを消去しました。",
+  "push_to_talk.status_cancelled": "キャンセルしました。",
   "push_to_talk.stt_failed":
     "音声認識が応答しませんでした。ショートカットを押し直してもう一度お試しください。",
   "push_to_talk.open_listening": "「聞き取りと吹き出し」を開く",
