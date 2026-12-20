@@ -254,22 +254,21 @@ export async function wireSettingsWindow(deps: {
           stepAside,
         })
       : undefined;
-  const pushToTalkRow =
-    refusedShortcut && pushToTalkSettings
-      ? createPushToTalkRow({
-          store: pushToTalkSettings,
-          getEffective: () =>
-            mergePushToTalk(
-              quickControlsConfigDefaults(config).getPushToTalkDefault(),
-              pushToTalkSettings.get(),
-            ),
-          refused: refusedShortcut,
-          getEndpoints: shared.getEndpoints,
-          subscribeSttServer: sttServerSettings.subscribe,
-          os: currentOs(),
-          log,
-        })
-      : undefined;
+  const pushToTalkRow = refusedShortcut
+    ? createPushToTalkRow({
+        store: pushToTalkSettings,
+        getEffective: () =>
+          mergePushToTalk(
+            quickControlsConfigDefaults(config).getPushToTalkDefault(),
+            pushToTalkSettings.get(),
+          ),
+        refused: refusedShortcut,
+        getEndpoints: shared.getEndpoints,
+        subscribeSttServer: sttServerSettings.subscribe,
+        os: currentOs(),
+        log,
+      })
+    : undefined;
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({

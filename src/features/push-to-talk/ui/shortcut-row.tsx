@@ -166,6 +166,8 @@ function ShortcutRow({
       }
       return;
     }
+    // macOS sends no keyup for a key released while Command is held.
+    suppressSpaceUpRef.current = false;
     if (status !== "recording") return;
     if (isTab) {
       cancelRecording();
