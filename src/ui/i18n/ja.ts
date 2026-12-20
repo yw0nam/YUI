@@ -165,7 +165,7 @@ const ja: Record<string, string> = {
   "push_to_talk.status_cleared": "ショートカットを消去しました。",
   "push_to_talk.status_cancelled": "キャンセルしました。",
   "push_to_talk.stt_failed":
-    "音声認識が応答しませんでした。ショートカットを押し直してもう一度お試しください。",
+    "音声認識に失敗しました。ショートカットを押してもう一度試すか、STT サーバーを確認してください。",
   "push_to_talk.open_listening": "「聞き取りと吹き出し」を開く",
   "ingress.dead_notice":
     "エージェントイベントの受信を開始できませんでした（ポート {port} 使用中）。このセッションでは外部シグナルが無効です",

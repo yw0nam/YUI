@@ -785,7 +785,6 @@ const realFactories: ConfiguredBootstrapFactories = {
         surfaces.endSpeech();
       },
       pushToTalk: {
-        accelerator: phase1.getPushToTalk(),
         getEndpoints: phase1.getEndpoints,
         getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
         openMicActive: () => openMicOwnsMic(phase1.voiceInputStatus.get().state),

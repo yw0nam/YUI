@@ -201,7 +201,7 @@ She leaves the screen: every open character window and its floating companions h
 _Avoid_: hide, minimize, away mode, pause
 
 **Push to talk**:
-Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message, with Voice input on or off. The shortcut is one setting for the device, on Settings › Listening and bubble.
+Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message. While Voice input is listening it sends the message instead, and the hold only interrupts her. The shortcut is one setting for the device, on Settings › Listening and bubble.
 _Avoid_: PTT, hold to talk, walkie-talkie mode
 
 Sources (read 2026-12-20): Wispr Flow "Customize keyboard and mouse shortcuts" (https://docs.wisprflow.ai/articles/2612050838-supported-unsupported-keyboard-hotkey-shortcuts); Superwhisper shortcut settings (https://superwhisper.com/docs/get-started/settings-shortcuts.md).

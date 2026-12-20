@@ -22,7 +22,6 @@ const PCM_TAP_PROCESSOR = "pcm-tap";
 
 export interface PushToTalkWireDeps {
   registry: ShortcutRegistry;
-  accelerator: string;
   getEndpoints: () => EndpointsConfig;
   getSttApiKey: () => Promise<string | undefined>;
   /** Open-mic VAD already owns the microphone. */
@@ -126,7 +125,7 @@ export function wirePushToTalk(deps: PushToTalkWireDeps): ShortcutBinding {
     else if (event.state === "Released") ptt.release();
   }, deps.onRegisterFailed);
 
-  let accelerator = deps.accelerator;
+  let accelerator = "";
   let disposed = false;
   return {
     async apply(next) {

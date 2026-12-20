@@ -42,7 +42,7 @@ export function createListeningPage(
   deps: Omit<SttServerDeps, "sttKeySettings"> & {
     showVoiceInput: boolean;
     /** Optional Push to talk row rendered under Voice input. */
-    pushToTalkRow?: () => ReactNode;
+    pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
     voiceStatus: VoiceInputStatus;
     vad: VadSettingsStore;
     sttKeySettings: ApiKeySettingsStore;

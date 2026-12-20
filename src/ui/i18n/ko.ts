@@ -158,10 +158,11 @@ const ko: Record<string, string> = {
     "활성화되지 않았어요. 시스템이 이 단축키를 거부했어요. 다른 키를 고르세요.",
   "push_to_talk.no_stt": "STT 서버가 설정되어 있지 않아요. 사용하려면 URL을 입력하세요.",
   "push_to_talk.go_to_stt": "STT 서버 URL로 이동",
-  "push_to_talk.status_set": "단축키가 {shortcut}(으)로 설정되었어요.",
+  "push_to_talk.status_set": "단축키를 설정했어요: {shortcut}.",
   "push_to_talk.status_cleared": "단축키를 지웠어요.",
   "push_to_talk.status_cancelled": "취소했어요.",
-  "push_to_talk.stt_failed": "음성 인식이 응답하지 않았어요. 단축키를 다시 눌러 시도해 보세요.",
+  "push_to_talk.stt_failed":
+    "음성 인식에 실패했어요. 단축키를 눌러 다시 시도하거나 STT 서버를 확인하세요.",
   "push_to_talk.open_listening": "듣기와 말풍선 열기",
   "ingress.dead_notice":
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",

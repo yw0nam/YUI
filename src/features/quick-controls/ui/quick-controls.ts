@@ -359,7 +359,7 @@ interface QuickControlsOptions {
   /** Optional Motions section rendered under VRM on the Body page. */
   motionsSection?: () => ReactNode;
   /** Optional Push to talk row rendered under Voice input on the Listening page. */
-  pushToTalkRow?: () => ReactNode;
+  pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
 }

@@ -162,7 +162,8 @@ const en: Record<string, string> = {
   "push_to_talk.status_set": "Shortcut set to {shortcut}.",
   "push_to_talk.status_cleared": "Shortcut cleared.",
   "push_to_talk.status_cancelled": "Cancelled.",
-  "push_to_talk.stt_failed": "Speech recognition did not answer. Hold the shortcut to try again.",
+  "push_to_talk.stt_failed":
+    "Speech recognition failed. Hold the shortcut to try again, or check the STT server.",
   "push_to_talk.open_listening": "Open Listening and bubble",
   "ingress.dead_notice":
     "Could not start local notification receiver (port {port} in use), so External signals are off this session",

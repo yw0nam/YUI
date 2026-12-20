@@ -33,7 +33,7 @@ const MIC_ICON = (
 export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySettings" | "log"> {
   showVoiceInput: boolean;
   /** Optional Push to talk row injected by the settings window. */
-  pushToTalkRow?: () => ReactNode;
+  pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
   /** The voice input status as an on/off row: on is any state but idle. */
   voiceInput: SwitchRowStore;
   /** The VAD's barge-in as an on/off row. */
@@ -45,6 +45,12 @@ export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySetti
   log: Logger;
   sttKeyCommit: Ref<KeyRowCommit>;
   stt: Ref<SttServerHandle>;
+}
+
+function focusSttUrl(): void {
+  const input = document.getElementById("yui-ep-stt_base_url");
+  input?.scrollIntoView?.({ block: "center" });
+  input?.focus({ preventScroll: true });
 }
 
 export function ListeningPageView({
@@ -76,7 +82,7 @@ export function ListeningPageView({
               logKey="voice_input_toggle"
               log={log}
             />
-            {pushToTalkRow?.()}
+            {pushToTalkRow?.(focusSttUrl)}
           </div>
         </div>
       ) : null}

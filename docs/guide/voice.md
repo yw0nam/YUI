@@ -81,15 +81,15 @@ The STT address, model, and language are one setting for every character.
 
 ### Push to talk
 
-Hold a shortcut while you speak and let go to send, from any app. It works with **Voice input** off and is off until you set a shortcut. It needs the STT server from step 1.
+Hold a shortcut while you speak and let go to send, from any app. It is meant for when **Voice input** is off: while Voice input listens, it sends what you say and the hold only interrupts her. It is off until you set a shortcut. It needs the STT server from step 1.
 
-1. On main's **Listening and bubble** page, click **Set shortcut** under Push to talk.
-2. Press the keys: a letter, a number or Space with a modifier key, or F1 to F20 alone. `Esc` keeps the old shortcut.
+1. In the main character's settings, on **Listening and bubble**, click **Set shortcut** under Push to talk.
+2. Press the keys: a letter, a number or Space with Control, Option or Command (Ctrl or Alt on Windows), or F1 to F20 alone. `Esc` keeps the old shortcut.
 3. Hold the shortcut, speak, and let go.
 
 - Holding it stops her when she is talking.
 - A hold under 200 ms sends nothing. A hold of 60 seconds sends by itself.
-- Shortcuts that other apps need, such as copy and paste, are refused. Windows also keeps the Windows key and F12.
+- Shortcuts that other apps need, such as copy and paste, are refused. On Windows, so are the Windows key and F12.
 - To turn it off, clear the shortcut with its cross.
 - When the system refuses the shortcut, the row says so. Pick another one.
 
