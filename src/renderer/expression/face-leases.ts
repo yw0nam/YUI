@@ -18,7 +18,7 @@ export interface FaceLeases {
   show(signal: RenderEmotionSignal): FaceLease;
   /** Shows the face beneath every held face: at once when none is held, else when they are given back. */
   showBeneath(signal: RenderEmotionSignal): FaceLease;
-  /** Shows the face only while none but a face shown beneath is held, so a face someone else holds wins; null when one is held. */
+  /** Shows the face unless a face other than one shown beneath is held; null then. */
   showIfResting(signal: RenderEmotionSignal): FaceLease | null;
   /** The face she rests on while none is held; null rests on neutral. */
   setRest(rest: { id: EmotionId; weight: number } | null): void;
@@ -93,9 +93,9 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
     if (wasTop) reveal(revealMs);
   }
 
-  function pushFace(signal: RenderEmotionSignal, beneath = false): FaceLease {
+  function pushFace(signal: RenderEmotionSignal): FaceLease {
     const variant = crossfade.setEmotion(signal);
-    const face: HeldFace = { signal, variant, timer: null, held: true, beneath };
+    const face: HeldFace = { signal, variant, timer: null, held: true, beneath: false };
     held.push(face);
     return leaseOf(face);
   }
@@ -111,10 +111,10 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
   }
 
   return {
-    show: (signal) => pushFace(signal),
+    show: pushFace,
     showBeneath(signal) {
-      if (held.length === 0) return pushFace(signal, true);
-      const face: HeldFace = { signal, variant: null, timer: null, held: true, beneath: true };
+      const variant = held.length === 0 ? crossfade.setEmotion(signal) : null;
+      const face: HeldFace = { signal, variant, timer: null, held: true, beneath: true };
       held.unshift(face);
       return leaseOf(face);
     },

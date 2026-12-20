@@ -134,7 +134,6 @@ describe("createFaceLeases — the stack", () => {
 
   it("keeps a face shown beneath covered by a held face, and reveals it when that face is given back", () => {
     const { faces, setTime, step, lastWeight } = createFixture();
-    expect(typeof faces.showBeneath).toBe("function");
     const happy = faces.show({ id: "happy", transition_ms: 100 });
     setTime(100);
     step();
@@ -154,7 +153,6 @@ describe("createFaceLeases — the stack", () => {
 
   it("gives back a covered face shown beneath without touching the face on top, leaving her rest under it", () => {
     const { faces, setTime, step, lastWeight } = createFixture();
-    expect(typeof faces.showBeneath).toBe("function");
     const happy = faces.show({ id: "happy", transition_ms: 100 });
     setTime(100);
     step();
@@ -172,19 +170,24 @@ describe("createFaceLeases — the stack", () => {
     expect(lastWeight("sad")).toBeUndefined();
   });
 
-  it("lets showIfResting show over a face shown beneath, and not over a held face", () => {
+  it("lets showIfResting show over a face shown beneath, reveals it again after, and refuses over a held face", () => {
     const { faces, setTime, step, lastWeight } = createFixture();
-    expect(typeof faces.showBeneath).toBe("function");
     faces.showBeneath({ id: "sad", transition_ms: 100 });
     setTime(100);
     step();
     expect(lastWeight("sad")).toBeCloseTo(1);
 
-    expect(faces.showIfResting({ id: "surprised", transition_ms: 100 })).not.toBeNull();
+    const surprised = faces.showIfResting({ id: "surprised", transition_ms: 100 });
+    expect(surprised).not.toBeNull();
     setTime(200);
     step();
     expect(lastWeight("surprised")).toBeCloseTo(1);
     expect(faces.showIfResting({ id: "happy" })).toBeNull();
+
+    surprised!.release();
+    setTime(1200);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(1);
   });
 
   it("gives a face back at the pace it is given", () => {
