@@ -137,6 +137,31 @@ const en: Record<string, string> = {
     "Summon hotkey {accelerator} could not be registered: another app may hold it",
   "hotkey.push_to_talk_register_failed":
     "Push to talk is not active: the system refused {accelerator}",
+  "push_to_talk.label": "Push to talk",
+  "push_to_talk.sub":
+    "Hold the shortcut in any app to talk, release to send. Works with Voice input off.",
+  "push_to_talk.aria_empty": "Push to talk shortcut, not set",
+  "push_to_talk.aria_set": "Push to talk shortcut, {shortcut}",
+  "push_to_talk.set": "Set shortcut",
+  "push_to_talk.clear": "Clear shortcut",
+  "push_to_talk.listening": "Press a shortcut",
+  "push_to_talk.now": "Now",
+  "push_to_talk.cancel_hint": "Esc to cancel",
+  "push_to_talk.cancel_clear_mac": "Esc to cancel · Delete to clear",
+  "push_to_talk.cancel_clear_win": "Esc to cancel · Backspace to clear",
+  "push_to_talk.refuse_key_mac":
+    "Use a letter, number or Space with Control, Option or Command, or an F key.",
+  "push_to_talk.refuse_key_win": "Use a letter, number or Space with Ctrl or Alt, or an F key.",
+  "push_to_talk.refuse_reserved": "Other apps need this shortcut. Pick another one.",
+  "push_to_talk.refuse_win_key":
+    "Windows key shortcuts are reserved by the system. Pick another one.",
+  "push_to_talk.refuse_f12": "F12 is reserved by Windows. Pick another key.",
+  "push_to_talk.register_failed": "Not active. The system refused this shortcut. Pick another one.",
+  "push_to_talk.no_stt": "No STT server is set. Add its URL to use this.",
+  "push_to_talk.go_to_stt": "Go to STT server URL",
+  "push_to_talk.status_set": "Shortcut set to {shortcut}.",
+  "push_to_talk.status_cleared": "Shortcut cleared.",
+  "push_to_talk.status_cancelled": "Cancelled.",
   "push_to_talk.stt_failed": "Speech recognition did not answer. Hold the shortcut to try again.",
   "push_to_talk.open_listening": "Open Listening and bubble",
   "ingress.dead_notice":

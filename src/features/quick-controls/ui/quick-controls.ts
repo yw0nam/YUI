@@ -358,6 +358,8 @@ interface QuickControlsOptions {
   localAccessSection?: () => ReactNode;
   /** Optional Motions section rendered under VRM on the Body page. */
   motionsSection?: () => ReactNode;
+  /** Optional Push to talk row rendered under Voice input on the Listening page. */
+  pushToTalkRow?: () => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
 }
@@ -485,6 +487,7 @@ export function createQuickControls({
   onReplayFirstConversation,
   localAccessSection,
   motionsSection,
+  pushToTalkRow,
   clearLocalAccess,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
@@ -693,6 +696,7 @@ export function createQuickControls({
   // ── Listening page (voice switch · STT server · STT key · silence threshold · barge-in · bubble · readings) ──
   const listeningPage = createListeningPage({
     showVoiceInput,
+    pushToTalkRow,
     voiceStatus,
     vad,
     sttKeySettings,

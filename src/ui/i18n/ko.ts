@@ -135,6 +135,32 @@ const ko: Record<string, string> = {
   "hotkey.register_failed": "소환 단축키 {accelerator} 등록 실패: 다른 앱이 사용 중일 수 있어요",
   "hotkey.push_to_talk_register_failed":
     "눌러서 말하기를 쓸 수 없어요. 시스템이 {accelerator} 단축키를 거부했어요",
+  "push_to_talk.label": "눌러서 말하기",
+  "push_to_talk.sub":
+    "어느 앱에서든 단축키를 누른 채 말하고, 떼면 전송해요. 음성 입력이 꺼져 있어도 작동해요.",
+  "push_to_talk.aria_empty": "눌러서 말하기 단축키, 설정 안 됨",
+  "push_to_talk.aria_set": "눌러서 말하기 단축키, {shortcut}",
+  "push_to_talk.set": "단축키 설정",
+  "push_to_talk.clear": "단축키 지우기",
+  "push_to_talk.listening": "단축키를 누르세요",
+  "push_to_talk.now": "현재",
+  "push_to_talk.cancel_hint": "Esc로 취소",
+  "push_to_talk.cancel_clear_mac": "Esc로 취소 · Delete로 지우기",
+  "push_to_talk.cancel_clear_win": "Esc로 취소 · Backspace로 지우기",
+  "push_to_talk.refuse_key_mac":
+    "문자, 숫자 또는 Space에 Control, Option, Command 중 하나를 함께 누르거나 F 키를 사용하세요.",
+  "push_to_talk.refuse_key_win":
+    "문자, 숫자 또는 Space에 Ctrl 또는 Alt를 함께 누르거나 F 키를 사용하세요.",
+  "push_to_talk.refuse_reserved": "다른 앱에서 쓰는 단축키예요. 다른 키를 고르세요.",
+  "push_to_talk.refuse_win_key": "Windows 키 조합은 시스템에 예약되어 있어요. 다른 키를 고르세요.",
+  "push_to_talk.refuse_f12": "F12는 Windows에 예약되어 있어요. 다른 키를 고르세요.",
+  "push_to_talk.register_failed":
+    "활성화되지 않았어요. 시스템이 이 단축키를 거부했어요. 다른 키를 고르세요.",
+  "push_to_talk.no_stt": "STT 서버가 설정되어 있지 않아요. 사용하려면 URL을 입력하세요.",
+  "push_to_talk.go_to_stt": "STT 서버 URL로 이동",
+  "push_to_talk.status_set": "단축키가 {shortcut}(으)로 설정되었어요.",
+  "push_to_talk.status_cleared": "단축키를 지웠어요.",
+  "push_to_talk.status_cancelled": "취소했어요.",
   "push_to_talk.stt_failed": "음성 인식이 응답하지 않았어요. 단축키를 다시 눌러 시도해 보세요.",
   "push_to_talk.open_listening": "듣기와 말풍선 열기",
   "ingress.dead_notice":

@@ -254,6 +254,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
+      push-to-talk/                  # Hold-to-record global shortcut and its Settings › Listening and bubble shortcut row
+        index.ts                     # The pet window's entry: push-to-talk recorder, refused store, shortcut wiring and settings sync
+        settings-window.ts           # The settings window's entry: Push to talk shortcut row facade and mirrored refused store
+        dispatcher/                  # Hold-to-record state machine: press, release, minimum hold and STT transcription callback
+        io/                          # Refused shortcut store and cross-window mirror over the settings bridge
+        ui/                          # Keyboard event to accelerator parser and the Settings › Listening and bubble shortcut row
+        wire/                        # Global shortcut registration, refusal publishing and stored-setting apply
       quick-controls/                # The settings window's panel and the stage beside it
         index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
         ui/                          # The panel's shell parts and sections, and the stage column beside it
