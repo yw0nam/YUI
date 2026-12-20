@@ -17,7 +17,7 @@ interface SpeakTurnDeps {
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
   onSpeechActive?: () => void;
-  showFaceIfResting: (signal: { id: "thinking" }) => FaceLease | null;
+  showFaceBeneath: (signal: { id: "thinking" }) => FaceLease;
   setAttentionPhase: (phase: "waiting", held: boolean) => void;
 }
 
@@ -43,7 +43,7 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   function onWaitingStart(turnId: number): void {
     waitingTurnId = turnId;
     deps.setAttentionPhase("waiting", true);
-    waitingFace ??= deps.showFaceIfResting({ id: "thinking" });
+    waitingFace ??= deps.showFaceBeneath({ id: "thinking" });
   }
 
   function onWaitingEnd(turnId: number): void {

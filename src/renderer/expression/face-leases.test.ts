@@ -132,6 +132,64 @@ describe("createFaceLeases — the stack", () => {
     expect(lastWeight("happy")).toBeCloseTo(1);
   });
 
+  it("keeps a face shown beneath covered by a held face, and reveals it when that face is given back", () => {
+    const { faces, setTime, step, lastWeight } = createFixture();
+    const happy = faces.show({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    step();
+
+    faces.showBeneath({ id: "sad", transition_ms: 100 });
+    setTime(300);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(1);
+    expect(lastWeight("sad")).toBeUndefined();
+
+    happy.release();
+    setTime(1300);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(1);
+    expect(lastWeight("happy")).toBe(0);
+  });
+
+  it("gives back a covered face shown beneath without touching the face on top, leaving her rest under it", () => {
+    const { faces, setTime, step, lastWeight } = createFixture();
+    const happy = faces.show({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    step();
+    const beneath = faces.showBeneath({ id: "sad" });
+
+    beneath.release();
+    setTime(1200);
+    step();
+    expect(lastWeight("happy")).toBeCloseTo(1);
+
+    happy.release();
+    setTime(2200);
+    step();
+    expect(lastWeight("neutral")).toBeCloseTo(1);
+    expect(lastWeight("sad")).toBeUndefined();
+  });
+
+  it("lets showIfResting show over a face shown beneath, reveals it again after, and refuses over a held face", () => {
+    const { faces, setTime, step, lastWeight } = createFixture();
+    faces.showBeneath({ id: "sad", transition_ms: 100 });
+    setTime(100);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(1);
+
+    const surprised = faces.showIfResting({ id: "surprised", transition_ms: 100 });
+    expect(surprised).not.toBeNull();
+    setTime(200);
+    step();
+    expect(lastWeight("surprised")).toBeCloseTo(1);
+    expect(faces.showIfResting({ id: "happy" })).toBeNull();
+
+    surprised!.release();
+    setTime(1200);
+    step();
+    expect(lastWeight("sad")).toBeCloseTo(1);
+  });
+
   it("gives a face back at the pace it is given", () => {
     const { faces, setTime, step, lastWeight } = createFixture();
     faces.show({ id: "sad", transition_ms: 100 });

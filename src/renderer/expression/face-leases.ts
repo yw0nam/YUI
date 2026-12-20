@@ -16,7 +16,9 @@ export interface FaceLease {
 export interface FaceLeases {
   /** Shows a face on top of the stack and returns the lease that gives it back. */
   show(signal: RenderEmotionSignal): FaceLease;
-  /** Shows the face only while no face is held, so a face someone else holds wins; null when one is held. */
+  /** Shows the face beneath every held face: at once when none is held, else when they are given back. */
+  showBeneath(signal: RenderEmotionSignal): FaceLease;
+  /** Shows the face unless a face other than one shown beneath is held; null then. */
   showIfResting(signal: RenderEmotionSignal): FaceLease | null;
   /** The face she rests on while none is held; null rests on neutral. */
   setRest(rest: { id: EmotionId; weight: number } | null): void;
@@ -36,6 +38,8 @@ interface HeldFace {
   variant: FaceVariant | null;
   timer: ReturnType<typeof setTimeout> | null;
   held: boolean;
+  /** Shown by showBeneath: yields to every other face. */
+  beneath: boolean;
 }
 
 export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLeases {
@@ -91,8 +95,12 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
 
   function pushFace(signal: RenderEmotionSignal): FaceLease {
     const variant = crossfade.setEmotion(signal);
-    const face: HeldFace = { signal, variant, timer: null, held: true };
+    const face: HeldFace = { signal, variant, timer: null, held: true, beneath: false };
     held.push(face);
+    return leaseOf(face);
+  }
+
+  function leaseOf(face: HeldFace): FaceLease {
     return {
       release: (revealMs?: number) => giveBack(face, revealMs ?? REVEAL_MS),
       releaseAfterHold: () => {
@@ -104,8 +112,14 @@ export function createFaceLeases(deps: { crossfade: EmotionCrossfade }): FaceLea
 
   return {
     show: pushFace,
+    showBeneath(signal) {
+      const variant = held.length === 0 ? crossfade.setEmotion(signal) : null;
+      const face: HeldFace = { signal, variant, timer: null, held: true, beneath: true };
+      held.unshift(face);
+      return leaseOf(face);
+    },
     showIfResting(signal) {
-      if (held.length > 0) return null;
+      if (held.some((face) => !face.beneath)) return null;
       return pushFace(signal);
     },
     setRest(next) {

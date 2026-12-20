@@ -37,7 +37,7 @@ type VoiceRenderer = Pick<
   | "setMouthOpen"
   | "stopMouth"
   | "showFace"
-  | "showFaceIfResting"
+  | "showFaceBeneath"
   | "playMotion"
   | "endStateMotion"
   | "setAttentionPhase"
@@ -287,7 +287,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
     endStateMotion: (id) => deps.renderer.endStateMotion(id),
-    showFaceIfResting: (signal) => deps.renderer.showFaceIfResting(signal),
+    showFaceBeneath: (signal) => deps.renderer.showFaceBeneath(signal),
     setAttentionPhase: (phase, held) => deps.renderer.setAttentionPhase(phase, held),
   });
 

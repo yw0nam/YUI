@@ -57,7 +57,7 @@ function setup(): VoicePipeline {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
       showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
-      showFaceIfResting: vi.fn(() => null),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
       playMotion: vi.fn(() => null),
       endStateMotion: vi.fn(),
       setAttentionPhase: vi.fn(),
