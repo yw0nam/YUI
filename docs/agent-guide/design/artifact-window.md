@@ -1,0 +1,10 @@
+# Artifact window
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+
+It shows one Markdown, code or plain-text artifact from `show_artifact`. Raw HTML is escaped as literal text, images and fetchable tags are suppressed, and `https://` links render as buttons that ask the owning pet window to open them externally. Code uses fixed Hearthlight syntax classes for known languages and plain text otherwise.
+
+A matching `artifact_id` updates the sheet in place, keeps `scrollTop`, and runs a compositor-only 1px top hairline sweep with a neutral `--yui-selected` wash. Pressing `×` or `Escape` closes the window with a 140ms symmetric exit, leaving an in-memory Artifact chip above the input that reopens it locally until dismissed or reset.
+
+Under reduced motion, entrance, exit and update cues use opacity-only 140ms fades with zero spatial transform. A visually hidden polite live region announces committed updates and copy outcomes. Clicking Copy swaps the icon to a check only when clipboard writing succeeds.
+
+The window follows the pet window when dragged until the user drags the Artifact window by its header. On narrow screens where Ask is open, it yields to the opposite side or clamps beside Ask without closing.

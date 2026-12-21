@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
+import { createShowArtifactTool } from "../../features/artifacts";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
@@ -82,6 +83,9 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       onAccessTimedOut: vi.fn(),
       onExecEnded: vi.fn(),
     },
+    artifactTool: createShowArtifactTool({
+      show: vi.fn(async () => ({ id: "a1", updated: false })),
+    }),
   });
 }
 
@@ -207,6 +211,9 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
         onAccessTimedOut: vi.fn(),
         onExecEnded: vi.fn(),
       },
+      artifactTool: createShowArtifactTool({
+        show: vi.fn(async () => ({ id: "a1", updated: false })),
+      }),
     });
 
   const mainNames = make(false).tools.map((t) => t.name);
@@ -214,6 +221,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
   const boundNames = boundTools.map((t) => t.name);
 
   for (const names of [mainNames, boundNames]) {
+    expect(names).toContain("show_artifact");
     expect(names).toContain("yui_read_file");
     expect(names).toContain("yui_search_files");
     expect(names).toContain("yui_write_file");

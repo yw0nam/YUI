@@ -10,6 +10,7 @@
       "generate_express",
       "rate_relation",
       "set_mood",
+      "show_artifact",
       "yui_edit_file",
       "yui_exec",
       "yui_look_screen",

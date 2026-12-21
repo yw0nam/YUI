@@ -23,7 +23,11 @@ The choices follow: For 1 hour, Until tonight, Until tomorrow morning, Until I t
 
 Body › lists her bodies, and Voice › lists the voices, at most five each with the current one always among them, so no list column exceeds seven rows. Each list marks the current choice with a check and ends with a "More…" that opens that settings page. Pace › sets the base pace, which GLOSSARY.md defines: Less, Normal or More. A pick applies at once. The menu then returns to the top level and stays open. Toggles inside More keep More open. Talk, Step aside, Click-through, Settings, a trailing "More…", Threads, Terminal, and a confirmed Turn off or Quit close the menu. Step aside is a one-way action whose close does not refocus her window; Resume lives in the tray and on the summon hotkey only. Click-through is a toggle backed by the window's per-label store: picking it updates the store and closes the menu.
 
-Reset chat and Turn off morph in place into "Sure?" and "Cancel", with focus on Cancel, unless a resisted pick below bypasses them. Quit asks the character first: when she cannot take the pill (etiquette, reduced motion, not standing, busy or clip failure), it falls back to that same "Sure?" and "Cancel" row with focus on Cancel.
+Reset chat and Turn off morph in place into "Sure?" and "Cancel", with focus on Cancel, unless a resisted pick below bypasses them.
+
+Quit asks the character first. It falls back to "Sure?" and "Cancel" (focus on Cancel) when etiquette, reduced motion, busy state, or clip failure blocks the take, or while she is perched, seated, peeking, or moving (walking, climbing, falling, dragging).
+
+Zoomed views (0.5 to 3.0) play the standing take; if projection leaves her window, the take drops back to the menu.
 
 While playful reactions are on and the gate allows it, a first pick on a resistible item (Turn off, Reset chat, Step aside and Rest) resists instead of running. The pill plays a one-shot 320 ms spring (`is-resisted`) on a pointer click, the character shows a brief sulky face, and the pick does not run. A second click on the same item within 320 ms is ignored. After that the next click runs as usual: a resisted Turn off or Reset chat runs at once with no "Sure?" step, and that bypass is disarmed once used. Keyboard activation skips the spring, keeps focus on the pill, and announces the resistance on a polite `role="status"` line outside the menu. Under reduced motion nothing resists, so the "Sure?" step stays.
 

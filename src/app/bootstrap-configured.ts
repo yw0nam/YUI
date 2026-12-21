@@ -13,6 +13,7 @@ import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
+import { wireArtifactWindow } from "../features/artifacts";
 import {
   askRectBesidePet,
   createAskBridge,
@@ -114,7 +115,7 @@ import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
-import { wireGaze, wireHitTest } from "./stage/wire-stage";
+import { wireGaze, wireHitTest, wireReactionMarks } from "./stage/wire-stage";
 import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
@@ -271,6 +272,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       screenKnobSettings,
       presenceSettings,
       gazeSettings,
+      reactionMarksSettings,
+      dominantHandSettings,
       climbSettings,
       fallSettings,
       entranceSettings,
@@ -345,6 +348,27 @@ const realFactories: ConfiguredBootstrapFactories = {
       name: phase1.menuHost.name,
     });
     register(asks.dispose);
+    const artifactWindow = wireArtifactWindow({
+      presetId: phase1.bound ? presetIdForWindow() : null,
+      chipMount: surfaces.askChipSlot,
+      openUrl: async (raw) => {
+        const parsed = new URL(raw);
+        if (parsed.protocol !== "https:") return;
+        const { invoke } = await import("@tauri-apps/api/core");
+        await invoke("plugin:opener|open_url", { url: parsed.toString() });
+      },
+      avoid: async () => {
+        if (!askWindow.isOpen()) return null;
+        const rect = await askRectBesidePet(1);
+        return { side: rect.side, rect: { x: rect.x, width: rect.width } };
+      },
+      away: {
+        get: stepAside.isAway,
+        subscribe: (cb) => stepAside.subscribe(() => cb(stepAside.isAway())),
+      },
+    });
+    register(artifactWindow.dispose);
+    register(phase1.onSessionReset(() => artifactWindow.clearHistory()));
     const localAccess = createPetLocalAccessClient();
     // Main's tool commands act for the preset it binds here; a refused bind leaves them answering the refusal.
     if (isTauri() && phase1.bound !== true) {
@@ -450,6 +474,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           phase1.turnNotice.show({ message: execEndMessage(end) });
         },
       },
+      artifactTool: artifactWindow.tool,
     });
     const card = wireCard({
       agentSettings: settings.agentSettings,
@@ -638,6 +663,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       }),
     );
     const gaze = wireGaze({ renderer, gazeSettings, cursor, register });
+    wireReactionMarks({ renderer, reactionMarksSettings, dominantHandSettings, register });
     const shiftStaging = wireShiftStaging({
       root,
       stage,

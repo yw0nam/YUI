@@ -187,6 +187,17 @@ describe("createQuickControls — toggles", () => {
       },
     },
     {
+      name: "reaction-marks",
+      selector: ".yui-reaction-marks-switch",
+      ariaLabel: "반응 표시",
+      initialEnabled: true,
+      gated: true,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ reactionMarksSettings: settings }) };
+      },
+    },
+    {
       name: "agentNotify",
       selector: ".yui-agentnotify-switch",
       ariaLabel: "외부 신호",

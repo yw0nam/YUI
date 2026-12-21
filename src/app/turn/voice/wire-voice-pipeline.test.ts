@@ -198,6 +198,7 @@ function setup(over: SetupOptions = {}) {
     playMotion: vi.fn(() => null),
     endStateMotion: vi.fn(),
     setAttentionPhase: vi.fn(),
+    showReactionMark: vi.fn(),
   };
   const surfaces = {
     beginSpeech: vi.fn(),

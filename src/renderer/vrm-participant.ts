@@ -70,6 +70,8 @@ interface VrmParticipantSubControllers {
   grounding: VrmParticipant;
   /** Places tool panels, applies arm IK bone offsets, and sets the panel gaze target before gaze runs. */
   toolPanels: VrmParticipant;
+  /** Places the single Reaction mark mesh after tool panels issue Puzzled mark intents. */
+  reactionMarks: VrmParticipant;
   /** Places the held Quit pill mesh and emits its clip beats after tool panels run. */
   heldPill: VrmParticipant;
   /** Pins both middle fingers to the canvas bottom while the launch entrance grips. */
@@ -95,6 +97,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     pins,
     grounding,
     toolPanels,
+    reactionMarks,
     heldPill,
     bottomEdgeIk,
     gaze,
@@ -133,6 +136,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     pinsParticipant,
     grounding,
     toolPanels,
+    reactionMarks,
     heldPill,
     bottomEdgeIk,
     gazeParticipant,

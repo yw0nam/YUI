@@ -144,7 +144,7 @@
 
 ## Client tools
 
-- Registers the tools the client declares in its `hello.tools` frame and replaces them with each later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character` from every pet window, `yui_run` from every Tauri pet window, and `body_action` and `yui_look_screen` from `main` alone.
+- Registers the tools the client declares in its `hello.tools` frame and replaces them with each later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character` from every pet window, `show_artifact` and `yui_run` from every Tauri pet window, and `body_action` and `yui_look_screen` from `main` alone.
 - Client tools register at hello and at every turn start, and `generate_express` at plugin load and at every turn start with the chat's vocabulary; every registration happens again even when nothing changed, so a Hermes plugin reload that dropped them is repaired at the next turn start.
 - A name whose schema differs per chat is registered again at turn start with that chat's schema, because Hermes keeps one schema per tool name.
 - A `tools` frame only replaces the tools stored for the chat; the next turn start registers them, so a description that changed while connected reaches the model from the next turn, and a name the new list omits stays registered.
@@ -159,7 +159,7 @@
 ## Tool calls to the client
 
 - Each call sends one `tool_call` frame and blocks the handler's worker thread on the `tool_result`, counted from the send.
-- The waits are: 20 s for `body_action` and `yui_look_screen`, 7 s for `rate_relation`, `set_mood` and `address_character`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file` and `yui_edit_file`, 135 s for `yui_exec`, and 125 s for `yui_run`.
+- The waits are: 20 s for `body_action`, `show_artifact` and `yui_look_screen`, 7 s for `rate_relation`, `set_mood` and `address_character`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file` and `yui_edit_file`, 135 s for `yui_exec`, and 125 s for `yui_run`.
 - The client's own bound is 5 s lower for every tool but `yui_run`, which is 4 s lower.
 - One call runs at a time per chat; a second waits for the first.
 - A call answers `error: client disconnected` at once when no ready socket can take it, when the socket closes, or when a second hello replaces it, and `error: turn stopped` when the client stops the turn the call belongs to.

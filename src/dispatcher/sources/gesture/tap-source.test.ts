@@ -658,4 +658,171 @@ describe("createTapSource — closeness", () => {
       { motion_id: "body_tap_closer", emotion_id: "embarrassed" },
     ]);
   });
+
+  it("picks touch mark and distant angry face by closeness and dedupes marks per touch_emotion_hold_ms", () => {
+    const markConfig = {
+      ...closenessConfig(),
+      closeness_emotions: {
+        head: { distant: "angry" },
+        chest: { distant: "angry" },
+        hips: { distant: "angry" },
+      },
+      region_marks: { head: "note", chest: "blush", hips: "blush" },
+      closeness_marks: {
+        head: { closer: "heart", distant: "anger" },
+        chest: { distant: "anger" },
+        hips: { distant: "anger" },
+      },
+      spam_mark: "anger",
+    } as TapConfig;
+    let closeness: Closeness = "neutral";
+    const { source, pushed, setTime } = harness(
+      headPoints(),
+      undefined,
+      null,
+      markConfig,
+      () => closeness,
+    );
+
+    const results: Array<{ event: string; payload: unknown }> = [];
+    let ts = 1_000;
+    for (const c of ["neutral", "closer", "distant"] as const) {
+      closeness = c;
+      for (const action of [
+        () => source.handlePatStart(),
+        () => source.handleClick({ x: 50, y: 60 }),
+        () => source.handleClick({ x: 50, y: 120 }),
+      ]) {
+        ts += 5_000;
+        setTime(ts);
+        pushed.length = 0;
+        action();
+        for (const env of pushed) results.push({ event: env.event_name, payload: env.payload });
+      }
+    }
+
+    expect(results).toEqual([
+      {
+        event: "user.pat_start",
+        payload: { motion_id: "head_pat", emotion_id: "relaxed", mark: "note" },
+      },
+      {
+        event: "user.tap_region",
+        payload: { motion_id: "body_tap", emotion_id: "embarrassed", mark: "blush" },
+      },
+      {
+        event: "user.tap_region",
+        payload: { motion_id: "body_tap", emotion_id: "embarrassed", mark: "blush" },
+      },
+      {
+        event: "user.pat_start",
+        payload: { motion_id: "head_pat_closer", emotion_id: "relaxed", mark: "heart" },
+      },
+      {
+        event: "user.tap_region",
+        payload: { motion_id: "body_tap_closer", emotion_id: "embarrassed", mark: "blush" },
+      },
+      {
+        event: "user.tap_region",
+        payload: { motion_id: "body_tap_closer", emotion_id: "embarrassed", mark: "blush" },
+      },
+      {
+        event: "user.pat_start",
+        payload: { motion_id: "head_pat_distant", emotion_id: "angry", mark: "anger" },
+      },
+      {
+        event: "user.tap_region",
+        payload: { motion_id: "body_tap_distant", emotion_id: "angry", mark: "anger" },
+      },
+      {
+        event: "user.tap_region",
+        payload: { motion_id: "body_tap_distant", emotion_id: "angry", mark: "anger" },
+      },
+    ]);
+
+    // Inside the 4 s touch_emotion_hold_ms window, a repeat touch omits mark.
+    setTime(ts + 1_000);
+    pushed.length = 0;
+    source.handleClick({ x: 50, y: 60 });
+    expect(pushed.map((env) => env.payload)).toEqual([
+      { motion_id: "body_tap_distant", emotion_id: "angry" },
+    ]);
+  });
+
+  it("emits anger mark on the fourth tap inside spam_window_ms, bypassing cooldown and preserving tap_bored rules", () => {
+    const markConfig = {
+      ...closenessConfig(),
+      region_marks: { head: "note", chest: "blush", hips: "blush" },
+      spam_mark: "anger",
+    } as TapConfig;
+    const plain = harness(null, undefined, null, markConfig);
+    for (const time of [1_000, 1_200, 1_400, 1_600]) {
+      plain.setTime(time);
+      plain.source.handleClick({ x: 1, y: 2 });
+    }
+    expect(plain.pushed.slice(-2)).toEqual([
+      {
+        source: "os_event_watcher",
+        event_name: "user.tap_spam",
+        ts: 1_600,
+        payload: { mark: "anger" },
+      },
+      {
+        source: "os_event_watcher",
+        event_name: "proactive.tap_bored",
+        ts: 1_600,
+        payload: {
+          cue_id: "tap_bored",
+          label: "wants attention",
+          context: "The user is poking repeatedly.",
+        },
+      },
+    ]);
+
+    // Fourth tap on chest while motion is suppressed emits user.tap_spam without proactive.tap_bored.
+    const suppressed = harness(
+      bothRegionsPoints(),
+      undefined,
+      { id: "body_tap", vrma_path: "/motions/shy.vrma" },
+      markConfig,
+    );
+    for (const time of [1_000, 1_100, 1_200]) {
+      suppressed.setTime(time);
+      suppressed.source.handleClick({ x: 1, y: 2 });
+    }
+    suppressed.setTime(1_300);
+    suppressed.source.handleClick({ x: 50, y: 60 });
+    expect(suppressed.pushed.filter((e) => e.event_name === "proactive.tap_bored")).toEqual([]);
+    expect(suppressed.pushed.at(-1)).toEqual({
+      source: "os_event_watcher",
+      event_name: "user.tap_spam",
+      ts: 1_300,
+      payload: { mark: "anger" },
+    });
+
+    // Fourth tap on chest that plays attaches anger mark directly on user.tap_region and resets cooldown.
+    const played = harness(bothRegionsPoints(), undefined, null, markConfig);
+    played.setTime(1_000);
+    played.source.handleClick({ x: 50, y: 60 });
+    played.setTime(1_100);
+    played.source.handleClick({ x: 1, y: 2 });
+    played.setTime(1_200);
+    played.source.handleClick({ x: 1, y: 2 });
+    played.setTime(1_300);
+    played.source.handleClick({ x: 50, y: 60 });
+    expect(played.pushed.filter((e) => e.event_name === "proactive.tap_bored")).toEqual([]);
+    expect(played.pushed.at(-1)).toEqual({
+      source: "os_event_watcher",
+      event_name: "user.tap_region",
+      ts: 1_300,
+      payload: { motion_id: "body_tap", emotion_id: "embarrassed", mark: "anger" },
+    });
+    // Cooldown restarted at 1_300, so a tap at 2_300 omits mark.
+    played.setTime(2_300);
+    played.pushed.length = 0;
+    played.source.handleClick({ x: 50, y: 60 });
+    expect(played.pushed.map((e) => e.payload)).toEqual([
+      { motion_id: "body_tap", emotion_id: "embarrassed" },
+    ]);
+  });
 });

@@ -1,8 +1,8 @@
 /** Puzzled reaction — the reaction marks and her face, staged from the clip she plays at the tool panels. */
 
 import type { FaceLease } from "../expression/face-leases";
+import type { MarkKind, ToolPanelMarksPort } from "../reaction-marks/reaction-marks";
 import { crossedFrame } from "./easing";
-import type { ReactionMarks } from "./head-marks";
 import {
   CLIP_FPS,
   PUZZLED_FACE_FRAME,
@@ -53,7 +53,9 @@ function crossed(
 }
 
 export function createToolReaction(deps: {
-  marks: ReactionMarks;
+  marks: Pick<ToolPanelMarksPort, "hide"> & {
+    show(kind: MarkKind, side: "free" | "held"): void;
+  };
   expression: ToolPanelsDeps["expression"];
   random: () => number;
 }): ToolReaction {
@@ -246,7 +248,6 @@ export function createToolReaction(deps: {
 
     isAnimating() {
       return (
-        marks.isAnimating() ||
         happyHoldS !== null ||
         reducedPhase === "puzzled" ||
         (reducedPhase === "solved" && bulbElapsedS < REDUCED_BULB_S)

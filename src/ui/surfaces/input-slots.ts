@@ -103,7 +103,8 @@ export function attachAskChipClearance(
   }
 
   function updateAskChip(): void {
-    const occupied = slot.querySelector(".yui-askchip:not([hidden])") !== null;
+    const occupied =
+      slot.querySelector(".yui-askchip:not([hidden]), .yui-artifact-chip:not([hidden])") !== null;
     glide(() => {
       if (bubbleEl.hasAttribute("data-clears-ask-chip") === occupied) return false;
       bubbleEl.toggleAttribute("data-clears-ask-chip", occupied);

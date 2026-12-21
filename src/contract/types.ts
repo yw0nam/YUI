@@ -225,6 +225,21 @@ export interface ToolStatus {
   panel?: ToolPanel;
 }
 
+/** Canonical Reaction mark ids (manpu-derived symbols shown beside her head or cheek). */
+export const REACTION_MARK_IDS = [
+  "anger",
+  "sweat",
+  "zzz",
+  "note",
+  "heart",
+  "exclamation",
+  "question",
+  "ellipsis",
+  "bulb",
+  "blush",
+] as const;
+export type ReactionMarkId = (typeof REACTION_MARK_IDS)[number];
+
 /**
  * Client-internal normalized form. Combines express arguments + text stream + native
  * function_call observation into render directive input. Not a wire schema but a form reconstructed by the client.
@@ -236,6 +251,9 @@ export interface ControlEnvelope {
   motion?: MotionSignal | null;
   /** generate_express.voice — provider-shaped voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */
   voice?: Record<string, unknown> | null;
+
+  // --- Client-only render input (not carried on generate_express) ---
+  mark?: ReactionMarkId;
 
   // --- Assembled from text stream (not a tool field) ---
   /** Accumulated response.output_text.delta. Empty string if no utterance. */

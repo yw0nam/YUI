@@ -6,6 +6,7 @@ import type { CursorSource } from "../../io/window/pet/cursor-source";
 import { createHitTestController, type HitTestController } from "../../io/window/pet/hit-test";
 import { overSelectors } from "../../io/window/pet/over-selectors";
 import type { Renderer } from "../../renderer";
+import type { DominantHandSettingsStore } from "../../settings/avatar/dominant-hand-settings";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../../ui/surfaces/interactive-overlay";
 
@@ -86,4 +87,21 @@ export function wireGaze(deps: {
       };
     },
   };
+}
+
+/** Syncs device-wide Reaction marks visibility and preferred hand side to the renderer. */
+export function wireReactionMarks(deps: {
+  renderer: Pick<Renderer, "setReactionMarksEnabled" | "setReactionMarksHand">;
+  reactionMarksSettings: Pick<FlagSettingsStore, "get" | "subscribe">;
+  dominantHandSettings: Pick<DominantHandSettingsStore, "get" | "subscribe">;
+  register: (teardown: () => void) => void;
+}): void {
+  const { renderer, reactionMarksSettings, dominantHandSettings, register } = deps;
+  const syncEnabled = (): void =>
+    renderer.setReactionMarksEnabled(reactionMarksSettings.get().enabled);
+  const syncHand = (): void => renderer.setReactionMarksHand(dominantHandSettings.get().hand);
+  syncEnabled();
+  syncHand();
+  register(reactionMarksSettings.subscribe(syncEnabled));
+  register(dominantHandSettings.subscribe(syncHand));
 }

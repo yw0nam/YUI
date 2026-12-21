@@ -274,6 +274,14 @@ _Avoid_: request window, Ask slot, prompt window
 The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once 나중에 hides the window, and offers a retry when the open failed.
 _Avoid_: pending chip, request chip
 
+**Artifact window**:
+A character's own read-only, zero-privilege companion window beside her pet window that renders Markdown, code, or plain text from `show_artifact`. It never steals focus on open and holds one in-memory artifact at a time.
+_Avoid_: canvas panel, sidecar viewer, preview dialog
+
+**Artifact chip**:
+The in-memory pill above a pet window's input after the user closes an Artifact window. It reopens the latest artifact locally with no backend call, or clears on dismiss or session reset.
+_Avoid_: recent sheet badge, history pill
+
 **Backend command**:
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; WebSocket transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
@@ -367,8 +375,12 @@ One of the stylized 3D panels in her scene that stand for a kind of tool call: a
 _Avoid_: tool window, tool card
 
 **Puzzled reaction**:
-Client staging at a tool panel when a call of the held kind fails or runs 10 s: she loops through puzzled poses until the next call of that kind succeeds, then leaves through a solved clip. Its loop and clips are described in `docs/agent-guide/design/tool-panels.md`.
+Client staging at a tool panel when a call of the held kind fails or runs 10 s: she loops through puzzled poses until the next call of that kind succeeds, then leaves through a solved clip with the question mark and light bulb Reaction marks. Its loop and clips are described in `docs/agent-guide/design/tool-panels.md`.
 _Avoid_: confused loop, error reaction, thinking loop
+
+**Reaction mark**:
+A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, or during the Puzzled reaction (the question mark and light bulb are members).
+_Avoid_: emote, emoji, sticker, effect
 
 **Bubble display**:
 The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.

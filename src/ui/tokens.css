@@ -22,6 +22,11 @@
   --yui-stage-bg: oklch(0.952 0.009 80);
   /* The Threads panel body, the thread pane and the terminal ground. */
   --yui-threads-base: oklch(0.99 0.006 85);
+  /* Read-only Artifact window sheet tokens. */
+  --yui-artifact-sheet: oklch(0.992 0.006 84);
+  --yui-artifact-code-bg: oklch(0.968 0.007 82);
+  --yui-artifact-table-head: oklch(0.966 0.007 82);
+  --yui-artifact-tag-bg: oklch(0.35 0.025 65 / 0.06);
   /* The Threads head and tabs, the answer area, the access line, code blocks and the size readout. */
   --yui-threads-head: oklch(0.96 0.008 80);
   /* The Threads list pane and rail. */
@@ -170,6 +175,11 @@
   --yui-panel-bg: oklch(0.16 0.014 70);
   --yui-stage-bg: oklch(0.13 0.012 70);
   --yui-threads-base: oklch(0.235 0.014 70);
+  /* Read-only Artifact window sheet tokens. */
+  --yui-artifact-sheet: oklch(0.185 0.013 68);
+  --yui-artifact-code-bg: oklch(0.152 0.012 68);
+  --yui-artifact-table-head: oklch(0.212 0.013 68);
+  --yui-artifact-tag-bg: oklch(0.96 0.01 80 / 0.07);
   --yui-threads-head: oklch(0.2 0.014 70);
   --yui-threads-side: oklch(0.165 0.014 70);
   --yui-group-bg: oklch(0.97 0.01 80 / 0.035);

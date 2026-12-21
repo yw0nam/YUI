@@ -30,6 +30,7 @@ export interface MotionPorts {
   /** Each motion switch row's store; an absent one's row is not rendered. */
   gaze?: SwitchRowStore;
   toolPanels?: SwitchRowStore;
+  reactionMarks?: SwitchRowStore;
   climb?: SwitchRowStore;
   fall?: SwitchRowStore;
   entrance?: SwitchRowStore;
@@ -47,6 +48,7 @@ export function createMotionPorts(deps: {
   lipsync: LipsyncStore;
   gazeSettings?: SwitchRowStore;
   toolPanelsSettings?: SwitchRowStore;
+  reactionMarksSettings?: SwitchRowStore;
   climbSettings?: SwitchRowStore;
   fallSettings?: SwitchRowStore;
   entranceSettings?: SwitchRowStore;
@@ -70,6 +72,7 @@ export function createMotionPorts(deps: {
     lipsync: { ...lipsync, subscribe: whileOpen(lipsync.subscribe) },
     gaze: deps.gazeSettings && rowStore(deps.gazeSettings),
     toolPanels: deps.toolPanelsSettings && rowStore(deps.toolPanelsSettings),
+    reactionMarks: deps.reactionMarksSettings && rowStore(deps.reactionMarksSettings),
     climb: deps.climbSettings && rowStore(deps.climbSettings),
     fall: deps.fallSettings && rowStore(deps.fallSettings),
     entrance: deps.entranceSettings && rowStore(deps.entranceSettings),

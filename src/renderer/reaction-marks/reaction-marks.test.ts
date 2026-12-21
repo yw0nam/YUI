@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-/** Tests for src/renderer/tool-panels/head-marks.ts — a reaction mark's layer, fade, and side of her head. */
+/** Tests for src/renderer/reaction-marks/reaction-marks.ts — a reaction mark's layer, fade, and side of her head. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createReactionMarks, type ReactionMarks } from "./head-marks";
-import type { ToolPanelPalette } from "./palette";
-import { TOOL_PANELS_LAYER } from "./presentation";
-import type { ThemeSource } from "./theme";
+import { REACTION_MARK_IDS } from "../../contract";
+import type { ToolPanelPalette } from "../tool-panels/palette";
+import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
+import type { ThemeSource } from "../tool-panels/theme";
+import { createReactionMarks, type ReactionMarks, SPEECH_MARK_HOLD_S } from "./reaction-marks";
 
 const MOUNT_W = 400;
 const MOUNT_H = 600;
@@ -232,5 +233,148 @@ describe("createReactionMarks", () => {
           !path.includes("bezierCurveTo"),
       ),
     ).toBe(true);
+  });
+
+  it("anchors blush lower at cheek height than head-anchored marks", () => {
+    const screenY = (kind: string): number => {
+      const h = makeHarness();
+      h.marks.show(kind as never, "free");
+      h.marks.step(0.2, h.camera);
+      const projected = onlyMesh(h.scene).position.clone().project(h.camera);
+      return (0.5 - projected.y * 0.5) * MOUNT_H;
+    };
+
+    expect(screenY("blush")).toBeGreaterThan(screenY("question"));
+  });
+
+  it("flips to the opposite side when the preferred side lacks head clearance", () => {
+    const h = makeHarness();
+    // Place head near the right side so right clearance is < 14 px while head stays inside the mount.
+    h.head.position.set(0.24, 1.4, 0);
+    h.head.updateMatrixWorld(true);
+    h.marks.setHand("right");
+    h.marks.show("exclamation" as never, "free");
+    h.marks.step(0.2, h.camera);
+
+    const headX = screenX(h.head.getWorldPosition(new THREE.Vector3()), h.camera);
+    const markX = screenX(onlyMesh(h.scene).position, h.camera);
+    expect(markX).toBeLessThan(headX);
+  });
+
+  it("harmonizes bulb core stroke width to 34 units for 21 px legibility", () => {
+    const widths: number[] = [];
+    const props: Record<string, unknown> = {};
+    const proxy = new Proxy(props, {
+      get(target, prop: string) {
+        if (prop in target) return target[prop];
+        return (..._args: unknown[]) => {
+          if (prop === "stroke" && typeof target.lineWidth === "number") {
+            widths.push(target.lineWidth);
+          }
+          return prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
+        };
+      },
+      set(target, prop: string, value) {
+        target[prop] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => proxy) as never);
+    const h = makeHarness();
+    widths.length = 0;
+
+    h.marks.show("bulb", "free");
+    h.marks.step(0.05, h.camera);
+
+    expect(widths).toContain(34);
+  });
+
+  it("paints all ten reaction marks without throwing", () => {
+    const h = makeHarness();
+    for (const id of REACTION_MARK_IDS) {
+      h.marks.showCue(id);
+      h.marks.step(0.16, h.camera);
+      h.marks.step(0.2, h.camera);
+    }
+    expect(onlyMesh(h.scene).visible).toBe(true);
+  });
+
+  it("auto-exits a cue mark after 0.2 s enter, 1.2 s hold, and 0.16 s exit while reporting converging", () => {
+    const h = makeHarness();
+    h.marks.showCue("anger");
+    h.marks.step(0.2, h.camera);
+    const mesh = onlyMesh(h.scene);
+    expect(materialOf(mesh).opacity).toBe(1);
+    expect(h.marks.isConverging()).toBe(true);
+
+    h.marks.step(SPEECH_MARK_HOLD_S, h.camera);
+    expect(materialOf(mesh).opacity).toBe(1);
+
+    h.marks.step(0.16, h.camera);
+    expect(materialOf(mesh).opacity).toBe(0);
+    expect(h.marks.isConverging()).toBe(false);
+  });
+
+  it("lets a cue mark beat Puzzled marks and ignores tool-panel hide while a cue owns the slot", () => {
+    const h = makeHarness();
+    const port = h.marks.forToolPanels();
+    port.show("question", "free", "right");
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+
+    h.marks.showCue("anger");
+    // Even if Puzzled calls hide and show while cue is pending/active, cue owns the slot.
+    port.hide();
+    port.show("bulb", "free", "right");
+    h.marks.step(0.16, h.camera);
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+    port.hide();
+    h.marks.step(0.16, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+  });
+
+  it("hides immediately and suppresses both cue and Puzzled marks when disabled", () => {
+    const h = makeHarness();
+    const port = h.marks.forToolPanels();
+    h.marks.showCue("exclamation");
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+
+    h.marks.setEnabled(false);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(0);
+
+    h.marks.showCue("anger");
+    port.show("question", "free", "right");
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(0);
+  });
+
+  it("keeps Puzzled's latched hand separate from the cue hand preference", () => {
+    const h = makeHarness();
+    const port = h.marks.forToolPanels();
+    h.marks.setHand("right");
+    port.show("question", "free", "left");
+    h.marks.step(0.2, h.camera);
+    const headX = screenX(h.head.getWorldPosition(new THREE.Vector3()), h.camera);
+    expect(screenX(onlyMesh(h.scene).position, h.camera)).toBeLessThan(headX);
+
+    h.marks.showCue("note");
+    h.marks.step(0.16, h.camera);
+    h.marks.step(0.2, h.camera);
+    expect(screenX(onlyMesh(h.scene).position, h.camera)).toBeGreaterThan(headX);
+  });
+
+  it("keeps zero tilt and scale 1 under reduced motion for tilted marks", () => {
+    const h = makeHarness();
+    h.marks.setReducedMotion(true);
+    h.marks.showCue("anger");
+    h.marks.step(0.1, h.camera);
+    const mesh = onlyMesh(h.scene);
+    const midScale = mesh.scale.x;
+    expect(mesh.quaternion.angleTo(h.camera.quaternion)).toBeCloseTo(0, 6);
+    h.marks.step(0.1, h.camera);
+    expect(mesh.scale.x).toBe(midScale);
+    expect(mesh.quaternion.angleTo(h.camera.quaternion)).toBeCloseTo(0, 6);
   });
 });

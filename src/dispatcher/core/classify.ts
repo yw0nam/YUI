@@ -26,6 +26,7 @@ export function classify(env: BusEnvelope): Classification {
     n === "user.drag_end" ||
     n === "user.tap" ||
     n === "user.tap_region" ||
+    n === "user.tap_spam" ||
     n === "user.pat_start" ||
     n === "user.pat_end" ||
     n === "user.window_sit_enter" ||

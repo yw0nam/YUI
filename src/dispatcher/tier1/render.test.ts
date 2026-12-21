@@ -102,3 +102,25 @@ describe("createTier1Render — realized reactions", () => {
     expect(h.render.render(env({ event_name: "user.tap" }))).toEqual({});
   });
 });
+
+describe("createTier1Render — reaction marks", () => {
+  it.each([
+    [
+      "user.tap_region",
+      { motion_id: "shy", emotion_id: "embarrassed", mark: "blush" },
+      { speech_text: "", motion: { id: "shy" }, emotion: { id: "embarrassed" }, mark: "blush" },
+    ],
+    [
+      "user.pat_start",
+      { motion_id: "head_pat", emotion_id: "relaxed", mark: "note" },
+      { speech_text: "", motion: { id: "head_pat" }, emotion: { id: "relaxed" }, mark: "note" },
+    ],
+    ["user.tap_spam", { mark: "anger" }, { speech_text: "", mark: "anger" }],
+  ] as const)("forwards %s mark to applyDirective", (event_name, payload, expected) => {
+    const h = harness();
+
+    h.render.render(env({ event_name, payload }));
+
+    expect(h.applyDirective).toHaveBeenCalledWith(expected);
+  });
+});
