@@ -274,6 +274,14 @@ _Avoid_: request window, Ask slot, prompt window
 The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once 나중에 hides the window, and offers a retry when the open failed.
 _Avoid_: pending chip, request chip
 
+**Artifact window**:
+A character's own read-only, zero-privilege companion window beside her pet window that renders Markdown, code, or plain text from `show_artifact`. It never steals focus on open and holds one in-memory artifact at a time.
+_Avoid_: canvas panel, sidecar viewer, preview dialog
+
+**Artifact chip**:
+The in-memory pill above a pet window's input after the user closes an Artifact window. It reopens the latest artifact locally with no backend call, or clears on dismiss or session reset.
+_Avoid_: recent sheet badge, history pill
+
 **Backend command**:
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; WebSocket transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
