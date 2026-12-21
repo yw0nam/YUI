@@ -32,6 +32,8 @@ export interface VoiceImportIo {
   renameUserVoice: typeof renameUserVoice;
   removeOrphanImport: typeof removeOrphanImport;
   adapters: typeof TTS_ADAPTERS;
+  /** Environment fetch selection for voice requests; absent uses the shared selectFetch. */
+  selectFetch?: typeof selectFetch;
 }
 
 const defaultIo: VoiceImportIo = {
@@ -180,7 +182,7 @@ export function createVoiceImportFlow(deps: {
         const live = getEndpoints();
         return !live || ttsProviderOf(live) !== provider || live.tts_base_url !== baseUrl;
       };
-      const f = await selectFetch();
+      const f = await (io.selectFetch ?? selectFetch)();
       const finalId = await chooseId(adapter, provider, { baseUrl, fetch: f });
 
       // A same-name re-import keeps the id but replaces the clip — bump the persisted revision so
