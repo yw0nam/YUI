@@ -8,7 +8,7 @@ Three authored clips carry it: `note_raise` brings it in from her right until bo
 
 In the hold the plane sits at her wrists' midpoint facing her front, 4.7 cm above the midpoint so her hands sit at its lower third and 2 cm in front of her hands. While raising and lowering it sits at her right wrist and blends to the hold position with the opacity.
 
-An 80 ms replacement of the clip it waits on drops the Notepad at once and hides it; it raises again only after `set(false)` then `set(true)`. A model swap hides it and the wanted state does not survive. It raises only with a VRM that has both hands, all three clips loaded, and no other body clip playing.
+Another motion starting while she raises, holds or lowers it hides the Notepad at once. She raises it only from rest (no clip, or an ambient one), with a VRM that has both hands and all three clips loaded; a model swap hides it and the wanted state does not survive. `set(true)` raises only from idle and does nothing while raising, holding or lowering; `set(false)` lowers only while raising or holding.
 
 ## Art
 
