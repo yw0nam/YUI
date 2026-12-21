@@ -139,6 +139,8 @@ interface SurfacesOptions {
   quoteLead?: (quote: UserQuote) => string;
   /** Character-window bubble variant: compact cloud arcs, receding dwell, and pill-only receded state. */
   compact?: boolean;
+  /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
+  downscaleToJpeg?: (file: File) => Promise<string>;
 }
 
 /** The surfaces' input half plus the draft they can hand over. */
@@ -166,6 +168,7 @@ export function createSurfaces({
   onShown,
   quoteLead,
   compact = false,
+  downscaleToJpeg,
 }: SurfacesOptions): Surfaces {
   const el = document.createElement("div");
   el.className = "yui-ui";
@@ -221,7 +224,7 @@ export function createSurfaces({
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
   const input = createTextInput(
-    { mount: el, images: true, pop: true },
+    { mount: el, images: true, pop: true, downscaleToJpeg },
     clearance,
     onInputOpenChange,
   );

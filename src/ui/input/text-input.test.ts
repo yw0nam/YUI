@@ -8,28 +8,23 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-// CSS imports are not handled in jsdom — mock them
-vi.mock("../surfaces/surfaces.css", () => ({}));
-vi.mock("../tokens.css", () => ({}));
-// jsdom cannot decode images, so the resize is mocked: success by default, rejection per test.
-vi.mock("./image-resize", () => ({ downscaleToJpeg: vi.fn() }));
-
 import { guardrailsFixture } from "../../config/load-test-helpers";
 import type { DroppedItem } from "../../contract";
 import { setLocale, t } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
-import { downscaleToJpeg } from "./image-resize";
 import { createTextInput } from "./text-input";
 
-const downscale = vi.mocked(downscaleToJpeg);
+// jsdom cannot decode images, so the test supplies a deterministic preparation: success by
+// default, rejection per test.
+const downscale = vi.fn<(file: File) => Promise<string>>();
 
 const readSrc = (name: string): string => readFileSync(resolve(__dirname, name), "utf-8");
 
 function makeSurfaces() {
   const mount = document.createElement("div");
   document.body.appendChild(mount);
-  const s = createSurfaces({ tool: noTool, mount });
+  const s = createSurfaces({ tool: noTool, mount, downscaleToJpeg: downscale });
   return { s, mount };
 }
 
