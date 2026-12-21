@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib import error as urllib_error
 from urllib import request as urllib_request
+from urllib.parse import urlsplit
 
 import ledger
 
@@ -278,6 +279,11 @@ def poll_once(
         return PollResult(status="lock_held", error=str(err))
 
 
+def _validate_url_scheme(variable: str, value: str) -> None:
+    if urlsplit(value).scheme.lower() not in {"http", "https"}:
+        raise ValueError(f"{variable} must use http:// or https://")
+
+
 def _config_from_env(args: argparse.Namespace) -> PollerConfig:
     memory_url = (args.memory_url or os.environ.get("YUI_MEMORY_URL") or "").strip()
     api_key = (args.api_key or os.environ.get("YUI_MEMORY_API_KEY") or "").strip()
@@ -285,6 +291,8 @@ def _config_from_env(args: argparse.Namespace) -> PollerConfig:
     character = (args.character or os.environ.get("YUI_MEMORY_CHARACTER") or "default").strip()
     if not memory_url or not api_key or not signals_url:
         raise ValueError("YUI_MEMORY_URL, YUI_MEMORY_API_KEY, and YUI_SIGNALS_URL are required")
+    _validate_url_scheme("YUI_MEMORY_URL", memory_url)
+    _validate_url_scheme("YUI_SIGNALS_URL", signals_url)
     raw_state = (args.state or os.environ.get("YUI_MEMORY_SIGNALS_STATE") or "").strip()
     state_path = (
         Path(raw_state).expanduser()
