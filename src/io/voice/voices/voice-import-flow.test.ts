@@ -1,63 +1,69 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { listVoices, upsertVoice, deleteVoice, listFishVoices, upsertFishVoice } = vi.hoisted(
-  () => ({
-    listVoices: vi.fn<typeof import("./tts-voices").listVoices>(async () => ({
-      kind: "ok",
-      ids: [],
-    })),
-    upsertVoice: vi.fn<typeof import("./tts-voices").upsertVoice>(async () => undefined),
-    deleteVoice: vi.fn<typeof import("./tts-voices").deleteVoice>(async () => undefined),
-    listFishVoices: vi.fn(async () => ({ kind: "ok", voices: [] })),
-    upsertFishVoice: vi.fn<
-      (
-        ...args: Parameters<typeof import("./fish-voices").upsertFishVoice>
-      ) => Promise<string | undefined>
-    >(async () => undefined),
-  }),
-);
-vi.mock("./tts-voices", () => ({ listVoices, upsertVoice, deleteVoice }));
-vi.mock("./fish-voices", () => ({
-  listFishVoices,
-  upsertFishVoice,
-  deleteFishVoice: vi.fn(),
-}));
-
-const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
-vi.mock("../../http/select-fetch", () => ({ selectFetch }));
-
-const {
-  pickVoiceFile,
-  removeOrphanImport,
-  removeUserVoice,
-  renameUserVoice,
-  takeDroppedVoiceFile,
-} = vi.hoisted(() => ({
-  renameUserVoice: vi.fn(),
-  pickVoiceFile: vi.fn<typeof import("./voice-import").pickVoiceFile>(),
-  takeDroppedVoiceFile: vi.fn<typeof import("./voice-import").takeDroppedVoiceFile>(),
-  removeOrphanImport: vi.fn<typeof import("../../assets/user-asset-import").removeOrphanImport>(
-    async (id, remove) => {
-      await remove(id);
-    },
-  ),
-  removeUserVoice: vi.fn(async () => undefined),
-}));
-vi.mock("../../assets/user-asset-import", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../assets/user-asset-import")>()),
-  removeOrphanImport,
-}));
-vi.mock("./voice-import", () => ({
-  pickVoiceFile,
-  takeDroppedVoiceFile,
-  removeUserVoice,
-  renameUserVoice,
-}));
-
 import type { TtsProviderName } from "../../../contract";
 import { voiceIdFromName } from "../../assets/safe-id";
+import { FishAdapter } from "../tts-providers/fish-adapter";
+import { IrodoriAdapter } from "../tts-providers/irodori-adapter";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import { createSpeakerSelection, type SpeakerOption } from "./speaker-selection";
-import { createVoiceImportFlow } from "./voice-import-flow";
+import { createVoiceImportFlow, type VoiceImportIo } from "./voice-import-flow";
+
+const listVoices = vi.fn<typeof import("./tts-voices").listVoices>(async () => ({
+  kind: "ok",
+  ids: [],
+}));
+const upsertVoice = vi.fn<typeof import("./tts-voices").upsertVoice>(async () => undefined);
+const deleteVoice = vi.fn<typeof import("./tts-voices").deleteVoice>(async () => undefined);
+const listFishVoices = vi.fn<typeof import("./fish-voices").listFishVoices>(async () => ({
+  kind: "ok",
+  voices: [],
+}));
+const upsertFishVoice = vi.fn<typeof import("./fish-voices").upsertFishVoice>(async () => "model");
+const deleteFishVoice = vi.fn<typeof import("./fish-voices").deleteFishVoice>(
+  async () => undefined,
+);
+
+const pickVoiceFile = vi.fn<typeof import("./voice-import").pickVoiceFile>();
+const takeDroppedVoiceFile = vi.fn<typeof import("./voice-import").takeDroppedVoiceFile>();
+const renameUserVoice = vi.fn<typeof import("./voice-import").renameUserVoice>();
+const removeUserVoice = vi.fn<typeof import("./voice-import").removeUserVoice>(
+  async () => undefined,
+);
+const removeOrphanImport = vi.fn<
+  typeof import("../../assets/user-asset-import").removeOrphanImport
+>(async (id, remove) => {
+  await remove(id);
+});
+
+class TestIrodoriAdapter extends IrodoriAdapter {
+  listVoices = async (conn: Parameters<IrodoriAdapter["listVoices"]>[0]) => {
+    const result = await listVoices(conn);
+    return result.kind === "ok"
+      ? { kind: "ok" as const, voices: result.ids.map((id) => ({ id })) }
+      : result;
+  };
+  upsertVoice = upsertVoice;
+  removeVoice = deleteVoice;
+}
+
+class TestFishAdapter extends FishAdapter {
+  listVoices = listFishVoices;
+  upsertVoice = upsertFishVoice;
+  removeVoice = deleteFishVoice;
+}
+
+const testIo: VoiceImportIo = {
+  pickVoiceFile,
+  takeDroppedVoiceFile,
+  removeUserVoice,
+  renameUserVoice,
+  removeOrphanImport,
+  adapters: {
+    ...TTS_ADAPTERS,
+    irodori: new TestIrodoriAdapter(),
+    fish: new TestFishAdapter(),
+  },
+  selectFetch: async () => undefined,
+};
 
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
@@ -99,6 +105,7 @@ function build(
   const flow = createVoiceImportFlow({
     getEndpoints: () => endpoints,
     speakerSelection,
+    io: testIo,
     log: noopLog,
   });
   return { ...flow, speakerSelection, endpoints };
@@ -110,7 +117,8 @@ describe("createVoiceImportFlow", () => {
     upsertVoice.mockReset().mockResolvedValue(undefined);
     deleteVoice.mockReset().mockResolvedValue(undefined);
     listFishVoices.mockReset().mockResolvedValue({ kind: "ok", voices: [] });
-    upsertFishVoice.mockReset().mockResolvedValue(undefined);
+    upsertFishVoice.mockReset().mockResolvedValue("model");
+    deleteFishVoice.mockReset().mockResolvedValue(undefined);
     pickVoiceFile
       .mockReset()
       .mockImplementation(async (stagingId: string) => stagedUnder(stagingId));
@@ -396,6 +404,7 @@ describe("createVoiceImportFlow", () => {
         getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
         getApiKey,
         speakerSelection: fakeStore(),
+        io: testIo,
         log: noopLog,
       });
 
@@ -579,6 +588,7 @@ describe("createVoiceImportFlow", () => {
       const { pickVoiceImport, commitVoiceImport } = createVoiceImportFlow({
         getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
         speakerSelection,
+        io: testIo,
         log: noopLog,
       });
       const staged = (await pickVoiceImport())!.stagedId;
