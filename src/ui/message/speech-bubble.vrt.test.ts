@@ -133,7 +133,7 @@ it.each([
   paperSurfaces.dispose();
 });
 
-it("keeps ruled lines on a one-paragraph paper reply and drops them on multi-block replies", async () => {
+it("rules a settled one-paragraph paper reply, and leaves a typing or multi-block reply on plain paper", async () => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = "dawn";
   const surfaces = createSurfaces({
@@ -150,6 +150,8 @@ it("keeps ruled lines on a one-paragraph paper reply and drops them on multi-blo
 
   surfaces.beginSpeech();
   surfaces.pushSpeech("Line one.\nLine two.");
+  // While she types, the sheet is plain: a second block could still arrive and take the rules away.
+  expect(getComputedStyle(text).backgroundImage).toBe("none");
   surfaces.endSpeech();
   box.click();
   expect(getComputedStyle(text).backgroundImage).not.toBe("none");
