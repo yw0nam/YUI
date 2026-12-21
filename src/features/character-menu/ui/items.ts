@@ -1,6 +1,7 @@
 /** The Character menu's items for a pet window: the top level in two columns, and each list. */
 
 import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import { isNoVoice, NO_VOICE_ID } from "../../../io/voice/voices/speaker-selection";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import {
   isFocusChoice,
@@ -226,10 +227,9 @@ export function listItems(
   if (id === "voice")
     return [
       BACK(),
-      // The empty id is no voice.
       ...capped(state.voices, state.voice).map((o) =>
-        o.id === ""
-          ? choice("voice", "", t("character_menu.voice_none"), state.voice, "mute")
+        isNoVoice(o.id)
+          ? choice("voice", NO_VOICE_ID, t("character_menu.voice_none"), state.voice, "mute")
           : choice("voice", o.id, o.label, state.voice),
       ),
       moreItems("voice"),
