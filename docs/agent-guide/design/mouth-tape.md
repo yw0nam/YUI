@@ -8,7 +8,7 @@ The tape shows while one of her lines (a reply, a greeting, a filler or a break-
 
 ## Size and motion
 
-The tape is a square 1.2 times the width of her mouth, between 3 cm and 5.5 cm, 4 mm in front of her lips. Her mouth is found from the vertices her `aa` expression moves; a model with no `aa` expression gets no tape. The tape fades in and out over `--yui-dur-fast` on `--yui-ease` with no movement. Under `prefers-reduced-motion` the Playful etiquette is closed, so no tape shows.
+The tape is a square 1.2 times the width of her mouth, between 3 cm and 5.5 cm, 4 mm in front of her lips, and no wider than 38 % of the width her eyes span, so a wide jaw morph on a narrow face does not reach her cheeks. Her mouth is found from the vertices her `aa` expression moves, and her eyes from those `blink` moves; a model with no `aa` expression gets no tape, and one with no `blink` expression keeps the 5.5 cm bound alone. The tape fades in and out over `--yui-dur-fast` on `--yui-ease` with no movement. Under `prefers-reduced-motion` the Playful etiquette is closed, so no tape shows.
 
 ## The Mouth tape exception
 
