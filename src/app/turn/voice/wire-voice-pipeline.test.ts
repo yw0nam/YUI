@@ -246,6 +246,7 @@ function setup(over: SetupOptions = {}) {
     ttsParamsSettings: { get: over.ttsParams ?? (() => ({})) },
     vadSettings: { get: () => ({ silenceMs, bargeIn }) },
     speakerSelection: { getActive: over.getActive ?? (() => activeSpeaker) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
     voiceInputStatus,

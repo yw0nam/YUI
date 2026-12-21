@@ -7,6 +7,10 @@ import {
 } from "../../../io/chat/vocabulary/express-vocabulary";
 import { motionHoldOf, watchMotionHold } from "../../../io/chat/vocabulary/motion-hold";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
+import {
+  readServerVoiceSchema,
+  type VoiceSchemaStore,
+} from "../../../io/voice/voices/voice-schema-store";
 
 export interface VocabularyWiring {
   /** The renderable vocabulary from the live config, the motion catalog and the adapter's voice spec. */
@@ -36,6 +40,8 @@ export function wireVocabulary(deps: {
   canResolveEmotion: (id: string) => boolean;
   /** Announces each finished VRM load; the emotion ids follow the loaded body. */
   onVrmLoaded: (cb: () => void) => () => void;
+  /** This window's server-discovered voice schemas; a schema change republishes the vocabulary. */
+  voiceSchemaStore: Pick<VoiceSchemaStore, "get" | "subscribe">;
 }): VocabularyWiring {
   const {
     getConfig,
@@ -46,6 +52,7 @@ export function wireVocabulary(deps: {
     onPosture,
     canResolveEmotion,
     onVrmLoaded,
+    voiceSchemaStore,
   } = deps;
   const listeners = new Set<() => void>();
   const announce = (): void => {
@@ -53,9 +60,13 @@ export function wireVocabulary(deps: {
   };
   const vocabulary = (): ExpressVocabulary => {
     const endpoints = getEndpoints();
+    const adapter = ttsAdapterOf(endpoints);
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
-      ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
+      adapter.voiceSpec({
+        model: endpoints.tts_model,
+        serverVoiceSchema: readServerVoiceSchema(voiceSchemaStore, endpoints, adapter),
+      }),
       motionCatalog.agentMotionIds(),
       motionHoldOf(getPosture()),
       canResolveEmotion,
@@ -67,6 +78,7 @@ export function wireVocabulary(deps: {
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
   const unsubscribePosture = watchMotionHold({ getPosture, onPosture, onChange: announce });
   const unsubscribeVrmLoaded = onVrmLoaded(announce);
+  const unsubscribeVoiceSchema = voiceSchemaStore.subscribe(announce);
 
   return {
     vocabulary,
@@ -80,6 +92,7 @@ export function wireVocabulary(deps: {
       unsubscribeEndpoints();
       unsubscribePosture();
       unsubscribeVrmLoaded();
+      unsubscribeVoiceSchema();
     },
   };
 }

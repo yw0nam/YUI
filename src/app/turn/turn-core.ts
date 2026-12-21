@@ -21,6 +21,8 @@ import { appendRecord } from "../../io/chat/record/turn-record-log";
 import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
 import { selectFetch } from "../../io/http/select-fetch";
+import type { ServerVoiceSchemaReader } from "../../io/voice/tts/tts-synth";
+import { readServerVoiceSchema } from "../../io/voice/voices/voice-schema-store";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
@@ -219,6 +221,8 @@ export async function wireTurnCore(
   } = conversation;
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
+  const getServerVoiceSchema: ServerVoiceSchemaReader = (eps, adapter) =>
+    readServerVoiceSchema(speaker.voiceSchemaStore, eps, adapter);
   // Published by connect(); a turn reads it when it builds its client tools.
   let vocabulary: VocabularyWiring | undefined;
   // Whether speech is still owed reaches the tool panels; the panel state is built with the feed below.
@@ -261,6 +265,7 @@ export async function wireTurnCore(
     ttsParamsSettings: settings.ttsParamsSettings,
     vadSettings: settings.vadSettings,
     speakerSelection,
+    getServerVoiceSchema,
     refreshVoiceList,
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
@@ -376,6 +381,7 @@ export async function wireTurnCore(
         onPosture: dispatcher.onPosture,
         canResolveEmotion: renderer.canResolveEmotion,
         onVrmLoaded: phase1.vrm.onVrmLoaded,
+        voiceSchemaStore: speaker.voiceSchemaStore,
       });
       vocabulary = published;
       register(published.dispose);

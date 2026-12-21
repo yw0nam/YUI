@@ -44,6 +44,8 @@ export type TtsParamValues = Record<string, number>;
 export type TtsSynthesisTarget = VoicesRequestOptions & {
   voice?: string;
   params?: TtsParamValues;
+  /** The selected model's voice schema as last fetched from the server. */
+  serverVoiceSchema?: VoiceSchema;
 };
 
 /** The TTS request got no answer: the fetch rejected, or the deadline fired before a response. */
@@ -99,12 +101,18 @@ export abstract class TtsProviderAdapter {
   ): SpeechRequest;
 
   /** The voice direction this provider and model declare; absent when they take none. */
-  protected voiceSchema(_snapshot: { model?: string }): VoiceSchema | null {
-    return null;
+  protected voiceSchema(snapshot: {
+    model?: string;
+    serverVoiceSchema?: VoiceSchema;
+  }): VoiceSchema | null {
+    return snapshot.serverVoiceSchema ?? null;
   }
 
   /** The published voice schema plus the id a backend echoes back with a voice. */
-  voiceSpec(snapshot: { model?: string }): { schema: VoiceSchema; id: string } | null {
+  voiceSpec(snapshot: {
+    model?: string;
+    serverVoiceSchema?: VoiceSchema;
+  }): { schema: VoiceSchema; id: string } | null {
     const schema = this.voiceSchema(snapshot);
     if (schema === null) return null;
     return { schema, id: shortHash(`${this.displayName}\n${JSON.stringify(schema)}`) };
@@ -127,10 +135,11 @@ export abstract class TtsProviderAdapter {
   /** The call's voice when its id and shape fit the live spec; otherwise undefined. */
   private acceptedVoice(
     model: string | undefined,
+    serverVoiceSchema: VoiceSchema | undefined,
     call: TtsSynthCallOptions | undefined,
   ): Record<string, unknown> | undefined {
     if (call?.voice === undefined) return undefined;
-    const spec = this.voiceSpec({ model });
+    const spec = this.voiceSpec({ model, serverVoiceSchema });
     if (spec === null) return undefined;
     if (call.voice_spec_id !== undefined && call.voice_spec_id !== spec.id) return undefined;
     return validVoice(spec.schema, call.voice);
@@ -143,7 +152,7 @@ export abstract class TtsProviderAdapter {
     call?: TtsSynthCallOptions,
   ): Promise<ArrayBuffer> {
     const fetchImpl = target.fetch ?? globalThis.fetch;
-    const voice = this.acceptedVoice(target.model, call);
+    const voice = this.acceptedVoice(target.model, target.serverVoiceSchema, call);
     const request = this.buildRequest(input, voice, {
       model: target.model,
       voice: target.voice,
@@ -193,7 +202,7 @@ export abstract class TtsProviderAdapter {
 
   abstract listVoices(
     conn: VoicesRequestOptions,
-  ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure>;
+  ): Promise<{ kind: "ok"; voices: VoiceEntry[]; voiceSchema?: VoiceSchema } | ServerFailure>;
   /** Absent: the provider takes no uploaded voices. */
   upsertVoice?(opts: UpsertVoiceOptions): Promise<string | undefined>;
   removeVoice?(opts: VoicesRequestOptions & { id: string }): Promise<void>;

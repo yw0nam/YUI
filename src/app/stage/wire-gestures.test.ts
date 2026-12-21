@@ -1,13 +1,52 @@
-import { describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CAMERA_ORBIT_SENSITIVITY } from "../../settings/avatar/camera-settings";
 
-// initDrag is faked so each test can drive the callbacks wireStageGestures hands it and
-// assert the disposer it returns is registered.
-const { initDrag } = vi.hoisted(() => ({ initDrag: vi.fn() }));
+// Tauri is the only boundary faked here; window-drag and the gesture detectors run for real.
+const env = vi.hoisted(() => ({
+  invoke: vi.fn<typeof import("@tauri-apps/api/core").invoke>(),
+  listen: vi.fn<typeof import("@tauri-apps/api/event").listen>(),
+}));
 
-vi.mock("../../io/window/pet/gesture/window-drag", () => ({ initDrag }));
+vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
+  invoke: env.invoke,
+}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: env.listen }));
 
 import { createPatGesture, wireStageGestures } from "./wire-gestures";
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+function pointer(
+  type: string,
+  init: {
+    x?: number;
+    y?: number;
+    button?: number;
+    buttons?: number;
+    pointerId?: number;
+    shiftKey?: boolean;
+  } = {},
+) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: init.x ?? 0,
+    clientY: init.y ?? 0,
+    button: init.button ?? 0,
+    buttons: init.buttons ?? 1,
+    shiftKey: init.shiftKey ?? false,
+  });
+  Object.defineProperty(event, "pointerId", { value: init.pointerId ?? 1 });
+  return event;
+}
 
 describe("createPatGesture", () => {
   function harness() {
@@ -54,23 +93,22 @@ describe("createPatGesture", () => {
 });
 
 describe("wireStageGestures", () => {
-  const setup = async () => {
+  beforeEach(() => {
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
+    env.invoke.mockResolvedValue(undefined as never);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const setup = async (opts: { travelAbort?: Promise<void> } = {}) => {
     const order: string[] = [];
     const registered: Array<() => void> = [];
-    const disposer = vi.fn();
-    let dragOpts:
-      | {
-          onClick?: (pos: { x: number; y: number }) => void;
-          pat?: { onStart(): void };
-          onDragStart?: () => void | Promise<void>;
-          onDragEnd?: () => void;
-          onOrbit?: (delta: { dx: number; dy: number }) => void;
-        }
-      | undefined;
-    initDrag.mockImplementation(async (_stage: unknown, opts: typeof dragOpts) => {
-      dragOpts = opts;
-      return disposer;
-    });
+    const unlisten = vi.fn();
+    env.listen.mockImplementation(async () => unlisten);
+    const stage = document.createElement("div");
 
     let azimuth = 0.2;
     let polar = 1.4;
@@ -83,7 +121,7 @@ describe("wireStageGestures", () => {
         polar = next;
       }),
     };
-    const travelAbort = Promise.resolve();
+    const travelAbort = opts.travelAbort ?? Promise.resolve();
     const locomotion = {
       setDragging: vi.fn((dragging: boolean) => order.push(`setDragging:${dragging}`)),
       cancel: vi.fn(() => order.push("cancel")),
@@ -101,9 +139,17 @@ describe("wireStageGestures", () => {
     const bus = { push: vi.fn() };
 
     await wireStageGestures({
-      stage: {} as HTMLElement,
+      stage,
       bus: bus as never,
-      renderer: { getTapPoints: () => null } as never,
+      renderer: {
+        getTapPoints: () => ({
+          head: { x: 10, y: 20 },
+          chest: null,
+          hips: null,
+          charHpx: 500,
+        }),
+        getCurrentMotion: () => null,
+      } as never,
       getConfig: () =>
         ({
           avatar: {
@@ -111,10 +157,14 @@ describe("wireStageGestures", () => {
               pat_hold_ms: 300,
               spam_window_ms: 1000,
               spam_count: 5,
+              region_radius_frac: 0.18,
               region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
+              bored_cue: { label: "bored" },
+              touch_cue_cooldown_ms: 60_000,
+              touch_emotion_hold_ms: 4_000,
             },
             drag_hold_ms: 500,
-            gesture_cues: { drag_held: {} },
+            gesture_cues: { drag_held: { label: "held" } },
           },
         }) as never,
       getCloseness: () => "neutral",
@@ -128,40 +178,46 @@ describe("wireStageGestures", () => {
     });
 
     return {
+      stage,
       order,
       registered,
-      disposer,
-      dragOpts: dragOpts!,
+      unlisten,
       bus,
       hitTest,
       locomotion,
       cameraSettings,
-      travelAbort,
     };
   };
 
   it("reports a click as a tap after the tap event reached the bus", async () => {
     const s = await setup();
 
-    s.dragOpts.onClick!({ x: 10, y: 20 });
+    s.stage.dispatchEvent(pointer("pointerdown", { x: 10, y: 20, pointerId: 1, buttons: 1 }));
+    s.stage.dispatchEvent(
+      pointer("pointerup", { x: 10, y: 20, pointerId: 1, button: 0, buttons: 0 }),
+    );
 
     expect(s.bus.push).toHaveBeenCalledWith(expect.objectContaining({ event_name: "user.tap" }));
   });
 
   it("reports a pat start as a tap", async () => {
+    vi.useFakeTimers();
     const s = await setup();
 
-    s.dragOpts.pat!.onStart();
+    s.stage.dispatchEvent(pointer("pointerdown", { x: 10, y: 20, pointerId: 1, buttons: 1 }));
+    await vi.advanceTimersByTimeAsync(300);
 
     expect(s.bus.push).toHaveBeenCalledWith(
       expect.objectContaining({ event_name: "user.pat_start" }),
     );
   });
 
-  it("on drag start cancels locomotion, suspends the hit-test and returns the travel abort", async () => {
-    const s = await setup();
+  it("on drag start cancels locomotion, suspends the hit-test and waits for the travel abort", async () => {
+    const abort = deferred();
+    const s = await setup({ travelAbort: abort.promise });
 
-    const result = s.dragOpts.onDragStart!();
+    s.stage.dispatchEvent(pointer("pointerdown", { x: 0, y: 0, pointerId: 1, buttons: 1 }));
+    s.stage.dispatchEvent(pointer("pointermove", { x: 10, y: 0, pointerId: 1, buttons: 1 }));
 
     expect(s.order).toEqual(["setDragging:true", "noteUserDrag", "cancel", "suspend"]);
     expect(s.bus.push).toHaveBeenCalledTimes(1);
@@ -171,14 +227,22 @@ describe("wireStageGestures", () => {
         event_name: "user.drag_start",
       }),
     );
-    // The drag start hands the OS drag the still-unparking travel's abort promise itself.
-    expect(result).toBe(s.travelAbort);
+    expect(env.invoke).not.toHaveBeenCalledWith("drag_window");
+
+    abort.resolve();
+    await vi.waitFor(() => expect(env.invoke).toHaveBeenCalledWith("drag_window"));
   });
 
   it("on drag end resumes the hit-test and reports the release", async () => {
     const s = await setup();
+    s.stage.dispatchEvent(pointer("pointerdown", { x: 0, y: 0, pointerId: 1, buttons: 1 }));
+    s.stage.dispatchEvent(pointer("pointermove", { x: 10, y: 0, pointerId: 1, buttons: 1 }));
+    s.order.length = 0;
+    s.bus.push.mockClear();
 
-    s.dragOpts.onDragEnd!();
+    s.stage.dispatchEvent(
+      pointer("pointerup", { x: 10, y: 0, pointerId: 1, button: 0, buttons: 0 }),
+    );
 
     expect(s.order).toEqual(["setDragging:false", "resume", "noteUserDragEnd"]);
     expect(s.bus.push).toHaveBeenCalledTimes(1);
@@ -193,27 +257,48 @@ describe("wireStageGestures", () => {
   it("orbits the camera by the pointer delta times the sensitivity", async () => {
     const s = await setup();
 
-    s.dragOpts.onOrbit!({ dx: 20, dy: -10 });
+    s.stage.dispatchEvent(
+      pointer("pointerdown", { x: 0, y: 0, pointerId: 2, buttons: 1, shiftKey: true }),
+    );
+    s.stage.dispatchEvent(
+      pointer("pointermove", { x: 20, y: -10, pointerId: 2, buttons: 1, shiftKey: true }),
+    );
+    s.stage.dispatchEvent(
+      pointer("pointerup", { x: 20, y: -10, pointerId: 2, button: 0, buttons: 0, shiftKey: true }),
+    );
 
     expect(s.cameraSettings.setAzimuth).toHaveBeenCalledWith(0.2 + 20 * CAMERA_ORBIT_SENSITIVITY);
     expect(s.cameraSettings.setPolar).toHaveBeenCalledWith(1.4 - -10 * CAMERA_ORBIT_SENSITIVITY);
+    expect(s.hitTest.suspend).toHaveBeenCalledTimes(1);
+    expect(s.hitTest.resume).toHaveBeenCalledTimes(1);
   });
 
   it("leaves her stored orbit alone while a hold keeps her geometry, as on the settings stage", async () => {
     const s = await setup();
     s.locomotion.keepsGeometry.mockReturnValue(true);
 
-    s.dragOpts.onOrbit!({ dx: 20, dy: -10 });
+    s.stage.dispatchEvent(
+      pointer("pointerdown", { x: 0, y: 0, pointerId: 2, buttons: 1, shiftKey: true }),
+    );
+    s.stage.dispatchEvent(
+      pointer("pointermove", { x: 20, y: -10, pointerId: 2, buttons: 1, shiftKey: true }),
+    );
 
     expect(s.cameraSettings.setAzimuth).not.toHaveBeenCalled();
     expect(s.cameraSettings.setPolar).not.toHaveBeenCalled();
   });
 
-  it("registers initDrag's disposer", async () => {
+  it("registers initDrag's disposer, which detaches every gesture listener", async () => {
     const s = await setup();
+    expect(s.unlisten).not.toHaveBeenCalled();
 
-    expect(s.disposer).not.toHaveBeenCalled();
-    for (const teardown of s.registered) teardown();
-    expect(s.disposer).toHaveBeenCalledTimes(1);
+    for (const teardown of s.registered.splice(0)) teardown();
+
+    expect(s.unlisten).toHaveBeenCalledTimes(1);
+    s.stage.dispatchEvent(pointer("pointerdown", { x: 10, y: 20, pointerId: 1, buttons: 1 }));
+    s.stage.dispatchEvent(
+      pointer("pointerup", { x: 10, y: 20, pointerId: 1, button: 0, buttons: 0 }),
+    );
+    expect(s.bus.push).not.toHaveBeenCalled();
   });
 });
