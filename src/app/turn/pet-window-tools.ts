@@ -63,6 +63,8 @@ export function createPetWindowTools(deps: {
   run: YuiRunWindowPorts;
   /** The local read and search tools' ports. */
   localAccess: LocalAccessToolsDeps;
+  /** The read-only Artifact window's show_artifact tool (declared in Tauri windows only). */
+  artifactTool: ClientTool;
 }): {
   tools: ClientTool[];
   setLocomotion(locomotion: Locomotion): void;
@@ -124,6 +126,7 @@ export function createPetWindowTools(deps: {
     mood,
     address,
     ...(deps.bound ? [] : [...createAvatarTools(getExecutor), createLookScreenTool(screen)]),
+    deps.artifactTool,
     createYuiRunTool({ ...deps.run, namespaces }),
     ...createLocalAccessTools(deps.localAccess),
   ];

@@ -4,12 +4,12 @@
 use tauri::{Runtime, Window};
 
 fn joins_every_space(label: &str) -> bool {
-    ["pet-", "message-", "ask-"]
+    ["pet-", "message-", "ask-", "artifact-"]
         .iter()
         .any(|prefix| label.strip_prefix(prefix).is_some_and(|id| !id.is_empty()))
         || matches!(
             label,
-            "main" | "message" | "unified" | "character-menu" | "ask"
+            "main" | "message" | "unified" | "character-menu" | "ask" | "artifact"
         )
 }
 
@@ -62,6 +62,8 @@ mod tests {
             "character-menu",
             "ask",
             "ask-mio",
+            "artifact",
+            "artifact-mio",
         ] {
             assert!(joins_every_space(label), "{label} must join every space");
         }
@@ -72,6 +74,7 @@ mod tests {
             "devtools",
             "pet-",
             "settings-",
+            "artifact-",
         ] {
             assert!(
                 !joins_every_space(label),

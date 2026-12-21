@@ -7,6 +7,7 @@ const hoisted = vi.hoisted(() => {
     tauri: true,
     windows: new Map<string, FakeWin>(),
     failCreate: false,
+    created: [] as Array<Record<string, unknown>>,
     moveListeners: new Set<() => void>(),
   };
   interface FakeWin {
@@ -18,6 +19,10 @@ const hoisted = vi.hoisted(() => {
     destroy: ReturnType<typeof vi.fn>;
     once: ReturnType<typeof vi.fn>;
     onMoved: ReturnType<typeof vi.fn>;
+    onResized: ReturnType<typeof vi.fn>;
+    outerPosition: ReturnType<typeof vi.fn>;
+    outerSize: ReturnType<typeof vi.fn>;
+    scaleFactor: ReturnType<typeof vi.fn>;
   }
   const makeWin = (label: string): FakeWin => {
     const win: FakeWin = {
@@ -44,43 +49,38 @@ const hoisted = vi.hoisted(() => {
           state.moveListeners.delete(cb);
         };
       }),
+      onResized: vi.fn(async () => () => {}),
+      outerPosition: vi.fn(async () => ({ x: 532, y: 100 })),
+      outerSize: vi.fn(async () => ({ width: 436, height: 476 })),
+      scaleFactor: vi.fn(async () => 1),
     };
     return win;
   };
   return { state, makeWin };
 });
 
-vi.mock("../../../../tauri-env", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../tauri-env")>()),
-  isTauri: () => hoisted.state.tauri,
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(async (cmd: string, payload?: { options?: Record<string, unknown> }) => {
+    if (cmd === "create_app_window") {
+      if (hoisted.state.failCreate) throw new Error("os refused");
+      const opts = payload?.options ?? {};
+      hoisted.state.created.push(opts);
+      const label = String(opts.label ?? "");
+      hoisted.state.windows.set(label, hoisted.makeWin(label));
+      return null;
+    }
+    return { x: 532, y: 100, width: 436, height: 476 };
+  }),
 }));
 
-vi.mock("../../../../io/window/openers/create-app-window", () => ({
-  createAppWindow: vi.fn(async (label: string) => {
-    if (hoisted.state.failCreate) throw new Error("os refused");
-    const win = hoisted.makeWin(label);
-    hoisted.state.windows.set(label, win);
-    return win;
-  }),
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => hoisted.makeWin("main"),
 }));
 
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: {
     getByLabel: vi.fn(async (label: string) => hoisted.state.windows.get(label) ?? null),
   },
-}));
-
-vi.mock("../../../../io/window/geometry/tauri-frame-window", () => ({
-  screenWindow: () => ({
-    frame: vi.fn(async () => ({ x: 532, y: 100, width: 436, height: 476 })),
-    resize: vi.fn(async () => {}),
-    moveTo: vi.fn(async () => {}),
-    onMoved: vi.fn(async (cb: (p: { x: number; y: number }) => void) => {
-      const fn = () => cb({ x: 100, y: 100 });
-      hoisted.state.moveListeners.add(fn);
-      return () => hoisted.state.moveListeners.delete(fn);
-    }),
-  }),
 }));
 
 function makeBridge() {
@@ -114,16 +114,24 @@ function makeBridge() {
 }
 
 describe("createArtifactWindowController", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     hoisted.state.tauri = true;
     hoisted.state.windows.clear();
     hoisted.state.failCreate = false;
+    hoisted.state.created.length = 0;
     hoisted.state.moveListeners.clear();
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
     vi.useFakeTimers();
+    await Promise.all([
+      import("@tauri-apps/api/core"),
+      import("@tauri-apps/api/window"),
+      import("@tauri-apps/api/webviewWindow"),
+    ]);
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("opens non-always-on-top, waits for presented ack, and reports shown/updated", async () => {
@@ -136,12 +144,20 @@ describe("createArtifactWindowController", () => {
       openUrl,
     });
 
+    const flush = async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
     const first = ctrl.show({ title: "Doc", kind: "markdown", content: "# Hi" });
-    await vi.runAllTimersAsync().catch(() => {});
+    await flush();
     b.emitOp({ op: "ready" });
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
     const p1 = b.sent[0];
+    expect(hoisted.state.created[0]).toMatchObject({
+      label: "artifact",
+      url: "artifact.html",
+      alwaysOnTop: false,
+      focus: false,
+    });
     expect(p1).toBeDefined();
     b.emitOp({ op: "presented", generation: p1.generation, version: p1.version });
     expect(await first).toEqual({ id: p1.id, updated: false });
@@ -152,7 +168,7 @@ describe("createArtifactWindowController", () => {
       kind: "markdown",
       content: "# Updated",
     });
-    await Promise.resolve();
+    await flush();
     const p2 = b.sent[1];
     expect(p2.updated).toBe(true);
     expect(p2.version).toBeGreaterThan(p1.version);
@@ -171,16 +187,17 @@ describe("createArtifactWindowController", () => {
       openUrl,
     });
 
+    const flush = async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
     const p = ctrl.show({
       title: "Links",
       kind: "markdown",
       content: "[good](https://example.com/ok) [bad](http://example.com/no)",
     });
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
     b.emitOp({ op: "ready" });
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
     const shown = b.sent[0];
     expect(shown).toBeDefined();
     b.emitOp({ op: "presented", generation: shown.generation, version: shown.version });
@@ -190,11 +207,26 @@ describe("createArtifactWindowController", () => {
     expect(shown.links).toHaveLength(1);
     expect(shown.links[0]?.url).toBe("https://example.com/ok");
 
-    b.emitOp({ op: "open_link", generation: shown.generation + 9, version: shown.version, linkId: goodId });
-    b.emitOp({ op: "open_link", generation: shown.generation, version: shown.version, linkId: "unknown" });
+    b.emitOp({
+      op: "open_link",
+      generation: shown.generation + 9,
+      version: shown.version,
+      linkId: goodId,
+    });
+    b.emitOp({
+      op: "open_link",
+      generation: shown.generation,
+      version: shown.version,
+      linkId: "unknown",
+    });
     expect(openUrl).not.toHaveBeenCalled();
 
-    b.emitOp({ op: "open_link", generation: shown.generation, version: shown.version, linkId: goodId });
+    b.emitOp({
+      op: "open_link",
+      generation: shown.generation,
+      version: shown.version,
+      linkId: goodId,
+    });
     expect(openUrl).toHaveBeenCalledExactlyOnceWith("https://example.com/ok");
     ctrl.dispose();
   });
@@ -223,13 +255,20 @@ describe("createArtifactWindowController", () => {
       bridge: b.bridge,
       openUrl: vi.fn(),
     });
+    const flush = async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
     const first = ctrl.show({ title: "First", kind: "text", content: "one" });
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
     b.emitOp({ op: "ready" });
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
     const p1 = b.sent[0];
+    expect(hoisted.state.created[0]).toMatchObject({
+      label: "artifact",
+      url: "artifact.html",
+      alwaysOnTop: false,
+      focus: false,
+    });
     expect(p1).toBeDefined();
     b.emitOp({ op: "presented", generation: p1.generation, version: p1.version });
     await first;
@@ -237,7 +276,7 @@ describe("createArtifactWindowController", () => {
     // Start close exit, then immediately reopen before EXIT_MS passes.
     b.emitOp({ op: "close", generation: p1.generation });
     const second = ctrl.reopen();
-    await Promise.resolve();
+    await flush();
     const p2 = b.sent[1];
     b.emitOp({ op: "presented", generation: p2.generation, version: p2.version });
     await second;

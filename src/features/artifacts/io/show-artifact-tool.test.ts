@@ -4,7 +4,9 @@ import { createShowArtifactTool } from "./show-artifact-tool";
 
 describe("createShowArtifactTool", () => {
   it("declares show_artifact with panel none, localStatus true, and oneWay unset", () => {
-    const tool = createShowArtifactTool({ show: vi.fn(async () => ({ id: "a1", updated: false })) });
+    const tool = createShowArtifactTool({
+      show: vi.fn(async () => ({ id: "a1", updated: false })),
+    });
     expect(tool.name).toBe("show_artifact");
     expect(tool.panel).toBe("none");
     expect(tool.localStatus).toBe(true);
@@ -36,9 +38,9 @@ describe("createShowArtifactTool", () => {
     expect(
       await tool.execute({ title: "T", kind: "text", content: "hi", artifact_id: "   " }),
     ).toBe("error: invalid field artifact_id");
-    expect(
-      await tool.execute({ title: "T", kind: "text", content: "hi", extra: true }),
-    ).toBe("error: unknown field extra");
+    expect(await tool.execute({ title: "T", kind: "text", content: "hi", extra: true })).toBe(
+      "error: unknown field extra",
+    );
     expect(show).not.toHaveBeenCalled();
   });
 
@@ -47,7 +49,7 @@ describe("createShowArtifactTool", () => {
     const tool = createShowArtifactTool({ show });
     // Each Hangul syllable is 3 UTF-8 bytes.
     const exact = "가".repeat(Math.floor(ARTIFACT_MAX_BYTES / 3));
-    const over = exact + "가";
+    const over = `${exact}가`;
 
     expect(await tool.execute({ title: "Korean", kind: "text", content: exact })).toBe(
       "ok: shown a1",
@@ -66,9 +68,9 @@ describe("createShowArtifactTool", () => {
       .mockResolvedValueOnce({ error: "couldn't open artifact window" });
     const tool = createShowArtifactTool({ show });
 
-    expect(
-      await tool.execute({ title: "Plan", kind: "markdown", content: "# Hello" }),
-    ).toBe("ok: shown art-1");
+    expect(await tool.execute({ title: "Plan", kind: "markdown", content: "# Hello" })).toBe(
+      "ok: shown art-1",
+    );
     expect(
       await tool.execute({
         title: "Plan",

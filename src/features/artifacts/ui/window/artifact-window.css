@@ -1,0 +1,696 @@
+/* Read-only Artifact window — Hearthlight editorial sheet (D-72). */
+
+:root {
+  --yui-artifact-sheet: oklch(0.992 0.006 84);
+  --yui-artifact-code-bg: oklch(0.968 0.007 82);
+  --yui-artifact-table-head: oklch(0.966 0.007 82);
+  --yui-artifact-tag-bg: oklch(0.35 0.025 65 / 0.06);
+}
+
+:root[data-theme="hearth"] {
+  --yui-artifact-sheet: oklch(0.185 0.013 68);
+  --yui-artifact-code-bg: oklch(0.152 0.012 68);
+  --yui-artifact-table-head: oklch(0.212 0.013 68);
+  --yui-artifact-tag-bg: oklch(0.96 0.01 80 / 0.07);
+}
+
+.yui-artifact-root {
+  width: 100%;
+  height: 100%;
+}
+
+/* Transparent 8px shadow margin so --yui-float is never clipped at OS window bounds. */
+.yui-artifact-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.yui-artifact-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--yui-radius);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-artifact-sheet);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.6;
+  outline: none;
+  opacity: 0;
+  transform: translateX(-8px) scale(0.975);
+  transform-origin: 0% 36%;
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-artifact-window[data-side="left"] {
+  transform: translateX(8px) scale(0.975);
+  transform-origin: 100% 36%;
+}
+
+.yui-artifact-window.is-instant {
+  transition: none;
+}
+
+.yui-artifact-window.is-entered {
+  opacity: 1;
+  transform: none;
+}
+
+/* Symmetric exit back along the entrance axis (140ms ease-out). */
+.yui-artifact-window.is-closing {
+  opacity: 0;
+  transform: translateX(-8px) scale(0.975);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-window[data-side="left"].is-closing {
+  transform: translateX(8px) scale(0.975);
+}
+
+.yui-artifact-window:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-artifact-window ::selection {
+  background: var(--yui-accent-faint);
+  color: var(--yui-text);
+}
+
+/* Compositor-pure top 1px hairline sweep on matching in-place updates. */
+.yui-artifact-window::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--yui-accent);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: 0% 50%;
+  pointer-events: none;
+  z-index: 4;
+  transition:
+    opacity 240ms var(--yui-ease),
+    transform 240ms var(--yui-ease);
+}
+
+.yui-artifact-window.is-updating::before {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+
+/* Seamless editorial header directly on the warm paper/ember sheet surface. */
+.yui-artifact__head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 16px 13px 18px;
+  border-bottom: 1px solid var(--yui-edge);
+  background: transparent;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.yui-artifact__head:active {
+  cursor: grabbing;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__head {
+  align-items: center;
+  padding: 11px 14px 10px 16px;
+  gap: 10px;
+}
+
+.yui-artifact__title-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__title-block {
+  gap: 2px;
+}
+
+.yui-artifact__title {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__title {
+  font-size: var(--yui-fs-head);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+
+.yui-artifact__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-artifact__kind-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-artifact-tag-bg);
+  color: var(--yui-text-dim);
+  font-weight: 500;
+  font-size: var(--yui-fs-caption);
+}
+
+.yui-artifact__kind-pill[data-mono="true"] {
+  font-family: var(--yui-font-mono);
+}
+
+.yui-artifact__meta-sep {
+  color: var(--yui-edge-strong);
+  user-select: none;
+}
+
+.yui-artifact__stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact__stamp.is-fresh {
+  color: var(--yui-accent-ink);
+  font-weight: 500;
+}
+
+.yui-artifact__stamp-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  flex: none;
+}
+
+/* Header controls: Copy + Close (Two-Stroke Rule: 15px icons at stroke 1.5). */
+.yui-artifact__actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yui-artifact__copy,
+.yui-artifact__close {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: var(--yui-radius-control);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact__copy {
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge-strong);
+  background: transparent;
+  color: var(--yui-text-dim);
+  white-space: nowrap;
+}
+
+.yui-artifact__copy svg,
+.yui-artifact__close svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  stroke-width: 1.5;
+}
+
+.yui-artifact__copy-icon-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+}
+
+.yui-artifact__copy-icon-wrap svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact__copy-icon-wrap .icon-check {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.yui-artifact__copy.is-copied .yui-artifact__copy-icon-wrap .icon-copy {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.yui-artifact__copy.is-copied .yui-artifact__copy-icon-wrap .icon-check {
+  opacity: 1;
+  transform: none;
+}
+
+.yui-artifact__copy.is-copied {
+  border-color: var(--yui-ok-soft);
+  color: var(--yui-ok);
+  background: color-mix(in oklch, var(--yui-ok) 8%, transparent);
+}
+
+.yui-artifact__copy.is-copy-failed {
+  border-color: var(--yui-danger-soft);
+  color: var(--yui-danger);
+  background: var(--yui-danger-faint);
+}
+
+.yui-artifact__close {
+  width: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--yui-text-mute);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__copy:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+  .yui-artifact__copy.is-copied:hover:not(:disabled) {
+    color: var(--yui-ok);
+  }
+  .yui-artifact__copy.is-copy-failed:hover:not(:disabled) {
+    color: var(--yui-danger);
+  }
+  .yui-artifact__close:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+.yui-artifact__copy:active:not(:disabled),
+.yui-artifact__close:active {
+  transform: scale(0.97);
+}
+
+.yui-artifact__copy:focus-visible,
+.yui-artifact__close:focus-visible,
+.yui-artifact__ext-link:focus-visible,
+.yui-artifact-window:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+:root[data-theme="hearth"] .yui-artifact__copy:focus-visible,
+:root[data-theme="hearth"] .yui-artifact__close:focus-visible,
+:root[data-theme="hearth"] .yui-artifact__ext-link:focus-visible,
+:root[data-theme="hearth"] .yui-artifact-window:focus-visible {
+  outline-color: var(--yui-accent);
+}
+
+/* Scrollable reading body with neutral compositor-only in-place update wash. */
+.yui-artifact__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 16px 18px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__body {
+  padding: 14px 16px 22px;
+}
+
+.yui-artifact__body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--yui-selected);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--yui-ease);
+}
+
+.yui-artifact__body.is-flash::after {
+  opacity: 1;
+  transition: opacity 160ms var(--yui-ease);
+}
+
+.yui-artifact__body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.yui-artifact__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.yui-artifact__body::-webkit-scrollbar-thumb {
+  background: var(--yui-edge-strong);
+  border-radius: var(--yui-radius-pill);
+}
+
+/* Editorial prose hierarchy (mapped to --yui-fs-* tokens, 68ch measure). */
+.yui-artifact__prose {
+  font-size: var(--yui-fs-body);
+  line-height: 1.66;
+  color: var(--yui-text);
+  overflow-wrap: break-word;
+}
+
+.yui-artifact__prose p,
+.yui-artifact__prose ul,
+.yui-artifact__prose ol,
+.yui-artifact__prose blockquote,
+.yui-artifact__prose h1,
+.yui-artifact__prose h2,
+.yui-artifact__prose h3,
+.yui-artifact__prose h4 {
+  max-width: 68ch;
+}
+
+.yui-artifact__prose > :first-child {
+  margin-top: 0;
+}
+
+.yui-artifact__prose > :last-child {
+  margin-bottom: 0;
+}
+
+.yui-artifact__prose h1 {
+  margin: 1.35em 0 0.5em;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+}
+
+.yui-artifact__prose h2 {
+  margin: 1.35em 0 0.45em;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.34;
+  letter-spacing: -0.012em;
+}
+
+.yui-artifact-window:lang(ko) .yui-artifact__title,
+.yui-artifact-window:lang(ja) .yui-artifact__title,
+.yui-artifact-window:lang(ko) .yui-artifact__prose h1,
+.yui-artifact-window:lang(ja) .yui-artifact__prose h1,
+.yui-artifact-window:lang(ko) .yui-artifact__prose h2,
+.yui-artifact-window:lang(ja) .yui-artifact__prose h2 {
+  letter-spacing: 0;
+}
+
+.yui-artifact__prose h3,
+.yui-artifact__prose h4,
+.yui-artifact__prose h5,
+.yui-artifact__prose h6 {
+  margin: 1.15em 0 0.35em;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.38;
+}
+
+.yui-artifact__prose p {
+  margin: 0.6em 0;
+}
+
+.yui-artifact__prose ul,
+.yui-artifact__prose ol {
+  margin: 0.55em 0;
+  padding-left: 1.25em;
+}
+
+.yui-artifact__prose li {
+  margin: 0.28em 0;
+}
+
+.yui-artifact__prose li::marker {
+  color: var(--yui-text-mute);
+}
+
+.yui-artifact__prose strong {
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.yui-artifact__prose blockquote {
+  margin: 0.75em 0;
+  padding: 2px 0 2px 12px;
+  border-left: 1px solid var(--yui-edge-strong);
+  color: var(--yui-text-dim);
+}
+
+.yui-artifact__prose hr {
+  margin: 1.15em 0;
+  border: 0;
+  border-top: 1px solid var(--yui-edge);
+}
+
+.yui-artifact__prose code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 0.08em 0.35em;
+  border-radius: 5px;
+  background: var(--yui-artifact-code-bg);
+}
+
+.yui-artifact__prose pre {
+  margin: 0.75em 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-artifact-code-bg);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.6;
+}
+
+.yui-artifact__prose pre code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.yui-artifact__ext-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-link);
+  background: none;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  cursor: pointer;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__ext-link:hover {
+    color: var(--yui-accent-ink);
+    text-decoration-color: var(--yui-accent);
+  }
+}
+
+/* Borderless editorial GFM table (hairline horizontal dividers only). */
+.yui-artifact__table-wrap {
+  margin: 0.85em 0 1.15em;
+  overflow-x: auto;
+  border-top: 1px solid var(--yui-edge);
+  border-bottom: 1px solid var(--yui-edge);
+}
+
+.yui-artifact__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-body);
+  line-height: 1.45;
+}
+
+.yui-artifact__table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  background: var(--yui-artifact-table-head);
+  border-bottom: 1px solid var(--yui-edge);
+  white-space: nowrap;
+}
+
+.yui-artifact__table td {
+  padding: 8px 10px;
+  color: var(--yui-text);
+  border-bottom: 1px solid var(--yui-edge);
+  vertical-align: top;
+}
+
+.yui-artifact__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Recessed code surface inside the sheet. */
+.yui-artifact__code-surface {
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-artifact-code-bg);
+  overflow: hidden;
+}
+
+.yui-artifact__code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--yui-edge);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-artifact__code-lang {
+  font-family: var(--yui-font-mono);
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+
+.yui-artifact__code-pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.62;
+  tab-size: 2;
+  color: var(--yui-text);
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+
+/* Restrained Hearthlight syntax palette: ink, dim, mute, and amber-ink. */
+.yui-art-tok--kw {
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.yui-art-tok--str {
+  color: var(--yui-accent-ink);
+}
+
+.yui-art-tok--num {
+  color: var(--yui-accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-art-tok--cmt {
+  color: var(--yui-text-mute);
+  font-style: italic;
+}
+
+/* Plain text artifact body. */
+.yui-artifact__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.66;
+  color: var(--yui-text);
+}
+
+/* Visually hidden live region for screen reader announcements. */
+.yui-artifact__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Reduced motion: gentle 140ms opacity-only transitions, zero spatial transforms. */
+@media (prefers-reduced-motion: reduce) {
+  .yui-artifact-window,
+  .yui-artifact-window[data-side="left"],
+  .yui-artifact-window.is-entered,
+  .yui-artifact-window.is-closing,
+  .yui-artifact-window[data-side="left"].is-closing {
+    transform: none;
+    transition-property: opacity;
+    transition-duration: var(--yui-dur-fast);
+  }
+
+  .yui-artifact-window::before {
+    transform: scaleX(1);
+    transition-property: opacity;
+    transition-duration: var(--yui-dur-fast);
+  }
+
+  .yui-artifact__copy:active,
+  .yui-artifact__close:active {
+    transform: none;
+  }
+
+  .yui-artifact__copy-icon-wrap svg {
+    transform: none;
+    transition-property: opacity;
+  }
+}

@@ -13,6 +13,7 @@ pub fn page_for(caller: &str, label: &str) -> Option<&'static str> {
             "unified" => Some("unified.html"),
             "character-menu" => Some("character-menu.html"),
             "threads" => Some("threads.html"),
+            "artifact" => Some("artifact.html"),
             _ => label
                 .strip_prefix("pet-")
                 .filter(|id| !id.is_empty())
@@ -24,6 +25,7 @@ pub fn page_for(caller: &str, label: &str) -> Option<&'static str> {
         ("settings-", "settings.html"),
         ("message-", "message.html"),
         ("ask-", "ask.html"),
+        ("artifact-", "artifact.html"),
     ]
     .into_iter()
     .find_map(|(prefix, page)| (label.strip_prefix(prefix) == Some(id)).then_some(page))
@@ -72,17 +74,23 @@ mod tests {
             ("main", "pet-a", Some("index.html")),
             ("main", "pet-", None),
             ("main", "threads", Some("threads.html")),
+            ("main", "artifact", Some("artifact.html")),
             ("main", "settings-a", None),
             ("pet-b", "settings-b", Some("settings.html")),
             ("pet-b", "message-b", Some("message.html")),
             ("pet-b", "ask-b", Some("ask.html")),
+            ("pet-b", "artifact-b", Some("artifact.html")),
             ("pet-b", "ask-a", None),
+            ("pet-b", "artifact-a", None),
+            ("pet-b", "artifact", None),
             ("pet-b", "pet-a", None),
             ("pet-b", "settings", None),
             ("pet-b", "threads", None),
             ("pet-b", "main", None),
             ("pet-", "ask-", None),
+            ("pet-", "artifact-", None),
             ("ask-b", "pet-a", None),
+            ("artifact-b", "pet-a", None),
             ("settings", "pet-a", None),
         ] {
             assert_eq!(page_for(caller, label), page, "{caller} -> {label}");

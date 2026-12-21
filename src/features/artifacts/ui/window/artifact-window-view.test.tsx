@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createArtifactWindowView } from "./artifact-window-view";
 
-vi.mock("../../../../ui/copy-text/copy-text", () => ({
-  copyText: vi.fn(async () => true),
-}));
-
-import { copyText } from "../../../../ui/copy-text/copy-text";
+const writeText = vi.fn(async (_text: string) => {});
+Object.defineProperty(navigator, "clipboard", {
+  configurable: true,
+  value: { writeText },
+});
 
 const views: Array<{ dispose(): void }> = [];
 function mountView(opts?: { startDragging?: () => void }) {
@@ -37,7 +37,7 @@ describe("createArtifactWindowView", () => {
       title: "Safety",
       kind: "markdown",
       content:
-        'Hello <script>alert(1)</script> ![x](https://evil.example/a.png) [ok](https://example.com/ok) [bad](javascript:alert(2)) [http](http://example.com)',
+        "Hello <script>alert(1)</script> ![x](https://evil.example/a.png) [ok](https://example.com/ok) [bad](javascript:alert(2)) [http](http://example.com)",
       shownAt: 1000,
       updated: false,
       version: 1,
@@ -106,13 +106,13 @@ describe("createArtifactWindowView", () => {
     expect(copyBtn).not.toBeNull();
     expect(live).not.toBeNull();
 
-    vi.mocked(copyText).mockResolvedValueOnce(false);
+    writeText.mockRejectedValueOnce(new Error("clipboard denied"));
     copyBtn!.click();
     await Promise.resolve();
     await Promise.resolve();
     expect(copyBtn!.classList.contains("is-copied")).toBe(false);
 
-    vi.mocked(copyText).mockResolvedValueOnce(true);
+    writeText.mockResolvedValueOnce(undefined);
     copyBtn!.click();
     await Promise.resolve();
     await Promise.resolve();
