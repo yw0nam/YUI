@@ -2,7 +2,8 @@
  * schedule_source — clock-time schedule firing source.
  *
  * Subscribes to the shared `os_event` channel, reads bare `os_idle_tick`, and
- * fires `schedule.<cue_id>` (tier2) within two hours after `cue.time`, at most one cue per tick.
+ * fires `schedule.<cue_id>` (tier2) within two hours after `cue.time`, clamped to local midnight,
+ * at most one cue per tick.
  * A cue pushes once per local day per run; it is persisted as fired only once its turn ends ok
  * (`markSpoken`), so a restart inside its grace window brings back a cue that was never spoken.
  * `isEnabled()` and per-cue `enabled` gate firing only — toggling does not stop the subscription.
@@ -93,10 +94,9 @@ export function createScheduleSource(deps: ScheduleSourceDeps): ScheduleSource {
       const cueMinutes = cueHour * 60 + cueMinute;
       if (!Number.isFinite(cueMinutes)) continue;
       const delta = nowMinutes - cueMinutes;
-      // ponytail: the window clamps at midnight, so a 23:00 cue gets 60 minutes, not 120 — wrap
-      // it if that bites.
       const key = `${cue.id}@${dayKey}`;
       if (!cue.enabled || fired.isFired(cue.id, dayKey) || pushed.has(key)) continue;
+      // Late-evening cues clamp at local midnight (see expiresAtOf).
       if (delta < 0 || delta > GRACE_MINUTES) continue;
       const env: BusEnvelope = {
         source: "timer_scheduler",
