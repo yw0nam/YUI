@@ -150,7 +150,7 @@ function renderBody(bodyState: ClientContext["body_state"]): string | undefined 
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
     : "";
-  // The duration is the posture's, so a fact with its own start comes after it.
+  // The tape follows the duration, which is the posture's: before it, a model read the minutes as the tape's.
   return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${mouth}${holds}`;
 }
 
