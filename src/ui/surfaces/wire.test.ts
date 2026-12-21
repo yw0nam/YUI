@@ -233,6 +233,32 @@ describe("wireMessageSurfaces", () => {
     expect(mount.querySelector(".yui-bubble")?.classList.contains("is-dismissing")).toBe(true);
   });
 
+  it("reports a chat line on the character window's own bubble and stops after unsubscribe", async () => {
+    const seen: boolean[] = [];
+    const { result } = await setup({ mode: "docked" });
+    const off = result.surfaces.onLineShown((shown) => seen.push(shown));
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([true]);
+
+    off();
+    result.surfaces.hideSpeech();
+    expect(seen).toEqual([true]);
+  });
+
+  it("keeps the listener silent for a line of hers begun in the popped message window", async () => {
+    const seen: boolean[] = [];
+    const { result, messageWindowSettings } = await setup({ mode: "popped" });
+    result.surfaces.onLineShown((shown) => seen.push(shown));
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([]);
+
+    messageWindowSettings.setMode("docked");
+    result.surfaces.beginSpeech({ turn_id: "t2", event_name: "user.text_submitted" });
+    expect(seen).toEqual([true]);
+  });
+
   it("returns the local, remote, and routed surfaces it built", async () => {
     const { result, mount } = await setup({ mode: "docked" });
     await settle();
