@@ -6,7 +6,7 @@ import "./resize";
 import { baseline, initializeBody } from "./character/body";
 import { setBaseline } from "./character/motion";
 import { startLoop } from "./loop";
-import { startSession, startStory } from "./story";
+import { startSession, startStory } from "./story-live";
 import { onTerminalPlaced, placeScene } from "./terminal";
 
 if (import.meta.env.DEV) {

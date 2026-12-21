@@ -12,6 +12,8 @@ export function createTtsServerCheck(deps: {
   getApiKey: () => Promise<string | undefined>;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   adapters?: typeof import("../tts-providers/tts-adapters").TTS_ADAPTERS;
+  /** Environment fetch selection; absent uses the shared selectFetch. */
+  selectFetch?: typeof selectFetch;
 }): () => Promise<ServerCheck | null> {
   return async () => {
     const eps = deps.getEndpoints();
@@ -19,7 +21,7 @@ export function createTtsServerCheck(deps: {
     const adapter = ttsAdapterOf(eps, deps.adapters);
     if (adapter.checkHealth) {
       const apiKey = await deps.getApiKey();
-      const f = (await selectFetch()) ?? globalThis.fetch;
+      const f = (await (deps.selectFetch ?? selectFetch)()) ?? globalThis.fetch;
       return adapter.checkHealth({ baseUrl: eps.tts_base_url, apiKey, fetch: f });
     }
     const outcome = await deps.refreshVoiceList();

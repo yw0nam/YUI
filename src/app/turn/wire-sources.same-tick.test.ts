@@ -1,10 +1,10 @@
 /**
  * wire-sources.same-tick.test.ts — one idle tick due for both the idle check-in and the schedule greeting.
  *
- * Pins the full pipeline the way bootstrap composes it: the real proactive and schedule
+ * Pins the full pipeline the way bootstrap composes it: the real proactive, schedule and milestone
  * sources over the shared `os_event` channel (proactive registered first), the real event
- * bus, dispatcher and proactive pacer. Faked: the Tauri channel, the clock (fake timers)
- * and the backend turn runner.
+ * bus, dispatcher and proactive pacer. Faked: the Tauri channel, the clock (fake timers) and
+ * the backend turn runner.
  *
  * The user-visible behaviour: both wait in the dispatcher's list for the same free slot and go
  * out as one turn, the greeting on top — neither is lost to the gap the other's turn anchors.
@@ -32,6 +32,16 @@ import { wireDispatcherSources } from "./wire-sources";
 // The fake Tauri channel every real source subscribes to.
 const channel = vi.hoisted(() => {
   const handlers = new Map<string, Set<(e: { payload: OsEventPayload }) => void>>();
+  const waiters: Array<{ event: string; count: number; resolve: () => void }> = [];
+  const settle = (): void => {
+    for (let i = waiters.length - 1; i >= 0; i--) {
+      const waiter = waiters[i];
+      if ((handlers.get(waiter.event)?.size ?? 0) >= waiter.count) {
+        waiters.splice(i, 1);
+        waiter.resolve();
+      }
+    }
+  };
   return {
     listen: (async (event: string, handler: (e: { payload: OsEventPayload }) => void) => {
       let set = handlers.get(event);
@@ -40,6 +50,7 @@ const channel = vi.hoisted(() => {
         handlers.set(event, set);
       }
       set.add(handler);
+      settle();
       return () => {
         set.delete(handler);
       };
@@ -47,7 +58,15 @@ const channel = vi.hoisted(() => {
     emit: (event: string, payload: unknown) => {
       for (const h of handlers.get(event) ?? []) h({ payload: payload as OsEventPayload });
     },
-    reset: () => handlers.clear(),
+    /** Resolves once `count` handlers are registered on `event`. */
+    waitFor: (event: string, count: number): Promise<void> => {
+      if ((handlers.get(event)?.size ?? 0) >= count) return Promise.resolve();
+      return new Promise<void>((resolve) => waiters.push({ event, count, resolve }));
+    },
+    reset: () => {
+      handlers.clear();
+      waiters.length = 0;
+    },
   };
 });
 
@@ -61,11 +80,6 @@ vi.mock("../../io/window/tauri-listen", async (importOriginal) => {
       actual.subscribeOsEvent({ ...params, listen: channel.listen }),
   };
 });
-
-// The milestone source would put a third candidate on this tick; this test is about the two cues.
-vi.mock("../../features/proactive/dispatcher/milestone-source", () => ({
-  createMilestoneSource: vi.fn(() => ({ start: async () => {}, stop: () => {} })),
-}));
 
 const PRESENT_MAX = 10_000;
 /** The proactive gap interval: a turn anchors the window for this long. */
@@ -86,11 +100,26 @@ const idleTick = (os_idle_ms: number): OsEventPayload => ({
   data: { os_idle_ms },
 });
 
+/** In-memory localStorage with the milestone already marked fired for 2026-5-15. */
+function memoryStorage(seed: Record<string, string>): Storage {
+  const backing = new Map(Object.entries(seed));
+  return {
+    getItem: (key: string) => backing.get(key) ?? null,
+    setItem: (key: string, value: string) => void backing.set(key, value),
+    removeItem: (key: string) => void backing.delete(key),
+    clear: () => backing.clear(),
+    key: () => null,
+    get length() {
+      return backing.size;
+    },
+  } as Storage;
+}
+
 /**
  * The pipeline the way bootstrap composes it: real bus, dispatcher, pacer, guardrails and
- * turn ledger; the proactive and schedule sources wired by wireDispatcherSources; only the
- * turn runner deferred (a backend call that never answers keeps the turn in flight, as in
- * production). Returns the measured turn-start order and drop log.
+ * turn ledger; the proactive, schedule and milestone sources wired by wireDispatcherSources;
+ * only the turn runner deferred (a backend call that never answers keeps the turn in flight,
+ * as in production). Returns the measured turn-start order and drop log.
  */
 function startPipeline(): {
   startOrder: string[];
@@ -192,15 +221,23 @@ beforeEach(() => {
 });
 afterEach(() => {
   channel.reset();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
 it("a greeting due on the same tick as the idle check-in goes out with it as one turn", async () => {
   // 09:30 — bootstrap. The check-in cue's idle gap and the greeting's day anchor here.
   vi.setSystemTime(new Date(2026, 5, 15, 9, 30));
+  // The real milestone source would put a third candidate on this tick; this test is about the
+  // two cues, so the day's first activity is already marked fired in storage.
+  vi.stubGlobal(
+    "localStorage",
+    memoryStorage({ "yui.milestone-fired": JSON.stringify({ first_activity: "2026-5-15" }) }),
+  );
   const { startOrder, drops, completeTurn, stop } = startPipeline();
-  // Let the fire-and-forget source starts subscribe to the fake channel.
-  await vi.advanceTimersByTimeAsync(0);
+  // Wait until every source has subscribed to the fake channel before emitting.
+  await channel.waitFor("os_event", 6);
+  await channel.waitFor("signals-inbox", 1);
   await vi.advanceTimersByTimeAsync(0);
 
   // 10:05 — one tick finds both due: the check-in (30 idle minutes elapsed) and the

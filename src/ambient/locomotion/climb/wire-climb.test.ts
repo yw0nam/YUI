@@ -1,25 +1,28 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClimber, climberStub } = vi.hoisted(() => {
-  const climberStub = {
-    start: vi.fn(),
-    stop: vi.fn(),
-    cancel: vi.fn(),
-    descend: vi.fn(async () => {}),
-    setEnabled: vi.fn(),
-  };
-  return { climberStub, createClimber: vi.fn((_deps: Record<string, unknown>) => climberStub) };
-});
-vi.mock("./climber", () => ({ createClimber }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => []) }));
-vi.mock("@tauri-apps/api/window", () => ({
-  availableMonitors: vi.fn(async () => []),
-  cursorPosition: vi.fn(async () => ({ x: 0, y: 0 })),
-  getCurrentWindow: vi.fn(() => ({})),
-  primaryMonitor: vi.fn(async () => null),
+// Tauri is the only boundary faked here; the climber loop runs for real.
+const env = vi.hoisted(() => ({
+  invoke: vi.fn<typeof import("@tauri-apps/api/core").invoke>(),
+  getCurrentWindow: vi.fn<typeof import("@tauri-apps/api/window").getCurrentWindow>(),
+  availableMonitors: vi.fn<typeof import("@tauri-apps/api/window").availableMonitors>(),
+  cursorPosition: vi.fn<typeof import("@tauri-apps/api/window").cursorPosition>(),
+  primaryMonitor: vi.fn<typeof import("@tauri-apps/api/window").primaryMonitor>(),
 }));
 
+vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
+  invoke: env.invoke,
+}));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: env.getCurrentWindow,
+  availableMonitors: env.availableMonitors,
+  cursorPosition: env.cursorPosition,
+  primaryMonitor: env.primaryMonitor,
+}));
+
+import type { Window } from "@tauri-apps/api/window";
 import type { Logger } from "../../../logger";
+import type { Renderer } from "../../../renderer";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
 import { wireClimber } from "./wire-climb";
 
@@ -36,10 +39,18 @@ function deferred() {
 // readRead resolves after the dynamic imports reach the readiness await.
 function startClimber() {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  createClimber.mockClear();
-  for (const fn of Object.values(climberStub)) fn.mockClear();
   const readRead = deferred();
   const ready = deferred();
+  let hooks = 0;
+  let unsubscribed = 0;
+  const renderer = {
+    onTick: (_fn: (ctx: { dt: number; elapsed: number }) => void) => {
+      hooks += 1;
+      return () => {
+        unsubscribed += 1;
+      };
+    },
+  };
   const travelFrame: TravelFrameHandle = {
     getWindow: () => ({}) as never,
     frameWindow: () => ({}) as never,
@@ -54,7 +65,7 @@ function startClimber() {
   };
   const handle = wireClimber({
     bus: {} as never,
-    renderer: {} as never,
+    renderer: renderer as unknown as Renderer,
     footprint: async () => null,
     travelFrame,
     getClimbConfig: () => ({}) as never,
@@ -64,43 +75,65 @@ function startClimber() {
     isPeeking: () => false,
     isDragging: () => false,
     isBusy: () => false,
-    walker: {} as never,
-    faller: {} as never,
-    sitter: {} as never,
-    dropSource: {} as never,
+    walker: { walkTo: async () => "arrived" as const, cancel: () => {} },
+    faller: { drop: async () => {}, cancel: () => {} },
+    sitter: {
+      sitDown: async () => "done" as const,
+      standUp: async () => "done" as const,
+      cancel: () => {},
+    },
+    dropSource: { adoptSit: () => {}, armedSit: () => null, release: () => {} },
     setHitTestMoving: () => {},
     log: noopLog,
   });
-  return { handle, readRead, ready };
+  return {
+    handle,
+    readRead,
+    ready,
+    renderer,
+    subscribed: () => hooks,
+    unsubscribed: () => unsubscribed,
+  };
 }
 
 describe("wireClimber", () => {
+  beforeEach(() => {
+    env.invoke.mockResolvedValue([] as never);
+    env.getCurrentWindow.mockReturnValue({} as unknown as Window);
+    env.availableMonitors.mockResolvedValue([]);
+    env.cursorPosition.mockResolvedValue({ x: 0, y: 0 } as never);
+    env.primaryMonitor.mockResolvedValue(null);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("latches a disable made before the travel frame is ready, then forwards toggles until dispose", async () => {
-    const { handle, readRead, ready } = startClimber();
-    handle.setEnabled(false);
-    await readRead.promise;
-    ready.resolve();
-    await vi.waitFor(() => expect(createClimber).toHaveBeenCalledTimes(1));
-    expect(climberStub.start).not.toHaveBeenCalled();
-    handle.setEnabled(true);
-    expect(climberStub.setEnabled).toHaveBeenCalledTimes(1);
-    expect(climberStub.setEnabled).toHaveBeenLastCalledWith(true);
-    handle.dispose();
-    expect(climberStub.stop).toHaveBeenCalledTimes(1);
-    handle.setEnabled(false);
-    expect(climberStub.setEnabled).toHaveBeenCalledTimes(1);
+    const s = startClimber();
+    s.handle.setEnabled(false);
+    await s.readRead.promise;
+    s.ready.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.subscribed()).toBe(0);
+    expect(s.unsubscribed()).toBe(0);
+    s.handle.setEnabled(true);
+    expect(s.subscribed()).toBe(1);
+    expect(s.unsubscribed()).toBe(0);
+    s.handle.dispose();
+    expect(s.unsubscribed()).toBe(1);
+    s.handle.setEnabled(false);
+    expect(s.subscribed()).toBe(1);
+    expect(s.unsubscribed()).toBe(1);
   });
 
-  it("never builds the climber when disposed before the travel frame is ready", async () => {
-    const { handle, readRead, ready } = startClimber();
-    await readRead.promise;
-    handle.dispose();
-    ready.resolve();
+  it("never starts a climber when disposed before the travel frame is ready", async () => {
+    const s = startClimber();
+    await s.readRead.promise;
+    s.handle.dispose();
+    s.ready.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(createClimber).not.toHaveBeenCalled();
+    expect(s.subscribed()).toBe(0);
+    expect(s.unsubscribed()).toBe(0);
   });
 });

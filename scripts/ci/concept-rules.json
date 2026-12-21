@@ -91,60 +91,7 @@
         "paths": ["**/*.test.ts", "**/*.test.tsx"]
       }
     ],
-    "baseline": [
-      { "file": "docs/landing/story.test.ts", "text": "vi.mock(\".", "count": 7 },
-      {
-        "file": "src/ambient/locomotion/climb/wire-climb.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/ambient/locomotion/perch/wire-perch.test.ts",
-        "text": "vi.mock(\".",
-        "count": 2
-      },
-      {
-        "file": "src/ambient/locomotion/travel/wire-travel-frame.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      {
-        "file": "src/app/cross-window/wire-cross-window.test.ts",
-        "text": "vi.mock(\".",
-        "count": 3
-      },
-      {
-        "file": "src/app/cross-window/wire-window-sync.test.ts",
-        "text": "vi.mock(\".",
-        "count": 3
-      },
-      { "file": "src/app/dev/wire-dev-globals.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/app/settings/wire-cue-locale-sync.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/stage/stage-renderer.test.ts", "text": "vi.mock(\".", "count": 3 },
-      { "file": "src/app/stage/wire-gestures.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/app/turn/websocket/delegation-chip-mount.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
-      { "file": "src/app/turn/wire-sources.same-tick.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/turn/wire-sources.test.ts", "text": "vi.mock(\".", "count": 7 },
-      { "file": "src/io/chat/websocket/tool-calls.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/io/voice/voices/fish-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/io/voice/voices/tts-server-check.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/io/voice/voices/tts-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/io/voice/voices/voice-import-flow.test.ts",
-        "text": "vi.mock(\".",
-        "count": 5
-      },
-      { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/ui/surfaces/wire.test.ts", "text": "vi.mock(\".", "count": 6 }
-    ],
+    "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2250"
   },
   {

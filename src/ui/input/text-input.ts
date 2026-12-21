@@ -15,7 +15,7 @@ import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { createComposing } from "./composing";
-import { downscaleToJpeg } from "./image-resize";
+import { downscaleToJpeg as defaultDownscaleToJpeg } from "./image-resize";
 import { type InputDraw, TextInputView } from "./text-input-view";
 
 export type SubmitInterception = false | "accepted" | "refused";
@@ -74,6 +74,8 @@ interface TextInputOptions {
   pop: boolean;
   /** The composer is always visible — Escape must not close it or lose a draft. */
   keepOpen?: boolean;
+  /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
+  downscaleToJpeg?: (file: File) => Promise<string>;
 }
 
 /** The input's elements its window wires; read-only. */
@@ -100,7 +102,13 @@ const BUBBLE_INPUT_GAP_PX = 12;
 const DISMISS_FALLBACK_MS = 400;
 
 export function createTextInput(
-  { mount, images, pop, keepOpen = false }: TextInputOptions,
+  {
+    mount,
+    images,
+    pop,
+    keepOpen = false,
+    downscaleToJpeg = defaultDownscaleToJpeg,
+  }: TextInputOptions,
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
 ): TextInput & TextInputParts {

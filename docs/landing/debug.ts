@@ -8,7 +8,7 @@ import { readCast } from "./session/cast";
 import { readThreadsWindow } from "./session/threads-window";
 import { term } from "./shared/dom";
 import { rect } from "./shared/math";
-import { currentPhase } from "./story";
+import { currentPhase } from "./story-live";
 import { readTerminal } from "./terminal";
 import { isSpeaking } from "./voice";
 
