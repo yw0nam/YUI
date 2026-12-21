@@ -134,6 +134,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     },
     isConverging: () => isMouthConverging(mouth.openValue()),
   };
+
   return [
     pinsParticipant,
     grounding,
