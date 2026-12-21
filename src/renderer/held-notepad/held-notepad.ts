@@ -4,7 +4,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { captureFacingHands, type FacingHands, facingLocalToWorld } from "../geometry/facing-frame";
 import type { ClipLibrary } from "../motion/clip/clip-library";
-import type { MotionPlayback } from "../motion/playback/motion-playback";
+import type { MotionClaim, MotionPlayback } from "../motion/playback/motion-playback";
 import { surfaceEase } from "../tool-panels/easing";
 import { XFADE_CLIP_JOIN_MS } from "../tool-panels/sequence";
 import type { VrmParticipant } from "../vrm-participant";
@@ -49,6 +49,7 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
   let rightHandBone: THREE.Object3D | null = null;
   let baseYaw = 0;
   let phase: NotepadPhase = "idle";
+  let raiseClaim: MotionClaim | null = null;
   let opacity = 0;
   let fadeFrom = 0;
   let fadeTarget = 0;
@@ -123,7 +124,15 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
       hide();
       return false;
     }
+    raiseClaim = claim;
     return true;
+  }
+
+  // Before the Notepad shows there is nothing to lower: she goes back to rest.
+  function giveUpRaise(): void {
+    phase = "idle";
+    hide();
+    raiseClaim?.release();
   }
 
   function startHold(): void {
@@ -199,7 +208,8 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
         if (phase === "idle") startRaise();
         return;
       }
-      if (phase === "raising" || phase === "holding") startLower();
+      if (phase === "raising" && opacity <= 0) giveUpRaise();
+      else if (phase === "raising" || phase === "holding") startLower();
     },
 
     step(ctx) {
