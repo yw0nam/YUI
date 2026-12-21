@@ -181,7 +181,7 @@ def test_poll_once_bundles_due_prospective_skips_redacted_and_deduplicates(serve
     assert env["source"] == "yui-memory-signals"
     assert env["event_type"] == "memory.prospective.due"
     assert env["delivery"] == "urgent"
-    assert env["occurred_at"] == int(now.timestamp() * 1000)
+    assert env["occurred_at"] == 1797595200000
     assert env["event_id"].startswith("yui-memory:prospective:alice:")
 
     # Second tick with unchanged due_at sends nothing.
@@ -405,7 +405,7 @@ def test_poll_once_blocks_redirects_handles_go_fractional_due_and_corrupt_ledger
         assert ok.sent_count == 2
         sent_signals = yui_srv.requests[-1]["body"]["signals"]
         assert [s["id"] for s in sent_signals] == ["note-frac", "note-nano"]
-        assert len(sent_signals[0]["title"]) == poller.MAX_TITLE_CODEPOINTS
+        assert len(sent_signals[0]["title"]) == 200
         assert sent_signals[0]["title"].endswith("…")
     finally:
         redirect_srv.close()
@@ -449,8 +449,6 @@ def test_poll_once_caps_excerpt_at_280_codepoints_with_multibyte_text(servers, t
     memory_srv, yui_srv = servers
     now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
     body = "한국어 메모 " * 60
-    cleaned = " ".join(body.split())
-    assert len(cleaned) > 280
     memory_srv.set_responder(
         lambda rec: (
             200,
@@ -481,7 +479,14 @@ def test_poll_once_caps_excerpt_at_280_codepoints_with_multibyte_text(servers, t
     excerpt = signal["excerpt"]
     assert len(excerpt) <= 280
     assert excerpt.endswith("…")
-    assert excerpt == cleaned[:279] + "…"
+    assert excerpt == (
+        "한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 "
+        "한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 "
+        "한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 "
+        "한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 "
+        "한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 한국어 메모 "
+        "한국어 메모…"
+    )
 
 
 def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(servers, tmp_path):
@@ -557,7 +562,7 @@ def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(serv
     ]
     assert "excerpt" in signals[2]
     assert signals[2]["excerpt"] == "Ask about the leak under the sink"
-    assert len(signals[3]["title"]) == poller.MAX_TITLE_CODEPOINTS
+    assert len(signals[3]["title"]) == 200
     assert signals[3]["title"].endswith("…")
     for signal in [signals[0], signals[1], signals[3]]:
         assert "excerpt" not in signal
