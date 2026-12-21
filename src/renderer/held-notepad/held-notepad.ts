@@ -7,12 +7,12 @@ import { captureFacingHands, type FacingHands, facingLocalToWorld } from "../geo
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
 import { surfaceEase } from "../tool-panels/easing";
+import { XFADE_CLIP_JOIN_MS } from "../tool-panels/sequence";
 import type { VrmParticipant } from "../vrm-participant";
 import { createHeldNotepadArt } from "./notepad-art";
 import {
   NOTEPAD_FADE_S,
   NOTEPAD_HOLD_CLIP_ID,
-  NOTEPAD_JOIN_FADE_MS,
   NOTEPAD_LOWER_CLIP_ID,
   NOTEPAD_RAISE_CLIP_ID,
   NOTEPAD_Y_OFFSET_M,
@@ -134,7 +134,7 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
     phase = "holding";
     const claim = motion.playMotion({
       id: NOTEPAD_HOLD_CLIP_ID,
-      fade_ms: NOTEPAD_JOIN_FADE_MS,
+      fade_ms: XFADE_CLIP_JOIN_MS,
     });
     if (!claim?.isActive()) {
       phase = "idle";
@@ -147,7 +147,7 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
     beginFade(0, 0);
     const claim = motion.playMotion({
       id: NOTEPAD_LOWER_CLIP_ID,
-      fade_ms: NOTEPAD_JOIN_FADE_MS,
+      fade_ms: XFADE_CLIP_JOIN_MS,
     });
     if (!claim?.isActive()) {
       phase = "idle";

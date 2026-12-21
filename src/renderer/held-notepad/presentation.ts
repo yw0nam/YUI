@@ -14,8 +14,6 @@ export const NOTEPAD_HEIGHT_M = 0.28;
 
 /** Duration (s) of the opacity fade in and out, matching --yui-dur-fast. */
 export const NOTEPAD_FADE_S = 0.14;
-/** The raise ends on the hold's first pose, so the join needs only the short 80 ms blend the tool panel chain uses. */
-export const NOTEPAD_JOIN_FADE_MS = 80;
 
 /** Raises the pad from the wrists' midpoint so her hands sit at its lower third (height / 6 ≈ 0.047 m). */
 export const NOTEPAD_Y_OFFSET_M = 0.047;
