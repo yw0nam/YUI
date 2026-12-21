@@ -93,6 +93,19 @@ describe("createTtsReach voice missing", () => {
 
     expect(reach.isVoiceMissing()).toBe(true);
   });
+
+  it("forgets the missing voice once a sentence finds her voice", async () => {
+    const reach = createTtsReach({
+      refreshVoiceList: async () => ({ kind: "ok" }),
+      checkTtsServer: async () => null,
+    });
+    const hasUrl = () => true;
+    await reach.ensureSpeaker(() => false, hasUrl);
+
+    await reach.ensureSpeaker(() => true, hasUrl);
+
+    expect(reach.isVoiceMissing()).toBe(false);
+  });
 });
 
 describe("voiceOutputOf", () => {
