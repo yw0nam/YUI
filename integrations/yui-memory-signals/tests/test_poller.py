@@ -43,13 +43,13 @@ class FakeHTTPServer:
                 self.end_headers()
                 self.wfile.write(encoded)
 
-            def do_POST(self) -> None:  # noqa: N802
+            def do_POST(self) -> None:
                 self._handle("POST")
 
             def do_GET(self) -> None:
                 self._handle("GET")
 
-            def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            def log_message(self, format: str, *args: Any) -> None:
                 return
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
