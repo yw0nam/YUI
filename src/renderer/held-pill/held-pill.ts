@@ -3,6 +3,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { Logger } from "../../logger";
+import { facingLocalToWorld, worldToFacingLocal } from "../geometry/facing-frame";
 import { projectToScreen } from "../geometry/probe/perch-geometry";
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
@@ -136,11 +137,6 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     }
   }
 
-  function worldToFacingLocal(world: THREE.Vector3, facingYaw: number, out: THREE.Vector3): void {
-    out.copy(world).sub(rootOrigin);
-    if (facingYaw !== 0) out.applyAxisAngle(Y_AXIS, -facingYaw);
-  }
-
   function applyFacingPose(
     localPos: THREE.Vector3,
     localQuat: THREE.Quaternion,
@@ -148,9 +144,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
   ): void {
     lastLocalPos.copy(localPos);
     lastLocalQuat.copy(localQuat);
-    art.mesh.position.copy(localPos);
-    if (facingYaw !== 0) art.mesh.position.applyAxisAngle(Y_AXIS, facingYaw);
-    art.mesh.position.add(rootOrigin);
+    facingLocalToWorld(localPos, rootOrigin, facingYaw, art.mesh.position);
     if (facingYaw !== 0) {
       yawQuat.setFromAxisAngle(Y_AXIS, facingYaw);
       art.mesh.quaternion.copy(yawQuat).multiply(localQuat);
@@ -429,8 +423,8 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       rootOrigin.copy(currentVrm.scene.position);
       leftHandBone.getWorldPosition(wrL);
       rightHandBone.getWorldPosition(wrR);
-      worldToFacingLocal(wrL, facingYaw, wrL);
-      worldToFacingLocal(wrR, facingYaw, wrR);
+      worldToFacingLocal(wrL, rootOrigin, facingYaw, wrL);
+      worldToFacingLocal(wrR, rootOrigin, facingYaw, wrR);
 
       handsMid.copy(wrL).add(wrR).multiplyScalar(0.5);
       const forearmsFrontZ = Math.min(wrL.z, wrR.z);
