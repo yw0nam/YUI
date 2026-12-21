@@ -79,6 +79,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
       reaction-marks/                # Camera-facing canvas Reaction marks (10 symbols), anchor/flip placement, and source arbitration
       held-pill/                     # 3D held Quit pill mesh, canvas art, clip beats, and VrmParticipant
+      held-notepad/                  # The Notepad she holds in both hands: canvas art, raise/hold/lower clips, fade, and VrmParticipant
       mouth-tape/                    # The Mouth tape on her head bone: her mouth found from the aa morph, canvas art, fade, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
