@@ -50,15 +50,6 @@ const framesNamed = (name: string): Array<{ name: string; payload: unknown }> =>
 
 type LineEvent = { look: BubbleLook } | null;
 
-function watchLine(surfaces: unknown): { seen: LineEvent[]; off: () => void } {
-  const seen: LineEvent[] = [];
-  const subscribe = (
-    surfaces as { onLineChange?: (listener: (line: LineEvent) => void) => () => void }
-  ).onLineChange;
-  const off = subscribe ? subscribe.call(surfaces, (line) => seen.push(line)) : () => {};
-  return { seen, off };
-}
-
 function memoryStorage<T extends object>(): PersistedStorage<T> {
   let value: T | null = null;
   return {
@@ -109,7 +100,14 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: boolean } = {}) {
+async function setup(
+  opts: {
+    mode?: MessageWindowMode;
+    bound?: boolean;
+    shown?: boolean;
+    look?: () => BubbleLook;
+  } = {},
+) {
   const mount = document.createElement("div");
   document.body.appendChild(mount);
   cleanups.push(() => mount.remove());
@@ -162,6 +160,7 @@ async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: 
     mount,
     tool: { showTool: vi.fn(), finishTool: vi.fn(), hideTool: vi.fn() },
     bubbleDisplaySettings,
+    look: opts.look,
     voiceAvailable: () => true,
     messageWindowSettings,
     shown,
@@ -247,7 +246,8 @@ describe("wireMessageSurfaces", () => {
 
   it("reports a chat line on the character window's own bubble and stops after unsubscribe", async () => {
     const { result } = await setup({ mode: "docked" });
-    const { seen, off } = watchLine(result.surfaces);
+    const seen: LineEvent[] = [];
+    const off = result.surfaces.onLineChange((line) => seen.push(line));
 
     result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
     expect(seen).toEqual([{ look: "cloud" }]);
@@ -259,7 +259,8 @@ describe("wireMessageSurfaces", () => {
 
   it("keeps the listener silent for a line of hers begun in the popped message window", async () => {
     const { result, messageWindowSettings } = await setup({ mode: "popped" });
-    const { seen } = watchLine(result.surfaces);
+    const seen: LineEvent[] = [];
+    result.surfaces.onLineChange((line) => seen.push(line));
 
     result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
     expect(seen).toEqual([]);
@@ -267,6 +268,14 @@ describe("wireMessageSurfaces", () => {
     messageWindowSettings.setMode("docked");
     result.surfaces.beginSpeech({ turn_id: "t2", event_name: "user.text_submitted" });
     expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("wears the look option on the character window's bubble", async () => {
+    const { result, mount } = await setup({ mode: "docked", look: () => "paper" });
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+
+    expect(mount.querySelector<HTMLElement>(".yui-bubble")?.dataset.look).toBe("paper");
   });
 
   it("returns the local, remote, and routed surfaces it built", async () => {

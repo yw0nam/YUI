@@ -2164,6 +2164,35 @@ describe("bubble look — the bubble wears the look it is given", () => {
     bubble.restoreSpeech();
     expect(bubbleEl.dataset.look).toBe("paper");
   });
+
+  it("writes the current look when an app notice replaces a hidden paper line", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    bubble.hideSpeech();
+    look = "cloud";
+    bubble.beginSpeech(undefined);
+    bubble.pushSpeech("Notice.");
+
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+
+  it("keeps a paper line's look when a held user quote reveals over it, then reads look() for her next line", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    bubble.holdForTurn(true);
+    look = "cloud";
+    bubble.reveal({ clearSpeech: true });
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    bubble.beginSpeech(NEXT);
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
 });
 
 describe("onLineChange — the line that occupies the bubble", () => {
@@ -2172,7 +2201,6 @@ describe("onLineChange — the line that occupies the bubble", () => {
   const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
   const NEXT = { turn_id: "t2", event_name: "user.text_submitted" };
   type LineEvent = { look: BubbleLook } | null;
-  type LineListener = (line: LineEvent) => void;
   type BubbleOptions = NonNullable<Parameters<typeof createSpeechBubble>[1]>;
   let root: HTMLElement;
   let bubbleEl: HTMLElement;
@@ -2196,12 +2224,7 @@ describe("onLineChange — the line that occupies the bubble", () => {
       { root, bubbleEl, bubbleSr },
       { dwellMs: DWELL, compact: true, ...options },
     );
-    off =
-      (
-        bubble as {
-          onLineChange?: (listener: LineListener) => () => void;
-        }
-      ).onLineChange?.((line) => seen.push(line)) ?? (() => {});
+    off = bubble.onLineChange((line) => seen.push(line));
   }
 
   beforeEach(() => {
@@ -2261,6 +2284,24 @@ describe("onLineChange — the line that occupies the bubble", () => {
     bubbleEl.dispatchEvent(new Event("pointerenter"));
 
     expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("keeps the line while the Backlog opens on a receding bubble, and closing returns it to the dwell", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Hold on.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    bubble.keepOpen(true);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(false);
+    expect(bubbleEl.classList.contains("is-restored")).toBe(true);
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.keepOpen(false);
+    vi.advanceTimersByTime(DWELL + RECEDE);
+    expect(seen).toEqual([{ look: "cloud" }, null]);
   });
 
   it("keeps the line under Keep until dismissed until the bubble is closed", () => {
@@ -2389,19 +2430,61 @@ describe("onLineChange — the line that occupies the bubble", () => {
     expect(seen).toEqual([{ look: "paper" }, { look: "cloud" }, { look: "paper" }]);
   });
 
-  it("sends nothing when a receded line is restored from the pill", () => {
-    mountBubble();
+  it("sends nothing when a receded line is restored from the pill, and keeps its look", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
     bubble.setHasBacklog(() => true);
     bubble.beginSpeech(REPLY);
     bubble.pushSpeech("Restore me.");
     bubble.endSpeech();
     vi.advanceTimersByTime(DWELL + RECEDE);
+    look = "cloud";
     expect(bubbleEl.classList.contains("is-receded")).toBe(true);
-    expect(seen).toEqual([{ look: "cloud" }, null]);
+    expect(seen).toEqual([{ look: "paper" }, null]);
 
     bubbleEl.dispatchEvent(new Event("pointerenter"));
 
     expect(bubbleEl.classList.contains("is-visible")).toBe(true);
+    expect(bubbleEl.dataset.look).toBe("paper");
+    expect(seen).toEqual([{ look: "paper" }, null]);
+  });
+
+  it("ends her line when a hidden Voice only line releases with no text to show and the pill stays", () => {
+    let mode: BubbleDisplay = "voice_only";
+    mountBubble({ display: () => mode, voiceAvailable: () => true });
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.endSpeech();
+    bubble.release(false);
+
+    mode = "recede";
+    bubble.reveal();
+
+    expect(seen).toEqual([]);
+  });
+
+  it("does not report her cleared line's look when a hidden held quote is revealed before her next line", () => {
+    let mode: BubbleDisplay = "voice_only";
+    const listeners = new Set<() => void>();
+    mountBubble({
+      display: () => mode,
+      subscribeDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      voiceAvailable: () => true,
+    });
+    bubble.beginSpeech(undefined, { aside: true });
+    bubble.pushSpeech("One moment.");
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    bubble.holdForTurn(true);
+    bubble.reveal({ clearSpeech: true });
+    expect(seen).toEqual([{ look: "cloud" }, null]);
+
+    mode = "recede";
+    for (const cb of [...listeners]) cb();
+
     expect(seen).toEqual([{ look: "cloud" }, null]);
   });
 
