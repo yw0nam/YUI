@@ -355,7 +355,7 @@
   transform: translateX(-50%) scale(1);
 }
 
-/* Character-window entrance, recede, restore and fast dismiss transitions. */
+/* Character-window cloud fill, entrance, recede, restore and fast dismiss transitions. */
 .yui-ui:not(.yui-ui--message) > .yui-bubble {
   --yui-cloud-fill: var(--yui-scrim);
   transform: translateX(-50%) translateY(4px) scale(0.94);

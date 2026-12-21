@@ -1,5 +1,5 @@
 /* The cloud frame: an SVG outline behind a surface's content, filled with Cloud plate
-   and lined in Cloud line. */
+   (overridden by --yui-cloud-fill) and lined in Cloud line. */
 
 .yui-cloud {
   position: absolute;
