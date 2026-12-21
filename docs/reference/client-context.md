@@ -315,7 +315,12 @@ During a Settings visit, `body_state.place` is `settings_stage` and the line rea
 
 While she holds the Quit pill, `body_state.holding` is `quit_pill` and the line adds `, holding the Quit pill`.
 
-`body_state.holding` is `notepad` while she holds a notepad in both hands, which she does while one of her lines is on the speech bubble and her mouth is taped; the line adds `, holding a notepad`. The notepad carries no text; her words are in the bubble.
+While she holds a notepad, `body_state.holding` is `notepad` and the line adds `, holding a notepad`. She holds it while both of these hold:
+
+- a reply she began with her mouth taped is on the speech bubble;
+- she was standing with her body free when that reply began.
+
+A reply that began while she could not hold it (sitting, peeking, walking, dragged) has no notepad, so `mouth taped` can show without `holding a notepad`. The notepad carries no text; her words are in the bubble.
 
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 
