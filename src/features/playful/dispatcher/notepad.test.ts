@@ -207,6 +207,17 @@ describe("createNotepadReaction", () => {
     reaction.dispose();
   });
 
+  it("asks nothing when the tape leaves while the clips load", async () => {
+    const h = setup();
+    h.line("paper");
+
+    h.state.taped = false;
+    await h.resolveFirst();
+
+    expect(h.notepad).toEqual([]);
+    h.reaction.dispose();
+  });
+
   it("ignores a stale preload rejection after the line ends and the next paper line starts", async () => {
     const { notepad, reaction, line, rejectFirst, resolveFirst } = setup();
 
