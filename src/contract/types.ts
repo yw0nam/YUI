@@ -302,8 +302,8 @@ export interface AvatarPosition {
 
 /** Where the body is: on the desktop, or on the Settings stage during a visit. */
 export type Place = "desktop" | "settings_stage";
-/** What she holds, if anything: the Quit pill during a Quit take. */
-export type Holding = "quit_pill" | null;
+/** What she holds, if anything: the Quit pill during a Quit take, or a notepad while a reply she began with her mouth taped is on the bubble. */
+export type Holding = "quit_pill" | "notepad" | null;
 /** What is on her mouth, if anything: the Mouth tape while her voice cannot speak. */
 export type Mouth = "taped" | null;
 /** What keeps her away, if anything: manual Step aside, a presentation hold, or the OS screen lock. */
