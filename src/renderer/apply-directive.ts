@@ -13,13 +13,14 @@
  * speech_text and voice (a TTS voice direction routed via the cue channel, not a render channel).
  */
 
-import type { ControlEnvelope, EmotionSignal, MotionSignal } from "../contract";
+import type { ControlEnvelope, EmotionSignal, MotionSignal, ReactionMarkId } from "../contract";
 import type { FaceLease } from "./expression/face-leases";
 
-/** Render sinks the directive is routed into (Renderer.showFace / Renderer.playMotion). */
+/** Render sinks the directive is routed into (Renderer.showFace / Renderer.playMotion / Renderer.showReactionMark). */
 interface DirectiveSinks {
   showFace(emotion: EmotionSignal): FaceLease;
   playMotion(motion: MotionSignal | null): void;
+  showReactionMark?(mark: ReactionMarkId): void;
 }
 
 /**
@@ -35,6 +36,7 @@ export function routeDirective(env: ControlEnvelope, sinks: DirectiveSinks): Fac
   const face = "emotion" in env && env.emotion != null ? sinks.showFace(env.emotion) : null;
 
   if (env.motion !== undefined) sinks.playMotion(env.motion);
+  if (env.mark !== undefined) sinks.showReactionMark?.(env.mark);
 
   return face;
 }

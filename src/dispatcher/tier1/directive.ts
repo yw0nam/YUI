@@ -1,8 +1,17 @@
 /** Pure tier-1 control directive for sit, drop, peek and pat events. */
-import type { ControlEnvelope, EmotionId, Posture } from "../../contract";
+import {
+  type ControlEnvelope,
+  type EmotionId,
+  type Posture,
+  REACTION_MARK_IDS,
+  type ReactionMarkId,
+} from "../../contract";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { Logger } from "../../logger";
 import type { BusEnvelope } from "../core/event-bus";
+
+const isReactionMarkId = (value: unknown): value is ReactionMarkId =>
+  typeof value === "string" && (REACTION_MARK_IDS as readonly string[]).includes(value);
 
 /** A sit that pins the perch target: the drag drop and the ambient climb's ledge sit. */
 export function isSitDrop(eventName: string): boolean {
@@ -62,6 +71,10 @@ export function tier1Directive(env: BusEnvelope, log: Logger): ControlEnvelope |
       return null;
     case "user.pat_end":
       return { speech_text: "", motion: null };
+    case "user.tap_spam": {
+      const rawMark = env.payload?.mark;
+      return isReactionMarkId(rawMark) ? { speech_text: "", mark: rawMark } : null;
+    }
     case "user.tap_region":
     case "user.pat_start": {
       const motionId = env.payload?.motion_id;
@@ -71,12 +84,16 @@ export function tier1Directive(env: BusEnvelope, log: Logger): ControlEnvelope |
       }
       // emotion is enrichment, motion is primary — a malformed emotion_id degrades to motion-only.
       const emotionId = env.payload?.emotion_id;
+      // mark is enrichment too — an unknown mark id degrades to no mark.
+      const rawMark = env.payload?.mark;
+      const mark = isReactionMarkId(rawMark) ? rawMark : undefined;
       return {
         speech_text: "",
         motion: { id: motionId },
         ...(typeof emotionId === "string" && emotionId.length > 0
           ? { emotion: { id: emotionId as EmotionId } }
           : {}),
+        ...(mark !== undefined ? { mark } : {}),
       };
     }
     default:

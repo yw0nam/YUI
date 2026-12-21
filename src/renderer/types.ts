@@ -7,6 +7,7 @@ import type {
   EmotionRegistry,
   MotionKind,
   MotionRegistry,
+  ReactionMarkId,
 } from "../contract";
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
@@ -19,6 +20,7 @@ import type { RenderMotionSignal } from "./motion/playback/motion-controller";
 import type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 import type { PeekTarget } from "./pin-controller";
 import type {
+  Hand,
   ToolKind,
   ToolPanelOutcome,
   ToolPanelsPresentation,
@@ -341,6 +343,12 @@ export interface Renderer {
   setToolPanels(presentation: ToolPanelsPresentation | null): void;
   /** Flashes the done or failed mark on this kind's panel. Safe to call at any time. */
   markToolPanelOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
+  /** Shows a speech or touch Reaction mark beside her head or cheek, replacing any active mark. */
+  showReactionMark(mark: ReactionMarkId): void;
+  /** Turns all Reaction marks on or off (including Puzzled question and bulb). */
+  setReactionMarksEnabled(enabled: boolean): void;
+  /** Sets the preferred hand side for speech and touch Reaction marks. */
+  setReactionMarksHand(hand: Hand): void;
   /** Starts or updates the held Quit pill performance, or clears it; returns false until both HELD_PILL_CLIP_IDS are preloaded via preloadMotion or when it cannot start. */
   setHeldPill(presentation: HeldPillPresentation | null): boolean;
   /** Subscribes to the held pill's contact, at_chest, release, done and dropped beats; returns an unsubscribe function. */

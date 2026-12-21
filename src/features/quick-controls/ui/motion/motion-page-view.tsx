@@ -52,6 +52,17 @@ export function MotionPageView({ ports, preview, log, windows, revision }: Motio
               log={log}
             />
           ) : null}
+          {ports.reactionMarks ? (
+            <StoreSwitchRow
+              className="yui-reaction-marks-switch"
+              labelKey="reactionMarks.label"
+              subKey="reactionMarks.sub"
+              ariaKey="reactionMarks.aria"
+              store={ports.reactionMarks}
+              logKey="reaction_marks_toggle"
+              log={log}
+            />
+          ) : null}
           {ports.climb ? (
             <StoreSwitchRow
               className="yui-climb-switch"

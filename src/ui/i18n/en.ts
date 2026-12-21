@@ -887,6 +887,10 @@ const en: Record<string, string> = {
   "toolPanels.label": "Show tool panels",
   "toolPanels.sub": "While she uses tools, panels circle her and she works on them.",
   "toolPanels.aria": "Show tool panels",
+  "reactionMarks.label": "Show reaction marks",
+  "reactionMarks.sub":
+    "Show small marks beside her head when her feeling changes or you touch her.",
+  "reactionMarks.aria": "Show reaction marks",
   "climb.label": "Window climbing",
   "climb.sub": "Climbs up and sits on other windows now and then (in development).",
   "climb.aria": "Window climbing",

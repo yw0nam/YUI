@@ -4,10 +4,11 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REACTION_MARK_IDS } from "../../contract";
 import type { ToolPanelPalette } from "../tool-panels/palette";
 import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
 import type { ThemeSource } from "../tool-panels/theme";
-import { createReactionMarks, type ReactionMarks } from "./reaction-marks";
+import { createReactionMarks, type ReactionMarks, SPEECH_MARK_HOLD_S } from "./reaction-marks";
 
 const MOUNT_W = 400;
 const MOUNT_H = 600;
@@ -286,5 +287,94 @@ describe("createReactionMarks", () => {
     h.marks.step(0.05, h.camera);
 
     expect(widths).toContain(34);
+  });
+
+  it("paints all ten reaction marks without throwing", () => {
+    const h = makeHarness();
+    for (const id of REACTION_MARK_IDS) {
+      h.marks.showCue(id);
+      h.marks.step(0.16, h.camera);
+      h.marks.step(0.2, h.camera);
+    }
+    expect(onlyMesh(h.scene).visible).toBe(true);
+  });
+
+  it("auto-exits a cue mark after 0.2 s enter, 1.2 s hold, and 0.16 s exit while reporting converging", () => {
+    const h = makeHarness();
+    h.marks.showCue("anger");
+    h.marks.step(0.2, h.camera);
+    const mesh = onlyMesh(h.scene);
+    expect(materialOf(mesh).opacity).toBe(1);
+    expect(h.marks.isConverging()).toBe(true);
+
+    h.marks.step(SPEECH_MARK_HOLD_S, h.camera);
+    expect(materialOf(mesh).opacity).toBe(1);
+
+    h.marks.step(0.16, h.camera);
+    expect(materialOf(mesh).opacity).toBe(0);
+    expect(h.marks.isConverging()).toBe(false);
+  });
+
+  it("lets a cue mark beat Puzzled marks and ignores tool-panel hide while a cue owns the slot", () => {
+    const h = makeHarness();
+    const port = h.marks.forToolPanels();
+    port.show("question", "free", "right");
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+
+    h.marks.showCue("anger");
+    // Even if Puzzled calls hide and show while cue is pending/active, cue owns the slot.
+    port.hide();
+    port.show("bulb", "free", "right");
+    h.marks.step(0.16, h.camera);
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+    port.hide();
+    h.marks.step(0.16, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+  });
+
+  it("hides immediately and suppresses both cue and Puzzled marks when disabled", () => {
+    const h = makeHarness();
+    const port = h.marks.forToolPanels();
+    h.marks.showCue("exclamation");
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(1);
+
+    h.marks.setEnabled(false);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(0);
+
+    h.marks.showCue("anger");
+    port.show("question", "free", "right");
+    h.marks.step(0.2, h.camera);
+    expect(materialOf(onlyMesh(h.scene)).opacity).toBe(0);
+  });
+
+  it("keeps Puzzled's latched hand separate from the cue hand preference", () => {
+    const h = makeHarness();
+    const port = h.marks.forToolPanels();
+    h.marks.setHand("right");
+    port.show("question", "free", "left");
+    h.marks.step(0.2, h.camera);
+    const headX = screenX(h.head.getWorldPosition(new THREE.Vector3()), h.camera);
+    expect(screenX(onlyMesh(h.scene).position, h.camera)).toBeLessThan(headX);
+
+    h.marks.showCue("note");
+    h.marks.step(0.16, h.camera);
+    h.marks.step(0.2, h.camera);
+    expect(screenX(onlyMesh(h.scene).position, h.camera)).toBeGreaterThan(headX);
+  });
+
+  it("keeps zero tilt and scale 1 under reduced motion for tilted marks", () => {
+    const h = makeHarness();
+    h.marks.setReducedMotion(true);
+    h.marks.showCue("anger");
+    h.marks.step(0.1, h.camera);
+    const mesh = onlyMesh(h.scene);
+    const midScale = mesh.scale.x;
+    expect(mesh.quaternion.angleTo(h.camera.quaternion)).toBeCloseTo(0, 6);
+    h.marks.step(0.1, h.camera);
+    expect(mesh.scale.x).toBe(midScale);
+    expect(mesh.quaternion.angleTo(h.camera.quaternion)).toBeCloseTo(0, 6);
   });
 });

@@ -1708,6 +1708,22 @@ describe("validateAvatar — characterization", () => {
           chest: "embarrassed",
           hips: "embarrassed",
         },
+        closeness_emotions: {
+          head: { distant: "angry" },
+          chest: { distant: "angry" },
+          hips: { distant: "angry" },
+        },
+        region_marks: {
+          head: "note",
+          chest: "blush",
+          hips: "blush",
+        },
+        closeness_marks: {
+          head: { closer: "heart", distant: "anger" },
+          chest: { distant: "anger" },
+          hips: { distant: "anger" },
+        },
+        spam_mark: "anger",
         region_cues: {
           head: {
             label: "head patted",

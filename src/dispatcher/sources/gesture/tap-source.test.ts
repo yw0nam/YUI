@@ -761,7 +761,12 @@ describe("createTapSource — closeness", () => {
       plain.source.handleClick({ x: 1, y: 2 });
     }
     expect(plain.pushed.slice(-2)).toEqual([
-      { source: "os_event_watcher", event_name: "user.tap_spam", ts: 1_600, payload: { mark: "anger" } },
+      {
+        source: "os_event_watcher",
+        event_name: "user.tap_spam",
+        ts: 1_600,
+        payload: { mark: "anger" },
+      },
       {
         source: "os_event_watcher",
         event_name: "proactive.tap_bored",

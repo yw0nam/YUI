@@ -243,6 +243,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const toolPanelsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.tool-panels"),
   });
+  // Reaction marks on/off. Default ON. Device-wide: every pet window follows one switch.
+  const reactionMarksSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.reaction-marks"),
+  });
   // Per character: the hand she works tool panels with.
   const dominantHandSettings = createDominantHandSettings({
     storage: localStorageStore("yui.dominant-hand"),
@@ -330,6 +334,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     cameraSettings,
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
     dominantHandSettings,
     climbSettings,
     fallSettings,
@@ -401,6 +406,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",
   toolPanelsSettings: "broadcast",
+  reactionMarksSettings: "broadcast",
   dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",

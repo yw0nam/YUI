@@ -46,7 +46,9 @@ import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
+import { createReactionMarks } from "./reaction-marks/reaction-marks";
 import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { createDocumentThemeSource } from "./tool-panels/theme";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
 import { prepareVrm, readVrmMetaName } from "./vrm-loading";
@@ -257,6 +259,13 @@ export function createRenderer(options: RendererOptions): Renderer {
     perchOffsetY: () => pins.perchOffsetY(),
     log,
   });
+  const theme = createDocumentThemeSource();
+  const reactionMarks = createReactionMarks({
+    scene,
+    theme,
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+  });
   const toolPanels = createToolPanelsParticipant({
     scene,
     camera,
@@ -264,6 +273,8 @@ export function createRenderer(options: RendererOptions): Renderer {
     addRotation: boneOffsets.add,
     setGazeWorldTarget: gaze.setWorldTarget,
     expression: { showIfResting: faces.showIfResting },
+    marks: reactionMarks.forToolPanels(),
+    theme,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
   });
@@ -286,6 +297,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     pins,
     grounding,
     toolPanels,
+    reactionMarks: reactionMarks.participant(camera),
     heldPill,
     bottomEdgeIk,
     gaze,
@@ -400,7 +412,11 @@ export function createRenderer(options: RendererOptions): Renderer {
       };
     },
     applyDirective(env) {
-      return routeDirective(env, { showFace: faces.show, playMotion: motion.playMotion });
+      return routeDirective(env, {
+        showFace: faces.show,
+        playMotion: motion.playMotion,
+        showReactionMark: reactionMarks.showCue,
+      });
     },
     showFace: faces.show,
     showFaceBeneath: faces.showBeneath,
@@ -511,6 +527,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setReducedMotion(reduced) {
       gaze.setReducedMotion(reduced);
+      reactionMarks.setReducedMotion(reduced);
     },
     isAttentionActive() {
       return gaze.isAttentionActive();
@@ -526,6 +543,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
+    showReactionMark: reactionMarks.showCue,
+    setReactionMarksEnabled: reactionMarks.setEnabled,
+    setReactionMarksHand: reactionMarks.setHand,
     setHeldPill: heldPill.set,
     onHeldPill: heldPill.on,
     dispose() {
@@ -535,6 +555,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       faces.dispose();
       disposeCurrent();
       toolPanels.dispose();
+      reactionMarks.dispose();
       heldPill.dispose();
       alphaHitTest.dispose();
       renderer.dispose();

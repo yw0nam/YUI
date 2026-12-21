@@ -281,6 +281,8 @@ interface QuickControlsOptions {
   gazeSettings?: FlagSettingsStore;
   /** Tool panels on/off store. If absent, that toggle row won't render. */
   toolPanelsSettings?: FlagSettingsStore;
+  /** Reaction marks on/off store. If absent, that toggle row won't render. */
+  reactionMarksSettings?: FlagSettingsStore;
   /** The hand she works tool panels with. If absent, the Body page's dominant hand row won't render. */
   dominantHandSettings?: DominantHandSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
@@ -444,6 +446,7 @@ export function createQuickControls({
   oneVoiceSettings,
   gazeSettings,
   toolPanelsSettings,
+  reactionMarksSettings,
   dominantHandSettings,
   climbSettings,
   fallSettings,
@@ -603,6 +606,7 @@ export function createQuickControls({
   const motionPage = createMotionPage({
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
     climbSettings,
     fallSettings,
     entranceSettings,

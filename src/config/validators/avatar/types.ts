@@ -1,3 +1,5 @@
+import type { ReactionMarkId } from "../../../contract";
+
 /** A single selectable VRM (model-swap manifest entry). */
 export interface AvatarOption {
   /** Stable key (e.g. "carlotta"). Used to persist selection state. */
@@ -20,6 +22,18 @@ export interface TapConfig {
   bored_cue: { label: string; context?: string };
   /** Emotion applied alongside the region motion. Absent region → motion only. */
   region_emotions?: { head?: string; chest?: string; hips?: string };
+  /** Per region, the emotion to show instead at a non-neutral closeness. */
+  closeness_emotions?: Partial<
+    Record<"head" | "chest" | "hips", { closer?: string; distant?: string }>
+  >;
+  /** Reaction mark shown on a touch of each region. */
+  region_marks?: Partial<Record<"head" | "chest" | "hips", ReactionMarkId>>;
+  /** Per region, the reaction mark to show instead at a non-neutral closeness. */
+  closeness_marks?: Partial<
+    Record<"head" | "chest" | "hips", { closer?: ReactionMarkId; distant?: ReactionMarkId }>
+  >;
+  /** Reaction mark shown when taps trip the spam streak. */
+  spam_mark?: ReactionMarkId;
   /** Touch speech cue handed to the backend on a region tap. Absent region → no candidate. */
   region_cues?: {
     head?: { label: string; context?: string };

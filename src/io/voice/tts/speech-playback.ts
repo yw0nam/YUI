@@ -22,11 +22,13 @@ import type {
   EmotionId,
   ExpressArgs,
   PlaybackOutcome,
+  ReactionMarkId,
   SentencePlayback,
   UtteranceIdentity,
 } from "../../../contract";
 import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
+import { pickSpeechReactionMark } from "./speech-reaction-mark";
 import { createSpeechSentences, type SpeechSentence } from "./speech-sentences";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
@@ -46,6 +48,7 @@ interface PlaybackRenderer {
   setMouthOpen(value: number): void;
   stopMouth(): void;
   showFace(signal: RenderEmotionSignal): FaceLease;
+  showReactionMark?(mark: ReactionMarkId): void;
   playMotion(motion: { id: string } | null): MotionClaim | null;
 }
 
@@ -149,6 +152,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let cueMotionClaim: MotionClaim | null = null;
   // The face the current utterance took, and the pipeline index of the sentence that took it.
   let speechFace: { lease: FaceLease; index: number } | null = null;
+  // The turn whose last spoken emotion decides reaction-mark dedup, and that emotion.
+  let lastTurnId: string | null = null;
+  let lastTurnEmotion: string | null = null;
   let muted = false;
   // An identity marks backend speech; client-side phrases carry none.
   // displayIdentity includes muted text; identity excludes it from playback records.
@@ -189,6 +195,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     speechFace = null;
   }
 
+  function resetSpeechReactionMark(): void {
+    lastTurnId = null;
+    lastTurnEmotion = null;
+  }
+
   // fires when a sentence begins playback or its synth fails — audio-timed expression seam.
   function applyCue(
     cue: ExpressArgs | null,
@@ -196,6 +207,15 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     tracked: boolean,
     index: number,
   ): void {
+    if (tracked) {
+      // Each reply dedups its own emotion transitions; sentences of one turn share the state.
+      const turnId = sentenceUtterances.get(index)?.identity?.turn_id ?? null;
+      const previous = turnId === lastTurnId ? lastTurnEmotion : null;
+      const { mark, nextEmotion } = pickSpeechReactionMark(cue, previous);
+      lastTurnId = turnId;
+      lastTurnEmotion = nextEmotion;
+      if (mark !== null) renderer.showReactionMark?.(mark);
+    }
     if (cue?.emotion_id) {
       takeSpeechFace(
         renderer.showFace({ id: cue.emotion_id as EmotionId, strength: cue.strength }),
@@ -589,6 +609,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const reported = closeTracked(split);
       // The pipeline is rebuilt, so its indices restart; speech's face goes with the cut.
       releaseSpeechFace();
+      resetSpeechReactionMark();
       muted = opts?.muteCurrentTurn === true;
       mutedReported = muted && reported;
       reportAudioOwed();
@@ -608,6 +629,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       closeTracked(split);
       // Terminal like onPlaybackEnd — no next turn to re-assert a face, so give speech's own back.
       releaseSpeechFace();
+      resetSpeechReactionMark();
       muted = false;
       mutedReported = false;
       reportAudioOwed();
@@ -687,6 +709,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       pipeline.dispose();
       sentenceUtterances.clear();
       releaseSpeechFace();
+      resetSpeechReactionMark();
       drainedCallbacks = [];
       settleAsides("cut");
     },
