@@ -378,7 +378,7 @@ An X of two off-white strips with a dark outline on her mouth, drawn on the hit-
 
 ### Notepad
 
-An opaque paper sheet with a binding along the top and a few scribble strokes that read as handwriting and carry no letters, drawn on the hit-test-skipped layer as a flat plane she holds in both hands at her chest. It is 22 cm wide and 28 cm tall, sized to sit between her palms, shows while a reply she began with her mouth taped is on her bubble, her mouth is still taped and no other motion has taken her body, and fades in over 0.14 s from halfway through the raise and out over 0.14 s when it lowers; she takes it up only while standing with her body free.
+An opaque paper sheet with wire rings along its left edge and a few scribble strokes that read as handwriting and carry no letters, drawn on the hit-test-skipped layer as a flat plane she holds in both hands at her chest. It is 22 cm wide and 28 cm tall, sized to sit between her palms, shows while a reply she began with her mouth taped is on her bubble, her mouth is still taped and no other motion has taken her body, and fades in over 0.14 s from halfway through the raise and out over 0.14 s when it lowers; she takes it up only while standing with her body free.
 
 - **Spec:** [`docs/agent-guide/design/notepad.md`](docs/agent-guide/design/notepad.md)
 - **Surface:** `src/renderer/held-notepad`

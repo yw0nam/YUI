@@ -382,6 +382,10 @@ _Avoid_: emote, emoji, sticker, effect
 An X of tape on her mouth while her voice cannot speak. When it shows is in `docs/agent-guide/design/mouth-tape.md`.
 _Avoid_: gag, mask, mute mark
 
+**Paper look**:
+The look her speech bubble wears for a line that began while the Mouth tape was on her mouth: a left-bound ruled sheet in place of the cloud. A line keeps the look it began in. How it is drawn is in `docs/agent-guide/design/speech-bubble.md`.
+_Avoid_: note bubble, memo bubble, written mode
+
 **Notepad**:
 The small pad she holds in both hands while a reply she began with her mouth taped is on her bubble; it carries scribbles, never her words. Its rule is in `docs/agent-guide/design/notepad.md`.
 _Avoid_: speech note, memo, sign
