@@ -238,41 +238,44 @@ def poll_once(
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     http_open = opener or _default_opener()
 
-    with ledger.state_lock(cfg.state_path):
-        items, mem_err = _fetch_prospective_items(cfg, now_utc, http_open)
-        if mem_err is not None or items is None:
-            return PollResult(status="memory_error", error=mem_err or "memory error")
+    try:
+        with ledger.state_lock(cfg.state_path):
+            items, mem_err = _fetch_prospective_items(cfg, now_utc, http_open)
+            if mem_err is not None or items is None:
+                return PollResult(status="memory_error", error=mem_err or "memory error")
 
-        sent = ledger.load_sent(cfg.state_path, now_utc)
-        candidates, active_keys = _select_candidates(items, sent, now_utc)
-        pruned = ledger.prune_stale(sent, active_keys, now_utc)
-        if not candidates:
-            if pruned != sent and cfg.state_path.exists():
-                try:
-                    ledger.save_sent_atomic(cfg.state_path, pruned, now_utc)
-                except OSError as err:
-                    return PollResult(status="state_error", error=str(err))
-            return PollResult(status="idle", sent_count=0)
+            sent = ledger.load_sent(cfg.state_path, now_utc)
+            candidates, active_keys = _select_candidates(items, sent, now_utc)
+            pruned = ledger.prune_stale(sent, active_keys, now_utc)
+            if not candidates:
+                if pruned != sent and cfg.state_path.exists():
+                    try:
+                        ledger.save_sent_atomic(cfg.state_path, pruned, now_utc)
+                    except OSError as err:
+                        return PollResult(status="state_error", error=str(err))
+                return PollResult(status="idle", sent_count=0)
 
-        limit = max(1, min(cfg.max_items_per_tick, MAX_ITEMS_CAP))
-        batch = candidates[:limit]
-        delivery_status, err, event_id = _post_signals(cfg, batch, now_utc, http_open)
-        if delivery_status != "sent":
-            return PollResult(status=delivery_status, sent_count=0, event_id=event_id, error=err)
+            limit = max(1, min(cfg.max_items_per_tick, MAX_ITEMS_CAP))
+            batch = candidates[:limit]
+            delivery_status, err, event_id = _post_signals(cfg, batch, now_utc, http_open)
+            if delivery_status != "sent":
+                return PollResult(status=delivery_status, sent_count=0, event_id=event_id, error=err)
 
-        stamp = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-        for _, key, _ in batch:
-            pruned[key] = stamp
-        try:
-            ledger.save_sent_atomic(cfg.state_path, pruned, now_utc)
-        except OSError as save_err:
-            return PollResult(
-                status="state_error",
-                sent_count=len(batch),
-                event_id=event_id,
-                error=str(save_err),
-            )
-        return PollResult(status="sent", sent_count=len(batch), event_id=event_id)
+            stamp = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+            for _, key, _ in batch:
+                pruned[key] = stamp
+            try:
+                ledger.save_sent_atomic(cfg.state_path, pruned, now_utc)
+            except OSError as save_err:
+                return PollResult(
+                    status="state_error",
+                    sent_count=len(batch),
+                    event_id=event_id,
+                    error=str(save_err),
+                )
+            return PollResult(status="sent", sent_count=len(batch), event_id=event_id)
+    except ledger.LockHeldError as err:
+        return PollResult(status="lock_held", error=str(err))
 
 
 def _config_from_env(args: argparse.Namespace) -> PollerConfig:
@@ -336,6 +339,9 @@ def main(
         while True:
             try:
                 result = poll_once(cfg, opener=opener)
+                if result.status == "lock_held":
+                    print(f"yui-memory-signals: {result.error}", file=sys.stderr)
+                    return 0
                 if result.error:
                     print(f"yui-memory-signals: {result.status}: {result.error}", file=sys.stderr)
             except Exception as err:
@@ -343,6 +349,9 @@ def main(
             time.sleep(args.interval)
 
     result = poll_once(cfg, now=now, opener=opener)
+    if result.status == "lock_held":
+        print(f"yui-memory-signals: {result.error}", file=sys.stderr)
+        return 0
     if result.status in {"sent", "idle", "deferred_503", "transport_error"}:
         if result.error:
             print(f"yui-memory-signals: {result.status}: {result.error}", file=sys.stderr)

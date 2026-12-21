@@ -42,12 +42,19 @@ def parse_iso_utc(raw: Any) -> datetime | None:
     return dt.astimezone(timezone.utc)
 
 
+class LockHeldError(RuntimeError):
+    pass
+
+
 @contextlib.contextmanager
 def state_lock(state_path: Path) -> Iterator[None]:
     state_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     lock_path = state_path.with_name(state_path.name + ".lock")
     with open(lock_path, "a+", encoding="utf-8") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as err:
+            raise LockHeldError("another instance holds the lock") from err
         try:
             yield
         finally:
