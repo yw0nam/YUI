@@ -13,6 +13,7 @@ const SNAPSHOT: StateSnapshot = {
     for_min: 5,
     place: "settings_stage",
     holding: "quit_pill",
+    mouth: null,
     away: null,
     position: { x: 520, y: 740, monitor: 0 },
     moving: false,

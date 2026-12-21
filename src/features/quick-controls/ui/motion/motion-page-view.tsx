@@ -1,5 +1,6 @@
 /** The Motion page: the mouth gain, the motion switch rows, then Playful reactions and excluded apps. */
 
+import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
 import { t } from "../../../../ui/i18n";
@@ -128,6 +129,17 @@ export function MotionPageView({ ports, preview, log, windows, revision }: Motio
             ariaKey="playful.aria"
             store={ports.playfulReactions}
             logKey="playful_reactions_toggle"
+            log={log}
+          />
+        </div>
+        <div className={clsx("yui-group", "yui-mouth-tape-group", !playfulOn && "is-dim")}>
+          <StoreSwitchRow
+            className="yui-mouth-tape-switch"
+            labelKey="mouthTape.label"
+            subKey="mouthTape.sub"
+            ariaKey="mouthTape.aria"
+            store={ports.mouthTape}
+            logKey="mouth_tape_toggle"
             log={log}
           />
         </div>

@@ -57,6 +57,7 @@ it.each([
     relationsSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
     moodSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
     playfulReactionsSettings: { get: () => ({ enabled: true }), subscribe: () => () => {} },
+    mouthTapeSettings: { get: () => ({ enabled: true }) },
     excludedAppsSettings: { includes: () => false },
     userMotions: { current: () => ({ clips: [] }), subscribe: () => () => {} },
     motionSettings: {
@@ -93,7 +94,6 @@ it.each([
           setAsks: () => {},
           setSkills: () => {},
           onStop: () => {},
-          onLineShown: () => () => {},
           askChipSlot: document.createElement("div"),
         },
         conversation: {

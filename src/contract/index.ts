@@ -66,6 +66,7 @@ export type {
   MotionRegistry,
   MotionRegistryEntry,
   MotionSignal,
+  Mouth,
   OutputState,
   Place,
   PlaybackOutcome,

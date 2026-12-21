@@ -21,6 +21,7 @@ const CORE: StateCore = {
     for_min: 0,
     place: "desktop",
     holding: null,
+    mouth: null,
     away: null,
   },
   output: { voice: "on", bubble: "always" },
@@ -141,6 +142,7 @@ describe("context builder", () => {
       for_min: 16,
       place: "desktop" as const,
       holding: "quit_pill" as const,
+      mouth: null,
       away: null,
     };
     const built = await buildContext(ENV, { reader: readerOf({ body }) });
@@ -1252,6 +1254,7 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
     for_min: 12,
     place: "desktop" as const,
     holding: null,
+    mouth: null,
     away: null,
   };
   const FRONTMOST = { app: "Google Chrome", window_title: "Inbox", since: NOW - 240_000 };

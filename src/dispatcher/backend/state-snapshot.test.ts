@@ -61,6 +61,7 @@ function fixture(over: Partial<StateReaderPorts> = {}) {
     }),
     place: () => "desktop",
     holding: () => "quit_pill",
+    mouth: () => "taped",
     away: () => null,
     output: () => ({ voice: "unreachable", bubble: "voice_only" }),
     frontmost: () => ({ app: "Notes", window_title: "Groceries", since: FRONTMOST_SINCE }),
@@ -95,6 +96,7 @@ const BODY = {
   for_min: 5,
   place: "desktop",
   holding: "quit_pill",
+  mouth: "taped",
   away: null,
 };
 
@@ -129,7 +131,7 @@ describe("state-snapshot — Push and Pull parity", () => {
         "time: 2026-12-19T12:00:00+09:00 (Asia/Seoul)",
         'frontmost: Notes — "Groceries" (for 3min)',
         "do not disturb: the character is resting at the user's request (for 10min); the rest ends at 12:50 local",
-        "body: sitting on the top edge of Notes, holding the Quit pill (for 5min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+        "body: sitting on the top edge of Notes, holding the Quit pill (for 5min), mouth taped; the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         "output: voice unreachable, bubble voice only",
         'relation: toward user warm (last change +1, 2h ago: "stayed up")',
         'mood: happy (medium, for 30min) — "the walk"',

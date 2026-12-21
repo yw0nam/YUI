@@ -4,7 +4,15 @@ An X of two off-white strips with a dark outline on her mouth, drawn on the hit-
 
 ## When it shows
 
-The tape shows while one of her lines (a reply, a greeting, a filler or a break-off line) is on the character window's speech bubble, her voice reads `off` or `unreachable`, and the Playful etiquette allows. Her voice and the etiquette are read when the line shows and every 250 ms while it stays, because a voice server that stopped answering is known only once a sentence is synthesized. The tape leaves when the bubble starts to recede, is dismissed, is cleared by the user's quote or shows an app notice. A reply shown in the unified chat window or a popped-out message window gets no tape.
+The tape shows while her voice cannot speak and the Playful etiquette allows, whether or not one of her lines is on the speech bubble. Her voice cannot speak while it reads `off` or `unreachable`. Before the voice pipeline exists, her voice reads as able to speak.
+
+The rule reads her voice and the etiquette once when it starts and every 250 ms after. A voice server that stopped answering is known only once a sentence is synthesized, and the etiquette has no change signal. So `body.mouth` can trail `output.voice` by up to 250 ms.
+
+The tape stays through a reply, the bubble's recede and its dismissal. It leaves when her voice can speak again or the Playful etiquette closes. A model whose VRM gives no mouth shows no tape, as does the moment before a VRM loads.
+
+A device-wide switch (`yui.mouth-tape`, default on) under Playful reactions turns the tape off.
+
+A reply in the unified chat window or the popped-out message window does not change the tape on her mouth.
 
 ## Size and motion
 

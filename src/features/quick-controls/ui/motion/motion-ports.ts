@@ -38,6 +38,8 @@ export interface MotionPorts {
   stepAsidePresentations: SwitchRowStore;
   /** Device-wide Playful reactions switch (menu resistance and control reactions). */
   playfulReactions: SwitchRowStore;
+  /** Device-wide Mouth tape switch. */
+  mouthTape: SwitchRowStore;
   /** Device-wide excluded apps where playful reactions pause while frontmost. */
   excludedApps: ExcludedAppsPort;
   /** Names of currently open apps for the excluded-apps quick picks; [] when none can be read. */
@@ -55,6 +57,7 @@ export function createMotionPorts(deps: {
   idleThrottleSettings: SwitchRowStore;
   stepAsidePresentationsSettings: SwitchRowStore;
   playfulReactionsSettings: SwitchRowStore;
+  mouthTapeSettings: SwitchRowStore;
   excludedAppsSettings: ExcludedAppsSettings;
   listOpenApps?: () => Promise<readonly string[]>;
 }): MotionPorts {
@@ -79,6 +82,7 @@ export function createMotionPorts(deps: {
     idleThrottle: rowStore(deps.idleThrottleSettings),
     stepAsidePresentations: rowStore(deps.stepAsidePresentationsSettings),
     playfulReactions: rowStore(deps.playfulReactionsSettings),
+    mouthTape: rowStore(deps.mouthTapeSettings),
     excludedApps: {
       get: excludedAppsSettings.get,
       add: excludedAppsSettings.add,

@@ -26,6 +26,7 @@ export interface WirePlayfulDeps {
   settings: Pick<
     SettingsStores,
     | "playfulReactionsSettings"
+    | "mouthTapeSettings"
     | "ttsSettings"
     | "basePaceSettings"
     | "excludedAppsSettings"
@@ -55,13 +56,10 @@ export interface WirePlayfulDeps {
   >;
   /** Her speech playback, once the voice pipeline exists. */
   speech: Pick<SpeechPlayback, "speakAsideAndWait">;
-  /** Whether her voice can speak now, once the voice pipeline exists. */
+  /** Whether her voice can speak now. */
   voiceOn: () => boolean;
-  /** The pet window's composer, whose explicit Stop is one control reaction, and its bubble's line-shown signal. */
-  surfaces: {
-    onStop(cb: () => void): void;
-    onLineShown(listener: (shown: boolean) => void): () => void;
-  };
+  /** The pet window's composer, whose explicit Stop is one control reaction. */
+  surfaces: { onStop(cb: () => void): void };
   now?: () => number;
   reducedMotion?: () => boolean;
 }
@@ -145,9 +143,9 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
   const mouthTape = createMouthTapeReaction({
     playfulGate: gate,
     voiceOn: deps.voiceOn,
+    enabled: () => deps.settings.mouthTapeSettings.get().enabled,
     setMouthTape: deps.renderer.setMouthTape,
   });
-  const unsubscribeLineShown = deps.surfaces.onLineShown(mouthTape.lineShown);
 
   return {
     getResistibleActions: (sessionId) => gate.getResistibleActions(sessionId),
@@ -155,7 +153,6 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     quitTake,
     runSuppressed: reactions.runSuppressed,
     dispose() {
-      unsubscribeLineShown();
       mouthTape.dispose();
       quitTake.dispose();
       reactions.dispose();

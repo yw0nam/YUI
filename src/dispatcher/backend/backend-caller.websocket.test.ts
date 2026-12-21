@@ -99,6 +99,7 @@ const STATE_CORE: StateCore = {
     for_min: 0,
     place: "desktop",
     holding: null,
+    mouth: null,
     away: null,
   },
   output: { voice: "on", bubble: "always" },

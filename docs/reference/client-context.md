@@ -294,6 +294,7 @@ body: walking (for 0min)
 body: climbing (for 0min)
 body: falling (for 0min)
 body: standing, stepped aside (for 12min)
+body: standing (for 4min), mouth taped
 body: standing (for 12min)
 ```
 
@@ -307,11 +308,20 @@ A sitting character reads `sitting on the top edge of <label>`. A host with no r
 
 `standing`, `dragging`, `walking`, `climbing` and `falling` carry no window clause. A peek with no recorded edge reads `peeking on <label>`.
 
-#### Settings stage, holding and away
+#### Settings stage, holding, mouth and away
 
 During a Settings visit, `body_state.place` is `settings_stage` and the line reads `standing on the Settings stage`.
 
 While she holds the Quit pill, `body_state.holding` is `quit_pill` and the line adds `, holding the Quit pill`.
+
+`body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
+
+- her voice is `off` or `unreachable`;
+- Playful reactions is on and not paused (Rest, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
+- the Mouth tape switch (`yui.mouth-tape`, default on) is on;
+- her model has a mouth (an `aa` expression).
+
+The duration is the posture's; the tape has none of its own in the line. An X of tape is on her mouth where the user sees it.
 
 `body_state.away` adds `, stepped aside`, `, in a presentation` or `, screen locked` while that hold keeps her away.
 
@@ -351,6 +361,8 @@ The `ClientContext` field is `output?: { voice, bubble }`. `bubble` is `always` 
 - `on`: none of the states below is known. A missing voice still reads `on` until the client has looked for her voice once.
 - `off`: TTS is off, no server URL is set, or the last time the client looked for her voice (for a sentence, or for a filler line it prepares ahead) it found none.
 - `unreachable`: the TTS server did not answer the last check. This holds even when no voice was found.
+
+While `voice` is not `on`, the `body:` line can carry `mouth taped`.
 
 ### `tool switches`
 

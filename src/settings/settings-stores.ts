@@ -247,6 +247,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const reactionMarksSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.reaction-marks"),
   });
+  // Mouth tape on/off. Default ON. Device-wide: every pet window follows one switch.
+  const mouthTapeSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.mouth-tape"),
+  });
   // Per character: the hand she works tool panels with.
   const dominantHandSettings = createDominantHandSettings({
     storage: localStorageStore("yui.dominant-hand"),
@@ -335,6 +339,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     gazeSettings,
     toolPanelsSettings,
     reactionMarksSettings,
+    mouthTapeSettings,
     dominantHandSettings,
     climbSettings,
     fallSettings,
@@ -407,6 +412,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   gazeSettings: "broadcast",
   toolPanelsSettings: "broadcast",
   reactionMarksSettings: "broadcast",
+  mouthTapeSettings: "broadcast",
   dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",

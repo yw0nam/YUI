@@ -552,6 +552,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     setHeldPill: heldPill.set,
     onHeldPill: heldPill.on,
     setMouthTape: mouthTape.set,
+    isMouthTaped: mouthTape.isOn,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();

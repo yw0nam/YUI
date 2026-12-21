@@ -6,6 +6,7 @@ import type {
   ClientContext,
   FrontmostState,
   Holding,
+  Mouth,
   OutputState,
   Place,
   StateReader,
@@ -46,6 +47,7 @@ export function wireStateReader(deps: {
   selfId(): string;
   bubbleMode(): BubbleDisplay;
   holding(): Holding;
+  mouth(): Mouth;
   away(): AwayKind;
   vrm(): { id: string; label: string } | null;
   threads: Pick<ThreadsClient, "threads"> | null;
@@ -61,6 +63,7 @@ export function wireStateReader(deps: {
     body: () => body(),
     place: () => place(),
     holding: deps.holding,
+    mouth: deps.mouth,
     away: deps.away,
     output: () => ({ voice: voice(), bubble: bubbleOutputOf(deps.bubbleMode()) }),
     frontmost: deps.frontmost,

@@ -22,6 +22,8 @@ export interface MouthTape extends VrmParticipant {
   onVrmDisposed(): void;
   /** Shows or hides the tape; the wanted state carries across VRM loads. */
   set(on: boolean): void;
+  /** Whether the Mouth tape is on her mouth: asked for, and the loaded VRM gave a mouth. */
+  isOn(): boolean;
   isConverging(): boolean;
   dispose(): void;
 }
@@ -122,6 +124,10 @@ export function createMouthTape(): MouthTape {
       opacity = fadeFrom + (fadeTarget - fadeFrom) * surfaceEase(fadeElapsed / TAPE_FADE_S);
       material.opacity = opacity;
       mesh.visible = opacity > 0;
+    },
+
+    isOn() {
+      return wanted && mesh !== null;
     },
 
     isConverging() {
