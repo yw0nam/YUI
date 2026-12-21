@@ -270,7 +270,7 @@ The backend closes the socket with code `4401` on a wrong or missing key and sen
 
 The `vocabulary` object from `hello`, sent again whenever the serialized vocabulary changes while connected.
 
-Discovery sends a frame only when the stored schema changes; a scope change clears it first, so it can send a `null` frame before the new schema.
+Discovery sends a frame only when the stored schema changes. An endpoint change notifies before the refresh lists the new scope, so a `null` frame can come first.
 
 ```json
 { "type": "vocabulary", "vocabulary": { "emotion_ids": ["neutral"], "motion_ids": [], "motion_hold": null, "voice_schema": null, "voice_spec_id": null } }
