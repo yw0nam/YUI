@@ -396,6 +396,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       availability: () => availability,
       speech: { speakAsideAndWait: (text) => voice.speechPlayback.speakAsideAndWait(text) },
+      voiceOn: () => voice.voiceAvailable(),
       surfaces,
     });
     register(playful.dispose);

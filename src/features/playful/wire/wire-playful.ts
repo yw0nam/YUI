@@ -1,4 +1,4 @@
-/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers and the resisted pick's reaction. */
+/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers, the resisted pick's reaction and the Mouth tape. */
 
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
@@ -15,6 +15,7 @@ import type { SettingsStores } from "../../../settings/settings-stores";
 import { t } from "../../../ui/i18n";
 import { createQuitTake, type QuitTake } from "../ambient/quit-take";
 import { type ControlReactionsDeps, createControlReactions } from "../dispatcher/control-reactions";
+import { createMouthTapeReaction } from "../dispatcher/mouth-tape";
 import { createPlayfulGate } from "../dispatcher/playful-gate";
 import { createResistedReaction } from "../dispatcher/resisted-reaction";
 
@@ -43,7 +44,10 @@ export interface WirePlayfulDeps {
   };
   activeMood: { read(nowMs: number): ActiveMood | null };
   config: { get(): { avatar: { playful: PlayfulConfig }; filler: FillerConfig } };
-  renderer: Pick<Renderer, "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion">;
+  renderer: Pick<
+    Renderer,
+    "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion" | "setMouthTape"
+  >;
   /** Her standing, conversation and body readiness, created after this wiring. */
   availability: () => Pick<
     CharacterAvailability,
@@ -51,8 +55,13 @@ export interface WirePlayfulDeps {
   >;
   /** Her speech playback, once the voice pipeline exists. */
   speech: Pick<SpeechPlayback, "speakAsideAndWait">;
-  /** The pet window's composer, whose explicit Stop is one control reaction. */
-  surfaces: { onStop(cb: () => void): void };
+  /** Whether her voice can speak now, once the voice pipeline exists. */
+  voiceOn: () => boolean;
+  /** The pet window's composer, whose explicit Stop is one control reaction, and its bubble's line-shown signal. */
+  surfaces: {
+    onStop(cb: () => void): void;
+    onLineShown(listener: (shown: boolean) => void): () => void;
+  };
   now?: () => number;
   reducedMotion?: () => boolean;
 }
@@ -133,6 +142,12 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     }),
     now,
   });
+  const mouthTape = createMouthTapeReaction({
+    playfulGate: gate,
+    voiceOn: deps.voiceOn,
+    setMouthTape: deps.renderer.setMouthTape,
+  });
+  const unsubscribeLineShown = deps.surfaces.onLineShown(mouthTape.lineShown);
 
   return {
     getResistibleActions: (sessionId) => gate.getResistibleActions(sessionId),
@@ -140,6 +155,8 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     quitTake,
     runSuppressed: reactions.runSuppressed,
     dispose() {
+      unsubscribeLineShown();
+      mouthTape.dispose();
       quitTake.dispose();
       reactions.dispose();
     },

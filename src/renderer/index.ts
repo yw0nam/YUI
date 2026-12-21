@@ -45,6 +45,7 @@ import { createGrounding } from "./motion/grounding/grounding";
 import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
+import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
 import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
@@ -287,6 +288,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountHeight: () => mount.clientHeight || 1,
     log,
   });
+  const mouthTape = createMouthTape();
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
     addRotation: boneOffsets.add,
@@ -299,6 +301,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     toolPanels,
     reactionMarks: reactionMarks.participant(camera),
     heldPill,
+    mouthTape,
     bottomEdgeIk,
     gaze,
     emotion,
@@ -548,6 +551,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     setReactionMarksHand: reactionMarks.setHand,
     setHeldPill: heldPill.set,
     onHeldPill: heldPill.on,
+    setMouthTape: mouthTape.set,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
@@ -557,6 +561,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       toolPanels.dispose();
       reactionMarks.dispose();
       heldPill.dispose();
+      mouthTape.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
       renderer.domElement.remove();

@@ -74,6 +74,8 @@ interface VrmParticipantSubControllers {
   reactionMarks: VrmParticipant;
   /** Places the held Quit pill mesh and emits its clip beats after tool panels run. */
   heldPill: VrmParticipant;
+  /** Shows the Mouth tape mesh on her head bone and advances its fade. */
+  mouthTape: VrmParticipant;
   /** Pins both middle fingers to the canvas bottom while the launch entrance grips. */
   bottomEdgeIk: VrmParticipant;
   gaze: CursorGaze;
@@ -99,6 +101,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     toolPanels,
     reactionMarks,
     heldPill,
+    mouthTape,
     bottomEdgeIk,
     gaze,
     emotion,
@@ -138,6 +141,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     toolPanels,
     reactionMarks,
     heldPill,
+    mouthTape,
     bottomEdgeIk,
     gazeParticipant,
     emotionParticipant,

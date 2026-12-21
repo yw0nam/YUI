@@ -348,6 +348,13 @@ A single camera-facing canvas mesh beside her head (or cheek height for blush) r
 
 **The Reaction mark exception.** Reaction marks bend the fill, palette, and stroke rules at point scale: filled gradient glyphs with a dark under-stroke, shadow, rim, and glint; anger uses a local red constant, blush and heart use `--yui-heart-rose`, and the rest use the theme accent.
 
+### Mouth tape
+
+An X of two off-white strips with a dark outline on her mouth, drawn on the hit-test-skipped layer as a flat mesh on her head bone, so it follows her head and not her lips. It is the same in both themes.
+
+- **Spec:** [`docs/agent-guide/design/mouth-tape.md`](docs/agent-guide/design/mouth-tape.md)
+- **Surface:** `src/renderer/mouth-tape`
+
 ### Boot-failure notice
 
 A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger uppercase title names the failure, and a quiet dismiss button removes the notice.

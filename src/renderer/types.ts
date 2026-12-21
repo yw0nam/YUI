@@ -353,6 +353,8 @@ export interface Renderer {
   setHeldPill(presentation: HeldPillPresentation | null): boolean;
   /** Subscribes to the held pill's contact, at_chest, release, done and dropped beats; returns an unsubscribe function. */
   onHeldPill(listener: (event: HeldPillEvent) => void): () => void;
+  /** Shows or hides the Mouth tape on her mouth; no-op while the loaded VRM gave no mouth. */
+  setMouthTape(on: boolean): void;
   /** Stop rAF loop + release GPU resources. */
   dispose(): void;
 }

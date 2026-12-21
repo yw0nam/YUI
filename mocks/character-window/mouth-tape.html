@@ -1,0 +1,1921 @@
+<!doctype html>
+<html lang="en" data-theme="dawn" data-reduced-motion="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mouth Tape Storyboard Mock (#2666)</title>
+<!-- Record mock of what ships for YUI GitHub issue #2666 (Mouth tape).
+     Links the app's real tokens and component stylesheets from ../../src/... by relative path;
+     only mock-only staging (desktop backdrop, stand-in figure, 1x/2x head view, controls)
+     lives in <style>. Open directly from disk with no build or server. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/chip/threads-chip.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ============================================================================
+   1. Mouth tape transition (pure opacity fade over --yui-dur-fast on --yui-ease)
+   ============================================================================ */
+.yui-mouth-tape {
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-mouth-tape.is-on {
+  opacity: 1;
+}
+
+/* ============================================================================
+   2. Mock-only staging & page layout (100% OKLCH warm neutrals; no #000/#fff)
+   ============================================================================ */
+:root {
+  --m-page: var(--yui-panel-bg);
+  --m-raised: oklch(0.99 0.005 84);
+  --m-recess: oklch(0.946 0.009 80);
+  --m-win-edge: oklch(0.34 0.025 60 / 0.36);
+
+  /* Busy desktop backdrops (light and dark) */
+  --m-desk-light: oklch(0.93 0.008 82);
+  --m-desk-light-card: oklch(0.978 0.005 84);
+  --m-desk-light-bar: oklch(0.905 0.01 78);
+  --m-desk-light-ink: oklch(0.36 0.02 64 / 0.58);
+  --m-desk-light-ink-hi: oklch(0.26 0.02 60 / 0.82);
+  --m-desk-light-line: oklch(0.35 0.02 62 / 0.14);
+
+  --m-desk-dark: oklch(0.19 0.014 252);
+  --m-desk-dark-card: oklch(0.235 0.014 252);
+  --m-desk-dark-bar: oklch(0.175 0.014 252);
+  --m-desk-dark-ink: oklch(0.76 0.014 240 / 0.62);
+  --m-desk-dark-ink-hi: oklch(0.90 0.012 80 / 0.86);
+  --m-desk-dark-line: oklch(0.88 0.01 240 / 0.14);
+
+  --m-desk-icon-a: oklch(0.62 0.11 235);
+  --m-desk-icon-b: oklch(0.64 0.13 148);
+  --m-desk-icon-c: oklch(0.68 0.13 55);
+  --m-desk-icon-d: oklch(0.58 0.14 24);
+
+  /* Stand-in companion figure palette */
+  --m-char-hair: oklch(0.35 0.045 55);
+  --m-char-hair-hi: oklch(0.47 0.055 58);
+  --m-char-hair-line: oklch(0.24 0.03 55);
+  --m-char-skin: oklch(0.91 0.032 72);
+  --m-char-skin-shade: oklch(0.84 0.042 62);
+  --m-char-eye: oklch(0.30 0.065 52);
+  --m-char-eye-hi: oklch(0.98 0.01 85);
+  --m-char-blush: oklch(0.72 0.14 16 / 0.45);
+  --m-char-mouth-in: oklch(0.58 0.12 18);
+  --m-char-top: oklch(0.96 0.012 82);
+  --m-char-cardigan: oklch(0.46 0.04 58);
+  --m-char-skirt: oklch(0.34 0.035 55);
+  --m-char-ribbon: oklch(0.64 0.14 58);
+  --m-char-outline: oklch(0.26 0.025 58);
+
+  /* Approved Mouth tape palette (variant 3: bold X, same in both themes) */
+  --m-tape-bold-fill: oklch(0.99 0.006 86);
+  --m-tape-bold-edge: oklch(0.24 0.03 56);
+  --m-tape-bold-hi: oklch(0.995 0.005 86);
+}
+
+:root[data-theme="hearth"] {
+  --m-raised: oklch(0.205 0.014 70);
+  --m-recess: oklch(0.135 0.012 70);
+  --m-win-edge: oklch(0.92 0.012 80 / 0.34);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--m-page);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px clamp(16px, 2.5vw, 28px) 56px;
+  display: grid;
+  gap: 16px;
+}
+
+/* Header */
+.page-head {
+  display: grid;
+  gap: 5px;
+}
+
+.page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+}
+
+.page-lede {
+  margin: 0;
+  max-width: 78ch;
+  font-size: var(--yui-fs-body);
+  color: var(--yui-text-dim);
+}
+
+.page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Frame stepper */
+.stepper-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--m-raised);
+}
+
+.stepper-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1 1 24rem;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--m-page);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.step-pill:active {
+  transform: scale(0.97);
+}
+
+.step-pill[aria-current="step"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.step-count {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+  padding-inline: 2px;
+}
+
+/* Storyboard row caption (Sees / User / Next) */
+.caption-dl {
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--yui-edge);
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 4px 12px;
+  font-size: var(--yui-fs-sub);
+}
+
+.caption-dl dt {
+  color: var(--yui-text-mute);
+  font-weight: 600;
+}
+
+.caption-dl dd {
+  margin: 0;
+  color: var(--yui-text);
+}
+
+.caption-beats {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--yui-edge);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared segmented control & buttons */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--m-page);
+}
+
+.seg button {
+  margin: 0;
+  min-height: 27px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.seg button:active,
+.btn:active {
+  transform: scale(0.97);
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--m-page);
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.btn--accent {
+  border-color: var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover,
+  .btn:hover:not(:disabled),
+  .step-pill:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+  .btn--accent:hover:not(:disabled) {
+    background: var(--yui-accent-faint);
+    border-color: var(--yui-accent);
+    color: var(--yui-accent-ink);
+  }
+}
+
+.seg button:focus-visible,
+.btn:focus-visible,
+.step-pill:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+:root[data-reduced-motion="true"] .seg button:active,
+:root[data-reduced-motion="true"] .btn:active,
+:root[data-reduced-motion="true"] .step-pill:active {
+  transform: none;
+}
+
+/* Reduced motion attenuates bubble motion in mock when toggled */
+:root[data-reduced-motion="true"] .yui-bubble {
+  transition-duration: var(--yui-dur-fast), 0s !important;
+  transition-property: opacity, visibility !important;
+  transform: translateX(-50%) !important;
+}
+
+:root[data-reduced-motion="true"] .yui-bubble__float,
+:root[data-reduced-motion="true"] .yui-bubble__caret,
+:root[data-reduced-motion="true"] .yui-cloud__puff {
+  animation: none !important;
+}
+
+/* Main workspace: 400x600 stage on left, Head close-up + Controls on right */
+.workspace {
+  display: grid;
+  grid-template-columns: 480px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 940px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage-col {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+/* Readable desktop backdrop around the real 400 x 600 transparent pet window */
+.desk-frame {
+  position: relative;
+  width: 480px;
+  max-width: 100%;
+  height: 656px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge-strong);
+  overflow: hidden;
+  background: var(--m-desk-light);
+}
+
+.desk-frame[data-desk="dark"] {
+  background: var(--m-desk-dark);
+}
+
+.desk-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+.desk-frame[data-desk="light"] .desk-wallpaper--light,
+.desk-frame[data-desk="dark"] .desk-wallpaper--dark {
+  display: block;
+}
+
+.desk-win {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  right: 78px;
+  bottom: 20px;
+  border-radius: 10px;
+  background: var(--m-desk-light-card);
+  border: 1px solid var(--m-desk-light-line);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 26px 1fr;
+}
+
+.desk-wallpaper--dark .desk-win {
+  background: var(--m-desk-dark-card);
+  border-color: var(--m-desk-dark-line);
+}
+
+.desk-win__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--m-desk-light-bar);
+  border-bottom: 1px solid var(--m-desk-light-line);
+  font-size: var(--yui-fs-caption);
+  color: var(--m-desk-light-ink-hi);
+}
+
+.desk-wallpaper--dark .desk-win__bar {
+  background: var(--m-desk-dark-bar);
+  border-bottom-color: var(--m-desk-dark-line);
+  color: var(--m-desk-dark-ink-hi);
+}
+
+.desk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.desk-win__body {
+  padding: 12px 14px;
+  font-family: var(--yui-font-mono);
+  font-size: 11px;
+  line-height: 1.72;
+  color: var(--m-desk-light-ink);
+  user-select: none;
+}
+
+.desk-wallpaper--dark .desk-win__body {
+  color: var(--m-desk-dark-ink);
+}
+
+.desk-win__body strong {
+  color: var(--m-desk-light-ink-hi);
+  font-weight: 600;
+}
+
+.desk-wallpaper--dark .desk-win__body strong {
+  color: var(--m-desk-dark-ink-hi);
+}
+
+.desk-icons {
+  position: absolute;
+  right: 14px;
+  top: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.desk-icon {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--m-desk-light-ink-hi);
+}
+
+.desk-wallpaper--dark .desk-icon {
+  color: var(--m-desk-dark-ink-hi);
+}
+
+.desk-icon__sq {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  opacity: 0.85;
+}
+
+.desk-icon__sq--a { background: var(--m-desk-icon-a); }
+.desk-icon__sq--b { background: var(--m-desk-icon-b); }
+.desk-icon__sq--c { background: var(--m-desk-icon-c); }
+.desk-icon__sq--d { background: var(--m-desk-icon-d); }
+
+/* Exact 400 x 600 transparent character window */
+.pet-win {
+  position: absolute;
+  left: 40px;
+  top: 28px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--m-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .desk-frame {
+    width: 100%;
+  }
+  .pet-win {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.pet-char-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 400px;
+  height: 600px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Real YUI overlay inside 400x600 */
+.pet-win .yui-ui {
+  z-index: 2;
+}
+
+.pet-win .yui-status {
+  z-index: 5;
+}
+
+.pet-win .yui-chip-column {
+  z-index: 3;
+}
+
+.pet-win .yui-bubble {
+  z-index: 6;
+}
+
+/* Note under the stage */
+.stage-note {
+  width: 100%;
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+/* Right column: Head close-up (1x/2x) + Controls + Frame 8 Reconnect strip */
+.side-col {
+  display: grid;
+  gap: 14px;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--m-raised);
+}
+
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.panel__title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.panel__sub {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+/* 1x / 2x Head View */
+.head-view-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.head-view-frame {
+  position: relative;
+  border-radius: var(--yui-radius-row);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--m-recess);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+/* 1x exact pixel scale (viewBox 148 92 104 86 -> 104 x 86 px) and 2x (208 x 172 px) */
+.head-view-frame[data-zoom="1"] svg {
+  width: 104px;
+  height: 86px;
+  display: block;
+}
+
+.head-view-frame[data-zoom="2"] svg {
+  width: 208px;
+  height: 172px;
+  display: block;
+}
+
+.head-view-frame[data-zoom="1"] {
+  padding: 20px 36px;
+}
+
+.head-view-frame[data-zoom="2"] {
+  padding: 0;
+}
+
+.head-view-state {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  text-align: center;
+}
+
+.head-view-state strong {
+  color: var(--yui-text);
+}
+
+.head-view-gate-warn {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--m-page);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+}
+
+.head-view-gate-warn[hidden] {
+  display: none;
+}
+
+/* Frame 8 Reconnect outcome control */
+.f8-bar {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-accent-soft);
+  border-radius: var(--yui-radius-group);
+  background: var(--m-raised);
+}
+
+.f8-bar[hidden] {
+  display: none;
+}
+
+.f8-bar__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.f8-bar__title {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.f8-bar__hint {
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+}
+
+/* Controls list */
+.ctrl-list {
+  display: grid;
+  gap: 0;
+}
+
+.ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--yui-edge);
+}
+
+.ctrl-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ctrl-row:last-child {
+  padding-bottom: 0;
+}
+
+.ctrl-label {
+  display: grid;
+  gap: 1px;
+}
+
+.ctrl-label strong {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.ctrl-label span {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <div class="page-meta">
+      <span>mocks/character-window/mouth-tape.html</span>
+      <span>Issue #2666</span>
+      <span>400 &times; 600 character window</span>
+      <span>Picked look: bold X at mouth width</span>
+    </div>
+    <h1 class="page-title">Mouth tape</h1>
+    <p class="page-lede">
+      Record of what ships for #2666. While her voice cannot deliver a reply and <code>Playful reactions</code> allows, a bold X of two off-white strips with a dark outline (mouth width) fades onto her mouth for as long as one of her lines is on the character window's speech bubble. It fades in and out over <code>--yui-dur-fast</code> (140 ms) and leaves when the bubble starts to recede, is dismissed, or is replaced by a quote or notice.
+    </p>
+  </header>
+
+  <!-- 10-frame storyboard stepper -->
+  <section class="stepper-panel" aria-label="Storyboard frame stepper">
+    <div class="stepper-row">
+      <button type="button" class="btn" id="btnPrev">&lsaquo; Back</button>
+      <div class="step-pills" id="stepPills" role="navigation" aria-label="Storyboard frames"></div>
+      <button type="button" class="btn" id="btnNext">Next &rsaquo;</button>
+      <span class="step-count" id="stepCount">2 / 10</span>
+      <button type="button" class="btn btn--accent" id="btnReplay">Replay</button>
+    </div>
+    <dl class="caption-dl" aria-live="polite">
+      <dt>User sees</dt><dd id="capSees"></dd>
+      <dt>User does</dt><dd id="capDoes"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <p class="caption-beats" id="capBeats"></p>
+  </section>
+
+  <!-- Main workspace -->
+  <div class="workspace">
+    <!-- Left: Readable desktop backdrop + true 400 x 600 transparent character window -->
+    <div class="stage-col">
+      <div class="desk-frame" id="deskFrame" data-desk="light">
+        <!-- Busy light desktop wallpaper -->
+        <div class="desk-wallpaper desk-wallpaper--light" aria-hidden="true">
+          <div class="desk-win">
+            <div class="desk-win__bar">
+              <span class="desk-dot"></span>
+              <span class="desk-dot"></span>
+              <span class="desk-dot"></span>
+              <span>notes.md &middot; Workspace</span>
+            </div>
+            <div class="desk-win__body">
+              <div><strong># Mouth tape (#2666)</strong></div>
+              <div>// Bold X at mouth width, flat mark on head bone</div>
+              <div>if (!voice.canSpeak &amp;&amp; playful.allows() &amp;&amp; bubble.hasLine) {</div>
+              <div>  renderer.setMouthTape(true);  // 140 ms opacity fade</div>
+              <div>} else {</div>
+              <div>  renderer.setMouthTape(false); // leaves on recede/dismiss</div>
+              <div>}</div>
+              <div>// Voice on: never shows tape</div>
+              <div>// Reduced motion closes the Playful gate (no tape)</div>
+              <div>// Other windows (unified / popped-out): no bubble, no tape</div>
+              <div>// Model with no aa expression: no tape</div>
+              <div>// Bubble recede: 700 ms; tape exits in first 140 ms</div>
+              <div>// Input stays usable throughout every frame</div>
+            </div>
+          </div>
+          <div class="desk-icons">
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--a"></div><span>Docs</span></div>
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--b"></div><span>Build</span></div>
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--c"></div><span>VRM</span></div>
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--d"></div><span>Logs</span></div>
+          </div>
+        </div>
+
+        <!-- Busy dark desktop wallpaper -->
+        <div class="desk-wallpaper desk-wallpaper--dark" aria-hidden="true">
+          <div class="desk-win">
+            <div class="desk-win__bar">
+              <span class="desk-dot"></span>
+              <span class="desk-dot"></span>
+              <span class="desk-dot"></span>
+              <span>mouth-tape.ts &middot; Editor</span>
+            </div>
+            <div class="desk-win__body">
+              <div><strong>export function wireMouthTape(deps)</strong></div>
+              <div>const FADE_MS = 140; // --yui-dur-fast on --yui-ease</div>
+              <div>const RECEDE_MS = 700; // --yui-dur-recede</div>
+              <div>// Same bold X in Dawn and Hearth</div>
+              <div>const show = !voiceCanSpeak &amp;&amp; playfulAllowed &amp;&amp; lineShown;</div>
+              <div>renderer.setMouthTape(show);</div>
+              <div>// Leaves when quote replaces reply or bubble dismisses</div>
+              <div>// Voice server outage shows Voice server not connected</div>
+              <div>// Reconnect answered -> next reply speaks with no tape</div>
+              <div>// Reconnect failed -> action stays, tape stays</div>
+              <div>// Model without aa expression skips tape cleanly</div>
+              <div>// No backend contract or generate_express changes</div>
+            </div>
+          </div>
+          <div class="desk-icons">
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--a"></div><span>Term</span></div>
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--b"></div><span>Git</span></div>
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--c"></div><span>VRM</span></div>
+            <div class="desk-icon"><div class="desk-icon__sq desk-icon__sq--d"></div><span>Logs</span></div>
+          </div>
+        </div>
+
+        <!-- Real 400 x 600 transparent character window -->
+        <div class="pet-win" id="petWin">
+          <!-- Stand-in character SVG (full 400 x 600) -->
+          <svg class="pet-char-svg" id="petCharSvg" viewBox="0 0 400 600" role="img" aria-label="Stand-in character in 400 by 600 window">
+            <path d="M 152 128 C 146 184 146 254 152 302 C 170 310 230 310 248 302 C 254 254 254 184 248 128 Z" fill="var(--m-char-hair)" stroke="var(--m-char-hair-line)" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="189" y="176" width="22" height="28" rx="9" fill="var(--m-char-skin-shade)"/>
+            <path d="M 152 222 C 156 200 176 194 200 194 C 224 194 244 200 248 222 L 258 332 L 142 332 Z" fill="var(--m-char-cardigan)" stroke="var(--m-char-outline)" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M 178 196 L 200 244 L 222 196 Z" fill="var(--m-char-top)" stroke="var(--m-char-outline)" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M 191 213 L 200 222 L 209 213 L 205.5 232 L 200 225.5 L 194.5 232 Z" fill="var(--m-char-ribbon)"/>
+            <path d="M 152 222 C 140 256 138 296 146 330 L 164 326 L 164 266" fill="var(--m-char-cardigan)" stroke="var(--m-char-outline)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 248 222 C 260 256 262 296 254 330 L 236 326 L 236 266" fill="var(--m-char-cardigan)" stroke="var(--m-char-outline)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 152 326 L 248 326 L 266 446 C 228 456 172 456 134 446 Z" fill="var(--m-char-skirt)" stroke="var(--m-char-outline)" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M 168 448 L 164 560 L 186 560 L 192 450 Z" fill="var(--m-char-skin)" stroke="var(--m-char-outline)" stroke-width="2"/>
+            <path d="M 208 450 L 214 560 L 236 560 L 232 448 Z" fill="var(--m-char-skin)" stroke="var(--m-char-outline)" stroke-width="2"/>
+            <g id="stageHeadGroup"></g>
+          </svg>
+
+          <!-- Real YUI overlay (.yui-ui from surfaces.css) -->
+          <div class="yui-ui" id="yuiUi">
+            <!-- Real Status label (.yui-status from status-label.css) -->
+            <div class="yui-status is-visible" id="statusLabel" role="status" aria-label="Status">
+              <span class="yui-status__seg">
+                <button type="button" class="yui-status__btn" title="Watching screen changes" aria-label="Watching screen changes">
+                  <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                    <circle cx="12" cy="12" r="2.6"/>
+                  </svg>
+                </button>
+              </span>
+              <span class="yui-status__sep" id="statusRestSep" hidden></span>
+              <span class="yui-status__seg" id="statusRestSeg" hidden>
+                <button type="button" class="yui-status__btn yui-status__dnd" title="Resting (Playful etiquette gate closed)" aria-label="Resting">
+                  <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>
+                  </svg>
+                </button>
+              </span>
+            </div>
+
+            <!-- Real Chip column (.yui-chip-column from surfaces.css) with one Threads chip -->
+            <div class="yui-chip-column" id="chipColumn" data-side="right">
+              <button type="button" class="yui-threadchip" aria-label="Threads, 1 waiting">
+                <span class="yui-threadchip__marks" aria-hidden="true">
+                  <span class="yui-threadchip__mark">P</span>
+                </span>
+                <span class="yui-threadchip__label">PR #2666</span>
+                <span class="yui-threadchip__count">1</span>
+              </button>
+            </div>
+
+            <!-- Real Speech bubble (.yui-bubble from surfaces.css + real SVG cloud from cloud.css) -->
+            <div class="yui-bubble" id="speechBubble" aria-live="polite">
+              <div class="yui-bubble__float">
+                <div class="yui-bubble__tools">
+                  <button
+                    type="button"
+                    id="btnBubbleDismiss"
+                    aria-label="Dismiss speech bubble"
+                    title="Dismiss speech bubble"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="yui-bubble__frame">
+                  <div class="yui-bubble__box" id="bubbleBox">
+                    <div class="yui-bubble__scroll">
+                      <div class="yui-bubble__quote" id="bubbleQuote" hidden>
+                        <span class="yui-bubble__quote-who">You</span>
+                        <span class="yui-bubble__quote-text" id="bubbleQuoteText"></span>
+                      </div>
+                      <div class="yui-bubble__text" id="bubbleText"></div>
+                      <span class="yui-bubble__caret" aria-hidden="true">▍</span>
+                    </div>
+                    <span class="yui-bubble__speech-action" id="bubbleAction" hidden></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="stage-note">
+        Stepping shows each frame's settled state; Replay plays its beats. Frame 3 Replay shortens the 5 s reading hold to 1.25 s (4&times;). The Mouth tape is visual decoration with no accessible name; her words live in the bubble.
+      </p>
+    </div>
+
+    <!-- Right: 1x/2x Head Close-Up + Frame 8 Reconnect Control + View Controls -->
+    <div class="side-col">
+      <!-- 1x / 2x Head View matching the stage -->
+      <section class="panel" aria-labelledby="headViewTitle">
+        <div class="panel__head">
+          <h2 class="panel__title" id="headViewTitle">Head view</h2>
+          <div class="seg" role="group" aria-label="Head view scale" id="segZoom">
+            <button type="button" data-v="1" aria-pressed="true">1&times;</button>
+            <button type="button" data-v="2" aria-pressed="false">2&times;</button>
+          </div>
+        </div>
+        <div class="head-view-wrap">
+          <div class="head-view-frame" id="headViewFrame" data-zoom="1">
+            <svg id="headViewSvg" viewBox="148 92 104 86" role="img" aria-label="Stand-in head view mirroring the stage">
+              <path d="M 152 128 C 146 184 146 254 152 302 C 170 310 230 310 248 302 C 254 254 254 184 248 128 Z" fill="var(--m-char-hair)" stroke="var(--m-char-hair-line)" stroke-width="2.2" stroke-linejoin="round"/>
+              <rect x="189" y="176" width="22" height="28" rx="9" fill="var(--m-char-skin-shade)"/>
+              <g id="headViewGroup"></g>
+            </svg>
+          </div>
+          <p class="head-view-state" id="headViewState"></p>
+          <p class="head-view-gate-warn" id="reducedGateWarn" hidden>
+            <strong>Reduced motion is on:</strong> the Playful gate is closed, so no Mouth tape shows on any frame.
+          </p>
+        </div>
+      </section>
+
+      <!-- Frame 8 Reconnect outcome picker -->
+      <section class="f8-bar" id="f8Bar" hidden aria-label="Frame 8 Reconnect outcome">
+        <div class="f8-bar__top">
+          <span class="f8-bar__title">Frame 8: Reconnect outcome</span>
+          <div class="seg" role="group" aria-label="Reconnect outcome" id="segF8Outcome">
+            <button type="button" data-v="ok" aria-pressed="true">Server answers</button>
+            <button type="button" data-v="fail" aria-pressed="false">Still unreachable</button>
+          </div>
+        </div>
+        <p class="f8-bar__hint" id="f8Hint">
+          Click <strong>Voice server not connected &middot; Reconnect</strong> inside the bubble (or press Replay) to run the selected outcome.
+        </p>
+      </section>
+
+      <!-- View controls (few: theme, desk, text size, reduced motion) -->
+      <section class="panel" aria-labelledby="controlsTitle">
+        <div class="panel__head">
+          <h2 class="panel__title" id="controlsTitle">View controls</h2>
+          <span class="panel__sub">Live on the 400 &times; 600 window</span>
+        </div>
+
+        <div class="ctrl-list">
+          <div class="ctrl-row">
+            <div class="ctrl-label">
+              <strong>Theme</strong>
+              <span>Same bold X art in both themes</span>
+            </div>
+            <div class="seg" role="group" aria-label="Theme" id="segTheme">
+              <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+              <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-label">
+              <strong>Desk backdrop</strong>
+              <span>Test legibility over light or dark windows</span>
+            </div>
+            <div class="seg" role="group" aria-label="Desk backdrop" id="segDesk">
+              <button type="button" data-v="light" aria-pressed="true">Light</button>
+              <button type="button" data-v="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-label">
+              <strong>Text size</strong>
+              <span>Scales bubble and chip text</span>
+            </div>
+            <div class="seg" role="group" aria-label="Text size" id="segScale">
+              <button type="button" data-v="1" aria-pressed="true">100%</button>
+              <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-label">
+              <strong>Reduced motion</strong>
+              <span>Closes the Playful gate: no tape shows</span>
+            </div>
+            <div class="seg" role="group" aria-label="Reduced motion" id="segReduced">
+              <button type="button" data-v="false" aria-pressed="true">Off</button>
+              <button type="button" data-v="true" aria-pressed="false">On</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  /* ==========================================================================
+     Exact cloudPath() & mountBubbleCloud() from src/ui/cloud/cloud-path.ts
+     ========================================================================== */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const CLOUD_MARGIN = 24;
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const TAIL = [
+    { dx: 4, dy: -14, r: 7 },
+    { dx: 16, dy: -32, r: 4.5 }
+  ];
+
+  const round1 = (n) => Math.round(n * 10) / 10;
+
+  function jitterFor(seed, index, spread) {
+    let s = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return ((s / 4294967296) * 2 - 1) * spread;
+  }
+
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const points = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) {
+        points.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+      }
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return points;
+  }
+
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+
+  function cloudPath(width, height, opts = {}) {
+    const { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+    const half = spacing / 2;
+    const radius = half * lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - spacing * 0.5) {
+      const chord = spacing * (1 + jitterFor(seed, chords.length, jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const points = chords.map((chord) => {
+      const pt = at(walked);
+      walked += chord;
+      return pt;
+    });
+    let d = `M${round1(points[0][0])} ${round1(points[0][1])}`;
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+
+  function mountBubbleCloud() {
+    const host = document.getElementById("bubbleBox");
+    host.querySelectorAll(":scope > .yui-cloud, :scope > .yui-cloud-glow").forEach((n) => n.remove());
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    if (!w || !h) return;
+    const bw = w + CLOUD_MARGIN * 2;
+    const bh = h + CLOUD_MARGIN * 2;
+
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+    svg.style.left = `${-CLOUD_MARGIN}px`;
+    svg.style.top = `${-CLOUD_MARGIN}px`;
+    svg.style.width = `${bw}px`;
+    svg.style.height = `${bh}px`;
+
+    const d = cloudPath(w, h, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    shape.setAttribute("d", d);
+    svg.append(shape);
+
+    const tail = document.createElementNS(SVG_NS, "g");
+    tail.setAttribute("class", "yui-cloud__tail");
+    tail.setAttribute("transform", `translate(${round1(CLOUD_MARGIN + w * 0.7)} ${CLOUD_MARGIN})`);
+    for (const { dx, dy, r } of TAIL) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("class", "yui-cloud__puff");
+      p.setAttribute(
+        "d",
+        cloudPath(r * 2, r * 2, {
+          x: dx - r,
+          y: dy - r,
+          spacing: Math.max(5, r * 0.9),
+          lift: 1.05,
+          corner: r,
+          jitter: 0.2,
+          seed: Math.round(r * 13)
+        })
+      );
+      tail.append(p);
+    }
+    svg.append(tail);
+
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    glow.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+    glow.style.left = `${-CLOUD_MARGIN}px`;
+    glow.style.top = `${-CLOUD_MARGIN}px`;
+    glow.style.width = `${bw}px`;
+    glow.style.height = `${bh}px`;
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    line.setAttribute("d", d);
+    glow.append(line);
+
+    host.prepend(svg, glow);
+  }
+
+  /* ==========================================================================
+     Approved Mouth tape art: Variant 3 (bold X) at Mouth size, verbatim.
+     Pure visual decoration (aria-hidden="true", no accessible name).
+     ========================================================================== */
+  function buildMouthTapeSvg(isOn) {
+    const cx = 200;
+    const cy = 162;
+    const halfLen = 10.6;
+    const halfH = 2.8;
+    const L = halfLen + 0.6;
+    const H = halfH + 0.65;
+    const w = L * 2;
+    const h = H * 2;
+    const cls = `yui-mouth-tape${isOn ? " is-on" : ""}`;
+    return `
+      <g class="${cls}" data-tape-layer="1" aria-hidden="true">
+        <g transform="translate(${cx} ${cy})">
+          <g transform="rotate(-31)">
+            <rect x="${-L}" y="${-H}" width="${w}" height="${h}" rx="2.1"
+              fill="var(--m-tape-bold-fill)" stroke="var(--m-tape-bold-edge)" stroke-width="1.75" stroke-linejoin="round"/>
+            <line x1="${(-L + 2.6).toFixed(1)}" y1="${(-H * 0.42).toFixed(2)}" x2="${(L - 2.6).toFixed(1)}" y2="${(-H * 0.42).toFixed(2)}"
+              stroke="var(--m-tape-bold-hi)" stroke-width="0.95" stroke-linecap="round"/>
+          </g>
+          <g transform="rotate(31)">
+            <rect x="${-L}" y="${-H}" width="${w}" height="${h}" rx="2.1"
+              fill="var(--m-tape-bold-fill)" stroke="var(--m-tape-bold-edge)" stroke-width="1.75" stroke-linejoin="round"/>
+            <line x1="${(-L + 2.6).toFixed(1)}" y1="${(-H * 0.42).toFixed(2)}" x2="${(L - 2.6).toFixed(1)}" y2="${(-H * 0.42).toFixed(2)}"
+              stroke="var(--m-tape-bold-hi)" stroke-width="0.95" stroke-linecap="round"/>
+          </g>
+        </g>
+      </g>`;
+  }
+
+  /* ==========================================================================
+     Stand-in head renderer (mouth shapes: closed | open_mid | open_wide)
+     Used identically in the 400 x 600 stage and the 1x / 2x head view.
+     ========================================================================== */
+  function buildHeadGroupSvg({ mouthShape = "closed", tapeOn = false }) {
+    let mouth = '<path d="M 193.5 161.5 Q 200 165.5 206.5 161.5" fill="none" stroke="var(--m-char-outline)" stroke-width="1.8" stroke-linecap="round"/>';
+    if (mouthShape === "open_mid") {
+      mouth = '<ellipse cx="200" cy="162.5" rx="4.4" ry="3.2" fill="var(--m-char-mouth-in)" stroke="var(--m-char-outline)" stroke-width="1.6"/>';
+    } else if (mouthShape === "open_wide") {
+      mouth = '<ellipse cx="200" cy="162.8" rx="5.6" ry="4.8" fill="var(--m-char-mouth-in)" stroke="var(--m-char-outline)" stroke-width="1.6"/>';
+    }
+
+    return `
+      <ellipse cx="200" cy="136" rx="44" ry="48" fill="var(--m-char-skin)" stroke="var(--m-char-outline)" stroke-width="2.2"/>
+      <ellipse cx="173" cy="150" rx="9.5" ry="5" fill="var(--m-char-blush)" opacity="0.24"/>
+      <ellipse cx="227" cy="150" rx="9.5" ry="5" fill="var(--m-char-blush)" opacity="0.24"/>
+      <path d="M 172 124 Q 181 121 190 123.5" fill="none" stroke="var(--m-char-hair-line)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 228 124 Q 219 121 210 123.5" fill="none" stroke="var(--m-char-hair-line)" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="182" cy="138" rx="6" ry="7.2" fill="var(--m-char-eye)"/>
+      <ellipse cx="218" cy="138" rx="6" ry="7.2" fill="var(--m-char-eye)"/>
+      <circle cx="180" cy="135.6" r="2.1" fill="var(--m-char-eye-hi)"/>
+      <circle cx="216" cy="135.6" r="2.1" fill="var(--m-char-eye-hi)"/>
+      <path d="M 199 147 L 201 150" fill="none" stroke="var(--m-char-skin-shade)" stroke-width="1.5" stroke-linecap="round"/>
+      ${mouth}
+      ${buildMouthTapeSvg(tapeOn)}
+      <path d="M 152 134 C 152 90 174 72 200 72 C 226 72 248 90 248 134 C 242 114 232 104 222 116 C 214 100 202 98 196 117 C 187 100 172 104 164 119 C 159 112 154 121 152 134 Z" fill="var(--m-char-hair)" stroke="var(--m-char-hair-line)" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 152 126 C 147 154 148 184 156 198 C 158 174 158 152 160 132 Z" fill="var(--m-char-hair)" stroke="var(--m-char-hair-line)" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M 248 126 C 253 154 252 184 244 198 C 242 174 242 152 240 132 Z" fill="var(--m-char-hair)" stroke="var(--m-char-hair-line)" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M 174 89 C 188 82 212 82 226 89" fill="none" stroke="var(--m-char-hair-hi)" stroke-width="3.6" stroke-linecap="round"/>`;
+  }
+
+  /* ==========================================================================
+     Exact 10 Storyboard Frames from GitHub issue #2666
+     ========================================================================== */
+  const COPY = {
+    userMsg1: "What are you up to?",
+    reply1: "Just tidying up the notes from this morning. Want to take a look?",
+    userMsg2: "Wait, what about the other PR?",
+    reply2: "I checked it a minute ago; the tests are green now.",
+    replySpokenAfterReconnect: "Back online now. The voice server answered on the first try.",
+    unreachableAction: "Voice server not connected · Reconnect",
+    connectingLabel: "Connecting…"
+  };
+
+  const FRAMES = [
+    {
+      num: 1,
+      sees: "Voice output is off. She stands idle; no tape.",
+      does: "Sends a message.",
+      next: "The bubble opens with the message quoted; still no tape.",
+      beats: "Quote only · no line from her yet · Mouth tape OFF"
+    },
+    {
+      num: 2,
+      sees: "Her reply starts typing in the bubble. The Mouth tape fades in on her mouth (140 ms). Her mouth does not move.",
+      does: "Reads.",
+      next: "The reply finishes; the bubble holds for its reading time; the tape stays.",
+      beats: "Replay types at real 40 ms/char · Tape fades in over --yui-dur-fast (140 ms) on --yui-ease · Input usable"
+    },
+    {
+      num: 3,
+      sees: "The bubble starts to recede. The tape fades out as the fade starts (140 ms of the bubble's 700 ms).",
+      does: "Nothing.",
+      next: "She is idle with no tape.",
+      beats: "Replay shortens 5 s reading hold to 1.25 s (4×) · Bubble recedes over 700 ms · Tape fades out in the first 140 ms"
+    },
+    {
+      num: 4,
+      sees: "Bubble display is Keep until dismissed: the bubble and the tape stay.",
+      does: "Clicks the bubble's dismiss button.",
+      next: "Both leave at once.",
+      beats: "Click the × button on the bubble's top-right edge to dismiss both together (--yui-dur-fast, 140 ms)"
+    },
+    {
+      num: 5,
+      sees: "A new message while her last reply is still up: the quote replaces her reply and the tape leaves.",
+      does: "Waits.",
+      next: "Her next reply begins and the tape returns.",
+      beats: "Settled at mid-turn quote (tape OFF) · Replay plays old reply + tape -> quote replaces reply (tape out) -> next reply (tape back in)"
+    },
+    {
+      num: 6,
+      sees: "Voice output is on: the same reply is spoken, her mouth moves, no tape at any point.",
+      does: "Listens.",
+      next: "End of beat.",
+      beats: "Voice ON · open-mouth shapes move during speech · Mouth tape never shows"
+    },
+    {
+      num: 7,
+      sees: "Playful reactions is off, or she is at Rest, presenting or stepped aside: the reply shows in the bubble with no tape.",
+      does: "Reads.",
+      next: "End of beat.",
+      beats: "Playful gate closed (shown here with Rest active) · reply in bubble · no tape"
+    },
+    {
+      num: 8,
+      sees: "Failure path. The voice server stops answering: the reply shows with the tape, and the bubble carries Voice server not connected · Reconnect.",
+      does: "Clicks Reconnect.",
+      next: "The server answers: the next reply is spoken with no tape. It does not answer: the action stays, and replies keep the tape.",
+      beats: "Click Voice server not connected · Reconnect inside the bubble (or choose outcome on the right and press Replay)"
+    },
+    {
+      num: 9,
+      sees: "Her replies show in the unified chat window or a popped-out message window: the character window has no bubble and no tape.",
+      does: "Reads there.",
+      next: "End of beat.",
+      beats: "Reply lives in the unified chat window or popped-out message window · character window stays empty with no tape"
+    },
+    {
+      num: 10,
+      sees: "A model with no aa expression: replies show in the bubble with no tape.",
+      does: "Reads.",
+      next: "End of beat.",
+      beats: "Model limit: VRM lacks the aa mouth expression, so the renderer cannot place the Mouth tape and draws none"
+    }
+  ];
+
+  /* ==========================================================================
+     State (URL query params supported cleanly for deterministic captures)
+     ========================================================================== */
+  const qs = new URLSearchParams(window.location.search);
+  const initTheme = qs.get("theme") === "hearth" ? "hearth" : "dawn";
+  const initDesk = qs.has("desk")
+    ? (qs.get("desk") === "dark" ? "dark" : "light")
+    : (initTheme === "hearth" ? "dark" : "light");
+
+  const state = {
+    frame: Math.max(1, Math.min(10, Number(qs.get("frame")) || 2)),
+    theme: initTheme,
+    desk: initDesk,
+    scale: qs.get("scale") === "1.4" ? "1.4" : "1",
+    reduced: qs.get("reduced") === "1" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+    zoom: qs.get("zoom") === "2" ? "2" : "1",
+    f8Outcome: qs.get("f8outcome") === "fail" ? "fail" : "ok"
+  };
+
+  /* Active timers & intervals cleared on any frame switch or Replay interruption */
+  let timers = [];
+  let intervals = [];
+  function clearMotion() {
+    for (const id of timers) clearTimeout(id);
+    for (const id of intervals) clearInterval(id);
+    timers = [];
+    intervals = [];
+  }
+  function after(ms, fn) {
+    const id = setTimeout(fn, ms);
+    timers.push(id);
+  }
+  function every(ms, fn) {
+    const id = setInterval(fn, ms);
+    intervals.push(id);
+    return id;
+  }
+
+  /* DOM refs */
+  const el = {
+    stepPills: document.getElementById("stepPills"),
+    stepCount: document.getElementById("stepCount"),
+    btnPrev: document.getElementById("btnPrev"),
+    btnNext: document.getElementById("btnNext"),
+    btnReplay: document.getElementById("btnReplay"),
+    capSees: document.getElementById("capSees"),
+    capDoes: document.getElementById("capDoes"),
+    capNext: document.getElementById("capNext"),
+    capBeats: document.getElementById("capBeats"),
+    deskFrame: document.getElementById("deskFrame"),
+    stageHeadGroup: document.getElementById("stageHeadGroup"),
+    headViewFrame: document.getElementById("headViewFrame"),
+    headViewGroup: document.getElementById("headViewGroup"),
+    headViewState: document.getElementById("headViewState"),
+    reducedGateWarn: document.getElementById("reducedGateWarn"),
+    f8Bar: document.getElementById("f8Bar"),
+    f8Hint: document.getElementById("f8Hint"),
+    statusRestSep: document.getElementById("statusRestSep"),
+    statusRestSeg: document.getElementById("statusRestSeg"),
+    speechBubble: document.getElementById("speechBubble"),
+    bubbleQuote: document.getElementById("bubbleQuote"),
+    bubbleQuoteText: document.getElementById("bubbleQuoteText"),
+    bubbleText: document.getElementById("bubbleText"),
+    bubbleAction: document.getElementById("bubbleAction"),
+    btnBubbleDismiss: document.getElementById("btnBubbleDismiss")
+  };
+
+  function effectiveTape(wanted) {
+    return Boolean(wanted) && !state.reduced;
+  }
+
+  function syncSeg(id, val) {
+    const g = document.getElementById(id);
+    if (!g) return;
+    g.querySelectorAll("button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.v === val));
+    });
+  }
+
+  function applyGlobalStyling() {
+    const root = document.documentElement;
+    root.dataset.theme = state.theme;
+    root.dataset.reducedMotion = String(state.reduced);
+    root.style.setProperty("--yui-text-scale", state.scale);
+    el.deskFrame.dataset.desk = state.desk;
+    el.headViewFrame.dataset.zoom = state.zoom;
+    el.reducedGateWarn.hidden = !state.reduced;
+
+    syncSeg("segTheme", state.theme);
+    syncSeg("segDesk", state.desk);
+    syncSeg("segScale", state.scale);
+    syncSeg("segReduced", String(state.reduced));
+    syncSeg("segZoom", state.zoom);
+    syncSeg("segF8Outcome", state.f8Outcome);
+  }
+
+  /* Render both stage head and 1x/2x head view identically */
+  function renderHeads({ mouthShape = "closed", tapeOn = false, statusHtml = "" }) {
+    const showTape = effectiveTape(tapeOn);
+    const markup = buildHeadGroupSvg({ mouthShape, tapeOn: showTape });
+    el.stageHeadGroup.innerHTML = markup;
+    el.headViewGroup.innerHTML = markup;
+    if (statusHtml) {
+      el.headViewState.innerHTML = statusHtml;
+    }
+  }
+
+  function setTapeVisible(wanted) {
+    const on = effectiveTape(wanted);
+    document.querySelectorAll('[data-tape-layer="1"]').forEach((g) => {
+      g.classList.toggle("is-on", on);
+    });
+  }
+
+  /* Real speech bubble helpers */
+  function showBubble({ quote = "", text = "", typing = false, held = false, actionLabel = "", actionBusy = false }) {
+    if (quote) {
+      el.bubbleQuote.hidden = false;
+      el.bubbleQuoteText.textContent = quote;
+    } else {
+      el.bubbleQuote.hidden = true;
+      el.bubbleQuoteText.textContent = "";
+    }
+    el.bubbleText.textContent = text;
+
+    if (actionLabel) {
+      el.bubbleAction.hidden = false;
+      el.bubbleAction.innerHTML = `<button type="button" id="btnReconnect" ${actionBusy ? "disabled" : ""}>${actionLabel}</button>`;
+    } else {
+      el.bubbleAction.hidden = true;
+      el.bubbleAction.innerHTML = "";
+    }
+
+    el.speechBubble.classList.remove("is-dismissing", "is-receding");
+    el.speechBubble.classList.toggle("is-typing", typing);
+    el.speechBubble.classList.toggle("is-held", held);
+    el.speechBubble.classList.add("is-visible");
+    requestAnimationFrame(() => mountBubbleCloud());
+  }
+
+  function hideBubble(mode = "instant") {
+    el.speechBubble.classList.remove("is-typing", "is-held");
+    if (mode === "recede") {
+      el.speechBubble.classList.remove("is-dismissing");
+      el.speechBubble.classList.add("is-visible", "is-receding");
+    } else if (mode === "dismiss") {
+      el.speechBubble.classList.remove("is-visible", "is-receding");
+      el.speechBubble.classList.add("is-dismissing");
+    } else {
+      el.speechBubble.classList.remove("is-visible", "is-receding", "is-dismissing");
+    }
+  }
+
+  /* Real-time typing helper (40 ms/char matching speech-bubble.md) */
+  function typeIntoBubble(fullText, { onStart, onDone, speakMouth = false } = {}) {
+    if (state.reduced) {
+      el.bubbleText.textContent = fullText;
+      el.speechBubble.classList.remove("is-typing");
+      requestAnimationFrame(() => mountBubbleCloud());
+      if (onStart) onStart();
+      if (onDone) onDone();
+      return;
+    }
+
+    el.bubbleText.textContent = "";
+    el.speechBubble.classList.add("is-typing");
+    let i = 0;
+    let mouthTick = 0;
+    const shapes = ["open_mid", "open_wide", "open_mid", "closed"];
+
+    const id = every(40, () => {
+      if (i === 0 && onStart) onStart();
+      i += 1;
+      el.bubbleText.textContent = fullText.slice(0, i);
+      if (i % 8 === 0 || i === fullText.length) mountBubbleCloud();
+      if (speakMouth && i % 3 === 0) {
+        mouthTick = (mouthTick + 1) % shapes.length;
+        renderHeads({
+          mouthShape: shapes[mouthTick],
+          tapeOn: false,
+          statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Voice ON (mouth moving)"
+        });
+      }
+      if (i >= fullText.length) {
+        clearInterval(id);
+        el.speechBubble.classList.remove("is-typing");
+        if (speakMouth) {
+          renderHeads({
+            mouthShape: "open_mid",
+            tapeOn: false,
+            statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Voice ON (spoken)"
+          });
+        }
+        if (onDone) onDone();
+      }
+    });
+  }
+
+  /* Frame 8 Reconnect interaction */
+  function runFrame8Reconnect() {
+    clearMotion();
+    showBubble({
+      quote: COPY.userMsg1,
+      text: COPY.reply1,
+      held: true,
+      actionLabel: COPY.connectingLabel,
+      actionBusy: true
+    });
+    el.headViewState.innerHTML = state.reduced
+      ? "<strong>Mouth tape: OFF</strong> &middot; Reduced motion closes Playful gate"
+      : "<strong>Mouth tape: ON</strong> &middot; Checking voice server…";
+
+    after(800, () => {
+      if (state.f8Outcome === "ok") {
+        // Server answers: action clears, next reply speaks aloud with NO tape
+        setTapeVisible(false);
+        el.f8Hint.innerHTML = "<strong>Outcome:</strong> Voice server answered. Next reply speaks aloud with no tape.";
+        showBubble({
+          quote: COPY.userMsg2,
+          text: "",
+          typing: true
+        });
+        renderHeads({
+          mouthShape: "open_mid",
+          tapeOn: false,
+          statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Server answered, speaking aloud"
+        });
+        typeIntoBubble(COPY.replySpokenAfterReconnect, { speakMouth: true });
+      } else {
+        // Still unreachable: action stays and replies keep the tape
+        el.f8Hint.innerHTML = "<strong>Outcome:</strong> Voice server still unreachable. Action stays and replies keep the tape.";
+        showBubble({
+          quote: COPY.userMsg1,
+          text: COPY.reply1,
+          held: true,
+          actionLabel: COPY.unreachableAction,
+          actionBusy: false
+        });
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: true,
+          statusHtml: state.reduced
+            ? "<strong>Mouth tape: OFF</strong> &middot; Reduced motion closes Playful gate"
+            : "<strong>Mouth tape: ON</strong> &middot; Still unreachable, tape stays"
+        });
+      }
+    });
+  }
+
+  /* ==========================================================================
+     Render active frame (stepping shows settled state; Replay plays beats)
+     ========================================================================== */
+  function renderFrame({ animate = false } = {}) {
+    clearMotion();
+    applyGlobalStyling();
+
+    const f = FRAMES[state.frame - 1];
+    el.stepCount.textContent = `${f.num} / ${FRAMES.length}`;
+    el.capSees.textContent = f.sees;
+    el.capDoes.textContent = f.does;
+    el.capNext.textContent = f.next;
+    el.capBeats.textContent = f.beats;
+    el.btnPrev.disabled = state.frame <= 1;
+    el.btnNext.disabled = state.frame >= FRAMES.length;
+    el.f8Bar.hidden = state.frame !== 8;
+    el.statusRestSep.hidden = state.frame !== 7;
+    el.statusRestSeg.hidden = state.frame !== 7;
+
+    el.stepPills.querySelectorAll(".step-pill").forEach((btn) => {
+      btn.setAttribute("aria-current", btn.dataset.frame === String(state.frame) ? "step" : "false");
+    });
+
+    const gateNote = (labelOn) =>
+      state.reduced
+        ? "<strong>Mouth tape: OFF</strong> &middot; Reduced motion closes Playful gate"
+        : `<strong>Mouth tape: ON</strong> &middot; ${labelOn}`;
+
+    switch (state.frame) {
+      case 1: {
+        // Voice output off, user sends message -> bubble opens with quote only, still no tape
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: false,
+          statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Quoted message only (no line from her yet)"
+        });
+        if (animate) {
+          hideBubble("instant");
+          after(360, () => {
+            showBubble({ quote: COPY.userMsg1, text: "" });
+          });
+        } else {
+          showBubble({ quote: COPY.userMsg1, text: "" });
+        }
+        break;
+      }
+
+      case 2: {
+        // Her reply types in; Mouth tape fades in over 140 ms with her line; mouth stays still
+        if (animate) {
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: false,
+            statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Waiting for first character…"
+          });
+          showBubble({ quote: COPY.userMsg1, text: "" });
+          after(320, () => {
+            typeIntoBubble(COPY.reply1, {
+              onStart: () => {
+                setTapeVisible(true);
+                el.headViewState.innerHTML = gateNote("Faded in with her line (140 ms)");
+              },
+              onDone: () => {
+                el.headViewState.innerHTML = gateNote("Holding with her reply");
+              }
+            });
+          });
+        } else {
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: true,
+            statusHtml: gateNote("Voice output off · reply on bubble")
+          });
+          showBubble({ quote: COPY.userMsg1, text: COPY.reply1 });
+        }
+        break;
+      }
+
+      case 3: {
+        // Bubble starts to recede (700 ms); tape fades out in first 140 ms -> idle with no tape
+        if (animate) {
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: true,
+            statusHtml: gateNote("Holding (1.25 s preview of 5 s dwell)…")
+          });
+          showBubble({ quote: COPY.userMsg1, text: COPY.reply1 });
+          after(1250, () => {
+            hideBubble("recede");
+            setTapeVisible(false);
+            el.headViewState.innerHTML = "<strong>Mouth tape: OFF</strong> &middot; Faded out at start of 700 ms recede";
+            after(720, () => {
+              hideBubble("instant");
+              el.headViewState.innerHTML = "<strong>Mouth tape: OFF</strong> &middot; Idle with no tape";
+            });
+          });
+        } else {
+          hideBubble("instant");
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: false,
+            statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Bubble receded, idle"
+          });
+        }
+        break;
+      }
+
+      case 4: {
+        // Keep until dismissed: bubble (.is-held) & tape stay; clicking dismiss button takes both away
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: true,
+          statusHtml: gateNote("Keep until dismissed · click × on bubble to dismiss both")
+        });
+        showBubble({ quote: COPY.userMsg1, text: COPY.reply1, held: true });
+        if (animate) {
+          after(850, () => {
+            hideBubble("dismiss");
+            setTapeVisible(false);
+            el.headViewState.innerHTML = "<strong>Mouth tape: OFF</strong> &middot; Dismissed together (140 ms)";
+          });
+        }
+        break;
+      }
+
+      case 5: {
+        // New message while last reply is up: quote replaces reply and tape leaves; next reply returns tape
+        if (animate) {
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: true,
+            statusHtml: gateNote("Previous reply still showing…")
+          });
+          showBubble({ quote: COPY.userMsg1, text: COPY.reply1 });
+          after(720, () => {
+            showBubble({ quote: COPY.userMsg2, text: "" });
+            setTapeVisible(false);
+            el.headViewState.innerHTML = "<strong>Mouth tape: OFF</strong> &middot; New quote replaced her reply";
+            after(640, () => {
+              typeIntoBubble(COPY.reply2, {
+                onStart: () => {
+                  setTapeVisible(true);
+                  el.headViewState.innerHTML = gateNote("Next reply began · tape returned");
+                }
+              });
+            });
+          });
+        } else {
+          // Settled state shows the quote replacing her reply with the tape gone
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: false,
+            statusHtml: "<strong>Mouth tape: OFF</strong> &middot; New quote replaced reply (Replay to see return)"
+          });
+          showBubble({ quote: COPY.userMsg2, text: "" });
+        }
+        break;
+      }
+
+      case 6: {
+        // Voice output is ON: spoken reply, mouth moves, never a tape
+        if (animate) {
+          renderHeads({
+            mouthShape: "closed",
+            tapeOn: false,
+            statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Voice ON (mouth moving)"
+          });
+          showBubble({ quote: COPY.userMsg1, text: "" });
+          after(220, () => {
+            typeIntoBubble(COPY.reply1, { speakMouth: true });
+          });
+        } else {
+          renderHeads({
+            mouthShape: "open_wide",
+            tapeOn: false,
+            statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Voice ON (mouth moving, no tape)"
+          });
+          showBubble({ quote: COPY.userMsg1, text: COPY.reply1 });
+        }
+        break;
+      }
+
+      case 7: {
+        // Playful reactions OFF or etiquette gate closed (Rest): reply in bubble, no tape
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: false,
+          statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Playful reactions off / Rest gate closed"
+        });
+        showBubble({ quote: COPY.userMsg1, text: COPY.reply1 });
+        break;
+      }
+
+      case 8: {
+        // Failure path: voice server unreachable -> reply + tape + Voice server not connected · Reconnect
+        el.f8Hint.innerHTML =
+          'Click <strong>Voice server not connected &middot; Reconnect</strong> inside the bubble (or press Replay) to run the selected outcome.';
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: true,
+          statusHtml: gateNote("Voice server unreachable · Reconnect offered")
+        });
+        showBubble({
+          quote: COPY.userMsg1,
+          text: COPY.reply1,
+          held: true,
+          actionLabel: COPY.unreachableAction
+        });
+        if (animate) {
+          after(720, () => runFrame8Reconnect());
+        }
+        break;
+      }
+
+      case 9: {
+        // Unified chat or popped-out message window: character window has no bubble and no tape
+        hideBubble("instant");
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: false,
+          statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Replies are in unified / message window"
+        });
+        break;
+      }
+
+      case 10: {
+        // Model without aa expression: reply shows in bubble with no tape
+        renderHeads({
+          mouthShape: "closed",
+          tapeOn: false,
+          statusHtml: "<strong>Mouth tape: OFF</strong> &middot; Model has no <code>aa</code> expression"
+        });
+        showBubble({ quote: COPY.userMsg1, text: COPY.reply1 });
+        break;
+      }
+    }
+  }
+
+  /* ==========================================================================
+     Wire stepper, bubble buttons, and controls
+     ========================================================================== */
+  el.stepPills.innerHTML = FRAMES.map(
+    (f) =>
+      `<button type="button" class="step-pill" data-frame="${f.num}" aria-current="${f.num === state.frame ? "step" : "false"}">F${f.num}</button>`
+  ).join("");
+
+  el.stepPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-frame]");
+    if (!btn) return;
+    state.frame = Number(btn.dataset.frame);
+    renderFrame({ animate: false });
+  });
+
+  el.btnPrev.addEventListener("click", () => {
+    if (state.frame > 1) {
+      state.frame -= 1;
+      renderFrame({ animate: false });
+    }
+  });
+
+  el.btnNext.addEventListener("click", () => {
+    if (state.frame < FRAMES.length) {
+      state.frame += 1;
+      renderFrame({ animate: false });
+    }
+  });
+
+  el.btnReplay.addEventListener("click", () => {
+    renderFrame({ animate: true });
+  });
+
+  // Clicking the bubble's real dismiss button (x) dismisses bubble and tape together
+  el.btnBubbleDismiss.addEventListener("click", () => {
+    clearMotion();
+    hideBubble("dismiss");
+    setTapeVisible(false);
+    el.headViewState.innerHTML = "<strong>Mouth tape: OFF</strong> &middot; Dismissed together (140 ms)";
+  });
+
+  // Clicking the real Voice server not connected · Reconnect button inside Frame 8's bubble
+  el.bubbleAction.addEventListener("click", (e) => {
+    if (e.target.closest("#btnReconnect")) {
+      runFrame8Reconnect();
+    }
+  });
+
+  function bindSeg(id, key, transform, afterChange) {
+    const g = document.getElementById(id);
+    g.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-v]");
+      if (!btn) return;
+      state[key] = transform ? transform(btn.dataset.v) : btn.dataset.v;
+      if (afterChange) afterChange(state[key]);
+      renderFrame({ animate: false });
+    });
+  }
+
+  bindSeg("segTheme", "theme", null, (v) => {
+    state.desk = v === "hearth" ? "dark" : "light";
+  });
+  bindSeg("segDesk", "desk");
+  bindSeg("segScale", "scale");
+  bindSeg("segReduced", "reduced", (v) => v === "true");
+  bindSeg("segZoom", "zoom");
+  bindSeg("segF8Outcome", "f8Outcome");
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("button, input, textarea, select")) return;
+    if (e.key === "ArrowLeft" && state.frame > 1) {
+      state.frame -= 1;
+      renderFrame({ animate: false });
+    } else if (e.key === "ArrowRight" && state.frame < FRAMES.length) {
+      state.frame += 1;
+      renderFrame({ animate: false });
+    }
+  });
+
+  renderFrame({ animate: false });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      mountBubbleCloud();
+    });
+  }
+})();
+</script>
+</body>
+</html>
