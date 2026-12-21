@@ -8,12 +8,13 @@ import type { FrontmostState, Holding, ResistibleAction } from "../../../contrac
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import { effectiveFillerPool } from "../../../io/voice/filler/filler-pool";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
-import { NOTEPAD_CLIP_IDS, type Renderer } from "../../../renderer";
+import type { Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import { t } from "../../../ui/i18n";
 import type { BubbleLook } from "../../../ui/message/speech-bubble";
+import type { RoutedSurfaces } from "../../../ui/surfaces/surfaces-router";
 import { createQuitTake, type QuitTake } from "../ambient/quit-take";
 import { type ControlReactionsDeps, createControlReactions } from "../dispatcher/control-reactions";
 import { createMouthTapeReaction } from "../dispatcher/mouth-tape";
@@ -68,10 +69,7 @@ export interface WirePlayfulDeps {
   /** Whether her voice can speak now. */
   voiceOn: () => boolean;
   /** The pet window's composer, whose explicit Stop is one control reaction. */
-  surfaces: {
-    onStop(cb: () => void): void;
-    onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
-  };
+  surfaces: Pick<RoutedSurfaces, "onStop" | "onLineChange">;
   now?: () => number;
   reducedMotion?: () => boolean;
 }
@@ -163,13 +161,12 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     setMouthTape: deps.renderer.setMouthTape,
   });
   const notepad = createNotepadReaction({
-    taped: deps.renderer.isMouthTaped,
-    onLineChange: deps.surfaces.onLineChange,
-    canPerform: () => deps.availability().isStanding() && deps.availability().isInTurnBodyFree(),
-    preload: async () => {
-      await Promise.all(NOTEPAD_CLIP_IDS.map((id) => deps.renderer.preloadMotion(id)));
+    availability: {
+      isStanding: () => deps.availability().isStanding(),
+      isInTurnBodyFree: () => deps.availability().isInTurnBodyFree(),
     },
-    setNotepad: deps.renderer.setNotepad,
+    renderer: deps.renderer,
+    onLineChange: deps.surfaces.onLineChange,
   });
 
   return {
@@ -177,7 +174,7 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     handleResisted: resistedReaction.handleResisted,
     quitTake,
     bubbleLook: notepad.bubbleLook,
-    holding: () => quitTake.holding() ?? (deps.renderer.isNotepadHeld() ? "notepad" : null),
+    holding: () => quitTake.holding() ?? notepad.holding(),
     runSuppressed: reactions.runSuppressed,
     dispose() {
       notepad.dispose();
