@@ -362,7 +362,7 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.state.read()` returns the window's one `StateSnapshot`: `time`, `timezone`, `body`, `output`, `frontmost`, `do_not_disturb`, `mood`, `relations`, `together`, `last_together`, `characters`, `running_since` and `permissions`, plus `threads_waiting` in `main` when a Thread waits.
 - `body` is `{ posture, since, for_min, place, holding, mouth, away, position, moving, vrm_id, vrm_label }`. `posture` carries the held posture and any `perched_on` window and `edge`.
-- `place` is `desktop` or `settings_stage`, `holding` is `quit_pill` or `null`, `mouth` is `taped` or `null`, and `away` is `stepped_aside`, `presenting`, `screen_locked` or `null`.
+- `place` is `desktop` or `settings_stage`, `holding` is `quit_pill`, `notepad` or `null`, `mouth` is `taped` or `null`, and `away` is `stepped_aside`, `presenting`, `screen_locked` or `null`.
 - `output` is `{ voice, bubble }`: `voice` is `on`, `off` or `unreachable`, and `bubble` is `always` or `voice_only`. `body.position` is the pet window's origin and monitor.
 - `mood` is `{ emotion_id, intensity, reason, updated_at, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
 - `together` is `{ first_met_on, day }`, or `null` before the first meeting. `characters` lists every preset with its `open` and `me` flags.

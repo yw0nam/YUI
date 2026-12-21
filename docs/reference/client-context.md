@@ -295,6 +295,7 @@ body: climbing (for 0min)
 body: falling (for 0min)
 body: standing, stepped aside (for 12min)
 body: standing (for 4min), mouth taped
+body: standing, holding a notepad (for 4min), mouth taped
 body: standing (for 12min)
 ```
 
@@ -313,6 +314,8 @@ A sitting character reads `sitting on the top edge of <label>`. A host with no r
 During a Settings visit, `body_state.place` is `settings_stage` and the line reads `standing on the Settings stage`.
 
 While she holds the Quit pill, `body_state.holding` is `quit_pill` and the line adds `, holding the Quit pill`.
+
+`body_state.holding` is `notepad` while she holds a notepad in both hands, which she does while one of her lines is on the speech bubble and her mouth is taped; the line adds `, holding a notepad`. The notepad carries no text; her words are in the bubble.
 
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 
