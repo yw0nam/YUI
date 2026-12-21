@@ -22,24 +22,32 @@ class FakeHTTPServer:
         parent = self
 
         class Handler(BaseHTTPRequestHandler):
-            def do_POST(self) -> None:  # noqa: N802
+            def _handle(self, method: str) -> None:
                 length = int(self.headers.get("Content-Length", "0"))
                 raw = self.rfile.read(length).decode("utf-8") if length else ""
                 rec = {
-                    "method": "POST",
+                    "method": method,
                     "path": self.path,
                     "headers": {k.lower(): v for k, v in self.headers.items()},
                     "body": json.loads(raw) if raw else None,
                     "raw": raw,
                 }
                 parent.requests.append(rec)
-                status, payload = parent._responder(rec)
+                status, payload, headers = parent._respond(rec)
                 encoded = json.dumps(payload).encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
+                for name, value in headers.items():
+                    self.send_header(name, value)
                 self.send_header("Content-Length", str(len(encoded)))
                 self.end_headers()
                 self.wfile.write(encoded)
+
+            def do_POST(self) -> None:  # noqa: N802
+                self._handle("POST")
+
+            def do_GET(self) -> None:
+                self._handle("GET")
 
             def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
                 return
@@ -49,6 +57,13 @@ class FakeHTTPServer:
         self.base_url = f"http://{host}:{port}"
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
+
+    def _respond(self, rec):
+        result = self._responder(rec)
+        if len(result) == 3:
+            return result
+        status, payload = result
+        return status, payload, {}
 
     def set_responder(self, fn) -> None:
         self._responder = fn
@@ -360,29 +375,40 @@ def test_poll_once_blocks_redirects_handles_go_fractional_due_and_corrupt_ledger
         )
     )
     # 302 redirect on YUI ingress must NOT be followed or treated as delivered.
-    yui_srv.set_responder(lambda rec: (302, {"redirect": True}))
-    state_path = tmp_path / "ledger.json"
-    state_path.write_text("{corrupt json", encoding="utf-8")
-    cfg = _make_config(
-        memory_srv.base_url,
-        f"{yui_srv.base_url}/presets/alice/signals",
-        state_path,
-    )
+    redirect_srv = FakeHTTPServer()
+    try:
+        yui_srv.set_responder(
+            lambda rec: (
+                302,
+                {"redirect": True},
+                {"Location": f"{redirect_srv.base_url}/presets/alice/signals"},
+            )
+        )
+        state_path = tmp_path / "ledger.json"
+        state_path.write_text("{corrupt json", encoding="utf-8")
+        cfg = _make_config(
+            memory_srv.base_url,
+            f"{yui_srv.base_url}/presets/alice/signals",
+            state_path,
+        )
 
-    res = poller.poll_once(cfg, now=now)
-    assert res.status == "http_error"
-    assert res.sent_count == 0
-    assert list(tmp_path.glob("ledger.json.corrupt-*"))
+        res = poller.poll_once(cfg, now=now)
+        assert redirect_srv.requests == []
+        assert res.status == "http_error"
+        assert res.sent_count == 0
+        assert list(tmp_path.glob("ledger.json.corrupt-*"))
 
-    # Now accept 200 and verify both fractional timestamps parse and oversized title is truncated.
-    yui_srv.set_responder(lambda rec: (200, {"ok": True}))
-    ok = poller.poll_once(cfg, now=now)
-    assert ok.status == "sent"
-    assert ok.sent_count == 2
-    sent_signals = yui_srv.requests[-1]["body"]["signals"]
-    assert [s["id"] for s in sent_signals] == ["note-frac", "note-nano"]
-    assert len(sent_signals[0]["title"]) == poller.MAX_TITLE_CODEPOINTS
-    assert sent_signals[0]["title"].endswith("…")
+        # Now accept 200 and verify both fractional timestamps parse and oversized title is truncated.
+        yui_srv.set_responder(lambda rec: (200, {"ok": True}))
+        ok = poller.poll_once(cfg, now=now)
+        assert ok.status == "sent"
+        assert ok.sent_count == 2
+        sent_signals = yui_srv.requests[-1]["body"]["signals"]
+        assert [s["id"] for s in sent_signals] == ["note-frac", "note-nano"]
+        assert len(sent_signals[0]["title"]) == poller.MAX_TITLE_CODEPOINTS
+        assert sent_signals[0]["title"].endswith("…")
+    finally:
+        redirect_srv.close()
 
 
 def test_poll_once_attaches_whitespace_collapsed_excerpt_distinct_from_title(servers, tmp_path):
