@@ -34,6 +34,13 @@ colors:
   cloud-plate: "oklch(0.99 0.006 85 / 0.93)"
   cloud-puff: "oklch(0.993 0.006 85)"
   cloud-line: "oklch(0.68 0.15 62 / 0.6)"
+  paper: "oklch(0.985 0.013 84)"
+  paper-accent: "oklch(0.42 0.12 58)"
+  paper-edge: "oklch(0.42 0.032 64 / 0.34)"
+  paper-rule: "oklch(0.5 0.03 68 / 0.18)"
+  paper-margin: "oklch(0.58 0.1 34 / 0.3)"
+  paper-ring: "oklch(0.38 0.025 60)"
+  paper-hole: "oklch(0.84 0.018 78)"
   heart-rose: "oklch(0.66 0.18 10)"
   heart-rose-hi: "oklch(0.86 0.08 14)"
   heart-rose-deep: "oklch(0.5 0.17 10)"
@@ -77,6 +84,13 @@ colors_hearth:
   cloud-plate: "oklch(0.18 0.014 70 / 0.93)"
   cloud-puff: "oklch(0.21 0.014 70)"
   cloud-line: "oklch(0.8 0.13 75 / 0.55)"
+  paper: "oklch(0.825 0.022 80)"
+  paper-accent: "oklch(0.42 0.12 58)"
+  paper-edge: "oklch(0.44 0.03 64 / 0.42)"
+  paper-rule: "oklch(0.44 0.03 66 / 0.22)"
+  paper-margin: "oklch(0.5 0.11 32 / 0.36)"
+  paper-ring: "oklch(0.34 0.025 60)"
+  paper-hole: "oklch(0.66 0.02 74)"
   heart-rose: "oklch(0.72 0.16 10)"
   heart-rose-hi: "oklch(0.88 0.07 14)"
   heart-rose-deep: "oklch(0.56 0.16 10)"
@@ -194,6 +208,13 @@ Components name a colour by its role, never by a value. Each role below has one 
 | Cloud plate | `--yui-cloud-plate` | `oklch(0.99 0.006 85 / 0.93)` | `oklch(0.18 0.014 70 / 0.93)` |
 | Cloud puff | `--yui-cloud-puff` | `oklch(0.993 0.006 85)` | `oklch(0.21 0.014 70)` |
 | Cloud line | `--yui-cloud-line` | `oklch(0.68 0.15 62 / 0.6)` | `oklch(0.8 0.13 75 / 0.55)` |
+| Paper | `--yui-paper` | `oklch(0.985 0.013 84)` | `oklch(0.825 0.022 80)` |
+| Paper accent | `--yui-paper-accent` | `oklch(0.42 0.12 58)` | `oklch(0.42 0.12 58)` |
+| Paper edge | `--yui-paper-edge` | `oklch(0.42 0.032 64 / 0.34)` | `oklch(0.44 0.03 64 / 0.42)` |
+| Paper rule | `--yui-paper-rule` | `oklch(0.5 0.03 68 / 0.18)` | `oklch(0.44 0.03 66 / 0.22)` |
+| Paper margin | `--yui-paper-margin` | `oklch(0.58 0.1 34 / 0.3)` | `oklch(0.5 0.11 32 / 0.36)` |
+| Paper ring | `--yui-paper-ring` | `oklch(0.38 0.025 60)` | `oklch(0.34 0.025 60)` |
+| Paper hole | `--yui-paper-hole` | `oklch(0.84 0.018 78)` | `oklch(0.66 0.02 74)` |
 
 ### Roles
 
@@ -285,7 +306,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below.
+The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below. While her mouth is taped, the bubble switches to the paper look, whose left rings, margin rule and horizontal rules render that state rather than decoration under the Float Rule (§ 4, one shadow) and the "never decoratively" Do (§ 6).
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`

@@ -1079,6 +1079,154 @@
   font-style: italic;
 }
 
+/* ── Paper look — left-bound ruled sheet while she answers in writing (Mouth tape on) ── */
+.yui-bubble[data-look="paper"] {
+  --yui-paper-focus: var(--yui-accent-soft);
+  --yui-paper-danger: color-mix(in oklch, var(--yui-danger) 40%, var(--yui-ink));
+}
+
+.yui-bubble[data-look="paper"] .yui-cloud,
+.yui-bubble[data-look="paper"] .yui-cloud-glow {
+  display: none;
+}
+
+/* Re-point text and surface tokens locally so every child inside the box reads on light paper in both themes. */
+.yui-bubble[data-look="paper"] .yui-bubble__box {
+  --yui-text: var(--yui-ink);
+  --yui-text-dim: color-mix(in oklch, var(--yui-ink) 78%, var(--yui-paper));
+  --yui-text-mute: color-mix(in oklch, var(--yui-ink) 70%, var(--yui-paper));
+  --yui-accent: var(--yui-paper-accent);
+  --yui-accent-ink: var(--yui-paper-accent);
+  --yui-accent-soft: color-mix(in oklch, var(--yui-paper-accent) 50%, transparent);
+  --yui-danger: var(--yui-paper-danger);
+  --yui-edge: var(--yui-paper-rule);
+  --yui-edge-strong: var(--yui-paper-edge);
+  --yui-scrim: color-mix(in oklch, var(--yui-paper) 93%, var(--yui-ink));
+  --yui-group-bg: color-mix(in oklch, var(--yui-paper) 93%, var(--yui-ink));
+  background: var(--yui-paper);
+  border-radius: var(--yui-radius-link) var(--yui-radius-control) var(--yui-radius-control)
+    var(--yui-radius-link);
+  box-shadow:
+    inset 0 0 0 1px var(--yui-paper-edge),
+    var(--yui-float);
+}
+
+/* Focus ring sits outside the sheet over the desktop, so it keeps the window theme's accent. */
+.yui-bubble[data-look="paper"] .yui-bubble__box:focus-visible {
+  outline: 2px solid var(--yui-paper-focus);
+  outline-offset: 2px;
+}
+
+.yui-bubble[data-look="paper"].is-typing .yui-bubble__box,
+.yui-bubble[data-look="paper"].is-streaming .yui-bubble__box {
+  box-shadow:
+    inset 0 0 0 1px var(--yui-accent-soft),
+    var(--yui-float);
+}
+
+/* Left wire spiral rings with punch holes, outside the text column and clear of edge chrome. */
+.yui-bubble[data-look="paper"] .yui-bubble__box::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 18px;
+  bottom: 12px;
+  width: 20px;
+  background-image: var(--yui-paper-rings);
+  background-position: left top;
+  background-size: 20px 15px;
+  background-repeat: no-repeat space;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Vertical margin rule between the left binding and the text column. */
+.yui-bubble[data-look="paper"] .yui-bubble__box::after {
+  content: "";
+  position: absolute;
+  left: 15.5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--yui-paper-margin);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Edge chrome rides above the sheet and its left margin rule. */
+.yui-bubble[data-look="paper"] .yui-bubble__frame > .yui-plate,
+.yui-bubble[data-look="paper"] .yui-bubble__tools,
+.yui-bubble[data-look="paper"] .yui-bubble__backlog-toggle {
+  z-index: 3;
+}
+
+/* Ruled lines pitched at 1.75em on the visible text span only, leaving the measuring clone untouched. */
+.yui-bubble[data-look="paper"] .yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text {
+  display: block;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.75em - 1px),
+    var(--yui-paper-rule) calc(1.75em - 1px),
+    var(--yui-paper-rule) 1.75em
+  );
+  background-position: 0 -0.14em;
+}
+
+/* Multi-block, non-paragraph block or image replies sit on plain paper so block margins never drift off the rules. */
+.yui-bubble[data-look="paper"] .yui-bubble__scroll:not(.yui-bubble__measure)
+  > .yui-bubble__text:has(> :nth-child(2), > span > :nth-child(2), > span > :not(p), img) {
+  background-image: none;
+}
+
+/* Keep the blinking caret inline on the last speech line while .yui-bubble__text is block for full-width rules. */
+.yui-bubble[data-look="paper"].is-typing .yui-bubble__caret {
+  display: none;
+}
+
+.yui-bubble[data-look="paper"].is-typing
+  .yui-bubble__scroll:not(.yui-bubble__measure)
+  > .yui-bubble__text::after {
+  content: "|";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: fallback for engines without CSS Content Level 3 alt text */
+  content: "|" / "";
+  display: inline;
+  width: 0.06em;
+  margin-left: 0.1em;
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+  animation: yui-caret-blink 1s steps(2, jump-none) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-bubble[data-look="paper"].is-typing
+    .yui-bubble__scroll:not(.yui-bubble__measure)
+    > .yui-bubble__text::after {
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .yui-bubble[data-look="paper"] .yui-bubble__box {
+    background: Canvas;
+    color: CanvasText;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+  .yui-bubble[data-look="paper"] .yui-bubble__box:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .yui-bubble[data-look="paper"] .yui-bubble__box::before,
+  .yui-bubble[data-look="paper"] .yui-bubble__box::after {
+    display: none;
+  }
+  .yui-bubble[data-look="paper"] .yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text {
+    background-image: none;
+  }
+}
+
 /* ════════════════════════════════════════════════════════════
    2. Text input — slim field summoned by hotkey. Slides up from bottom.
       Amber border when active = warmth moment. Normally fully hidden.

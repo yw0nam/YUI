@@ -20,4 +20,4 @@ Another motion starting while she raises, holds or lowers it hides the Notepad a
 
 ## Art
 
-The paper, binding and scribble use the `--yui-panel-bg` surface token, the `--yui-edge` token and the `--yui-text` token, and repaint when the theme changes.
+The pad matches the speech bubble's left-bound ruled sheet: an opaque `--yui-paper` sheet with a `--yui-paper-edge` outline, five left wire rings (`--yui-paper-ring`) looping through `--yui-paper-hole` punch holes, a `--yui-paper-margin` vertical margin rule, five `--yui-paper-rule` horizontal lines, and five fixed uneven wavy script lines drawn in `--yui-paper-ring` at 74% opacity with no letters or randomness. It reads those tokens with Dawn and Hearth fallbacks and repaints when the theme changes.
