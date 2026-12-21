@@ -76,6 +76,25 @@ describe("createTtsReach", () => {
   });
 });
 
+describe("createTtsReach voice missing", () => {
+  it("keeps the voice missing while the next sentence asks the list again", async () => {
+    const held = heldRefresh();
+    const reach = createTtsReach({
+      refreshVoiceList: held.refreshVoiceList,
+      checkTtsServer: async () => null,
+    });
+    const noVoice = () => false;
+    const hasUrl = () => true;
+    const first = reach.ensureSpeaker(noVoice, hasUrl);
+    held.settle({ kind: "ok" });
+    await first;
+
+    void reach.ensureSpeaker(noVoice, hasUrl);
+
+    expect(reach.isVoiceMissing()).toBe(true);
+  });
+});
+
 describe("voiceOutputOf", () => {
   it.each([
     [
