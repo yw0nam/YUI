@@ -1,6 +1,7 @@
 /** quit-take.test.ts — her side of the Quit take: answers in place or takes the held pill, holds it, and pushes one turn after a put-back. */
 
 import { expect, it } from "vitest";
+import { createCharacterAvailability } from "../../../ambient/availability/character-availability";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { MenuHold } from "../../../io/bridge/settings-bridge";
 import type {
@@ -9,7 +10,7 @@ import type {
   HeldPillPresentation,
   RenderEmotionSignal,
 } from "../../../renderer";
-import { createQuitTake } from "./quit-take";
+import { createQuitTake, type QuitTakeDeps } from "./quit-take";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -26,6 +27,7 @@ const CHEST = { x: 11, y: 21, width: 31, height: 41 };
 const RELEASE = { x: 12, y: 22, width: 32, height: 42 };
 
 interface SetupOptions {
+  availability?: QuitTakeDeps["availability"];
   gateAllows?: boolean;
   standing?: boolean;
   conversationFree?: boolean;
@@ -64,7 +66,7 @@ function setup(options: SetupOptions = {}) {
   };
   const take = createQuitTake({
     gate: { etiquetteAllows: () => flags.gateAllows },
-    availability: {
+    availability: options.availability ?? {
       isStanding: () => flags.standing,
       isConversationFree: () => flags.conversationFree,
       canClaimBody: () => flags.canClaimBody,
@@ -697,4 +699,32 @@ it("records the aside only when it was heard, with the faces shown", async () =>
       payload: { reacted: { face: "happy" } },
     },
   ]);
+});
+
+it.each([
+  ["perched on a window", true],
+  ["standing", false],
+] as const)("wires real availability into the take gate when %s", async (_name, perched) => {
+  const h = setup({
+    availability: createCharacterAvailability({
+      away: () => false,
+      executorBusy: () => false,
+      locomotionHeld: () => false,
+      pipelineBusy: () => false,
+      outstandingSpeech: () => false,
+      posture: () => "standing",
+      perched: () => perched,
+      peeking: () => false,
+    }),
+  });
+  try {
+    await h.take.request("left");
+
+    expect(h.holds).toEqual([{ phase: perched ? "in_place" : "reach" }]);
+    expect(h.presentations).toEqual(
+      perched ? [] : [{ phase: "take", mirror: false, label: "Quit", heldLabel: "Quit?" }],
+    );
+  } finally {
+    h.take.dispose();
+  }
 });
