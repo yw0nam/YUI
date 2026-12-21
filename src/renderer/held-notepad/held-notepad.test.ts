@@ -74,6 +74,11 @@ function makeFakeMotion() {
       if (prev) emit({ type: "ended", id: prev, reason: "replaced" });
       emit({ type: "started", motion: current });
     },
+    restartAmbient() {
+      current = resolvedOf("idle");
+      activeClaim = null;
+      emit({ type: "started", motion: current });
+    },
     finish(id: string) {
       if (current?.id !== id) return;
       current = resolvedOf("idle");
@@ -224,7 +229,7 @@ describe("createHeldNotepad", () => {
     h.notepad.dispose();
   });
 
-  it("the hold replaced by another clip hides at once and raises again only after set(false) then set(true)", () => {
+  it("the hold replaced by another clip hides at once and plays nothing by itself; the next set(true) raises", () => {
     const h = createHarness();
     h.notepad.onVrmLoaded?.(h.rig.vrm);
     h.notepad.set(true);
@@ -236,11 +241,9 @@ describe("createHeldNotepad", () => {
     expect(h.notepad.isHeld()).toBe(false);
     expect(findNotepadMesh(h.scene)?.visible).toBe(false);
 
-    h.notepad.set(true);
+    h.motion.finish("happy");
     expect(h.motion.played).toEqual([{ id: "note_raise" }, { id: "note_hold", fade_ms: 80 }]);
 
-    h.motion.finish("happy");
-    h.notepad.set(false);
     h.notepad.set(true);
     expect(h.motion.played).toEqual([
       { id: "note_raise" },
@@ -250,7 +253,7 @@ describe("createHeldNotepad", () => {
     h.notepad.dispose();
   });
 
-  it("set(true) while lowering raises after the lower finishes", () => {
+  it("set(true) while lowering plays nothing; after the lower finishes, the next set(true) raises", () => {
     const h = createHarness();
     h.notepad.onVrmLoaded?.(h.rig.vrm);
     h.notepad.set(true);
@@ -269,8 +272,47 @@ describe("createHeldNotepad", () => {
       { id: "note_raise" },
       { id: "note_hold", fade_ms: 80 },
       { id: "note_lower", fade_ms: 80 },
+    ]);
+    expect(h.notepad.isHeld()).toBe(false);
+
+    h.notepad.set(true);
+    expect(h.motion.played).toEqual([
+      { id: "note_raise" },
+      { id: "note_hold", fade_ms: 80 },
+      { id: "note_lower", fade_ms: 80 },
       { id: "note_raise" },
     ]);
+    h.notepad.dispose();
+  });
+
+  it.each([
+    ["raising", [{ id: "note_raise" }, { id: "note_raise" }]],
+    ["holding", [{ id: "note_raise" }, { id: "note_hold", fade_ms: 80 }, { id: "note_raise" }]],
+    [
+      "lowering",
+      [
+        { id: "note_raise" },
+        { id: "note_hold", fade_ms: 80 },
+        { id: "note_lower", fade_ms: 80 },
+        { id: "note_raise" },
+      ],
+    ],
+  ])("a started of another motion with no ended before it in %s leaves her idle and hidden, and a later set(true) raises", (phase, expected) => {
+    const h = createHarness();
+    h.notepad.onVrmLoaded?.(h.rig.vrm);
+    h.notepad.set(true);
+    if (phase === "holding" || phase === "lowering") {
+      h.motion.finish("note_raise");
+      h.step(1.14);
+    }
+    if (phase === "lowering") h.notepad.set(false);
+
+    h.motion.restartAmbient();
+
+    expect(h.notepad.isHeld()).toBe(false);
+    expect(findNotepadMesh(h.scene)?.visible).toBe(false);
+    h.notepad.set(true);
+    expect(h.motion.played).toEqual(expected);
     h.notepad.dispose();
   });
 
