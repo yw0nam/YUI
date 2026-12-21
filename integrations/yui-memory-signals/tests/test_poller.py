@@ -669,3 +669,26 @@ def test_second_instance_exits_zero_when_locked_by_another(servers, tmp_path, mo
     assert exit_codes == [0]
     assert stderr.getvalue().splitlines() == ["yui-memory-signals: another instance holds the lock"]
     assert memory_srv.requests == []
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("YUI_MEMORY_URL", "file:///tmp/memory"),
+        ("YUI_SIGNALS_URL", "file:///tmp/signals"),
+    ],
+)
+def test_cli_rejects_non_http_url_scheme(servers, tmp_path, monkeypatch, capsys, variable, value):
+    memory_srv, yui_srv = servers
+    monkeypatch.setenv("YUI_MEMORY_URL", memory_srv.base_url)
+    monkeypatch.setenv("YUI_MEMORY_API_KEY", "mem-key")
+    monkeypatch.setenv("YUI_SIGNALS_URL", f"{yui_srv.base_url}/presets/alice/signals")
+    monkeypatch.setenv("YUI_MEMORY_SIGNALS_STATE", str(tmp_path / "state.json"))
+    monkeypatch.setenv(variable, value)
+
+    assert poller.main(["--once"]) == 2
+    captured = capsys.readouterr()
+    assert variable in captured.err
+    assert value not in captured.err
+    assert memory_srv.requests == []
+    assert yui_srv.requests == []
