@@ -78,23 +78,26 @@ export function createArtifactWindowController(deps: {
   let generation = 0;
   let version = 0;
   let shown = false;
-  let open = false;
+  let visible = false;
   let side: "left" | "right" = "right";
   let placed: { x: number; y: number } | null = null;
   let userMoved = false;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   let leavingGeneration: number | undefined;
   let lastPayload: ArtifactPayload | null = null;
+  let pendingPayload: ArtifactPayload | null = null;
   let activeId: string | null = null;
   let activeLinks = new Map<string, string>();
   let pendingAck: PendingAck | null = null;
   let offPetMove: (() => void) | undefined;
+  let petMovePending = false;
+  let petMoveToken = 0;
   let awayHidden = deps.away?.get() ?? false;
   let disposed = false;
 
   const currentState = (): ArtifactWindowState => ({
     last: lastPayload ? { id: lastPayload.id, title: lastPayload.title } : null,
-    open,
+    open: visible,
   });
 
   function notify(): void {
@@ -115,6 +118,8 @@ export function createArtifactWindowController(deps: {
   }
 
   function detachPetMove(): void {
+    petMoveToken++;
+    petMovePending = false;
     offPetMove?.();
     offPetMove = undefined;
   }
@@ -133,7 +138,7 @@ export function createArtifactWindowController(deps: {
       ready = null;
     }
     shown = false;
-    open = false;
+    visible = false;
     placed = null;
     userMoved = false;
     activeId = null;
@@ -151,7 +156,7 @@ export function createArtifactWindowController(deps: {
   }
 
   async function repositionIfFollowing(): Promise<void> {
-    if (!ready || !open || userMoved || awayHidden) return;
+    if (!ready || !visible || userMoved || awayHidden) return;
     const win = await windowOf(label);
     if (!win) return;
     const sw = screenWindow(win);
@@ -169,16 +174,25 @@ export function createArtifactWindowController(deps: {
   }
 
   function ensurePetMoveListener(): void {
-    if (offPetMove || !isTauri()) return;
+    if (offPetMove || petMovePending || !isTauri()) return;
+    const token = ++petMoveToken;
+    petMovePending = true;
     void screenWindow()
       .onMoved(() => {
         queue(repositionIfFollowing);
       })
       .then((unlisten) => {
-        if (disposed || !ready) unlisten();
-        else offPetMove = unlisten;
+        if (token !== petMoveToken || disposed || !ready) {
+          unlisten();
+          return;
+        }
+        petMovePending = false;
+        offPetMove = unlisten;
       })
-      .catch((error) => log.warn("artifact_pet_move_listen_failed", { error: String(error) }));
+      .catch((error) => {
+        if (token === petMoveToken) petMovePending = false;
+        log.warn("artifact_pet_move_listen_failed", { error: String(error) });
+      });
   }
 
   function createNative(life: object, lifeGeneration: number): void {
@@ -239,7 +253,7 @@ export function createArtifactWindowController(deps: {
   function close(): void {
     if (!ready || leaving !== undefined) return;
     const closeGen = generation;
-    open = false;
+    visible = false;
     settlePending({ error: "couldn't open artifact window" });
     deps.bridge.emitClose(label, closeGen);
     notify();
@@ -257,18 +271,19 @@ export function createArtifactWindowController(deps: {
   const offAway = deps.away?.subscribe((hidden) => {
     awayHidden = hidden;
     if (hidden) {
-      if (open) {
-        open = false;
+      if (visible) {
+        visible = false;
         notify();
       }
       return;
     }
-    if (!ready || !shown || leaving !== undefined || open) return;
+    if (!ready || !shown || leaving !== undefined || visible) return;
+    const restoreGen = generation;
     queue(async () => {
       const win = await windowOf(label);
-      if (!win) return;
+      if (!win || awayHidden || generation !== restoreGen || leaving !== undefined) return;
       await win.show();
-      open = true;
+      visible = true;
       deps.bridge.emitEnter(label, side);
       notify();
     });
@@ -279,16 +294,20 @@ export function createArtifactWindowController(deps: {
       case "ready":
         break;
       case "close":
-        if (op.generation === generation) close();
+        if (op.generation === generation || (op.generation === 0 && !shown)) close();
         break;
       case "presented": {
         if (!pendingAck) return;
         if (op.generation !== pendingAck.generation || op.version !== pendingAck.version) return;
         const wasShown = shown;
         shown = true;
-        open = true;
-        ensurePetMoveListener();
-        if (!wasShown && !awayHidden) deps.bridge.emitEnter(label, side);
+        if (!awayHidden) {
+          visible = true;
+          ensurePetMoveListener();
+          if (!wasShown) deps.bridge.emitEnter(label, side);
+        } else {
+          visible = false;
+        }
         notify();
         settlePending({ id: activeId ?? "", updated: Boolean(pendingPayload?.updated) });
         break;
@@ -307,8 +326,6 @@ export function createArtifactWindowController(deps: {
     }
   });
 
-  let pendingPayload: ArtifactPayload | null = null;
-
   function show(input: ShowArtifactInput): Promise<ArtifactShowResult> {
     if (disposed || !isTauri()) {
       return Promise.resolve({ error: "couldn't open artifact window" });
@@ -321,7 +338,7 @@ export function createArtifactWindowController(deps: {
     const id = input.artifact_id ?? crypto.randomUUID();
     const updated = wasActive && activeId === id;
 
-    settlePending({ error: "couldn't open artifact window" });
+    settlePending({ error: "superseded by a newer artifact" });
     ensureReady();
     if (!ready) return Promise.resolve({ error: "couldn't open artifact window" });
 
@@ -343,12 +360,17 @@ export function createArtifactWindowController(deps: {
     activeId = id;
     activeLinks = new Map(links.map((link) => [link.id, link.url]));
     pendingPayload = payload;
-    open = true;
+    if (!awayHidden) visible = true;
 
     return new Promise<ArtifactShowResult>((resolve) => {
       const timer = setTimeout(() => {
         if (pendingAck?.version !== nextVersion || pendingAck?.generation !== generation) return;
-        failOpen();
+        // Preserve an already-open sheet if only an in-place update failed to ack.
+        if (wasActive) {
+          settlePending({ error: "artifact update timed out" });
+        } else {
+          failOpen();
+        }
       }, PRESENT_TIMEOUT_MS);
       pendingAck = {
         generation,
@@ -386,7 +408,7 @@ export function createArtifactWindowController(deps: {
       lastPayload = null;
       notify();
     },
-    isOpen: () => open || ready !== null,
+    isOpen: () => visible || (ready !== null && !awayHidden),
     onState(cb) {
       stateListeners.add(cb);
       return () => stateListeners.delete(cb);

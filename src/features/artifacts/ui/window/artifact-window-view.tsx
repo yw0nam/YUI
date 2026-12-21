@@ -298,6 +298,14 @@ export function createArtifactWindowView(deps: {
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let updateTimer: ReturnType<typeof setTimeout> | undefined;
   let copyToken = 0;
+  let lastAnnouncement = "";
+
+  // Toggle a zero-width suffix on identical consecutive messages so aria-live still announces them.
+  function announce(message: string): string {
+    const next = message === lastAnnouncement ? `${message}\u200b` : message;
+    lastAnnouncement = next;
+    return next;
+  }
 
   function emitClose(generation: number): void {
     for (const cb of closeHandlers) cb(generation);
@@ -321,7 +329,7 @@ export function createArtifactWindowView(deps: {
       if (ok) {
         store.set({
           copyState: "copied",
-          announcement: t("artifact_window.announce_copied"),
+          announcement: announce(t("artifact_window.announce_copied")),
         });
         copyTimer = setTimeout(() => {
           if (!disposed && token === copyToken) store.set({ copyState: "idle" });
@@ -329,7 +337,7 @@ export function createArtifactWindowView(deps: {
       } else {
         store.set({
           copyState: "failed",
-          announcement: t("artifact_window.announce_copy_failed"),
+          announcement: announce(t("artifact_window.announce_copy_failed")),
         });
         copyTimer = setTimeout(() => {
           if (!disposed && token === copyToken) store.set({ copyState: "idle" });
@@ -383,7 +391,9 @@ export function createArtifactWindowView(deps: {
         closing: false,
         copyState: "idle",
         updating: isInPlace,
-        announcement: isInPlace ? t("artifact_window.announce_updated") : store.get().announcement,
+        announcement: isInPlace
+          ? announce(t("artifact_window.announce_updated"))
+          : store.get().announcement,
       });
 
       if (isInPlace) {

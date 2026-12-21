@@ -8,7 +8,7 @@ const linkLexer = new Marked({ gfm: true });
 /** Parses an https:// URL string, returning its normalized href or null. */
 export function normalizeHttpsUrl(raw: string): string | null {
   try {
-    const url = new URL(raw);
+    const url = new URL(raw.trim());
     return url.protocol === "https:" ? url.toString() : null;
   } catch {
     return null;

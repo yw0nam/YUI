@@ -89,8 +89,8 @@
   pointer-events: none;
   z-index: 4;
   transition:
-    opacity 240ms var(--yui-ease),
-    transform 240ms var(--yui-ease);
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
 }
 
 .yui-artifact-window.is-updating::before {
@@ -359,12 +359,12 @@
   background: var(--yui-selected);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 280ms var(--yui-ease);
+  transition: opacity var(--yui-dur) var(--yui-ease);
 }
 
 .yui-artifact__body.is-flash::after {
   opacity: 1;
-  transition: opacity 160ms var(--yui-ease);
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-artifact__body::-webkit-scrollbar {

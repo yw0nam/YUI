@@ -2,6 +2,7 @@
 
 import DOMPurify, { type Config } from "dompurify";
 import { Marked, type Tokens } from "marked";
+import { normalizeHttpsUrl } from "../io/artifact-links";
 import type { ArtifactLink } from "../io/artifact-types";
 
 const HTML_ESCAPE_MAP: Record<string, string> = {
@@ -14,16 +15,6 @@ const HTML_ESCAPE_MAP: Record<string, string> = {
 
 function escapeHtml(raw: string): string {
   return raw.replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch] ?? ch);
-}
-
-function normalizeHttpsUrl(raw: string): string | null {
-  try {
-    const parsed = new URL(raw.trim());
-    if (parsed.protocol !== "https:") return null;
-    return parsed.href;
-  } catch {
-    return null;
-  }
 }
 
 // Single tilde ("~5 minutes") stays literal text; only `~~text~~` strikes through.

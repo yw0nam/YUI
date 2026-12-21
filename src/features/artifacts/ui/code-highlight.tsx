@@ -324,11 +324,6 @@ function resolveLanguage(language?: string): LangFamily | null {
   return LANGUAGE_MAP[key] ?? null;
 }
 
-/** Whether `language` matches a supported lightweight highlighting grammar. */
-export function isKnownCodeLanguage(language?: string): boolean {
-  return resolveLanguage(language) !== null;
-}
-
 function isIdentStart(ch: string, lang: LangFamily): boolean {
   const c = ch.charCodeAt(0);
   if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95) return true;
@@ -365,11 +360,7 @@ function readQuoted(src: string, start: number, quote: string, multiline: boolea
   let i = start + 1;
   while (i < src.length) {
     const ch = src[i];
-    if (ch === "\\" && quote !== "`") {
-      i += 2;
-      continue;
-    }
-    if (ch === "\\" && quote === "`") {
+    if (ch === "\\") {
       i += 2;
       continue;
     }

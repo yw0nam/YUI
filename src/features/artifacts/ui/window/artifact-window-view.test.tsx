@@ -156,4 +156,23 @@ describe("createArtifactWindowView", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(onClose).toHaveBeenCalledExactlyOnceWith(1);
   });
+
+  it("strips non-checkbox inputs and neutralizes data: links in markdown", () => {
+    const { mount, view } = mountView();
+    view.show({
+      id: "s2",
+      title: "Sanitize",
+      kind: "markdown",
+      content:
+        '<input type="text" value="x"> [d](data:text/html,<script>1</script>) [x](https://a.example)',
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [{ id: "l0", url: "https://a.example/" }],
+    });
+    expect(mount.querySelector("input[type='text']")).toBeNull();
+    expect(mount.querySelector("a[href]")).toBeNull();
+    expect(mount.querySelector("[data-artifact-link-id='l0']")).not.toBeNull();
+  });
 });

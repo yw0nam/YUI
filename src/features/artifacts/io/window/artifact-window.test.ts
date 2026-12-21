@@ -285,4 +285,78 @@ describe("createArtifactWindowController", () => {
     expect(ctrl.isOpen()).toBe(true);
     ctrl.dispose();
   });
+
+  it("restores a sheet presented while away when step aside resumes", async () => {
+    const b = makeBridge();
+    let hidden = true;
+    const awayListeners = new Set<(h: boolean) => void>();
+    const states: Array<{ last: { id: string; title: string } | null; open: boolean }> = [];
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl: vi.fn(),
+      away: {
+        get: () => hidden,
+        subscribe: (cb) => {
+          awayListeners.add(cb);
+          return () => awayListeners.delete(cb);
+        },
+      },
+    });
+    ctrl.onState((s) => states.push(s));
+
+    const p = ctrl.show({ title: "While Away", kind: "text", content: "secret note" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    const payload = b.sent[0];
+    b.emitOp({ op: "presented", generation: payload.generation, version: payload.version });
+    expect(await p).toEqual({ id: payload.id, updated: false });
+    expect(ctrl.isOpen()).toBe(false);
+
+    // Resume from Step aside: native win.show() runs and emits enter.
+    hidden = false;
+    for (const cb of [...awayListeners]) cb(false);
+    await vi.advanceTimersByTimeAsync(0);
+    const win = hoisted.state.windows.get("artifact");
+    expect(win?.show).toHaveBeenCalledTimes(1);
+    expect(b.enters).toHaveLength(1);
+    expect(ctrl.isOpen()).toBe(true);
+    ctrl.dispose();
+  });
+
+  it("preserves an already-open sheet on update timeout and reports supersession clearly", async () => {
+    const b = makeBridge();
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl: vi.fn(),
+    });
+    const first = ctrl.show({ title: "One", kind: "text", content: "one" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    const p1 = b.sent[0];
+    b.emitOp({ op: "presented", generation: p1.generation, version: p1.version });
+    await first;
+
+    const slow = ctrl.show({ artifact_id: p1.id, title: "Two", kind: "text", content: "two" });
+    await vi.advanceTimersByTimeAsync(5_001);
+    expect(await slow).toEqual({ error: "artifact update timed out" });
+    expect(ctrl.isOpen()).toBe(true);
+
+    const a = ctrl.show({ artifact_id: p1.id, title: "A", kind: "text", content: "a" });
+    const c = ctrl.show({ artifact_id: p1.id, title: "B", kind: "text", content: "b" });
+    expect(await a).toEqual({ error: "superseded by a newer artifact" });
+    await vi.advanceTimersByTimeAsync(0);
+    const latest = b.sent.at(-1)!;
+    b.emitOp({ op: "presented", generation: latest.generation, version: latest.version });
+    expect(await c).toEqual({ id: p1.id, updated: true });
+
+    ctrl.clearHistory();
+    expect(await ctrl.reopen()).toEqual({ error: "no recent artifact" });
+    ctrl.dispose();
+  });
 });
