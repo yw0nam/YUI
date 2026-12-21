@@ -56,6 +56,8 @@ export interface SpeechBubble {
   keepOpen(on: boolean): void;
   /** Calls back true when a line begins or other content shows, false on every hide; returns the unsubscribe. */
   onShown(listener: (shown: boolean) => void): () => void;
+  /** Tells whether one of her lines is on show: her words are on the visible bubble and it is not receding. */
+  onLineShown(listener: (shown: boolean) => void): () => void;
   /** Lift the bubble above the input by totalOffsetPx (input bottom + input height + gap). */
   liftAboveInput(totalOffsetPx: number): void;
   /** Restore the bubble's default (input-closed) position. */
@@ -813,6 +815,9 @@ export function createSpeechBubble(
     onShown(listener) {
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
+    },
+    onLineShown() {
+      return () => {};
     },
     liftAboveInput,
     resetPosition,

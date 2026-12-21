@@ -2085,3 +2085,253 @@ describe("speechPlayback and numbered sentences", () => {
     bubble.dispose();
   });
 });
+
+describe("onLineShown — whether one of her lines is on show", () => {
+  const DWELL = 5000;
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  const NEXT = { turn_id: "t2", event_name: "user.text_submitted" };
+  type BubbleOptions = NonNullable<Parameters<typeof createSpeechBubble>[1]>;
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+  let bubble: ReturnType<typeof createSpeechBubble>;
+  let seen: boolean[];
+
+  function mountBubble(options: BubbleOptions = {}): ReturnType<typeof createSpeechBubble> {
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+    seen = [];
+    bubble = createSpeechBubble(
+      { root, bubbleEl, bubbleSr },
+      { dwellMs: DWELL, compact: true, ...options },
+    );
+    bubble.onLineShown((shown) => seen.push(shown));
+    return bubble;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    bubble.dispose();
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("tells true when her reply begins and false when the recede fade starts", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her reply.");
+    bubble.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect([bubbleEl.classList.contains("is-receding"), bubbleEl.hidden]).toEqual([true, false]);
+    expect(seen).toEqual([true, false]);
+  });
+
+  it("stays silent for an app notice and tells true for a filler aside", () => {
+    mountBubble();
+    bubble.beginSpeech(undefined);
+    expect(seen).toEqual([]);
+
+    bubble.beginSpeech(undefined, { aside: true });
+    expect(seen).toEqual([true]);
+  });
+
+  it("tells false when the user's quote clears her reply, then true when her next line begins", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her reply.");
+    bubble.reveal({ clearSpeech: true });
+    expect(seen).toEqual([true, false]);
+
+    bubble.beginSpeech(NEXT);
+    bubble.pushSpeech("Her next line.");
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it.each<[string, { aside?: boolean }, boolean[]]>([
+    ["a break-off aside that parks it", { aside: true }, [true]],
+    ["an app notice that parks it", {}, [true, false, true]],
+  ])("restoreSpeech gives her parked line back after %s", (_name, opts, expected) => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her reply.");
+    bubble.beginSpeech(undefined, { ...opts, parks: "new" });
+    bubble.restoreSpeech();
+
+    expect(seen).toEqual(expected);
+  });
+
+  it.each([
+    "pointer",
+    "focus",
+  ] as const)("%s catching her receding reply tells true again", (how) => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Catch me.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    if (how === "pointer") bubbleEl.dispatchEvent(new Event("pointerenter"));
+    else bubbleEl.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("tells false when hideSpeech hides her line", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Bye.");
+    bubble.hideSpeech();
+
+    expect(seen).toEqual([true, false]);
+  });
+
+  it("stays silent while Voice only hides her reply and tells true when unplayed playback reveals it", () => {
+    mountBubble({ display: () => "voice_only", voiceAvailable: () => true });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Hidden reply.");
+    bubble.endSpeech({ defer: true });
+    expect(seen).toEqual([]);
+
+    bubble.finishSpeech({ played: false, failed: false });
+    expect(seen).toEqual([true]);
+  });
+
+  it("tells true when a new reply replaces the receded line while the backlog is open", () => {
+    bubble = mountBubble();
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("First reply.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubbleEl.classList.contains("is-receded")).toBe(true);
+
+    bubble.keepOpen(true);
+    bubble.beginSpeech(NEXT);
+    bubble.pushSpeech("Second reply.");
+
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("keeps telling true when her next line replaces her previous one", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("First reply.");
+    bubble.beginSpeech(NEXT);
+    bubble.pushSpeech("Second reply.");
+
+    expect(seen).toEqual([true]);
+  });
+
+  it("tells false when switching into Voice only hides her line mid-stream", () => {
+    let mode: BubbleDisplay = "recede";
+    const listeners = new Set<() => void>();
+    mountBubble({
+      display: () => mode,
+      subscribeDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      voiceAvailable: () => true,
+    });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(seen).toEqual([true]);
+
+    mode = "voice_only";
+    for (const cb of [...listeners]) cb();
+
+    expect(seen).toEqual([true, false]);
+  });
+
+  it("tells true when hovering the receded pill restores her reply", () => {
+    bubble = mountBubble();
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Restore me.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(bubbleEl.classList.contains("is-receded")).toBe(true);
+
+    bubbleEl.dispatchEvent(new Event("pointerenter"));
+
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("tells true when opening the backlog cancels her receding fade", () => {
+    mountBubble();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Hold on.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    bubble.keepOpen(true);
+
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("tells true when switching to Keep until dismissed cancels her receding fade", () => {
+    let mode: BubbleDisplay = "recede";
+    const listeners = new Set<() => void>();
+    mountBubble({
+      display: () => mode,
+      subscribeDisplay: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+    });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Stay put.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL);
+    expect(bubbleEl.classList.contains("is-receding")).toBe(true);
+
+    mode = "keep";
+    for (const cb of [...listeners]) cb();
+
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("tells false when closing the backlog returns her restored reply to the pill", () => {
+    bubble = mountBubble();
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Pill again.");
+    bubble.endSpeech();
+    vi.advanceTimersByTime(DWELL + 900);
+    bubbleEl.dispatchEvent(new Event("pointerenter"));
+    expect(seen).toEqual([true, false, true]);
+
+    bubble.keepOpen(true);
+    bubble.keepOpen(false);
+
+    expect(seen).toEqual([true, false, true, false]);
+  });
+
+  it("tells true when a Voice only reply restored from the pill keeps showing after playback", () => {
+    bubble = mountBubble({ display: () => "voice_only", voiceAvailable: () => true });
+    bubble.setHasBacklog(() => true);
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Restored while playing.");
+    bubble.endSpeech({ defer: true });
+    bubbleEl.dispatchEvent(new Event("pointerenter"));
+    expect(seen).toEqual([]);
+
+    bubble.finishSpeech({ played: true, failed: false });
+
+    expect(seen).toEqual([true]);
+  });
+});

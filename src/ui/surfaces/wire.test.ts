@@ -97,7 +97,14 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: boolean } = {}) {
+async function setup(
+  opts: {
+    mode?: MessageWindowMode;
+    bound?: boolean;
+    shown?: boolean;
+    onLineShown?: (shown: boolean) => void;
+  } = {},
+) {
   const mount = document.createElement("div");
   document.body.appendChild(mount);
   cleanups.push(() => mount.remove());
@@ -151,6 +158,7 @@ async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: 
     tool: { showTool: vi.fn(), finishTool: vi.fn(), hideTool: vi.fn() },
     bubbleDisplaySettings,
     voiceAvailable: () => true,
+    onLineShown: opts.onLineShown,
     messageWindowSettings,
     shown,
     register,
@@ -231,6 +239,15 @@ describe("wireMessageSurfaces", () => {
     result.surfaces.hideSpeech();
 
     expect(mount.querySelector(".yui-bubble")?.classList.contains("is-dismissing")).toBe(true);
+  });
+
+  it("reports a chat line shown through the routed surfaces as true", async () => {
+    const seen: boolean[] = [];
+    const { result } = await setup({ mode: "docked", onLineShown: (shown) => seen.push(shown) });
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+
+    expect(seen).toEqual([true]);
   });
 
   it("returns the local, remote, and routed surfaces it built", async () => {
