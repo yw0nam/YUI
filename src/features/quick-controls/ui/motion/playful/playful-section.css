@@ -1,10 +1,12 @@
-/* Playful reactions: the Excluded apps group dim while off and its app list controls. */
+/* Playful reactions: the Mouth tape and Excluded apps groups dim while off, and the app list controls. */
 
-.yui-excluded-apps {
+.yui-excluded-apps,
+.yui-mouth-tape-group {
   transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-excluded-apps.is-dim {
+.yui-excluded-apps.is-dim,
+.yui-mouth-tape-group.is-dim {
   opacity: 0.65;
 }
 

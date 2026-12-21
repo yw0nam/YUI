@@ -26,7 +26,8 @@ export function createMouthTapeReaction(deps: MouthTapeReactionDeps): MouthTapeR
     deps.setMouthTape(next);
   };
   // A voice server that stopped answering is known only once a sentence is synthesized.
-  const read = (): void => set(!deps.voiceOn() && deps.playfulGate.etiquetteAllows());
+  const read = (): void =>
+    set(deps.enabled() && !deps.voiceOn() && deps.playfulGate.etiquetteAllows());
   read();
   const timer = setInterval(read, MOUTH_TAPE_RECHECK_MS);
   return {

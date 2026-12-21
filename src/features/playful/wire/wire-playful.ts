@@ -26,6 +26,7 @@ export interface WirePlayfulDeps {
   settings: Pick<
     SettingsStores,
     | "playfulReactionsSettings"
+    | "mouthTapeSettings"
     | "ttsSettings"
     | "basePaceSettings"
     | "excludedAppsSettings"
@@ -142,7 +143,7 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
   const mouthTape = createMouthTapeReaction({
     playfulGate: gate,
     voiceOn: deps.voiceOn,
-    enabled: () => true,
+    enabled: () => deps.settings.mouthTapeSettings.get().enabled,
     setMouthTape: deps.renderer.setMouthTape,
   });
 
