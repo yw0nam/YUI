@@ -1,7 +1,7 @@
 [project]
 name = "yui-memory-signals"
 version = "0.1.0"
-description = "Environment-neutral proactive reminder poller from yui-memory to YUI /signals ingress."
+description = "Proactive reminder poller from yui-memory to YUI /signals ingress."
 requires-python = ">=3.10"
 
 [dependency-groups]

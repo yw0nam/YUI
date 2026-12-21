@@ -1,4 +1,4 @@
-"""Environment-neutral proactive reminder poller from yui-memory to YUI /signals ingress."""
+"""Proactive reminder poller from yui-memory to YUI /signals ingress."""
 
 from __future__ import annotations
 
