@@ -44,44 +44,41 @@ interface ScribbleRow {
   readonly rest: ReadonlyArray<readonly [number, number]>;
 }
 
-/** Fixed loose script lines of uneven length (scribble 1): no letters, no glyphs, no randomness. */
+/** Fixed loose script lines of plainly uneven length (scribble 1): no letters, no glyphs, no randomness. */
 const SCRIBBLE_LINES: readonly ScribbleRow[] = [
   {
     yFrac: 0.25,
-    first: [0.14, -26, 0.28, 0],
+    first: [0.15, -26, 0.3, 0],
     rest: [
-      [0.28, -7],
+      [0.3, -7],
       [0.28, 5],
     ],
   },
   {
     yFrac: 0.4,
-    first: [0.16, 22, 0.3, -7],
-    rest: [
-      [0.3, 6],
-      [0.28, -8],
-    ],
+    first: [0.15, 22, 0.3, -6],
+    rest: [[0.28, 7]],
   },
   {
     yFrac: 0.55,
-    first: [0.14, -22, 0.27, 5],
+    first: [0.14, -22, 0.28, 5],
     rest: [
-      [0.3, -7],
-      [0.2, 5],
+      [0.34, -8],
+      [0.32, 4],
     ],
   },
   {
     yFrac: 0.7,
-    first: [0.15, 18, 0.29, -5],
+    first: [0.13, 18, 0.26, -5],
     rest: [
-      [0.31, 7],
-      [0.24, -6],
+      [0.24, 6],
+      [0.18, -5],
     ],
   },
   {
     yFrac: 0.84,
-    first: [0.14, -17, 0.28, 4],
-    rest: [[0.22, -5]],
+    first: [0.11, -17, 0.22, 4],
+    rest: [[0.16, -5]],
   },
 ];
 
@@ -253,8 +250,7 @@ export function createHeldNotepadArt(): HeldNotepadArt {
   const plane = createCanvasPlane({
     canvasPx: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT },
     sizeM: { width: NOTEPAD_WIDTH_M, height: NOTEPAD_HEIGHT_M },
-    readPalette: (root) => readThemeTokens(root, PAPER_TOKENS),
-    paint: paintNotepad,
+    paint: (ctx) => paintNotepad(ctx, readThemeTokens(document.documentElement, PAPER_TOKENS)),
   });
   plane.redraw();
 

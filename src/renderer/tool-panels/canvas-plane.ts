@@ -52,11 +52,10 @@ export function readCanvasPlanePalette(root: HTMLElement): CanvasPlanePalette {
   return readThemeTokens(root, PLANE_TOKENS);
 }
 
-export interface CanvasPlaneOptions<P = CanvasPlanePalette> {
+export interface CanvasPlaneOptions {
   canvasPx: { width: number; height: number };
   sizeM: { width: number; height: number };
-  readPalette?: (root: HTMLElement) => P;
-  paint(ctx: CanvasRenderingContext2D, palette: P): void;
+  paint(ctx: CanvasRenderingContext2D, palette: CanvasPlanePalette): void;
 }
 
 export interface CanvasPlane {
@@ -68,12 +67,8 @@ export interface CanvasPlane {
 }
 
 /** Creates a transparent canvas-backed PlaneGeometry mesh on TOOL_PANELS_LAYER. */
-export function createCanvasPlane<P = CanvasPlanePalette>(
-  options: CanvasPlaneOptions<P>,
-): CanvasPlane {
+export function createCanvasPlane(options: CanvasPlaneOptions): CanvasPlane {
   const { canvasPx, sizeM, paint } = options;
-  const readPalette =
-    options.readPalette ?? (readCanvasPlanePalette as unknown as (root: HTMLElement) => P);
   const canvas = document.createElement("canvas");
   canvas.width = canvasPx.width;
   canvas.height = canvasPx.height;
@@ -98,7 +93,7 @@ export function createCanvasPlane<P = CanvasPlanePalette>(
 
   function redraw(): void {
     if (!ctx) return;
-    paint(ctx, readPalette(document.documentElement));
+    paint(ctx, readCanvasPlanePalette(document.documentElement));
     texture.needsUpdate = true;
   }
 

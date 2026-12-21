@@ -7,10 +7,11 @@ import { createHeldNotepadArt, type HeldNotepadArt } from "./notepad-art";
 interface PaintRecord {
   fills: string[];
   strokes: string[];
+  textCalls: string[];
 }
 
 function recordCanvasPaints(): PaintRecord {
-  const record: PaintRecord = { fills: [], strokes: [] };
+  const record: PaintRecord = { fills: [], strokes: [], textCalls: [] };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => {
     const props: Record<string, unknown> = {};
     return new Proxy(props, {
@@ -22,6 +23,9 @@ function recordCanvasPaints(): PaintRecord {
           }
           if (prop === "stroke" && typeof target.strokeStyle === "string") {
             record.strokes.push(target.strokeStyle);
+          }
+          if (prop === "fillText" || prop === "strokeText") {
+            record.textCalls.push(prop);
           }
           return undefined;
         };
@@ -59,6 +63,7 @@ describe("createHeldNotepadArt", () => {
     expect(record.strokes).toContain("oklch(0.5 0.03 68 / 0.18)");
     expect(record.strokes).toContain("oklch(0.58 0.1 34 / 0.3)");
     expect(record.strokes).toContain("oklch(0.38 0.025 60)");
+    expect(record.textCalls).toEqual([]);
 
     record.fills.length = 0;
     record.strokes.length = 0;
@@ -71,5 +76,6 @@ describe("createHeldNotepadArt", () => {
     expect(record.strokes).toContain("oklch(0.44 0.03 66 / 0.22)");
     expect(record.strokes).toContain("oklch(0.5 0.11 32 / 0.36)");
     expect(record.strokes).toContain("oklch(0.34 0.025 60)");
+    expect(record.textCalls).toEqual([]);
   });
 });
