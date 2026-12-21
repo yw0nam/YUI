@@ -21,6 +21,8 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   onSubmit(cb: GatedSubmitHandler): void;
   /** Set the send gate that activates the held files before a submit, or drop it. */
   setSubmitGate(gate: SubmitGate | null): void;
+  /** Subscribes to whether one of her lines is on show on the character window's own bubble; returns the unsubscribe. */
+  onLineShown(listener: (shown: boolean) => void): () => void;
 }
 
 interface SurfacesRouterOptions {
@@ -221,6 +223,7 @@ export function createSurfacesRouter({
     finishSpeech: (...args) => line().finishSpeech(...args),
     speechPlayback: (event: SentencePlayback) => line().speechPlayback(event),
     hideSpeech: () => line().hideSpeech(),
+    onLineShown: () => () => {},
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
     showSpeechActions: (actions) => speech().showSpeechActions(actions),

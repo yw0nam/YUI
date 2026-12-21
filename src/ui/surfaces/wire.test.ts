@@ -97,14 +97,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function setup(
-  opts: {
-    mode?: MessageWindowMode;
-    bound?: boolean;
-    shown?: boolean;
-    onLineShown?: (shown: boolean) => void;
-  } = {},
-) {
+async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: boolean } = {}) {
   const mount = document.createElement("div");
   document.body.appendChild(mount);
   cleanups.push(() => mount.remove());
@@ -158,7 +151,6 @@ async function setup(
     tool: { showTool: vi.fn(), finishTool: vi.fn(), hideTool: vi.fn() },
     bubbleDisplaySettings,
     voiceAvailable: () => true,
-    onLineShown: opts.onLineShown,
     messageWindowSettings,
     shown,
     register,
@@ -241,12 +233,29 @@ describe("wireMessageSurfaces", () => {
     expect(mount.querySelector(".yui-bubble")?.classList.contains("is-dismissing")).toBe(true);
   });
 
-  it("reports a chat line shown through the routed surfaces as true", async () => {
+  it("reports a chat line on the character window's own bubble and stops after unsubscribe", async () => {
     const seen: boolean[] = [];
-    const { result } = await setup({ mode: "docked", onLineShown: (shown) => seen.push(shown) });
+    const { result } = await setup({ mode: "docked" });
+    const off = result.surfaces.onLineShown((shown) => seen.push(shown));
 
     result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([true]);
 
+    off();
+    result.surfaces.hideSpeech();
+    expect(seen).toEqual([true]);
+  });
+
+  it("keeps the listener silent for a line of hers begun in the popped message window", async () => {
+    const seen: boolean[] = [];
+    const { result, messageWindowSettings } = await setup({ mode: "popped" });
+    result.surfaces.onLineShown((shown) => seen.push(shown));
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([]);
+
+    messageWindowSettings.setMode("docked");
+    result.surfaces.beginSpeech({ turn_id: "t2", event_name: "user.text_submitted" });
     expect(seen).toEqual([true]);
   });
 
