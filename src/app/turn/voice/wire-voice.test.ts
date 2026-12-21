@@ -1,10 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-// wireVoicePipeline is faked so tests can drive the deps wireTurnVoice hands it.
-const { wireVoicePipeline } = vi.hoisted(() => ({ wireVoicePipeline: vi.fn() }));
-
-vi.mock("./wire-voice-pipeline", () => ({ wireVoicePipeline }));
-
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
 import { wireTurnVoice, wireVoiceInput } from "./wire-voice";
@@ -170,13 +164,16 @@ describe("wireVoiceInput", () => {
   });
 });
 
+// wireTurnVoice takes the pipeline builder as a dep, so tests drive the deps it hands over.
+const wireVoicePipeline = vi.fn<typeof import("./wire-voice-pipeline").wireVoicePipeline>();
+
 describe("wireTurnVoice", () => {
   beforeEach(() => {
     wireVoicePipeline.mockReset();
   });
 
   const setup = () => {
-    wireVoicePipeline.mockImplementation(() => ({ dispose: vi.fn() }));
+    wireVoicePipeline.mockImplementation((() => ({ dispose: vi.fn() })) as never);
     const submitVoice = vi.fn();
     const surfaces = {
       quoteUser: vi.fn(),
@@ -197,6 +194,8 @@ describe("wireTurnVoice", () => {
       ttsParamsSettings: createTtsParamsSettings(),
       vadSettings: { get: () => ({ silenceMs: 500, bargeIn: true }) } as never,
       speakerSelection: { getActive: () => ({ id: "voice" }) } as never,
+      getServerVoiceSchema: () => undefined,
+      wireVoicePipeline,
       refreshVoiceList: async () => ({ kind: "skipped" }),
       checkTtsServer: async () => null,
       getEndpoints: () => ({}) as never,
@@ -211,7 +210,7 @@ describe("wireTurnVoice", () => {
   it("hands the voice host to the error dwell so a revert follows wanted()", () => {
     vi.useFakeTimers();
     try {
-      wireVoicePipeline.mockImplementation(() => ({ dispose: vi.fn() }));
+      wireVoicePipeline.mockImplementation((() => ({ dispose: vi.fn() })) as never);
       const voiceInputStatus = createVoiceInputStatus();
       const handle = wireTurnVoice({
         renderer: {} as never,
@@ -226,6 +225,8 @@ describe("wireTurnVoice", () => {
         ttsParamsSettings: createTtsParamsSettings(),
         vadSettings: { get: () => ({ silenceMs: 500, bargeIn: true }) } as never,
         speakerSelection: { getActive: () => ({ id: "voice" }) } as never,
+        getServerVoiceSchema: () => undefined,
+        wireVoicePipeline,
         refreshVoiceList: async () => ({ kind: "skipped" }),
         checkTtsServer: async () => null,
         getEndpoints: () => ({}) as never,

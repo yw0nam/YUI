@@ -57,6 +57,11 @@ describe("TTS_ADAPTERS", () => {
           spk2id: { Hana: 0 },
           style2id: { Sad: 0, Joy: 1 },
         },
+        "2": {
+          config_path: "voices/C/config.json",
+          spk2id: { Mio: 0 },
+          style2id: { Neutral: 0 },
+        },
       }),
     );
     const conn = {
@@ -72,7 +77,8 @@ describe("TTS_ADAPTERS", () => {
           style: {
             type: "string",
             enum: [" Lower ", "Happy", "Neutral", "alpha", "ささやき"],
-            description: "Voice style supported by the active Style-Bert-VITS2 model",
+            description:
+              "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
           },
         },
         required: ["style"],
@@ -88,7 +94,25 @@ describe("TTS_ADAPTERS", () => {
           style: {
             type: "string",
             enum: ["Joy", "Sad"],
-            description: "Voice style supported by the active Style-Bert-VITS2 model",
+            description:
+              "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
+          },
+        },
+        required: ["style"],
+        additionalProperties: false,
+      },
+    });
+    await expect(adapter.listVoices({ ...conn, model: "C" })).resolves.toEqual({
+      kind: "ok",
+      voices: [{ id: "Mio" }],
+      voiceSchema: {
+        type: "object",
+        properties: {
+          style: {
+            type: "string",
+            enum: ["Neutral"],
+            description:
+              "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
           },
         },
         required: ["style"],

@@ -34,6 +34,7 @@ describe("createTtsProvider", () => {
       createTtsProvider({
         getEndpoints: () => eps,
         getActiveSpeaker: () => ({ id: speakerId, ref_url: "" }),
+        getServerVoiceSchema: () => undefined,
         selectFetch: async () => undefined,
       });
 
@@ -46,6 +47,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => endpoints({ tts_provider: "fish" }),
       getActiveSpeaker: () => ({ id: "abc123", ref_url: "" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => undefined,
     });
     expect(provider.isReady()).toBe(true);
@@ -57,6 +59,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => eps,
       getActiveSpeaker: () => ({ id: speakerId, ref_url: "" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => undefined,
     });
 
@@ -86,6 +89,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => eps,
       getActiveSpeaker: () => ({ id: "coral", ref_url: "" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
 
@@ -105,6 +109,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => endpoints(),
       getActiveSpeaker: () => ({ id: "ナツメ", ref_url: "asset://x/clip.wav" }),
+      getServerVoiceSchema: () => undefined,
       getApiKey: async () => "sk-live",
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
@@ -128,6 +133,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => endpoints(),
       getActiveSpeaker: () => ({ id: "ナツメ", ref_url: "" }),
+      getServerVoiceSchema: () => undefined,
       getTtsParams: () => stored,
       selectFetch: () =>
         new Promise<typeof fetch | undefined>((resolve) => {
@@ -149,6 +155,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => endpoints(),
       getActiveSpeaker: () => ({ id: "ナツメ", ref_url: "" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
 
@@ -166,7 +173,8 @@ describe("createTtsProvider", () => {
         style: {
           type: "string",
           enum: ["Neutral", "Happy"],
-          description: "Voice style supported by the active Style-Bert-VITS2 model",
+          description:
+            "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
         },
       },
       required: ["style"],
@@ -184,6 +192,7 @@ describe("createTtsProvider", () => {
       getServerVoiceSchema: () => schema,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
+    // voice_spec_id is a hash of the schema, so it comes from the adapter here.
     const spec = TTS_ADAPTERS["style-bert-vits2"].voiceSpec({
       model: "VoiceModel",
       serverVoiceSchema: schema,
@@ -211,6 +220,7 @@ describe("createTtsProvider", () => {
     const provider = createTtsProvider({
       getEndpoints: () => endpoints(),
       getActiveSpeaker: () => ({ id: "nope", ref_url: "" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
 

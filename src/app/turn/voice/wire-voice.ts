@@ -72,7 +72,9 @@ export function wireTurnVoice(deps: {
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
   /** The window's server-discovered voice schema for the live provider and model. */
-  getServerVoiceSchema?: ServerVoiceSchemaReader;
+  getServerVoiceSchema: ServerVoiceSchemaReader;
+  /** Builds the voice pipeline; tests substitute it. */
+  wireVoicePipeline?: typeof wireVoicePipeline;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
@@ -145,7 +147,8 @@ export function wireTurnVoice(deps: {
   const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
   const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
-  const voice = wireVoicePipeline({
+  const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;
+  const voice = createPipeline({
     renderer,
     surfaces,
     turnLog,

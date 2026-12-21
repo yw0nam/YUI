@@ -94,7 +94,8 @@ describe("Style-Bert-VITS2", () => {
       style: {
         type: "string",
         enum: styles,
-        description: "Voice style supported by the active Style-Bert-VITS2 model",
+        description:
+          "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
       },
     },
     required: ["style"],

@@ -50,7 +50,8 @@ export class StyleBertVits2Adapter extends TtsProviderAdapter {
           style: {
             type: "string",
             enum: listed.styles,
-            description: "Voice style supported by the active Style-Bert-VITS2 model",
+            description:
+              "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
           },
         },
         required: ["style"],

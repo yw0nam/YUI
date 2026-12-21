@@ -72,7 +72,7 @@ interface VoicePipelineDeps {
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
   /** The window's server-discovered voice schema for the live provider and model. */
-  getServerVoiceSchema?: ServerVoiceSchemaReader;
+  getServerVoiceSchema: ServerVoiceSchemaReader;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
   voiceInputStatus: Pick<VoiceInputStatus, "set" | "get" | "subscribe">;

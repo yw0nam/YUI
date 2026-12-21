@@ -40,7 +40,7 @@ interface TtsProviderDeps {
   /** Environment fetch override (Tauri CORS-bypass) — resolved fresh per call. */
   selectFetch: () => Promise<typeof fetch | undefined>;
   /** The window's server-discovered voice schema for the live provider and model. */
-  getServerVoiceSchema?: ServerVoiceSchemaReader;
+  getServerVoiceSchema: ServerVoiceSchemaReader;
 }
 
 export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
@@ -50,7 +50,7 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
       const adapter = ttsAdapterOf(eps);
       const params = adapter.effectiveParams(deps.getTtsParams?.()[ttsProviderOf(eps)]);
       const fetchImpl = await deps.selectFetch();
-      const serverVoiceSchema = deps.getServerVoiceSchema?.(eps, adapter);
+      const serverVoiceSchema = deps.getServerVoiceSchema(eps, adapter);
       return adapter.synthesize(
         {
           baseUrl: eps.tts_base_url,

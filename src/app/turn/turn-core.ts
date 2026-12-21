@@ -1,7 +1,6 @@
 /** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, WebSocket transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
-import { ttsProviderOf } from "../../config/tts-provider";
 import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
@@ -23,7 +22,7 @@ import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/c
 import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
 import { selectFetch } from "../../io/http/select-fetch";
 import type { ServerVoiceSchemaReader } from "../../io/voice/tts/tts-synth";
-import { voiceSchemaScopeKey } from "../../io/voice/voices/voice-schema-store";
+import { readServerVoiceSchema } from "../../io/voice/voices/voice-schema-store";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
@@ -223,15 +222,7 @@ export async function wireTurnCore(
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
   const getServerVoiceSchema: ServerVoiceSchemaReader = (eps, adapter) =>
-    speaker.voiceSchemaStore?.get(
-      voiceSchemaScopeKey({
-        provider: ttsProviderOf(eps),
-        baseUrl: eps.tts_base_url,
-        model: eps.tts_model,
-        voicesByModel: adapter.voicesByModel,
-        defaultModel: adapter.defaultModel,
-      }),
-    ) ?? undefined;
+    readServerVoiceSchema(speaker.voiceSchemaStore, eps, adapter);
   // Published by connect(); a turn reads it when it builds its client tools.
   let vocabulary: VocabularyWiring | undefined;
   // Whether speech is still owed reaches the tool panels; the panel state is built with the feed below.

@@ -880,6 +880,7 @@ describe("wireSpeakerSelection — openai", () => {
     const provider = createTtsProvider({
       getEndpoints: () => OPENAI,
       getActiveSpeaker: () => speakerSelection.getActive(),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => undefined,
     });
     expect(provider.isReady()).toBe(true);
@@ -919,6 +920,7 @@ describe("wireSpeakerSelection — openai", () => {
     const provider = createTtsProvider({
       getEndpoints: () => eps,
       getActiveSpeaker: () => speakerSelection.getActive(),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
     await provider.synth("hi");

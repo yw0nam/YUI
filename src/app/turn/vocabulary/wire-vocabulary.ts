@@ -1,7 +1,6 @@
 /** The derived vocabulary every consumer declares, and its change announcements. */
 import type { AppConfig } from "../../../config/load";
-import { ttsProviderOf } from "../../../config/tts-provider";
-import type { EndpointsConfig, Posture, VoiceSchema } from "../../../contract";
+import type { EndpointsConfig, Posture } from "../../../contract";
 import {
   deriveExpressVocabulary,
   type ExpressVocabulary,
@@ -9,8 +8,8 @@ import {
 import { motionHoldOf, watchMotionHold } from "../../../io/chat/vocabulary/motion-hold";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
 import {
+  readServerVoiceSchema,
   type VoiceSchemaStore,
-  voiceSchemaScopeKey,
 } from "../../../io/voice/voices/voice-schema-store";
 
 export interface VocabularyWiring {
@@ -42,7 +41,7 @@ export function wireVocabulary(deps: {
   /** Announces each finished VRM load; the emotion ids follow the loaded body. */
   onVrmLoaded: (cb: () => void) => () => void;
   /** This window's server-discovered voice schemas; a schema change republishes the vocabulary. */
-  voiceSchemaStore?: Pick<VoiceSchemaStore, "get" | "subscribe">;
+  voiceSchemaStore: Pick<VoiceSchemaStore, "get" | "subscribe">;
 }): VocabularyWiring {
   const {
     getConfig,
@@ -62,20 +61,12 @@ export function wireVocabulary(deps: {
   const vocabulary = (): ExpressVocabulary => {
     const endpoints = getEndpoints();
     const adapter = ttsAdapterOf(endpoints);
-    const serverVoiceSchema: VoiceSchema | undefined = voiceSchemaStore
-      ? (voiceSchemaStore.get(
-          voiceSchemaScopeKey({
-            provider: ttsProviderOf(endpoints),
-            baseUrl: endpoints.tts_base_url,
-            model: endpoints.tts_model,
-            voicesByModel: adapter.voicesByModel,
-            defaultModel: adapter.defaultModel,
-          }),
-        ) ?? undefined)
-      : undefined;
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
-      adapter.voiceSpec({ model: endpoints.tts_model, serverVoiceSchema }),
+      adapter.voiceSpec({
+        model: endpoints.tts_model,
+        serverVoiceSchema: readServerVoiceSchema(voiceSchemaStore, endpoints, adapter),
+      }),
       motionCatalog.agentMotionIds(),
       motionHoldOf(getPosture()),
       canResolveEmotion,
@@ -87,7 +78,7 @@ export function wireVocabulary(deps: {
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
   const unsubscribePosture = watchMotionHold({ getPosture, onPosture, onChange: announce });
   const unsubscribeVrmLoaded = onVrmLoaded(announce);
-  const unsubscribeVoiceSchema = voiceSchemaStore?.subscribe(announce);
+  const unsubscribeVoiceSchema = voiceSchemaStore.subscribe(announce);
 
   return {
     vocabulary,
@@ -101,7 +92,7 @@ export function wireVocabulary(deps: {
       unsubscribeEndpoints();
       unsubscribePosture();
       unsubscribeVrmLoaded();
-      unsubscribeVoiceSchema?.();
+      unsubscribeVoiceSchema();
     },
   };
 }

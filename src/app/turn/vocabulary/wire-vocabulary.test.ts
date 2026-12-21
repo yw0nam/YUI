@@ -46,7 +46,8 @@ const styleSchema = (...styles: string[]): VoiceSchema => ({
     style: {
       type: "string",
       enum: styles,
-      description: "Voice style supported by the active Style-Bert-VITS2 model",
+      description:
+        "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here",
     },
   },
   required: ["style"],
@@ -95,7 +96,7 @@ function harness(
       vrmLoadedListeners.add(cb);
       return () => vrmLoadedListeners.delete(cb);
     },
-    voiceSchemaStore: options.voiceSchemaStore,
+    voiceSchemaStore: options.voiceSchemaStore ?? createVoiceSchemaStore(),
   });
   return {
     handle,
