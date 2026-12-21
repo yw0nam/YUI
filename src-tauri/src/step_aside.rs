@@ -240,6 +240,10 @@ fn is_companion(label: &str) -> bool {
         || label == "ask"
         || label.starts_with("ask-")
         || label == "character-menu"
+        || label == "artifact"
+        || label
+            .strip_prefix("artifact-")
+            .is_some_and(|id| !id.is_empty())
 }
 
 #[cfg(test)]
@@ -269,6 +273,8 @@ mod tests {
             "ask",
             "ask-a",
             "character-menu",
+            "artifact",
+            "artifact-a",
             "settings",
             "settings-a",
             "threads",
@@ -283,7 +289,15 @@ mod tests {
 
     #[test]
     fn the_companion_matcher_takes_only_her_floating_windows() {
-        for label in ["message", "message-a", "ask", "ask-a", "character-menu"] {
+        for label in [
+            "message",
+            "message-a",
+            "ask",
+            "ask-a",
+            "character-menu",
+            "artifact",
+            "artifact-a",
+        ] {
             assert!(is_companion(label), "{label} is her companion");
         }
         for label in [
@@ -296,6 +310,7 @@ mod tests {
             "devtools",
             "petal",
             "pet-",
+            "artifact-",
         ] {
             assert!(!is_companion(label), "{label} is not her companion");
         }

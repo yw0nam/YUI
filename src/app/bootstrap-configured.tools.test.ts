@@ -18,6 +18,7 @@ it.each([
       "address_character",
       "body_action",
       "yui_look_screen",
+      "show_artifact",
       "yui_run",
       "yui_read_file",
       "yui_search_files",
@@ -33,6 +34,7 @@ it.each([
       "rate_relation",
       "set_mood",
       "address_character",
+      "show_artifact",
       "yui_run",
       "yui_read_file",
       "yui_search_files",
@@ -114,6 +116,7 @@ it.each([
         },
         onRelationPreview: () => () => {},
         onMotionPreview: () => () => {},
+        onSessionReset: () => () => {},
         // Threads belong to the main character; the wiring hands the client to main's window only.
         threads: tauri && !bound ? { threads: () => [] } : null,
         bootstrapCollaborators: { wireTurnCore },

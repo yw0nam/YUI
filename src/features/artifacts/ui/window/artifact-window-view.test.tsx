@@ -1,0 +1,178 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createArtifactWindowView } from "./artifact-window-view";
+
+const writeText = vi.fn(async (_text: string) => {});
+Object.defineProperty(navigator, "clipboard", {
+  configurable: true,
+  value: { writeText },
+});
+
+const views: Array<{ dispose(): void }> = [];
+function mountView(opts?: { startDragging?: () => void }) {
+  const mount = document.createElement("div");
+  document.body.appendChild(mount);
+  const view = createArtifactWindowView({
+    mount,
+    startDragging: opts?.startDragging ?? vi.fn(),
+  });
+  views.push(view);
+  return { mount, view };
+}
+
+afterEach(() => {
+  while (views.length) views.pop()?.dispose();
+  document.body.innerHTML = "";
+  vi.clearAllMocks();
+});
+
+describe("createArtifactWindowView", () => {
+  it("renders markdown safely: escapes raw HTML, strips images, and turns only allowed https links into buttons", () => {
+    const { mount, view } = mountView();
+    const onOpenLink = vi.fn();
+    view.onOpenLink(onOpenLink);
+
+    view.show({
+      id: "art-1",
+      title: "Safety",
+      kind: "markdown",
+      content:
+        "Hello <script>alert(1)</script> ![x](https://evil.example/a.png) [ok](https://example.com/ok) [bad](javascript:alert(2)) [http](http://example.com)",
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [{ id: "l0", url: "https://example.com/ok" }],
+    });
+
+    expect(mount.querySelector("script")).toBeNull();
+    expect(mount.querySelector("img")).toBeNull();
+    expect(mount.querySelector("a[href]")).toBeNull();
+    expect(mount.textContent).toContain("<script>alert(1)</script>");
+
+    const btn = mount.querySelector<HTMLButtonElement>("[data-artifact-link-id='l0']");
+    expect(btn).not.toBeNull();
+    btn?.click();
+    expect(onOpenLink).toHaveBeenCalledExactlyOnceWith(1, 1, "l0");
+  });
+
+  it("uses fixed token spans for known code languages and plain code for unknown ones", () => {
+    const { mount, view } = mountView();
+    view.show({
+      id: "c1",
+      title: "Query",
+      kind: "code",
+      language: "sql",
+      content: "SELECT 1 -- note",
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [],
+    });
+    expect(mount.querySelectorAll(".yui-art-tok--kw").length).toBeGreaterThan(0);
+    expect(mount.querySelectorAll(".yui-art-tok--cmt").length).toBeGreaterThan(0);
+
+    view.show({
+      id: "c2",
+      title: "Raw",
+      kind: "code",
+      language: "unknownlang",
+      content: "SELECT 1 -- note",
+      shownAt: 1000,
+      updated: false,
+      version: 2,
+      generation: 1,
+      links: [],
+    });
+    expect(mount.querySelectorAll(".yui-art-tok--kw")).toHaveLength(0);
+  });
+
+  it("swaps the copy icon only when copyText resolves true and announces copy", async () => {
+    const { mount, view } = mountView();
+    view.show({
+      id: "a1",
+      title: "Note",
+      kind: "text",
+      content: "copy me",
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [],
+    });
+    const copyBtn = mount.querySelector<HTMLButtonElement>(".yui-artifact__copy");
+    const live = mount.querySelector<HTMLElement>("[role='status']");
+    expect(copyBtn).not.toBeNull();
+    expect(live).not.toBeNull();
+
+    writeText.mockRejectedValueOnce(new Error("clipboard denied"));
+    copyBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(copyBtn!.classList.contains("is-copied")).toBe(false);
+
+    writeText.mockResolvedValueOnce(undefined);
+    copyBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(copyBtn!.classList.contains("is-copied")).toBe(true);
+    expect(live!.textContent).not.toBe("");
+  });
+
+  it("preserves scroll position on in-place updates and closes on Escape", () => {
+    const { mount, view } = mountView();
+    const onClose = vi.fn();
+    view.onClose(onClose);
+
+    view.show({
+      id: "b1",
+      title: "Briefing",
+      kind: "markdown",
+      content: "line\n\n".repeat(40),
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [],
+    });
+    const body = mount.querySelector<HTMLElement>(".yui-artifact__body");
+    expect(body).not.toBeNull();
+    body!.scrollTop = 180;
+
+    view.show({
+      id: "b1",
+      title: "Briefing",
+      kind: "markdown",
+      content: "updated\n\n".repeat(40),
+      shownAt: 2000,
+      updated: true,
+      version: 2,
+      generation: 1,
+      links: [],
+    });
+    expect(body!.scrollTop).toBe(180);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("strips non-checkbox inputs and neutralizes data: links in markdown", () => {
+    const { mount, view } = mountView();
+    view.show({
+      id: "s2",
+      title: "Sanitize",
+      kind: "markdown",
+      content:
+        '<input type="text" value="x"> [d](data:text/html,<script>1</script>) [x](https://a.example)',
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [{ id: "l0", url: "https://a.example/" }],
+    });
+    expect(mount.querySelector("input[type='text']")).toBeNull();
+    expect(mount.querySelector("a[href]")).toBeNull();
+    expect(mount.querySelector("[data-artifact-link-id='l0']")).not.toBeNull();
+  });
+});

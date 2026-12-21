@@ -1,0 +1,3819 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artifact Window &amp; show_artifact Storyboard Mock (#2683)</title>
+<!-- Storyboard mock for issue #2683 (Layer 1: dedicated zero-privilege resizable Artifact window
+     and show_artifact declared client tool).
+     Links the app's real tokens and component stylesheets from ../../src/...; only mock-only staging
+     (desktop backdrop, toolbar, captions, #2608 gesture beat overlay) and clearly marked proposed
+     #2683 Artifact window CSS live in <style>. Open directly from disk with no server and no build. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/local-access-request/local-access-request-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ============================================================================
+   Proposed #2683 Artifact window CSS (to land in src/features/artifacts/ui/)
+   Zero-privilege Hearthlight editorial sheet:
+   - Distinct from Ask window (no cloud outline, no amber perimeter stroke,
+     no approval chrome, no filled primary approve button).
+   - Distinct from Threads window (seamless paper/ember header on the sheet
+     surface, no grey header bar, no 24x24 box glyph).
+   - Compositor-only animations (transform/opacity), --yui-ease only,
+     symmetric entrance/exit, interruptible transitions, full reduced-motion.
+   ============================================================================ */
+
+:root {
+  --yui-artifact-sheet: oklch(0.992 0.006 84);
+  --yui-artifact-code-bg: oklch(0.968 0.007 82);
+  --yui-artifact-table-head: oklch(0.966 0.007 82);
+  --yui-artifact-tag-bg: oklch(0.35 0.025 65 / 0.06);
+}
+
+:root[data-theme="hearth"] {
+  --yui-artifact-sheet: oklch(0.185 0.013 68);
+  --yui-artifact-code-bg: oklch(0.152 0.012 68);
+  --yui-artifact-table-head: oklch(0.212 0.013 68);
+  --yui-artifact-tag-bg: oklch(0.96 0.01 80 / 0.07);
+}
+
+/* Transparent 8px shadow margin around the panel inside the real Tauri webview
+   so --yui-float is never clipped at OS window bounds. */
+.yui-artifact-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+}
+
+.yui-artifact-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 300px;
+  min-height: 240px;
+  overflow: hidden;
+  border-radius: var(--yui-radius);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-artifact-sheet);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.6;
+  outline: none;
+  opacity: 0;
+  transform: translateX(-8px) scale(0.975);
+  transform-origin: 0% 36%;
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-artifact-window[data-side="left"] {
+  transform: translateX(8px) scale(0.975);
+  transform-origin: 100% 36%;
+}
+
+.yui-artifact-window.is-entered {
+  opacity: 1;
+  transform: none;
+}
+
+/* Symmetric exit back along the entrance axis (140ms ease-out). */
+.yui-artifact-window.is-closing {
+  opacity: 0;
+  transform: translateX(-8px) scale(0.975);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-window[data-side="left"].is-closing {
+  transform: translateX(8px) scale(0.975);
+}
+
+.yui-artifact-window:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-artifact-window:lang(ko) .yui-artifact__title,
+.yui-artifact-window:lang(ja) .yui-artifact__title,
+.yui-artifact-window:lang(ko) .yui-artifact__prose h2,
+.yui-artifact-window:lang(ja) .yui-artifact__prose h2 {
+  letter-spacing: 0;
+}
+
+.yui-artifact-window ::selection {
+  background: var(--yui-accent-faint);
+  color: var(--yui-text);
+}
+
+/* Compositor-pure top 1px hairline sweep when matching artifact_id updates in place.
+   No amber perimeter border (stays distinct from Ask) and no sync reflow on repeat updates. */
+.yui-artifact-window::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--yui-accent);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: 0% 50%;
+  pointer-events: none;
+  z-index: 4;
+  transition:
+    opacity 240ms var(--yui-ease),
+    transform 240ms var(--yui-ease);
+}
+
+.yui-artifact-window.is-updating::before {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+
+/* Seamless editorial header directly on the warm paper/ember sheet surface. */
+.yui-artifact__head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 16px 13px 18px;
+  border-bottom: 1px solid var(--yui-edge);
+  background: transparent;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.yui-artifact__head:active {
+  cursor: grabbing;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__head {
+  align-items: center;
+  padding: 11px 14px 10px 16px;
+  gap: 10px;
+}
+
+.yui-artifact__title-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__title-block {
+  gap: 2px;
+}
+
+.yui-artifact__title {
+  margin: 0;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__title {
+  font-size: var(--yui-fs-head);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+
+.yui-artifact__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-artifact__kind-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-artifact-tag-bg);
+  color: var(--yui-text-dim);
+  font-weight: 500;
+  font-size: var(--yui-fs-caption);
+}
+
+.yui-artifact__kind-pill[data-mono="true"] {
+  font-family: var(--yui-font-mono);
+}
+
+.yui-artifact__meta-sep {
+  color: var(--yui-edge-strong);
+  user-select: none;
+}
+
+.yui-artifact__stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact__stamp.is-fresh {
+  color: var(--yui-accent-ink);
+  font-weight: 500;
+}
+
+.yui-artifact__stamp-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  flex: none;
+}
+
+.yui-artifact__id {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__id,
+.yui-artifact-window[data-density="compact"] .yui-artifact__id-sep {
+  display: none;
+}
+
+/* Header controls: Copy + Close. Two-Stroke Rule: 15px (>=0.9rem) icons at stroke 1.5. */
+.yui-artifact__actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yui-artifact__copy,
+.yui-artifact__close {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: var(--yui-radius-control);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact__copy {
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge-strong);
+  background: transparent;
+  color: var(--yui-text-dim);
+  white-space: nowrap;
+}
+
+.yui-artifact__copy svg,
+.yui-artifact__close svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  stroke-width: 1.5;
+}
+
+.yui-artifact__copy-icon-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+}
+
+.yui-artifact__copy-icon-wrap svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact__copy-icon-wrap .icon-check {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.yui-artifact__copy.is-copied .yui-artifact__copy-icon-wrap .icon-copy {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.yui-artifact__copy.is-copied .yui-artifact__copy-icon-wrap .icon-check {
+  opacity: 1;
+  transform: none;
+}
+
+.yui-artifact__copy.is-copied {
+  border-color: var(--yui-ok-soft);
+  color: var(--yui-ok);
+  background: color-mix(in oklch, var(--yui-ok) 8%, transparent);
+}
+
+.yui-artifact__close {
+  width: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--yui-text-mute);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__copy:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+  .yui-artifact__copy.is-copied:hover:not(:disabled) {
+    color: var(--yui-ok);
+  }
+  .yui-artifact__close:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+.yui-artifact__copy:active:not(:disabled),
+.yui-artifact__close:active {
+  transform: scale(0.97);
+}
+
+.yui-artifact__copy:focus-visible,
+.yui-artifact__close:focus-visible,
+.yui-artifact__link-btn:focus-visible,
+.yui-artifact__prose a:focus-visible,
+.yui-artifact-window:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+:root[data-theme="hearth"] .yui-artifact__copy:focus-visible,
+:root[data-theme="hearth"] .yui-artifact__close:focus-visible,
+:root[data-theme="hearth"] .yui-artifact__link-btn:focus-visible,
+:root[data-theme="hearth"] .yui-artifact__prose a:focus-visible,
+:root[data-theme="hearth"] .yui-artifact-window:focus-visible {
+  outline-color: var(--yui-accent);
+}
+
+/* Optional inline banner inside sheet (used for truncated 16 KiB preview) */
+.yui-artifact__banner {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--yui-edge);
+  background: var(--yui-hover);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+
+.yui-artifact__link-btn {
+  padding: 1px 2px;
+  border: 0;
+  border-radius: var(--yui-radius-link);
+  background: none;
+  color: var(--yui-accent-ink);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__link-btn:hover:not(:disabled) {
+    text-decoration-color: var(--yui-accent);
+  }
+}
+
+.yui-artifact__link-btn:disabled {
+  color: var(--yui-text-mute);
+  text-decoration-color: transparent;
+  cursor: default;
+}
+
+/* Scrollable reading body (extra bottom clearance keeps scrollbar clear of corner resize grip) */
+.yui-artifact__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 16px 18px 26px;
+  margin-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+
+.yui-artifact-window[data-density="compact"] .yui-artifact__body {
+  padding: 14px 16px 24px;
+}
+
+.yui-artifact__body::-webkit-scrollbar {
+  width: 6px;
+}
+.yui-artifact__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.yui-artifact__body::-webkit-scrollbar-thumb {
+  background: var(--yui-edge-strong);
+  border-radius: var(--yui-radius-pill);
+}
+
+/* Editorial prose hierarchy (mapped to --yui-fs-* tokens, 68ch reading measure). */
+.yui-artifact__prose {
+  font-size: var(--yui-fs-body);
+  line-height: 1.66;
+  color: var(--yui-text);
+}
+
+.yui-artifact__prose p,
+.yui-artifact__prose ul,
+.yui-artifact__prose ol,
+.yui-artifact__prose h2,
+.yui-artifact__prose h3 {
+  max-width: 68ch;
+}
+
+.yui-artifact__prose > :first-child {
+  margin-top: 0;
+}
+.yui-artifact__prose > :last-child {
+  margin-bottom: 0;
+}
+
+.yui-artifact__prose h2 {
+  margin: 1.35em 0 0.45em;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.34;
+  letter-spacing: -0.012em;
+}
+
+.yui-artifact__prose h3 {
+  margin: 1.15em 0 0.35em;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.38;
+}
+
+.yui-artifact__prose p {
+  margin: 0.6em 0;
+}
+
+.yui-artifact__prose ul {
+  margin: 0.55em 0;
+  padding-left: 1.25em;
+}
+
+.yui-artifact__prose li {
+  margin: 0.28em 0;
+}
+
+.yui-artifact__prose li::marker {
+  color: var(--yui-text-mute);
+}
+
+.yui-artifact__prose strong {
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.yui-artifact__prose code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 0.08em 0.35em;
+  border-radius: 5px;
+  background: var(--yui-artifact-code-bg);
+}
+
+.yui-artifact__prose a {
+  color: var(--yui-text);
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  border-radius: var(--yui-radius-link);
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__prose a:hover {
+    color: var(--yui-accent-ink);
+    text-decoration-color: var(--yui-accent);
+  }
+}
+
+.yui-artifact__rule {
+  margin: 1.15em 0;
+  border: 0;
+  border-top: 1px solid var(--yui-edge);
+}
+
+/* Neutral compositor-only in-place update wash (::after opacity over --yui-selected; zero amber plane). */
+.yui-artifact__updated-block {
+  position: relative;
+  border-radius: var(--yui-radius-row);
+  padding: 10px 12px;
+  margin: 0.7em -12px;
+  isolation: isolate;
+}
+
+.yui-artifact__updated-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--yui-selected);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--yui-ease);
+}
+
+.yui-artifact__updated-block.is-flash::after {
+  opacity: 1;
+  transition: opacity 160ms var(--yui-ease);
+}
+
+.yui-artifact__updated-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  color: var(--yui-accent-ink);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Borderless editorial GFM table (hairline horizontal dividers only, zero boxed-card nesting). */
+.yui-artifact__table-wrap {
+  margin: 0.85em 0 1.15em;
+  overflow-x: auto;
+  border-top: 1px solid var(--yui-edge);
+  border-bottom: 1px solid var(--yui-edge);
+}
+
+.yui-artifact__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-body);
+  line-height: 1.45;
+}
+
+.yui-artifact__table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+  background: var(--yui-artifact-table-head);
+  border-bottom: 1px solid var(--yui-edge);
+  white-space: nowrap;
+}
+
+.yui-artifact__table td {
+  padding: 8px 10px;
+  color: var(--yui-text);
+  border-bottom: 1px solid var(--yui-edge);
+  vertical-align: top;
+}
+
+.yui-artifact__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.yui-artifact__table th.is-num,
+.yui-artifact__table td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.yui-artifact__table tr.is-recommended td:first-child {
+  font-weight: 600;
+}
+
+.yui-artifact__rec-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--yui-accent);
+  vertical-align: 1px;
+}
+
+/* GFM task checklist */
+.yui-artifact__checklist {
+  list-style: none;
+  margin: 0.45em 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-width: 68ch;
+}
+
+.yui-artifact__check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+
+.yui-artifact__check-box {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  border-radius: 4px;
+  border: 1.5px solid var(--yui-edge-strong);
+  color: var(--yui-ok);
+}
+
+.yui-artifact__check-box.is-done {
+  border-color: var(--yui-ok-soft);
+  background: color-mix(in oklch, var(--yui-ok) 12%, transparent);
+}
+
+.yui-artifact__check-box svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.2;
+}
+
+.yui-artifact__check-text.is-done {
+  color: var(--yui-text-dim);
+}
+
+/* Borderless recessed code well inside the sheet (no double outer border box). */
+.yui-artifact__code-surface {
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-artifact-code-bg);
+  overflow: hidden;
+}
+
+.yui-artifact__code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--yui-edge);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-artifact__code-lang {
+  font-family: var(--yui-font-mono);
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+
+.yui-artifact__code-pre {
+  margin: 0;
+  padding: 12px 0;
+  overflow-x: auto;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.62;
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+
+.yui-artifact__code-line {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  padding: 0 14px 0 4px;
+}
+
+.yui-artifact__code-ln {
+  padding-right: 12px;
+  text-align: right;
+  color: var(--yui-text-mute);
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.yui-artifact__code-src {
+  white-space: pre;
+  color: var(--yui-text);
+}
+
+/* Restrained Hearthlight syntax palette: ink, dim, mute, and amber-ink (no rainbow ANSI). */
+.tok-kw { color: var(--yui-text); font-weight: 600; }
+.tok-str { color: var(--yui-accent-ink); }
+.tok-num { color: var(--yui-accent-ink); font-variant-numeric: tabular-nums; }
+.tok-com { color: var(--yui-text-mute); font-style: italic; }
+.tok-op { color: var(--yui-text-dim); }
+
+.yui-artifact__code-note {
+  margin: 12px 0 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  max-width: 65ch;
+}
+
+/* Resize handles: sit on the OUTER edge away from the character (right for data-side="right",
+   left for data-side="left"), clear of the scrollbar thumb. */
+.yui-artifact__rz-edge {
+  position: absolute;
+  top: 14px;
+  bottom: 22px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 6;
+  touch-action: none;
+}
+
+.yui-artifact-window[data-side="right"] .yui-artifact__rz-edge {
+  right: 0;
+}
+
+.yui-artifact-window[data-side="left"] .yui-artifact__rz-edge {
+  left: 0;
+}
+
+.yui-artifact__rz-corner {
+  position: absolute;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  padding: 5px;
+  z-index: 7;
+  color: var(--yui-text-mute);
+  opacity: 0.55;
+  touch-action: none;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-window[data-side="right"] .yui-artifact__rz-corner {
+  right: 0;
+  place-items: end;
+  cursor: nwse-resize;
+}
+
+.yui-artifact-window[data-side="left"] .yui-artifact__rz-corner {
+  left: 0;
+  place-items: end start;
+  cursor: nesw-resize;
+}
+
+.yui-artifact-window[data-side="left"] .yui-artifact__rz-corner svg {
+  transform: scaleX(-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__rz-corner:hover {
+    opacity: 1;
+    color: var(--yui-accent-ink);
+  }
+}
+
+.yui-artifact-window.is-resizing .yui-artifact__rz-corner {
+  opacity: 1;
+  color: var(--yui-accent-ink);
+}
+
+.yui-artifact__rz-corner svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
+.yui-artifact__size-readout {
+  position: absolute;
+  bottom: 12px;
+  z-index: 8;
+  padding: 3px 9px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-window[data-side="right"] .yui-artifact__size-readout {
+  right: 18px;
+}
+
+.yui-artifact-window[data-side="left"] .yui-artifact__size-readout {
+  left: 18px;
+}
+
+.yui-artifact-window.is-resizing .yui-artifact__size-readout,
+.yui-artifact-window.show-readout .yui-artifact__size-readout {
+  opacity: 1;
+  transform: none;
+}
+
+/* Neutral system notice on pet window (boot-failure pattern, zero client-authored bubble speech) */
+.yui-artifact-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(344px, calc(100% - 28px));
+  padding: 12px 14px;
+  border: 1px solid var(--yui-danger-soft);
+  border-radius: var(--yui-radius);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 1;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-notice:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-artifact-notice__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.yui-artifact-notice__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-danger-faint);
+  color: var(--yui-danger);
+  flex: none;
+}
+
+.yui-artifact-notice__icon svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.yui-artifact-notice__title {
+  margin: 0;
+  color: var(--yui-danger);
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.yui-artifact-notice__desc {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+}
+
+.yui-artifact-notice__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-hover);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-artifact-notice__status {
+  margin: 0;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.45;
+}
+
+.yui-artifact-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding-top: 2px;
+}
+
+/* Outline-only recovery buttons: never mimic Ask's filled primary approve button. */
+.yui-artifact__outline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact__outline-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-artifact__outline-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.yui-artifact__outline-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.yui-artifact__outline-btn:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+:root[data-theme="hearth"] .yui-artifact__outline-btn:focus-visible {
+  outline-color: var(--yui-accent);
+}
+
+/* Subtle recent-artifact reopen pill in pet chip column (Frame 8a). */
+.yui-artifact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--yui-sigchip-h);
+  max-width: 144px;
+  padding: 0 7px 0 9px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  pointer-events: auto;
+  overflow: hidden;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-chip__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.yui-artifact-chip__open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yui-artifact-chip__open svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--yui-accent-ink);
+  stroke-width: 2;
+}
+
+.yui-artifact-chip__dismiss {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-pill);
+  background: none;
+  color: var(--yui-text-mute);
+  cursor: pointer;
+  flex: none;
+}
+
+.yui-artifact-chip__dismiss svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact-chip:hover {
+    color: var(--yui-text);
+    border-color: var(--yui-edge-strong);
+  }
+  .yui-artifact-chip__dismiss:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+.yui-artifact-chip__open:focus-visible,
+.yui-artifact-chip__dismiss:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-pill);
+}
+
+:root[data-theme="hearth"] .yui-artifact-chip__open:focus-visible,
+:root[data-theme="hearth"] .yui-artifact-chip__dismiss:focus-visible {
+  outline-color: var(--yui-accent);
+}
+
+/* Reduced motion: gentle 140ms opacity-only transitions, zero spatial transforms. */
+@media (prefers-reduced-motion: reduce) {
+  .yui-artifact-window,
+  .yui-artifact-window[data-side="left"],
+  .yui-artifact-window.is-entered,
+  .yui-artifact-window.is-closing,
+  .yui-artifact-window[data-side="left"].is-closing {
+    transform: none;
+    transition-property: opacity;
+    transition-duration: var(--yui-dur-fast);
+  }
+  .yui-artifact-window::before {
+    transform: scaleX(1);
+    transition-property: opacity;
+    transition-duration: var(--yui-dur-fast);
+  }
+  .yui-artifact__copy:active,
+  .yui-artifact__close:active,
+  .yui-artifact__outline-btn:active {
+    transform: none;
+  }
+  .yui-artifact__copy-icon-wrap svg,
+  .yui-artifact__size-readout {
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   Mock-only staging (page chrome, toolbar, desktop wallpaper, #2608 beat cue)
+   ============================================================================ */
+
+:root {
+  --mock-desk-a: oklch(0.895 0.008 82);
+  --mock-desk-b: oklch(0.76 0.022 232);
+  --mock-desk-window: oklch(0.955 0.006 84 / 0.88);
+  --mock-desk-line: oklch(0.35 0.02 65 / 0.1);
+  --mock-win-edge: oklch(0.32 0.02 60 / 0.34);
+}
+
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.22 0.012 70);
+  --mock-desk-b: oklch(0.29 0.024 242);
+  --mock-desk-window: oklch(0.16 0.012 72 / 0.84);
+  --mock-desk-line: oklch(0.95 0.01 80 / 0.08);
+  --mock-win-edge: oklch(0.94 0.01 80 / 0.28);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+body {
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 60px;
+}
+
+.mock-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mock-eyebrow {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-head {
+  display: grid;
+  gap: 4px;
+}
+
+.mock-head h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.mock-lede {
+  margin: 2px 0 0;
+  color: var(--yui-text-dim);
+  max-width: 78ch;
+}
+
+.mock-lede code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 5px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+}
+
+/* Toolbars */
+.mock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 11px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+
+.mock-toolbar--variants {
+  padding: 9px 14px;
+  border-style: dashed;
+  border-color: var(--yui-edge-strong);
+}
+
+.mock-tg {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mock-tg__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+
+.mock-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  border-radius: var(--yui-radius-control);
+}
+
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.mock-btn:active:not(:disabled),
+.mock-seg button:active {
+  transform: scale(0.97);
+}
+
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-switch:focus-visible,
+.mock-frame-pill:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+:root[data-theme="hearth"] .mock-seg button:focus-visible,
+:root[data-theme="hearth"] .mock-btn:focus-visible,
+:root[data-theme="hearth"] .mock-switch:focus-visible,
+:root[data-theme="hearth"] .mock-frame-pill:focus-visible {
+  outline-color: var(--yui-accent);
+}
+
+.mock-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+
+.mock-switch i {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  transition: background-color var(--yui-dur) var(--yui-ease);
+}
+
+.mock-switch i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yui-knob);
+  box-shadow: 0 1px 2px var(--yui-knob-shadow);
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+
+.mock-switch[aria-checked="true"] i {
+  background: var(--yui-accent);
+}
+
+.mock-switch[aria-checked="true"] i::after {
+  transform: translateX(14px);
+}
+
+/* Storyboard stepper */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+
+.mock-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mock-frame-pill {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.mock-count {
+  margin-left: auto;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Per-frame sub-state bar */
+.mock-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 12px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+
+.mock-subbar[hidden] {
+  display: none;
+}
+
+/* Desktop stage: real 1:1 window dimensions, scaled responsively to fit viewport. */
+.mock-stagewrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--yui-radius-group);
+}
+
+.mock-desk {
+  position: relative;
+  width: 1048px;
+  height: 678px;
+  transform-origin: 0 0;
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(135deg, var(--mock-desk-a) 0%, var(--mock-desk-a) 52%, var(--mock-desk-b) 100%);
+  overflow: hidden;
+}
+
+.mock-desk.is-wide {
+  width: 1364px;
+}
+
+.mock-desk.is-1280 {
+  width: 1280px;
+}
+
+/* Background editor window behind YUI (tests legible-on-anything without blur). */
+.mock-backdrop-doc {
+  position: absolute;
+  left: 56px;
+  top: 52px;
+  width: 620px;
+  height: 540px;
+  border-radius: 12px;
+  border: 1px solid var(--mock-desk-line);
+  background: var(--mock-desk-window);
+  pointer-events: none;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0.72;
+}
+
+.mock-backdrop-doc__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--mock-desk-line);
+}
+
+.mock-backdrop-doc__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mock-desk-line);
+}
+
+.mock-backdrop-doc__title {
+  margin-left: 8px;
+  font-family: var(--yui-font-mono);
+  font-size: 11px;
+  color: var(--yui-text-mute);
+}
+
+.mock-backdrop-doc__lines {
+  display: grid;
+  gap: 8px;
+  font-family: var(--yui-font-mono);
+  font-size: 11px;
+  color: var(--yui-text-mute);
+  opacity: 0.55;
+}
+
+/* Window dimension tags */
+.mock-win-tag {
+  position: absolute;
+  top: 8px;
+  z-index: 12;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  padding: 2px 9px;
+  border-radius: var(--yui-radius-pill);
+  pointer-events: none;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mock-win-tag[hidden] {
+  display: none;
+}
+
+/* Character window (real 400 x 600, no non-composited layout transitions). */
+.mock-pet {
+  position: absolute;
+  left: 28px;
+  top: 34px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+
+.mock-pet__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 95%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  transform-origin: 50% 82%;
+  transition: transform 240ms var(--yui-ease);
+}
+
+/* #2608 stylized hand-over pointing gesture beat (compositor transform only). */
+.mock-pet.is-pointing-right .mock-pet__her {
+  transform: translateX(-48%) rotate(1.8deg);
+}
+
+.mock-pet.is-pointing-left .mock-pet__her {
+  transform: translateX(-52%) rotate(-1.8deg);
+}
+
+.mock-gesture-arc {
+  position: absolute;
+  top: 235px;
+  right: 12px;
+  width: 92px;
+  height: 64px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--yui-ease);
+  z-index: 3;
+}
+
+.mock-gesture-arc[data-side="left"] {
+  right: auto;
+  left: 12px;
+  transform: scaleX(-1);
+}
+
+.mock-gesture-arc.is-active {
+  opacity: 1;
+}
+
+.mock-gesture-arc path.arc-line {
+  fill: none;
+  stroke: var(--yui-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 110;
+  stroke-dashoffset: 110;
+  transition: stroke-dashoffset 260ms var(--yui-ease);
+}
+
+.mock-gesture-arc.is-active path.arc-line {
+  stroke-dashoffset: 0;
+}
+
+.mock-gesture-arc circle.arc-tip {
+  fill: var(--yui-accent);
+  opacity: 0;
+  transition: opacity 160ms var(--yui-ease) 140ms;
+}
+
+.mock-gesture-arc.is-active circle.arc-tip {
+  opacity: 1;
+}
+
+.mock-pet .yui-ui {
+  --yui-bubble-max-h: 176px;
+  --yui-input-bottom: 24px;
+  --yui-input-slot-bottom: 24px;
+}
+
+/* Artifact window host: 12px beside character window on roomierSide (includes 8px shadow gutter). */
+.mock-artifact-host {
+  position: absolute;
+  left: 432px;
+  top: 26px;
+  width: 436px;
+  height: 526px;
+  z-index: 5;
+}
+
+.mock-artifact-host[hidden] {
+  display: none;
+}
+
+/* Ask window host: real 458px width, higher z-order than Artifact during coexistence. */
+.mock-ask-host {
+  position: absolute;
+  left: 440px;
+  top: 26px;
+  width: 458px;
+  padding: 24px;
+  z-index: 8;
+}
+
+.mock-ask-host[hidden] {
+  display: none;
+}
+
+.mock-ask-host .yui-ask-window {
+  max-height: none;
+}
+
+/* Real character face crop for Ask window head */
+.mock-face-crop {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
+  position: relative;
+}
+
+.mock-face-crop img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Bottom gesture & focus telemetry strip inside the desktop stage */
+.mock-beat-strip {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 10px;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 5px 12px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-scrim-strong);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-beat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mock-beat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yui-edge-strong);
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-beat-pill.is-now .mock-beat-dot {
+  background: var(--yui-accent);
+}
+
+.mock-beat-pill.is-now {
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.mock-beat-focus {
+  margin-left: auto;
+  color: var(--yui-text-mute);
+}
+
+/* Ask card exec wrapping parity */
+.yui-local-card__box--exec {
+  overflow-wrap: break-word;
+}
+.yui-exec-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.yui-exec-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.yui-exec-actions .yui-settings-card__button {
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+}
+.yui-exec-actions__session {
+  width: 100%;
+  padding-block: 5px;
+  line-height: 1.35;
+}
+
+/* Full reduced-motion parity for toolbar switch (gentle 140ms opacity-only, zero transforms). */
+:root[data-reduced-motion="true"] .yui-artifact-window,
+:root[data-reduced-motion="true"] .yui-artifact-window[data-side="left"],
+:root[data-reduced-motion="true"] .yui-artifact-window.is-entered,
+:root[data-reduced-motion="true"] .yui-artifact-window.is-closing,
+:root[data-reduced-motion="true"] .yui-artifact-window[data-side="left"].is-closing,
+:root[data-reduced-motion="true"] .yui-ask-window,
+:root[data-reduced-motion="true"] .yui-ask-window.is-entered,
+:root[data-reduced-motion="true"] .yui-askchip,
+:root[data-reduced-motion="true"] .yui-askchip.is-in,
+:root[data-reduced-motion="true"] .yui-artifact-chip,
+:root[data-reduced-motion="true"] .yui-artifact__size-readout {
+  transform: none !important;
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+
+:root[data-reduced-motion="true"] .yui-artifact-window::before {
+  transform: scaleX(1) !important;
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+
+:root[data-reduced-motion="true"] .yui-artifact__copy-icon-wrap svg {
+  transform: none !important;
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+
+:root[data-reduced-motion="true"] .yui-bubble,
+:root[data-reduced-motion="true"] .yui-bubble.is-visible,
+:root[data-reduced-motion="true"] .yui-status,
+:root[data-reduced-motion="true"] .yui-status.is-visible {
+  transform: translateX(-50%) !important;
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+
+:root[data-reduced-motion="true"] .mock-pet.is-pointing-right .mock-pet__her,
+:root[data-reduced-motion="true"] .mock-pet.is-pointing-left .mock-pet__her {
+  transform: translateX(-50%) !important;
+}
+
+:root[data-reduced-motion="true"] .mock-gesture-arc path.arc-line {
+  stroke-dashoffset: 0 !important;
+  transition: none !important;
+}
+
+:root[data-reduced-motion="true"] .yui-bubble__float,
+:root[data-reduced-motion="true"] .yui-bubble__caret,
+:root[data-reduced-motion="true"] .yui-cloud__puff {
+  animation: none !important;
+}
+
+:root[data-reduced-motion="true"] .yui-artifact__copy:active,
+:root[data-reduced-motion="true"] .yui-artifact__close:active,
+:root[data-reduced-motion="true"] .yui-artifact__outline-btn:active,
+:root[data-reduced-motion="true"] .mock-btn:active,
+:root[data-reduced-motion="true"] .mock-seg button:active {
+  transform: none !important;
+}
+
+/* Storyboard caption & implementation notes */
+.mock-cap,
+.mock-notes {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.mock-cap__head b,
+.mock-notes h2 {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+}
+
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 14px;
+}
+
+.mock-cap dt {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+
+.mock-cap dd {
+  margin: 0;
+  max-width: 78ch;
+  color: var(--yui-text-dim);
+}
+
+.mock-notes ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 5px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  max-width: 88ch;
+}
+
+.mock-cap dd code,
+.mock-notes code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<main class="mock-page" id="root">
+  <header class="mock-head">
+    <span class="mock-eyebrow">mocks/character-window · #2683 · Layer 1</span>
+    <h1>Artifact Window &amp; <code>show_artifact</code> Storyboard Mock (#2683)</h1>
+    <p class="mock-lede">Eight-frame interactive storyboard at the real <code>400 × 600</code> character window and resizable Artifact window (<code>12px</code> gap on <code>roomierSide</code>, <code>focus: false</code>). Zero-privilege Hearthlight sheet materiality stays distinct from Ask's cloud trust boundary, keeps client-authored words out of her bubble on errors, and applies compositor-only ease-out motion.</p>
+  </header>
+
+  <section class="mock-toolbar" aria-label="Display controls">
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Theme</span>
+      <div class="mock-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Text size</span>
+      <div class="mock-seg" role="group" aria-label="Text size">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Locale</span>
+      <div class="mock-seg" role="group" aria-label="Locale">
+        <button type="button" data-lang-pick="en" aria-pressed="true">en</button>
+        <button type="button" data-lang-pick="ko" aria-pressed="false">ko</button>
+        <button type="button" data-lang-pick="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+    <button type="button" class="mock-switch" id="toggle-reduced" role="switch" aria-checked="false">
+      <i></i>Reduced motion
+    </button>
+    <button type="button" class="mock-btn" id="replay-motion">Replay</button>
+  </section>
+
+  <section class="mock-toolbar mock-toolbar--variants" aria-label="Reviewer variants for open choices">
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Default width</span>
+      <div class="mock-seg" role="group" aria-label="Default Artifact width">
+        <button type="button" data-width-pick="420" aria-pressed="true">420px (rec.)</button>
+        <button type="button" data-width-pick="480" aria-pressed="false">480px</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Header density</span>
+      <div class="mock-seg" role="group" aria-label="Header density">
+        <button type="button" data-density-pick="compact" aria-pressed="true">Compact (rec.)</button>
+        <button type="button" data-density-pick="editorial" aria-pressed="false">Editorial</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Copy cue</span>
+      <div class="mock-seg" role="group" aria-label="Copy feedback cue">
+        <button type="button" data-copy-pick="icon" aria-pressed="true">Inline icon swap (rec.)</button>
+        <button type="button" data-copy-pick="label" aria-pressed="false">Label change</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="step-prev">‹ Prev</button>
+    <div class="mock-frames" id="frame-pills"></div>
+    <button type="button" class="mock-btn" id="step-next">Next ›</button>
+    <span class="mock-count" id="frame-count"></span>
+  </nav>
+
+  <div class="mock-subbar" id="subbar" hidden></div>
+
+  <div class="mock-stagewrap" id="stage-wrap">
+    <div class="mock-desk" id="desk">
+      <div class="mock-backdrop-doc" aria-hidden="true">
+        <div class="mock-backdrop-doc__bar">
+          <span class="mock-backdrop-doc__dot"></span>
+          <span class="mock-backdrop-doc__dot"></span>
+          <span class="mock-backdrop-doc__dot"></span>
+          <span class="mock-backdrop-doc__title">workspace / migrations / 20260421_session_idx.sql</span>
+        </div>
+        <div class="mock-backdrop-doc__lines">
+          <span>01  -- background editor window (tests legible-on-anything without blur)</span>
+          <span>02  SELECT relname, pg_size_pretty(pg_total_relation_size(relid))</span>
+          <span>03  FROM pg_catalog.pg_statio_user_tables</span>
+          <span>04  ORDER BY pg_total_relation_size(relid) DESC LIMIT 8;</span>
+          <span>05</span>
+          <span>06  -- active focus remains in this editor when Artifact opens (focus: false)</span>
+          <span>07  EXPLAIN (ANALYZE, BUFFERS) SELECT id, updated_at FROM sessions</span>
+          <span>08  WHERE workspace_id = $1 AND archived_at IS NULL;</span>
+        </div>
+      </div>
+
+      <span class="mock-win-tag" id="pet-tag">Character window (400 × 600)</span>
+      <span class="mock-win-tag" id="artifact-tag" hidden></span>
+      <span class="mock-win-tag" id="ask-tag" hidden></span>
+
+      <!-- Character window (real 400 x 600) -->
+      <section class="mock-pet" id="pet-win" aria-label="Character window (400 by 600)">
+        <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
+        <svg class="mock-gesture-arc" id="gesture-arc" viewBox="0 0 92 64" aria-hidden="true">
+          <path class="arc-line" d="M 8 50 Q 44 12, 82 22"/>
+          <circle class="arc-tip" cx="82" cy="22" r="3.5"/>
+        </svg>
+        <div class="yui-ui" id="pet-ui"></div>
+      </section>
+
+      <!-- Artifact window (resizable, placed 12px beside character on roomierSide) -->
+      <div class="mock-artifact-host" id="artifact-host" hidden></div>
+
+      <!-- Ask window (real 458px width, Frame 5 coexistence) -->
+      <div class="mock-ask-host" id="ask-host" hidden></div>
+
+      <!-- Gesture beat & OS focus telemetry strip -->
+      <div class="mock-beat-strip" id="beat-strip"></div>
+    </div>
+  </div>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head">
+      <b id="cap-title"></b>
+      <span class="mock-count" id="cap-badge"></span>
+    </div>
+    <dl>
+      <dt>What shows</dt>
+      <dd id="cap-shows"></dd>
+      <dt>User next step</dt>
+      <dd id="cap-action"></dd>
+      <dt>Layout / motion</dt>
+      <dd id="cap-beat"></dd>
+    </dl>
+  </section>
+
+  <section class="mock-notes" aria-label="Design, motion, and open implementation notes">
+    <h2>Design, motion &amp; open implementation notes (#2683 Layer 1)</h2>
+    <ul>
+      <li><b>Zero-privilege materiality &amp; firing ≠ judgment:</b> The Artifact sheet sits on warm paper (Dawn) or warm ember (Hearth) with a neutral <code>1px</code> perimeter hairline, seamless header, source attribution (<code>Yui · Read-only</code>), and outline/link-only secondary actions (never mimicking Ask's filled primary approve button). Errors in Frames 6 and 7 never inject client-authored speech into her bubble; they surface via the real status label + neutral system notice while returning the error payload to the backend so the brain decides whether to speak.</li>
+      <li><b>Window bounds, resize, &amp; coexistence geometry:</b> The Tauri webview adds an <code>8px</code> transparent margin around the panel so <code>--yui-float</code> never clips. Resize handles live on the outer edge away from the character (right edge + bottom-right when on her right; left edge + bottom-left when yielded to her left), inset clear of the scrollbar thumb. When focused on the sheet, <code>Alt+Shift+Left/Right</code> adjusts width by 24px increments. On narrow <code>1280px</code> screens, Ask claims the primary <code>12px</code> slot at higher z-order while Artifact shrinks cleanly inside the <code>12px</code> work-area margin without closing.</li>
+      <li><b>External links &amp; typography:</b> Rendered Markdown links allow only sanitized <code>https://</code> URLs and open in the OS default browser on explicit click (zero IPC/shell execution). Every sheet size maps to <code>--yui-fs-*</code> (nothing below <code>11px</code> Caption), CJK locales reset negative letter-spacing to <code>0</code>, syntax tokens stay inside the restrained Hearthlight palette (ink, dim, mute, amber-ink), and icons follow the Two-Stroke Rule (<code>15px</code> at stroke <code>1.5</code>, <code>12px</code> at stroke <code>2</code>).</li>
+      <li><b>Motion discipline (<code>/animate</code> + <code>DESIGN.md</code>):</b> Zero layout-property transitions (<code>left</code>/<code>top</code> removed). Entrance (<code>200ms</code>) and close exit (<code>140ms</code>) travel symmetrically along the horizontal character axis on <code>--yui-ease</code>. In-place updates use an interruptible compositor-only top <code>1px</code> hairline sweep (<code>240ms</code>) + neutral <code>--yui-selected</code> opacity wash (<code>160ms</code> in / <code>280ms</code> settle) with zero sync reflow. Keyboard frame stepping (<code>ArrowLeft</code>/<code>ArrowRight</code>) switches instantaneously. Reduced motion keeps gentle <code>140ms</code> opacity-only fades.</li>
+      <li><b>Reviewer recommendation &amp; open questions for owner sign-off:</b> Recommended defaults pre-selected above: <code>420px</code> width, <code>Compact</code> header density, <code>Inline icon swap</code> copy cue. Open spec questions to confirm before implementation: (1) window z-order: normal non-always-on-top like Threads vs always-on-top below Ask; (2) dragging the pet window: whether Artifact stays put or follows until user-moved; (3) whether <code>Escape</code> closes a focused Artifact window; (4) whether in-place <code>artifact_id</code> updates emit a polite <code>aria-live</code> update notice for screen readers.</li>
+    </ul>
+  </section>
+
+  <div class="sr-only" id="live-status" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // Inline SVG icons (Two-Stroke Rule: stroke 1.5 at >=0.9rem, stroke 2 below)
+  const COPY_SVG = '<svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const CHECK_SVG = '<svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  const CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const WARN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>';
+  const SHEET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+  const GRIP_SVG = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M9 3.5L3.5 9M9 7L7 9"/></svg>';
+
+  // Full localization across en, ko, ja (chrome, artifact titles, tables, checklists, briefings, aria/tooltips)
+  const LOCALE = {
+    en: {
+      authorReadOnly: "Yui · Read-only",
+      copy: "Copy",
+      copyPartial: "Copy partial",
+      copied: "Copied",
+      close: "Close",
+      dismiss: "Dismiss",
+      retry: "Retry",
+      copyText: "Copy text",
+      kindMarkdown: "Markdown",
+      linesCount: (n) => `${n} lines`,
+      updatedNow: "Updated 10:14 · v2",
+      shownAt: "10:12",
+      updatedTag: "Updated in place · scroll preserved",
+      resizeWidthTitle: "Drag to resize width (Alt+Shift+Left/Right)",
+      resizeCornerTitle: "Drag to resize window",
+      linkTitle: "Opens in system browser (https:// only)",
+      dismissChipAria: "Dismiss recent artifact chip",
+      announceUpdated: "Artifact updated in place with scroll preserved.",
+      announceShortenSent: "Sent shorten request to backend.",
+      announceCopied: "Copied to clipboard.",
+      // Ask strings (matching src/ui/i18n/en.ts)
+      askTitle: "Yui wants to run a command",
+      askLater: "Later",
+      askTimeLeft: "48s left",
+      askCwdPre: "in",
+      askRisk: "This command runs with your account's permissions. It can change files outside this folder and use the network.",
+      askDeny: "Deny",
+      askRunOnce: "Run once",
+      askAllowSession: "Allow this command here for this session",
+      askSessionNote: "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+      askAddNote: "Add a note",
+      askChip: "Request waiting",
+      // Backend-authored character speech (Frames 1-5 only; zero client-authored words in Frames 6-8)
+      b1: "I put the migration script beside me so you can copy it cleanly.",
+      b2: "SQLite WAL fits the single-node setup best; the comparison is on the sheet.",
+      b3: "Three reviews are waiting this morning. I left the full briefing beside me.",
+      b4: "CI just finished on #2679, so I updated the briefing in place.",
+      b5: "Can I run the migration dry-run first? The SQL sheet stays open beside me while you check.",
+      // Frame 1: Code artifact
+      codeTitle: "Zero-downtime Postgres index migration",
+      codeComment1: "-- Zero-downtime partial index for active workspace sessions",
+      codeComment2: "-- Verify planner picks index-only scan after ANALYZE",
+      codeNote: "Run without a maintenance window: CONCURRENTLY avoids write locks on active sessions.",
+      // Frame 2: Table & checklist artifact
+      tableTitle: "Session cache options",
+      tableIntro: "Benchmarked against 10,000 local companion sessions on one desktop host. <strong>SQLite WAL</strong> keeps persistence simple with sub-millisecond reads and zero background daemon overhead.",
+      tableCols: ["Backend", "p95 Read", "Idle RAM", "Restart state"],
+      tableRows: [
+        ["SQLite WAL", "0.42 ms", "14 MB", "Persisted on disk", true],
+        ["Redis local", "0.31 ms", "48 MB", "Requires AOF / RDB", false],
+        ["In-memory LRU", "0.08 ms", "22 MB", "Cleared on quit", false],
+      ],
+      checklistTitle: "Rollout checklist",
+      checklistItems: [
+        [true, "Enable <code>PRAGMA journal_mode = WAL</code> at store init"],
+        [true, "Cap payload rows at 16 KiB before persisting transcript turn"],
+        [false, "Add <code>VACUUM</code> maintenance task on idle shutdown"],
+        [false, "Verify read-only snapshot export under <code>140%</code> text scale"],
+      ],
+      // Frame 3 & 4: Morning briefing
+      briefTitle: "Morning briefing · Apr 21",
+      briefH1: "1. Reviews waiting on you",
+      briefP1: "Three pull requests are ready for a first pass before noon. The highest leverage item is the window label policy follow-up in <a href=\"https://github.com/example/yui/pull/2674\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2674</a>, which unblocks zero-privilege artifact capabilities without touching the Ask boundary.",
+      briefList1: [
+        "<a href=\"https://github.com/example/yui/pull/2674\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2674</a>: Quit take motion polish (approved by 1 reviewer, needs final check).",
+        "<a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a>: WebSocket tool schema validation for bounded payloads.",
+        "<a href=\"https://github.com/example/yui/pull/2681\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2681</a>: Korean and Japanese line-break regression test in Ask cards.",
+      ],
+      briefH2: "2. Build & release checks",
+      briefP2v1: "<strong>CI running on <a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a></strong> (queued on macOS runner, 2 of 4 checks finished). No regressions reported on Windows build yet.",
+      briefList2v1: [
+        "<code>vitest-unit</code>: passed (418/418)",
+        "<code>tauri-build-macos</code>: in progress",
+        "Next milestone: Layer 1 mock review for <a href=\"https://github.com/example/yui/issues/2683\" onclick=\"return false;\" title=\"{linkTitle}\">#2683</a>.",
+      ],
+      briefP2v2: "<strong>CI green on <a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a></strong> (all 418 unit tests and Rust clippy passed in 2m 14s). Ready to merge once the macOS notarization check clears.",
+      briefList2v2: [
+        "<code>tauri-build-macos</code>: passed (1m 52s)",
+        "<code>plugins-rust</code>: passed (0 warnings)",
+        "Next milestone: Layer 1 mock review for <a href=\"https://github.com/example/yui/issues/2683\" onclick=\"return false;\" title=\"{linkTitle}\">#2683</a>.",
+      ],
+      briefH3: "3. Afternoon focus block",
+      briefP3a: "Calendar is clear from <code>13:30</code> to <code>16:00</code>. Recommended order: finish the Layer 1 storyboard sign-off, then open the implementation worktree for <code>src/features/artifacts/</code>.",
+      briefP3b: "Prose paragraphs stay capped at a comfortable 68-character reading measure even when you drag the window wider to inspect tables or code.",
+      // Frame 6 & 7: Neutral system failure notices (zero client-authored bubble speech)
+      statusPayloadFail: "Artifact payload rejected",
+      statusOpenFail: "Couldn't open artifact window",
+      errOverTitle: "Artifact exceeds 16 KiB limit",
+      errOverDesc: "Received 24.8 KiB. Returned error to backend; request a shorter version or inspect the first 16 KiB.",
+      errOverActShorten: "Ask to shorten",
+      errOverActTrunc: "Show first 16 KiB",
+      errMalTitle: "Malformed artifact payload",
+      errMalDesc: "Missing content or unsupported kind. Returned error to backend so it can resend as Markdown or code.",
+      errMalActResend: "Ask to resend",
+      errShortenPending: "Sent request to backend · waiting for reply…",
+      errShortenTimeout: "No reply after 15 s (backend stayed silent). Try again or view the first 16 KiB.",
+      truncTitle: "Release changelog draft (16 KiB partial)",
+      truncBanner: "Showing first 16.0 KiB of 24.8 KiB.",
+      truncHeading: "Release changelog draft (partial)",
+      truncBody: "Summarizes 42 merged commits across <code>src/features/ask/</code>, <code>src/io/chat/tools/</code>, and <code>src-tauri/capabilities/</code>. Remaining 8.8 KiB omitted to stay within the Layer 1 payload cap.",
+      errOpenTitle: "Couldn't open artifact window",
+      errOpenDesc: "The OS refused window creation for this artifact. No blank window was kept open.",
+      errOpenAgainDesc: "Second open attempt also failed. Copy the plain text now, or dismiss this notice.",
+      // Frame 8: Closed / Reopened
+      reopenChip: "Morning briefing",
+      // Beat strip telemetry
+      focusKept: "OS focus: stays in user's editor (focus: false)",
+      focusAsk: "OS focus: Ask heading focused · Artifact non-blocking",
+      beatStart: "0ms Point start (#2608)",
+      beatHand: "220ms Hand-over",
+      beatShow: "300ms Artifact enters",
+      beatUpdate: "0ms Matching artifact_id · scroll preserved · neutral fade + 1px top sweep",
+      beatCoexist: "Ask claims primary 12px slot (top z-order) · Artifact yields cleanly",
+      beatFailPayload: "Tool error returned to backend · zero client-authored bubble speech",
+      beatFailOpen: "No blank window · tool error returned to backend · calm in-place recovery",
+      beatClosed: "140ms symmetric exit · chip clears on × or session reset",
+    },
+    ko: {
+      authorReadOnly: "Yui · 읽기 전용",
+      copy: "복사",
+      copyPartial: "일부 복사",
+      copied: "복사됨",
+      close: "닫기",
+      dismiss: "닫기",
+      retry: "다시 시도",
+      copyText: "텍스트 복사",
+      kindMarkdown: "마크다운",
+      linesCount: (n) => `${n}줄`,
+      updatedNow: "10:14 업데이트 · v2",
+      shownAt: "10:12",
+      updatedTag: "제자리 업데이트 · 스크롤 유지됨",
+      resizeWidthTitle: "끌어서 너비 조절 (Alt+Shift+좌/우)",
+      resizeCornerTitle: "끌어서 창 크기 조절",
+      linkTitle: "시스템 브라우저에서 열기 (https:// 전용)",
+      dismissChipAria: "최근 아티팩트 칩 닫기",
+      announceUpdated: "스크롤 위치를 유지한 채 아티팩트를 업데이트했습니다.",
+      announceShortenSent: "백엔드에 요약 요청을 보냈습니다.",
+      announceCopied: "클립보드에 복사했습니다.",
+      askTitle: "Yui이(가) 명령을 실행하고 싶어 해요",
+      askLater: "나중에",
+      askTimeLeft: "48초 남음",
+      askCwdPre: "폴더:",
+      askRisk: "이 명령은 내 계정 권한으로 실행돼요. 이 폴더 밖의 파일을 바꾸거나 네트워크를 쓸 수 있어요.",
+      askDeny: "거부",
+      askRunOnce: "한 번 실행",
+      askAllowSession: "이번 세션 동안 이 폴더에서 이 명령 허용",
+      askSessionNote: "YUI를 종료할 때까지 이 폴더에서 똑같은 명령을 다시 묻지 않고 실행해요.",
+      askAddNote: "메모 추가",
+      askChip: "답변 대기 중",
+      b1: "바로 복사할 수 있게 마이그레이션 SQL을 옆에 띄워 두었어요.",
+      b2: "단일 노드에는 SQLite WAL이 가장 깔끔해요. 비교표를 시트에 정리했어요.",
+      b3: "오늘 아침 리뷰 3건이 기다리고 있어요. 전체 브리핑을 옆에 펼쳐 두었어요.",
+      b4: "#2679 CI가 방금 끝나서 브리핑을 제자리에서 업데이트했어요.",
+      b5: "마이그레이션 드라이런을 먼저 돌려볼까요? 확인하시는 동안 SQL 시트는 그대로 열어 둘게요.",
+      codeTitle: "무중단 Postgres 인덱스 마이그레이션",
+      codeComment1: "-- 활성 워크스페이스 세션을 위한 무중단 부분 인덱스",
+      codeComment2: "-- ANALYZE 이후 인덱스 전용 스캔 선택 여부 확인",
+      codeNote: "점검 시간 없이 실행 가능: CONCURRENTLY 옵션으로 활성 세션 쓰기 잠금을 피합니다.",
+      tableTitle: "세션 캐시 구성 비교",
+      tableIntro: "단일 데스크톱 호스트에서 로컬 세션 10,000건 기준으로 측정했습니다. <strong>SQLite WAL</strong>은 별도 데몬 없이 1ms 미만 읽기와 영속성을 유지합니다.",
+      tableCols: ["백엔드", "p95 읽기", "유휴 메모리", "재시작 시 상태"],
+      tableRows: [
+        ["SQLite WAL", "0.42 ms", "14 MB", "디스크 영구 저장", true],
+        ["로컬 Redis", "0.31 ms", "48 MB", "AOF / RDB 필요", false],
+        ["메모리 LRU", "0.08 ms", "22 MB", "종료 시 초기화", false],
+      ],
+      checklistTitle: "적용 체크리스트",
+      checklistItems: [
+        [true, "저장소 초기화 시 <code>PRAGMA journal_mode = WAL</code> 켜기"],
+        [true, "대화 기록 저장 전 페이로드를 16 KiB로 제한"],
+        [false, "유휴 종료 시 <code>VACUUM</code> 정리 작업 추가"],
+        [false, "<code>140%</code> 글자 크기에서 읽기 전용 스냅샷 확인"],
+      ],
+      briefTitle: "아침 브리핑 · 4월 21일",
+      briefH1: "1. 확인이 필요한 리뷰",
+      briefP1: "오전 중 먼저 볼 PR 3건이 준비되어 있습니다. 가장 영향이 큰 항목은 <a href=\"https://github.com/example/yui/pull/2674\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2674</a>의 창 레이블 정책 후속 작업으로, Ask 경계를 건드리지 않고 무권한 아티팩트 창을 열 수 있게 합니다.",
+      briefList1: [
+        "<a href=\"https://github.com/example/yui/pull/2674\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2674</a>: 종료 모션 다듬기 (리뷰 1건 승인, 최종 확인 대기).",
+        "<a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a>: WebSocket 도구 페이로드 스키마 검증.",
+        "<a href=\"https://github.com/example/yui/pull/2681\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2681</a>: Ask 카드 한국어·일본어 줄바꿈 회귀 테스트.",
+      ],
+      briefH2: "2. 빌드 및 릴리스 점검",
+      briefP2v1: "<strong><a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a> CI 실행 중</strong> (macOS 러너 대기, 4개 중 2개 완료). Windows 빌드에서는 회귀가 보고되지 않았습니다.",
+      briefList2v1: [
+        "<code>vitest-unit</code>: 통과 (418/418)",
+        "<code>tauri-build-macos</code>: 진행 중",
+        "다음 단계: <a href=\"https://github.com/example/yui/issues/2683\" onclick=\"return false;\" title=\"{linkTitle}\">#2683</a> Layer 1 목업 리뷰.",
+      ],
+      briefP2v2: "<strong><a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a> CI 통과</strong> (단위 테스트 418건 및 Rust clippy 2분 14초 완료). macOS 공증 확인 후 바로 병합할 수 있습니다.",
+      briefList2v2: [
+        "<code>tauri-build-macos</code>: 통과 (1분 52초)",
+        "<code>plugins-rust</code>: 통과 (경고 0건)",
+        "다음 단계: <a href=\"https://github.com/example/yui/issues/2683\" onclick=\"return false;\" title=\"{linkTitle}\">#2683</a> Layer 1 목업 리뷰.",
+      ],
+      briefH3: "3. 오후 집중 시간",
+      briefP3a: "<code>13:30</code>부터 <code>16:00</code>까지 일정이 비어 있습니다. Layer 1 스토리보드 승인 후 <code>src/features/artifacts/</code> 구현을 시작하는 순서를 권합니다.",
+      briefP3b: "표나 코드를 넓게 보려고 창을 키워도 본문 문단은 읽기 편한 68자 폭 안쪽으로 유지됩니다.",
+      statusPayloadFail: "아티팩트 페이로드 거부됨",
+      statusOpenFail: "아티팩트 창을 열지 못했어요",
+      errOverTitle: "아티팩트가 16 KiB 한도를 초과했어요",
+      errOverDesc: "수신 크기 24.8 KiB. 백엔드에 오류를 반환했습니다. 줄여서 다시 요청하거나 앞부분 16 KiB만 볼 수 있습니다.",
+      errOverActShorten: "줄여서 다시 요청",
+      errOverActTrunc: "앞부분 16 KiB 보기",
+      errMalTitle: "아티팩트 형식이 올바르지 않아요",
+      errMalDesc: "필수 내용이 없거나 지원하지 않는 형식입니다. 마크다운 또는 코드로 다시 보내도록 백엔드에 오류를 반환했습니다.",
+      errMalActResend: "다시 요청",
+      errShortenPending: "백엔드에 요청을 보냈어요 · 응답 대기 중…",
+      errShortenTimeout: "15초 동안 응답이 없어요 (백엔드 무응답). 다시 시도하거나 앞부분 16 KiB를 확인하세요.",
+      truncTitle: "릴리스 변경 사항 초안 (16 KiB 일부)",
+      truncBanner: "전체 24.8 KiB 중 앞부분 16.0 KiB만 표시 중입니다.",
+      truncHeading: "릴리스 변경 사항 초안 (일부)",
+      truncBody: "<code>src/features/ask/</code>, <code>src/io/chat/tools/</code>, <code>src-tauri/capabilities/</code>의 병합 커밋 42건을 요약합니다. Layer 1 한도에 맞춰 나머지 8.8 KiB는 생략했습니다.",
+      errOpenTitle: "아티팩트 창을 열지 못했어요",
+      errOpenDesc: "OS에서 새 아티팩트 창 생성을 거부했습니다. 빈 창은 남기지 않았습니다.",
+      errOpenAgainDesc: "다시 열기 시도도 실패했습니다. 지금 텍스트를 복사하거나 알림을 닫아 주세요.",
+      reopenChip: "아침 브리핑",
+      focusKept: "OS 키보드 포커스: 사용자 편집기에 유지 (focus: false)",
+      focusAsk: "OS 키보드 포커스: Ask 제목에 포커스 · Artifact는 비차단 유지",
+      beatStart: "0ms 가리키기 시작 (#2608)",
+      beatHand: "220ms 건네기",
+      beatShow: "300ms 아티팩트 등장",
+      beatUpdate: "0ms 같은 artifact_id · 스크롤 유지 · 중립 페이드 + 1px 상단 스윕",
+      beatCoexist: "Ask가 기본 12px 자리(상위 z-order) · Artifact는 닫히지 않고 양보",
+      beatFailPayload: "도구 오류를 백엔드에 반환 · 클라이언트 자체 말풍선 없음",
+      beatFailOpen: "빈 창 없음 · 도구 오류를 백엔드에 반환 · 제자리 복구 안내",
+      beatClosed: "140ms 대칭 닫힘 · × 클릭 또는 세션 초기화 시 칩 제거",
+    },
+    ja: {
+      authorReadOnly: "Yui · 読み取り専用",
+      copy: "コピー",
+      copyPartial: "一部をコピー",
+      copied: "コピーしました",
+      close: "閉じる",
+      dismiss: "閉じる",
+      retry: "再試行",
+      copyText: "テキストをコピー",
+      kindMarkdown: "Markdown",
+      linesCount: (n) => `${n}行`,
+      updatedNow: "10:14 更新 · v2",
+      shownAt: "10:12",
+      updatedTag: "その場で更新 · スクロール位置を保持",
+      resizeWidthTitle: "ドラッグで幅を変更 (Alt+Shift+左/右)",
+      resizeCornerTitle: "ドラッグでウィンドウサイズを変更",
+      linkTitle: "システムブラウザで開く (https:// のみ)",
+      dismissChipAria: "直前のアーティファクトチップを閉じる",
+      announceUpdated: "スクロール位置を保ったままアーティファクトを更新しました。",
+      announceShortenSent: "バックエンドへ要約リクエストを送信しました。",
+      announceCopied: "クリップボードにコピーしました。",
+      askTitle: "Yuiがコマンドを実行しようとしています",
+      askLater: "あとで",
+      askTimeLeft: "残り48秒",
+      askCwdPre: "フォルダ:",
+      askRisk: "このコマンドはあなたのアカウント権限で実行されます。このフォルダ外のファイルを変更したりネットワークを使うことがあります。",
+      askDeny: "拒否",
+      askRunOnce: "1回だけ実行",
+      askAllowSession: "このセッション中このフォルダでこのコマンドを許可",
+      askSessionNote: "YUIを終了するまで、このフォルダで同じコマンドを確認なしで実行します。",
+      askAddNote: "メモを追加",
+      askChip: "返答待ち",
+      b1: "そのままコピーできるように、マイグレーションSQLを横に開いておきました。",
+      b2: "単一ノード構成ならSQLite WALが一番収まりがいいです。比較表をシートにまとめました。",
+      b3: "今朝はレビュー待ちが3件あります。ブリーフィング全文を横に置いておきました。",
+      b4: "#2679 のCIが完了したので、ブリーフィングをその場で更新しました。",
+      b5: "先にドライランを実行してもいいですか？確認中もSQLシートは横に開いたままにします。",
+      codeTitle: "無停止 Postgres インデックス移行",
+      codeComment1: "-- アクティブなワークスペースセッション向け無停止部分インデックス",
+      codeComment2: "-- ANALYZE後にインデックスオンリースキャンが選ばれるか確認",
+      codeNote: "メンテナンス枠不要: CONCURRENTLYによりアクティブセッションの書き込みロックを避けます。",
+      tableTitle: "セッションキャッシュ比較",
+      tableIntro: "単一デスクトップ上でローカルセッション10,000件を計測しました。<strong>SQLite WAL</strong>は常駐デーモン不要で1ms未満の読み取りと永続性を両立します。",
+      tableCols: ["バックエンド", "p95 読込", "待機RAM", "再起動時の状態"],
+      tableRows: [
+        ["SQLite WAL", "0.42 ms", "14 MB", "ディスクに永続化", true],
+        ["ローカル Redis", "0.31 ms", "48 MB", "AOF / RDB が必要", false],
+        ["メモリ LRU", "0.08 ms", "22 MB", "終了時に破棄", false],
+      ],
+      checklistTitle: "導入チェックリスト",
+      checklistItems: [
+        [true, "ストア初期化時に <code>PRAGMA journal_mode = WAL</code> を有効化"],
+        [true, "履歴保存前にペイロードを 16 KiB 上限で検証"],
+        [false, "アイドル終了時の <code>VACUUM</code> メンテナンスを追加"],
+        [false, "<code>140%</code> 文字サイズでのスナップショット表示を確認"],
+      ],
+      briefTitle: "朝のブリーフィング · 4月21日",
+      briefH1: "1. レビュー待ちの項目",
+      briefP1: "正午までに一次確認したいPRが3件あります。優先度が高いのは <a href=\"https://github.com/example/yui/pull/2674\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2674</a> のウィンドウラベル方針で、Ask境界に触れずに無権限アーティファクトを有効化できます。",
+      briefList1: [
+        "<a href=\"https://github.com/example/yui/pull/2674\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2674</a>: 終了モーション調整 (1名承認済み、最終確認待ち)。",
+        "<a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a>: WebSocketツールスキーマの上限検証。",
+        "<a href=\"https://github.com/example/yui/pull/2681\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2681</a>: Askカードの日本語・韓国語改行回帰テスト。",
+      ],
+      briefH2: "2. ビルドとリリース確認",
+      briefP2v1: "<strong><a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a> のCI実行中</strong> (macOSランナー待機、4件中2件完了)。Windowsビルドに回帰は出ていません。",
+      briefList2v1: [
+        "<code>vitest-unit</code>: 成功 (418/418)",
+        "<code>tauri-build-macos</code>: 実行中",
+        "次の区切り: <a href=\"https://github.com/example/yui/issues/2683\" onclick=\"return false;\" title=\"{linkTitle}\">#2683</a> Layer 1 モック承認。",
+      ],
+      briefP2v2: "<strong><a href=\"https://github.com/example/yui/pull/2679\" onclick=\"return false;\" title=\"{linkTitle}\">PR #2679</a> のCI通過</strong> (単体テスト418件とRust clippyが2分14秒で完了)。macOS公証が通ればマージ可能です。",
+      briefList2v2: [
+        "<code>tauri-build-macos</code>: 成功 (1分52秒)",
+        "<code>plugins-rust</code>: 成功 (警告0件)",
+        "次の区切り: <a href=\"https://github.com/example/yui/issues/2683\" onclick=\"return false;\" title=\"{linkTitle}\">#2683</a> Layer 1 モック承認。",
+      ],
+      briefH3: "3. 午後の集中ブロック",
+      briefP3a: "<code>13:30</code>から<code>16:00</code>まで予定が空いています。Layer 1ストーリーボード承認後、<code>src/features/artifacts/</code>の実装に進む順が効率的です。",
+      briefP3b: "表やコードを見るためウィンドウを広げても、本文の段落は読みやすい68文字幅に収まります。",
+      statusPayloadFail: "アーティファクトの読み込み失敗",
+      statusOpenFail: "アーティファクトウィンドウを開けません",
+      errOverTitle: "16 KiBの上限を超えています",
+      errOverDesc: "受信サイズ 24.8 KiB。バックエンドへエラーを返却しました。要約を依頼するか先頭16 KiBを表示できます。",
+      errOverActShorten: "要約を依頼",
+      errOverActTrunc: "先頭16 KiBを表示",
+      errMalTitle: "アーティファクトの形式が不正です",
+      errMalDesc: "必須コンテンツが欠落しているか未対応のkindです。Markdownまたはコードで再送できるようエラーを返却しました。",
+      errMalActResend: "再送を依頼",
+      errShortenPending: "バックエンドへ送信済み · 応答を待っています…",
+      errShortenTimeout: "15秒間応答がありません (バックエンド無応答)。再試行するか先頭16 KiBを表示してください。",
+      truncTitle: "リリース変更履歴ドラフト (16 KiB 一部)",
+      truncBanner: "全 24.8 KiB 中、先頭 16.0 KiB のみを表示しています。",
+      truncHeading: "リリース変更履歴ドラフト (一部)",
+      truncBody: "<code>src/features/ask/</code>、<code>src/io/chat/tools/</code>、<code>src-tauri/capabilities/</code>のマージ済み42件を要約しています。Layer 1上限のため残り8.8 KiBは省略しました。",
+      errOpenTitle: "アーティファクトウィンドウを開けません",
+      errOpenDesc: "OSがこのアーティファクトのウィンドウ作成を拒否しました。空白ウィンドウは残していません。",
+      errOpenAgainDesc: "再試行でも開けませんでした。いまテキストをコピーするか、この通知を閉じてください。",
+      reopenChip: "朝のブリーフィング",
+      focusKept: "OSフォーカス: エディタに維持 (focus: false)",
+      focusAsk: "OSフォーカス: Ask見出しに集中 · Artifactは非ブロック",
+      beatStart: "0ms 指差し開始 (#2608)",
+      beatHand: "220ms 受け渡し",
+      beatShow: "300ms シート表示",
+      beatUpdate: "0ms 同一artifact_id · スクロール保持 · 中立フェード + 上部1px線",
+      beatCoexist: "Askが主スロット(12px·最前面) · Artifactは閉じずに退避",
+      beatFailPayload: "ツールエラーをバックエンドへ返却 · クライアント発話なし",
+      beatFailOpen: "空白ウィンドウなし · ツールエラー返却 · その場で回復案内",
+      beatClosed: "140ms 対称クローズ · ×クリックまたはセッション初期化でチップ消去",
+    },
+  };
+
+  // Real cloud frame geometry (from src/ui/cloud/cloud-path.ts)
+  const CLOUD_MARGIN = 24;
+  const BUBBLE_CLOUD = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const ASK_CLOUD = { spacing: 46, lift: 1.12, corner: 60, jitter: 0.3, seed: 11 };
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  const CLOUD_TAIL_AT = 0.7;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const round1 = (n) => Math.round(n * 10) / 10;
+
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...BUBBLE_CLOUD, ...(options || {}) };
+    const x = o.x || 0;
+    const y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const point = at(walked);
+      walked += chord;
+      return point;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+
+  const activeObservers = [];
+  function clearObservers() {
+    while (activeObservers.length) activeObservers.pop().disconnect();
+  }
+
+  function mountCloudFrame(host, opts = {}) {
+    const { tail = true, shapeOpts = BUBBLE_CLOUD } = opts;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    svg.append(shape);
+
+    let tailGroup = null;
+    if (tail) {
+      tailGroup = document.createElementNS(SVG_NS, "g");
+      tailGroup.classList.add("yui-cloud__tail");
+      CLOUD_TAIL.forEach(({ dx, dy, r }) => {
+        const puff = document.createElementNS(SVG_NS, "path");
+        puff.setAttribute("class", "yui-cloud__puff");
+        puff.setAttribute("d", cloudPath(r * 2, r * 2, {
+          x: dx - r,
+          y: dy - r,
+          spacing: Math.max(5, r * 0.9),
+          lift: 1.05,
+          corner: r,
+          jitter: 0.2,
+          seed: Math.round(r * 13),
+        }));
+        tailGroup.append(puff);
+      });
+      svg.append(tailGroup);
+    }
+
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    glow.append(line);
+
+    host.prepend(svg, glow);
+
+    function draw() {
+      const w = Math.ceil(host.offsetWidth);
+      const h = Math.ceil(host.offsetHeight);
+      if (w < 8 || h < 8) return;
+      const bw = w + CLOUD_MARGIN * 2;
+      const bh = h + CLOUD_MARGIN * 2;
+      for (const layer of [svg, glow]) {
+        layer.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+        layer.style.left = `${-CLOUD_MARGIN}px`;
+        layer.style.top = `${-CLOUD_MARGIN}px`;
+        layer.style.width = `${bw}px`;
+        layer.style.height = `${bh}px`;
+      }
+      const d = cloudPath(w, h, { ...shapeOpts, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      shape.setAttribute("d", d);
+      line.setAttribute("d", d);
+      if (tailGroup) tailGroup.setAttribute("transform", `translate(${CLOUD_MARGIN + w * CLOUD_TAIL_AT} ${CLOUD_MARGIN})`);
+    }
+
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(draw);
+      ro.observe(host);
+      activeObservers.push(ro);
+    }
+    draw();
+  }
+
+  function buildSqlLines(L) {
+    return [
+      `<span class="tok-com">${esc(L.codeComment1)}</span>`,
+      '<span class="tok-kw">CREATE INDEX CONCURRENTLY IF NOT EXISTS</span> idx_sessions_active',
+      '  <span class="tok-kw">ON</span> public.sessions (workspace_id, updated_at <span class="tok-kw">DESC</span>)',
+      '  <span class="tok-kw">WHERE</span> archived_at <span class="tok-kw">IS NULL</span>;',
+      '',
+      `<span class="tok-com">${esc(L.codeComment2)}</span>`,
+      '<span class="tok-kw">ANALYZE</span> public.sessions;',
+      '',
+      '<span class="tok-kw">EXPLAIN</span> (BUFFERS, FORMAT TEXT)',
+      '<span class="tok-kw">SELECT</span> id, title, updated_at',
+      '  <span class="tok-kw">FROM</span> public.sessions',
+      '  <span class="tok-kw">WHERE</span> workspace_id <span class="tok-op">=</span> <span class="tok-str">\'ws_hearth_01\'</span>',
+      '    <span class="tok-kw">AND</span> archived_at <span class="tok-kw">IS NULL</span>',
+      '  <span class="tok-kw">ORDER BY</span> updated_at <span class="tok-kw">DESC</span> <span class="tok-kw">LIMIT</span> <span class="tok-num">25</span>;',
+    ];
+  }
+
+  const SQL_PLAIN = [
+    "-- Zero-downtime partial index for active workspace sessions",
+    "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_sessions_active",
+    "  ON public.sessions (workspace_id, updated_at DESC)",
+    "  WHERE archived_at IS NULL;",
+    "",
+    "-- Verify planner picks index-only scan after ANALYZE",
+    "ANALYZE public.sessions;",
+    "",
+    "EXPLAIN (BUFFERS, FORMAT TEXT)",
+    "SELECT id, title, updated_at",
+    "  FROM public.sessions",
+    "  WHERE workspace_id = 'ws_hearth_01'",
+    "    AND archived_at IS NULL",
+    "  ORDER BY updated_at DESC LIMIT 25;",
+  ].join("\n");
+
+  const FRAMES = [
+    {
+      id: "code-snippet",
+      pill: "1. Code snippet",
+      title: "Frame 1: Copyable code / CLI snippet (kind: \"code\")",
+      shows: "She speaks one short backend-authored line in her cloud bubble while gesturing toward the zero-privilege Artifact sheet <code>12px</code> to her right (<code>roomierSide</code>). The sheet renders a restrained Hearthlight-toned SQL migration with <code>tabular-nums</code> line numbers, source attribution (<code>Yui · Read-only</code>), monospace language pill, and tactile <b>Copy</b> button. OS keyboard focus never leaves the background editor (<code>focus: false</code>).",
+      action: "Click <b>Copy</b> on the header (or toggle <b>Idle</b> / <b>Copied</b> above) to compare the reviewer Copy-feedback variants. Drag the outer right edge or bottom-right corner grip to resize.",
+      beat: "Actual JS timing matches strip: <code>0ms</code> <code>#2608</code> lean starts, <code>220ms</code> hand-over arc draws, <code>300ms</code> Artifact sheet enters via compositor-only <code>translateX(-8px) scale(0.975)</code> over <code>200ms</code> <code>--yui-ease</code>.",
+    },
+    {
+      id: "table-checklist",
+      pill: "2. Table & checklist",
+      title: "Frame 2: GFM comparison table and checklist (kind: \"markdown\")",
+      shows: "Sanitized GFM Markdown inside the warm-paper sheet: a borderless editorial comparison table with horizontal hairlines and right-aligned <code>tabular-nums</code> metrics, one warm amber dot on the recommended row, and a clean checklist beneath. Fully localized in <code>en</code>, <code>ko</code>, and <code>ja</code> for <code>140%</code> text scale checks.",
+      action: "Switch between <b>420px (rec.)</b> and <b>480px</b> default width, or test <b>ko</b> / <b>ja</b> at <b>140%</b> text scale.",
+      beat: "Compositor-only entrance on <code>--yui-ease</code>; zero nested card borders inside the sheet.",
+    },
+    {
+      id: "briefing-resize",
+      pill: "3. Briefing & resize",
+      title: "Frame 3: Daily briefing / research notes with live resize handle",
+      shows: "Long-form morning briefing with <code>h1</code> title vs <code>h2</code> section hierarchy, inline <code>https://</code> links (opening in system browser only on click), and body prose capped at <code>68ch</code> so dragging the window wider never creates sprawling lines.",
+      action: "Drag the outer right edge or bottom-right corner grip directly (or focus the sheet and press <code>Alt+Shift+Left/Right</code>), or use the width presets above.",
+      beat: "Resize grip sits clear of the scrollbar thumb; live <code>tabular-nums</code> readout fades over <code>140ms</code> <code>--yui-ease</code>.",
+    },
+    {
+      id: "inplace-update",
+      pill: "4. In-place update",
+      title: "Frame 4: In-place update via matching artifact_id (scroll preserved)",
+      shows: "A second <code>show_artifact</code> call with matching <code>artifact_id: \"art-briefing-0421\"</code> updates Section 2 in place without opening a second window or resetting scroll. Metadata updates to <code>Updated 10:14 · v2</code>, a <code>1px</code> top hairline sweeps smoothly, and the updated section settles through a neutral <code>--yui-selected</code> opacity wash (no amber border or amber plane).",
+      action: "Scroll to any offset and click <b>Trigger in-place update</b> rapidly to confirm smooth compositor retargeting without snapping or stealing OS focus.",
+      beat: "Interruptible CSS transitions only (no keyframes, no sync reflow): <code>240ms</code> top <code>1px</code> <code>scaleX</code> sweep + <code>160ms</code> in / <code>280ms</code> settle neutral opacity wash.",
+    },
+    {
+      id: "coexist-ask",
+      pill: "5. Coexistence w/ Ask",
+      title: "Frame 5: Coexistence beside a related Ask approval card",
+      shows: "While the SQL migration artifact is open, she calls <code>yui_exec</code> to run a dry-run against that same migration file. The privileged <b>Ask window</b> keeps its opaque cloud outline and claims the primary <code>12px</code> slot at higher z-order; the zero-privilege <b>Artifact sheet</b> yields cleanly without closing or blocking Ask. When yielded to her left, the resize handle mirrors to the outer left edge.",
+      action: "Toggle <b>Opposite side</b>, <b>Yielded beside Ask</b>, and <b>1280px edge clamp</b> above to verify non-blocking placement and outer-edge resize handles.",
+      beat: "Ask claims keyboard focus on its card heading; Artifact stays readable at lower z-order with zero privilege overlap.",
+    },
+    {
+      id: "fail-payload",
+      pill: "6. Fail: payload",
+      title: "Frame 6 (Failure path): Oversized (>16 KiB) or malformed payload",
+      shows: "Bounded payload validation rejects oversized (<code>24.8 KiB</code> &gt; <code>16 KiB</code>) or malformed calls without triple-reporting or fabricating client speech in her bubble. The real status label flags the rejection and one neutral system notice offers outline recovery actions (<b>Ask to shorten</b> with pending/silent-timeout state, or <b>Show first 16 KiB</b> opening an honestly labeled <b>Copy partial</b> preview). The error returns to the backend as the tool result.",
+      action: "Switch between <b>Oversized</b>, <b>Malformed</b>, <b>Shorten sent / silent</b>, and <b>16 KiB partial preview</b> above, or click actions directly on the notice.",
+      beat: "Steady Danger failure cue on status label (One-Pulse Rule); zero duplicate error sheet; zero client-authored bubble words.",
+    },
+    {
+      id: "fail-open",
+      pill: "7. Fail: open error",
+      title: "Frame 7 (Failure path): Window open failure with Retry and fallback",
+      shows: "If OS window creation fails, no blank window lingers and no client-authored speech appears in her bubble. The real status label + compact neutral system notice offer <b>Retry</b> and <b>Copy text</b>. If retrying fails again (7b), the notice stays calm and surfaces <b>Copy text</b> and <b>Dismiss</b> without looping.",
+      action: "Click <b>Retry</b> on the notice, or switch between <b>7a · Open failed</b>, <b>7b · Retry failed again</b>, and <b>7c · Recovered</b> above.",
+      beat: "Steady Danger status cue; recovery opens the sheet cleanly with the normal <code>#2608</code> hand-over beat.",
+    },
+    {
+      id: "close-reopen",
+      pill: "8. Close & reopen",
+      title: "Frame 8: Symmetric close exit and quiet reopen chip",
+      shows: "Closing the Artifact window exits symmetrically toward her over <code>140ms</code> <code>--yui-ease</code>, restoring an invisible-by-default desktop with zero client-authored bubble words. A quiet reopen pill sits in her chip column (8a) and clears on <code>×</code>, session reset, or the next artifact. Clicking it restores the sheet at its last scroll position (8b).",
+      action: "Switch between <b>8a · Closed</b> and <b>8b · Reopened</b> above, or click the chip / Close button directly on the stage.",
+      beat: "Symmetric horizontal exit (<code>140ms</code> <code>--yui-ease</code>); chip focus ring uses high-contrast <code>--yui-accent-ink</code> / <code>--yui-accent</code>.",
+    },
+  ];
+
+  // State (pre-selected with reviewer recommendations: 420px width, Compact header, Inline icon swap)
+  const state = {
+    theme: "dawn",
+    scale: 1,
+    lang: "en",
+    reduced: false,
+    defaultWidth: 420,
+    customWidth: null,
+    customHeight: 506,
+    density: "compact",
+    copyCue: "icon",
+    frameIndex: 0,
+    copied: false,
+    copyTimer: null,
+    coexistLayout: "opposite", // "opposite" | "stacked" | "clamp1280"
+    failPayloadMode: "oversized", // "oversized" | "malformed" | "pending" | "timeout" | "truncated"
+    failOpenMode: "failed", // "failed" | "failed_again" | "recovered"
+    lifecycleSub: "closed", // "closed" | "reopened"
+    chipDismissed: false,
+    gestureTimers: [],
+    updateTimers: [],
+  };
+
+  function t() {
+    return LOCALE[state.lang] || LOCALE.en;
+  }
+
+  function clearGestureTimers() {
+    while (state.gestureTimers.length) clearTimeout(state.gestureTimers.pop());
+  }
+
+  function clearUpdateTimers() {
+    while (state.updateTimers.length) clearTimeout(state.updateTimers.pop());
+  }
+
+  function announce(msg) {
+    const live = $("#live-status");
+    live.textContent = "";
+    requestAnimationFrame(() => { live.textContent = msg; });
+  }
+
+  function formatLinks(html, L) {
+    return html.replace(/\{linkTitle\}/g, esc(L.linkTitle));
+  }
+
+  // Real cloud speech bubble (used ONLY in Frames 1-5 for backend-authored lines)
+  function renderPetBubble(text) {
+    const ui = $("#pet-ui");
+    const bubble = document.createElement("div");
+    bubble.className = "yui-bubble is-visible";
+    bubble.innerHTML = `
+      <div class="yui-bubble__float">
+        <div class="yui-bubble__frame">
+          <div class="yui-bubble__box">
+            <div class="yui-bubble__scroll">
+              <div class="yui-bubble__text"><span><p>${esc(text)}</p></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    ui.append(bubble);
+    mountCloudFrame($(".yui-bubble__box", bubble), { tail: true, shapeOpts: BUBBLE_CLOUD });
+  }
+
+  function renderPetStatusFailure(label) {
+    const ui = $("#pet-ui");
+    const status = document.createElement("div");
+    status.className = "yui-status is-visible has-failure";
+    status.innerHTML = `
+      <span class="yui-status__seg is-open">
+        <button type="button" class="yui-status__btn yui-status__failure" aria-label="${esc(label)}" title="${esc(label)}">
+          ${WARN_SVG}
+        </button>
+        <span class="yui-status__detail">
+          <span>${esc(label)}</span>
+        </span>
+      </span>
+    `;
+    ui.append(status);
+  }
+
+  function renderPetNotice(opts) {
+    const ui = $("#pet-ui");
+    const box = document.createElement("section");
+    box.className = "yui-artifact-notice";
+    box.setAttribute("lang", state.lang);
+    box.setAttribute("aria-label", opts.title);
+    box.innerHTML = `
+      <div class="yui-artifact-notice__head">
+        <span class="yui-artifact-notice__icon" aria-hidden="true">${WARN_SVG}</span>
+        <h2 class="yui-artifact-notice__title">${esc(opts.title)}</h2>
+      </div>
+      <p class="yui-artifact-notice__desc">${esc(opts.desc)}</p>
+      ${opts.metaHtml ? `<div class="yui-artifact-notice__meta">${opts.metaHtml}</div>` : ""}
+      ${opts.statusLine ? `<p class="yui-artifact-notice__status">${esc(opts.statusLine)}</p>` : ""}
+      <div class="yui-artifact-notice__actions">${opts.actionsHtml}</div>
+    `;
+    ui.append(box);
+    return box;
+  }
+
+  function renderPetAskChip() {
+    const ui = $("#pet-ui");
+    const slot = document.createElement("div");
+    slot.className = "yui-askchip-slot";
+    slot.innerHTML = `
+      <button type="button" class="yui-askchip is-in" aria-label="${esc(t().askChip)}">
+        <span class="yui-askchip__dot" aria-hidden="true"></span>
+        <span>${esc(t().askChip)}</span>
+      </button>
+    `;
+    ui.append(slot);
+  }
+
+  function renderPetReopenChip() {
+    if (state.chipDismissed) return;
+    const L = t();
+    const ui = $("#pet-ui");
+    const col = document.createElement("div");
+    col.className = "yui-chip-column";
+    col.innerHTML = `
+      <div class="yui-artifact-chip">
+        <button type="button" class="yui-artifact-chip__open" id="pet-reopen-chip" title="${esc(L.reopenChip)}">
+          ${SHEET_SVG}
+          <span>${esc(L.reopenChip)}</span>
+        </button>
+        <button type="button" class="yui-artifact-chip__dismiss" id="pet-dismiss-chip" aria-label="${esc(L.dismissChipAria)}" title="${esc(L.dismiss)}">
+          ${CLOSE_SVG}
+        </button>
+      </div>
+    `;
+    ui.append(col);
+    const openBtn = $("#pet-reopen-chip", col);
+    if (openBtn) {
+      openBtn.addEventListener("click", () => {
+        state.lifecycleSub = "reopened";
+        renderFrame(true);
+      });
+    }
+    const dismissBtn = $("#pet-dismiss-chip", col);
+    if (dismissBtn) {
+      dismissBtn.addEventListener("click", () => {
+        state.chipDismissed = true;
+        renderFrame(false);
+      });
+    }
+  }
+
+  // Frame 5 real Ask coexistence card (directly tied to the open SQL migration artifact)
+  function renderAskCoexistence() {
+    const L = t();
+    const askHost = $("#ask-host");
+    askHost.hidden = false;
+    askHost.innerHTML = `
+      <section class="yui-ask-window is-entered" lang="${state.lang}" aria-label="${esc(L.askTitle)}">
+        <header class="yui-ask-window__head">
+          <div class="mock-face-crop" aria-hidden="true">
+            <img src="../../docs/public/shots/pet.png" alt="">
+          </div>
+          <div class="yui-ask-window__titles">
+            <div class="yui-ask-window__title-row">
+              <h2 class="yui-ask-window__title" tabindex="-1">${esc(L.askTitle)}</h2>
+              <button type="button" class="yui-ask-window__later">${esc(L.askLater)}</button>
+            </div>
+            <div class="yui-ask-window__time-row">
+              <span class="yui-ask-window__time">${esc(L.askTimeLeft)}</span>
+            </div>
+          </div>
+        </header>
+        <div class="yui-ask-window__pages">
+          <div class="yui-ask-window__page">
+            <div class="yui-ask-card yui-settings-card is-visible" data-kind="exec">
+              <div class="yui-settings-card__body">
+                <div class="yui-local-card__box yui-local-card__box--exec">
+                  <code class="yui-local-card__command">psql -d yui_prod -f migrations/20260421_session_idx.sql --dry-run</code>
+                  <div class="yui-local-card__cwd">${esc(L.askCwdPre)} ~/workspace/yui-db</div>
+                </div>
+                <p class="yui-settings-card__why">${esc(L.askRisk)}</p>
+              </div>
+              <div class="yui-exec-actions">
+                <div class="yui-exec-actions__row">
+                  <button type="button" class="yui-settings-card__link">${esc(L.askAddNote)}</button>
+                  <button type="button" class="yui-settings-card__button">${esc(L.askDeny)}</button>
+                  <button type="button" class="yui-settings-card__button yui-settings-card__allow">${esc(L.askRunOnce)}</button>
+                </div>
+                <button type="button" class="yui-settings-card__button yui-exec-actions__session" data-role="allow-session">${esc(L.askAllowSession)}</button>
+                <p class="yui-local-card__scope-note">${esc(L.askSessionNote)}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+    const askWin = $(".yui-ask-window", askHost);
+    mountCloudFrame(askWin, { tail: false, shapeOpts: ASK_CLOUD });
+  }
+
+  // Artifact body builders (fully localized across en / ko / ja)
+  function buildCodeArtifactBody() {
+    const L = t();
+    const sqlLines = buildSqlLines(L);
+    const linesHtml = sqlLines.map((line, i) => `
+      <div class="yui-artifact__code-line">
+        <span class="yui-artifact__code-ln">${i + 1}</span>
+        <span class="yui-artifact__code-src">${line || " "}</span>
+      </div>
+    `).join("");
+    return `
+      <div class="yui-artifact__code-surface">
+        <div class="yui-artifact__code-bar">
+          <span class="yui-artifact__code-lang">sql · postgres 16</span>
+          <span>${esc(L.linesCount(sqlLines.length))}</span>
+        </div>
+        <pre class="yui-artifact__code-pre"><code>${linesHtml}</code></pre>
+      </div>
+      <p class="yui-artifact__code-note">${esc(L.codeNote)}</p>
+    `;
+  }
+
+  function buildTableArtifactBody() {
+    const L = t();
+    const headHtml = L.tableCols.map((c, idx) =>
+      `<th${idx === 1 || idx === 2 ? ' class="is-num"' : ""}>${esc(c)}</th>`
+    ).join("");
+    const rowsHtml = L.tableRows.map(([name, lat, ram, restart, rec]) => `
+      <tr${rec ? ' class="is-recommended"' : ""}>
+        <td>${rec ? '<span class="yui-artifact__rec-dot" aria-hidden="true"></span>' : ""}${esc(name)}</td>
+        <td class="is-num">${esc(lat)}</td>
+        <td class="is-num">${esc(ram)}</td>
+        <td>${esc(restart)}</td>
+      </tr>
+    `).join("");
+    const checksHtml = L.checklistItems.map(([done, html]) => `
+      <li class="yui-artifact__check-item">
+        <span class="yui-artifact__check-box${done ? " is-done" : ""}" aria-hidden="true">${done ? CHECK_SVG : ""}</span>
+        <span class="yui-artifact__check-text${done ? " is-done" : ""}">${html}</span>
+      </li>
+    `).join("");
+
+    return `
+      <div class="yui-artifact__prose">
+        <p>${L.tableIntro}</p>
+        <div class="yui-artifact__table-wrap">
+          <table class="yui-artifact__table">
+            <thead><tr>${headHtml}</tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <h3>${esc(L.checklistTitle)}</h3>
+        <ul class="yui-artifact__checklist">${checksHtml}</ul>
+      </div>
+    `;
+  }
+
+  function buildBriefingArtifactBody(updatedV2) {
+    const L = t();
+    const list1 = L.briefList1.map((item) => `<li>${formatLinks(item, L)}</li>`).join("");
+    const list2 = (updatedV2 ? L.briefList2v2 : L.briefList2v1).map((item) => `<li>${formatLinks(item, L)}</li>`).join("");
+    const p2 = formatLinks(updatedV2 ? L.briefP2v2 : L.briefP2v1, L);
+
+    const ciSection = updatedV2
+      ? `
+        <div class="yui-artifact__updated-block" id="updated-ci-block">
+          <div class="yui-artifact__updated-badge">
+            <span class="yui-artifact__stamp-dot" aria-hidden="true"></span>
+            <span>${esc(L.updatedTag)}</span>
+          </div>
+          <h2>${esc(L.briefH2)}</h2>
+          <p>${p2}</p>
+          <ul>${list2}</ul>
+        </div>
+      `
+      : `
+        <div id="updated-ci-block">
+          <h2>${esc(L.briefH2)}</h2>
+          <p>${p2}</p>
+          <ul>${list2}</ul>
+        </div>
+      `;
+
+    return `
+      <div class="yui-artifact__prose">
+        <h2>${esc(L.briefH1)}</h2>
+        <p>${formatLinks(L.briefP1, L)}</p>
+        <ul>${list1}</ul>
+        <hr class="yui-artifact__rule">
+        ${ciSection}
+        <hr class="yui-artifact__rule">
+        <h2>${esc(L.briefH3)}</h2>
+        <p>${L.briefP3a}</p>
+        <p>${esc(L.briefP3b)}</p>
+      </div>
+    `;
+  }
+
+  function buildTruncatedBody() {
+    const L = t();
+    return `
+      <div class="yui-artifact__prose">
+        <h2>${esc(L.truncHeading)}</h2>
+        <p>${L.truncBody}</p>
+      </div>
+    `;
+  }
+
+  // Render the Artifact window shell inside its 8px shadow margin
+  function renderArtifactWindow(spec) {
+    const L = t();
+    const host = $("#artifact-host");
+    host.hidden = false;
+
+    const panelW = spec.width ?? state.customWidth ?? state.defaultWidth;
+    const panelH = spec.height ?? state.customHeight;
+    // Host includes 8px transparent shadow margin on every side (+16px)
+    host.style.width = `${panelW + 16}px`;
+    host.style.height = `${panelH + 16}px`;
+
+    const side = spec.side || "right";
+    const copyBaseLabel = spec.isPartial ? L.copyPartial : L.copy;
+    const isCopied = state.copied && spec.canCopy !== false;
+    const copyLabel = state.copyCue === "label" ? (isCopied ? L.copied : copyBaseLabel) : copyBaseLabel;
+    const copyBtnInner = state.copyCue === "icon"
+      ? `<span class="yui-artifact__copy-icon-wrap">${COPY_SVG}${CHECK_SVG}</span><span>${esc(copyBaseLabel)}</span>`
+      : `<span>${esc(copyLabel)}</span>`;
+
+    const metaParts = [
+      `<span class="yui-artifact__kind-pill" data-mono="${spec.kindMono ? "true" : "false"}">${esc(spec.kindLabel)}</span>`,
+      '<span class="yui-artifact__meta-sep" aria-hidden="true">·</span>',
+      `<span>${esc(L.authorReadOnly)}</span>`,
+    ];
+    if (spec.timestamp) {
+      metaParts.push('<span class="yui-artifact__meta-sep" aria-hidden="true">·</span>');
+      metaParts.push(`
+        <span class="yui-artifact__stamp${spec.freshUpdate ? " is-fresh" : ""}">
+          ${spec.freshUpdate ? '<span class="yui-artifact__stamp-dot" aria-hidden="true"></span>' : ""}
+          <span>${esc(spec.timestamp)}</span>
+        </span>
+      `);
+    }
+    if (spec.artifactId) {
+      metaParts.push('<span class="yui-artifact__meta-sep yui-artifact__id-sep" aria-hidden="true">·</span>');
+      metaParts.push(`<span class="yui-artifact__id">${esc(spec.artifactId)}</span>`);
+    }
+
+    const edgeMode = side === "left" ? "w" : "e";
+    const cornerMode = side === "left" ? "sw" : "se";
+
+    host.innerHTML = `
+      <div class="yui-artifact-shell">
+        <section class="yui-artifact-window" lang="${state.lang}" tabindex="0"
+          data-side="${side}"
+          data-density="${state.density}"
+          data-copy-cue="${state.copyCue}"
+          aria-label="${esc(spec.title)}">
+          <header class="yui-artifact__head">
+            <div class="yui-artifact__title-block">
+              <h1 class="yui-artifact__title">${esc(spec.title)}</h1>
+              <div class="yui-artifact__meta">${metaParts.join("")}</div>
+            </div>
+            <div class="yui-artifact__actions">
+              ${spec.canCopy !== false ? `
+                <button type="button" class="yui-artifact__copy${isCopied ? " is-copied" : ""}" id="art-copy-btn"
+                  data-base-label="${esc(copyBaseLabel)}"
+                  aria-label="${esc(isCopied ? L.copied : copyBaseLabel)}">
+                  ${copyBtnInner}
+                </button>
+              ` : ""}
+              <button type="button" class="yui-artifact__close" id="art-close-btn" aria-label="${esc(L.close)}" title="${esc(L.close)}">
+                ${CLOSE_SVG}
+              </button>
+            </div>
+          </header>
+          ${spec.bannerHtml ? `<div class="yui-artifact__banner">${spec.bannerHtml}</div>` : ""}
+          <div class="yui-artifact__body" id="art-body">${spec.bodyHtml}</div>
+          <div class="yui-artifact__rz-edge" data-rz="${edgeMode}" title="${esc(L.resizeWidthTitle)}"></div>
+          <div class="yui-artifact__rz-corner" data-rz="${cornerMode}" title="${esc(L.resizeCornerTitle)}">${GRIP_SVG}</div>
+          <div class="yui-artifact__size-readout" id="art-readout">${Math.round(panelW)} × ${Math.round(panelH)}</div>
+        </section>
+      </div>
+    `;
+
+    const winEl = $(".yui-artifact-window", host);
+    const bodyEl = $("#art-body", host);
+
+    if (spec.initialScrollTop) {
+      bodyEl.scrollTop = spec.initialScrollTop;
+    }
+
+    const copyBtn = $("#art-copy-btn", host);
+    if (copyBtn) {
+      copyBtn.addEventListener("click", () => {
+        if (spec.copyText && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(spec.copyText).catch(() => {});
+        }
+        state.copied = true;
+        clearTimeout(state.copyTimer);
+        updateCopyButtonUI(copyBtn);
+        announce(L.announceCopied);
+        state.copyTimer = setTimeout(() => {
+          state.copied = false;
+          if (document.body.contains(copyBtn)) updateCopyButtonUI(copyBtn);
+        }, 1800);
+      });
+    }
+
+    const closeBtn = $("#art-close-btn", host);
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        winEl.classList.add("is-closing");
+        setTimeout(() => {
+          state.frameIndex = 7;
+          state.lifecycleSub = "closed";
+          state.chipDismissed = false;
+          renderFrame(false);
+        }, state.reduced ? 20 : 145);
+      });
+    }
+
+    // Keyboard resize support when the Artifact sheet has focus (Alt+Shift+Left/Right)
+    winEl.addEventListener("keydown", (e) => {
+      if (e.altKey && e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        e.stopPropagation();
+        const delta = e.key === "ArrowRight" ? 24 : -24;
+        const curW = host.offsetWidth - 16;
+        const nextW = Math.max(320, Math.min(560, curW + delta));
+        host.style.width = `${nextW + 16}px`;
+        state.customWidth = nextW;
+        const readout = $("#art-readout", winEl);
+        if (readout) readout.textContent = `${nextW} × ${host.offsetHeight - 16}`;
+        winEl.classList.add("show-readout");
+        state.gestureTimers.push(setTimeout(() => winEl.classList.remove("show-readout"), 900));
+        updateWindowTags();
+      }
+    });
+
+    bindResizeHandles(host, winEl, side);
+
+    // Entrance timing: when paired with #2608 beat, caller schedules .is-entered at 300ms;
+    // otherwise enter immediately (or on next frame if animateEnter without beat).
+    if (!spec.deferEnter) {
+      if (spec.animateEnter && !state.reduced) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => winEl.classList.add("is-entered"));
+        });
+      } else {
+        winEl.classList.add("is-entered");
+      }
+    }
+
+    updateWindowTags();
+    return { winEl, bodyEl };
+  }
+
+  function updateCopyButtonUI(btn) {
+    const L = t();
+    const base = btn.dataset.baseLabel || L.copy;
+    btn.classList.toggle("is-copied", state.copied);
+    btn.setAttribute("aria-label", state.copied ? L.copied : base);
+    if (state.copyCue === "label") {
+      const span = btn.querySelector("span");
+      if (span) span.textContent = state.copied ? L.copied : base;
+    }
+  }
+
+  function bindResizeHandles(host, winEl, side) {
+    const readout = $("#art-readout", winEl);
+    $$("[data-rz]", winEl).forEach((handle) => {
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const mode = handle.dataset.rz;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startW = host.offsetWidth - 16;
+        const startH = host.offsetHeight - 16;
+        const startLeft = host.offsetLeft;
+        const scale = currentDeskScale || 1;
+        winEl.classList.add("is-resizing");
+        handle.setPointerCapture(e.pointerId);
+
+        const onMove = (ev) => {
+          const dx = (ev.clientX - startX) / scale;
+          const dy = (ev.clientY - startY) / scale;
+          const rawW = side === "left" ? startW - dx : startW + dx;
+          const nextW = Math.round(Math.max(320, Math.min(560, rawW)));
+          const nextH = (mode === "se" || mode === "sw")
+            ? Math.round(Math.max(280, Math.min(585, startH + dy)))
+            : startH;
+          host.style.width = `${nextW + 16}px`;
+          host.style.height = `${nextH + 16}px`;
+          if (side === "left") {
+            host.style.left = `${startLeft + (startW - nextW)}px`;
+          }
+          state.customWidth = nextW;
+          state.customHeight = nextH;
+          if (readout) readout.textContent = `${nextW} × ${nextH}`;
+          updateWindowTags();
+        };
+
+        const onUp = () => {
+          winEl.classList.remove("is-resizing");
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          handle.removeEventListener("pointercancel", onUp);
+        };
+
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+      });
+    });
+  }
+
+  // Synchronized #2608 hand-over pointing choreography:
+  // 0ms lean starts -> 220ms hand-over arc -> 300ms Artifact enters -> 720ms lean settles.
+  function playHandoverBeat(side, focusText, winEl, animate) {
+    const pet = $("#pet-win");
+    const arc = $("#gesture-arc");
+    const L = t();
+    pet.classList.remove("is-pointing-right", "is-pointing-left");
+    arc.classList.remove("is-active");
+    arc.dataset.side = side;
+
+    const strip = $("#beat-strip");
+    strip.innerHTML = `
+      <span class="mock-beat-pill is-now" data-beat="0"><span class="mock-beat-dot"></span>${esc(L.beatStart)}</span>
+      <span class="mock-beat-pill" data-beat="1"><span class="mock-beat-dot"></span>${esc(L.beatHand)}</span>
+      <span class="mock-beat-pill" data-beat="2"><span class="mock-beat-dot"></span>${esc(L.beatShow)}</span>
+      <span class="mock-beat-focus">${esc(focusText || L.focusKept)}</span>
+    `;
+
+    const setBeat = (n) => {
+      $$("[data-beat]", strip).forEach((el) => {
+        el.classList.toggle("is-now", Number(el.dataset.beat) === n);
+      });
+    };
+
+    if (!animate || state.reduced) {
+      arc.classList.add("is-active");
+      setBeat(2);
+      if (winEl) winEl.classList.add("is-entered");
+      return;
+    }
+
+    // 0ms: start pointing lean
+    requestAnimationFrame(() => {
+      pet.classList.add(side === "left" ? "is-pointing-left" : "is-pointing-right");
+    });
+
+    // 220ms: hand-over arc reaches apex
+    state.gestureTimers.push(setTimeout(() => {
+      arc.classList.add("is-active");
+      setBeat(1);
+    }, 220));
+
+    // 300ms: Artifact window enters cleanly
+    state.gestureTimers.push(setTimeout(() => {
+      setBeat(2);
+      if (winEl) winEl.classList.add("is-entered");
+    }, 300));
+
+    // 720ms: character relaxes from lean
+    state.gestureTimers.push(setTimeout(() => {
+      pet.classList.remove("is-pointing-right", "is-pointing-left");
+    }, 720));
+  }
+
+  function setStaticBeatStrip(leftText, rightText) {
+    const pet = $("#pet-win");
+    const arc = $("#gesture-arc");
+    pet.classList.remove("is-pointing-right", "is-pointing-left");
+    arc.classList.remove("is-active");
+    $("#beat-strip").innerHTML = `
+      <span class="mock-beat-pill is-now"><span class="mock-beat-dot"></span>${esc(leftText)}</span>
+      <span class="mock-beat-focus">${esc(rightText)}</span>
+    `;
+  }
+
+  // Interruptible compositor-only in-place update pulse (zero sync reflow; retargets cleanly)
+  function triggerInPlaceUpdatePulse(winEl) {
+    clearUpdateTimers();
+    const block = $("#updated-ci-block", winEl);
+    winEl.classList.add("is-updating");
+    if (block) block.classList.add("is-flash");
+    state.updateTimers.push(setTimeout(() => {
+      winEl.classList.remove("is-updating");
+    }, 360));
+    state.updateTimers.push(setTimeout(() => {
+      if (block) block.classList.remove("is-flash");
+    }, 520));
+  }
+
+  function updateWindowTags() {
+    const petTag = $("#pet-tag");
+    const artTag = $("#artifact-tag");
+    const askTag = $("#ask-tag");
+    const petWin = $("#pet-win");
+    const artHost = $("#artifact-host");
+    const askHost = $("#ask-host");
+
+    petTag.style.left = `${petWin.offsetLeft}px`;
+
+    if (!artHost.hidden) {
+      artTag.hidden = false;
+      artTag.style.left = `${artHost.offsetLeft + 8}px`;
+      const w = Math.round(artHost.offsetWidth - 16);
+      const h = Math.round(artHost.offsetHeight - 16);
+      artTag.textContent = `Artifact (${w} × ${h} · zero-privilege · focus: false)`;
+    } else {
+      artTag.hidden = true;
+    }
+
+    if (!askHost.hidden) {
+      askTag.hidden = false;
+      askTag.style.left = `${askHost.offsetLeft + 24}px`;
+      askTag.textContent = "Ask window (458px · cloud trust boundary · top z-order)";
+    } else {
+      askTag.hidden = true;
+    }
+  }
+
+  // Per-frame sub-state controls
+  function renderSubbar(frame) {
+    const bar = $("#subbar");
+    bar.innerHTML = "";
+    bar.hidden = true;
+
+    const addSeg = (label, opts, current, onPick) => {
+      bar.hidden = false;
+      const g = document.createElement("div");
+      g.className = "mock-tg";
+      g.innerHTML = `<span class="mock-tg__lbl">${esc(label)}</span><div class="mock-seg" role="group"></div>`;
+      const seg = $(".mock-seg", g);
+      opts.forEach(([val, txt]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = txt;
+        b.setAttribute("aria-pressed", String(current === val));
+        b.addEventListener("click", () => onPick(val));
+        seg.append(b);
+      });
+      bar.append(g);
+    };
+
+    const addAction = (txt, onClick) => {
+      bar.hidden = false;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mock-btn";
+      b.textContent = txt;
+      b.addEventListener("click", onClick);
+      bar.append(b);
+    };
+
+    if (frame.id === "code-snippet") {
+      addSeg("Copy state", [["idle", "Idle"], ["copied", "Copied feedback"]], state.copied ? "copied" : "idle", (v) => {
+        clearTimeout(state.copyTimer);
+        state.copied = v === "copied";
+        const btn = $("#art-copy-btn");
+        if (btn) updateCopyButtonUI(btn);
+        renderSubbar(frame);
+      });
+    } else if (frame.id === "briefing-resize") {
+      const curW = state.customWidth ?? state.defaultWidth;
+      addSeg("Quick width test", [
+        [340, "340px narrow"],
+        [state.defaultWidth, `${state.defaultWidth}px default`],
+        [540, "540px wide"],
+      ], curW, (w) => {
+        state.customWidth = w;
+        const host = $("#artifact-host");
+        const winEl = $(".yui-artifact-window", host);
+        const readout = $("#art-readout", host);
+        if (host && winEl) {
+          host.style.width = `${w + 16}px`;
+          if (readout) readout.textContent = `${w} × ${Math.round(host.offsetHeight - 16)}`;
+          winEl.classList.add("show-readout");
+          state.gestureTimers.push(setTimeout(() => winEl.classList.remove("show-readout"), 900));
+          updateWindowTags();
+        }
+        renderSubbar(frame);
+      });
+    } else if (frame.id === "inplace-update") {
+      addAction("Trigger in-place update (keep scroll)", () => {
+        const bodyEl = $("#art-body");
+        const savedScroll = bodyEl ? bodyEl.scrollTop : 140;
+        const winEl = $(".yui-artifact-window");
+        if (winEl && bodyEl) {
+          bodyEl.scrollTop = savedScroll;
+          triggerInPlaceUpdatePulse(winEl);
+          announce(t().announceUpdated);
+        }
+      });
+    } else if (frame.id === "coexist-ask") {
+      addSeg("Coexistence placement", [
+        ["opposite", "Opposite side (Artifact left · Ask right)"],
+        ["stacked", "Yielded beside Ask (roomierSide)"],
+        ["clamp1280", "1280px screen clamp (shrinks to 340px)"],
+      ], state.coexistLayout, (v) => {
+        state.coexistLayout = v;
+        renderFrame(false);
+      });
+    } else if (frame.id === "fail-payload") {
+      addSeg("Failure / recovery state", [
+        ["oversized", "Oversized (24.8 KiB)"],
+        ["malformed", "Malformed"],
+        ["pending", "Shorten sent (pending)"],
+        ["timeout", "Backend silent (15s)"],
+        ["truncated", "16 KiB partial preview"],
+      ], state.failPayloadMode, (v) => {
+        state.failPayloadMode = v;
+        renderFrame(false);
+      });
+    } else if (frame.id === "fail-open") {
+      addSeg("Open failure state", [
+        ["failed", "7a · Open failed"],
+        ["failed_again", "7b · Retry failed again"],
+        ["recovered", "7c · Recovered"],
+      ], state.failOpenMode, (v) => {
+        state.failOpenMode = v;
+        renderFrame(v === "recovered");
+      });
+    } else if (frame.id === "close-reopen") {
+      addSeg("Lifecycle state", [
+        ["closed", "8a · Closed (reopen chip)"],
+        ["reopened", "8b · Reopened"],
+      ], state.lifecycleSub, (v) => {
+        state.lifecycleSub = v;
+        if (v === "closed") state.chipDismissed = false;
+        renderFrame(v === "reopened");
+      });
+    }
+  }
+
+  // Render active storyboard frame
+  function renderFrame(animate = true) {
+    clearObservers();
+    clearGestureTimers();
+    clearUpdateTimers();
+    const frame = FRAMES[state.frameIndex];
+    const L = t();
+
+    $$(".mock-frame-pill").forEach((pill, i) => {
+      if (i === state.frameIndex) pill.setAttribute("aria-current", "step");
+      else pill.removeAttribute("aria-current");
+    });
+    $("#frame-count").textContent = `${state.frameIndex + 1} / ${FRAMES.length}`;
+    $("#step-prev").disabled = state.frameIndex === 0;
+    $("#step-next").disabled = state.frameIndex === FRAMES.length - 1;
+    $("#cap-title").textContent = frame.title;
+    $("#cap-badge").textContent = `Frame ${state.frameIndex + 1} of ${FRAMES.length}`;
+    $("#cap-shows").innerHTML = frame.shows;
+    $("#cap-action").innerHTML = frame.action;
+    $("#cap-beat").innerHTML = frame.beat;
+
+    const desk = $("#desk");
+    const petWin = $("#pet-win");
+    const petUi = $("#pet-ui");
+    const artHost = $("#artifact-host");
+    const askHost = $("#ask-host");
+
+    petUi.innerHTML = "";
+    artHost.innerHTML = "";
+    askHost.innerHTML = "";
+    artHost.hidden = true;
+    askHost.hidden = true;
+    desk.classList.remove("is-wide", "is-1280");
+
+    // Default geometry: Pet at x:28, Artifact panel 12px beside at x:440 (host x:432 due to 8px shadow margin)
+    petWin.style.left = "28px";
+    artHost.style.left = "432px";
+    artHost.style.top = "26px";
+    askHost.style.left = "416px";
+
+    if (frame.id === "code-snippet") {
+      renderPetBubble(L.b1);
+      const { winEl } = renderArtifactWindow({
+        title: L.codeTitle,
+        kindLabel: "sql",
+        kindMono: true,
+        timestamp: L.shownAt,
+        artifactId: "art-pg-migrate",
+        bodyHtml: buildCodeArtifactBody(),
+        copyText: SQL_PLAIN,
+        height: 460,
+        deferEnter: animate && !state.reduced,
+        side: "right",
+      });
+      playHandoverBeat("right", L.focusKept, winEl, animate);
+    } else if (frame.id === "table-checklist") {
+      renderPetBubble(L.b2);
+      const { winEl } = renderArtifactWindow({
+        title: L.tableTitle,
+        kindLabel: L.kindMarkdown,
+        timestamp: L.shownAt,
+        artifactId: "art-cache-compare",
+        bodyHtml: buildTableArtifactBody(),
+        copyText: `${L.tableTitle}: SQLite WAL (0.42 ms, 14 MB)`,
+        height: 506,
+        deferEnter: animate && !state.reduced,
+        side: "right",
+      });
+      playHandoverBeat("right", L.focusKept, winEl, animate);
+    } else if (frame.id === "briefing-resize") {
+      renderPetBubble(L.b3);
+      const { winEl } = renderArtifactWindow({
+        title: L.briefTitle,
+        kindLabel: L.kindMarkdown,
+        timestamp: L.shownAt,
+        artifactId: "art-briefing-0421",
+        bodyHtml: buildBriefingArtifactBody(false),
+        copyText: L.briefTitle,
+        height: state.customHeight,
+        deferEnter: animate && !state.reduced,
+        side: "right",
+      });
+      playHandoverBeat("right", L.focusKept, winEl, animate);
+    } else if (frame.id === "inplace-update") {
+      renderPetBubble(L.b4);
+      const { winEl } = renderArtifactWindow({
+        title: L.briefTitle,
+        kindLabel: L.kindMarkdown,
+        timestamp: L.updatedNow,
+        freshUpdate: true,
+        artifactId: "art-briefing-0421",
+        bodyHtml: buildBriefingArtifactBody(true),
+        copyText: `${L.briefTitle} (v2)`,
+        height: state.customHeight,
+        initialScrollTop: 180,
+        animateEnter: false,
+        side: "right",
+      });
+      setStaticBeatStrip(L.beatUpdate, L.focusKept);
+      triggerInPlaceUpdatePulse(winEl);
+    } else if (frame.id === "coexist-ask") {
+      let artWidth = state.defaultWidth;
+      let artSide = "left";
+      if (state.coexistLayout === "opposite") {
+        desk.classList.add("is-wide");
+        artWidth = Math.min(state.defaultWidth, 430);
+        artSide = "left";
+        artHost.style.left = "16px"; // panel at x:24
+        petWin.style.left = `${24 + artWidth + 12}px`;
+        askHost.style.left = `${24 + artWidth + 12 + 400 + 12 - 24}px`;
+      } else if (state.coexistLayout === "stacked") {
+        desk.classList.add("is-wide");
+        artWidth = Math.min(state.defaultWidth, 420);
+        artSide = "right";
+        petWin.style.left = "24px";
+        askHost.style.left = `${24 + 400 + 12 - 24}px`;
+        artHost.style.left = `${24 + 400 + 12 + 458 + 12 - 8}px`;
+      } else {
+        // 1280px screen clamp: Pet near left edge, Ask claims primary 12px slot, Artifact shrinks to 340px inside 12px right margin
+        desk.classList.add("is-1280");
+        artWidth = 340;
+        artSide = "right";
+        petWin.style.left = "20px";
+        askHost.style.left = `${20 + 400 + 12 - 24}px`;
+        artHost.style.left = `${1280 - 12 - artWidth - 8}px`;
+      }
+      renderPetBubble(L.b5);
+      renderPetAskChip();
+      renderAskCoexistence();
+      renderArtifactWindow({
+        title: L.codeTitle,
+        kindLabel: "sql",
+        kindMono: true,
+        timestamp: L.shownAt,
+        artifactId: "art-pg-migrate",
+        bodyHtml: buildCodeArtifactBody(),
+        copyText: SQL_PLAIN,
+        width: artWidth,
+        height: 460,
+        animateEnter: false,
+        side: artSide,
+      });
+      setStaticBeatStrip(L.beatCoexist, L.focusAsk);
+    } else if (frame.id === "fail-payload") {
+      // Zero client-authored speech in bubble; status label + ONE compact neutral notice (no triple-reporting)
+      if (state.failPayloadMode === "truncated") {
+        const bannerHtml = `
+          <span>${esc(L.truncBanner)}</span>
+          <button type="button" class="yui-artifact__link-btn" id="trunc-shorten-btn">${esc(L.errOverActShorten)}</button>
+        `;
+        const { winEl } = renderArtifactWindow({
+          title: L.truncTitle,
+          kindLabel: L.kindMarkdown,
+          timestamp: L.shownAt,
+          artifactId: "art-release-notes",
+          bannerHtml,
+          bodyHtml: buildTruncatedBody(),
+          copyText: "Release changelog draft (partial 16 KiB)",
+          isPartial: true,
+          height: 330,
+          animateEnter: animate,
+          side: "right",
+        });
+        const sBtn = $("#trunc-shorten-btn", winEl);
+        if (sBtn) {
+          sBtn.addEventListener("click", () => {
+            state.failPayloadMode = "pending";
+            announce(L.announceShortenSent);
+            renderFrame(false);
+          });
+        }
+      } else {
+        renderPetStatusFailure(L.statusPayloadFail);
+        const isMal = state.failPayloadMode === "malformed";
+        const isPending = state.failPayloadMode === "pending";
+        const isTimeout = state.failPayloadMode === "timeout";
+        const metaHtml = isMal
+          ? '<span>error: invalid_kind</span><span>received: "pdf"</span>'
+          : '<span>size: 24.8 KiB</span><span>limit: 16.0 KiB</span><span>art-release-notes</span>';
+        const statusLine = isPending ? L.errShortenPending : (isTimeout ? L.errShortenTimeout : "");
+        const actionsHtml = isMal
+          ? `
+            <button type="button" class="yui-artifact__outline-btn" id="notice-shorten-btn">${esc(L.errMalActResend)}</button>
+            <button type="button" class="yui-artifact__outline-btn" id="notice-dismiss-btn">${esc(L.dismiss)}</button>
+          `
+          : `
+            <button type="button" class="yui-artifact__outline-btn" id="notice-shorten-btn"${isPending ? " disabled" : ""}>${esc(L.errOverActShorten)}</button>
+            <button type="button" class="yui-artifact__outline-btn" id="notice-trunc-btn">${esc(L.errOverActTrunc)}</button>
+            <button type="button" class="yui-artifact__outline-btn" id="notice-dismiss-btn">${esc(L.dismiss)}</button>
+          `;
+        const box = renderPetNotice({
+          title: isMal ? L.errMalTitle : L.errOverTitle,
+          desc: isMal ? L.errMalDesc : L.errOverDesc,
+          metaHtml,
+          statusLine,
+          actionsHtml,
+        });
+        const shortenBtn = $("#notice-shorten-btn", box);
+        if (shortenBtn) {
+          shortenBtn.addEventListener("click", () => {
+            state.failPayloadMode = "pending";
+            announce(L.announceShortenSent);
+            renderFrame(false);
+          });
+        }
+        const truncBtn = $("#notice-trunc-btn", box);
+        if (truncBtn) {
+          truncBtn.addEventListener("click", () => {
+            state.failPayloadMode = "truncated";
+            renderFrame(true);
+          });
+        }
+        const dismissBtn = $("#notice-dismiss-btn", box);
+        if (dismissBtn) {
+          dismissBtn.addEventListener("click", () => {
+            box.remove();
+          });
+        }
+      }
+      setStaticBeatStrip(L.beatFailPayload, L.focusKept);
+    } else if (frame.id === "fail-open") {
+      // Zero client-authored bubble speech; status label + neutral system notice
+      if (state.failOpenMode !== "recovered") {
+        const again = state.failOpenMode === "failed_again";
+        renderPetStatusFailure(L.statusOpenFail);
+        const actionsHtml = again
+          ? `
+            <button type="button" class="yui-artifact__outline-btn" id="open-copy-btn">${esc(L.copyText)}</button>
+            <button type="button" class="yui-artifact__outline-btn" id="open-retry-btn">${esc(L.retry)}</button>
+            <button type="button" class="yui-artifact__outline-btn" id="open-dismiss-btn">${esc(L.dismiss)}</button>
+          `
+          : `
+            <button type="button" class="yui-artifact__outline-btn" id="open-retry-btn">${esc(L.retry)}</button>
+            <button type="button" class="yui-artifact__outline-btn" id="open-copy-btn">${esc(L.copyText)}</button>
+          `;
+        const box = renderPetNotice({
+          title: L.errOpenTitle,
+          desc: again ? L.errOpenAgainDesc : L.errOpenDesc,
+          metaHtml: '<span>window: artifact-main</span><span>reason: create_webview_failed</span>',
+          actionsHtml,
+        });
+        const retryBtn = $("#open-retry-btn", box);
+        if (retryBtn) {
+          retryBtn.addEventListener("click", () => {
+            state.failOpenMode = "recovered";
+            renderFrame(true);
+          });
+        }
+        const copyBtn = $("#open-copy-btn", box);
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(SQL_PLAIN).catch(() => {});
+            }
+            copyBtn.textContent = L.copied;
+            announce(L.announceCopied);
+          });
+        }
+        const dismissBtn = $("#open-dismiss-btn", box);
+        if (dismissBtn) {
+          dismissBtn.addEventListener("click", () => box.remove());
+        }
+        setStaticBeatStrip(L.beatFailOpen, L.focusKept);
+      } else {
+        const { winEl } = renderArtifactWindow({
+          title: L.codeTitle,
+          kindLabel: "sql",
+          kindMono: true,
+          timestamp: L.shownAt,
+          artifactId: "art-pg-migrate",
+          bodyHtml: buildCodeArtifactBody(),
+          copyText: SQL_PLAIN,
+          height: 460,
+          deferEnter: animate && !state.reduced,
+          side: "right",
+        });
+        playHandoverBeat("right", L.focusKept, winEl, animate);
+      }
+    } else if (frame.id === "close-reopen") {
+      // Zero client-authored bubble speech; invisible-by-default with quiet reopen pill (8a) or restored sheet (8b)
+      if (state.lifecycleSub === "closed") {
+        renderPetReopenChip();
+        setStaticBeatStrip(L.beatClosed, L.focusKept);
+      } else {
+        const { winEl } = renderArtifactWindow({
+          title: L.briefTitle,
+          kindLabel: L.kindMarkdown,
+          timestamp: L.updatedNow,
+          artifactId: "art-briefing-0421",
+          bodyHtml: buildBriefingArtifactBody(true),
+          copyText: L.briefTitle,
+          height: state.customHeight,
+          initialScrollTop: 180,
+          deferEnter: animate && !state.reduced,
+          side: "right",
+        });
+        playHandoverBeat("right", L.focusKept, winEl, animate);
+      }
+    }
+
+    renderSubbar(frame);
+    updateWindowTags();
+    scaleDesk();
+  }
+
+  let currentDeskScale = 1;
+  function scaleDesk() {
+    const wrap = $("#stage-wrap");
+    const desk = $("#desk");
+    const naturalW = desk.classList.contains("is-wide")
+      ? 1364
+      : (desk.classList.contains("is-1280") ? 1280 : 1048);
+    const naturalH = 678;
+    const availW = wrap.clientWidth || naturalW;
+    currentDeskScale = Math.min(1, availW / naturalW);
+    desk.style.transform = currentDeskScale < 1 ? `scale(${currentDeskScale})` : "";
+    wrap.style.height = `${Math.ceil(naturalH * currentDeskScale)}px`;
+  }
+
+  // Build frame pills
+  const pillsHost = $("#frame-pills");
+  FRAMES.forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-frame-pill";
+    b.textContent = f.pill;
+    b.addEventListener("click", () => {
+      state.frameIndex = idx;
+      state.copied = false;
+      state.failOpenMode = "failed";
+      renderFrame(true);
+    });
+    pillsHost.append(b);
+  });
+
+  // Global controls
+  $$("[data-theme-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.theme = btn.dataset.themePick;
+      document.documentElement.dataset.theme = state.theme;
+      $$("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    });
+  });
+
+  $$("[data-scale-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.scale = Number(btn.dataset.scalePick);
+      document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+      $$("[data-scale-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderFrame(false);
+    });
+  });
+
+  $$("[data-lang-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.lang = btn.dataset.langPick;
+      $$("[data-lang-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderFrame(false);
+    });
+  });
+
+  const reducedSwitch = $("#toggle-reduced");
+  reducedSwitch.addEventListener("click", () => {
+    state.reduced = !state.reduced;
+    document.documentElement.dataset.reducedMotion = String(state.reduced);
+    reducedSwitch.setAttribute("aria-checked", String(state.reduced));
+    renderFrame(false);
+  });
+
+  $("#replay-motion").addEventListener("click", () => {
+    renderFrame(true);
+  });
+
+  // Reviewer variant switches
+  $$("[data-width-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.defaultWidth = Number(btn.dataset.widthPick);
+      state.customWidth = null;
+      $$("[data-width-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderFrame(false);
+    });
+  });
+
+  $$("[data-density-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.density = btn.dataset.densityPick;
+      $$("[data-density-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderFrame(false);
+    });
+  });
+
+  $$("[data-copy-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.copyCue = btn.dataset.copyPick;
+      $$("[data-copy-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderFrame(false);
+    });
+  });
+
+  $("#step-prev").addEventListener("click", () => {
+    if (state.frameIndex > 0) {
+      state.frameIndex -= 1;
+      state.copied = false;
+      state.failOpenMode = "failed";
+      renderFrame(true);
+    }
+  });
+
+  $("#step-next").addEventListener("click", () => {
+    if (state.frameIndex < FRAMES.length - 1) {
+      state.frameIndex += 1;
+      state.copied = false;
+      state.failOpenMode = "failed";
+      renderFrame(true);
+    }
+  });
+
+  // Keyboard navigation stays instant (per /animate: keyboard-initiated actions skip choreography)
+  window.addEventListener("keydown", (e) => {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === "ArrowLeft" && state.frameIndex > 0) {
+      state.frameIndex -= 1;
+      state.copied = false;
+      state.failOpenMode = "failed";
+      renderFrame(false);
+    } else if (e.key === "ArrowRight" && state.frameIndex < FRAMES.length - 1) {
+      state.frameIndex += 1;
+      state.copied = false;
+      state.failOpenMode = "failed";
+      renderFrame(false);
+    }
+  });
+
+  window.addEventListener("resize", scaleDesk);
+
+  // Initial render
+  renderFrame(true);
+})();
+</script>
+</body>
+</html>

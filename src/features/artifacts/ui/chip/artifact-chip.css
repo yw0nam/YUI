@@ -1,0 +1,111 @@
+/* Recent-artifact reopen pill in the pet chip column. */
+
+.yui-artifact-chip-host {
+  display: contents;
+}
+
+.yui-artifact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--yui-sigchip-h);
+  max-width: 144px;
+  padding: 0 7px 0 9px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  pointer-events: auto;
+  overflow: hidden;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-chip__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.yui-artifact-chip__open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yui-artifact-chip__open svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--yui-accent-ink);
+  stroke-width: 2;
+}
+
+.yui-artifact-chip__dismiss {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-pill);
+  background: none;
+  color: var(--yui-text-mute);
+  cursor: pointer;
+  flex: none;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-artifact-chip__dismiss svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-artifact-chip:hover {
+    color: var(--yui-text);
+    border-color: var(--yui-edge-strong);
+  }
+
+  .yui-artifact-chip__dismiss:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+.yui-artifact-chip__open:focus-visible,
+.yui-artifact-chip__dismiss:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-pill);
+}
+
+:root[data-theme="hearth"] .yui-artifact-chip__open:focus-visible,
+:root[data-theme="hearth"] .yui-artifact-chip__dismiss:focus-visible {
+  outline-color: var(--yui-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-artifact-chip,
+  .yui-artifact-chip__dismiss {
+    transition-property: opacity, color, background-color, border-color;
+    transition-duration: var(--yui-dur-fast);
+  }
+}

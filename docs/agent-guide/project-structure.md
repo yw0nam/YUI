@@ -212,6 +212,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
       ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring
+      artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code rendering, bridge, controller, reopen chip and page wiring
         index.ts                     # The pet window's and app's entry: the bridge, the window controller, the performance, the request adapters and the pet-side wiring
         ask-window.ts                # The Ask window's entry: its page wiring
         io/                          # The Ask bridge, and the controller that creates, places and closes the window

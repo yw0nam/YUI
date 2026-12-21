@@ -504,6 +504,13 @@ The pill above a pet window's input while any card waits: 28px tall on Plate wit
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
 - **Surface:** `src/features/ask/ui/chip`
 
+### Artifact window
+
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+
+- **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
+- **Surface:** `src/features/artifacts/ui/window`
+
 ### Relation icon and relation line
 
 How a character stands toward the user and toward each other character, on the Body › Relations page (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.

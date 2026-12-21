@@ -14,7 +14,7 @@ import { listScreenMonitors, screenWindow } from "./tauri-frame-window";
 const log = createLogger("companion-column");
 
 /** The companion window a log line names. */
-export type CompanionWindow = "message" | "unified" | "ask";
+export type CompanionWindow = "message" | "unified" | "ask" | "artifact";
 
 /** Take OS focus so typing lands in this window's field. */
 export async function focusWindow(window: CompanionWindow): Promise<void> {

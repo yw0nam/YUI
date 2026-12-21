@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from "vitest";
+import { ARTIFACT_MAX_BYTES } from "./artifact-types";
+import { createShowArtifactTool } from "./show-artifact-tool";
+
+describe("createShowArtifactTool", () => {
+  it("declares show_artifact with panel none, localStatus true, and oneWay unset", () => {
+    const tool = createShowArtifactTool({
+      show: vi.fn(async () => ({ id: "a1", updated: false })),
+    });
+    expect(tool.name).toBe("show_artifact");
+    expect(tool.panel).toBe("none");
+    expect(tool.localStatus).toBe(true);
+    expect(tool.oneWay).toBeUndefined();
+    expect(tool.waitMs).toBe(15_000);
+    expect(tool.definition.function.parameters.additionalProperties).toBe(false);
+    expect(tool.definition.function.parameters.required).toEqual(["title", "kind", "content"]);
+  });
+
+  it("rejects missing, malformed, and unknown fields without calling show", async () => {
+    const show = vi.fn(async () => ({ id: "a1", updated: false }));
+    const tool = createShowArtifactTool({ show });
+
+    expect(await tool.execute({ title: "  ", kind: "text", content: "hi" })).toBe(
+      "error: invalid field title",
+    );
+    expect(await tool.execute({ title: "T", kind: "html", content: "hi" })).toBe(
+      "error: invalid field kind",
+    );
+    expect(await tool.execute({ title: "T", kind: "text", content: "   " })).toBe(
+      "error: invalid field content",
+    );
+    expect(await tool.execute({ title: "T", kind: "text", content: "hi", language: "sql" })).toBe(
+      "error: invalid field language",
+    );
+    expect(
+      await tool.execute({ title: "T", kind: "code", content: "select 1", language: "bad lang!" }),
+    ).toBe("error: invalid field language");
+    expect(
+      await tool.execute({ title: "T", kind: "text", content: "hi", artifact_id: "   " }),
+    ).toBe("error: invalid field artifact_id");
+    expect(await tool.execute({ title: "T", kind: "text", content: "hi", extra: true })).toBe(
+      "error: unknown field extra",
+    );
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("enforces the 16 KiB cap on UTF-8 bytes including multi-byte CJK text", async () => {
+    const show = vi.fn(async () => ({ id: "a1", updated: false }));
+    const tool = createShowArtifactTool({ show });
+    // Each Hangul syllable is 3 UTF-8 bytes.
+    const exact = "가".repeat(Math.floor(ARTIFACT_MAX_BYTES / 3));
+    const over = `${exact}가`;
+
+    expect(await tool.execute({ title: "Korean", kind: "text", content: exact })).toBe(
+      "ok: shown a1",
+    );
+    expect(await tool.execute({ title: "Korean", kind: "text", content: over })).toBe(
+      `error: artifact exceeds 16 KiB limit (${new TextEncoder().encode(over).byteLength} bytes)`,
+    );
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns ok: shown / ok: updated and propagates open failure errors", async () => {
+    const show = vi
+      .fn()
+      .mockResolvedValueOnce({ id: "art-1", updated: false })
+      .mockResolvedValueOnce({ id: "art-1", updated: true })
+      .mockResolvedValueOnce({ error: "couldn't open artifact window" });
+    const tool = createShowArtifactTool({ show });
+
+    expect(await tool.execute({ title: "Plan", kind: "markdown", content: "# Hello" })).toBe(
+      "ok: shown art-1",
+    );
+    expect(
+      await tool.execute({
+        title: "Plan",
+        kind: "markdown",
+        content: "# Updated",
+        artifact_id: "art-1",
+      }),
+    ).toBe("ok: updated art-1");
+    expect(
+      await tool.execute({ title: "Plan", kind: "code", content: "const x = 1", language: "ts" }),
+    ).toBe("error: couldn't open artifact window");
+  });
+
+  it("returns TURN_STOPPED without calling show when already aborted", async () => {
+    const show = vi.fn(async () => ({ id: "a1", updated: false }));
+    const tool = createShowArtifactTool({ show });
+    const ac = new AbortController();
+    ac.abort();
+    expect(await tool.execute({ title: "T", kind: "text", content: "hi" }, ac.signal)).toBe(
+      "error: turn stopped",
+    );
+    expect(show).not.toHaveBeenCalled();
+  });
+});
