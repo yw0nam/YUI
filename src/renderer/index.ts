@@ -289,7 +289,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountHeight: () => mount.clientHeight || 1,
     log,
   });
-  const heldNotepad = createHeldNotepad({ scene, motion, clips, log });
+  const heldNotepad = createHeldNotepad({ scene, motion, clips });
   const mouthTape = createMouthTape();
   const bottomEdgeIk = createBottomEdgeIk({
     camera,

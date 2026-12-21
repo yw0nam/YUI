@@ -114,6 +114,8 @@ function makeFakeMotion() {
   };
 }
 
+const opened: HeldNotepadParticipant[] = [];
+
 function createHarness(options?: { durations?: Record<string, number | null> }) {
   const scene = new THREE.Scene();
   const motion = makeFakeMotion();
@@ -126,23 +128,17 @@ function createHarness(options?: { durations?: Record<string, number | null> }) 
   const clips = {
     duration: vi.fn((id: string) => durations[id] ?? null),
   };
-  const errors: Array<[string, Record<string, unknown> | undefined]> = [];
-  const log = {
-    error(event: string, fields?: Record<string, unknown>) {
-      errors.push([event, fields]);
-    },
-  };
   const notepad: HeldNotepadParticipant = createHeldNotepad({
     scene,
     motion: motion.port,
     clips,
-    log,
   });
+  opened.push(notepad);
   const rig = makeVrmRig();
   const step = (dt: number): void => {
     notepad.step({ vrm: rig.vrm, dt, elapsed: 0 });
   };
-  return { scene, motion, clips, errors, notepad, rig, step };
+  return { scene, motion, clips, notepad, rig, step };
 }
 
 function findNotepadMesh(scene: THREE.Scene): THREE.Mesh | undefined {
@@ -171,6 +167,7 @@ describe("createHeldNotepad", () => {
   });
 
   afterEach(() => {
+    for (const notepad of opened.splice(0)) notepad.dispose();
     vi.restoreAllMocks();
   });
 
@@ -183,7 +180,6 @@ describe("createHeldNotepad", () => {
 
     h.motion.finish("note_raise");
     expect(h.motion.played).toEqual([{ id: "note_raise" }, { id: "note_hold", fade_ms: 80 }]);
-    h.notepad.dispose();
   });
 
   it("set(false) while holding plays note_lower; the replaced hold is not a drop, and the lower hides it", () => {
@@ -205,7 +201,6 @@ describe("createHeldNotepad", () => {
     h.motion.finish("note_lower");
     expect(h.notepad.isHeld()).toBe(false);
     expect(findNotepadMesh(h.scene)?.visible).toBe(false);
-    h.notepad.dispose();
   });
 
   it("set(true) while another clip plays plays nothing", () => {
@@ -215,7 +210,6 @@ describe("createHeldNotepad", () => {
 
     h.notepad.set(true);
     expect(h.motion.played).toEqual([]);
-    h.notepad.dispose();
   });
 
   it("set(true) before the clips are loaded plays nothing", () => {
@@ -226,7 +220,6 @@ describe("createHeldNotepad", () => {
 
     h.notepad.set(true);
     expect(h.motion.played).toEqual([]);
-    h.notepad.dispose();
   });
 
   it("the hold replaced by another clip hides at once and plays nothing by itself; the next set(true) raises", () => {
@@ -250,7 +243,6 @@ describe("createHeldNotepad", () => {
       { id: "note_hold", fade_ms: 80 },
       { id: "note_raise" },
     ]);
-    h.notepad.dispose();
   });
 
   it("set(true) while lowering plays nothing; after the lower finishes, the next set(true) raises", () => {
@@ -282,7 +274,6 @@ describe("createHeldNotepad", () => {
       { id: "note_lower", fade_ms: 80 },
       { id: "note_raise" },
     ]);
-    h.notepad.dispose();
   });
 
   it.each([
@@ -313,7 +304,6 @@ describe("createHeldNotepad", () => {
     expect(findNotepadMesh(h.scene)?.visible).toBe(false);
     h.notepad.set(true);
     expect(h.motion.played).toEqual(expected);
-    h.notepad.dispose();
   });
 
   it("a model swap while holding hides it", () => {
@@ -331,7 +321,22 @@ describe("createHeldNotepad", () => {
     expect(h.notepad.isHeld()).toBe(false);
     expect(findNotepadMesh(h.scene)?.visible).toBe(false);
     expect(h.motion.played).toEqual([{ id: "note_raise" }, { id: "note_hold", fade_ms: 80 }]);
-    h.notepad.dispose();
+  });
+
+  it("a raise whose playMotion returns null leaves it hidden and a later set(true) tries again", () => {
+    const h = createHarness();
+    h.notepad.onVrmLoaded?.(h.rig.vrm);
+    h.motion.setIgnoreRequests(true);
+
+    h.notepad.set(true);
+    expect(h.notepad.isHeld()).toBe(false);
+    expect(findNotepadMesh(h.scene)?.visible).toBe(false);
+
+    h.motion.setIgnoreRequests(false);
+    h.notepad.set(true);
+    expect(h.motion.played).toEqual([{ id: "note_raise" }, { id: "note_raise" }]);
+    h.step(1.14);
+    expect(h.notepad.isHeld()).toBe(true);
   });
 
   it("fades opacity 0 to 1 over 0.14 s from half the raise, and holds at the wrist midpoint plus the offset", () => {
@@ -343,7 +348,11 @@ describe("createHeldNotepad", () => {
     expect(material.opacity).toBe(0);
     expect(mesh.visible).toBe(false);
 
-    h.step(1.14);
+    h.step(0.9);
+    expect(material.opacity).toBe(0);
+    expect(mesh.visible).toBe(false);
+
+    h.step(0.24);
     expect(material.opacity).toBe(1);
 
     h.motion.finish("note_raise");
@@ -352,6 +361,5 @@ describe("createHeldNotepad", () => {
     expect(mesh.position.x).toBeCloseTo(0.04, 6);
     expect(mesh.position.y).toBeCloseTo(0.947, 6);
     expect(mesh.position.z).toBeCloseTo(0.36, 6);
-    h.notepad.dispose();
   });
 });

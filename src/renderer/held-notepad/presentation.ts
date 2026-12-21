@@ -17,5 +17,5 @@ export const NOTEPAD_FADE_S = 0.14;
 
 /** Raises the pad from the wrists' midpoint so her hands sit at its lower third (height / 6 ≈ 0.047 m). */
 export const NOTEPAD_Y_OFFSET_M = 0.047;
-/** Keeps the sheet just in front of her hands so they do not cut through it. */
+/** Keeps the sheet 2 cm in front of her hands; +Z points toward her front in her facing frame, the way the held pill's -Z pocket sits behind them. */
 export const NOTEPAD_Z_OFFSET_M = 0.02;

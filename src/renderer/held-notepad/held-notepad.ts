@@ -2,7 +2,6 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
-import type { Logger } from "../../logger";
 import { captureFacingHands, type FacingHands, facingLocalToWorld } from "../geometry/facing-frame";
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
@@ -31,7 +30,6 @@ export interface HeldNotepadDeps {
   scene: THREE.Scene;
   motion: Pick<MotionPlayback, "playMotion" | "current" | "onMotionChange">;
   clips: Pick<ClipLibrary, "duration">;
-  log: Pick<Logger, "error">;
 }
 
 export interface HeldNotepadParticipant extends VrmParticipant {
@@ -51,8 +49,6 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
   let rightHandBone: THREE.Object3D | null = null;
   let baseYaw = 0;
   let phase: NotepadPhase = "idle";
-  let pendingRaise = false;
-  let awaitingReset = false;
   let opacity = 0;
   let fadeFrom = 0;
   let fadeTarget = 0;
@@ -156,23 +152,22 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
   }
 
   function finishLower(): void {
-    const raise = pendingRaise;
-    pendingRaise = false;
     phase = "idle";
     hide();
-    if (raise) startRaise();
   }
 
   function drop(): void {
     phase = "idle";
-    pendingRaise = false;
-    awaitingReset = true;
     hide();
   }
 
   const stopMotionWatch = motion.onMotionChange((event) => {
-    if (event.type !== "ended") return;
+    if (event.type === "started") {
+      if (phase !== "idle" && event.motion.id !== AWAITED_CLIP_ID[phase]) drop();
+      return;
+    }
     if (event.reason === "replaced") {
+      // recoverFailedMotion can emit ended replaced without a started event.
       if (phase !== "idle" && event.id === AWAITED_CLIP_ID[phase]) drop();
       return;
     }
@@ -196,22 +191,14 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
       leftHandBone = null;
       rightHandBone = null;
       phase = "idle";
-      pendingRaise = false;
-      awaitingReset = false;
       hide();
     },
 
     set(on) {
       if (on) {
-        if (phase === "lowering") {
-          pendingRaise = true;
-          return;
-        }
-        if (phase === "idle" && !awaitingReset) startRaise();
+        if (phase === "idle") startRaise();
         return;
       }
-      awaitingReset = false;
-      pendingRaise = false;
       if (phase === "raising" || phase === "holding") startLower();
     },
 
