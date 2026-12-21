@@ -394,6 +394,18 @@ describe("wireVoicePipeline", () => {
     expect(state.voice.voiceStatus?.()).toBe("unreachable");
   });
 
+  it("reports voice off once a sentence found no voice for her", async () => {
+    const state = setup();
+    state.setActiveSpeaker({ id: "", ref_url: "" });
+    // Nothing has looked for her voice yet: the list may still be on its way.
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    await state.voice.speechPlayback.speakAsideAndWait("Hello?");
+
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    expect(state.voice.voiceAvailable()).toBe(false);
+  });
+
   // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
   // for the very conditions (toggle off, no server, no voice) that are not failures.
   it.each([
