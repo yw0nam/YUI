@@ -1,13 +1,7 @@
 /** Markup pieces the Plugins page's sections share. */
 
-import {
-  createContext,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { clsx } from "clsx";
+import { createContext, type ReactNode, type RefObject, useContext, useState } from "react";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { readPresetEntry } from "../../../../settings/preset/active-preset";
 import { Glyph } from "../../../../ui/glyph/glyph";
@@ -208,12 +202,9 @@ export function KeyedBlock({
   children?: ReactNode;
 }) {
   const animate = useContext(EnterOnMount);
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (animate.current) ref.current?.classList.add("yui-keyed-enter");
-  }, [animate]);
+  const [enter] = useState(() => animate.current);
   return (
-    <div ref={ref} className={className} {...rest}>
+    <div className={clsx(className, enter && "yui-keyed-enter")} {...rest}>
       {children}
     </div>
   );

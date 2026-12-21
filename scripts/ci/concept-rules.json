@@ -176,28 +176,7 @@
         "exclude": ["src/**/*.test.tsx"]
       }
     ],
-    "baseline": [
-      {
-        "file": "src/features/quick-controls/ui/connection/chat/chat-type.tsx",
-        "text": ".classList.",
-        "count": 2
-      },
-      {
-        "file": "src/features/quick-controls/ui/listening/readings/readings-section.tsx",
-        "text": ".classList.",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/plugins/plugin-parts.tsx",
-        "text": ".classList.",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/sections/endpoint-fields/endpoint-row.tsx",
-        "text": ".classList.",
-        "count": 1
-      }
-    ],
+    "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/1982"
   },
   {
@@ -320,7 +299,6 @@
       }
     ],
     "baseline": [
-      { "file": "src/app/stage/wire-pet-stage.ts", "text": ".getCharacterAnchor(", "count": 1 },
       {
         "file": "src/features/devtools/ui/motion-preview/perch-hook.ts",
         "text": ".getPerchProbe(",
