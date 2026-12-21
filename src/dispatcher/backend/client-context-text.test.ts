@@ -302,7 +302,7 @@ describe("renderClientContext — body line", () => {
         for_min: 4,
         mouth: "taped" as const,
       },
-      "body: standing, mouth taped (for 4min)",
+      "body: standing (for 4min), mouth taped",
     ],
     [
       "mouth taped while holding the Quit pill",
@@ -314,7 +314,7 @@ describe("renderClientContext — body line", () => {
         mouth: "taped" as const,
         holding: "quit_pill" as const,
       },
-      "body: standing, mouth taped, holding the Quit pill (for 4min)",
+      "body: standing, holding the Quit pill (for 4min), mouth taped",
     ],
     [
       "stepped aside",
