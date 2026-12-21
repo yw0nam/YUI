@@ -1229,7 +1229,11 @@
   .yui-bubble[data-look="paper"] .yui-bubble__box::after {
     display: none;
   }
-  .yui-bubble[data-look="paper"] .yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text {
+  /* The same selector as the ruled lines' rule, so this later rule wins. */
+  .yui-bubble[data-look="paper"]:not(.is-typing, .is-streaming) .yui-bubble__scroll:not(
+      .yui-bubble__measure
+    )
+    > .yui-bubble__text {
     background-image: none;
   }
 }
