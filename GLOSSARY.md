@@ -382,6 +382,10 @@ _Avoid_: emote, emoji, sticker, effect
 An X of tape on her mouth while her voice cannot speak. When it shows is in `docs/agent-guide/design/mouth-tape.md`.
 _Avoid_: gag, mask, mute mark
 
+**Notepad**:
+The small pad she holds in both hands while a reply she began with her mouth taped is on her bubble; it carries scribbles, never her words. Its rule is in `docs/agent-guide/design/notepad.md`.
+_Avoid_: speech note, memo, sign
+
 **Bubble display**:
 The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.
 _Avoid_: bubble persist, keep bubble, silent bubble

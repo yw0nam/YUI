@@ -26,6 +26,7 @@ import type {
   ToolPanelsPresentation,
 } from "./tool-panels/presentation";
 
+export { NOTEPAD_CLIP_IDS } from "./held-notepad/presentation";
 export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { FaceLease, HeldPillEvent, HeldPillPresentation, MotionChangeEvent, MotionClaim };
 
