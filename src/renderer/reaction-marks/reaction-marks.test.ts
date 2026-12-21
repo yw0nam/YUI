@@ -233,4 +233,58 @@ describe("createReactionMarks", () => {
       ),
     ).toBe(true);
   });
+
+  it("anchors blush lower at cheek height than head-anchored marks", () => {
+    const screenY = (kind: string): number => {
+      const h = makeHarness();
+      h.marks.show(kind as never, "free");
+      h.marks.step(0.2, h.camera);
+      const projected = onlyMesh(h.scene).position.clone().project(h.camera);
+      return (0.5 - projected.y * 0.5) * MOUNT_H;
+    };
+
+    expect(screenY("blush")).toBeGreaterThan(screenY("question"));
+  });
+
+  it("flips to the opposite side when the preferred side lacks head clearance", () => {
+    const h = makeHarness();
+    // Place head near the right side so right clearance is < 14 px while head stays inside the mount.
+    h.head.position.set(0.24, 1.4, 0);
+    h.head.updateMatrixWorld(true);
+    h.marks.setHand("right");
+    h.marks.show("exclamation" as never, "free");
+    h.marks.step(0.2, h.camera);
+
+    const headX = screenX(h.head.getWorldPosition(new THREE.Vector3()), h.camera);
+    const markX = screenX(onlyMesh(h.scene).position, h.camera);
+    expect(markX).toBeLessThan(headX);
+  });
+
+  it("harmonizes bulb core stroke width to 34 units for 21 px legibility", () => {
+    const widths: number[] = [];
+    const props: Record<string, unknown> = {};
+    const proxy = new Proxy(props, {
+      get(target, prop: string) {
+        if (prop in target) return target[prop];
+        return (..._args: unknown[]) => {
+          if (prop === "stroke" && typeof target.lineWidth === "number") {
+            widths.push(target.lineWidth);
+          }
+          return prop === "createLinearGradient" ? { addColorStop() {} } : undefined;
+        };
+      },
+      set(target, prop: string, value) {
+        target[prop] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => proxy) as never);
+    const h = makeHarness();
+    widths.length = 0;
+
+    h.marks.show("bulb", "free");
+    h.marks.step(0.05, h.camera);
+
+    expect(widths).toContain(34);
+  });
 });
