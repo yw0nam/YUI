@@ -7,6 +7,7 @@ import type {
   TtsProviderAdapter,
   TtsSynthCallOptions,
 } from "../tts-providers/tts-provider-adapter";
+import { isNoVoice } from "../voices/speaker-selection";
 
 /** Resolves the live provider and model's server-discovered voice schema for one synth. */
 export type ServerVoiceSchemaReader = (
@@ -80,7 +81,7 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
     },
     isReady: () => {
       const eps = deps.getEndpoints();
-      return Boolean(eps.tts_base_url && deps.getActiveSpeaker().id);
+      return Boolean(eps.tts_base_url) && !isNoVoice(deps.getActiveSpeaker().id);
     },
   };
 }

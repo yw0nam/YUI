@@ -3,6 +3,7 @@
 import type { ControlReactionKind } from "../../../contract/types";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { SelectionChangeCause } from "../../../io/assets/selection-store";
+import { isNoVoice } from "../../../io/voice/voices/speaker-selection";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import type { PlayfulGate } from "./playful-gate";
 
@@ -63,7 +64,11 @@ export function createControlReactions(deps: ControlReactionsDeps): {
     deps.speakerSelection.subscribe((active, cause) => {
       const previous = prevSpeakerId;
       prevSpeakerId = active.id;
-      if ((cause === "select" || cause === "reload") && previous !== "" && active.id === "") {
+      if (
+        (cause === "select" || cause === "reload") &&
+        !isNoVoice(previous) &&
+        isNoVoice(active.id)
+      ) {
         emit("voice_muted", "muted", now());
       }
     }),

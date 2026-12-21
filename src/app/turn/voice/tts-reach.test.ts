@@ -76,18 +76,68 @@ describe("createTtsReach", () => {
   });
 });
 
+describe("createTtsReach voice missing", () => {
+  it("keeps the voice missing while the next sentence asks the list again", async () => {
+    const held = heldRefresh();
+    const reach = createTtsReach({
+      refreshVoiceList: held.refreshVoiceList,
+      checkTtsServer: async () => null,
+    });
+    const noVoice = () => false;
+    const hasUrl = () => true;
+    const first = reach.ensureSpeaker(noVoice, hasUrl);
+    held.settle({ kind: "ok" });
+    await first;
+
+    void reach.ensureSpeaker(noVoice, hasUrl);
+
+    expect(reach.isVoiceMissing()).toBe(true);
+  });
+
+  it("forgets the missing voice once a sentence finds her voice", async () => {
+    const reach = createTtsReach({
+      refreshVoiceList: async () => ({ kind: "ok" }),
+      checkTtsServer: async () => null,
+    });
+    const hasUrl = () => true;
+    await reach.ensureSpeaker(() => false, hasUrl);
+
+    await reach.ensureSpeaker(() => true, hasUrl);
+
+    expect(reach.isVoiceMissing()).toBe(false);
+  });
+});
+
 describe("voiceOutputOf", () => {
   it.each([
-    ["off when TTS is disabled", { enabled: false, hasUrl: true, reachable: true }, "off"],
-    ["off when no TTS URL is set", { enabled: true, hasUrl: false, reachable: true }, "off"],
+    [
+      "off when TTS is disabled",
+      { enabled: false, hasUrl: true, reachable: true, noVoice: false },
+      "off",
+    ],
+    [
+      "off when no TTS URL is set",
+      { enabled: true, hasUrl: false, reachable: true, noVoice: false },
+      "off",
+    ],
     [
       "on when enabled, addressed and reachable",
-      { enabled: true, hasUrl: true, reachable: true },
+      { enabled: true, hasUrl: true, reachable: true, noVoice: false },
       "on",
     ],
     [
       "unreachable when enabled and addressed but the server did not answer",
-      { enabled: true, hasUrl: true, reachable: false },
+      { enabled: true, hasUrl: true, reachable: false, noVoice: false },
+      "unreachable",
+    ],
+    [
+      "off when the last sentence found no voice for her",
+      { enabled: true, hasUrl: true, reachable: true, noVoice: true },
+      "off",
+    ],
+    [
+      "unreachable when the server did not answer and no voice was found",
+      { enabled: true, hasUrl: true, reachable: false, noVoice: true },
       "unreachable",
     ],
   ] as const)("reports %s", (_name, input, expected) => {
