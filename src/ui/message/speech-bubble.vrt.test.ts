@@ -53,8 +53,9 @@ it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", asy
     onAllShown: allShown,
   });
   surfaces.beginSpeech();
-  surfaces.pushSpeech("I kept the **kettle** warm.\n\n");
-  surfaces.pushSpeech("- the report is ready\n- the rain stops by evening");
+  surfaces.pushSpeech(
+    "I kept the **kettle** warm.\nThe report is ready and the rain stops by evening.",
+  );
   surfaces.endSpeech();
   await shown;
   await document.fonts.ready;

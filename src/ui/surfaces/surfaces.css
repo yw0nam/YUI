@@ -1080,6 +1080,11 @@
 }
 
 /* ── Paper look — left-bound ruled sheet while she answers in writing (Mouth tape on) ── */
+.yui-bubble[data-look="paper"] {
+  --yui-paper-focus: var(--yui-accent-soft);
+  --yui-paper-danger: color-mix(in oklch, var(--yui-danger) 40%, var(--yui-ink));
+}
+
 .yui-bubble[data-look="paper"] .yui-cloud,
 .yui-bubble[data-look="paper"] .yui-cloud-glow {
   display: none;
@@ -1093,6 +1098,7 @@
   --yui-accent: var(--yui-paper-accent);
   --yui-accent-ink: var(--yui-paper-accent);
   --yui-accent-soft: color-mix(in oklch, var(--yui-paper-accent) 50%, transparent);
+  --yui-danger: var(--yui-paper-danger);
   --yui-edge: var(--yui-paper-rule);
   --yui-edge-strong: var(--yui-paper-edge);
   --yui-scrim: color-mix(in oklch, var(--yui-paper) 93%, var(--yui-ink));
@@ -1103,6 +1109,12 @@
   box-shadow:
     inset 0 0 0 1px var(--yui-paper-edge),
     var(--yui-float);
+}
+
+/* Focus ring sits outside the sheet over the desktop, so it keeps the window theme's accent. */
+.yui-bubble[data-look="paper"] .yui-bubble__box:focus-visible {
+  outline: 2px solid var(--yui-paper-focus);
+  outline-offset: 2px;
 }
 
 .yui-bubble[data-look="paper"].is-typing .yui-bubble__box,
@@ -1161,8 +1173,10 @@
   background-position: 0 -0.14em;
 }
 
-.yui-bubble[data-look="paper"] .yui-bubble__text table {
-  background: var(--yui-paper);
+/* Multi-block, non-paragraph block or image replies sit on plain paper so block margins never drift off the rules. */
+.yui-bubble[data-look="paper"] .yui-bubble__scroll:not(.yui-bubble__measure)
+  > .yui-bubble__text:has(> :nth-child(2), > span > :nth-child(2), > span > :not(p), img) {
+  background-image: none;
 }
 
 /* Keep the blinking caret inline on the last speech line while .yui-bubble__text is block for full-width rules. */
@@ -1174,6 +1188,8 @@
   .yui-bubble__scroll:not(.yui-bubble__measure)
   > .yui-bubble__text::after {
   content: "|";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: fallback for engines without CSS Content Level 3 alt text */
+  content: "|" / "";
   display: inline;
   width: 0.06em;
   margin-left: 0.1em;
@@ -1182,12 +1198,25 @@
   animation: yui-caret-blink 1s steps(2, jump-none) infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .yui-bubble[data-look="paper"].is-typing
+    .yui-bubble__scroll:not(.yui-bubble__measure)
+    > .yui-bubble__text::after {
+    animation: none !important;
+  }
+}
+
 @media (forced-colors: active) {
   .yui-bubble[data-look="paper"] .yui-bubble__box {
     background: Canvas;
     color: CanvasText;
-    border: 1px solid CanvasText;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
     box-shadow: none;
+  }
+  .yui-bubble[data-look="paper"] .yui-bubble__box:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
   .yui-bubble[data-look="paper"] .yui-bubble__box::before,
   .yui-bubble[data-look="paper"] .yui-bubble__box::after {
