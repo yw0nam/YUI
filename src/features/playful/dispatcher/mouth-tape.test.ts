@@ -78,21 +78,12 @@ describe("createMouthTapeReaction", () => {
     expect(tape).toEqual([true, false]);
   });
 
-  it("reads no more after dispose", () => {
+  it("takes the tape off on dispose and reads no more", () => {
     const { tape, reaction } = setup({ voiceOn: false, etiquetteAllows: true });
 
     reaction.lineShown(true);
     reaction.dispose();
     vi.advanceTimersByTime(1000);
-
-    expect(tape).toEqual([true, false]);
-  });
-
-  it("takes the tape off on dispose", () => {
-    const { tape, reaction } = setup({ voiceOn: false, etiquetteAllows: true });
-
-    reaction.lineShown(true);
-    reaction.dispose();
 
     expect(tape).toEqual([true, false]);
   });

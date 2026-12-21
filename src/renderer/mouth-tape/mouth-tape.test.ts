@@ -197,6 +197,23 @@ describe("createMouthTape", () => {
     expect(material.opacity).toBeLessThan(0.1);
   });
 
+  it("a hide begun mid-show goes on from the opacity the tape had", () => {
+    const h = makeHarness();
+    h.tape.onVrmLoaded(h.vrm);
+    h.tape.set(true);
+    h.step(0.014);
+    const material = (h.head.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    const shown = material.opacity;
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(1);
+
+    h.tape.set(false);
+    h.step(0.0014);
+
+    expect(material.opacity).toBeLessThan(shown);
+    expect(material.opacity).toBeGreaterThan(0);
+  });
+
   it("clamps the tape side to TAPE_MAX_M for a wide mouth and TAPE_MIN_M for a narrow one", () => {
     const wide = makeHarness({ mouthWidth: 0.1 });
     wide.tape.onVrmLoaded(wide.vrm);
