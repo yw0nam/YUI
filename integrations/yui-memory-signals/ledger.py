@@ -54,27 +54,34 @@ def state_lock(state_path: Path) -> Iterator[None]:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+def _backup_corrupt(state_path: Path, now_utc: datetime, reason: str) -> None:
+    stamp = now_utc.strftime("%Y%m%dT%H%M%SZ")
+    backup = state_path.with_name(f"{state_path.name}.corrupt-{stamp}")
+    try:
+        os.replace(state_path, backup)
+        print(
+            f"yui-memory-signals: corrupt ledger moved to {backup}: {reason}",
+            file=sys.stderr,
+        )
+    except OSError:
+        print(f"yui-memory-signals: unreadable ledger {state_path}: {reason}", file=sys.stderr)
+
+
 def load_sent(state_path: Path, now_utc: datetime) -> dict[str, str]:
     if not state_path.exists():
         return {}
     try:
         raw = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
-        stamp = now_utc.strftime("%Y%m%dT%H%M%SZ")
-        backup = state_path.with_name(f"{state_path.name}.corrupt-{stamp}")
-        try:
-            os.replace(state_path, backup)
-            print(
-                f"yui-memory-signals: corrupt ledger moved to {backup}: {err}",
-                file=sys.stderr,
-            )
-        except OSError:
-            print(f"yui-memory-signals: unreadable ledger {state_path}: {err}", file=sys.stderr)
+        _backup_corrupt(state_path, now_utc, str(err))
         return {}
     sent = raw.get("sent") if isinstance(raw, dict) else None
-    if not isinstance(sent, dict):
+    if not isinstance(sent, dict) or not all(
+        isinstance(key, str) and isinstance(value, str) for key, value in sent.items()
+    ):
+        _backup_corrupt(state_path, now_utc, "unexpected ledger shape")
         return {}
-    return {str(k): str(v) for k, v in sent.items() if isinstance(k, str) and isinstance(v, str)}
+    return dict(sent)
 
 
 def prune_stale(
