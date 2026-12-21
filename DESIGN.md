@@ -306,12 +306,10 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below.
+The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below. While her mouth is taped, the bubble switches to the paper look, whose left rings, margin rule and horizontal rules render that state rather than decoration under the Float Rule (§ 4, one shadow) and the "never decoratively" Do (§ 6).
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`
-
-The paper look's left spiral rings, margin rule and horizontal rules are a state display showing that she answers in writing while her mouth is taped, not decoration under the Float surfaces rule.
 
 ### Trigger line
 
