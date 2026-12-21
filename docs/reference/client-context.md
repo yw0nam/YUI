@@ -940,6 +940,8 @@ generate_express({
 
 While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id` and `voice` still apply.
 
+When the feeling changes across a turn, `angry`, `surprised`, `curious`, `thinking`, `embarrassed`, `sleepy`, and `motion_id: sheepish` (when no emotion mark applies) show a Reaction mark beside her head or cheek.
+
 All fields are optional. Include only the fields that should change.
 
 The tool declares `voice` only when the active TTS provider and model take a voice direction. Its properties are that provider's voice schema, plus a description that says the field directs how the speech around the call is spoken and that a plain reading omits it.

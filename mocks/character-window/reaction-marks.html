@@ -1,0 +1,3930 @@
+<!doctype html>
+<html lang="en" data-theme="dawn" data-reduced-motion="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reaction Marks Approval Sheet &amp; Live Stage Mock (#2653, #2654)</title>
+<!-- Standalone approval sheet and live motion preview for YUI #2653 (Reaction marks beside her head)
+     and #2654 (Reaction marks on touch, picked by Closeness; decisions in #2644).
+     Links the app's real tokens and switch/row stylesheets from ../../src/ui/...; mock-only staging
+     lives in <style>. Opens directly from disk with no build or server. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/switch/switch.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* Mock staging tokens (100% OKLCH warm neutrals; no pure black or white) */
+:root {
+  --rm-surface-page: var(--yui-panel-bg);
+  --rm-surface-raised: oklch(0.99 0.005 84);
+  --rm-surface-recess: oklch(0.945 0.009 80);
+
+  /* Test grounds for desktop contrast verification (WCAG 1.4.11) */
+  --rm-ground-dawn: oklch(0.968 0.007 84);
+  --rm-ground-hearth: oklch(0.175 0.014 70);
+  --rm-ground-midgray: oklch(0.50 0.008 72);
+  --rm-ground-amber: oklch(0.68 0.14 66);
+  --rm-ground-busy-light: oklch(0.935 0.008 82);
+  --rm-ground-busy-dark: oklch(0.19 0.015 250);
+
+  /* Busy desktop light doc tones */
+  --rm-desk-card: oklch(0.978 0.005 84);
+  --rm-desk-topbar: oklch(0.91 0.01 78);
+  --rm-desk-ink: oklch(0.36 0.02 64 / 0.54);
+  --rm-desk-ink-strong: oklch(0.28 0.02 60 / 0.76);
+  --rm-desk-line: oklch(0.35 0.02 62 / 0.14);
+
+  /* Busy desktop dark doc tones */
+  --rm-desk-dark-card: oklch(0.23 0.014 252);
+  --rm-desk-dark-topbar: oklch(0.17 0.014 252);
+  --rm-desk-dark-ink: oklch(0.76 0.014 240 / 0.62);
+  --rm-desk-dark-ink-strong: oklch(0.90 0.012 80 / 0.84);
+  --rm-desk-dark-line: oklch(0.88 0.01 240 / 0.14);
+
+  --rm-desk-icon-a: oklch(0.62 0.11 235);
+  --rm-desk-icon-b: oklch(0.64 0.13 148);
+  --rm-desk-icon-c: oklch(0.68 0.13 55);
+  --rm-desk-icon-d: oklch(0.58 0.14 24);
+  --rm-win-edge: oklch(0.34 0.025 60 / 0.38);
+  --rm-guide-line: oklch(0.54 0.13 240 / 0.72);
+  --rm-guide-cheek: oklch(0.62 0.16 12 / 0.78);
+  --rm-guide-flip: oklch(0.52 0.14 150 / 0.82);
+  --rm-guide-fill: oklch(0.54 0.13 240 / 0.09);
+
+  /* Mark color tokens for Dawn and Hearth (matching src/renderer/tool-panels/head-marks.ts) */
+  --rm-under-dawn: oklch(0.28 0.025 60);
+  --rm-under-hearth: oklch(0.18 0.015 62);
+  --rm-rim: oklch(0.97 0.018 84 / 0.46);
+  --rm-glint: oklch(0.985 0.015 86 / 0.68);
+  --rm-shadow-color: oklch(0.18 0.02 65 / 0.48);
+
+  --rm-accent-dawn-top: oklch(0.80 0.12 72);
+  --rm-accent-dawn-bot: oklch(0.68 0.15 62);
+  --rm-accent-hearth-top: oklch(0.90 0.09 80);
+  --rm-accent-hearth-bot: oklch(0.80 0.13 75);
+
+  --rm-red-dawn-top: oklch(0.73 0.16 30);
+  --rm-red-dawn-bot: oklch(0.58 0.20 26);
+  --rm-red-hearth-top: oklch(0.81 0.14 30);
+  --rm-red-hearth-bot: oklch(0.68 0.19 26);
+
+  --rm-pink-dawn-top: oklch(0.83 0.11 14);
+  --rm-pink-dawn-bot: oklch(0.66 0.18 10);
+  --rm-pink-hearth-top: oklch(0.87 0.08 14);
+  --rm-pink-hearth-bot: oklch(0.72 0.16 10);
+
+  /* Role pill tints */
+  --rm-tag-red-bg: oklch(0.58 0.20 26 / 0.12);
+  --rm-tag-red-ink: oklch(0.46 0.17 26);
+  --rm-tag-pink-bg: oklch(0.66 0.18 10 / 0.13);
+  --rm-tag-pink-ink: oklch(0.48 0.15 10);
+  --rm-tag-accent-bg: var(--yui-accent-faint);
+  --rm-tag-accent-ink: var(--yui-accent-ink);
+
+  /* Stylized companion silhouette palette */
+  --rm-char-hair: oklch(0.35 0.045 55);
+  --rm-char-hair-hi: oklch(0.47 0.055 58);
+  --rm-char-hair-line: oklch(0.24 0.03 55);
+  --rm-char-skin: oklch(0.91 0.032 72);
+  --rm-char-skin-shade: oklch(0.84 0.042 62);
+  --rm-char-eye: oklch(0.32 0.07 52);
+  --rm-char-eye-hi: oklch(0.98 0.01 85);
+  --rm-char-blush: oklch(0.72 0.14 16 / 0.45);
+  --rm-char-top: oklch(0.96 0.012 82);
+  --rm-char-cardigan: oklch(0.46 0.04 58);
+  --rm-char-skirt: oklch(0.34 0.035 55);
+  --rm-char-ribbon: oklch(0.64 0.14 58);
+  --rm-char-outline: oklch(0.26 0.025 58);
+}
+
+:root[data-theme="hearth"] {
+  --rm-surface-raised: oklch(0.205 0.014 70);
+  --rm-surface-recess: oklch(0.135 0.012 70);
+  --rm-win-edge: oklch(0.93 0.012 80 / 0.34);
+  --rm-tag-red-bg: oklch(0.68 0.19 26 / 0.18);
+  --rm-tag-red-ink: oklch(0.82 0.13 28);
+  --rm-tag-pink-bg: oklch(0.72 0.16 10 / 0.18);
+  --rm-tag-pink-ink: oklch(0.86 0.10 14);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--rm-surface-page);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sr-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Page layout */
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 32px) 72px;
+  display: grid;
+  gap: 36px;
+}
+
+/* Header */
+.page-head {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--yui-edge);
+}
+
+.page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--yui-text);
+}
+
+.page-lede {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--yui-text-dim);
+}
+
+/* Sticky toolbar */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin-inline: calc(clamp(16px, 3vw, 32px) * -1);
+  padding: 10px clamp(16px, 3vw, 32px);
+  background: var(--rm-surface-page);
+  border-bottom: 1px solid var(--yui-edge);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-label {
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+}
+
+/* Shared segmented control and quiet toggle buttons */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--rm-surface-raised);
+  overflow: hidden;
+}
+
+.seg button {
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.seg button + button {
+  border-left: 1px solid var(--yui-edge);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover {
+    color: var(--yui-text);
+    background: var(--yui-hover);
+  }
+  .btn:hover {
+    color: var(--yui-text);
+    border-color: var(--yui-edge-strong);
+    background: var(--yui-hover);
+  }
+  .btn--accent:hover {
+    background: var(--yui-accent-faint);
+    border-color: var(--yui-accent);
+    color: var(--yui-accent-ink);
+  }
+  .mark-card:hover {
+    border-color: var(--yui-edge-strong);
+  }
+  .trig-btn:hover {
+    border-color: var(--yui-edge-strong);
+    background: var(--yui-hover);
+  }
+  .matrix-btn:hover {
+    border-color: var(--yui-edge-strong);
+    background: var(--yui-hover);
+  }
+}
+
+.seg button:active {
+  transform: scale(0.97);
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.seg button:focus-visible,
+.btn:focus-visible,
+.mark-card:focus-visible,
+.trig-btn:focus-visible,
+.matrix-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--rm-surface-raised);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn[aria-pressed="true"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.btn--accent {
+  border-color: var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yui-track);
+  flex: none;
+}
+
+.status-dot.is-on {
+  background: var(--yui-accent);
+}
+
+.toolbar-spacer {
+  margin-left: auto;
+}
+
+/* Section headers */
+.section {
+  display: grid;
+  gap: 20px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.section-title-wrap {
+  display: grid;
+  gap: 4px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--yui-text);
+}
+
+.section-sub {
+  margin: 0;
+  max-width: 70ch;
+  font-size: var(--yui-fs-body);
+  color: var(--yui-text-dim);
+}
+
+.section-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* Section 1: Approval Sheet + 512x512 Inspector */
+.sheet-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 536px);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .sheet-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.roster-column {
+  display: grid;
+  gap: 22px;
+}
+
+.roster-band {
+  display: grid;
+  gap: 10px;
+}
+
+.band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--yui-edge);
+}
+
+.band-title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.band-note {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+.mark-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 680px) {
+  .mark-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mark-card {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--rm-surface-raised);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background var(--yui-dur-fast) var(--yui-ease);
+}
+
+/* Neutral selection (DESIGN.md: keep selection neutral; amber stays on switches, focus and hover) */
+.mark-card[aria-pressed="true"] {
+  border-color: var(--yui-edge-strong);
+  background: var(--yui-selected);
+  box-shadow: inset 0 0 0 1px var(--yui-edge-strong);
+}
+
+/* Swatch strips inside mark cards: Dawn | Hearth | Active stress ground | Live 21px proof */
+.swatch-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 68px;
+  gap: 4px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sheet-layout[data-ground="single"] .swatch-row {
+  grid-template-columns: minmax(0, 1fr) 74px;
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.sheet-layout[data-ground="single"] .swatch--dawn-col,
+.sheet-layout[data-ground="single"] .swatch--hearth-col {
+  display: none;
+}
+
+/* Ground styles shared by sheet swatches, inspector canvas, and 21px stamp wells */
+.bg-dawn {
+  background: var(--rm-ground-dawn);
+  border: 1px solid oklch(0.35 0.03 60 / 0.12);
+}
+
+.bg-hearth {
+  background: var(--rm-ground-hearth);
+  border: 1px solid oklch(0.95 0.01 80 / 0.1);
+}
+
+.bg-busy-light {
+  background: var(--rm-ground-busy-light);
+  border: 1px solid oklch(0.35 0.03 60 / 0.15);
+}
+
+.bg-busy-dark {
+  background: var(--rm-ground-busy-dark);
+  border: 1px solid oklch(0.92 0.01 240 / 0.14);
+}
+
+.bg-midgray {
+  background: var(--rm-ground-midgray);
+  border: 1px solid oklch(0.25 0.01 70 / 0.22);
+}
+
+.bg-amber {
+  background: var(--rm-ground-amber);
+  border: 1px solid oklch(0.45 0.1 62 / 0.3);
+}
+
+.bg-split {
+  background: linear-gradient(
+    90deg,
+    var(--rm-ground-dawn) 0 50%,
+    var(--rm-ground-hearth) 50% 100%
+  );
+  border: 1px solid var(--yui-edge);
+}
+
+/* Busy backdrop layers (light and dark document lines + desktop app icons) */
+.busy-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.busy-doc {
+  position: absolute;
+  inset: 6px 6px 6px 6px;
+  border-radius: 4px;
+  background: var(--rm-desk-card);
+  border: 1px solid var(--rm-desk-line);
+  padding: 5px 6px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  font-family: var(--yui-font-mono);
+  font-size: 8.5px;
+  line-height: 1.3;
+  color: var(--rm-desk-ink);
+  user-select: none;
+}
+
+.busy-doc--dark {
+  background: var(--rm-desk-dark-card);
+  border-color: var(--rm-desk-dark-line);
+  color: var(--rm-desk-dark-ink);
+}
+
+.busy-doc__head {
+  font-weight: 600;
+  color: var(--rm-desk-ink-strong);
+  border-bottom: 1px solid var(--rm-desk-line);
+  padding-bottom: 2px;
+}
+
+.busy-doc--dark .busy-doc__head {
+  color: var(--rm-desk-dark-ink-strong);
+  border-bottom-color: var(--rm-desk-dark-line);
+}
+
+.busy-icons {
+  position: absolute;
+  right: 5px;
+  top: 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.busy-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: 0.78;
+}
+
+.busy-icon--a { background: var(--rm-desk-icon-a); }
+.busy-icon--b { background: var(--rm-desk-icon-b); }
+.busy-icon--c { background: var(--rm-desk-icon-c); }
+.busy-icon--d { background: var(--rm-desk-icon-d); }
+
+/* Swatch tags at >= 11px Caption step (var(--yui-fs-caption)) */
+.swatch__tag {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  z-index: 2;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  background: oklch(0.985 0.008 85 / 0.86);
+  color: oklch(0.28 0.02 60);
+}
+
+.bg-hearth .swatch__tag,
+.bg-busy-dark .swatch__tag {
+  background: oklch(0.18 0.014 70 / 0.86);
+  color: oklch(0.86 0.014 78);
+}
+
+.swatch .mark-svg {
+  position: relative;
+  z-index: 1;
+  width: 62px;
+  height: 62px;
+  filter: drop-shadow(0 3px 5px var(--rm-shadow-color));
+}
+
+/* True 21px x 21px proof on min toggle and inside every card's 21px column */
+.sheet-layout[data-size="min"] .swatch .mark-svg,
+.swatch--min21 .mark-svg {
+  width: 21px;
+  height: 21px;
+  filter: drop-shadow(0 1px 2px var(--rm-shadow-color));
+}
+
+.mark-meta {
+  display: grid;
+  gap: 4px;
+}
+
+.mark-meta__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mark-id {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.mark-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.role-pill {
+  padding: 1px 6px;
+  border-radius: var(--yui-radius-pill);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.role-pill--accent {
+  background: var(--rm-tag-accent-bg);
+  color: var(--rm-tag-accent-ink);
+}
+
+.role-pill--red {
+  background: var(--rm-tag-red-bg);
+  color: var(--rm-tag-red-ink);
+}
+
+.role-pill--pink {
+  background: var(--rm-tag-pink-bg);
+  color: var(--rm-tag-pink-ink);
+}
+
+.role-pill--cheek {
+  background: var(--yui-selected);
+  color: var(--yui-text-dim);
+}
+
+.mark-trigger {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  line-height: 1.35;
+}
+
+/* Sticky 512x512 Inspector */
+.inspector {
+  position: sticky;
+  top: 60px;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius);
+  background: var(--rm-surface-raised);
+}
+
+.inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspector-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.inspector-title h3 {
+  margin: 0;
+  font-family: var(--yui-font-mono);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.inspector-title span {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+.inspector-canvas-wrap {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid var(--yui-edge);
+}
+
+.inspector-canvas {
+  position: relative;
+  width: 100%;
+  max-width: 512px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+}
+
+.inspector-canvas.is-true-512 {
+  width: 512px;
+  height: 512px;
+  max-width: none;
+}
+
+.inspector-busy {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+.inspector-canvas.has-busy .inspector-busy {
+  display: block;
+}
+
+.inspector-busy .busy-doc {
+  inset: 18px 84px 18px 18px;
+  padding: 16px 18px;
+  font-size: 13px;
+  gap: 9px;
+}
+
+.inspector-busy .busy-icons {
+  right: 18px;
+  top: 18px;
+  gap: 12px;
+}
+
+.inspector-busy .busy-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.inspector-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.inspector-canvas.show-grid .inspector-grid {
+  opacity: 1;
+}
+
+.inspector-mark {
+  position: relative;
+  z-index: 2;
+  width: 88%;
+  height: 88%;
+  display: grid;
+  place-items: center;
+}
+
+.inspector-mark .mark-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 10px 22px var(--rm-shadow-color));
+}
+
+/* True 21px x 21px stamp rendered directly on the inspected ground and theme */
+.inspector-minstamp {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-scrim-strong);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-dim);
+}
+
+.inspector-minwell {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+
+.inspector-minstamp .mark-svg {
+  position: relative;
+  z-index: 1;
+  width: 21px;
+  height: 21px;
+  filter: drop-shadow(0 1px 2px var(--rm-shadow-color));
+}
+
+.inspector-dim {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-dim);
+}
+
+.inspector-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.meta-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 6px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+}
+
+.meta-dl dt {
+  color: var(--yui-text-mute);
+  font-weight: 500;
+}
+
+.meta-dl dd {
+  margin: 0;
+  color: var(--yui-text);
+  overflow-wrap: break-word;
+}
+
+.meta-dl code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--yui-selected);
+}
+
+/* Section 2: Live 400x600 Character Stage */
+.stage-layout {
+  display: grid;
+  grid-template-columns: 480px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1060px) {
+  .stage-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage-col {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.stage-subbar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Desktop framing around the true 400x600 pet window */
+.desk-frame {
+  position: relative;
+  width: 480px;
+  max-width: 100%;
+  height: 660px;
+  border-radius: 12px;
+  border: 1px solid var(--yui-edge-strong);
+  overflow: hidden;
+  background: var(--rm-ground-busy-light);
+}
+
+.desk-frame[data-desk="dawn"] { background: var(--rm-ground-dawn); }
+.desk-frame[data-desk="hearth"] { background: var(--rm-ground-hearth); }
+.desk-frame[data-desk="midgray"] { background: var(--rm-ground-midgray); }
+.desk-frame[data-desk="amber"] { background: var(--rm-ground-amber); }
+.desk-frame[data-desk="busy-light"] { background: var(--rm-ground-busy-light); }
+.desk-frame[data-desk="busy-dark"] { background: var(--rm-ground-busy-dark); }
+
+.desk-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.desk-frame[data-desk="busy-light"] .desk-wallpaper--light,
+.desk-frame[data-desk="busy-dark"] .desk-wallpaper--dark {
+  opacity: 1;
+}
+
+.desk-window-mock {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  right: 84px;
+  bottom: 24px;
+  border-radius: 10px;
+  background: var(--rm-desk-card);
+  border: 1px solid var(--rm-desk-line);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 28px 1fr;
+}
+
+.desk-wallpaper--dark .desk-window-mock {
+  background: var(--rm-desk-dark-card);
+  border-color: var(--rm-desk-dark-line);
+}
+
+.desk-window-mock__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--rm-desk-topbar);
+  border-bottom: 1px solid var(--rm-desk-line);
+  font-size: var(--yui-fs-caption);
+  color: var(--rm-desk-ink-strong);
+}
+
+.desk-wallpaper--dark .desk-window-mock__bar {
+  background: var(--rm-desk-dark-topbar);
+  border-bottom-color: var(--rm-desk-dark-line);
+  color: var(--rm-desk-dark-ink-strong);
+}
+
+.desk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.desk-window-mock__body {
+  padding: 14px 16px;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.75;
+  color: var(--rm-desk-ink);
+  user-select: none;
+}
+
+.desk-wallpaper--dark .desk-window-mock__body {
+  color: var(--rm-desk-dark-ink);
+}
+
+.desk-window-mock__body strong {
+  color: var(--rm-desk-ink-strong);
+  font-weight: 600;
+}
+
+.desk-wallpaper--dark .desk-window-mock__body strong {
+  color: var(--rm-desk-dark-ink-strong);
+}
+
+.desk-shortcuts {
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.desk-shortcut {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: var(--yui-fs-caption);
+  color: var(--rm-desk-ink-strong);
+}
+
+.desk-wallpaper--dark .desk-shortcut {
+  color: var(--rm-desk-dark-ink-strong);
+}
+
+.desk-shortcut__sq {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+}
+
+/* Real 400x600 transparent pet window */
+.pet-window {
+  position: absolute;
+  left: 40px;
+  top: 30px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--rm-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .desk-frame {
+    width: 100%;
+  }
+  .pet-window {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.pet-window__badge {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  z-index: 6;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-dim);
+  pointer-events: none;
+}
+
+.pet-window__hitnote {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 6;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  pointer-events: none;
+}
+
+/* Optional YUI chrome overlays inside 400x600 pet window (for mark-vs-chip & bubble overlap check) */
+.pet-status-strip {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+  pointer-events: none;
+}
+
+.pet-status-strip[hidden] {
+  display: none;
+}
+
+.pet-status-strip svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.pet-chip-col {
+  position: absolute;
+  top: 52px;
+  left: calc(50% + 3.5rem);
+  right: 8px;
+  z-index: 7;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.pet-window[data-hand="left"] .pet-chip-col {
+  left: 8px;
+  right: calc(50% + 3.5rem);
+}
+
+.pet-chip-col[hidden] {
+  display: none;
+}
+
+.pet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pet-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--yui-danger);
+}
+
+@keyframes rm-urgent-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--yui-danger-soft); }
+  50% { box-shadow: 0 0 0 5px oklch(0.45 0.13 35 / 0); }
+}
+
+.pet-chip__dot--urgent {
+  animation: rm-urgent-pulse 1.8s ease-in-out infinite;
+}
+
+.pet-window[data-dnd="true"] .pet-chip__dot--urgent,
+:root[data-reduced-motion="true"] .pet-chip__dot--urgent {
+  animation: none;
+}
+
+.pet-chip__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-accent);
+  color: var(--yui-ink);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pet-bubble {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 8%;
+  z-index: 7;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--yui-scrim);
+  border: 1.5px solid var(--yui-cloud-line);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  pointer-events: none;
+}
+
+.pet-bubble[hidden] {
+  display: none;
+}
+
+.pet-bubble__plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-dim);
+}
+
+/* Character layer inside 400x600 */
+.char-actor {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+
+.char-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 400px;
+  height: 600px;
+  overflow: visible;
+}
+
+.touch-zone {
+  cursor: pointer;
+  fill: oklch(0.68 0.15 62 / 0);
+  stroke: oklch(0.68 0.15 62 / 0);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  transition: fill var(--yui-dur-fast) var(--yui-ease), stroke var(--yui-dur-fast) var(--yui-ease);
+}
+
+.touch-zone:focus-visible {
+  fill: oklch(0.68 0.15 62 / 0.12);
+  stroke: oklch(0.68 0.15 62 / 0.65);
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .touch-zone:hover {
+    fill: oklch(0.68 0.15 62 / 0.12);
+    stroke: oklch(0.68 0.15 62 / 0.65);
+  }
+}
+
+/* Anchor & clamp debug guides */
+.anchor-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+.pet-window.show-guides .anchor-guides {
+  opacity: 1;
+}
+
+/* Click-through Reaction mark overlay layer (TOOL_PANELS_LAYER) */
+.mark-overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.live-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 80px;
+  height: 80px;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.live-mark .mark-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 7px var(--rm-shadow-color));
+}
+
+/* Live beat timeline under the 400x600 stage */
+.beat-card {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--rm-surface-raised);
+  display: grid;
+  gap: 10px;
+}
+
+.beat-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.beat-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text);
+}
+
+.beat-clock {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-dim);
+}
+
+.beat-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12.8fr 76.9fr 10.3fr;
+  gap: 3px;
+  height: 24px;
+}
+
+.beat-seg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--rm-surface-recess);
+  border: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-mute);
+  overflow: hidden;
+}
+
+.beat-seg__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: var(--yui-accent-faint);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.beat-seg.is-active {
+  border-color: var(--yui-accent-soft);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.beat-seg span {
+  position: relative;
+  z-index: 1;
+}
+
+.beat-log {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  min-height: 1.45em;
+}
+
+/* Right column: Trigger decks & Settings switch */
+.deck-col {
+  display: grid;
+  gap: 20px;
+}
+
+.deck-panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--rm-surface-raised);
+}
+
+.deck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deck-title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.deck-hint {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+.trig-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.trig-btn {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--rm-surface-page);
+  text-align: left;
+  font: inherit;
+  color: var(--yui-text);
+  cursor: pointer;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.trig-btn:active {
+  transform: scale(0.97);
+}
+
+.trig-btn.is-firing {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+}
+
+.trig-btn__cue {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.trig-btn__out {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.trig-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+}
+
+/* #2654 Touch Closeness Matrix */
+.closeness-legend {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.matrix-wrap {
+  overflow-x: auto;
+}
+
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--yui-fs-sub);
+}
+
+.matrix-table th,
+.matrix-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--yui-edge);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.matrix-table thead th {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  padding-top: 2px;
+}
+
+.matrix-table thead th.is-current {
+  color: var(--yui-text);
+}
+
+.matrix-table tbody th {
+  font-weight: 500;
+  color: var(--yui-text);
+  padding-right: 10px;
+}
+
+.matrix-table tbody tr:last-child th,
+.matrix-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.matrix-sub {
+  display: block;
+  font-size: var(--yui-fs-caption);
+  font-weight: 400;
+  color: var(--yui-text-mute);
+}
+
+.matrix-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--rm-surface-page);
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.matrix-btn:active {
+  transform: scale(0.97);
+}
+
+.matrix-btn.is-current-col {
+  border-color: var(--yui-edge-strong);
+}
+
+.matrix-btn.is-firing {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+}
+
+.matrix-btn__mini {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.matrix-btn__label {
+  display: grid;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.matrix-btn__mark {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+}
+
+.matrix-btn__face {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.calm-bar {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+
+.calm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spam-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.spam-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--yui-edge-strong);
+  background: transparent;
+}
+
+.spam-pip.is-lit {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent);
+}
+
+.spam-pip.is-spam {
+  border-color: var(--yui-danger);
+  background: var(--yui-danger);
+}
+
+.cooldown-pill {
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--rm-surface-page);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-dim);
+}
+
+/* Settings switch preview (uses real .yui-row and .yui-switch from src/ui/controls/) */
+.settings-group-preview {
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  overflow: hidden;
+}
+
+.settings-path {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.switch-note {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+/* Proposed DESIGN.md Reaction mark exception note */
+.exception-note {
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--rm-surface-raised);
+  display: grid;
+  gap: 6px;
+}
+
+.exception-note h3 {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.exception-note p {
+  margin: 0;
+  max-width: 74ch;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  color: var(--yui-text-dim);
+}
+
+/* Reduced motion override when page toggle is ON */
+:root[data-reduced-motion="true"] .seg button:active,
+:root[data-reduced-motion="true"] .btn:active,
+:root[data-reduced-motion="true"] .trig-btn:active,
+:root[data-reduced-motion="true"] .matrix-btn:active {
+  transform: none;
+}
+
+:root[data-reduced-motion="true"] .char-actor,
+:root[data-reduced-motion="true"] .yui-switch,
+:root[data-reduced-motion="true"] .yui-switch::after {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg button:active,
+  .btn:active,
+  .trig-btn:active,
+  .matrix-btn:active {
+    transform: none;
+  }
+  .char-actor,
+  .yui-switch,
+  .yui-switch::after {
+    transition: none;
+  }
+  .pet-chip__dot--urgent {
+    animation: none;
+  }
+}
+</style>
+</head>
+<body>
+<!-- Shared OKLCH linear gradients for Dawn and Hearth mark themes -->
+<svg class="sr-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="rm-grad-accent-dawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color: var(--rm-accent-dawn-top)"/>
+      <stop offset="100%" style="stop-color: var(--rm-accent-dawn-bot)"/>
+    </linearGradient>
+    <linearGradient id="rm-grad-accent-hearth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color: var(--rm-accent-hearth-top)"/>
+      <stop offset="100%" style="stop-color: var(--rm-accent-hearth-bot)"/>
+    </linearGradient>
+    <linearGradient id="rm-grad-red-dawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color: var(--rm-red-dawn-top)"/>
+      <stop offset="100%" style="stop-color: var(--rm-red-dawn-bot)"/>
+    </linearGradient>
+    <linearGradient id="rm-grad-red-hearth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color: var(--rm-red-hearth-top)"/>
+      <stop offset="100%" style="stop-color: var(--rm-red-hearth-bot)"/>
+    </linearGradient>
+    <linearGradient id="rm-grad-pink-dawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color: var(--rm-pink-dawn-top)"/>
+      <stop offset="100%" style="stop-color: var(--rm-pink-dawn-bot)"/>
+    </linearGradient>
+    <linearGradient id="rm-grad-pink-hearth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" style="stop-color: var(--rm-pink-hearth-top)"/>
+      <stop offset="100%" style="stop-color: var(--rm-pink-hearth-bot)"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<main class="page">
+  <header class="page-head">
+    <div class="page-meta">
+      <span>mocks/character-window/reaction-marks.html</span>
+      <span>#2653 · #2654</span>
+      <span>Decisions in #2644</span>
+      <span>Baseline art: src/renderer/tool-panels/head-marks.ts</span>
+    </div>
+    <h1 class="page-title">Reaction marks beside her head</h1>
+    <p class="page-lede">
+      Approval sheet for the eight new Reaction marks beside the existing question mark and light bulb from head-marks.ts, paired with a live 400 × 600 pet window stage verifying speech Express cue triggers (#2653) and touch Closeness reactions (#2654).
+    </p>
+  </header>
+
+  <div class="toolbar" role="region" aria-label="Global preview controls">
+    <div class="toolbar-group">
+      <span class="toolbar-label">Theme</span>
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-btn="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-btn="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <button type="button" class="btn" id="btnSlowMo" aria-pressed="false">3× slow-mo</button>
+      <button type="button" class="btn" id="btnReducedMotion" aria-pressed="false">Reduced motion</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button type="button" class="btn" id="btnMasterSwitchQuick" aria-pressed="true">
+        <span class="status-dot is-on" id="dotMasterQuick" aria-hidden="true"></span>
+        <span id="txtMasterQuick">Marks ON</span>
+      </button>
+    </div>
+
+    <div class="toolbar-group toolbar-spacer">
+      <span class="toolbar-label">Switch copy</span>
+      <div class="seg" role="group" aria-label="Switch label language">
+        <button type="button" data-lang-btn="en" aria-pressed="true">en</button>
+        <button type="button" data-lang-btn="ko" aria-pressed="false">ko</button>
+        <button type="button" data-lang-btn="ja" aria-pressed="false">ja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: Mark Approval Sheet -->
+  <section class="section" aria-labelledby="sec1Title">
+    <div class="section-head">
+      <div class="section-title-wrap">
+        <h2 class="section-title" id="sec1Title">1. Mark approval sheet (512 × 512 &amp; true 21 px inspection)</h2>
+        <p class="section-sub">
+          Unified 5-layer recipe from head-marks.ts (core stroke 34 to 42 units, protective dark under-stroke, ivory inner rim, lifted vertical gradient, specular glint). Every card includes a live 21 × 21 px stamp on the active stress ground and theme.
+        </p>
+      </div>
+      <div class="section-tools">
+        <div class="seg" role="group" aria-label="Sheet layout mode">
+          <button type="button" data-ground-mode="all" aria-pressed="true">Side-by-side</button>
+          <button type="button" data-ground-mode="single" aria-pressed="false">Single ground</button>
+        </div>
+        <div class="seg" role="group" aria-label="Stress backdrop">
+          <button type="button" data-stress-bg="busy-light" aria-pressed="true">Busy light</button>
+          <button type="button" data-stress-bg="busy-dark" aria-pressed="false">Busy dark</button>
+          <button type="button" data-stress-bg="midgray" aria-pressed="false">Mid-gray 0.5</button>
+          <button type="button" data-stress-bg="amber" aria-pressed="false">Amber</button>
+        </div>
+        <div class="seg" role="group" aria-label="Specimen size">
+          <button type="button" data-size-btn="specimen" aria-pressed="true">Specimen</button>
+          <button type="button" data-size-btn="min" aria-pressed="false">All 21 px</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-layout" id="sheetLayout" data-ground="all" data-size="specimen">
+      <div class="roster-column">
+        <div class="roster-band">
+          <div class="band-head">
+            <h3 class="band-title">New marks (8)</h3>
+            <span class="band-note">Anger red · blush &amp; heart pink · others theme accent · stress &amp; 21 px follow Dawn/Hearth toggle</span>
+          </div>
+          <div class="mark-grid" id="newMarksGrid"></div>
+        </div>
+
+        <div class="roster-band">
+          <div class="band-head">
+            <h3 class="band-title">Existing baseline (2)</h3>
+            <span class="band-note">Ported from src/renderer/tool-panels/head-marks.ts (harmonized halo &amp; 21 px legibility)</span>
+          </div>
+          <div class="mark-grid" id="baselineMarksGrid"></div>
+        </div>
+      </div>
+
+      <aside class="inspector" aria-label="512 by 512 mark inspector">
+        <div class="inspector-head">
+          <div class="inspector-title">
+            <h3 id="inspId">anger</h3>
+            <span id="inspName">Anger symbol</span>
+          </div>
+          <button type="button" class="btn btn--accent" id="btnInspPreview">Preview on character</button>
+        </div>
+
+        <div class="inspector-canvas-wrap">
+          <div class="inspector-canvas bg-split" id="inspCanvas">
+            <div class="inspector-busy" id="inspBusyLayer" aria-hidden="true"></div>
+
+            <svg class="inspector-grid" viewBox="0 0 512 512" aria-hidden="true">
+              <rect x="44" y="44" width="424" height="424" fill="none" stroke="oklch(0.54 0.13 240 / 0.42)" stroke-width="1.5" stroke-dasharray="6 6"/>
+              <line x1="256" y1="0" x2="256" y2="512" stroke="oklch(0.54 0.13 240 / 0.34)" stroke-width="1"/>
+              <line x1="0" y1="256" x2="512" y2="256" stroke="oklch(0.54 0.13 240 / 0.34)" stroke-width="1"/>
+              <circle cx="256" cy="256" r="192" fill="none" stroke="oklch(0.54 0.13 240 / 0.24)" stroke-width="1" stroke-dasharray="4 4"/>
+            </svg>
+
+            <div class="inspector-mark" id="inspMarkSlot"></div>
+
+            <div class="inspector-minstamp" title="Exact 21 x 21 px stamp on the inspected ground and theme">
+              <span class="inspector-minwell" id="inspMinWell"></span>
+              <span id="inspMinLabel">21 × 21 px</span>
+            </div>
+            <span class="inspector-dim" id="inspDimBadge">512 × 512 vector</span>
+          </div>
+        </div>
+
+        <div class="inspector-bar">
+          <div class="seg" role="group" aria-label="Inspector ground">
+            <button type="button" data-insp-bg="split" aria-pressed="true">Split</button>
+            <button type="button" data-insp-bg="dawn" aria-pressed="false">Dawn</button>
+            <button type="button" data-insp-bg="hearth" aria-pressed="false">Hearth</button>
+            <button type="button" data-insp-bg="busy-light" aria-pressed="false">Busy L</button>
+            <button type="button" data-insp-bg="busy-dark" aria-pressed="false">Busy D</button>
+            <button type="button" data-insp-bg="midgray" aria-pressed="false">Gray 0.5</button>
+            <button type="button" data-insp-bg="amber" aria-pressed="false">Amber</button>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn" id="btnInspGrid" aria-pressed="false">Grid</button>
+            <button type="button" class="btn" id="btnInspTrue512" aria-pressed="false">True 512 px</button>
+          </div>
+        </div>
+
+        <dl class="meta-dl" id="inspMeta"></dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SECTION 2: Live 400x600 Character Stage -->
+  <section class="section" id="stageSection" aria-labelledby="sec2Title">
+    <div class="section-head">
+      <div class="section-title-wrap">
+        <h2 class="section-title" id="sec2Title">2. Live 400 × 600 head and cheek anchor preview</h2>
+        <p class="section-sub">
+          Per-mark ink bounds clamped to the 12 px window margin with automatic opposite-side flip when head clearance drops below 14 px, real manpu timing (0.20 s enter, 1.20 s hold, 0.16 s exit), chip/bubble overlap checks, and direct body touch zones.
+        </p>
+      </div>
+      <div class="section-tools">
+        <div class="seg" role="group" aria-label="Character posture">
+          <button type="button" data-posture-btn="standing" aria-pressed="true">Standing (center)</button>
+          <button type="button" data-posture-btn="sitting" aria-pressed="false">Sitting (right edge)</button>
+          <button type="button" data-posture-btn="peeking" aria-pressed="false">Peeking (left edge)</button>
+        </div>
+        <div class="seg" role="group" aria-label="Dominant hand">
+          <button type="button" data-hand-btn="right" aria-pressed="true">Right hand</button>
+          <button type="button" data-hand-btn="left" aria-pressed="false">Left hand</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-layout">
+      <!-- Left: 400x600 Pet Window -->
+      <div class="stage-col">
+        <div class="stage-subbar">
+          <div class="seg" role="group" aria-label="Stage desktop backdrop">
+            <button type="button" data-desk-btn="busy-light" aria-pressed="true">Busy L</button>
+            <button type="button" data-desk-btn="busy-dark" aria-pressed="false">Busy D</button>
+            <button type="button" data-desk-btn="midgray" aria-pressed="false">Gray 0.5</button>
+            <button type="button" data-desk-btn="amber" aria-pressed="false">Amber</button>
+            <button type="button" data-desk-btn="dawn" aria-pressed="false">Dawn</button>
+            <button type="button" data-desk-btn="hearth" aria-pressed="false">Hearth</button>
+          </div>
+        </div>
+
+        <div class="stage-subbar">
+          <div class="toolbar-group">
+            <button type="button" class="btn" id="btnGuides" aria-pressed="false">Anchor guides</button>
+            <button type="button" class="btn" id="btnOverlayChips" aria-pressed="false">Status + chips</button>
+            <button type="button" class="btn" id="btnOverlayBubble" aria-pressed="false">Speech bubble</button>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn" id="btnDnd" aria-pressed="false">DND</button>
+            <button type="button" class="btn btn--accent" id="btnReplay">Replay</button>
+          </div>
+        </div>
+
+        <div class="desk-frame" id="deskFrame" data-desk="busy-light">
+          <!-- Busy light wallpaper -->
+          <div class="desk-wallpaper desk-wallpaper--light" aria-hidden="true">
+            <div class="desk-window-mock">
+              <div class="desk-window-mock__bar">
+                <span class="desk-dot"></span>
+                <span class="desk-dot"></span>
+                <span class="desk-dot"></span>
+                <span>notes.md · Workspace</span>
+              </div>
+              <div class="desk-window-mock__body">
+                <div><strong># Release checklist (#2653, #2654)</strong></div>
+                <div>- Approve 8 new marks on light, dark, gray, amber</div>
+                <div>- Enter 0.20 s · hold 1.20 s · exit 0.16 s</div>
+                <div>- Blush anchored at cheek height beside head</div>
+                <div>- Flip side when clamp drops clearance &lt; 14 px</div>
+                <div>- Head pat: note / heart / anger by Closeness</div>
+                <div>- Chest or hips poke: blush / blush / anger</div>
+                <div>- 4 taps within 3 s spam window: anger</div>
+                <div>- Hit test skips TOOL_PANELS_LAYER clicks</div>
+                <div>- Device-wide switch gates Puzzled marks too</div>
+                <div>- Reduced motion fades opacity only (no rise)</div>
+                <div>- Happy, sad, relaxed, neutral show no mark</div>
+                <div>- Same emotion across sentences shows once</div>
+                <div>- Emotion mark wins over sheepish sweat</div>
+                <div>- Distant touch sets angry face for 4000 ms</div>
+              </div>
+            </div>
+            <div class="desk-shortcuts">
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--a"></div><span>Docs</span></div>
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--b"></div><span>Build</span></div>
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--c"></div><span>VRM</span></div>
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--d"></div><span>Logs</span></div>
+            </div>
+          </div>
+
+          <!-- Busy dark wallpaper -->
+          <div class="desk-wallpaper desk-wallpaper--dark" aria-hidden="true">
+            <div class="desk-window-mock">
+              <div class="desk-window-mock__bar">
+                <span class="desk-dot"></span>
+                <span class="desk-dot"></span>
+                <span class="desk-dot"></span>
+                <span>head-marks.ts · Editor</span>
+              </div>
+              <div class="desk-window-mock__body">
+                <div><strong>export function createReactionMarks(deps)</strong></div>
+                <div>const MIN_GLYPH_PX = 21;</div>
+                <div>const HEAD_CLEARANCE_PX = 14;</div>
+                <div>const WINDOW_MARGIN_PX = 12;</div>
+                <div>const MARK_TOP_MIN_PX = 54;</div>
+                <div>const ENTER_DUR_S = 0.20;</div>
+                <div>const HOLD_DUR_S = 1.20;</div>
+                <div>const EXIT_DUR_S = 0.16;</div>
+                <div>if (clearance &lt; HEAD_CLEARANCE_PX) flipSide();</div>
+                <div>mesh.layers.set(TOOL_PANELS_LAYER);</div>
+                <div>// verify contrast over dark IDE backdrop</div>
+                <div>surfaceEase(fadeProgress);</div>
+                <div>// reduced motion: fade opacity only</div>
+                <div>touch_emotion_hold_ms: 4000</div>
+              </div>
+            </div>
+            <div class="desk-shortcuts">
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--a"></div><span>Term</span></div>
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--b"></div><span>Git</span></div>
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--c"></div><span>VRM</span></div>
+              <div class="desk-shortcut"><div class="desk-shortcut__sq busy-icon--d"></div><span>Logs</span></div>
+            </div>
+          </div>
+
+          <!-- Real 400x600 transparent pet window -->
+          <div class="pet-window" id="petWindow" data-hand="right" data-dnd="false">
+            <span class="pet-window__badge" id="winBadge">400 × 600 · face: neutral</span>
+            <span class="pet-window__hitnote">mark layer: click-through</span>
+
+            <!-- Optional status label + chip column overlap check -->
+            <div class="pet-status-strip" id="petStatusStrip" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                <circle cx="12" cy="12" r="2.5"/>
+              </svg>
+              <span id="petStatusDndIcon" hidden>DND · Rest</span>
+              <span id="petStatusNormal">Screen watch</span>
+            </div>
+
+            <div class="pet-chip-col" id="petChipCol" hidden>
+              <div class="pet-chip">
+                <span class="pet-chip__dot pet-chip__dot--urgent" aria-hidden="true"></span>
+                <span>CI failed · build</span>
+              </div>
+              <div class="pet-chip">
+                <span class="pet-chip__count">2</span>
+                <span>Threads waiting</span>
+              </div>
+            </div>
+
+            <div class="char-actor" id="charActor">
+              <svg class="char-svg" id="charSvg" viewBox="0 0 400 600" role="img" aria-label="Stylized companion character with interactive head, chest, and hips touch areas">
+                <!-- Back hair -->
+                <path d="M 136 126 C 122 184 118 264 128 312 C 148 320 252 320 272 312 C 282 264 278 184 264 126 Z" fill="var(--rm-char-hair)" stroke="var(--rm-char-hair-line)" stroke-width="2.2" stroke-linejoin="round"/>
+                <!-- Neck & torso -->
+                <rect x="188" y="176" width="24" height="30" rx="10" fill="var(--rm-char-skin-shade)"/>
+                <!-- Shoulders & cardigan -->
+                <path d="M 142 222 C 146 198 172 192 200 192 C 228 192 254 198 258 222 L 270 332 L 130 332 Z" fill="var(--rm-char-cardigan)" stroke="var(--rm-char-outline)" stroke-width="2.2" stroke-linejoin="round"/>
+                <!-- Inner blouse V -->
+                <path d="M 176 194 L 200 246 L 224 194 Z" fill="var(--rm-char-top)" stroke="var(--rm-char-outline)" stroke-width="1.8" stroke-linejoin="round"/>
+                <!-- Warm amber collar ribbon -->
+                <path d="M 190 212 L 200 222 L 210 212 L 206 232 L 200 225 L 194 232 Z" fill="var(--rm-char-ribbon)"/>
+                <!-- Sleeves & hands -->
+                <path d="M 142 222 C 126 254 122 296 132 332 L 154 328 L 156 266" fill="var(--rm-char-cardigan)" stroke="var(--rm-char-outline)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M 258 222 C 274 254 278 296 268 332 L 246 328 L 244 266" fill="var(--rm-char-cardigan)" stroke="var(--rm-char-outline)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Skirt -->
+                <path d="M 146 326 L 254 326 L 274 446 C 232 456 168 456 126 446 Z" fill="var(--rm-char-skirt)" stroke="var(--rm-char-outline)" stroke-width="2.2" stroke-linejoin="round"/>
+                <!-- Legs -->
+                <path d="M 164 448 L 160 562 L 184 562 L 190 450 Z" fill="var(--rm-char-skin)" stroke="var(--rm-char-outline)" stroke-width="2"/>
+                <path d="M 210 450 L 216 562 L 240 562 L 236 448 Z" fill="var(--rm-char-skin)" stroke="var(--rm-char-outline)" stroke-width="2"/>
+
+                <!-- Head & face -->
+                <ellipse cx="200" cy="134" rx="48" ry="52" fill="var(--rm-char-skin)" stroke="var(--rm-char-outline)" stroke-width="2.2"/>
+                <ellipse id="faceCheekL" cx="171" cy="150" rx="10" ry="5.5" fill="var(--rm-char-blush)" opacity="0.22"/>
+                <ellipse id="faceCheekR" cx="229" cy="150" rx="10" ry="5.5" fill="var(--rm-char-blush)" opacity="0.22"/>
+                <g id="faceGroup"></g>
+
+                <!-- Front hair & bangs -->
+                <path d="M 148 134 C 148 88 172 68 200 68 C 228 68 252 88 252 134 C 246 112 234 102 224 114 C 216 98 202 96 196 116 C 186 98 170 102 162 118 C 156 110 150 120 148 134 Z" fill="var(--rm-char-hair)" stroke="var(--rm-char-hair-line)" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M 148 124 C 142 154 144 186 154 202 C 156 176 156 152 158 132 Z" fill="var(--rm-char-hair)" stroke="var(--rm-char-hair-line)" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M 252 124 C 258 154 256 186 246 202 C 244 176 244 152 242 132 Z" fill="var(--rm-char-hair)" stroke="var(--rm-char-hair-line)" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M 172 86 C 188 78 212 78 228 86" fill="none" stroke="var(--rm-char-hair-hi)" stroke-width="4" stroke-linecap="round"/>
+
+                <!-- Contiguous direct touch hotspots for #2654 (zero chin or chest/hips dead gaps) -->
+                <rect class="touch-zone" id="zoneHead" data-touch-region="head" x="142" y="66" width="116" height="130" rx="42" tabindex="0" role="button" aria-label="Pat head">
+                  <title>Click to pat head (rapid 4 taps inside 3 s triggers spam anger)</title>
+                </rect>
+                <rect class="touch-zone" id="zoneChest" data-touch-region="chest" x="132" y="196" width="136" height="112" rx="16" tabindex="0" role="button" aria-label="Poke chest">
+                  <title>Click to poke chest</title>
+                </rect>
+                <rect class="touch-zone" id="zoneHips" data-touch-region="hips" x="128" y="308" width="144" height="138" rx="18" tabindex="0" role="button" aria-label="Poke hips">
+                  <title>Click to poke hips</title>
+                </rect>
+              </svg>
+            </div>
+
+            <!-- Anchor and clamp geometry overlay -->
+            <svg class="anchor-guides" id="anchorGuides" viewBox="0 0 400 600" aria-hidden="true"></svg>
+
+            <!-- Optional stylized speech bubble overlay -->
+            <div class="pet-bubble" id="petBubble" hidden>
+              <div class="pet-bubble__plate">Yui</div>
+              <div id="petBubbleText">Wait, did the test suite just pass on the first try?</div>
+            </div>
+
+            <!-- Click-through Reaction mark overlay -->
+            <div class="mark-overlay-layer" id="markOverlayLayer" aria-hidden="true">
+              <div class="live-mark" id="liveMark"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live beat monitor -->
+        <div class="beat-card" aria-live="polite">
+          <div class="beat-top">
+            <div class="beat-summary" id="beatSummary">Ready · trigger any speech cue, touch cell, or click her directly</div>
+            <span class="beat-clock" id="beatClock">0.00 s / 1.56 s</span>
+          </div>
+          <div class="beat-track" aria-label="Mark beat timeline">
+            <div class="beat-seg" id="segEnter"><div class="beat-seg__fill" id="fillEnter"></div><span>Enter 0.20 s</span></div>
+            <div class="beat-seg" id="segHold"><div class="beat-seg__fill" id="fillHold"></div><span>Hold 1.20 s</span></div>
+            <div class="beat-seg" id="segExit"><div class="beat-seg__fill" id="fillExit"></div><span>Exit 0.16 s</span></div>
+          </div>
+          <p class="beat-log" id="beatLog">
+            Timings mirror head-marks.ts: 0.20 s enter and 0.16 s exit on cubic-bezier(0.22, 1, 0.36, 1), with 1.20 s hold for speech and touch marks.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Triggers, #2654 Touch Closeness Matrix, and Device Switch -->
+      <div class="deck-col">
+        <!-- Speech Express Cue Triggers (#2653) -->
+        <div class="deck-panel">
+          <div class="deck-head">
+            <h3 class="deck-title">Speech Express cue mapping (#2653)</h3>
+            <span class="deck-hint">Shows on first emotion or when emotion_id changes</span>
+          </div>
+          <div class="trig-grid" id="speechTriggers"></div>
+          <div class="trig-checks" id="speechRuleChecks"></div>
+        </div>
+
+        <!-- Touch Closeness Matrix (#2654) -->
+        <div class="deck-panel">
+          <div class="deck-head">
+            <div>
+              <h3 class="deck-title">Touch Closeness matrix (#2654)</h3>
+              <p class="deck-hint">Pick a Closeness level or click any cell (or click her head, chest, or hips on stage)</p>
+              <p class="closeness-legend">GLOSSARY Closeness → Attitude: <strong>closer</strong> (warm / close) · <strong>neutral</strong> (neutral) · <strong>distant</strong> (cold / hostile)</p>
+            </div>
+            <div class="seg" role="group" aria-label="Current Closeness">
+              <button type="button" data-closeness-btn="neutral" aria-pressed="true">neutral</button>
+              <button type="button" data-closeness-btn="closer" aria-pressed="false">closer</button>
+              <button type="button" data-closeness-btn="distant" aria-pressed="false">distant</button>
+            </div>
+          </div>
+
+          <div class="matrix-wrap">
+            <table class="matrix-table" id="touchMatrixTable">
+              <thead>
+                <tr>
+                  <th scope="col">Touch</th>
+                  <th scope="col" data-col-closeness="neutral" class="is-current">neutral</th>
+                  <th scope="col" data-col-closeness="closer">closer</th>
+                  <th scope="col" data-col-closeness="distant">distant</th>
+                </tr>
+              </thead>
+              <tbody id="touchMatrixBody"></tbody>
+            </table>
+          </div>
+
+          <div class="calm-bar">
+            <div class="calm-row">
+              <span>Direct clicks on character (3 s spam window): <strong id="spamCountText">0 / 4</strong></span>
+              <div class="spam-pips" id="spamPips" aria-hidden="true">
+                <span class="spam-pip"></span>
+                <span class="spam-pip"></span>
+                <span class="spam-pip"></span>
+                <span class="spam-pip"></span>
+              </div>
+            </div>
+            <div class="calm-row">
+              <span>Touch-face hold (4 s cooldown on direct body clicks): <span class="cooldown-pill" id="holdCooldownBadge">ready</span></span>
+              <div class="toolbar-group">
+                <button type="button" class="btn" id="btnEnforceHold" aria-pressed="true">Enforce 4 s hold</button>
+                <span class="cooldown-pill" id="dndStateBadge">DND: off</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Device-wide switch preview -->
+        <div class="deck-panel">
+          <div class="deck-head">
+            <h3 class="deck-title">Device-wide switch preview</h3>
+            <span class="settings-path" id="switchPath" lang="en">Settings › Motion and desktop</span>
+          </div>
+
+          <div class="settings-group-preview" id="switchPreviewGroup" lang="en">
+            <div class="yui-row">
+              <div class="yui-row__main">
+                <div class="yui-row__label" id="switchLabel">Reaction marks</div>
+                <span class="yui-row__sub" id="switchSub">Show small marks beside her head when her feeling changes, on touch, or when puzzled by a tool.</span>
+              </div>
+              <button
+                type="button"
+                class="yui-switch"
+                id="masterSwitch"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="switchLabel"
+              ></button>
+            </div>
+            <p class="switch-note" id="switchNote">
+              ON by default. Covers speech marks, touch marks, and Puzzled question/bulb marks.
+            </p>
+          </div>
+        </div>
+
+        <!-- Proposed DESIGN.md exception note for owner approval -->
+        <div class="exception-note" role="note" aria-label="Proposed DESIGN.md exception">
+          <h3>Proposed DESIGN.md note: Reaction mark exception</h3>
+          <p>
+            Parallel to the existing Relation Expression exception in DESIGN.md, Reaction marks are drawn on her scene layer (TOOL_PANELS_LAYER, click-through) and use three scoped exceptions for desktop legibility: point-sized semantic fills (red for anger, YUI rose-pink for blush and heart, Dawn/Hearth amber for the other seven), a protective dark under-stroke with ivory inner rim and soft shadow so silhouettes hold 3:1 contrast over arbitrary wallpapers (WCAG 1.4.11), and a subtle one-shot entrance settle tilt inside the 0.20 s ease-out enter beat (removed under prefers-reduced-motion).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  /* ==========================================================================
+   * Mark definitions (all 10 marks on unified 512x512 coordinates & real ink bounds)
+   * metrics mirror head-marks.ts: baseSizeMult, glyphFrac, innerHalfFrac, vertHalfFrac
+   * ========================================================================== */
+  const MARKS = [
+    {
+      id: "anger",
+      group: "new",
+      title: "Anger symbol",
+      origin: "Manpu (ikari) · CLDR anger symbol",
+      palette: "red",
+      paletteLabel: "Red",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "emotion_id: angry",
+      touchTrigger: "Distant head pat · Distant chest/hips poke · 4th tap in 3 s (all Closeness)",
+      puzzledRole: "None",
+      enterTiltDeg: -6,
+      shortTrigger: "angry · distant · 4-tap",
+      sampleLine: "Hey! Stop poking me while I am trying to focus!",
+      metrics: { baseSizeMult: 0.74, glyphFrac: 390 / 512, innerHalfFrac: 195 / 512, vertHalfFrac: 195 / 512 },
+      notes: "Four concave right-angle vein arcs (core 36, rim 46, under 70) rotated -8 deg around a 42-unit center clearance so outlines stay sharp at 21 px."
+    },
+    {
+      id: "exclamation",
+      group: "new",
+      title: "Exclamation mark",
+      origin: "Manpu · CLDR red exclamation mark",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "emotion_id: surprised",
+      touchTrigger: "None",
+      puzzledRole: "None",
+      enterTiltDeg: 4,
+      shortTrigger: "surprised",
+      sampleLine: "Wait, did the build really finish in three seconds?",
+      metrics: { baseSizeMult: 0.72, glyphFrac: 368 / 512, innerHalfFrac: 96 / 512, vertHalfFrac: 184 / 512 },
+      notes: "Direct sibling of question from head-marks.ts: bold tapered rounded stem (under 62, core ~40 optical width) over a matching dot at y = 392."
+    },
+    {
+      id: "ellipsis",
+      group: "new",
+      title: "Ellipsis",
+      origin: "Manpu (silence / pause)",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "emotion_id: thinking",
+      touchTrigger: "None",
+      puzzledRole: "None",
+      enterTiltDeg: 0,
+      shortTrigger: "thinking",
+      sampleLine: "Hmm, let me trace where that setting is stored first.",
+      metrics: { baseSizeMult: 0.76, glyphFrac: 228 / 512, innerHalfFrac: 229 / 512, vertHalfFrac: 114 / 512 },
+      notes: "Three bold circles (core r = 40, under r = 57) at 172-unit centers, leaving 58 units of open sky between dark outlines so dots never merge at 21 px."
+    },
+    {
+      id: "blush",
+      group: "new",
+      title: "Blush lines",
+      origin: "Manpu (three slanted cheek lines)",
+      palette: "pink",
+      paletteLabel: "Pink",
+      anchor: "cheek",
+      anchorLabel: "Cheek height beside head (live head bone, clamped or flipped)",
+      speechTrigger: "emotion_id: embarrassed",
+      touchTrigger: "Chest or hips poke (neutral & closer)",
+      puzzledRole: "None",
+      enterTiltDeg: 0,
+      shortTrigger: "embarrassed · chest/hips",
+      sampleLine: "D-don't poke there out of nowhere!",
+      metrics: { baseSizeMult: 0.70, glyphFrac: 286 / 512, innerHalfFrac: 197 / 512, vertHalfFrac: 143 / 512 },
+      notes: "Three slanted rose-pink strokes (core 36, rim 46, under 70) with 50-unit daylight gaps, anchored at cheek height beside her head."
+    },
+    {
+      id: "sweat",
+      group: "new",
+      title: "Sweat drop",
+      origin: "Manpu (ase) · CLDR sweat droplets",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "motion_id: sheepish (overridden if sentence also has an emotion mark)",
+      touchTrigger: "None",
+      puzzledRole: "None",
+      enterTiltDeg: 0,
+      shortTrigger: "motion_id: sheepish",
+      sampleLine: "Ahaha, I might have closed the wrong tab for a second.",
+      metrics: { baseSizeMult: 0.72, glyphFrac: 412 / 512, innerHalfFrac: 142 / 512, vertHalfFrac: 206 / 512 },
+      notes: "Plump tapered teardrop (under 64, rim 28) with a bold curved liquid specular sheen along the lower-left belly, reading by shape alone in theme accent."
+    },
+    {
+      id: "zzz",
+      group: "new",
+      title: "Sleeping ZZZ",
+      origin: "Manpu · CLDR ZZZ",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "emotion_id: sleepy",
+      touchTrigger: "None",
+      puzzledRole: "None",
+      enterTiltDeg: 0,
+      shortTrigger: "sleepy",
+      sampleLine: "Mmm... five more minutes before the next check-in.",
+      metrics: { baseSizeMult: 0.78, glyphFrac: 391 / 512, innerHalfFrac: 212 / 512, vertHalfFrac: 196 / 512 },
+      notes: "Two bolder ascending Z glyphs (core 34 and 38, under 66 and 72) with wide interior openings and 20-unit halo separation for crisp 21 px readability."
+    },
+    {
+      id: "note",
+      group: "new",
+      title: "Musical note",
+      origin: "Manpu · CLDR musical note",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "None (first used by #2654 touch)",
+      touchTrigger: "Head pat at Closeness neutral",
+      puzzledRole: "None",
+      enterTiltDeg: -5,
+      shortTrigger: "head pat (neutral)",
+      sampleLine: "That feels nice. Good timing for a quick breather.",
+      metrics: { baseSizeMult: 0.74, glyphFrac: 374 / 512, innerHalfFrac: 162 / 512, vertHalfFrac: 187 / 512 },
+      notes: "Single eighth note (core 38, rim 48, under 72) with a tilted oval head and sweeping flag for bold silhouette clarity at 21 px."
+    },
+    {
+      id: "heart",
+      group: "new",
+      title: "Heart",
+      origin: "Manpu · CLDR red heart (YUI rose-pink)",
+      palette: "pink",
+      paletteLabel: "Pink",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "None (first used by #2654 touch)",
+      touchTrigger: "Head pat at Closeness closer",
+      puzzledRole: "None",
+      enterTiltDeg: -4,
+      shortTrigger: "head pat (closer)",
+      sampleLine: "Hehe, you always know how to make my day.",
+      metrics: { baseSizeMult: 0.74, glyphFrac: 376 / 512, innerHalfFrac: 192 / 512, vertHalfFrac: 188 / 512 },
+      notes: "Plump symmetrical heart in YUI's rose-pink palette (under 64, rim 28) with a left-lobe gloss arc."
+    },
+    {
+      id: "question",
+      group: "baseline",
+      title: "Question mark (existing)",
+      origin: "head-marks.ts · CLDR red question mark",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "emotion_id: curious",
+      touchTrigger: "None",
+      puzzledRole: "Puzzled loop tilt beats (f55-94 free hand, f148-195 held hand)",
+      enterTiltDeg: 0,
+      shortTrigger: "curious · Puzzled tilt",
+      sampleLine: "Ooh, what are you working on over in that terminal?",
+      metrics: { baseSizeMult: 0.72, glyphFrac: 322 / 512, innerHalfFrac: 116 / 512, vertHalfFrac: 204 / 512 },
+      notes: "Exact humanist hook Bezier and dot coordinates ported from src/renderer/tool-panels/head-marks.ts (core 42, rim 50, under 78)."
+    },
+    {
+      id: "bulb",
+      group: "baseline",
+      title: "Light bulb (existing)",
+      origin: "head-marks.ts · CLDR light bulb",
+      palette: "accent",
+      paletteLabel: "Accent",
+      anchor: "head",
+      anchorLabel: "Head side (live head bone, clamped or flipped)",
+      speechTrigger: "None",
+      touchTrigger: "None",
+      puzzledRole: "Puzzled solved clip (f8-33 free hand, 240 ms outward crown rays)",
+      enterTiltDeg: 0,
+      shortTrigger: "Puzzled solved (240 ms rays)",
+      sampleLine: "Got it! Found the right config line.",
+      metrics: { baseSizeMult: 0.82, glyphFrac: 318 / 512, innerHalfFrac: 176 / 512, vertHalfFrac: 218 / 512 },
+      notes: "Exact globe, screw cap, and 240 ms crown rays from head-marks.ts, with core stroke harmonized to 34 units (rim 44, under 68) for 21 px family parity."
+    }
+  ];
+
+  const MARK_BY_ID = Object.fromEntries(MARKS.map((m) => [m.id, m]));
+
+  /* ==========================================================================
+   * SVG renderer: unified 5-layer recipe (core >= 34 units across all 10 marks)
+   * ========================================================================== */
+  function buildMarkSvg(id, themeMode = "dawn", rayProgress = 1) {
+    const mode = themeMode === "hearth" ? "hearth" : "dawn";
+    const meta = MARK_BY_ID[id];
+    const gradId = `url(#rm-grad-${meta.palette}-${mode})`;
+    const under = mode === "hearth" ? "var(--rm-under-hearth)" : "var(--rm-under-dawn)";
+    const rim = "var(--rm-rim)";
+    const glint = "var(--rm-glint)";
+
+    let body = "";
+
+    if (id === "question") {
+      // Exact traceQuestionHook(ctx, 256, 246, 1.06) from src/renderer/tool-panels/head-marks.ts
+      const hook = "M 188.16 165.44 C 188.16 89.12 328.08 89.12 328.08 169.68 C 328.08 226.92 268.72 237.52 260.24 271.44 C 256 286.28 256 296.88 256 309.6";
+      const dotY = 385.92;
+      body = `
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${hook}" stroke="${under}" stroke-width="78"/>
+          <circle cx="256" cy="${dotY}" r="42" fill="${under}" stroke="none"/>
+          <path d="${hook}" stroke="${rim}" stroke-width="50"/>
+          <circle cx="256" cy="${dotY}" r="27" fill="${rim}" stroke="none"/>
+          <path d="${hook}" stroke="${gradId}" stroke-width="42"/>
+          <circle cx="256" cy="${dotY}" r="23" fill="${gradId}" stroke="none"/>
+          <path d="M 203 146.36 C 219.96 108.2 279.32 103.96 306.88 135.76" stroke="${glint}" stroke-width="9"/>
+          <circle cx="250" cy="${dotY - 7}" r="6.5" fill="${glint}" stroke="none"/>
+        </g>`;
+    } else if (id === "bulb") {
+      // Exact traceBulbBody / traceBulbBase / traceBulbRays(cx=256, cy=292) harmonized to core 34
+      const globe = "M 214 364 C 210 324 160 296 160 244 C 160 180 206 142 256 142 C 306 142 352 180 352 244 C 352 296 302 324 298 364 Z";
+      const base = "M 220 406 L 292 406 M 236 440 L 276 440";
+      const k = Math.max(0, Math.min(1, rayProgress));
+      let raysPath = "";
+      if (k > 0.01) {
+        const domeY = 240;
+        const r0 = 142;
+        const r1 = 142 + 46 * k;
+        const angles = [-Math.PI / 2 - 0.78, -Math.PI / 2, -Math.PI / 2 + 0.78];
+        raysPath = angles
+          .map((a) => {
+            const c = Math.cos(a);
+            const s = Math.sin(a);
+            return `M ${(256 + c * r0).toFixed(1)} ${(domeY + s * r0).toFixed(1)} L ${(256 + c * r1).toFixed(1)} ${(domeY + s * r1).toFixed(1)}`;
+          })
+          .join(" ");
+      }
+      body = `
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${globe}" stroke="${under}" stroke-width="68"/>
+          <path d="${base}" stroke="${under}" stroke-width="64"/>
+          ${raysPath ? `<path d="${raysPath}" stroke="${under}" stroke-width="56"/>` : ""}
+          <path d="${globe}" stroke="${rim}" stroke-width="44"/>
+          <path d="${base}" stroke="${rim}" stroke-width="42"/>
+          ${raysPath ? `<path d="${raysPath}" stroke="${rim}" stroke-width="37"/>` : ""}
+          <path d="${globe}" stroke="${gradId}" stroke-width="34"/>
+          <path d="${base}" stroke="${gradId}" stroke-width="34"/>
+          ${raysPath ? `<path d="${raysPath}" stroke="${gradId}" stroke-width="29"/>` : ""}
+          <path d="M 200 224 C 202 188 234 170 266 174" stroke="${glint}" stroke-width="9.5"/>
+        </g>`;
+    } else if (id === "anger") {
+      // 4 concave manga vein corners (core 36, rim 46, under 70) rotated -8 deg
+      const arcs = [
+        "M 96 200 Q 200 200 200 96",
+        "M 312 96 Q 312 200 416 200",
+        "M 416 312 Q 312 312 312 416",
+        "M 200 416 Q 200 312 96 312"
+      ].join(" ");
+      body = `
+        <g transform="rotate(-8 256 256)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${arcs}" stroke="${under}" stroke-width="70"/>
+          <path d="${arcs}" stroke="${rim}" stroke-width="46"/>
+          <path d="${arcs}" stroke="${gradId}" stroke-width="36"/>
+          <path d="M 122 193 Q 182 192 194 138" stroke="${glint}" stroke-width="9.5"/>
+          <path d="M 309 124 Q 314 176 364 194" stroke="${glint}" stroke-width="9"/>
+        </g>`;
+    } else if (id === "exclamation") {
+      // Bold tapered stem + sibling dot matching question mark baseline
+      const stem = "M 244 106 C 244 96 268 96 268 106 L 261 280 C 260 288 252 288 251 280 Z";
+      const dotY = 392;
+      body = `
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <path d="${stem}" fill="${under}" stroke="${under}" stroke-width="62"/>
+          <circle cx="256" cy="${dotY}" r="44" fill="${under}"/>
+          <path d="${stem}" fill="${rim}" stroke="${rim}" stroke-width="34"/>
+          <circle cx="256" cy="${dotY}" r="30" fill="${rim}"/>
+          <path d="${stem}" fill="${gradId}" stroke="${gradId}" stroke-width="24"/>
+          <circle cx="256" cy="${dotY}" r="25" fill="${gradId}"/>
+          <path d="M 246 112 L 249 182" fill="none" stroke="${glint}" stroke-width="9.5"/>
+          <circle cx="249" cy="${dotY - 7}" r="7" fill="${glint}"/>
+        </g>`;
+    } else if (id === "ellipsis") {
+      // Three bold dots (core r=40, under r=57) at 172-unit centers => 58-unit outer halo gap
+      const xs = [84, 256, 428];
+      const cy = 256;
+      body = `
+        <g>
+          ${xs.map((x) => `<circle cx="${x}" cy="${cy}" r="57" fill="${under}"/>`).join("")}
+          ${xs.map((x) => `<circle cx="${x}" cy="${cy}" r="46" fill="${rim}"/>`).join("")}
+          ${xs.map((x) => `<circle cx="${x}" cy="${cy}" r="40" fill="${gradId}"/>`).join("")}
+          ${xs.map((x) => `<circle cx="${x - 12}" cy="${cy - 12}" r="9" fill="${glint}"/>`).join("")}
+        </g>`;
+    } else if (id === "blush") {
+      // Three slanted rose-pink lines (core 36, rim 46, under 70) with 50-unit halo gap
+      const lines = "M 94 344 L 160 176 M 216 364 L 296 148 M 352 344 L 418 176";
+      body = `
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${lines}" stroke="${under}" stroke-width="70"/>
+          <path d="${lines}" stroke="${rim}" stroke-width="46"/>
+          <path d="${lines}" stroke="${gradId}" stroke-width="36"/>
+          <path d="M 136 222 L 152 182 M 266 212 L 286 158 M 394 222 L 410 182" stroke="${glint}" stroke-width="9"/>
+        </g>`;
+    } else if (id === "sweat") {
+      const drop = "M 256 82 C 256 82 366 232 366 326 C 366 388 318 430 256 430 C 194 430 146 388 146 326 C 146 232 256 82 256 82 Z";
+      body = `
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <path d="${drop}" fill="${under}" stroke="${under}" stroke-width="64"/>
+          <path d="${drop}" fill="${rim}" stroke="${rim}" stroke-width="28"/>
+          <path d="${drop}" fill="${gradId}" stroke="${gradId}" stroke-width="12"/>
+          <path d="M 192 320 C 190 360 212 390 242 396" fill="none" stroke="${glint}" stroke-width="14"/>
+          <circle cx="206" cy="272" r="9" fill="${glint}"/>
+        </g>`;
+    } else if (id === "zzz") {
+      // Two bolder ascending Z glyphs (core 34 & 38, rim 44 & 48, under 66 & 72)
+      const zSmall = "M 76 286 L 200 286 L 76 410 L 200 410";
+      const zLarge = "M 274 88 L 430 88 L 274 236 L 430 236";
+      body = `
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${zSmall}" stroke="${under}" stroke-width="66"/>
+          <path d="${zLarge}" stroke="${under}" stroke-width="72"/>
+          <path d="${zSmall}" stroke="${rim}" stroke-width="44"/>
+          <path d="${zLarge}" stroke="${rim}" stroke-width="48"/>
+          <path d="${zSmall}" stroke="${gradId}" stroke-width="34"/>
+          <path d="${zLarge}" stroke="${gradId}" stroke-width="38"/>
+          <path d="M 92 278 L 176 278" stroke="${glint}" stroke-width="8.5"/>
+          <path d="M 294 79 L 404 79" stroke="${glint}" stroke-width="9.5"/>
+        </g>`;
+    } else if (id === "note") {
+      const stem = "M 240 348 L 240 100 C 292 108 368 144 368 214 C 368 248 348 272 322 286";
+      body = `
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="188" cy="364" rx="58" ry="44" transform="rotate(-18 188 364)" fill="${under}" stroke="${under}" stroke-width="58"/>
+          <path d="${stem}" fill="none" stroke="${under}" stroke-width="72"/>
+          <ellipse cx="188" cy="364" rx="58" ry="44" transform="rotate(-18 188 364)" fill="${rim}" stroke="${rim}" stroke-width="24"/>
+          <path d="${stem}" fill="none" stroke="${rim}" stroke-width="48"/>
+          <ellipse cx="188" cy="364" rx="58" ry="44" transform="rotate(-18 188 364)" fill="${gradId}" stroke="${gradId}" stroke-width="10"/>
+          <path d="${stem}" fill="none" stroke="${gradId}" stroke-width="38"/>
+          <path d="M 154 354 C 162 336 190 328 212 336" fill="none" stroke="${glint}" stroke-width="10"/>
+          <path d="M 262 112 C 300 122 336 144 350 174" fill="none" stroke="${glint}" stroke-width="9.5"/>
+        </g>`;
+    } else if (id === "heart") {
+      const heart = "M 256 416 C 232 394 96 306 96 204 C 96 142 144 104 194 104 C 228 104 246 124 256 148 C 266 124 284 104 318 104 C 368 104 416 142 416 204 C 416 306 280 394 256 416 Z";
+      body = `
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <path d="${heart}" fill="${under}" stroke="${under}" stroke-width="64"/>
+          <path d="${heart}" fill="${rim}" stroke="${rim}" stroke-width="28"/>
+          <path d="${heart}" fill="${gradId}" stroke="${gradId}" stroke-width="12"/>
+          <path d="M 138 198 C 138 164 164 142 196 142" fill="none" stroke="${glint}" stroke-width="14"/>
+          <circle cx="150" cy="234" r="8" fill="${glint}"/>
+        </g>`;
+    }
+
+    return `<svg class="mark-svg" viewBox="0 0 512 512" aria-hidden="true">${body}</svg>`;
+  }
+
+  /* ==========================================================================
+   * Exact surfaceEase cubic-bezier(0.22, 1, 0.36, 1) from easing.ts
+   * ========================================================================== */
+  function clamp01(v) {
+    return Math.max(0, Math.min(1, v));
+  }
+
+  function surfaceEase(progress) {
+    const x = clamp01(progress);
+    if (x === 0 || x === 1) return x;
+    const x1 = 0.22;
+    const x2 = 0.36;
+    let p = x;
+    for (let i = 0; i < 6; i++) {
+      const inv = 1 - p;
+      const bx = 3 * inv * inv * p * x1 + 3 * inv * p * p * x2 + p * p * p;
+      const sx = 3 * inv * inv * x1 + 6 * inv * p * (x2 - x1) + 3 * p * p * (1 - x2);
+      if (Math.abs(sx) < 1e-6) break;
+      p = clamp01(p - (bx - x) / sx);
+    }
+    const inv = 1 - p;
+    return 3 * inv * inv * p + 3 * inv * p * p + p * p * p;
+  }
+
+  /* ==========================================================================
+   * Global state (reads OS prefers-reduced-motion on boot)
+   * ========================================================================== */
+  const prefersReducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const state = {
+    theme: "dawn",
+    slowMo: false,
+    reducedMotion: prefersReducedMq.matches,
+    marksEnabled: true,
+    lang: "en",
+    selectedMarkId: "anger",
+    sheetGroundMode: "all", // "all" | "single"
+    stressBg: "busy-light", // "busy-light" | "busy-dark" | "midgray" | "amber"
+    sheetSize: "specimen",
+    inspBg: "split", // "split" | "dawn" | "hearth" | "busy-light" | "busy-dark" | "midgray" | "amber"
+    inspGrid: false,
+    inspTrue512: false,
+    posture: "standing",
+    hand: "right",
+    desk: "busy-light",
+    guides: false,
+    showChips: false,
+    showBubble: false,
+    dnd: false,
+    enforceHold: true,
+    closeness: "neutral",
+    face: "neutral",
+    lastSpeechEmotion: null,
+    lastReplayAction: null,
+    spamTimestamps: [],
+    spamClearTimer: null,
+    touchHoldUntil: 0,
+    holdTicker: null
+  };
+
+  /* ==========================================================================
+   * Switch localization (en / ko / ja)
+   * ========================================================================== */
+  const SWITCH_COPY = {
+    en: {
+      path: "Settings › Motion and desktop",
+      label: "Reaction marks",
+      sub: "Show small marks beside her head when her feeling changes, on touch, or when puzzled by a tool.",
+      noteOn: "ON by default. Covers speech marks, touch marks, and Puzzled question/bulb marks.",
+      noteOff: "OFF. Every Reaction mark (including Puzzled question and bulb) is hidden; her Puzzled motion and face stay."
+    },
+    ko: {
+      path: "설정 › 움직임과 바탕화면",
+      label: "반응 마크",
+      sub: "감정이 바뀌거나 만졌을 때, 도구를 다루다 헤맬 때 머리 옆에 작은 마크를 표시합니다.",
+      noteOn: "기본값 켜짐. 말할 때, 만졌을 때, 도구로 헤맬 때의 물음표와 전구까지 모두 포함합니다.",
+      noteOff: "꺼짐 상태. 도구를 다루다 헤맬 때의 물음표와 전구까지 모든 반응 마크가 꺼지며, 동작과 표정은 그대로 유지됩니다."
+    },
+    ja: {
+      path: "設定 › 動きとデスクトップ",
+      label: "リアクションマーク",
+      sub: "気持ちが変わったときや触れたとき、ツールで迷ったときに頭の横へ小さなマークを表示します。",
+      noteOn: "既定でオン。発話時、タッチ時、ツールで迷ったときの疑問符と電球まで一括で制御します。",
+      noteOff: "オフ状態。ツールで迷ったときの疑問符と電球を含めすべてのマークが非表示になり、動きと表情だけが残ります。"
+    }
+  };
+
+  const STRESS_LABELS = {
+    "busy-light": "Busy L",
+    "busy-dark": "Busy D",
+    midgray: "Gray 0.5",
+    amber: "Amber"
+  };
+
+  function busyLayerHtml(bg, large = false) {
+    if (bg !== "busy-light" && bg !== "busy-dark") return "";
+    const dark = bg === "busy-dark";
+    const docCls = dark ? "busy-doc busy-doc--dark" : "busy-doc";
+    if (large) {
+      return `
+        <div class="${docCls}">
+          <div class="busy-doc__head">head-marks.ts (512 × 512 · ${dark ? "dark" : "light"})</div>
+          <div>const MIN_GLYPH_PX = 21;</div>
+          <div>const ENTER_DUR_S = 0.20;</div>
+          <div>const HOLD_DUR_S = 1.20;</div>
+          <div>const EXIT_DUR_S = 0.16;</div>
+          <div>const HEAD_CLEARANCE_PX = 14;</div>
+          <div>const WINDOW_MARGIN_PX = 12;</div>
+          <div>mesh.layers.set(TOOL_PANELS_LAYER);</div>
+          <div>// 3:1 desktop contrast check</div>
+          <div>surfaceEase(fadeProgress);</div>
+        </div>
+        <div class="busy-icons">
+          <div class="busy-icon busy-icon--a"></div>
+          <div class="busy-icon busy-icon--b"></div>
+          <div class="busy-icon busy-icon--c"></div>
+          <div class="busy-icon busy-icon--d"></div>
+        </div>`;
+    }
+    return `
+      <div class="busy-backdrop" aria-hidden="true">
+        <div class="${docCls}">
+          <div class="busy-doc__head">doc.md</div>
+          <div>emotion_id</div>
+          <div>0.2s · 1.2s</div>
+          <div>head_bone</div>
+        </div>
+        <div class="busy-icons">
+          <div class="busy-icon busy-icon--a"></div>
+          <div class="busy-icon busy-icon--c"></div>
+        </div>
+      </div>`;
+  }
+
+  /* ==========================================================================
+   * Section 1: Render Approval Sheet & 512x512 Inspector
+   * ========================================================================== */
+  const newMarksGrid = document.getElementById("newMarksGrid");
+  const baselineMarksGrid = document.getElementById("baselineMarksGrid");
+  const sheetLayout = document.getElementById("sheetLayout");
+  const inspCanvas = document.getElementById("inspCanvas");
+  const inspBusyLayer = document.getElementById("inspBusyLayer");
+  const inspMarkSlot = document.getElementById("inspMarkSlot");
+  const inspMinWell = document.getElementById("inspMinWell");
+  const inspMinLabel = document.getElementById("inspMinLabel");
+  const inspId = document.getElementById("inspId");
+  const inspName = document.getElementById("inspName");
+  const inspMeta = document.getElementById("inspMeta");
+  const inspDimBadge = document.getElementById("inspDimBadge");
+
+  function renderApprovalSheet() {
+    const stressBg = state.stressBg;
+    const stressClass = `bg-${stressBg}`;
+    const stressTag = STRESS_LABELS[stressBg];
+    const activeTheme = state.theme;
+
+    const renderGroup = (container, items) => {
+      container.innerHTML = items
+        .map((m) => {
+          const pressed = m.id === state.selectedMarkId ? "true" : "false";
+          const roleClass = `role-pill--${m.palette}`;
+          const cheekTag = m.anchor === "cheek" ? `<span class="role-pill role-pill--cheek">Cheek</span>` : "";
+          return `
+            <button type="button" class="mark-card" data-select-mark="${m.id}" aria-pressed="${pressed}">
+              <div class="swatch-row">
+                <div class="swatch swatch--dawn-col bg-dawn">
+                  ${buildMarkSvg(m.id, "dawn", 1)}
+                  <span class="swatch__tag">Dawn</span>
+                </div>
+                <div class="swatch swatch--hearth-col bg-hearth">
+                  ${buildMarkSvg(m.id, "hearth", 1)}
+                  <span class="swatch__tag">Hearth</span>
+                </div>
+                <div class="swatch ${stressClass}">
+                  ${busyLayerHtml(stressBg, false)}
+                  ${buildMarkSvg(m.id, activeTheme, 1)}
+                  <span class="swatch__tag">${stressTag}</span>
+                </div>
+                <div class="swatch swatch--min21 ${stressClass}" title="Exact 21 x 21 px live proof on ${stressTag} (${activeTheme})">
+                  ${busyLayerHtml(stressBg, false)}
+                  ${buildMarkSvg(m.id, activeTheme, 1)}
+                  <span class="swatch__tag">21 px</span>
+                </div>
+              </div>
+              <div class="mark-meta">
+                <div class="mark-meta__top">
+                  <span class="mark-id">${m.id}</span>
+                  <span class="mark-tags">
+                    ${cheekTag}
+                    <span class="role-pill ${roleClass}">${m.paletteLabel}</span>
+                  </span>
+                </div>
+                <div class="mark-trigger">${m.shortTrigger}</div>
+              </div>
+            </button>`;
+        })
+        .join("");
+    };
+
+    renderGroup(newMarksGrid, MARKS.filter((m) => m.group === "new"));
+    renderGroup(baselineMarksGrid, MARKS.filter((m) => m.group === "baseline"));
+  }
+
+  function renderInspector() {
+    const m = MARK_BY_ID[state.selectedMarkId];
+    inspId.textContent = m.id;
+    inspName.textContent = m.title;
+
+    const bg = state.inspBg;
+    inspCanvas.className = `inspector-canvas bg-${bg}`;
+    const isBusy = bg === "busy-light" || bg === "busy-dark";
+    inspCanvas.classList.toggle("has-busy", isBusy);
+    inspCanvas.classList.toggle("show-grid", state.inspGrid);
+    inspCanvas.classList.toggle("is-true-512", state.inspTrue512);
+    inspBusyLayer.innerHTML = isBusy ? busyLayerHtml(bg, true) : "";
+    inspDimBadge.textContent = state.inspTrue512 ? "512 × 512 px (1:1)" : "512 × 512 vector";
+
+    // Inspected theme: Dawn/Hearth grounds show their matching palette; stress grounds follow active theme
+    const inspTheme = bg === "hearth" ? "hearth" : bg === "dawn" ? "dawn" : state.theme;
+    inspMarkSlot.innerHTML = buildMarkSvg(m.id, inspTheme, 1);
+
+    // 21 x 21 px stamp renders on the exact inspected ground and theme
+    inspMinWell.className = `inspector-minwell bg-${bg}`;
+    inspMinWell.innerHTML = `${isBusy ? busyLayerHtml(bg, false) : ""}${buildMarkSvg(m.id, inspTheme, 1)}`;
+    inspMinLabel.textContent = `21 × 21 px (${inspTheme})`;
+
+    const minPlanePx = Math.round(21 / m.metrics.glyphFrac);
+    const colorSpec =
+      m.palette === "red"
+        ? "Red · Dawn oklch(0.73→0.58 0.16→0.20 30→26) · Hearth oklch(0.81→0.68 0.14→0.19 30→26)"
+        : m.palette === "pink"
+          ? "Pink · Dawn oklch(0.83→0.66 0.11→0.18 14→10) · Hearth oklch(0.87→0.72 0.08→0.16 14→10)"
+          : "Theme accent · Dawn Amber oklch(0.80→0.68 0.12→0.15 72→62) · Hearth Amber oklch(0.90→0.80 0.09→0.13 80→75)";
+
+    const timingSpec =
+      m.id === "bulb"
+        ? "0.20 s enter · 0.24 s crown rays · 0.16 s exit (cubic-bezier(0.22, 1, 0.36, 1))"
+        : "0.20 s enter · 1.20 s hold · 0.16 s exit (cubic-bezier(0.22, 1, 0.36, 1))";
+
+    const metricSpec = `glyphFrac ${(m.metrics.glyphFrac * 512).toFixed(0)}/512 · innerHalf ${(m.metrics.innerHalfFrac * 512).toFixed(0)}/512 · minPlane @21px = ${minPlanePx} px`;
+
+    inspMeta.innerHTML = `
+      <dt>Origin</dt><dd>${m.origin}</dd>
+      <dt>Palette</dt><dd>${colorSpec}</dd>
+      <dt>Anchor</dt><dd>${m.anchorLabel}</dd>
+      <dt>Sizing math</dt><dd><code>${metricSpec}</code></dd>
+      <dt>Speech (#2653)</dt><dd><code>${m.speechTrigger}</code></dd>
+      <dt>Touch (#2654)</dt><dd>${m.touchTrigger}</dd>
+      <dt>Puzzled</dt><dd>${m.puzzledRole}</dd>
+      <dt>Timing</dt><dd>${timingSpec}</dd>
+      <dt>Design note</dt><dd>${m.notes}</dd>
+    `;
+
+    document.querySelectorAll("[data-select-mark]").forEach((el) => {
+      el.setAttribute("aria-pressed", el.dataset.selectMark === state.selectedMarkId ? "true" : "false");
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-select-mark]");
+    if (card) {
+      state.selectedMarkId = card.dataset.selectMark;
+      renderInspector();
+      renderAnchorGuides(state.selectedMarkId);
+    }
+  });
+
+  /* ==========================================================================
+   * Character Facial Expressions (SVG inner group)
+   * ========================================================================== */
+  const faceGroup = document.getElementById("faceGroup");
+  const faceCheekL = document.getElementById("faceCheekL");
+  const faceCheekR = document.getElementById("faceCheekR");
+  const winBadge = document.getElementById("winBadge");
+
+  function renderCharacterFace(faceId) {
+    state.face = faceId;
+    winBadge.textContent = `400 × 600 · face: ${faceId}`;
+    const highBlush = faceId === "embarrassed" || faceId === "sheepish" || faceId === "happy";
+    faceCheekL.setAttribute("opacity", highBlush ? "0.78" : faceId === "relaxed" ? "0.42" : "0.2");
+    faceCheekR.setAttribute("opacity", highBlush ? "0.78" : faceId === "relaxed" ? "0.42" : "0.2");
+
+    const eye = "var(--rm-char-eye)";
+    const hi = "var(--rm-char-eye-hi)";
+    const line = "var(--rm-char-outline)";
+    let html = "";
+
+    if (faceId === "angry") {
+      html = `
+        <path d="M 166 124 L 188 131 M 234 124 L 212 131" stroke="${line}" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="178" cy="141" rx="6.5" ry="7.2" fill="${eye}"/><circle cx="176" cy="138.5" r="2.1" fill="${hi}"/>
+        <ellipse cx="222" cy="141" rx="6.5" ry="7.2" fill="${eye}"/><circle cx="220" cy="138.5" r="2.1" fill="${hi}"/>
+        <path d="M 192 166 Q 200 160 208 166" fill="none" stroke="${line}" stroke-width="2.3" stroke-linecap="round"/>`;
+    } else if (faceId === "surprised") {
+      html = `
+        <path d="M 167 120 Q 178 115 188 121 M 212 121 Q 222 115 233 120" fill="none" stroke="${line}" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="178" cy="140" rx="7.5" ry="9" fill="${eye}"/><circle cx="175.5" cy="137" r="2.6" fill="${hi}"/>
+        <ellipse cx="222" cy="140" rx="7.5" ry="9" fill="${eye}"/><circle cx="219.5" cy="137" r="2.6" fill="${hi}"/>
+        <ellipse cx="200" cy="165" rx="5.5" ry="6.5" fill="none" stroke="${line}" stroke-width="2.2"/>`;
+    } else if (faceId === "curious" || faceId === "thinking") {
+      const brow = faceId === "curious"
+        ? "M 167 124 Q 178 118 188 124 M 212 127 L 233 125"
+        : "M 167 127 L 188 125 M 212 125 L 233 127";
+      const dx = faceId === "thinking" ? 2.5 : 0;
+      html = `
+        <path d="${brow}" fill="none" stroke="${line}" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="${178 + dx}" cy="140" rx="6.5" ry="7.8" fill="${eye}"/><circle cx="${176 + dx}" cy="137.5" r="2.2" fill="${hi}"/>
+        <ellipse cx="${222 + dx}" cy="140" rx="6.5" ry="7.8" fill="${eye}"/><circle cx="${220 + dx}" cy="137.5" r="2.2" fill="${hi}"/>
+        <path d="M 193 164 Q 200 163 207 165" fill="none" stroke="${line}" stroke-width="2.1" stroke-linecap="round"/>`;
+    } else if (faceId === "embarrassed" || faceId === "sheepish") {
+      html = `
+        <path d="M 168 128 Q 178 123 188 127 M 212 127 Q 222 123 232 128" fill="none" stroke="${line}" stroke-width="2.1" stroke-linecap="round"/>
+        <ellipse cx="178" cy="141" rx="6.5" ry="7.2" fill="${eye}"/><circle cx="176" cy="138.5" r="2.2" fill="${hi}"/>
+        <ellipse cx="222" cy="141" rx="6.5" ry="7.2" fill="${eye}"/><circle cx="220" cy="138.5" r="2.2" fill="${hi}"/>
+        <path d="M 191 164 Q 196 167 200 164 Q 204 167 209 164" fill="none" stroke="${line}" stroke-width="2.1" stroke-linecap="round"/>`;
+    } else if (faceId === "sleepy") {
+      html = `
+        <path d="M 168 129 Q 178 126 188 129 M 212 129 Q 222 126 232 129" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round"/>
+        <path d="M 169 142 Q 178 147 187 142 M 213 142 Q 222 147 231 142" fill="none" stroke="${eye}" stroke-width="2.8" stroke-linecap="round"/>
+        <ellipse cx="200" cy="165" rx="3.8" ry="4.2" fill="none" stroke="${line}" stroke-width="2"/>`;
+    } else if (faceId === "relaxed" || faceId === "happy") {
+      html = `
+        <path d="M 168 126 Q 178 122 188 126 M 212 126 Q 222 122 232 126" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round"/>
+        <path d="M 169 142 Q 178 134 187 142 M 213 142 Q 222 134 231 142" fill="none" stroke="${eye}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M 190 162 Q 200 171 210 162" fill="none" stroke="${line}" stroke-width="2.2" stroke-linecap="round"/>`;
+    } else if (faceId === "sad") {
+      html = `
+        <path d="M 168 129 Q 178 124 188 122 M 232 129 Q 222 124 212 122" fill="none" stroke="${line}" stroke-width="2.1" stroke-linecap="round"/>
+        <ellipse cx="178" cy="142" rx="6.2" ry="7" fill="${eye}"/><circle cx="176" cy="140" r="2" fill="${hi}"/>
+        <ellipse cx="222" cy="142" rx="6.2" ry="7" fill="${eye}"/><circle cx="220" cy="140" r="2" fill="${hi}"/>
+        <path d="M 193 166 Q 200 161 207 166" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round"/>`;
+    } else {
+      html = `
+        <path d="M 168 126 Q 178 123 188 126 M 212 126 Q 222 123 232 126" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="178" cy="140" rx="6.5" ry="8" fill="${eye}"/><circle cx="176" cy="137.5" r="2.3" fill="${hi}"/>
+        <ellipse cx="222" cy="140" rx="6.5" ry="8" fill="${eye}"/><circle cx="220" cy="137.5" r="2.3" fill="${hi}"/>
+        <path d="M 192 163 Q 200 168 208 163" fill="none" stroke="${line}" stroke-width="2.1" stroke-linecap="round"/>`;
+    }
+
+    faceGroup.innerHTML = html;
+  }
+
+  /* ==========================================================================
+   * Per-mark ink bounds, 12 px margin clamping, & anti-face-overlap side flip
+   * Mirrors constants in src/renderer/tool-panels/head-marks.ts
+   * ========================================================================== */
+  const PET_W = 400;
+  const PET_H = 600;
+  const MIN_GLYPH_PX = 21;
+  const HEAD_CLEARANCE_PX = 14;
+  const WINDOW_MARGIN_PX = 12;
+  const MARK_TOP_MIN_PX = 54;
+
+  const POSTURES = {
+    standing: { tx: 0, ty: 0 },
+    sitting: { tx: 108, ty: 104 },
+    peeking: { tx: -112, ty: 46 }
+  };
+
+  const charActor = document.getElementById("charActor");
+  const anchorGuides = document.getElementById("anchorGuides");
+  const petWindow = document.getElementById("petWindow");
+
+  function getHeadSilhouette() {
+    const p = POSTURES[state.posture];
+    const cx = 200 + p.tx;
+    const cy = 134 + p.ty;
+    return {
+      headBoneX: cx,
+      headBoneY: cy,
+      minX: cx - 54,
+      maxX: cx + 54,
+      minY: cy - 66,
+      maxY: cy + 52
+    };
+  }
+
+  function solveSide(screenRight, sil, innerHalfPx) {
+    const idealX = screenRight
+      ? sil.maxX + HEAD_CLEARANCE_PX + innerHalfPx
+      : sil.minX - HEAD_CLEARANCE_PX - innerHalfPx;
+
+    const minAllowedX = WINDOW_MARGIN_PX + innerHalfPx;
+    const maxAllowedX = PET_W - WINDOW_MARGIN_PX - innerHalfPx;
+    const clampedX = Math.max(minAllowedX, Math.min(maxAllowedX, idealX));
+    const clamped = Math.abs(clampedX - idealX) > 0.5;
+    const clearance = screenRight
+      ? clampedX - innerHalfPx - sil.maxX
+      : sil.minX - (clampedX + innerHalfPx);
+
+    return { x: clampedX, clamped, clearance, side: screenRight ? "right" : "left" };
+  }
+
+  function computeMarkPlacement(markId) {
+    const meta = MARK_BY_ID[markId] || MARK_BY_ID.question;
+    const metrics = meta.metrics;
+    const sil = getHeadSilhouette();
+    const headHeightPx = Math.max(40, sil.maxY - sil.minY);
+
+    // Exact head-marks.ts plane sizing math with per-mark ink extents
+    const minPlanePx = MIN_GLYPH_PX / metrics.glyphFrac;
+    const planePx = Math.max(headHeightPx * metrics.baseSizeMult, minPlanePx);
+    const innerHalfPx = planePx * metrics.innerHalfFrac;
+    const vertHalfPx = planePx * metrics.vertHalfFrac;
+
+    const preferredRight = state.hand === "right";
+    const primary = solveSide(preferredRight, sil, innerHalfPx);
+    let chosen = primary;
+    let placementMode = primary.clamped ? "clamped" : "clear";
+
+    // Prevent clamped mark from covering her face: flip to opposite side when clearance < 14 px
+    if (primary.clearance < HEAD_CLEARANCE_PX) {
+      const opposite = solveSide(!preferredRight, sil, innerHalfPx);
+      if (opposite.clearance > primary.clearance) {
+        chosen = opposite;
+        placementMode = opposite.clamped ? "flipped + clamped" : "flipped";
+      }
+    }
+
+    const yRatio = meta.anchor === "cheek" ? 0.66 : 0.24;
+    const idealY = sil.minY + headHeightPx * yRatio;
+    let clampedY = Math.max(
+      MARK_TOP_MIN_PX + vertHalfPx * 0.4,
+      Math.min(idealY, PET_H - WINDOW_MARGIN_PX - vertHalfPx)
+    );
+
+    // Fallback lift if neither horizontal side maintains 14 px clearance
+    if (chosen.clearance < HEAD_CLEARANCE_PX) {
+      clampedY = Math.max(WINDOW_MARGIN_PX + vertHalfPx, sil.minY - HEAD_CLEARANCE_PX - vertHalfPx);
+      placementMode = "lifted";
+    }
+
+    return {
+      x: chosen.x,
+      y: clampedY,
+      planePx,
+      innerHalfPx,
+      vertHalfPx,
+      side: chosen.side,
+      clearance: chosen.clearance,
+      placementMode,
+      anchor: meta.anchor,
+      sil
+    };
+  }
+
+  function renderAnchorGuides(activeId = anim.markId || state.selectedMarkId) {
+    const p = POSTURES[state.posture];
+    charActor.style.transform = `translate3d(${p.tx}px, ${p.ty}px, 0)`;
+
+    const activePlacement = computeMarkPlacement(activeId);
+    const cheekPlacement = computeMarkPlacement("blush");
+    const sil = activePlacement.sil;
+    const boxColor =
+      activePlacement.placementMode.includes("flipped")
+        ? "var(--rm-guide-flip)"
+        : activePlacement.anchor === "cheek"
+          ? "var(--rm-guide-cheek)"
+          : "var(--rm-guide-line)";
+
+    anchorGuides.innerHTML = `
+      <!-- 12 px window clamp margin -->
+      <rect x="${WINDOW_MARGIN_PX}" y="${WINDOW_MARGIN_PX}" width="${PET_W - WINDOW_MARGIN_PX * 2}" height="${PET_H - WINDOW_MARGIN_PX * 2}" fill="none" stroke="var(--rm-guide-line)" stroke-width="1" stroke-dasharray="5 5"/>
+      <!-- 54 px top floor line -->
+      <line x1="${WINDOW_MARGIN_PX}" y1="${MARK_TOP_MIN_PX}" x2="${PET_W - WINDOW_MARGIN_PX}" y2="${MARK_TOP_MIN_PX}" stroke="var(--rm-guide-line)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="${WINDOW_MARGIN_PX + 6}" y="${MARK_TOP_MIN_PX - 4}" fill="var(--rm-guide-line)" font-size="11" font-family="var(--yui-font-mono)">top min 54 px</text>
+      <!-- Head silhouette + 14 px clearance boundary -->
+      <rect x="${sil.minX - HEAD_CLEARANCE_PX}" y="${sil.minY}" width="${sil.maxX - sil.minX + HEAD_CLEARANCE_PX * 2}" height="${sil.maxY - sil.minY}" rx="16" fill="none" stroke="var(--rm-guide-line)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
+      <rect x="${sil.minX}" y="${sil.minY}" width="${sil.maxX - sil.minX}" height="${sil.maxY - sil.minY}" rx="12" fill="var(--rm-guide-fill)" stroke="var(--rm-guide-line)" stroke-width="1.2"/>
+      <line x1="${sil.headBoneX - 8}" y1="${sil.headBoneY}" x2="${sil.headBoneX + 8}" y2="${sil.headBoneY}" stroke="var(--rm-guide-line)" stroke-width="1.5"/>
+      <line x1="${sil.headBoneX}" y1="${sil.headBoneY - 8}" x2="${sil.headBoneX}" y2="${sil.headBoneY + 8}" stroke="var(--rm-guide-line)" stroke-width="1.5"/>
+      <!-- Active mark real ink bounding box -->
+      <rect x="${(activePlacement.x - activePlacement.innerHalfPx).toFixed(1)}" y="${(activePlacement.y - activePlacement.vertHalfPx).toFixed(1)}" width="${(activePlacement.innerHalfPx * 2).toFixed(1)}" height="${(activePlacement.vertHalfPx * 2).toFixed(1)}" rx="6" fill="none" stroke="${boxColor}" stroke-width="1.5"/>
+      <circle cx="${activePlacement.x.toFixed(1)}" cy="${activePlacement.y.toFixed(1)}" r="4" fill="${boxColor}"/>
+      <text x="${Math.max(58, Math.min(PET_W - 58, activePlacement.x)).toFixed(1)}" y="${(activePlacement.y - activePlacement.vertHalfPx - 6).toFixed(1)}" text-anchor="middle" fill="${boxColor}" font-size="11" font-family="var(--yui-font-mono)">${activeId}: ${activePlacement.side} (${activePlacement.placementMode})</text>
+      <!-- Cheek-height reference dot -->
+      <circle cx="${cheekPlacement.x.toFixed(1)}" cy="${cheekPlacement.y.toFixed(1)}" r="4" fill="var(--rm-guide-cheek)"/>
+      <text x="${Math.max(58, Math.min(PET_W - 58, cheekPlacement.x)).toFixed(1)}" y="${(cheekPlacement.y + cheekPlacement.vertHalfPx + 14).toFixed(1)}" text-anchor="middle" fill="var(--rm-guide-cheek)" font-size="11" font-family="var(--yui-font-mono)">blush cheek (${cheekPlacement.placementMode})</text>
+    `;
+  }
+
+  /* ==========================================================================
+   * Live Manpu Animation Engine (interruptible rAF state machine mirroring head-marks.ts)
+   * Uses continuous fadeProgress (0..1) so rapid swaps reverse smoothly from current state
+   * and mutates compositor-only properties (transform, opacity) per frame.
+   * ========================================================================== */
+  const ENTER_DUR_S = 0.2;
+  const HOLD_DUR_S = 1.2;
+  const EXIT_DUR_S = 0.16;
+  const RAYS_DUR_S = 0.24;
+  const TOTAL_DUR_S = ENTER_DUR_S + HOLD_DUR_S + EXIT_DUR_S;
+
+  const liveMarkEl = document.getElementById("liveMark");
+  const beatSummary = document.getElementById("beatSummary");
+  const beatClock = document.getElementById("beatClock");
+  const beatLog = document.getElementById("beatLog");
+  const segEnter = document.getElementById("segEnter");
+  const segHold = document.getElementById("segHold");
+  const segExit = document.getElementById("segExit");
+  const fillEnter = document.getElementById("fillEnter");
+  const fillHold = document.getElementById("fillHold");
+  const fillExit = document.getElementById("fillExit");
+  const petBubbleText = document.getElementById("petBubbleText");
+
+  const anim = {
+    phase: "idle", // "idle" | "enter" | "hold" | "exit"
+    markId: null,
+    fadeProgress: 0, // continuous 0..1 scalar (retargets smoothly on interruption)
+    holdElapsed: 0,
+    rayElapsed: 0,
+    lastRayKey: -1,
+    placement: null,
+    pending: null,
+    rafId: null,
+    lastTs: 0,
+    sequenceTimer: null
+  };
+
+  function updateTimelineUi() {
+    segEnter.classList.toggle("is-active", anim.phase === "enter");
+    segHold.classList.toggle("is-active", anim.phase === "hold");
+    segExit.classList.toggle("is-active", anim.phase === "exit");
+
+    let eFrac = 0;
+    let hFrac = 0;
+    let xFrac = 0;
+    let total = 0;
+
+    if (anim.phase === "enter") {
+      eFrac = clamp01(anim.fadeProgress);
+      total = eFrac * ENTER_DUR_S;
+    } else if (anim.phase === "hold") {
+      eFrac = 1;
+      hFrac = clamp01(anim.holdElapsed / HOLD_DUR_S);
+      total = ENTER_DUR_S + anim.holdElapsed;
+    } else if (anim.phase === "exit") {
+      eFrac = 1;
+      hFrac = 1;
+      xFrac = clamp01(1 - anim.fadeProgress);
+      total = ENTER_DUR_S + HOLD_DUR_S + xFrac * EXIT_DUR_S;
+    }
+
+    fillEnter.style.transform = `scaleX(${eFrac.toFixed(4)})`;
+    fillHold.style.transform = `scaleX(${hFrac.toFixed(4)})`;
+    fillExit.style.transform = `scaleX(${xFrac.toFixed(4)})`;
+    beatClock.textContent = `${total.toFixed(2)} s / ${TOTAL_DUR_S.toFixed(2)} s`;
+  }
+
+  function paintLiveMark(opacity) {
+    if (!anim.markId || !anim.placement || opacity <= 0.005) {
+      liveMarkEl.style.opacity = "0";
+      return;
+    }
+
+    const pos = anim.placement;
+    const meta = MARK_BY_ID[anim.markId];
+    const reduced = state.reducedMotion;
+    const scaleFrom = anim.markId === "bulb" ? 0.9 : 0.92;
+
+    // Symmetric enter/exit path on compositor-only properties (transform + opacity)
+    const risePx = reduced ? 0 : (1 - opacity) * 8;
+    const scale = reduced ? 1 : scaleFrom + (1 - scaleFrom) * opacity;
+    const tilt = reduced ? 0 : (1 - opacity) * (meta.enterTiltDeg || 0);
+
+    liveMarkEl.style.opacity = opacity.toFixed(3);
+    liveMarkEl.style.transform = `translate3d(${(pos.x - pos.planePx / 2).toFixed(1)}px, ${(pos.y - pos.planePx / 2 + risePx).toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotate(${tilt.toFixed(2)}deg)`;
+
+    if (anim.markId === "bulb") {
+      const rayP = reduced ? 1 : surfaceEase(clamp01(anim.rayElapsed / RAYS_DUR_S));
+      const quant = Math.round(rayP * 24);
+      if (quant !== anim.lastRayKey) {
+        anim.lastRayKey = quant;
+        liveMarkEl.innerHTML = buildMarkSvg("bulb", state.theme, rayP);
+      }
+    }
+  }
+
+  function startMarkImmediately(req) {
+    anim.markId = req.markId;
+    anim.phase = "enter";
+    anim.fadeProgress = 0;
+    anim.holdElapsed = 0;
+    anim.rayElapsed = state.reducedMotion ? RAYS_DUR_S : 0;
+    anim.lastRayKey = -1;
+
+    const pos = computeMarkPlacement(anim.markId);
+    anim.placement = pos;
+    // Set element size once on mount so per-frame rAF only mutates transform & opacity
+    liveMarkEl.style.width = `${pos.planePx.toFixed(1)}px`;
+    liveMarkEl.style.height = `${pos.planePx.toFixed(1)}px`;
+
+    const initialRay = anim.markId === "bulb" && !state.reducedMotion ? 0 : 1;
+    liveMarkEl.innerHTML = buildMarkSvg(anim.markId, state.theme, initialRay);
+
+    const meta = MARK_BY_ID[anim.markId];
+    petBubbleText.textContent = meta.sampleLine;
+
+    renderAnchorGuides(anim.markId);
+    const anchorTxt = pos.anchor === "cheek" ? "cheek height" : "head side";
+    beatSummary.textContent = `Showing "${anim.markId}" · ${anchorTxt} · ${pos.side} (${pos.placementMode}, gap ${Math.round(pos.clearance)} px)`;
+    beatLog.textContent = req.log;
+    ensureLoop();
+  }
+
+  function triggerMark({ markId, face, log, recordReplay = true, proactive = false }) {
+    if (recordReplay) {
+      state.lastReplayAction = () => triggerMark({ markId, face, log, recordReplay: false, proactive });
+    }
+
+    if (proactive && state.dnd) {
+      beatSummary.textContent = `Held by DND · proactive turn waited (no mark fired)`;
+      beatLog.textContent = `Do-not-disturb is ON: self-started proactive turns wait quietly, so no proactive speech mark appears; direct user speech and local touch reactions remain allowed.`;
+      return;
+    }
+
+    if (face) renderCharacterFace(face);
+
+    if (!state.marksEnabled) {
+      beatSummary.textContent = `Suppressed ("${markId || "none"}") · Reaction marks switch is OFF`;
+      beatLog.textContent = `${log} (Switch OFF: mark hidden, character face "${face || state.face}" stays active.)`;
+      clearActiveMark();
+      return;
+    }
+
+    if (!markId) {
+      beatSummary.textContent = `No mark shown · face: ${face || state.face}`;
+      beatLog.textContent = log;
+      return;
+    }
+
+    // Interruptible same-mark retrigger: retarget smoothly from current fadeProgress (no jump to 0)
+    if (anim.phase !== "idle" && anim.markId === markId && anim.fadeProgress > 0.01) {
+      anim.pending = null;
+      anim.holdElapsed = 0;
+      anim.placement = computeMarkPlacement(markId);
+      liveMarkEl.style.width = `${anim.placement.planePx.toFixed(1)}px`;
+      liveMarkEl.style.height = `${anim.placement.planePx.toFixed(1)}px`;
+      anim.phase = anim.fadeProgress >= 0.995 ? "hold" : "enter";
+      beatLog.textContent = log;
+      ensureLoop();
+      return;
+    }
+
+    // Interruptible single-mark replacement: smoothly exit from current fadeProgress (no opacity jump)
+    if (anim.phase !== "idle" && anim.markId && anim.fadeProgress > 0.01) {
+      anim.pending = { markId, face, log: `${log} (Replaced active "${anim.markId}" smoothly from current opacity via 0.16 s exit.)` };
+      anim.phase = "exit";
+      beatSummary.textContent = `Replacing "${anim.markId}" with "${markId}"`;
+      ensureLoop();
+      return;
+    }
+
+    anim.pending = null;
+    startMarkImmediately({ markId, face, log });
+  }
+
+  function clearActiveMark() {
+    anim.phase = "idle";
+    anim.markId = null;
+    anim.fadeProgress = 0;
+    anim.holdElapsed = 0;
+    anim.placement = null;
+    anim.pending = null;
+    liveMarkEl.style.opacity = "0";
+    liveMarkEl.innerHTML = "";
+    updateTimelineUi();
+  }
+
+  function ensureLoop() {
+    if (anim.rafId !== null) return;
+    anim.lastTs = performance.now();
+    anim.rafId = requestAnimationFrame(stepAnim);
+  }
+
+  function stepAnim(ts) {
+    const rawDt = Math.min(0.05, Math.max(0, (ts - anim.lastTs) / 1000));
+    anim.lastTs = ts;
+    const dt = state.slowMo ? rawDt / 3 : rawDt;
+
+    if (anim.phase === "enter") {
+      anim.fadeProgress = Math.min(1, anim.fadeProgress + dt / ENTER_DUR_S);
+      anim.rayElapsed += dt;
+      paintLiveMark(surfaceEase(anim.fadeProgress));
+      if (anim.fadeProgress >= 1) {
+        anim.phase = "hold";
+        anim.holdElapsed = 0;
+      }
+    } else if (anim.phase === "hold") {
+      anim.holdElapsed += dt;
+      anim.rayElapsed += dt;
+      paintLiveMark(1);
+      if (anim.holdElapsed >= HOLD_DUR_S) {
+        anim.phase = "exit";
+      }
+    } else if (anim.phase === "exit") {
+      anim.fadeProgress = Math.max(0, anim.fadeProgress - dt / EXIT_DUR_S);
+      paintLiveMark(surfaceEase(anim.fadeProgress));
+      if (anim.fadeProgress <= 0) {
+        if (anim.pending) {
+          const next = anim.pending;
+          anim.pending = null;
+          startMarkImmediately(next);
+        } else {
+          anim.phase = "idle";
+          liveMarkEl.style.opacity = "0";
+        }
+      }
+    }
+
+    updateTimelineUi();
+
+    if (anim.phase !== "idle") {
+      anim.rafId = requestAnimationFrame(stepAnim);
+    } else {
+      anim.rafId = null;
+    }
+  }
+
+  /* ==========================================================================
+   * Section 2: Speech Express Cue Triggers (#2653)
+   * ========================================================================== */
+  const SPEECH_TRIGGERS = [
+    { cue: "emotion_id: angry", mark: "anger", face: "angry", detail: "Red · head side" },
+    { cue: "emotion_id: surprised", mark: "exclamation", face: "surprised", detail: "Accent · head side" },
+    { cue: "emotion_id: curious", mark: "question", face: "curious", detail: "Accent · head side" },
+    { cue: "emotion_id: thinking", mark: "ellipsis", face: "thinking", detail: "Accent · head side" },
+    { cue: "emotion_id: embarrassed", mark: "blush", face: "embarrassed", detail: "Pink · cheek height" },
+    { cue: "emotion_id: sleepy", mark: "zzz", face: "sleepy", detail: "Accent · head side" },
+    { cue: "motion_id: sheepish", mark: "sweat", face: "sheepish", detail: "Accent · head side" }
+  ];
+
+  const speechTriggersEl = document.getElementById("speechTriggers");
+  const speechRuleChecksEl = document.getElementById("speechRuleChecks");
+
+  function renderSpeechTriggers() {
+    speechTriggersEl.innerHTML = SPEECH_TRIGGERS.map(
+      (t, idx) => `
+        <button type="button" class="trig-btn" data-speech-idx="${idx}">
+          <span class="trig-btn__cue">${t.cue}</span>
+          <span class="trig-btn__out">
+            <span>→ ${t.mark}</span>
+            <span>${t.detail}</span>
+          </span>
+        </button>`
+    ).join("");
+
+    speechRuleChecksEl.innerHTML = `
+      <button type="button" class="btn" id="btnQuietEmotions">Quiet check: happy / sad / relaxed / neutral</button>
+      <button type="button" class="btn" id="btnSameEmotionCheck">Same emotion twice (shows once)</button>
+      <button type="button" class="btn" id="btnPrecedenceCheck">angry + sheepish (emotion wins)</button>
+      <button type="button" class="btn" id="btnSwapDemo">Single-mark swap (curious → surprised)</button>
+      <button type="button" class="btn" id="btnProactiveCheck">Proactive check-in (respects DND)</button>
+      <button type="button" class="btn" id="btnPuzzledQ">Puzzled tilt (?)</button>
+      <button type="button" class="btn" id="btnPuzzledBulb">Puzzled solved (bulb + rays)</button>
+    `;
+  }
+
+  speechTriggersEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-speech-idx]");
+    if (!btn) return;
+    const t = SPEECH_TRIGGERS[Number(btn.dataset.speechIdx)];
+    state.lastSpeechEmotion = t.face;
+    flashButton(btn);
+    triggerMark({
+      markId: t.mark,
+      face: t.face,
+      log: `Speech Express cue (${t.cue}) triggered "${t.mark}" on feeling change.`
+    });
+  });
+
+  function flashButton(btn) {
+    document.querySelectorAll(".is-firing").forEach((el) => el.classList.remove("is-firing"));
+    btn.classList.add("is-firing");
+    setTimeout(() => btn.classList.remove("is-firing"), 650);
+  }
+
+  let quietIdx = 0;
+  const QUIET_EMOTIONS = ["happy", "sad", "relaxed", "neutral"];
+
+  speechRuleChecksEl.addEventListener("click", (e) => {
+    const id = e.target.id;
+    if (!id) return;
+
+    if (id === "btnQuietEmotions") {
+      const emo = QUIET_EMOTIONS[quietIdx % QUIET_EMOTIONS.length];
+      quietIdx++;
+      state.lastSpeechEmotion = emo;
+      triggerMark({
+        markId: null,
+        face: emo,
+        log: `Quiet verification: emotion_id "${emo}" updates her face and shows no Reaction mark (#2653).`
+      });
+    } else if (id === "btnSameEmotionCheck") {
+      if (state.lastSpeechEmotion === "angry") {
+        triggerMark({
+          markId: null,
+          face: "angry",
+          log: `Consecutive sentence with same emotion_id "angry": suppressed (a run of matching sentences shows one mark).`
+        });
+      } else {
+        state.lastSpeechEmotion = "angry";
+        triggerMark({
+          markId: "anger",
+          face: "angry",
+          log: `First "angry" sentence shows "anger". Click again to verify consecutive "angry" sentence shows no repeat.`
+        });
+      }
+    } else if (id === "btnPrecedenceCheck") {
+      state.lastSpeechEmotion = "angry";
+      triggerMark({
+        markId: "anger",
+        face: "angry",
+        log: `Sentence with both emotion_id "angry" and motion_id "sheepish": emotion mark ("anger") takes precedence over sweat.`
+      });
+    } else if (id === "btnSwapDemo") {
+      if (anim.sequenceTimer) clearTimeout(anim.sequenceTimer);
+      triggerMark({
+        markId: "question",
+        face: "curious",
+        log: `Swap demo step 1: "question" enters; "exclamation" arrives 550 ms later and replaces it.`
+      });
+      const delayMs = state.slowMo ? 1650 : 550;
+      anim.sequenceTimer = setTimeout(() => {
+        triggerMark({
+          markId: "exclamation",
+          face: "surprised",
+          log: `Swap demo step 2: "exclamation" cleanly replaced "question" via 0.16 s exit and 0.20 s enter.`,
+          recordReplay: false
+        });
+      }, delayMs);
+    } else if (id === "btnProactiveCheck") {
+      triggerMark({
+        markId: "question",
+        face: "curious",
+        proactive: true,
+        log: `Proactive check-in turn (DND off): shows "question" on feeling change.`
+      });
+    } else if (id === "btnPuzzledQ") {
+      triggerMark({
+        markId: "question",
+        face: "curious",
+        log: `Puzzled reaction tilt beat (f55-94): shows "question" from head-marks.ts; gated by the device-wide switch.`
+      });
+    } else if (id === "btnPuzzledBulb") {
+      triggerMark({
+        markId: "bulb",
+        face: "happy",
+        log: `Puzzled reaction solved clip (f8-33): shows "bulb" with 0.24 s crown rays; gated by the device-wide switch.`
+      });
+    }
+  });
+
+  /* ==========================================================================
+   * Section 2: #2654 Touch Closeness Matrix, 4 s Hold Cooldown & 3 s Spam Window
+   * ========================================================================== */
+  const TOUCH_MATRIX = [
+    {
+      region: "head",
+      label: "Head pat",
+      sub: "once per 4 s touch hold",
+      cells: {
+        neutral: { mark: "note", face: "relaxed" },
+        closer: { mark: "heart", face: "relaxed" },
+        distant: { mark: "anger", face: "angry" }
+      }
+    },
+    {
+      region: "chest",
+      label: "Chest or hips poke",
+      sub: "once per 4 s touch hold",
+      cells: {
+        neutral: { mark: "blush", face: "embarrassed" },
+        closer: { mark: "blush", face: "embarrassed" },
+        distant: { mark: "anger", face: "angry" }
+      }
+    },
+    {
+      region: "spam",
+      label: "4th tap in 3 s (spam)",
+      sub: "replaces active mark · tap_bored",
+      cells: {
+        neutral: { mark: "anger", face: "angry" },
+        closer: { mark: "anger", face: "angry" },
+        distant: { mark: "anger", face: "angry" }
+      }
+    }
+  ];
+
+  const touchMatrixBody = document.getElementById("touchMatrixBody");
+  const spamCountText = document.getElementById("spamCountText");
+  const spamPips = document.getElementById("spamPips");
+  const holdCooldownBadge = document.getElementById("holdCooldownBadge");
+
+  function renderTouchMatrix() {
+    touchMatrixBody.innerHTML = TOUCH_MATRIX.map((row, rIdx) => {
+      const cols = ["neutral", "closer", "distant"]
+        .map((cl) => {
+          const cell = row.cells[cl];
+          const colCls = cl === state.closeness ? "is-current-col" : "";
+          return `
+            <td>
+              <button type="button" class="matrix-btn ${colCls}" data-touch-row="${rIdx}" data-touch-closeness="${cl}">
+                <span class="matrix-btn__label">
+                  <span class="matrix-btn__mark">${cell.mark}</span>
+                  <span class="matrix-btn__face">face: ${cell.face}</span>
+                </span>
+                <span class="matrix-btn__mini">${buildMarkSvg(cell.mark, state.theme, 1)}</span>
+              </button>
+            </td>`;
+        })
+        .join("");
+
+      return `
+        <tr>
+          <th scope="row">${row.label}<span class="matrix-sub">${row.sub}</span></th>
+          ${cols}
+        </tr>`;
+    }).join("");
+
+    document.querySelectorAll("[data-col-closeness]").forEach((th) => {
+      th.classList.toggle("is-current", th.dataset.colCloseness === state.closeness);
+    });
+  }
+
+  function setCloseness(next) {
+    state.closeness = next;
+    document.querySelectorAll("[data-closeness-btn]").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.closenessBtn === next ? "true" : "false");
+    });
+    renderTouchMatrix();
+  }
+
+  function startHoldCooldown() {
+    state.touchHoldUntil = Date.now() + 4000;
+    if (state.holdTicker) clearInterval(state.holdTicker);
+    const tick = () => {
+      const rem = state.touchHoldUntil - Date.now();
+      if (rem <= 0) {
+        holdCooldownBadge.textContent = "ready";
+        clearInterval(state.holdTicker);
+        state.holdTicker = null;
+      } else {
+        holdCooldownBadge.textContent = `holding ${(rem / 1000).toFixed(1)} s`;
+      }
+    };
+    tick();
+    state.holdTicker = setInterval(tick, 100);
+  }
+
+  touchMatrixBody.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-touch-row]");
+    if (!btn) return;
+    const row = TOUCH_MATRIX[Number(btn.dataset.touchRow)];
+    const cl = btn.dataset.touchCloseness;
+    setCloseness(cl);
+    const cell = row.cells[cl];
+
+    const freshBtn = touchMatrixBody.querySelector(
+      `[data-touch-row="${btn.dataset.touchRow}"][data-touch-closeness="${cl}"]`
+    );
+    if (freshBtn) flashButton(freshBtn);
+
+    if (row.region === "spam") {
+      updateSpamMeter(4, true);
+      scheduleSpamReset();
+      startHoldCooldown();
+      triggerMark({
+        markId: "anger",
+        face: "angry",
+        log: `4th tap inside 3 s spam window (Closeness: ${cl}): "anger" replaces active mark and sends proactive.tap_bored.`
+      });
+    } else {
+      startHoldCooldown();
+      const distantNote = cl === "distant" ? ' At distant, face switches to "angry" so face agrees with mark.' : "";
+      triggerMark({
+        markId: cell.mark,
+        face: cell.face,
+        log: `${row.label} at Closeness "${cl}": shows "${cell.mark}" with "${cell.face}" face.${distantNote}`
+      });
+    }
+  });
+
+  function updateSpamMeter(count, isSpam) {
+    spamCountText.textContent = `${Math.min(count, 4)} / 4`;
+    Array.from(spamPips.children).forEach((pip, i) => {
+      pip.classList.toggle("is-lit", !isSpam && i < count);
+      pip.classList.toggle("is-spam", isSpam && i < 4);
+    });
+  }
+
+  function scheduleSpamReset() {
+    if (state.spamClearTimer) clearTimeout(state.spamClearTimer);
+    state.spamClearTimer = setTimeout(() => {
+      const now = Date.now();
+      state.spamTimestamps = state.spamTimestamps.filter((t) => now - t <= 3000);
+      updateSpamMeter(state.spamTimestamps.length, false);
+    }, 3050);
+  }
+
+  function handleDirectCharacterTouch(region) {
+    const now = Date.now();
+    state.spamTimestamps = state.spamTimestamps.filter((t) => now - t <= 3000);
+    state.spamTimestamps.push(now);
+    const count = state.spamTimestamps.length;
+    scheduleSpamReset();
+
+    if (count >= 4) {
+      updateSpamMeter(4, true);
+      state.spamTimestamps = [];
+      startHoldCooldown();
+      triggerMark({
+        markId: "anger",
+        face: "angry",
+        log: `Direct click #4 inside 3 s on ${region} (Closeness: ${state.closeness}): spam rule breaks through hold, fires "anger" replacing active mark + proactive.tap_bored.`
+      });
+      return;
+    }
+
+    updateSpamMeter(count, false);
+
+    // #2654 AC: once per touch-face hold (4000 ms); further non-spam touches inside hold show none
+    if (state.enforceHold && now < state.touchHoldUntil) {
+      const remS = ((state.touchHoldUntil - now) / 1000).toFixed(1);
+      beatSummary.textContent = `Inside 4 s touch hold (${remS} s left) · no repeat mark (${count}/4 spam)`;
+      beatLog.textContent = `Direct ${region} touch ignored for mark display while touch_emotion_hold_ms (${remS} s left) is active; 4th tap within 3 s still triggers spam anger.`;
+      return;
+    }
+
+    startHoldCooldown();
+    const row = region === "head" ? TOUCH_MATRIX[0] : TOUCH_MATRIX[1];
+    const cell = row.cells[state.closeness];
+    const regionLabel = region === "head" ? "Head pat" : region === "chest" ? "Chest poke" : "Hips poke";
+    triggerMark({
+      markId: cell.mark,
+      face: cell.face,
+      log: `Direct ${regionLabel} (tap ${count}/4 in 3 s, Closeness: ${state.closeness}): shows "${cell.mark}" with "${cell.face}" face.`
+    });
+  }
+
+  document.querySelectorAll("[data-touch-region]").forEach((zone) => {
+    zone.addEventListener("click", () => handleDirectCharacterTouch(zone.dataset.touchRegion));
+    zone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleDirectCharacterTouch(zone.dataset.touchRegion);
+      }
+    });
+  });
+
+  /* ==========================================================================
+   * Control wiring: Theme, Slow-mo, Reduced Motion, Switch, Locale, Overlays
+   * ========================================================================== */
+  const masterSwitch = document.getElementById("masterSwitch");
+  const btnMasterSwitchQuick = document.getElementById("btnMasterSwitchQuick");
+  const dotMasterQuick = document.getElementById("dotMasterQuick");
+  const txtMasterQuick = document.getElementById("txtMasterQuick");
+  const switchPath = document.getElementById("switchPath");
+  const switchPreviewGroup = document.getElementById("switchPreviewGroup");
+  const switchLabel = document.getElementById("switchLabel");
+  const switchSub = document.getElementById("switchSub");
+  const switchNote = document.getElementById("switchNote");
+  const btnReducedMotion = document.getElementById("btnReducedMotion");
+  const petStatusStrip = document.getElementById("petStatusStrip");
+  const petStatusDndIcon = document.getElementById("petStatusDndIcon");
+  const petStatusNormal = document.getElementById("petStatusNormal");
+  const petChipCol = document.getElementById("petChipCol");
+  const petBubble = document.getElementById("petBubble");
+  const dndStateBadge = document.getElementById("dndStateBadge");
+
+  function syncSwitchUi() {
+    const on = state.marksEnabled;
+    masterSwitch.setAttribute("aria-checked", on ? "true" : "false");
+    btnMasterSwitchQuick.setAttribute("aria-pressed", on ? "true" : "false");
+    dotMasterQuick.classList.toggle("is-on", on);
+    txtMasterQuick.textContent = on ? "Marks ON" : "Marks OFF";
+
+    const copy = SWITCH_COPY[state.lang];
+    switchPath.lang = state.lang;
+    switchPreviewGroup.lang = state.lang;
+    switchPath.textContent = copy.path;
+    switchLabel.textContent = copy.label;
+    switchSub.textContent = copy.sub;
+    switchNote.textContent = on ? copy.noteOn : copy.noteOff;
+
+    if (!on) {
+      clearActiveMark();
+      beatSummary.textContent = "Reaction marks switch is OFF (all marks hidden)";
+      beatLog.textContent = copy.noteOff;
+    }
+  }
+
+  function syncReducedMotionUi() {
+    document.documentElement.dataset.reducedMotion = state.reducedMotion ? "true" : "false";
+    btnReducedMotion.setAttribute("aria-pressed", state.reducedMotion ? "true" : "false");
+  }
+
+  prefersReducedMq.addEventListener("change", (e) => {
+    state.reducedMotion = e.matches;
+    syncReducedMotionUi();
+  });
+
+  function setTheme(theme) {
+    state.theme = theme;
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll("[data-theme-btn]").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.themeBtn === theme ? "true" : "false");
+    });
+    renderApprovalSheet();
+    renderInspector();
+    renderTouchMatrix();
+    if (anim.markId && anim.phase !== "idle") {
+      const rayP = anim.markId === "bulb" ? (state.reducedMotion ? 1 : surfaceEase(clamp01(anim.rayElapsed / RAYS_DUR_S))) : 1;
+      liveMarkEl.innerHTML = buildMarkSvg(anim.markId, state.theme, rayP);
+    }
+  }
+
+  document.querySelectorAll("[data-theme-btn]").forEach((b) => {
+    b.addEventListener("click", () => setTheme(b.dataset.themeBtn));
+  });
+
+  document.getElementById("btnSlowMo").addEventListener("click", (e) => {
+    state.slowMo = !state.slowMo;
+    e.currentTarget.setAttribute("aria-pressed", state.slowMo ? "true" : "false");
+  });
+
+  btnReducedMotion.addEventListener("click", () => {
+    state.reducedMotion = !state.reducedMotion;
+    syncReducedMotionUi();
+    beatLog.textContent = state.reducedMotion
+      ? "Reduced motion ON: marks fade opacity only (0.20 s in, 1.20 s hold, 0.16 s out) with zero rise, scale, or tilt."
+      : "Reduced motion OFF: marks enter with 8 px upward rise and subtle scale ease-out.";
+  });
+
+  const toggleMaster = () => {
+    state.marksEnabled = !state.marksEnabled;
+    syncSwitchUi();
+  };
+  masterSwitch.addEventListener("click", toggleMaster);
+  btnMasterSwitchQuick.addEventListener("click", toggleMaster);
+
+  document.querySelectorAll("[data-lang-btn]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.lang = b.dataset.langBtn;
+      document.querySelectorAll("[data-lang-btn]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.langBtn === state.lang ? "true" : "false");
+      });
+      syncSwitchUi();
+    });
+  });
+
+  document.querySelectorAll("[data-ground-mode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.sheetGroundMode = b.dataset.groundMode;
+      sheetLayout.dataset.ground = state.sheetGroundMode;
+      document.querySelectorAll("[data-ground-mode]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.groundMode === state.sheetGroundMode ? "true" : "false");
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-stress-bg]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.stressBg = b.dataset.stressBg;
+      document.querySelectorAll("[data-stress-bg]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.stressBg === state.stressBg ? "true" : "false");
+      });
+      renderApprovalSheet();
+    });
+  });
+
+  document.querySelectorAll("[data-size-btn]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.sheetSize = b.dataset.sizeBtn;
+      sheetLayout.dataset.size = state.sheetSize;
+      document.querySelectorAll("[data-size-btn]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.sizeBtn === state.sheetSize ? "true" : "false");
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-insp-bg]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.inspBg = b.dataset.inspBg;
+      document.querySelectorAll("[data-insp-bg]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.inspBg === state.inspBg ? "true" : "false");
+      });
+      renderInspector();
+    });
+  });
+
+  document.getElementById("btnInspGrid").addEventListener("click", (e) => {
+    state.inspGrid = !state.inspGrid;
+    e.currentTarget.setAttribute("aria-pressed", state.inspGrid ? "true" : "false");
+    renderInspector();
+  });
+
+  document.getElementById("btnInspTrue512").addEventListener("click", (e) => {
+    state.inspTrue512 = !state.inspTrue512;
+    e.currentTarget.setAttribute("aria-pressed", state.inspTrue512 ? "true" : "false");
+    renderInspector();
+  });
+
+  document.getElementById("btnInspPreview").addEventListener("click", () => {
+    const m = MARK_BY_ID[state.selectedMarkId];
+    // Reconciled face pairing (heart -> relaxed, matching #2654 Head pat at closer)
+    const faceMap = {
+      anger: "angry",
+      exclamation: "surprised",
+      question: "curious",
+      ellipsis: "thinking",
+      blush: "embarrassed",
+      sweat: "sheepish",
+      zzz: "sleepy",
+      note: "relaxed",
+      heart: "relaxed",
+      bulb: "happy"
+    };
+    document.getElementById("stageSection").scrollIntoView({ behavior: state.reducedMotion ? "auto" : "smooth", block: "start" });
+    triggerMark({
+      markId: m.id,
+      face: faceMap[m.id] || "neutral",
+      log: `Inspector preview: "${m.id}" (${m.anchorLabel}).`
+    });
+  });
+
+  document.querySelectorAll("[data-posture-btn]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.posture = b.dataset.postureBtn;
+      document.querySelectorAll("[data-posture-btn]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.postureBtn === state.posture ? "true" : "false");
+      });
+      renderAnchorGuides();
+      if (state.lastReplayAction) state.lastReplayAction();
+    });
+  });
+
+  document.querySelectorAll("[data-hand-btn]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.hand = b.dataset.handBtn;
+      petWindow.dataset.hand = state.hand;
+      document.querySelectorAll("[data-hand-btn]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.handBtn === state.hand ? "true" : "false");
+      });
+      renderAnchorGuides();
+      if (state.lastReplayAction) state.lastReplayAction();
+    });
+  });
+
+  document.querySelectorAll("[data-desk-btn]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.desk = b.dataset.deskBtn;
+      document.getElementById("deskFrame").dataset.desk = state.desk;
+      document.querySelectorAll("[data-desk-btn]").forEach((x) => {
+        x.setAttribute("aria-pressed", x.dataset.deskBtn === state.desk ? "true" : "false");
+      });
+    });
+  });
+
+  document.getElementById("btnGuides").addEventListener("click", (e) => {
+    state.guides = !state.guides;
+    e.currentTarget.setAttribute("aria-pressed", state.guides ? "true" : "false");
+    petWindow.classList.toggle("show-guides", state.guides);
+  });
+
+  document.getElementById("btnOverlayChips").addEventListener("click", (e) => {
+    state.showChips = !state.showChips;
+    e.currentTarget.setAttribute("aria-pressed", state.showChips ? "true" : "false");
+    petStatusStrip.hidden = !state.showChips;
+    petChipCol.hidden = !state.showChips;
+  });
+
+  document.getElementById("btnOverlayBubble").addEventListener("click", (e) => {
+    state.showBubble = !state.showBubble;
+    e.currentTarget.setAttribute("aria-pressed", state.showBubble ? "true" : "false");
+    petBubble.hidden = !state.showBubble;
+  });
+
+  document.getElementById("btnDnd").addEventListener("click", (e) => {
+    state.dnd = !state.dnd;
+    e.currentTarget.setAttribute("aria-pressed", state.dnd ? "true" : "false");
+    petWindow.dataset.dnd = state.dnd ? "true" : "false";
+    petStatusDndIcon.hidden = !state.dnd;
+    petStatusNormal.hidden = state.dnd;
+    dndStateBadge.textContent = state.dnd ? "DND: on (holds proactive)" : "DND: off";
+    beatLog.textContent = state.dnd
+      ? "Do-not-disturb ON: proactive turns wait quietly and urgent chip dots hold still; direct user speech and touch reactions remain calm and active."
+      : "Do-not-disturb OFF: proactive speech turns and urgent chip pulses run normally.";
+  });
+
+  document.getElementById("btnEnforceHold").addEventListener("click", (e) => {
+    state.enforceHold = !state.enforceHold;
+    e.currentTarget.setAttribute("aria-pressed", state.enforceHold ? "true" : "false");
+    if (!state.enforceHold) {
+      state.touchHoldUntil = 0;
+      holdCooldownBadge.textContent = "bypassed";
+    } else {
+      holdCooldownBadge.textContent = "ready";
+    }
+  });
+
+  document.getElementById("btnReplay").addEventListener("click", () => {
+    if (state.lastReplayAction) {
+      state.lastReplayAction();
+    } else {
+      triggerMark({
+        markId: "anger",
+        face: "angry",
+        log: `Replay: speech Express cue (emotion_id: angry) triggered "anger".`
+      });
+    }
+  });
+
+  document.querySelectorAll("[data-closeness-btn]").forEach((b) => {
+    b.addEventListener("click", () => setCloseness(b.dataset.closenessBtn));
+  });
+
+  /* ==========================================================================
+   * Boot
+   * ========================================================================== */
+  syncReducedMotionUi();
+  renderApprovalSheet();
+  renderInspector();
+  renderSpeechTriggers();
+  renderTouchMatrix();
+  renderCharacterFace("neutral");
+  renderAnchorGuides();
+  syncSwitchUi();
+
+  setTimeout(() => {
+    triggerMark({
+      markId: "exclamation",
+      face: "surprised",
+      log: `Initial beat: speech Express cue (emotion_id: surprised) showing "exclamation" over busy desktop.`
+    });
+  }, 300);
+})();
+</script>
+</body>
+</html>
