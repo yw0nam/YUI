@@ -121,7 +121,6 @@ function makeLocal(): DraftSurfaces & SideFake {
         if (callbacks.composing === cb) callbacks.composing = undefined;
       };
     },
-    onLineShown: () => () => {},
     setBusy: record("setBusy"),
     showInputError: record("showInputError"),
     setAttachmentLimits: record("setAttachmentLimits"),

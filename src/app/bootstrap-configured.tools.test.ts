@@ -93,7 +93,6 @@ it.each([
           setAsks: () => {},
           setSkills: () => {},
           onStop: () => {},
-          onLineShown: () => () => {},
           askChipSlot: document.createElement("div"),
         },
         conversation: {

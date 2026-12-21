@@ -55,13 +55,10 @@ export interface WirePlayfulDeps {
   >;
   /** Her speech playback, once the voice pipeline exists. */
   speech: Pick<SpeechPlayback, "speakAsideAndWait">;
-  /** Whether her voice can speak now, once the voice pipeline exists. */
+  /** Whether her voice can speak now. */
   voiceOn: () => boolean;
-  /** The pet window's composer, whose explicit Stop is one control reaction, and its bubble's line-shown signal. */
-  surfaces: {
-    onStop(cb: () => void): void;
-    onLineShown(listener: (shown: boolean) => void): () => void;
-  };
+  /** The pet window's composer, whose explicit Stop is one control reaction. */
+  surfaces: { onStop(cb: () => void): void };
   now?: () => number;
   reducedMotion?: () => boolean;
 }
