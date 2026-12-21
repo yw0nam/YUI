@@ -147,7 +147,6 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     voiceOn: deps.voiceOn,
     setMouthTape: deps.renderer.setMouthTape,
   });
-  const unsubscribeLineShown = deps.surfaces.onLineShown(mouthTape.lineShown);
 
   return {
     getResistibleActions: (sessionId) => gate.getResistibleActions(sessionId),
@@ -155,7 +154,6 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     quitTake,
     runSuppressed: reactions.runSuppressed,
     dispose() {
-      unsubscribeLineShown();
       mouthTape.dispose();
       quitTake.dispose();
       reactions.dispose();

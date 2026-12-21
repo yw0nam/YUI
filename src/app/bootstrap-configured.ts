@@ -381,6 +381,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       enabled: () => settings.moodSwitch.get().enabled,
       subscribeEnabled: settings.moodSwitch.subscribe,
     });
+    // Late-bound: the voice pipeline is built below this wiring.
+    let voiceAvailable: () => boolean = () => true;
     const playful = wirePlayful({
       bus,
       isMain: phase1.menuHost.boundId === null,
@@ -396,7 +398,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       availability: () => availability,
       speech: { speakAsideAndWait: (text) => voice.speechPlayback.speakAsideAndWait(text) },
-      voiceOn: () => voice.voiceAvailable(),
+      voiceOn: () => voiceAvailable(),
       surfaces,
     });
     register(playful.dispose);
@@ -548,6 +550,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    voiceAvailable = voice.voiceAvailable;
     stateReader.bindBody(() => dispatcher.getBodyState());
     stateReader.bindVoice(() => voice.voiceStatus());
     // Native file drops are a desktop feature: the cue rides the stage, and the pills live here until sent.
