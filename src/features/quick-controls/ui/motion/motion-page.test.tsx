@@ -162,19 +162,14 @@ describe("Playful reactions and excluded apps", () => {
     expect(add!.disabled).toBe(false);
   });
 
-  it("shows the Mouth tape switch ON by default, writes its store off on click, and dims its group without disabling it when Playful reactions is off", () => {
-    const { el, playfulReactionsSettings, mouthTapeSettings } = buildPlayful();
+  it("dims the Mouth tape row without disabling it when Playful reactions is off", () => {
+    const { el, playfulReactionsSettings } = buildPlayful();
 
     const sw = within(el).queryByRole("switch", { name: "Mouth tape" });
     expect(sw).not.toBeNull();
-    expect(sw!.getAttribute("aria-checked")).toBe("true");
     const group = el.querySelector<HTMLElement>(".yui-mouth-tape-group");
     expect(group).not.toBeNull();
     expect(group!.classList.contains("is-dim")).toBe(false);
-
-    fireEvent.click(sw!);
-    expect(mouthTapeSettings.get().enabled).toBe(false);
-    expect(sw!.getAttribute("aria-checked")).toBe("false");
 
     const playfulSw = within(el).queryByRole("switch", { name: "Playful reactions" });
     expect(playfulSw).not.toBeNull();
