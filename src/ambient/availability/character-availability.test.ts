@@ -63,7 +63,11 @@ it.each([
   ["sitting", "sitting", false, false, false],
   ["perched", "standing", true, false, false],
   ["peeking", "standing", false, true, false],
+  ["peeking posture", "peeking", false, false, false],
+  ["walking", "walking", false, false, false],
   ["climbing", "climbing", false, false, false],
+  ["falling", "falling", false, false, false],
+  ["dragging", "dragging", false, false, false],
 ] as const)("isStanding when she is %s", (_name, posture, perched, peeking, expected) => {
   expect(withStanding(posture, perched, peeking).isStanding()).toBe(expected);
 });
