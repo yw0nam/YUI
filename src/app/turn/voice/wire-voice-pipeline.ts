@@ -18,7 +18,7 @@ import { createWebAudioSink } from "../../../io/voice/tts/audio-player";
 import { createReadings } from "../../../io/voice/tts/readings";
 import { createSpeechPlayback, type SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import { type SpokenSplit, TTS_SKIP } from "../../../io/voice/tts/tts-pipeline";
-import { createTtsProvider } from "../../../io/voice/tts/tts-synth";
+import { createTtsProvider, type ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
 import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
 import type { TtsSynthCallOptions } from "../../../io/voice/tts-providers/tts-provider-adapter";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
@@ -71,6 +71,8 @@ interface VoicePipelineDeps {
   ttsParamsSettings: { get(): TtsParamsSettings };
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
+  /** The window's server-discovered voice schema for the live provider and model. */
+  getServerVoiceSchema: ServerVoiceSchemaReader;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
   voiceInputStatus: Pick<VoiceInputStatus, "set" | "get" | "subscribe">;
@@ -137,6 +139,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     getTtsParams: () => deps.ttsParamsSettings.get(),
     getApiKey: deps.getTtsApiKey,
     selectFetch,
+    getServerVoiceSchema: deps.getServerVoiceSchema,
   });
 
   const effectiveFiller = () =>

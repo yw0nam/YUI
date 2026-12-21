@@ -156,7 +156,7 @@ The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, 
 
 Choose `style-bert-vits2` for the [Style-Bert-VITS2 FastAPI server](https://github.com/litagin02/Style-Bert-VITS2/blob/2.7.0/server_fastapi.py). Set `tts_base_url` to the server root (default `http://localhost:5000`) and `tts_model` to a model folder name (default `jvnv-F1-jp`).
 
-The Voice page lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`. The server supplies the language and the `Neutral` style.
+The Voice page lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`, and `style` when the cue's voice carries one (a `style2id` name). Without it, the server uses its default `Neutral` style.
 
 For sentences longer than the default 100 characters, set `server.limit` to `-1` in the server's `config.yml` and restart the server.
 

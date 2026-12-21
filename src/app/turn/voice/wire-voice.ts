@@ -11,6 +11,7 @@ import { createTurnLog, type TurnLog } from "../../../dispatcher/turn/turn";
 import { createWebSocketTurns, type WebSocketTurns } from "../../../dispatcher/turn/websocket-turn";
 import type { ServerCheck } from "../../../io/http/server-check";
 import type { SttVad } from "../../../io/voice/stt-vad";
+import type { ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
 import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
@@ -70,6 +71,10 @@ export function wireTurnVoice(deps: {
   ttsParamsSettings: SettingsStores["ttsParamsSettings"];
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
+  /** The window's server-discovered voice schema for the live provider and model. */
+  getServerVoiceSchema: ServerVoiceSchemaReader;
+  /** Builds the voice pipeline; tests substitute it. */
+  wireVoicePipeline?: typeof wireVoicePipeline;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
@@ -142,7 +147,8 @@ export function wireTurnVoice(deps: {
   const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
   const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
-  const voice = wireVoicePipeline({
+  const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;
+  const voice = createPipeline({
     renderer,
     surfaces,
     turnLog,
@@ -159,6 +165,7 @@ export function wireTurnVoice(deps: {
     ttsParamsSettings: deps.ttsParamsSettings,
     vadSettings,
     speakerSelection,
+    getServerVoiceSchema: deps.getServerVoiceSchema,
     refreshVoiceList: deps.refreshVoiceList,
     checkTtsServer: deps.checkTtsServer,
     voiceInputStatus,

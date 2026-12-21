@@ -111,6 +111,7 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: true }) },
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
     voiceInputStatus: {

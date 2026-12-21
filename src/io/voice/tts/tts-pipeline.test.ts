@@ -1750,6 +1750,7 @@ describe("createTtsPipeline — Irodori request bodies", () => {
         tts_model: "irodori-tts",
       }),
       getActiveSpeaker: () => ({ id: "ナツメ" }),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
     const sink: AudioSink = { play: async () => {}, stop: vi.fn() };

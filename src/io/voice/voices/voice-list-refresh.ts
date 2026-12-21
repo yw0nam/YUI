@@ -13,6 +13,7 @@ import { selectFetch } from "../../http/select-fetch";
 import type { ServerCheck } from "../../http/server-check";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import type { SpeakerOption, SpeakerOwner } from "./speaker-selection";
+import { type VoiceSchemaStore, voiceSchemaScopeOf } from "./voice-schema-store";
 
 /** The endpoints fields this needs, or null when config is not loaded yet. */
 type VoiceListEndpoints = {
@@ -47,9 +48,12 @@ export function createVoiceListRefresh(deps: {
   reuploadUserVoice?: (option: SpeakerOption) => Promise<void>;
   /** Provider adapters; defaults to the app's table. */
   adapters?: typeof TTS_ADAPTERS;
+  /** This window's store for the selected model's server-discovered voice schema. */
+  voiceSchemaStore?: VoiceSchemaStore;
   log: Logger;
 }): () => Promise<VoiceListOutcome> {
-  const { getEndpoints, getApiKey, speakerSelection, reuploadUserVoice, log } = deps;
+  const { getEndpoints, getApiKey, speakerSelection, reuploadUserVoice, voiceSchemaStore, log } =
+    deps;
   const adapterMap = deps.adapters ?? TTS_ADAPTERS;
   // Discards a stale (out-of-order) resolution so it can't clobber a newer manifest — the triggers
   // (boot, endpoints hot-reload, panel open) fire with no sequencing between them.
@@ -66,12 +70,14 @@ export function createVoiceListRefresh(deps: {
       const adapter = adapterMap[provider];
       const endpoint = adapter.voiceIdEndpoint(eps.tts_base_url);
       const model = adapter.voicesByModel ? eps.tts_model || adapter.defaultModel : undefined;
-      const scope = `${provider}\n${endpoint ?? ""}\n${model ?? ""}`;
+      const manifestScope = `${provider}\n${endpoint ?? ""}\n${model ?? ""}`;
+      const schemaScope = voiceSchemaScopeOf(eps, adapter);
       // Clear the previous scope's voices before the owner moves, so no subscriber sees them under it.
-      const changed = listedScope !== undefined && scope !== listedScope;
+      const changed = listedScope !== undefined && manifestScope !== listedScope;
       if (changed) {
         speakerSelection.setManifest({ available: [], defaultValue: "" });
-        listedScope = scope;
+        voiceSchemaStore?.clear();
+        listedScope = manifestScope;
       }
       // User voices belong to the provider (and endpoint) that made them; only the live scope's are listed.
       speakerSelection.setOwner({ provider, endpoint });
@@ -92,6 +98,7 @@ export function createVoiceListRefresh(deps: {
       if (mine !== generation) return { kind: "skipped" }; // superseded by a later refresh
       // A failed list is not an empty server — keep the current manifest and user clips as they are.
       if (listed.kind !== "ok") return listed;
+      voiceSchemaStore?.set(schemaScope, listed.voiceSchema ?? null);
       const { voices } = listed;
       const listedIds = voices.map((v) => v.id);
       // A configured default the server doesn't (yet) have must not be conjured into existence.
@@ -119,7 +126,7 @@ export function createVoiceListRefresh(deps: {
             .map((o) => o.id),
         }),
       });
-      listedScope = scope;
+      listedScope = manifestScope;
       // Self-heal: a user-imported voice lives on the server as a reference clip, and a server
       // restart or swap loses it — every synth then 400s ("Unknown voice"). The local clip is the
       // source of truth, so push it back up instead of leaving the selection silently broken.

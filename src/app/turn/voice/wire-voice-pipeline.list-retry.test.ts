@@ -112,6 +112,7 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
     ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: speaker.speakerSelection,
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: speaker.refreshVoiceList,
     checkTtsServer: speaker.checkTtsServer,
     voiceInputStatus: {

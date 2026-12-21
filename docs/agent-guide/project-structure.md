@@ -140,7 +140,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         filler/                        # TTFT filler phrases spoken while a turn is thinking
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
         tts-providers/                 # One adapter per TTS provider: speech request, parameters, voice schema, voices, health, name and defaults
-        voices/                        # The speaker catalogue: selection, the voices API, and voice import
+        voices/                        # The speaker catalogue: selection, the voices API, voice import, and the server-derived voice schema store (voice-schema-store.ts)
       stage/                           # What every stage surface shares for pointer gestures
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
         capture/                       # Screen enumeration and screenshot capture
