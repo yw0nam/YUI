@@ -571,5 +571,35 @@
     "priority": 70,
     "interrupt_policy": "replace",
     "broker_publish": false
+  },
+  "note_raise": {
+    "vrma_path": "/motions/note_raise.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "note_hold": {
+    "vrma_path": "/motions/note_hold.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "note_lower": {
+    "vrma_path": "/motions/note_lower.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
   }
 }
