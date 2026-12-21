@@ -350,7 +350,7 @@ A single camera-facing canvas mesh beside her head (or cheek height for blush) r
 
 ### Mouth tape
 
-An X of two off-white strips with a dark outline on her mouth while one of her lines is on the speech bubble and her voice cannot speak. It is a flat mesh on her head bone that fades in and out over `--yui-dur-fast`, and it shows only while Playful reactions allows.
+An X of two off-white strips with a dark outline on her mouth, drawn on the hit-test-skipped layer as a flat mesh on her head bone, so it follows her head and not her lips. It is the same in both themes.
 
 - **Spec:** [`docs/agent-guide/design/mouth-tape.md`](docs/agent-guide/design/mouth-tape.md)
 - **Surface:** `src/renderer/mouth-tape`
