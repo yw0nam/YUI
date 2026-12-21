@@ -11,6 +11,7 @@ import {
 } from "../../settings/panels/message-window-settings";
 import type { PersistedStorage } from "../../settings/persisted-store";
 import { setLocale } from "../i18n";
+import type { BubbleLook } from "../message/speech-bubble";
 import { wireMessageSurfaces } from "./wire";
 
 type TauriEvent = { event: string; id: number; payload: unknown };
@@ -46,6 +47,17 @@ const settle = async (): Promise<void> => {
 const listenerCount = (name: string): number => tauri.listeners.get(name)?.size ?? 0;
 const framesNamed = (name: string): Array<{ name: string; payload: unknown }> =>
   tauri.frames.filter((frame) => frame.name === name);
+
+type LineEvent = { look: BubbleLook } | null;
+
+function watchLine(surfaces: unknown): { seen: LineEvent[]; off: () => void } {
+  const seen: LineEvent[] = [];
+  const subscribe = (
+    surfaces as { onLineChange?: (listener: (line: LineEvent) => void) => () => void }
+  ).onLineChange;
+  const off = subscribe ? subscribe.call(surfaces, (line) => seen.push(line)) : () => {};
+  return { seen, off };
+}
 
 function memoryStorage<T extends object>(): PersistedStorage<T> {
   let value: T | null = null;
@@ -231,6 +243,30 @@ describe("wireMessageSurfaces", () => {
     result.surfaces.hideSpeech();
 
     expect(mount.querySelector(".yui-bubble")?.classList.contains("is-dismissing")).toBe(true);
+  });
+
+  it("reports a chat line on the character window's own bubble and stops after unsubscribe", async () => {
+    const { result } = await setup({ mode: "docked" });
+    const { seen, off } = watchLine(result.surfaces);
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    off();
+    result.surfaces.hideSpeech();
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("keeps the listener silent for a line of hers begun in the popped message window", async () => {
+    const { result, messageWindowSettings } = await setup({ mode: "popped" });
+    const { seen } = watchLine(result.surfaces);
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([]);
+
+    messageWindowSettings.setMode("docked");
+    result.surfaces.beginSpeech({ turn_id: "t2", event_name: "user.text_submitted" });
+    expect(seen).toEqual([{ look: "cloud" }]);
   });
 
   it("returns the local, remote, and routed surfaces it built", async () => {
