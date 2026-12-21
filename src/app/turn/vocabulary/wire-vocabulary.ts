@@ -1,12 +1,17 @@
 /** The derived vocabulary every consumer declares, and its change announcements. */
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig, Posture } from "../../../contract";
+import { ttsProviderOf } from "../../../config/tts-provider";
+import type { EndpointsConfig, Posture, VoiceSchema } from "../../../contract";
 import {
   deriveExpressVocabulary,
   type ExpressVocabulary,
 } from "../../../io/chat/vocabulary/express-vocabulary";
 import { motionHoldOf, watchMotionHold } from "../../../io/chat/vocabulary/motion-hold";
 import { ttsAdapterOf } from "../../../io/voice/tts-providers/tts-adapters";
+import {
+  type VoiceSchemaStore,
+  voiceSchemaScopeKey,
+} from "../../../io/voice/voices/voice-schema-store";
 
 export interface VocabularyWiring {
   /** The renderable vocabulary from the live config, the motion catalog and the adapter's voice spec. */
@@ -36,6 +41,8 @@ export function wireVocabulary(deps: {
   canResolveEmotion: (id: string) => boolean;
   /** Announces each finished VRM load; the emotion ids follow the loaded body. */
   onVrmLoaded: (cb: () => void) => () => void;
+  /** This window's server-discovered voice schemas; a schema change republishes the vocabulary. */
+  voiceSchemaStore?: Pick<VoiceSchemaStore, "get" | "subscribe">;
 }): VocabularyWiring {
   const {
     getConfig,
@@ -46,6 +53,7 @@ export function wireVocabulary(deps: {
     onPosture,
     canResolveEmotion,
     onVrmLoaded,
+    voiceSchemaStore,
   } = deps;
   const listeners = new Set<() => void>();
   const announce = (): void => {
@@ -53,9 +61,21 @@ export function wireVocabulary(deps: {
   };
   const vocabulary = (): ExpressVocabulary => {
     const endpoints = getEndpoints();
+    const adapter = ttsAdapterOf(endpoints);
+    const serverVoiceSchema: VoiceSchema | undefined = voiceSchemaStore
+      ? (voiceSchemaStore.get(
+          voiceSchemaScopeKey({
+            provider: ttsProviderOf(endpoints),
+            baseUrl: endpoints.tts_base_url,
+            model: endpoints.tts_model,
+            voicesByModel: adapter.voicesByModel,
+            defaultModel: adapter.defaultModel,
+          }),
+        ) ?? undefined)
+      : undefined;
     return deriveExpressVocabulary(
       { ...getConfig(), endpoints },
-      ttsAdapterOf(endpoints).voiceSpec({ model: endpoints.tts_model }),
+      adapter.voiceSpec({ model: endpoints.tts_model, serverVoiceSchema }),
       motionCatalog.agentMotionIds(),
       motionHoldOf(getPosture()),
       canResolveEmotion,
@@ -67,6 +87,7 @@ export function wireVocabulary(deps: {
   const unsubscribeEndpoints = endpointsSettings.subscribe(announce);
   const unsubscribePosture = watchMotionHold({ getPosture, onPosture, onChange: announce });
   const unsubscribeVrmLoaded = onVrmLoaded(announce);
+  const unsubscribeVoiceSchema = voiceSchemaStore?.subscribe(announce);
 
   return {
     vocabulary,
@@ -80,6 +101,7 @@ export function wireVocabulary(deps: {
       unsubscribeEndpoints();
       unsubscribePosture();
       unsubscribeVrmLoaded();
+      unsubscribeVoiceSchema?.();
     },
   };
 }

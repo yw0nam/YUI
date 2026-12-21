@@ -56,7 +56,10 @@ const styleSchema = (...styles: string[]): VoiceSchema => ({
 /** The endpoints store and the motion catalog a window passes down, both observable. */
 function harness(
   initial: EndpointsConfig,
-  options: { resolvable?: readonly string[]; voiceSchemaStore?: ReturnType<typeof createVoiceSchemaStore> } = {},
+  options: {
+    resolvable?: readonly string[];
+    voiceSchemaStore?: ReturnType<typeof createVoiceSchemaStore>;
+  } = {},
 ) {
   let endpoints = initial;
   let agentIds: readonly string[] = ["wave"];

@@ -274,11 +274,13 @@ describe("createVoiceListRefresh — voice schema", () => {
         ...(styles === undefined ? {} : { style2id: styles }),
       },
     });
-  const endpointsFor = (model: string, baseUrl = "http://tts.test") => () => ({
-    tts_provider: "style-bert-vits2" as const,
-    tts_base_url: baseUrl,
-    tts_model: model,
-  });
+  const endpointsFor =
+    (model: string, baseUrl = "http://tts.test") =>
+    () => ({
+      tts_provider: "style-bert-vits2" as const,
+      tts_base_url: baseUrl,
+      tts_model: model,
+    });
 
   it("publishes the fetched voice schema under the live scope", async () => {
     const store = createVoiceSchemaStore();

@@ -1,8 +1,10 @@
 /** Style-Bert-VITS2 FastAPI reads its speech parameters from the POST query. */
 
 import { trimTrailingSlashes } from "../../../config/server-url";
+import type { VoiceSchema } from "../../../contract";
+import type { ServerFailure } from "../../http/server-check";
 import { listStyleBertVits2Voices } from "../voices/style-bert-vits2-voices";
-import type { VoicesRequestOptions } from "../voices/tts-voices";
+import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   type TtsParamsSpec,
@@ -33,13 +35,33 @@ export class StyleBertVits2Adapter extends TtsProviderAdapter {
     return false;
   }
 
-  listVoices(opts: VoicesRequestOptions) {
-    return listStyleBertVits2Voices(opts, opts.model || this.defaultModel);
+  async listVoices(
+    opts: VoicesRequestOptions,
+  ): Promise<{ kind: "ok"; voices: VoiceEntry[]; voiceSchema?: VoiceSchema } | ServerFailure> {
+    const listed = await listStyleBertVits2Voices(opts, opts.model || this.defaultModel);
+    if (listed.kind !== "ok") return listed;
+    if (listed.styles.length === 0) return { kind: "ok", voices: listed.voices };
+    return {
+      kind: "ok",
+      voices: listed.voices,
+      voiceSchema: {
+        type: "object",
+        properties: {
+          style: {
+            type: "string",
+            enum: listed.styles,
+            description: "Voice style supported by the active Style-Bert-VITS2 model",
+          },
+        },
+        required: ["style"],
+        additionalProperties: false,
+      },
+    };
   }
 
   protected buildRequest(
     input: string,
-    _direction: Record<string, unknown> | undefined,
+    direction: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
     const query = new URLSearchParams({
@@ -47,6 +69,7 @@ export class StyleBertVits2Adapter extends TtsProviderAdapter {
       model_name: parts.model || this.defaultModel,
     });
     if (parts.voice) query.set("speaker_name", parts.voice);
+    if (typeof direction?.style === "string") query.set("style", direction.style);
     for (const [name, value] of Object.entries(this.effectiveParams(parts.params))) {
       query.set(name, String(value));
     }

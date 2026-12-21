@@ -1,6 +1,7 @@
 /** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, WebSocket transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
+import { ttsProviderOf } from "../../config/tts-provider";
 import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
@@ -21,6 +22,8 @@ import { appendRecord } from "../../io/chat/record/turn-record-log";
 import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { WebSocketClient } from "../../io/chat/websocket/websocket-client";
 import { selectFetch } from "../../io/http/select-fetch";
+import type { ServerVoiceSchemaReader } from "../../io/voice/tts/tts-synth";
+import { voiceSchemaScopeKey } from "../../io/voice/voices/voice-schema-store";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
@@ -219,6 +222,16 @@ export async function wireTurnCore(
   } = conversation;
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
+  const getServerVoiceSchema: ServerVoiceSchemaReader = (eps, adapter) =>
+    speaker.voiceSchemaStore?.get(
+      voiceSchemaScopeKey({
+        provider: ttsProviderOf(eps),
+        baseUrl: eps.tts_base_url,
+        model: eps.tts_model,
+        voicesByModel: adapter.voicesByModel,
+        defaultModel: adapter.defaultModel,
+      }),
+    ) ?? undefined;
   // Published by connect(); a turn reads it when it builds its client tools.
   let vocabulary: VocabularyWiring | undefined;
   // Whether speech is still owed reaches the tool panels; the panel state is built with the feed below.
@@ -261,6 +274,7 @@ export async function wireTurnCore(
     ttsParamsSettings: settings.ttsParamsSettings,
     vadSettings: settings.vadSettings,
     speakerSelection,
+    getServerVoiceSchema,
     refreshVoiceList,
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
@@ -376,6 +390,7 @@ export async function wireTurnCore(
         onPosture: dispatcher.onPosture,
         canResolveEmotion: renderer.canResolveEmotion,
         onVrmLoaded: phase1.vrm.onVrmLoaded,
+        voiceSchemaStore: speaker.voiceSchemaStore,
       });
       vocabulary = published;
       register(published.dispose);

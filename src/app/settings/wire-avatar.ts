@@ -44,6 +44,10 @@ import {
   type VoiceListOutcome,
   wireVoiceListAutoRefresh,
 } from "../../io/voice/voices/voice-list-refresh";
+import {
+  createVoiceSchemaStore,
+  type VoiceSchemaStore,
+} from "../../io/voice/voices/voice-schema-store";
 import type { Logger } from "../../logger";
 import type { Renderer, VrmLoadResult } from "../../renderer";
 import { type EndpointOverrides, mergeEndpoints } from "../../settings/backend/endpoints-settings";
@@ -209,6 +213,8 @@ export function wireSpeakerSelection(deps: {
   canPasteVoiceId: () => boolean;
   /** Moves imported voices whose id the TTS server rejects to an ASCII id. */
   migrateVoiceIds: () => Promise<void>;
+  /** This window's snapshot of the selected model's server-discovered voice schema. */
+  voiceSchemaStore: VoiceSchemaStore;
 } {
   const { getEndpoints, getApiKey, log, broadcastSettings } = deps;
   const io = deps.io ?? defaultVoiceIo;
@@ -305,6 +311,7 @@ export function wireSpeakerSelection(deps: {
   };
   // Announce cross-window so the speaker picked in this window reflects in the settings-window UI.
   speakerSelection.subscribe(broadcastSettings);
+  const voiceSchemaStore = createVoiceSchemaStore();
   // A fresh server with no voices yields a genuinely empty available[] — expected, not an error
   // (selection-store then has nothing to select).
   const refreshVoiceList = createVoiceListRefresh({
@@ -313,6 +320,7 @@ export function wireSpeakerSelection(deps: {
     speakerSelection,
     reuploadUserVoice: refreshSpeaker,
     adapters,
+    voiceSchemaStore,
     log,
   });
   const checkTtsServer = createTtsServerCheck({
@@ -335,6 +343,7 @@ export function wireSpeakerSelection(deps: {
     canManageVoices,
     canReuploadVoices,
     canPasteVoiceId,
+    voiceSchemaStore,
     migrateVoiceIds: () =>
       migrateUserVoiceIds({
         speakerSelection,
