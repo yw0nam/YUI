@@ -312,11 +312,9 @@ export function createSpeechBubble(
     cancelFade = null;
     clearDwell();
     dwellArmed = false;
-    if (!(keptOpen || recede?.isHeld())) {
-      if (!recede?.enterPill()) {
-        clearBubbleClasses(bubbleEl);
-        bubbleEl.hidden = true;
-      }
+    if (!keptOpen && !recede?.isHeld() && !recede?.enterPill()) {
+      clearBubbleClasses(bubbleEl);
+      bubbleEl.hidden = true;
     }
     updateLineShown();
   }
@@ -541,6 +539,7 @@ export function createSpeechBubble(
     const pin = isPinnedToEnd();
     if (!voiceOnly.isHidden()) {
       bubbleEl.hidden = false;
+      updateLineShown();
       bubbleEl.classList.add("is-visible");
     }
     bubbleEl.classList.remove("is-streaming");

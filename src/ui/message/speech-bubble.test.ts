@@ -2210,7 +2210,7 @@ describe("onLineShown — whether one of her lines is on show", () => {
   });
 
   it("tells true when a new reply replaces the receded line while the backlog is open", () => {
-    bubble = mountBubble();
+    mountBubble();
     bubble.setHasBacklog(() => true);
     bubble.beginSpeech(REPLY);
     bubble.pushSpeech("First reply.");
@@ -2257,7 +2257,7 @@ describe("onLineShown — whether one of her lines is on show", () => {
   });
 
   it("tells true when hovering the receded pill restores her reply", () => {
-    bubble = mountBubble();
+    mountBubble();
     bubble.setHasBacklog(() => true);
     bubble.beginSpeech(REPLY);
     bubble.pushSpeech("Restore me.");
@@ -2306,7 +2306,7 @@ describe("onLineShown — whether one of her lines is on show", () => {
   });
 
   it("tells false when closing the backlog returns her restored reply to the pill", () => {
-    bubble = mountBubble();
+    mountBubble();
     bubble.setHasBacklog(() => true);
     bubble.beginSpeech(REPLY);
     bubble.pushSpeech("Pill again.");
@@ -2322,7 +2322,7 @@ describe("onLineShown — whether one of her lines is on show", () => {
   });
 
   it("tells true when a Voice only reply restored from the pill keeps showing after playback", () => {
-    bubble = mountBubble({ display: () => "voice_only", voiceAvailable: () => true });
+    mountBubble({ display: () => "voice_only", voiceAvailable: () => true });
     bubble.setHasBacklog(() => true);
     bubble.beginSpeech(REPLY);
     bubble.pushSpeech("Restored while playing.");
