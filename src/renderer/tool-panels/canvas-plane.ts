@@ -15,40 +15,48 @@ export interface CanvasPlanePalette {
   font: string;
 }
 
-const DAWN_FALLBACK: CanvasPlanePalette = {
-  bg: "oklch(0.975 0.006 85)",
-  edge: "oklch(0.35 0.03 60 / 0.14)",
-  danger: "oklch(0.45 0.13 35)",
-  text: "oklch(0.27 0.02 60)",
-  font: FALLBACK_FONT,
+export type ThemeTokenSpec<K extends string> = Record<
+  K,
+  { readonly token: string; readonly dawn: string; readonly hearth: string }
+>;
+
+const PLANE_TOKENS: ThemeTokenSpec<keyof CanvasPlanePalette> = {
+  bg: { token: "--yui-panel-bg", dawn: "oklch(0.975 0.006 85)", hearth: "oklch(0.16 0.014 70)" },
+  edge: {
+    token: "--yui-edge",
+    dawn: "oklch(0.35 0.03 60 / 0.14)",
+    hearth: "oklch(0.97 0.01 80 / 0.1)",
+  },
+  danger: { token: "--yui-danger", dawn: "oklch(0.45 0.13 35)", hearth: "oklch(0.77 0.11 35)" },
+  text: { token: "--yui-text", dawn: "oklch(0.27 0.02 60)", hearth: "oklch(0.95 0.012 80)" },
+  font: { token: "--yui-font", dawn: FALLBACK_FONT, hearth: FALLBACK_FONT },
 };
 
-const HEARTH_FALLBACK: CanvasPlanePalette = {
-  bg: "oklch(0.16 0.014 70)",
-  edge: "oklch(0.97 0.01 80 / 0.1)",
-  danger: "oklch(0.77 0.11 35)",
-  text: "oklch(0.95 0.012 80)",
-  font: FALLBACK_FONT,
-};
+/** Reads CSS custom properties on `root` with a fallback per theme. */
+export function readThemeTokens<K extends string>(
+  root: HTMLElement,
+  spec: ThemeTokenSpec<K>,
+): Record<K, string> {
+  const hearth = root.dataset.theme === "hearth";
+  const style = getComputedStyle(root);
+  const out = {} as Record<K, string>;
+  for (const key of Object.keys(spec) as K[]) {
+    const entry = spec[key];
+    out[key] = style.getPropertyValue(entry.token).trim() || (hearth ? entry.hearth : entry.dawn);
+  }
+  return out;
+}
 
 /** Reads the theme's surface, edge, danger, text and font tokens with a fallback per theme. */
 export function readCanvasPlanePalette(root: HTMLElement): CanvasPlanePalette {
-  const fallback = root.dataset.theme === "hearth" ? HEARTH_FALLBACK : DAWN_FALLBACK;
-  const style = getComputedStyle(root);
-  const token = (name: string, def: string): string => style.getPropertyValue(name).trim() || def;
-  return {
-    bg: token("--yui-panel-bg", fallback.bg),
-    edge: token("--yui-edge", fallback.edge),
-    danger: token("--yui-danger", fallback.danger),
-    text: token("--yui-text", fallback.text),
-    font: token("--yui-font", fallback.font),
-  };
+  return readThemeTokens(root, PLANE_TOKENS);
 }
 
-export interface CanvasPlaneOptions {
+export interface CanvasPlaneOptions<P = CanvasPlanePalette> {
   canvasPx: { width: number; height: number };
   sizeM: { width: number; height: number };
-  paint(ctx: CanvasRenderingContext2D, palette: CanvasPlanePalette): void;
+  readPalette?: (root: HTMLElement) => P;
+  paint(ctx: CanvasRenderingContext2D, palette: P): void;
 }
 
 export interface CanvasPlane {
@@ -60,8 +68,12 @@ export interface CanvasPlane {
 }
 
 /** Creates a transparent canvas-backed PlaneGeometry mesh on TOOL_PANELS_LAYER. */
-export function createCanvasPlane(options: CanvasPlaneOptions): CanvasPlane {
+export function createCanvasPlane<P = CanvasPlanePalette>(
+  options: CanvasPlaneOptions<P>,
+): CanvasPlane {
   const { canvasPx, sizeM, paint } = options;
+  const readPalette =
+    options.readPalette ?? (readCanvasPlanePalette as unknown as (root: HTMLElement) => P);
   const canvas = document.createElement("canvas");
   canvas.width = canvasPx.width;
   canvas.height = canvasPx.height;
@@ -86,7 +98,7 @@ export function createCanvasPlane(options: CanvasPlaneOptions): CanvasPlane {
 
   function redraw(): void {
     if (!ctx) return;
-    paint(ctx, readCanvasPlanePalette(document.documentElement));
+    paint(ctx, readPalette(document.documentElement));
     texture.needsUpdate = true;
   }
 
