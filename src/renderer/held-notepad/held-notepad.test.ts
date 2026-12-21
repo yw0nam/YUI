@@ -56,6 +56,7 @@ function makeFakeMotion() {
   let ignoreRequests = false;
   let activeClaim: MotionClaim | null = null;
   const played: RenderMotionSignal[] = [];
+  const released: string[] = [];
 
   const emit = (event: MotionChangeEvent): void => {
     for (const listener of [...listeners]) listener(event);
@@ -63,6 +64,7 @@ function makeFakeMotion() {
 
   return {
     played,
+    released,
     emit,
     setIgnoreRequests(ignore: boolean) {
       ignoreRequests = ignore;
@@ -96,7 +98,15 @@ function makeFakeMotion() {
         const claim: MotionClaim = {
           id: signal.id,
           isActive: () => activeClaim === claim,
-          release: () => false,
+          release: () => {
+            if (activeClaim !== claim) return false;
+            released.push(signal.id);
+            current = resolvedOf("idle");
+            activeClaim = null;
+            emit({ type: "ended", id: signal.id, reason: "replaced" });
+            emit({ type: "started", motion: current });
+            return true;
+          },
         };
         activeClaim = claim;
         if (prev) emit({ type: "ended", id: prev, reason: "replaced" });
@@ -201,6 +211,22 @@ describe("createHeldNotepad", () => {
     h.motion.finish("note_lower");
     expect(h.notepad.isHeld()).toBe(false);
     expect(findNotepadMesh(h.scene)?.visible).toBe(false);
+  });
+
+  it("set(false) before the Notepad shows in the raise gives the raise up without playing the lower", () => {
+    const h = createHarness();
+    h.notepad.onVrmLoaded?.(h.rig.vrm);
+    h.notepad.set(true);
+    h.step(0.5);
+
+    h.notepad.set(false);
+
+    expect(h.motion.played).toEqual([{ id: "note_raise" }]);
+    expect(h.motion.released).toEqual(["note_raise"]);
+    expect(h.notepad.isHeld()).toBe(false);
+
+    h.notepad.set(true);
+    expect(h.motion.played).toEqual([{ id: "note_raise" }, { id: "note_raise" }]);
   });
 
   it("set(true) while another clip plays plays nothing", () => {
