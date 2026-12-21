@@ -59,7 +59,7 @@ def load_sent(state_path: Path, now_utc: datetime) -> dict[str, str]:
         return {}
     try:
         raw = json.loads(state_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as err:
+    except (OSError, ValueError) as err:
         stamp = now_utc.strftime("%Y%m%dT%H%M%SZ")
         backup = state_path.with_name(f"{state_path.name}.corrupt-{stamp}")
         try:
