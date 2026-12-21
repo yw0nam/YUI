@@ -39,6 +39,33 @@ it.each(["dawn", "hearth"] as const)("paints the speech bubble in %s", async (th
   surfaces.dispose();
 });
 
+it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", async (theme) => {
+  let allShown!: () => void;
+  const shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+    onAllShown: allShown,
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("I kept the **kettle** warm.\n\n");
+  surfaces.pushSpeech("- the report is ready\n- the rain stops by evening");
+  surfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = theme;
+  await expect
+    .element(page.elementLocator(document.querySelector("#app")!))
+    .toMatchScreenshot(`speech-bubble-paper-${theme}`);
+  surfaces.dispose();
+});
+
 it.each([
   "dawn",
   "hearth",
