@@ -15,7 +15,7 @@ export interface MouthTapeDeps {
 export interface MouthTape {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
-  /** Shows or hides the tape; no-op while the loaded VRM gave no mouth. */
+  /** Shows or hides the tape; the wanted state carries across VRM loads. */
   set(on: boolean): void;
   step(dt: number): void;
   isConverging(): boolean;
@@ -28,8 +28,11 @@ export function createMouthTape(deps: MouthTapeDeps): MouthTape {
   let mesh: THREE.Mesh | null = null;
   let material: THREE.MeshBasicMaterial | null = null;
   let texture: THREE.CanvasTexture | null = null;
-  let shown = false;
-  let fadeProgress = 0;
+  let wanted = false;
+  let opacity = 0;
+  let fadeFrom = 0;
+  let fadeTarget = 0;
+  let fadeElapsed = TAPE_FADE_S;
 
   function removeMesh(): void {
     if (!mesh) return;
@@ -42,10 +45,22 @@ export function createMouthTape(deps: MouthTapeDeps): MouthTape {
     texture = null;
   }
 
+  function resetFade(): void {
+    opacity = 0;
+    fadeFrom = 0;
+    fadeTarget = 0;
+    fadeElapsed = TAPE_FADE_S;
+  }
+
+  function startFade(target: 0 | 1): void {
+    fadeFrom = opacity;
+    fadeTarget = target;
+    fadeElapsed = fadeFrom === target ? TAPE_FADE_S : 0;
+  }
+
   function onVrmLoaded(vrm: VRM): void {
     removeMesh();
-    shown = false;
-    fadeProgress = 0;
+    resetFade();
     vrm.scene.updateMatrixWorld(true);
     const mouth = findMouth(vrm);
     if (!mouth) return;
@@ -73,12 +88,12 @@ export function createMouthTape(deps: MouthTapeDeps): MouthTape {
     headBone.worldToLocal(mesh.position);
     headBone.getWorldQuaternion(mesh.quaternion).invert();
     headBone.add(mesh);
+    if (wanted) startFade(1);
   }
 
   function onVrmDisposed(): void {
     removeMesh();
-    shown = false;
-    fadeProgress = 0;
+    resetFade();
   }
 
   return {
@@ -87,23 +102,22 @@ export function createMouthTape(deps: MouthTapeDeps): MouthTape {
     onVrmDisposed,
 
     set(on) {
-      if (!mesh) return;
-      shown = on;
+      if (wanted === on) return;
+      wanted = on;
+      if (mesh) startFade(on ? 1 : 0);
     },
 
     step(dt) {
       if (!mesh || !material) return;
-      const target = shown ? 1 : 0;
-      if (fadeProgress === target) return;
-      const delta = dt / TAPE_FADE_S;
-      fadeProgress = shown ? Math.min(1, fadeProgress + delta) : Math.max(0, fadeProgress - delta);
-      const opacity = surfaceEase(fadeProgress);
+      if (fadeElapsed >= TAPE_FADE_S) return;
+      fadeElapsed = Math.min(TAPE_FADE_S, fadeElapsed + dt);
+      opacity = fadeFrom + (fadeTarget - fadeFrom) * surfaceEase(fadeElapsed / TAPE_FADE_S);
       material.opacity = opacity;
       mesh.visible = opacity > 0;
     },
 
     isConverging() {
-      return mesh !== null && fadeProgress !== (shown ? 1 : 0);
+      return mesh !== null && fadeElapsed < TAPE_FADE_S;
     },
 
     dispose() {
