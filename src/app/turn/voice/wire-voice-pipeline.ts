@@ -21,7 +21,7 @@ import { type SpokenSplit, TTS_SKIP } from "../../../io/voice/tts/tts-pipeline";
 import { createTtsProvider, type ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
 import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
 import type { TtsSynthCallOptions } from "../../../io/voice/tts-providers/tts-provider-adapter";
-import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
+import { isNoVoice, type SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
@@ -111,7 +111,7 @@ export interface VoicePipeline {
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
   reconnectTts(): Promise<boolean>;
-  /** True when TTS is on, a TTS URL is configured, and the server is not marked unreachable. */
+  /** True when TTS is on, a TTS URL is configured, the server is not marked unreachable and her voice was found. */
   voiceAvailable(): boolean;
   /** Whether the voice can speak: off, on, or unreachable. */
   voiceStatus(): OutputState["voice"];
@@ -149,6 +149,13 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const readings = createReadings(() => deps.readingsSettings.get().text);
   const reach = createTtsReach(deps);
   const hasTtsUrl = (): boolean => Boolean(deps.getEndpoints().tts_base_url);
+  const voiceStatus = () =>
+    voiceOutputOf({
+      enabled: deps.ttsSettings.get().enabled,
+      hasUrl: hasTtsUrl(),
+      reachable: reach.isReachable(),
+      noVoice: reach.isVoiceMissing() && isNoVoice(deps.speakerSelection.getActive().id),
+    });
 
   const fillerCache = createFillerAudioCache({
     synth: async (input, signal, opts) => {
@@ -345,13 +352,8 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,
-    voiceAvailable: () => deps.ttsSettings.get().enabled && hasTtsUrl() && reach.isReachable(),
-    voiceStatus: () =>
-      voiceOutputOf({
-        enabled: deps.ttsSettings.get().enabled,
-        hasUrl: hasTtsUrl(),
-        reachable: reach.isReachable(),
-      }),
+    voiceAvailable: () => voiceStatus() === "on",
+    voiceStatus,
     dispose() {
       vadUserSpeech = false;
       pttHeld = false;

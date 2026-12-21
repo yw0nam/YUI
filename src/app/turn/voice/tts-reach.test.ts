@@ -78,16 +78,34 @@ describe("createTtsReach", () => {
 
 describe("voiceOutputOf", () => {
   it.each([
-    ["off when TTS is disabled", { enabled: false, hasUrl: true, reachable: true }, "off"],
-    ["off when no TTS URL is set", { enabled: true, hasUrl: false, reachable: true }, "off"],
+    [
+      "off when TTS is disabled",
+      { enabled: false, hasUrl: true, reachable: true, noVoice: false },
+      "off",
+    ],
+    [
+      "off when no TTS URL is set",
+      { enabled: true, hasUrl: false, reachable: true, noVoice: false },
+      "off",
+    ],
     [
       "on when enabled, addressed and reachable",
-      { enabled: true, hasUrl: true, reachable: true },
+      { enabled: true, hasUrl: true, reachable: true, noVoice: false },
       "on",
     ],
     [
       "unreachable when enabled and addressed but the server did not answer",
-      { enabled: true, hasUrl: true, reachable: false },
+      { enabled: true, hasUrl: true, reachable: false, noVoice: false },
+      "unreachable",
+    ],
+    [
+      "off when the last sentence found no voice for her",
+      { enabled: true, hasUrl: true, reachable: true, noVoice: true },
+      "off",
+    ],
+    [
+      "unreachable when the server did not answer and no voice was found",
+      { enabled: true, hasUrl: true, reachable: false, noVoice: true },
       "unreachable",
     ],
   ] as const)("reports %s", (_name, input, expected) => {

@@ -406,6 +406,18 @@ describe("wireVoicePipeline", () => {
     expect(state.voice.voiceAvailable()).toBe(false);
   });
 
+  it("keeps voice unreachable while the server is down and no voice was found", async () => {
+    const state = setup();
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    state.setActiveSpeaker({ id: "", ref_url: "" });
+    await state.voice.speechPlayback.speakAsideAndWait("Still there?");
+
+    expect(state.voice.voiceStatus?.()).toBe("unreachable");
+  });
+
   // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
   // for the very conditions (toggle off, no server, no voice) that are not failures.
   it.each([
