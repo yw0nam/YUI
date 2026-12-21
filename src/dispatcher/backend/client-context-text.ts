@@ -144,12 +144,13 @@ function postureWording(body: StateBody): string {
 
 function renderBody(bodyState: ClientContext["body_state"]): string | undefined {
   if (!bodyState) return undefined;
+  const mouth = bodyState.mouth === "taped" ? ", mouth taped" : "";
   const holding = bodyState.holding === "quit_pill" ? ", holding the Quit pill" : "";
   const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
     : "";
-  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${holds}`;
+  return `body: ${postureWording(bodyState)}${mouth}${holding}${away} (for ${bodyState.for_min}min)${holds}`;
 }
 
 function renderOutput(output: ClientContext["output"]): string | undefined {
