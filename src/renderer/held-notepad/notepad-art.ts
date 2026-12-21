@@ -1,9 +1,7 @@
 /** Canvas-textured PlaneGeometry mesh for the held Notepad on TOOL_PANELS_LAYER. */
 
-import * as THREE from "three";
-import { PANEL_RENDER_ORDER } from "../tool-panels/panel-art";
-import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
-import { createDocumentThemeSource } from "../tool-panels/theme";
+import type { Mesh, MeshBasicMaterial } from "three";
+import { type CanvasPlanePalette, createCanvasPlane } from "../tool-panels/canvas-plane";
 import { NOTEPAD_HEIGHT_M, NOTEPAD_WIDTH_M } from "./presentation";
 
 /** Canvas at exact 11:14 aspect: 704x896 px is about 3x the ~238x302 px pad at zoom 3. */
@@ -46,39 +44,10 @@ const SCRIBBLE_ROWS: ReadonlyArray<{
   { y: 672, strokes: [[84, 340]] },
 ];
 
-interface NotepadPalette {
-  paper: string;
-  edge: string;
-  scribble: string;
-}
-
-const DAWN_FALLBACK: NotepadPalette = {
-  paper: "oklch(0.975 0.006 85)",
-  edge: "oklch(0.35 0.03 60 / 0.14)",
-  scribble: "oklch(0.27 0.02 60)",
-};
-
-const HEARTH_FALLBACK: NotepadPalette = {
-  paper: "oklch(0.16 0.014 70)",
-  edge: "oklch(0.97 0.01 80 / 0.1)",
-  scribble: "oklch(0.95 0.012 80)",
-};
-
 export interface HeldNotepadArt {
-  readonly mesh: THREE.Mesh;
-  readonly material: THREE.MeshBasicMaterial;
+  readonly mesh: Mesh;
+  readonly material: MeshBasicMaterial;
   dispose(): void;
-}
-
-function readNotepadPalette(root: HTMLElement): NotepadPalette {
-  const fallback = root.dataset.theme === "hearth" ? HEARTH_FALLBACK : DAWN_FALLBACK;
-  const style = getComputedStyle(root);
-  const token = (name: string, def: string): string => style.getPropertyValue(name).trim() || def;
-  return {
-    paper: token("--yui-panel-bg", fallback.paper),
-    edge: token("--yui-edge", fallback.edge),
-    scribble: token("--yui-text", fallback.scribble),
-  };
 }
 
 function traceScribble(
@@ -102,7 +71,7 @@ function traceScribble(
   ctx.stroke();
 }
 
-function paintNotepad(ctx: CanvasRenderingContext2D, palette: NotepadPalette): void {
+function paintNotepad(ctx: CanvasRenderingContext2D, palette: CanvasPlanePalette): void {
   const x = SHEET_INSET_PX;
   const y = SHEET_INSET_PX;
   const w = CANVAS_WIDTH - SHEET_INSET_PX * 2;
@@ -112,7 +81,7 @@ function paintNotepad(ctx: CanvasRenderingContext2D, palette: NotepadPalette): v
 
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, SHEET_RADIUS_PX);
-  ctx.fillStyle = palette.paper;
+  ctx.fillStyle = palette.bg;
   ctx.fill();
 
   ctx.beginPath();
@@ -120,7 +89,7 @@ function paintNotepad(ctx: CanvasRenderingContext2D, palette: NotepadPalette): v
   ctx.fillStyle = palette.edge;
   ctx.fill();
   const holeSpacing = w / (BINDING_HOLE_COUNT + 1);
-  ctx.fillStyle = palette.paper;
+  ctx.fillStyle = palette.bg;
   for (let i = 1; i <= BINDING_HOLE_COUNT; i++) {
     ctx.beginPath();
     ctx.arc(x + holeSpacing * i, y + BINDING_HOLE_Y_PX, BINDING_HOLE_RADIUS_PX, 0, Math.PI * 2);
@@ -140,7 +109,7 @@ function paintNotepad(ctx: CanvasRenderingContext2D, palette: NotepadPalette): v
   ctx.strokeStyle = palette.edge;
   ctx.stroke();
 
-  ctx.strokeStyle = palette.scribble;
+  ctx.strokeStyle = palette.text;
   ctx.lineWidth = SCRIBBLE_LINE_WIDTH_PX;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -151,45 +120,18 @@ function paintNotepad(ctx: CanvasRenderingContext2D, palette: NotepadPalette): v
 
 /** Creates one canvas-backed PlaneGeometry mesh showing the held Notepad's paper art. */
 export function createHeldNotepadArt(): HeldNotepadArt {
-  const canvas = document.createElement("canvas");
-  canvas.width = CANVAS_WIDTH;
-  canvas.height = CANVAS_HEIGHT;
-  const ctx = canvas.getContext("2d");
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-
-  const geometry = new THREE.PlaneGeometry(NOTEPAD_WIDTH_M, NOTEPAD_HEIGHT_M);
-  const material = new THREE.MeshBasicMaterial({
-    map: texture,
-    transparent: true,
-    opacity: 0,
-    depthWrite: true,
-    side: THREE.DoubleSide,
+  const plane = createCanvasPlane({
+    canvasPx: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT },
+    sizeM: { width: NOTEPAD_WIDTH_M, height: NOTEPAD_HEIGHT_M },
+    paint: paintNotepad,
   });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.layers.set(TOOL_PANELS_LAYER);
-  mesh.renderOrder = PANEL_RENDER_ORDER;
-  mesh.visible = false;
-
-  function redraw(): void {
-    if (!ctx) return;
-    paintNotepad(ctx, readNotepadPalette(document.documentElement));
-    texture.needsUpdate = true;
-  }
-
-  const stopThemeWatch = createDocumentThemeSource().watch(redraw);
-  redraw();
+  plane.redraw();
 
   return {
-    mesh,
-    material,
+    mesh: plane.mesh,
+    material: plane.material,
     dispose() {
-      stopThemeWatch();
-      geometry.dispose();
-      material.dispose();
-      texture.dispose();
+      plane.dispose();
     },
   };
 }

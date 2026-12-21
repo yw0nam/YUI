@@ -1,9 +1,7 @@
 /** Canvas-textured PlaneGeometry mesh for the held Quit pill on TOOL_PANELS_LAYER. */
 
-import * as THREE from "three";
-import { PANEL_RENDER_ORDER } from "../tool-panels/panel-art";
-import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
-import { createDocumentThemeSource } from "../tool-panels/theme";
+import type { Mesh, MeshBasicMaterial } from "three";
+import { type CanvasPlanePalette, createCanvasPlane } from "../tool-panels/canvas-plane";
 import { PILL_HEIGHT_M, PILL_WIDTH_M } from "./presentation";
 
 /** Canvas at exact 28:11 aspect: 896x352 px is about 3x the ~303x120 px on-screen pill at zoom 3 (0.28x0.11 m at ~360 px/m x 3). */
@@ -12,46 +10,12 @@ const CANVAS_HEIGHT = 352;
 const PILL_INSET_PX = 6;
 const PILL_BORDER_PX = 10;
 const PILL_FONT_SIZE_PX = 132;
-const FALLBACK_FONT = '"Pretendard JP Variable", system-ui, -apple-system, "Segoe UI", sans-serif';
-
-interface PillPalette {
-  bg: string;
-  edge: string;
-  danger: string;
-  font: string;
-}
-
-const DAWN_FALLBACK: PillPalette = {
-  bg: "oklch(0.975 0.006 85)",
-  edge: "oklch(0.35 0.03 60 / 0.14)",
-  danger: "oklch(0.45 0.13 35)",
-  font: FALLBACK_FONT,
-};
-
-const HEARTH_FALLBACK: PillPalette = {
-  bg: "oklch(0.16 0.014 70)",
-  edge: "oklch(0.97 0.01 80 / 0.1)",
-  danger: "oklch(0.77 0.11 35)",
-  font: FALLBACK_FONT,
-};
 
 export interface HeldPillArt {
-  readonly mesh: THREE.Mesh;
-  readonly material: THREE.MeshBasicMaterial;
+  readonly mesh: Mesh;
+  readonly material: MeshBasicMaterial;
   setLabel(next: string): void;
   dispose(): void;
-}
-
-function readPillPalette(root: HTMLElement): PillPalette {
-  const fallback = root.dataset.theme === "hearth" ? HEARTH_FALLBACK : DAWN_FALLBACK;
-  const style = getComputedStyle(root);
-  const token = (name: string, def: string): string => style.getPropertyValue(name).trim() || def;
-  return {
-    bg: token("--yui-panel-bg", fallback.bg),
-    edge: token("--yui-edge", fallback.edge),
-    danger: token("--yui-danger", fallback.danger),
-    font: token("--yui-font", fallback.font),
-  };
 }
 
 function tracePillCapsule(
@@ -69,7 +33,11 @@ function tracePillCapsule(
   ctx.closePath();
 }
 
-function paintPill(ctx: CanvasRenderingContext2D, label: string, palette: PillPalette): void {
+function paintPill(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  palette: CanvasPlanePalette,
+): void {
   const x = PILL_INSET_PX;
   const y = PILL_INSET_PX;
   const w = CANVAS_WIDTH - PILL_INSET_PX * 2;
@@ -96,51 +64,23 @@ function paintPill(ctx: CanvasRenderingContext2D, label: string, palette: PillPa
 
 /** Creates one canvas-backed PlaneGeometry mesh styled as the Character menu's danger pill. */
 export function createHeldPillArt(): HeldPillArt {
-  const canvas = document.createElement("canvas");
-  canvas.width = CANVAS_WIDTH;
-  canvas.height = CANVAS_HEIGHT;
-  const ctx = canvas.getContext("2d");
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-
-  const geometry = new THREE.PlaneGeometry(PILL_WIDTH_M, PILL_HEIGHT_M);
-  const material = new THREE.MeshBasicMaterial({
-    map: texture,
-    transparent: true,
-    opacity: 0,
-    depthWrite: true,
-    side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.layers.set(TOOL_PANELS_LAYER);
-  mesh.renderOrder = PANEL_RENDER_ORDER;
-  mesh.visible = false;
-
   let label = "";
-
-  function redraw(): void {
-    if (!ctx) return;
-    paintPill(ctx, label, readPillPalette(document.documentElement));
-    texture.needsUpdate = true;
-  }
-
-  const stopThemeWatch = createDocumentThemeSource().watch(redraw);
+  const plane = createCanvasPlane({
+    canvasPx: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT },
+    sizeM: { width: PILL_WIDTH_M, height: PILL_HEIGHT_M },
+    paint: (ctx, palette) => paintPill(ctx, label, palette),
+  });
 
   return {
-    mesh,
-    material,
+    mesh: plane.mesh,
+    material: plane.material,
     setLabel(next) {
       if (next === label) return;
       label = next;
-      redraw();
+      plane.redraw();
     },
     dispose() {
-      stopThemeWatch();
-      geometry.dispose();
-      material.dispose();
-      texture.dispose();
+      plane.dispose();
     },
   };
 }
