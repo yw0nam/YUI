@@ -1,9 +1,11 @@
 /** The pronunciation list of the Listening page: the textarea, its edits, and the line that names skipped lines. */
 
-import { type FormEvent, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { clsx } from "clsx";
+import { type FormEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { parseReadings } from "../../../../../io/voice/tts/readings";
 import type { createReadingsSettings } from "../../../../../settings/voice/readings-settings";
 import { t } from "../../../../../ui/i18n";
+import { registerSearchMatch } from "../../search/settings-search";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { setValue } from "../../sections/set-value/set-value";
 import "./readings-section.css";
@@ -15,6 +17,7 @@ const PLACEHOLDER = "小明=シャオミン\n東雲=しののめ";
 
 export function ReadingsSection({ store }: { store: ReadingsSettingsStore }) {
   const text = useSyncExternalStore(store.subscribe, () => store.current().text);
+  const [matched, setMatched] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const entryRef = useRef<HTMLDivElement>(null);
   const { skipped } = parseReadings(text);
@@ -25,10 +28,10 @@ export function ReadingsSection({ store }: { store: ReadingsSettingsStore }) {
     setValue(textareaRef.current, text);
   }, [text]);
 
-  // The search marks this row with is-match, so the invalid state rides its class list.
   useLayoutEffect(() => {
-    entryRef.current?.classList.toggle("is-invalid", invalid);
-  }, [invalid]);
+    const el = entryRef.current;
+    return el ? registerSearchMatch(el, setMatched) : undefined;
+  }, []);
 
   function handleInput(event: FormEvent<HTMLTextAreaElement>): void {
     store.setText(event.currentTarget.value);
@@ -38,7 +41,14 @@ export function ReadingsSection({ store }: { store: ReadingsSettingsStore }) {
     <div className="yui-sec yui-reading">
       <SectionHead title={t("reading.section")} note={t("reading.note")} />
       <div className="yui-group">
-        <div className="yui-stack yui-input-row yui-reading__entry" ref={entryRef}>
+        <div
+          className={clsx(
+            "yui-stack yui-input-row yui-reading__entry",
+            invalid && "is-invalid",
+            matched && "is-match",
+          )}
+          ref={entryRef}
+        >
           <span className="yui-row__sub">{t("reading.sub")}</span>
           <textarea
             className="yui-textarea yui-textarea--short"

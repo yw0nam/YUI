@@ -203,6 +203,53 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
+  it("keeps search's is-match and the URL invalid state apart while the query is set", () => {
+    const qc = buildQc();
+    qc.open();
+    const searchInput = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
+    const field = qc.el.querySelector<HTMLInputElement>(
+      '.yui-input-row[data-ep-field="stt_base_url"] .yui-ep-input',
+    )!;
+    const row = field.closest<HTMLDivElement>(".yui-input-row")!;
+    const rowClasses = row.classList;
+    const listWrites = [
+      vi.spyOn(DOMTokenList.prototype, "add"),
+      vi.spyOn(DOMTokenList.prototype, "remove"),
+      vi.spyOn(DOMTokenList.prototype, "toggle"),
+    ];
+    const search = (q: string) => {
+      act(() => {
+        searchInput.value = q;
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+
+    search("stt");
+    expect(row.classList.contains("is-match")).toBe(true);
+    expect(row.classList.contains("is-invalid")).toBe(false);
+
+    fireEvent.input(field, { target: { value: "localhost:5517" } });
+    expect(row.classList.contains("is-invalid")).toBe(true);
+    expect(row.classList.contains("is-match")).toBe(true);
+
+    fireEvent.input(field, { target: { value: "https://localhost:5517/v1" } });
+    expect(row.classList.contains("is-invalid")).toBe(false);
+    expect(row.classList.contains("is-match")).toBe(true);
+
+    fireEvent.input(field, { target: { value: "localhost:5517" } });
+    expect(row.classList.contains("is-invalid")).toBe(true);
+    expect(row.classList.contains("is-match")).toBe(true);
+
+    search("");
+    expect(row.classList.contains("is-match")).toBe(false);
+    expect(row.classList.contains("is-invalid")).toBe(true);
+    expect(
+      listWrites.some((spy) => spy.mock.contexts.some((context) => context === rowClasses)),
+    ).toBe(false);
+
+    act(() => qc.dispose());
+  });
+
   it("reflects and validates a cross-window endpoint change while the focused document is blurred", () => {
     const qc = buildQc();
     qc.open();
