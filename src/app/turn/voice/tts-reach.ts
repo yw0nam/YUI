@@ -69,8 +69,10 @@ export function createTtsReach(deps: {
   }
   return {
     async ensureSpeaker(isReady, hasUrl) {
-      voiceMissing = false;
-      if (isReady()) return true;
+      if (isReady()) {
+        voiceMissing = false;
+        return true;
+      }
       if (!hasUrl()) return false;
       await listRetry();
       voiceMissing = !isReady();

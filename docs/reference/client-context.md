@@ -349,7 +349,7 @@ output: voice off, bubble voice only
 The `ClientContext` field is `output?: { voice, bubble }`. `bubble` is `always` for Recede and Keep until dismissed, or `voice_only` for Voice only. `voice` is one of:
 
 - `on`: her voice can speak.
-- `off`: TTS is off, no server URL is set, or the last sentence she tried to speak found no voice for her (the server lists none).
+- `off`: TTS is off, no server URL is set, or the last sentence she tried to speak found no voice for her.
 - `unreachable`: the TTS server did not answer the last check. This holds even when no voice was found.
 
 ### `tool switches`
