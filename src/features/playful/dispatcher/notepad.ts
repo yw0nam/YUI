@@ -50,10 +50,18 @@ export function createNotepadReaction(deps: NotepadReactionDeps): NotepadReactio
 
   const read = (mine: number): void => {
     if (token !== mine) return;
+    if (!deps.renderer.isMouthTaped()) {
+      askOff();
+      return;
+    }
     if (!deps.availability.isStanding() || !deps.availability.isInTurnBodyFree()) return;
     preload().then(
       () => {
         if (token !== mine) return;
+        if (!deps.renderer.isMouthTaped()) {
+          askOff();
+          return;
+        }
         asked = true;
         deps.renderer.setNotepad(true);
       },
