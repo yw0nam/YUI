@@ -6,7 +6,7 @@ An X of two off-white strips with a dark outline on her mouth, drawn on the hit-
 
 The tape shows while her voice cannot speak and the Playful etiquette allows, whether or not one of her lines is on the speech bubble. Her voice cannot speak while it reads `off` or `unreachable`. Before the voice pipeline exists, her voice reads as able to speak.
 
-The rule reads her voice and the etiquette once when it starts and every 250 ms after. A voice server that stopped answering is known only once a sentence is synthesized, and the etiquette has no change signal.
+The rule reads her voice and the etiquette once when it starts and every 250 ms after. A voice server that stopped answering is known only once a sentence is synthesized, and the etiquette has no change signal. So `body.mouth` can trail `output.voice` by up to 250 ms.
 
 The tape stays through a reply, the bubble's recede and its dismissal. It leaves when her voice can speak again or the Playful etiquette closes. A model whose VRM gives no mouth shows no tape, as does the moment before a VRM loads.
 
