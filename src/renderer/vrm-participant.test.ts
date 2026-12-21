@@ -14,6 +14,7 @@ import type { EmotionCrossfade } from "./expression/emotion-crossfade";
 import type { FaceLeases } from "./expression/face-leases";
 import type { CursorGaze } from "./expression/gaze/cursor-gaze";
 import type { MouthLipsync } from "./expression/mouth-lipsync";
+import type { MouthTape } from "./mouth-tape/mouth-tape";
 import type { PinController } from "./pin-controller";
 import {
   anyConverging,
@@ -134,6 +135,14 @@ describe("buildVrmParticipants", () => {
     const toolPanels: VrmParticipant = { step: vi.fn() };
     const reactionMarks: VrmParticipant = { step: vi.fn() };
     const heldPill: VrmParticipant = { step: vi.fn() };
+    const mouthTape: MouthTape = {
+      onVrmLoaded: vi.fn(),
+      onVrmDisposed: vi.fn(),
+      set: vi.fn(),
+      step: vi.fn(),
+      isConverging: vi.fn(() => false),
+      dispose: vi.fn(),
+    };
     const bottomEdgeIk: VrmParticipant = { step: vi.fn() };
     const gaze: CursorGaze = {
       step: vi.fn(),
@@ -176,6 +185,7 @@ describe("buildVrmParticipants", () => {
       toolPanels,
       reactionMarks,
       heldPill,
+      mouthTape,
       bottomEdgeIk,
       gaze,
       emotion,
@@ -185,7 +195,7 @@ describe("buildVrmParticipants", () => {
     };
   }
 
-  it("orders participants pins, grounding, toolPanels, reactionMarks, heldPill, bottomEdgeIk, gaze, emotion, mouth — mutation: reversing the array must fail this", () => {
+  it("orders participants pins, grounding, toolPanels, reactionMarks, heldPill, mouthTape, bottomEdgeIk, gaze, emotion, mouth — mutation: reversing the array must fail this", () => {
     const deps = makeDeps();
     const order: string[] = [];
     deps.pins.step = vi.fn(() => order.push("pins"));
@@ -193,6 +203,7 @@ describe("buildVrmParticipants", () => {
     deps.toolPanels.step = vi.fn(() => order.push("toolPanels"));
     deps.reactionMarks.step = vi.fn(() => order.push("reactionMarks"));
     deps.heldPill.step = vi.fn(() => order.push("heldPill"));
+    deps.mouthTape.step = vi.fn(() => order.push("mouthTape"));
     deps.bottomEdgeIk.step = vi.fn(() => order.push("bottomEdgeIk"));
     deps.gaze.step = vi.fn(() => order.push("gaze"));
     deps.emotion.step = vi.fn(() => order.push("emotion"));
@@ -204,13 +215,14 @@ describe("buildVrmParticipants", () => {
     const participants = buildVrmParticipants(deps);
     stepParticipants(participants, { ...ctx, vrm: vrmWithExpr });
 
-    expect(participants).toHaveLength(9);
+    expect(participants).toHaveLength(10);
     expect(order).toEqual([
       "pins",
       "grounding",
       "toolPanels",
       "reactionMarks",
       "heldPill",
+      "mouthTape",
       "bottomEdgeIk",
       "gaze",
       "emotion",
@@ -247,14 +259,14 @@ describe("buildVrmParticipants", () => {
   describe("gaze participant", () => {
     it("step forwards to gaze.step(ctx.dt)", () => {
       const deps = makeDeps();
-      const [, , , , , , gazeParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , gazeParticipant] = buildVrmParticipants(deps);
       gazeParticipant.step(ctx);
       expect(deps.gaze.step).toHaveBeenCalledExactlyOnceWith(ctx.dt);
     });
 
     it("onVrmLoaded/onVrmDisposed forward to gaze.onVrmLoaded/onVrmDisposed", () => {
       const deps = makeDeps();
-      const [, , , , , , gazeParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , gazeParticipant] = buildVrmParticipants(deps);
       gazeParticipant.onVrmLoaded?.(fakeVrm);
       gazeParticipant.onVrmDisposed?.();
       expect(deps.gaze.onVrmLoaded).toHaveBeenCalledExactlyOnceWith(fakeVrm);
@@ -264,7 +276,7 @@ describe("buildVrmParticipants", () => {
     it("isConverging forwards gaze.isConverging's return value", () => {
       const deps = makeDeps();
       deps.gaze.isConverging = vi.fn(() => true);
-      const [, , , , , , gazeParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , gazeParticipant] = buildVrmParticipants(deps);
       expect(gazeParticipant.isConverging?.()).toBe(true);
     });
   });
@@ -272,21 +284,21 @@ describe("buildVrmParticipants", () => {
   describe("emotion participant", () => {
     it("step forwards to emotion.step(ctx.dt)", () => {
       const deps = makeDeps();
-      const [, , , , , , , emotionParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , emotionParticipant] = buildVrmParticipants(deps);
       emotionParticipant.step(ctx);
       expect(deps.emotion.step).toHaveBeenCalledExactlyOnceWith(ctx.dt);
     });
 
     it("onVrmLoaded forwards to the face owner (no-arg)", () => {
       const deps = makeDeps();
-      const [, , , , , , , emotionParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , emotionParticipant] = buildVrmParticipants(deps);
       emotionParticipant.onVrmLoaded?.(fakeVrm);
       expect(deps.faces.onVrmLoaded).toHaveBeenCalledTimes(1);
     });
 
     it("onVrmDisposed forwards to emotion.reset — not some other method", () => {
       const deps = makeDeps();
-      const [, , , , , , , emotionParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , emotionParticipant] = buildVrmParticipants(deps);
       emotionParticipant.onVrmDisposed?.();
       expect(deps.emotion.reset).toHaveBeenCalledTimes(1);
       expect(deps.emotion.step).not.toHaveBeenCalled();
@@ -296,11 +308,11 @@ describe("buildVrmParticipants", () => {
     it("isConverging forwards emotion.isFading's return value — mutation: `() => false` must fail this", () => {
       const deps = makeDeps();
       deps.emotion.isFading = vi.fn(() => true);
-      const [, , , , , , , emotionParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , emotionParticipant] = buildVrmParticipants(deps);
       expect(emotionParticipant.isConverging?.()).toBe(true);
 
       deps.emotion.isFading = vi.fn(() => false);
-      const [, , , , , , , emotionParticipant2] = buildVrmParticipants(deps);
+      const [, , , , , , , , emotionParticipant2] = buildVrmParticipants(deps);
       expect(emotionParticipant2.isConverging?.()).toBe(false);
     });
   });
@@ -310,14 +322,14 @@ describe("buildVrmParticipants", () => {
       const deps = makeDeps();
       const expressionManager = {};
       const vrmWithExpr = { expressionManager } as unknown as VRM;
-      const [, , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
       mouthParticipant.step({ vrm: vrmWithExpr, dt: 0.016, elapsed: 1 });
       expect(deps.mouth.step).toHaveBeenCalledExactlyOnceWith(0.016, expressionManager);
     });
 
     it("step no-ops when the VRM has no expressionManager", () => {
       const deps = makeDeps();
-      const [, , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
       mouthParticipant.step({ vrm: {} as VRM, dt: 0.016, elapsed: 1 });
       expect(deps.mouth.step).not.toHaveBeenCalled();
     });
@@ -325,17 +337,17 @@ describe("buildVrmParticipants", () => {
     it("isConverging is true only once mouth.openValue() clears the active epsilon", () => {
       const deps = makeDeps();
       deps.mouth.openValue = vi.fn(() => 0.3);
-      const [, , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
       expect(mouthParticipant.isConverging?.()).toBe(true);
 
       deps.mouth.openValue = vi.fn(() => 0.0005);
-      const [, , , , , , , , mouthParticipant2] = buildVrmParticipants(deps);
+      const [, , , , , , , , , mouthParticipant2] = buildVrmParticipants(deps);
       expect(mouthParticipant2.isConverging?.()).toBe(false);
     });
 
     it("has no onVrmLoaded/onVrmDisposed — mouth is untouched by VRM lifecycle", () => {
       const deps = makeDeps();
-      const [, , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
+      const [, , , , , , , , , mouthParticipant] = buildVrmParticipants(deps);
       expect(mouthParticipant.onVrmLoaded).toBeUndefined();
       expect(mouthParticipant.onVrmDisposed).toBeUndefined();
     });
