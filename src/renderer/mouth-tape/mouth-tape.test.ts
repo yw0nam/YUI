@@ -7,18 +7,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
 import { createMouthTape, type MouthTape } from "./mouth-tape";
 
-const MOUTH_POSITIONS: ReadonlyArray<readonly [number, number, number]> = [
-  [0.2, 1.4, 0.22],
-  [0.2, 1.4, 0.18],
-  [0.22, 1.42, 0.22],
-  [0.18, 1.42, 0.18],
-];
 const MOUTH_DISPLACEMENTS: ReadonlyArray<readonly [number, number, number]> = [
   [-0.02, 0, 0],
   [0.02, 0, 0],
   [-0.02, 0, 0],
   [0.02, 0, 0],
 ];
+
+function mouthPositions(width: number): ReadonlyArray<readonly [number, number, number]> {
+  const left = 0.2 - width / 2;
+  const right = 0.2 + width / 2;
+  return [
+    [right, 1.4, 0.22],
+    [right, 1.4, 0.18],
+    [right, 1.42, 0.22],
+    [left, 1.42, 0.18],
+  ];
+}
 
 function stubContext(): CanvasRenderingContext2D {
   const props: Record<string, unknown> = {};
@@ -34,10 +39,9 @@ function stubContext(): CanvasRenderingContext2D {
   }) as unknown as CanvasRenderingContext2D;
 }
 
-function makeHarness(options?: { withMouth?: boolean }): {
+function makeRig(options?: { withMouth?: boolean; mouthWidth?: number }): {
   head: THREE.Object3D;
   vrm: VRM;
-  tape: MouthTape;
 } {
   const scene = new THREE.Group();
   const head = new THREE.Object3D();
@@ -48,7 +52,8 @@ function makeHarness(options?: { withMouth?: boolean }): {
   let aa: unknown = null;
   if (options?.withMouth !== false) {
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(MOUTH_POSITIONS.flat(), 3));
+    const positions = mouthPositions(options?.mouthWidth ?? 0.04);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions.flat(), 3));
     geometry.morphAttributes.position = [
       new THREE.Float32BufferAttribute(MOUTH_DISPLACEMENTS.flat(), 3),
     ];
@@ -63,7 +68,16 @@ function makeHarness(options?: { withMouth?: boolean }): {
     expressionManager: { getExpression: (name: string) => (name === "aa" ? aa : null) },
   } as unknown as VRM;
 
-  return { head, vrm, tape: createMouthTape({ document }) };
+  return { head, vrm };
+}
+
+function makeHarness(options?: { withMouth?: boolean; mouthWidth?: number }): {
+  head: THREE.Object3D;
+  vrm: VRM;
+  tape: MouthTape;
+} {
+  const rig = makeRig(options);
+  return { ...rig, tape: createMouthTape({ document }) };
 }
 
 describe("createMouthTape", () => {
@@ -134,5 +148,62 @@ describe("createMouthTape", () => {
 
     h.tape.onVrmDisposed();
     expect(h.head.children).toHaveLength(0);
+  });
+
+  it("set(true) before a VRM load fades the tape in once the VRM loads", () => {
+    const h = makeHarness();
+    h.tape.set(true);
+    h.tape.onVrmLoaded(h.vrm);
+    h.tape.step(0.07);
+    h.tape.step(0.07);
+
+    expect(h.head.children).toHaveLength(1);
+    const material = (h.head.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    expect(material.opacity).toBe(1);
+  });
+
+  it("the wanted tape shows on the next VRM after a dispose and load", () => {
+    const first = makeRig();
+    const second = makeRig();
+    const tape = createMouthTape({ document });
+    tape.onVrmLoaded(first.vrm);
+    tape.set(true);
+    tape.step(0.14);
+    tape.onVrmDisposed();
+    tape.onVrmLoaded(second.vrm);
+    tape.step(0.07);
+    tape.step(0.07);
+
+    expect(second.head.children).toHaveLength(1);
+    const material = (second.head.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    expect(material.opacity).toBe(1);
+    expect(first.head.children).toHaveLength(0);
+  });
+
+  it("fades in and out on surfaceEase, half-faded at half of TAPE_FADE_S in both directions", () => {
+    const h = makeHarness();
+    h.tape.onVrmLoaded(h.vrm);
+    h.tape.set(true);
+    h.tape.step(0.07);
+    const mesh = h.head.children[0] as THREE.Mesh;
+    const material = mesh.material as THREE.MeshBasicMaterial;
+    expect(material.opacity).toBeGreaterThan(0.9);
+    h.tape.step(0.07);
+    expect(material.opacity).toBe(1);
+    h.tape.set(false);
+    h.tape.step(0.07);
+    expect(material.opacity).toBeLessThan(0.1);
+  });
+
+  it("clamps the tape side to TAPE_MAX_M for a wide mouth and TAPE_MIN_M for a narrow one", () => {
+    const wide = makeHarness({ mouthWidth: 0.1 });
+    wide.tape.onVrmLoaded(wide.vrm);
+    const wideMesh = wide.head.children[0] as THREE.Mesh;
+    expect(wideMesh.scale.x).toBeCloseTo(0.055, 6);
+
+    const narrow = makeHarness({ mouthWidth: 0.01 });
+    narrow.tape.onVrmLoaded(narrow.vrm);
+    const narrowMesh = narrow.head.children[0] as THREE.Mesh;
+    expect(narrowMesh.scale.x).toBeCloseTo(0.03, 6);
   });
 });
