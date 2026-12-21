@@ -68,8 +68,12 @@ def _collapse_whitespace(text: str) -> str:
     return " ".join(text.split())
 
 
+def _replace_lone_surrogates(text: str) -> str:
+    return "".join("\ufffd" if 0xD800 <= ord(ch) <= 0xDFFF else ch for ch in text)
+
+
 def _truncate_text(text: str, limit: int) -> str:
-    cleaned = _collapse_whitespace(text)
+    cleaned = _collapse_whitespace(_replace_lone_surrogates(text))
     if len(cleaned) <= limit:
         return cleaned
     return cleaned[: limit - 1] + "…"
