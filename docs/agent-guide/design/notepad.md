@@ -1,6 +1,14 @@
 # Notepad
 
-An opaque paper sheet with a binding along the top and a few scribble strokes that read as handwriting and carry no letters, drawn on the hit-test-skipped layer as a flat plane she holds in both hands at her chest. It is 22 cm wide and 28 cm tall, sized to sit between her palms, shows while her voice cannot speak and one of her lines is on the speech bubble, and fades in over 0.14 s from halfway through the raise and out over 0.14 s when it lowers.
+An opaque paper sheet with a binding along the top and a few scribble strokes that read as handwriting and carry no letters, drawn on the hit-test-skipped layer as a flat plane she holds in both hands at her chest. It is 22 cm wide and 28 cm tall, sized to sit between her palms, shows while a reply she began with her mouth taped is on her bubble and she is free to hold it, and fades in over 0.14 s from halfway through the raise and out over 0.14 s when it lowers.
+
+## When she holds it
+
+While a line in the paper look occupies her bubble, she holds the Notepad whenever she can perform. She can perform while she is standing and her body is free. The rule reads that when the line starts to occupy the bubble and every 250 ms while it does, and asks the renderer to raise the Notepad each time it holds. The renderer raises it only from rest; another motion taking her body hides the Notepad itself, and she raises it again once she is free while the line is still on her bubble.
+
+The three clips are preloaded before the first ask of a line, and her words never wait for them. A line that ends or changes to the cloud look while the preload runs gets no ask, and a failed preload means no Notepad for that line.
+
+While she cannot perform the paper bubble shows alone. When the line ends or changes to the cloud look, the rule stops reading and asks the Notepad off. Under `prefers-reduced-motion` the Playful etiquette is closed, so there is no tape, no paper look and no Notepad.
 
 ## Clips and placement
 

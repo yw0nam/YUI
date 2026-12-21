@@ -317,10 +317,10 @@ While she holds the Quit pill, `body_state.holding` is `quit_pill` and the line 
 
 While she holds a notepad, `body_state.holding` is `notepad` and the line adds `, holding a notepad`. She holds it while both of these hold:
 
-- a reply she began with her mouth taped is on the speech bubble;
-- she was standing with her body free when that reply began.
+- a reply she began with her mouth taped is on her bubble;
+- she is free to hold it: standing, and her body is not taken by another motion.
 
-A reply that began while she could not hold it (sitting, peeking, walking, dragged) has no notepad, so `mouth taped` can show without `holding a notepad`. The notepad carries no text; her words are in the bubble.
+So `mouth taped` can show without `holding a notepad` while she is sitting, walking or dragged. The notepad carries no text; her words are in the bubble.
 
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 

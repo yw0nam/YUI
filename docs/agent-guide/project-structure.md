@@ -249,8 +249,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
           permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
-      playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions and the Mouth tape behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
-        dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, and the Mouth tape's rule
+      playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
+        dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
         ambient/                     # The Quit take: her side of the take
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
