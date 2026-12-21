@@ -378,6 +378,10 @@ _Avoid_: confused loop, error reaction, thinking loop
 A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, or during the Puzzled reaction (the question mark and light bulb are members).
 _Avoid_: emote, emoji, sticker, effect
 
+**Mouth tape**:
+An X of tape on her mouth while one of her lines is on the speech bubble and her voice cannot speak. It shows only while Playful reactions is on.
+_Avoid_: gag, mask, mute mark
+
 **Bubble display**:
 The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.
 _Avoid_: bubble persist, keep bubble, silent bubble
