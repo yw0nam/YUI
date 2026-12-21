@@ -973,7 +973,12 @@ The gate never trims, truncates or repairs a voice. An empty object is valid onl
 | Irodori | `tags`: array of the adapter's 39 emoji, `maxItems: 4`, repeats allowed. `caption`: string, `maxLength: 200`. `required: []` | `input` is the joined `tags`, one space, then the text, when `tags` is non-empty. `caption`, when its trim is non-empty, as `irodori.caption` |
 | OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
 | Qwen3-TTS Base | No per-sentence direction | The selected reference ID is the speech request's `voice`. |
+| Style-Bert-VITS2 | `style`: string, `enum` of the active model's `style2id` keys, sorted, `required`, `additionalProperties: false`, `description` "Voice style supported by the active Style-Bert-VITS2 model" | `style`, as the `style` query parameter of `POST /voice`, when the accepted voice carries it. Omitted otherwise, and the server then uses its default, `Neutral` |
 | Fish Audio | `direction`: string, `maxLength: 200`, required | `[` + the direction with every `[` and `]` removed, trimmed + `] ` ahead of the text, when the direction is non-empty |
+
+The Style-Bert-VITS2 schema is read from `GET /models/info` by the voice list refresh. It is absent until that refresh returns, and absent when the model lists no `style2id`. A refresh that changes the live provider, server URL or model drops the schema it held.
+
+A cue's `voice` is checked against the schema the vocabulary currently publishes. A `voice_spec_id` that no longer matches, or a `voice` the schema rejects, is dropped while the sentence still plays, without `style`.
 
 An accepted voice is written into the request in the provider's wire format, as the table states. Fish reads `[` and `]` as the edges of a direction, so its adapter removes them from inside the direction and wraps the rest in one pair.
 

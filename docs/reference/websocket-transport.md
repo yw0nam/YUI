@@ -223,7 +223,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 | `key` | The chat API key, required by the backend. It travels in this frame because the browser WebSocket API carries only the URL |
 | `chat_id` | The conversation the backend keeps state under. Generated once per installation, stored in settings, and reused on every connection |
 | `accepts` | The frame types the client reads beyond the base set ([what it covers](#what-accepts-covers)) |
-| `vocabulary` | What the client renders currently: `emotion_ids`, `motion_ids`, `motion_hold` (`"sitting"`, `"peeking"` or `null`), `voice_schema` and `voice_spec_id`. The voice keys are always present; both are `null` when the provider or the model takes no voice direction |
+| `vocabulary` | What the client renders currently: `emotion_ids`, `motion_ids`, `motion_hold` (`"sitting"`, `"peeking"` or `null`), `voice_schema` and `voice_spec_id`. The voice keys are always present; both are `null` while server discovery is pending (the voice list refresh has not yet returned a schema for the live provider and model), and when the provider or the model takes no voice direction |
 | `tools` | The function schemas the client declares on this connection, in the OpenAI function-tool shape. The list below gives the details |
 
 For `tools`:
@@ -268,7 +268,9 @@ The backend closes the socket with code `4401` on a wrong or missing key and sen
 
 ### `vocabulary` (client → backend)
 
-The `vocabulary` object from `hello`, sent again whenever the serialized vocabulary changes while connected. A model change that leaves the voice schema the same sends nothing.
+The `vocabulary` object from `hello`, sent again whenever the serialized vocabulary changes while connected.
+
+Discovery sends a frame only when the stored schema changes; a scope change clears it first, so it can send a `null` frame before the new schema.
 
 ```json
 { "type": "vocabulary", "vocabulary": { "emotion_ids": ["neutral"], "motion_ids": [], "motion_hold": null, "voice_schema": null, "voice_spec_id": null } }
