@@ -1,19 +1,5 @@
 /* Read-only Artifact window — Hearthlight editorial sheet (D-72). */
 
-:root {
-  --yui-artifact-sheet: oklch(0.992 0.006 84);
-  --yui-artifact-code-bg: oklch(0.968 0.007 82);
-  --yui-artifact-table-head: oklch(0.966 0.007 82);
-  --yui-artifact-tag-bg: oklch(0.35 0.025 65 / 0.06);
-}
-
-:root[data-theme="hearth"] {
-  --yui-artifact-sheet: oklch(0.185 0.013 68);
-  --yui-artifact-code-bg: oklch(0.152 0.012 68);
-  --yui-artifact-table-head: oklch(0.212 0.013 68);
-  --yui-artifact-tag-bg: oklch(0.96 0.01 80 / 0.07);
-}
-
 .yui-artifact-root {
   width: 100%;
   height: 100%;
