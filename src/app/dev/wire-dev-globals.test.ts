@@ -1,13 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { mockDriver, createMockDriver } = vi.hoisted(() => {
-  const mockDriver = { reply: vi.fn(), proactive: vi.fn(), speak: vi.fn() };
-  return { mockDriver, createMockDriver: vi.fn(() => mockDriver) };
-});
-
-vi.mock("../../ui/surfaces/mock", () => ({ createMockDriver }));
-
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { wireDevGlobals } from "./wire-dev-globals";
 
@@ -30,7 +23,7 @@ describe("wireDevGlobals", () => {
     ]) {
       delete (globalThis as Record<string, unknown>)[key];
     }
-    createMockDriver.mockClear();
+    vi.useRealTimers();
   });
 
   const makeDeps = () => {
@@ -38,7 +31,14 @@ describe("wireDevGlobals", () => {
     return {
       renderer: { id: "renderer" },
       ambient: { trigger: vi.fn() },
-      surfaces: { summonInput: vi.fn(), showTool: vi.fn() },
+      surfaces: {
+        summonInput: vi.fn(),
+        showTool: vi.fn(),
+        beginSpeech: vi.fn(),
+        pushSpeech: vi.fn(),
+        endSpeech: vi.fn(),
+        finishTool: vi.fn(),
+      },
       screenshotSettings: { id: "screenshot" },
       lipsyncSettings: { id: "lipsync" },
       agentSettings: { id: "agent" },
@@ -57,8 +57,16 @@ describe("wireDevGlobals", () => {
     const g = globalThis as Record<string, unknown>;
     expect(g.__yuiRenderer).toBe(deps.renderer);
     expect(g.__yuiSurfaces).toBe(deps.surfaces);
-    expect(g.__yuiMock).toBe(mockDriver);
     expect((g.__yui_dispatcher as () => unknown)()).toEqual({ id: "dispatcher" });
+    const mock = g.__yuiMock as { speak(line: string): Promise<void> };
+    vi.useFakeTimers();
+    const spoken = mock.speak("hi");
+    await Promise.resolve();
+    expect(deps.surfaces.beginSpeech).toHaveBeenCalledTimes(1);
+    expect(deps.surfaces.pushSpeech).toHaveBeenCalledWith("hi");
+    await vi.runAllTimersAsync();
+    await spoken;
+    expect(deps.surfaces.endSpeech).toHaveBeenCalledTimes(1);
   });
 
   it("publishes the supplied speech playback as __yuiSpeech", async () => {
