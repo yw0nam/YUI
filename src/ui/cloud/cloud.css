@@ -14,7 +14,7 @@
 }
 
 .yui-cloud__shape {
-  fill: var(--yui-cloud-plate);
+  fill: var(--yui-cloud-fill, var(--yui-cloud-plate));
   stroke-width: 1.5;
 }
 

@@ -36,7 +36,7 @@ import { withPlateState } from "../message/plate-state";
 import { createQuoteSlot } from "../message/quote-slot";
 import { createReasoningDisclosure, type ReasoningSource } from "../message/reasoning-disclosure";
 import { createSignalSourceLines } from "../message/signal-source-lines";
-import { createSpeechBubble } from "../message/speech-bubble";
+import { type BubbleLook, createSpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
@@ -115,6 +115,8 @@ interface SurfacesOptions {
   dwellMs?: number;
   /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
   bubbleDisplay?: () => BubbleDisplay;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
   subscribeBubbleDisplay?: (cb: () => void) => () => void;
   /** Whether a working voice is available for Voice only; false reveals the bubble. */
@@ -156,6 +158,7 @@ export function createSurfaces({
   tool,
   dwellMs,
   bubbleDisplay,
+  look,
   subscribeBubbleDisplay,
   voiceAvailable,
   onPop,
@@ -193,6 +196,7 @@ export function createSurfaces({
     {
       dwellMs,
       display: bubbleDisplay,
+      look,
       subscribeDisplay: subscribeBubbleDisplay,
       voiceAvailable,
       onAllShown,

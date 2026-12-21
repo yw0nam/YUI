@@ -18,6 +18,8 @@ import { clearBubbleClasses, createBubbleRecede } from "./bubble-recede";
 import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
 import { createVoiceOnlyVisibility } from "./voice-only";
 
+export type BubbleLook = "cloud" | "paper";
+
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
   beginSpeech(
@@ -99,6 +101,8 @@ interface SpeechBubbleOptions {
   dwellMs?: number;
   /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
   display?: () => BubbleDisplay;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
   subscribeDisplay?: (cb: () => void) => () => void;
   /** Whether a working voice is available for Voice only; false reveals the bubble. */
@@ -114,6 +118,7 @@ export function createSpeechBubble(
   {
     dwellMs,
     display,
+    look,
     subscribeDisplay,
     voiceAvailable,
     onAllShown,
@@ -128,8 +133,10 @@ export function createSpeechBubble(
     return !compact && mode === "voice_only" ? "recede" : mode;
   };
   const holdOpen = (): boolean => readDisplay() === "keep";
+  const readLook = (): BubbleLook => look?.() ?? "cloud";
   const isVoiceAvailable = (): boolean => voiceAvailable?.() ?? false;
   const voiceOnly = createVoiceOnlyVisibility();
+  bubbleEl.dataset.look = readLook();
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
   // Separate line lifecycle from visibility so Voice only keeps quote/text/sr state while hidden.
   let speechActive = false;
@@ -151,6 +158,12 @@ export function createSpeechBubble(
   let turnHeld = false;
   // Whether the backlog shows — the bubble arms no dwell meanwhile.
   let keptOpen = false;
+  // Look of her line on the bubble, null when no line of hers is on it.
+  let lineLook: BubbleLook | null = null;
+  // Whether a held quote reveal cleared her occupying line and no line of hers has begun since.
+  let heldLineCleared = false;
+  // Whether one of her lines occupies the bubble.
+  const lineOccupies = (): boolean => lineLook !== null && !voiceOnly.isHidden();
   const shownListeners = new Set<(shown: boolean) => void>();
   const notifyShown = (shown: boolean): void => {
     for (const listener of shownListeners) listener(shown);
@@ -165,6 +178,7 @@ export function createSpeechBubble(
     finished: boolean;
     voiced: boolean;
     voiceHidden: boolean;
+    look: BubbleLook | null;
     pager: BubblePagingSnapshot;
   } | null = null;
 
@@ -269,6 +283,8 @@ export function createSpeechBubble(
     paging.stop();
     cancelShowFrame();
     clearSpeechActions();
+    lineLook = null;
+    heldLineCleared = false;
     if (recede?.enterPill()) return;
     clearBubbleClasses(bubbleEl);
     bubbleEl.hidden = true;
@@ -354,11 +370,19 @@ export function createSpeechBubble(
             finished: !streaming,
             voiced,
             voiceHidden: voiceOnly.isHidden(),
+            look: lineLook,
             pager: paging.snapshot(),
           }
         : null;
     } else if (opts?.parks !== "keep") {
       parked = null;
+    }
+    heldLineCleared = false;
+    if (identity !== undefined || opts?.aside === true) {
+      lineLook = readLook();
+      bubbleEl.dataset.look = lineLook;
+    } else {
+      lineLook = null;
     }
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
@@ -409,6 +433,9 @@ export function createSpeechBubble(
     streaming = !snapshot.finished;
     deferred = snapshot.deferred;
     voiced = snapshot.voiced;
+    lineLook = snapshot.look;
+    heldLineCleared = false;
+    if (lineLook !== null) bubbleEl.dataset.look = lineLook;
     dismissed = false;
     voiceOnly.beginLine({
       alwaysShow: !snapshot.voiceHidden,
@@ -449,6 +476,12 @@ export function createSpeechBubble(
       speechActive = false;
       streaming = false;
       voiced = false;
+      if (turnHeld && lineOccupies()) {
+        heldLineCleared = true;
+      } else {
+        lineLook = null;
+        heldLineCleared = false;
+      }
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
@@ -463,6 +496,7 @@ export function createSpeechBubble(
       enterVoiceHiddenSurface();
       return;
     }
+    if (!lineOccupies()) bubbleEl.dataset.look = readLook();
     bubbleEl.hidden = false;
     showNextFrame();
     notifyShown(true);
@@ -573,10 +607,14 @@ export function createSpeechBubble(
     parked = null;
     speechActive = false;
     streaming = false;
+    lineLook = null;
+    heldLineCleared = false;
     voiceOnly.reset();
     deferred = false;
     turnHeld = false;
     keptOpen = false;
+    lineLook = null;
+    heldLineCleared = false;
     recede?.reset();
     notifyShown(false);
     paging.stop();
@@ -602,6 +640,10 @@ export function createSpeechBubble(
 
   function holdForTurn(on: boolean): void {
     turnHeld = on;
+    if (!on && heldLineCleared) {
+      heldLineCleared = false;
+      lineLook = null;
+    }
   }
 
   function keepOpen(on: boolean): void {
