@@ -140,6 +140,33 @@ it("reloads when another window switches the preset", async () => {
   settings.dispose();
 });
 
+it("stops answering other windows once it unloads", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const list = [
+    { id: "default", name: "default" },
+    { id: "aaaa0001", name: "natsume" },
+  ];
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
+  await bootToErrorCard();
+  const settings = createSettingsBridge(undefined, { windowKind: "settings" });
+  // A second listener, to know when the switch has been delivered.
+  const witness = createSettingsBridge(undefined, { windowKind: "settings" });
+  const heard = vi.fn();
+  witness.onPresetChanged(heard);
+
+  window.dispatchEvent(new Event("beforeunload"));
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "aaaa0001", list }));
+  await settings.emitPresetChanged({ active: "aaaa0001" });
+
+  await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
+  // One more task, so a listener served after the witness has run too.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(reload).not.toHaveBeenCalled();
+  settings.dispose();
+  witness.dispose();
+});
+
 it("ends Rest early from the status label's End now action", async () => {
   localStorage.setItem("yui.dnd", JSON.stringify({ choice: "until_off", startedAt: Date.now() }));
   await bootToErrorCard();

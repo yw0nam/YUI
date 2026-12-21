@@ -111,6 +111,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
   if (import.meta.env.DEV) {
     import.meta.hot?.dispose(dispose);
   }
+  // A browser tab tears down on unload; the desktop app keeps its window state for the native close.
+  if (!isTauri()) window.addEventListener("beforeunload", dispose, { once: true });
   register(wireCspViolationLog());
 
   // Root (positioning context) > stage (drag) + overlay (surfaces).
