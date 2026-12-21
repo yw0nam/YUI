@@ -18,6 +18,8 @@ import { clearBubbleClasses, createBubbleRecede } from "./bubble-recede";
 import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
 import { createVoiceOnlyVisibility } from "./voice-only";
 
+export type BubbleLook = "cloud" | "paper";
+
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
   beginSpeech(
@@ -56,6 +58,8 @@ export interface SpeechBubble {
   keepOpen(on: boolean): void;
   /** Calls back true when a line begins or other content shows, false on every hide; returns the unsubscribe. */
   onShown(listener: (shown: boolean) => void): () => void;
+  /** Calls back the line's look when one of her lines starts to occupy the bubble or its look changes, null when occupation ends; dispose() sends nothing; returns the unsubscribe. */
+  onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
   /** Lift the bubble above the input by totalOffsetPx (input bottom + input height + gap). */
   liftAboveInput(totalOffsetPx: number): void;
   /** Restore the bubble's default (input-closed) position. */
@@ -99,6 +103,8 @@ interface SpeechBubbleOptions {
   dwellMs?: number;
   /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
   display?: () => BubbleDisplay;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
   subscribeDisplay?: (cb: () => void) => () => void;
   /** Whether a working voice is available for Voice only; false reveals the bubble. */
@@ -114,6 +120,7 @@ export function createSpeechBubble(
   {
     dwellMs,
     display,
+    look,
     subscribeDisplay,
     voiceAvailable,
     onAllShown,
@@ -128,8 +135,10 @@ export function createSpeechBubble(
     return !compact && mode === "voice_only" ? "recede" : mode;
   };
   const holdOpen = (): boolean => readDisplay() === "keep";
+  const readLook = (): BubbleLook => look?.() ?? "cloud";
   const isVoiceAvailable = (): boolean => voiceAvailable?.() ?? false;
   const voiceOnly = createVoiceOnlyVisibility();
+  bubbleEl.dataset.look = readLook();
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
   // Separate line lifecycle from visibility so Voice only keeps quote/text/sr state while hidden.
   let speechActive = false;
@@ -151,6 +160,28 @@ export function createSpeechBubble(
   let turnHeld = false;
   // Whether the backlog shows — the bubble arms no dwell meanwhile.
   let keptOpen = false;
+  // Look of her line on the bubble, null when no line of hers is on it.
+  let lineLook: BubbleLook | null = null;
+  // Whether a held quote reveal cleared her occupying line and no line of hers has begun since.
+  let heldLineCleared = false;
+  // Whether one of her lines occupies the bubble.
+  const lineOccupies = (): boolean => lineLook !== null && !voiceOnly.isHidden();
+  const lineListeners = new Set<(line: { look: BubbleLook } | null) => void>();
+  let reportedLineLook: BubbleLook | null = null;
+  function syncLine(): void {
+    const next = lineOccupies() ? lineLook : null;
+    if (next === reportedLineLook) return;
+    reportedLineLook = next;
+    const value = next === null ? null : { look: next };
+    for (const listener of lineListeners) listener(value);
+  }
+  function setLine(look: BubbleLook | null): void {
+    lineLook = look;
+    heldLineCleared = false;
+  }
+  function endLine(): void {
+    setLine(null);
+  }
   const shownListeners = new Set<(shown: boolean) => void>();
   const notifyShown = (shown: boolean): void => {
     for (const listener of shownListeners) listener(shown);
@@ -165,6 +196,7 @@ export function createSpeechBubble(
     finished: boolean;
     voiced: boolean;
     voiceHidden: boolean;
+    look: BubbleLook | null;
     pager: BubblePagingSnapshot;
   } | null = null;
 
@@ -269,11 +301,14 @@ export function createSpeechBubble(
     paging.stop();
     cancelShowFrame();
     clearSpeechActions();
-    if (recede?.enterPill()) return;
-    clearBubbleClasses(bubbleEl);
-    bubbleEl.hidden = true;
-    paging.clear();
-    bubbleQuote.hidden = true;
+    endLine();
+    if (!recede?.enterPill()) {
+      clearBubbleClasses(bubbleEl);
+      bubbleEl.hidden = true;
+      paging.clear();
+      bubbleQuote.hidden = true;
+    }
+    syncLine();
   }
 
   const hasRenderedLink = (): boolean => bubbleText.querySelector("a[href]") !== null;
@@ -291,6 +326,7 @@ export function createSpeechBubble(
       clearBubbleClasses(bubbleEl);
       bubbleEl.hidden = true;
     }
+    syncLine();
   }
 
   function revealVoiceHidden(): void {
@@ -303,6 +339,7 @@ export function createSpeechBubble(
     bubbleEl.classList.toggle("is-typing", paging.isTyping());
     showNextFrame();
     notifyShown(true);
+    syncLine();
     scrollBubbleToEnd(true);
     settleIntoDwell();
   }
@@ -354,11 +391,20 @@ export function createSpeechBubble(
             finished: !streaming,
             voiced,
             voiceHidden: voiceOnly.isHidden(),
+            look: lineLook,
             pager: paging.snapshot(),
           }
         : null;
     } else if (opts?.parks !== "keep") {
       parked = null;
+    }
+    if (identity !== undefined || opts?.aside === true) {
+      const next = readLook();
+      setLine(next);
+      bubbleEl.dataset.look = next;
+    } else {
+      endLine();
+      bubbleEl.dataset.look = readLook();
     }
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
@@ -394,6 +440,7 @@ export function createSpeechBubble(
     bubbleEl.classList.add("is-streaming", "is-typing");
     showNextFrame();
     notifyShown(true);
+    syncLine();
   }
 
   function restoreSpeech(): void {
@@ -409,6 +456,8 @@ export function createSpeechBubble(
     streaming = !snapshot.finished;
     deferred = snapshot.deferred;
     voiced = snapshot.voiced;
+    setLine(snapshot.look);
+    if (snapshot.look !== null) bubbleEl.dataset.look = snapshot.look;
     dismissed = false;
     voiceOnly.beginLine({
       alwaysShow: !snapshot.voiceHidden,
@@ -430,6 +479,7 @@ export function createSpeechBubble(
     paging.recut();
     showNextFrame();
     notifyShown(true);
+    syncLine();
     scrollBubbleToEnd(true);
     if (!deferred) settleIntoDwell();
   }
@@ -449,6 +499,11 @@ export function createSpeechBubble(
       speechActive = false;
       streaming = false;
       voiced = false;
+      if (turnHeld && lineOccupies()) {
+        heldLineCleared = true;
+      } else {
+        endLine();
+      }
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
@@ -460,12 +515,15 @@ export function createSpeechBubble(
         voiceAvailable: isVoiceAvailable(),
       })
     ) {
+      if (clearSpeech) endLine();
       enterVoiceHiddenSurface();
       return;
     }
+    if (!lineOccupies()) bubbleEl.dataset.look = readLook();
     bubbleEl.hidden = false;
     showNextFrame();
     notifyShown(true);
+    syncLine();
   }
 
   function release(hasContent: boolean): void {
@@ -473,6 +531,7 @@ export function createSpeechBubble(
     if (turnHeld) return;
     if (voiceOnly.isHidden()) {
       if (!hasContent && !paging.hasText() && !streaming && !deferred) {
+        endLine();
         voiceOnly.clearHidden();
         if (!recede?.isReceded()) hideSpeech();
       }
@@ -530,6 +589,7 @@ export function createSpeechBubble(
     if (decision === "keep-hidden") {
       if (bubbleEl.classList.contains("is-visible")) {
         voiceOnly.clearHidden();
+        syncLine();
         settleIntoDwell();
         return;
       }
@@ -573,12 +633,14 @@ export function createSpeechBubble(
     parked = null;
     speechActive = false;
     streaming = false;
+    endLine();
     voiceOnly.reset();
     deferred = false;
     turnHeld = false;
     keptOpen = false;
     recede?.reset();
     notifyShown(false);
+    syncLine();
     paging.stop();
     cancelShowFrame();
     clearBubbleClasses(bubbleEl);
@@ -602,6 +664,10 @@ export function createSpeechBubble(
 
   function holdForTurn(on: boolean): void {
     turnHeld = on;
+    if (!on && heldLineCleared) {
+      endLine();
+      syncLine();
+    }
   }
 
   function keepOpen(on: boolean): void {
@@ -813,6 +879,10 @@ export function createSpeechBubble(
     onShown(listener) {
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
+    },
+    onLineChange(listener) {
+      lineListeners.add(listener);
+      return () => lineListeners.delete(listener);
     },
     liftAboveInput,
     resetPosition,

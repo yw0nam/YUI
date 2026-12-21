@@ -21,6 +21,7 @@ import { isTauri } from "../../tauri-env";
 import type { ToolStatus } from "../chips/status-label";
 import { transcriptBacklog } from "../message/backlog";
 import type { MessagePlate } from "../message/message-plate";
+import type { BubbleLook } from "../message/speech-bubble";
 import { createSurfaces, type Surfaces } from "./surfaces";
 import { createSurfacesRouter, type RoutedSurfaces } from "./surfaces-router";
 
@@ -36,6 +37,8 @@ export function wireMessageSurfaces(deps: {
   mount: HTMLElement;
   tool: ToolStatus;
   bubbleDisplaySettings: Pick<SettingsStores["bubbleDisplaySettings"], "get" | "subscribe">;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Whether TTS voice is currently available for Voice only. */
   voiceAvailable?: () => boolean;
   messageWindowSettings: Pick<
@@ -57,6 +60,7 @@ export function wireMessageSurfaces(deps: {
     mount: deps.mount,
     tool: deps.tool,
     bubbleDisplay: () => deps.bubbleDisplaySettings.get().mode,
+    look: deps.look,
     subscribeBubbleDisplay: deps.bubbleDisplaySettings.subscribe,
     voiceAvailable: deps.voiceAvailable,
     onPop: isTauri() ? () => deps.messageWindowSettings.setMode("popped") : undefined,

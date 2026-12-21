@@ -245,10 +245,7 @@
   text-wrap: pretty;
 }
 
-/* Character-window footprint: Scrim fill, no 132px floor, and tighter padding so the character stays clear. */
-.yui-ui:not(.yui-ui--message) .yui-bubble .yui-cloud__shape {
-  fill: var(--yui-scrim);
-}
+/* Character-window footprint: no 132px floor and tighter padding so the character stays clear. */
 .yui-ui:not(.yui-ui--message) .yui-bubble__box {
   min-height: 0;
   --yui-bubble-pad-top: 22px;
@@ -358,8 +355,9 @@
   transform: translateX(-50%) scale(1);
 }
 
-/* Character-window entrance, recede, restore and fast dismiss transitions. */
+/* Character-window cloud fill, entrance, recede, restore and fast dismiss transitions. */
 .yui-ui:not(.yui-ui--message) > .yui-bubble {
+  --yui-cloud-fill: var(--yui-scrim);
   transform: translateX(-50%) translateY(4px) scale(0.94);
 }
 .yui-ui:not(.yui-ui--message) > .yui-bubble.is-visible {

@@ -279,13 +279,15 @@ describe("surfaces.css — the cloud frame carries the material", () => {
     expect(block).toMatch(/font-size:\s*var\(--yui-fs-speech\)/);
   });
 
-  it("fills the base cloud with Cloud plate and scopes Scrim to the character window's bubble", () => {
+  it("fills the base cloud with Cloud plate through its fill variable and scopes Scrim to the character window's bubble", () => {
     const cloud = read("../cloud/cloud.css");
-    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
+    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(
+      /fill:\s*var\(--yui-cloud-fill,\s*var\(--yui-cloud-plate\)\)/,
+    );
     expect(cloud).toMatch(/stroke:\s*var\(--yui-cloud-line\)/);
-    expect(
-      extractBlock(css(), ".yui-ui:not(.yui-ui--message) .yui-bubble .yui-cloud__shape"),
-    ).toMatch(/fill:\s*var\(--yui-scrim\)/);
+    expect(css()).toMatch(
+      /^\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*--yui-cloud-fill:\s*var\(--yui-scrim\)/m,
+    );
   });
 
   it("fades the top of the scroller, not the wrapper, once it overflows", () => {
@@ -489,7 +491,9 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
     );
 
     // Base cloud frame and tokens keep Cloud plate, 62px three-line floor, and 34vh cap for message/unified windows.
-    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
+    expect(extractBlock(cloud, ".yui-cloud__shape")).toMatch(
+      /fill:\s*var\(--yui-cloud-fill,\s*var\(--yui-cloud-plate\)\)/,
+    );
     expect(tokens).toMatch(
       /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 62px\);/,
     );
@@ -509,7 +513,7 @@ describe("surfaces.css — bubble entrance, recede and dismiss motion", () => {
 
     // Character-window overrides live solely under .yui-ui:not(.yui-ui--message).
     expect(c).toMatch(
-      /^\.yui-ui:not\(\.yui-ui--message\) \.yui-bubble \.yui-cloud__shape\s*\{[^}]*fill:\s*var\(--yui-scrim\)/m,
+      /^\.yui-ui:not\(\.yui-ui--message\) > \.yui-bubble\s*\{[^}]*--yui-cloud-fill:\s*var\(--yui-scrim\)/m,
     );
     expect(c).toMatch(
       /^\.yui-ui:not\(\.yui-ui--message\)\s*\{[^}]*--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 40px\);[^}]*--yui-bubble-max-h:\s*max\(24vh, var\(--yui-bubble-three-lines\)\);/m,
