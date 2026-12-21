@@ -379,7 +379,7 @@ A small manpu-derived symbol beside her head or cheek when the feeling in her sp
 _Avoid_: emote, emoji, sticker, effect
 
 **Mouth tape**:
-An X of tape on her mouth while one of her lines is on the speech bubble and her voice cannot speak. It shows only while Playful reactions is on.
+An X of tape on her mouth while one of her lines is on the speech bubble and her voice cannot speak. When it shows is in `docs/agent-guide/design/mouth-tape.md`.
 _Avoid_: gag, mask, mute mark
 
 **Bubble display**:
