@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import socket
 import threading
@@ -9,6 +11,7 @@ from typing import Any
 
 import pytest
 
+import ledger
 import poller
 
 
@@ -641,3 +644,28 @@ def test_poll_once_backs_up_ledger_with_wrong_shape_and_delivers(servers, tmp_pa
     backups = list(tmp_path.glob("ledger.json.corrupt-*"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == ledger_text
+
+
+def test_second_instance_exits_zero_when_locked_by_another(servers, tmp_path, monkeypatch):
+    memory_srv, yui_srv = servers
+    state_path = tmp_path / "state.json"
+    monkeypatch.setenv("YUI_MEMORY_URL", memory_srv.base_url)
+    monkeypatch.setenv("YUI_MEMORY_API_KEY", "mem-key")
+    monkeypatch.setenv("YUI_SIGNALS_URL", f"{yui_srv.base_url}/presets/alice/signals")
+    monkeypatch.setenv("YUI_MEMORY_SIGNALS_STATE", str(state_path))
+    stderr = io.StringIO()
+    exit_codes: list[int] = []
+
+    def run_main() -> None:
+        with contextlib.redirect_stderr(stderr):
+            exit_codes.append(poller.main([]))
+
+    with ledger.state_lock(state_path):
+        thread = threading.Thread(target=run_main, daemon=True)
+        thread.start()
+        thread.join(timeout=2.0)
+        assert not thread.is_alive()
+
+    assert exit_codes == [0]
+    assert stderr.getvalue().splitlines() == ["yui-memory-signals: another instance holds the lock"]
+    assert memory_srv.requests == []
