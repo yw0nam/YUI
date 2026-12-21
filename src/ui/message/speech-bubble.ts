@@ -157,6 +157,21 @@ export function createSpeechBubble(
   const notifyShown = (shown: boolean): void => {
     for (const listener of shownListeners) listener(shown);
   };
+  const lineShownListeners = new Set<(shown: boolean) => void>();
+  // Whether the line on the bubble is hers, kept through a recede so a pill restore brings it back.
+  let lineHers = false;
+  let lineShown = false;
+  const updateLineShown = (): void => {
+    const shown =
+      lineHers &&
+      !bubbleEl.hidden &&
+      !voiceOnly.isHidden() &&
+      !recede?.isReceding() &&
+      !recede?.isReceded();
+    if (shown === lineShown) return;
+    lineShown = shown;
+    for (const listener of lineShownListeners) listener(shown);
+  };
   let cancelFade: (() => void) | null = null;
   let showFrame: number | null = null;
   // Whether speech actions show; cleared with the slot.
@@ -167,6 +182,7 @@ export function createSpeechBubble(
     finished: boolean;
     voiced: boolean;
     voiceHidden: boolean;
+    hers: boolean;
     pager: BubblePagingSnapshot;
   } | null = null;
 
@@ -253,8 +269,10 @@ export function createSpeechBubble(
     if ((hovering || focusInside) && bubbleEl.classList.contains("is-scrollable")) return;
     dwellTimer = setTimeout(() => {
       dwellArmed = false;
-      if (recede) recede.start();
-      else hideSpeech();
+      if (recede) {
+        recede.start();
+        updateLineShown();
+      } else hideSpeech();
     }, lineDwell());
   }
 
@@ -271,11 +289,16 @@ export function createSpeechBubble(
     paging.stop();
     cancelShowFrame();
     clearSpeechActions();
-    if (recede?.enterPill()) return;
+    if (recede?.enterPill()) {
+      updateLineShown();
+      return;
+    }
     clearBubbleClasses(bubbleEl);
     bubbleEl.hidden = true;
     paging.clear();
     bubbleQuote.hidden = true;
+    lineHers = false;
+    updateLineShown();
   }
 
   const hasRenderedLink = (): boolean => bubbleText.querySelector("a[href]") !== null;
@@ -289,10 +312,13 @@ export function createSpeechBubble(
     cancelFade = null;
     clearDwell();
     dwellArmed = false;
-    if (keptOpen || recede?.isHeld()) return;
-    if (recede?.enterPill()) return;
-    clearBubbleClasses(bubbleEl);
-    bubbleEl.hidden = true;
+    if (!(keptOpen || recede?.isHeld())) {
+      if (!recede?.enterPill()) {
+        clearBubbleClasses(bubbleEl);
+        bubbleEl.hidden = true;
+      }
+    }
+    updateLineShown();
   }
 
   function revealVoiceHidden(): void {
@@ -305,6 +331,7 @@ export function createSpeechBubble(
     bubbleEl.classList.toggle("is-typing", paging.isTyping());
     showNextFrame();
     notifyShown(true);
+    updateLineShown();
     scrollBubbleToEnd(true);
     settleIntoDwell();
   }
@@ -356,12 +383,14 @@ export function createSpeechBubble(
             finished: !streaming,
             voiced,
             voiceHidden: voiceOnly.isHidden(),
+            hers: lineHers,
             pager: paging.snapshot(),
           }
         : null;
     } else if (opts?.parks !== "keep") {
       parked = null;
     }
+    lineHers = identity !== undefined || opts?.aside === true;
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
     const suppress = voiceOnly.beginLine({
@@ -396,6 +425,7 @@ export function createSpeechBubble(
     bubbleEl.classList.add("is-streaming", "is-typing");
     showNextFrame();
     notifyShown(true);
+    updateLineShown();
   }
 
   function restoreSpeech(): void {
@@ -411,6 +441,7 @@ export function createSpeechBubble(
     streaming = !snapshot.finished;
     deferred = snapshot.deferred;
     voiced = snapshot.voiced;
+    lineHers = snapshot.hers;
     dismissed = false;
     voiceOnly.beginLine({
       alwaysShow: !snapshot.voiceHidden,
@@ -432,6 +463,7 @@ export function createSpeechBubble(
     paging.recut();
     showNextFrame();
     notifyShown(true);
+    updateLineShown();
     scrollBubbleToEnd(true);
     if (!deferred) settleIntoDwell();
   }
@@ -451,6 +483,7 @@ export function createSpeechBubble(
       speechActive = false;
       streaming = false;
       voiced = false;
+      lineHers = false;
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
@@ -468,6 +501,7 @@ export function createSpeechBubble(
     bubbleEl.hidden = false;
     showNextFrame();
     notifyShown(true);
+    updateLineShown();
   }
 
   function release(hasContent: boolean): void {
@@ -532,6 +566,7 @@ export function createSpeechBubble(
     if (decision === "keep-hidden") {
       if (bubbleEl.classList.contains("is-visible")) {
         voiceOnly.clearHidden();
+        updateLineShown();
         settleIntoDwell();
         return;
       }
@@ -575,12 +610,14 @@ export function createSpeechBubble(
     parked = null;
     speechActive = false;
     streaming = false;
+    lineHers = false;
     voiceOnly.reset();
     deferred = false;
     turnHeld = false;
     keptOpen = false;
     recede?.reset();
     notifyShown(false);
+    updateLineShown();
     paging.stop();
     cancelShowFrame();
     clearBubbleClasses(bubbleEl);
@@ -611,7 +648,10 @@ export function createSpeechBubble(
     keptOpen = on;
     if (!on) {
       const next = recede?.onBacklogClose() ?? "settle";
-      if (next === "stay-receded" || next === "return-to-pill") return;
+      if (next === "stay-receded" || next === "return-to-pill") {
+        updateLineShown();
+        return;
+      }
       if (next === "hide") {
         hideSpeech();
         return;
@@ -622,6 +662,7 @@ export function createSpeechBubble(
     clearDwell();
     dwellArmed = false;
     recede?.onBacklogOpen();
+    updateLineShown();
   }
 
   function clearSpeechActions(): void {
@@ -674,6 +715,7 @@ export function createSpeechBubble(
     paging.setPaused(true);
     if (recede?.catch(!keptOpen && hasRestorableReply())) {
       dwellArmed = !streaming && !deferred && !turnHeld && !revealHeld && !hold();
+      updateLineShown();
       return;
     }
     if (dwellArmed && bubbleEl.classList.contains("is-scrollable")) clearDwell();
@@ -690,6 +732,7 @@ export function createSpeechBubble(
     paging.setPaused(true);
     if (recede?.catch(!keptOpen && hasRestorableReply())) {
       dwellArmed = !streaming && !deferred && !turnHeld && !revealHeld && !hold();
+      updateLineShown();
       return;
     }
     if (dwellArmed && bubbleEl.classList.contains("is-scrollable")) clearDwell();
@@ -745,6 +788,7 @@ export function createSpeechBubble(
         dwellArmed = false;
         hold();
       }
+      updateLineShown();
       return;
     }
     hold();
@@ -757,6 +801,7 @@ export function createSpeechBubble(
     ) {
       settleIntoDwell();
     }
+    updateLineShown();
   }
 
   function onImageError(event: Event): void {
@@ -816,8 +861,9 @@ export function createSpeechBubble(
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
     },
-    onLineShown() {
-      return () => {};
+    onLineShown(listener) {
+      lineShownListeners.add(listener);
+      return () => lineShownListeners.delete(listener);
     },
     liftAboveInput,
     resetPosition,

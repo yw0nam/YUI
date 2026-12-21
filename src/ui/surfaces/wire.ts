@@ -38,6 +38,8 @@ export function wireMessageSurfaces(deps: {
   bubbleDisplaySettings: Pick<SettingsStores["bubbleDisplaySettings"], "get" | "subscribe">;
   /** Whether TTS voice is currently available for Voice only. */
   voiceAvailable?: () => boolean;
+  /** Called when one of her lines is on show on the bubble, false when it leaves. */
+  onLineShown?: (shown: boolean) => void;
   messageWindowSettings: Pick<
     SettingsStores["messageWindowSettings"],
     "get" | "setMode" | "subscribe"
@@ -59,6 +61,7 @@ export function wireMessageSurfaces(deps: {
     bubbleDisplay: () => deps.bubbleDisplaySettings.get().mode,
     subscribeBubbleDisplay: deps.bubbleDisplaySettings.subscribe,
     voiceAvailable: deps.voiceAvailable,
+    onLineShown: deps.onLineShown,
     onPop: isTauri() ? () => deps.messageWindowSettings.setMode("popped") : undefined,
     namePlate: true,
     compact: true,
