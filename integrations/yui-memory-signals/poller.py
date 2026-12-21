@@ -286,7 +286,7 @@ def _validate_url_scheme(variable: str, value: str) -> None:
 
 def _config_from_env(args: argparse.Namespace) -> PollerConfig:
     memory_url = (args.memory_url or os.environ.get("YUI_MEMORY_URL") or "").strip()
-    api_key = (args.api_key or os.environ.get("YUI_MEMORY_API_KEY") or "").strip()
+    api_key = (os.environ.get("YUI_MEMORY_API_KEY") or "").strip()
     signals_url = (args.signals_url or os.environ.get("YUI_SIGNALS_URL") or "").strip()
     character = (args.character or os.environ.get("YUI_MEMORY_CHARACTER") or "default").strip()
     if not memory_url or not api_key or not signals_url:
@@ -319,7 +319,6 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--once", action="store_true", help="Run one poll tick and exit (default).")
     parser.add_argument("--interval", type=int, default=0, help="Loop interval in seconds (0 = run once).")
     parser.add_argument("--memory-url", default="")
-    parser.add_argument("--api-key", default="")
     parser.add_argument("--signals-url", default="")
     parser.add_argument("--character", default="")
     parser.add_argument("--state", default="")
