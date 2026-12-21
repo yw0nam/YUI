@@ -192,10 +192,6 @@ _Avoid_: summon, follow, come-along
 The kind of entrance she makes on the Settings stage, set by her Mood in force, or neutral when none is in force. Its emotions and clips are listed under `stage.entry_sets` in `configs/avatar.json`.
 _Avoid_: entry type, entry family
 
-**Page reaction**:
-The short reaction she plays once when she enters a settings page, and again when a shown change (body, voice or pace) appears. Idling follows it.
-_Avoid_: cue, page animation
-
 **Step aside**:
 She leaves the screen: every open character window and its floating companions hide where they stand, her rendering, movement and speech stop, and her self-started turns wait until **Resume** brings her back where she was. It is not Do-not-disturb, and the screen lock is a separate hold that suspends her without hiding her.
 _Avoid_: hide, minimize, away mode, pause
