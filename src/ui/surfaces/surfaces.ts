@@ -36,7 +36,7 @@ import { withPlateState } from "../message/plate-state";
 import { createQuoteSlot } from "../message/quote-slot";
 import { createReasoningDisclosure, type ReasoningSource } from "../message/reasoning-disclosure";
 import { createSignalSourceLines } from "../message/signal-source-lines";
-import { createSpeechBubble } from "../message/speech-bubble";
+import { createSpeechBubble, type SpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
@@ -135,8 +135,6 @@ interface SurfacesOptions {
   onAllShown?: () => void;
   /** Called true when the bubble shows a line or other content, false on every hide. */
   onShown?: (shown: boolean) => void;
-  /** Called when one of her lines is on show on the bubble, false when it leaves. */
-  onLineShown?: (shown: boolean) => void;
   /** The label that leads a quoted user line; "You" without it. */
   quoteLead?: (quote: UserQuote) => string;
   /** Character-window bubble variant: compact cloud arcs, receding dwell, and pill-only receded state. */
@@ -145,8 +143,10 @@ interface SurfacesOptions {
   downscaleToJpeg?: (file: File) => Promise<string>;
 }
 
-/** The surfaces' input half plus the draft they can hand over. */
-export type DraftSurfaces = Surfaces & Pick<TextInput, "takeDraft">;
+/** The surfaces' input half plus the draft they can hand over and the bubble's line-shown subscription. */
+export type DraftSurfaces = Surfaces &
+  Pick<TextInput, "takeDraft"> &
+  Pick<SpeechBubble, "onLineShown">;
 
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
@@ -168,7 +168,6 @@ export function createSurfaces({
   backlog: backlogSource,
   onAllShown,
   onShown,
-  onLineShown,
   quoteLead,
   compact = false,
   downscaleToJpeg,
@@ -203,7 +202,6 @@ export function createSurfaces({
     },
   );
   const unsubscribeShown = onShown ? bubble.onShown(onShown) : () => {};
-  const unsubscribeLineShown = onLineShown ? bubble.onLineShown(onLineShown) : () => {};
   const clearance = attachAskChipClearance(
     askChipSlot,
     bubbleEl,
@@ -248,7 +246,6 @@ export function createSurfaces({
   function dispose(): void {
     for (const button of popButtons) button.removeEventListener("click", onPopClick);
     unsubscribeShown();
-    unsubscribeLineShown();
     think?.dispose();
     plate?.dispose();
     backlog?.dispose();
@@ -279,6 +276,7 @@ export function createSurfaces({
     hideSpeech: bubble.hideSpeech,
     leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,
+    onLineShown: bubble.onLineShown,
     quoteUser: quote.show,
     quoteSignals: sources.show,
     quoteTrigger: trigger.show,
