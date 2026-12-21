@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+/** Tests for src/renderer/held-notepad/notepad-art.ts covering paper-token painting and theme repaints. */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHeldNotepadArt, type HeldNotepadArt } from "./notepad-art";
+
+interface PaintRecord {
+  fills: string[];
+  strokes: string[];
+}
+
+function recordCanvasPaints(): PaintRecord {
+  const record: PaintRecord = { fills: [], strokes: [] };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => {
+    const props: Record<string, unknown> = {};
+    return new Proxy(props, {
+      get(target, prop: string) {
+        if (prop in target) return target[prop];
+        return () => {
+          if (prop === "fill" && typeof target.fillStyle === "string") {
+            record.fills.push(target.fillStyle);
+          }
+          if (prop === "stroke" && typeof target.strokeStyle === "string") {
+            record.strokes.push(target.strokeStyle);
+          }
+          return undefined;
+        };
+      },
+      set(target, prop: string, value) {
+        target[prop] = value;
+        return true;
+      },
+    });
+  }) as never);
+  return record;
+}
+
+describe("createHeldNotepadArt", () => {
+  let art: HeldNotepadArt | null = null;
+
+  beforeEach(() => {
+    delete document.documentElement.dataset.theme;
+  });
+
+  afterEach(() => {
+    art?.dispose();
+    art = null;
+    delete document.documentElement.dataset.theme;
+    vi.restoreAllMocks();
+  });
+
+  it("paints the paper look tokens on Dawn and repaints with Hearth fallbacks on a theme switch", async () => {
+    const record = recordCanvasPaints();
+    art = createHeldNotepadArt();
+
+    expect(record.fills).toContain("oklch(0.985 0.013 84)");
+    expect(record.fills).toContain("oklch(0.84 0.018 78)");
+    expect(record.strokes).toContain("oklch(0.42 0.032 64 / 0.34)");
+    expect(record.strokes).toContain("oklch(0.5 0.03 68 / 0.18)");
+    expect(record.strokes).toContain("oklch(0.58 0.1 34 / 0.3)");
+    expect(record.strokes).toContain("oklch(0.38 0.025 60)");
+
+    record.fills.length = 0;
+    record.strokes.length = 0;
+    document.documentElement.dataset.theme = "hearth";
+    await Promise.resolve();
+
+    expect(record.fills).toContain("oklch(0.825 0.022 80)");
+    expect(record.fills).toContain("oklch(0.66 0.02 74)");
+    expect(record.strokes).toContain("oklch(0.44 0.03 64 / 0.42)");
+    expect(record.strokes).toContain("oklch(0.44 0.03 66 / 0.22)");
+    expect(record.strokes).toContain("oklch(0.5 0.11 32 / 0.36)");
+    expect(record.strokes).toContain("oklch(0.34 0.025 60)");
+  });
+});

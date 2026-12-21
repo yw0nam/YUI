@@ -39,6 +39,75 @@ it.each(["dawn", "hearth"] as const)("paints the speech bubble in %s", async (th
   surfaces.dispose();
 });
 
+it.each([
+  "dawn",
+  "hearth",
+] as const)("renders the paper look in %s without the cloud, filled with --yui-paper, at the cloud box width", async (theme) => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = theme;
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+
+  let allShown!: () => void;
+  let shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const cloudSurfaces = createSurfaces({
+    mount,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "cloud",
+    onAllShown: () => allShown(),
+  });
+  cloudSurfaces.beginSpeech();
+  cloudSurfaces.pushSpeech("Short paper look check.");
+  cloudSurfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+  const cloudWidth = document
+    .querySelector<HTMLElement>(".yui-bubble__box")!
+    .getBoundingClientRect().width;
+  cloudSurfaces.dispose();
+
+  shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const paperSurfaces = createSurfaces({
+    mount,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+    onAllShown: () => allShown(),
+  });
+  paperSurfaces.beginSpeech();
+  paperSurfaces.pushSpeech("Short paper look check.");
+  paperSurfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const cloud = box.querySelector<SVGSVGElement>(".yui-cloud")!;
+  const cloudGlow = box.querySelector<SVGSVGElement>(".yui-cloud-glow")!;
+  const rootStyle = getComputedStyle(document.documentElement);
+  const paperRaw = rootStyle.getPropertyValue("--yui-paper").trim();
+
+  expect(bubble.dataset.look).toBe("paper");
+  expect(getComputedStyle(cloud).display).toBe("none");
+  expect(getComputedStyle(cloudGlow).display).toBe("none");
+  expect(paperRaw).not.toBe("");
+  const probe = document.createElement("div");
+  probe.style.backgroundColor = paperRaw;
+  document.body.append(probe);
+  const expectedBg = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  expect(getComputedStyle(box).backgroundColor).toBe(expectedBg);
+  expect(box.getBoundingClientRect().width).toBe(cloudWidth);
+
+  paperSurfaces.dispose();
+});
+
 it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/18 padding and 24vh cap", async () => {
   await page.viewport(400, 600);
   let allShown!: () => void;
