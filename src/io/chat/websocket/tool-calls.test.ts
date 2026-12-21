@@ -5,19 +5,16 @@
  * at a time in arrival order, each answered with a tool_result on the same id.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import type { ClientTool } from "../tools/client-tools";
 import { createClientToolRegistry } from "../tools/client-tools";
 import { executeClientTool } from "../tools/execute";
 import { stubYuiRunPorts } from "../tools/run/yui-run-test-ports";
 import { createYuiRunTool } from "../tools/run/yui-run-tool";
-import { fitTurnImages } from "./fit-turn-images";
 import { createWebSocketToolCalls } from "./tool-calls";
 import { WEBSOCKET_FRAME_MAX_BYTES } from "./websocket-client";
 import type { ToolCallFrame } from "./websocket-frames";
-
-vi.mock("./fit-turn-images", () => ({ fitTurnImages: vi.fn(async (images: string[]) => images) }));
 
 function tool(
   name: string,
@@ -220,6 +217,43 @@ describe("createWebSocketToolCalls", () => {
 });
 
 describe("WebSocket image results", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Platform codec stand-in: the real fitter decodes a BITMAP and re-encodes through a canvas. */
+  function stubCodec(jpeg: () => string) {
+    const size = { width: 0, height: 0 };
+    const canvas = {
+      get width() {
+        return size.width;
+      },
+      set width(value: number) {
+        size.width = value;
+      },
+      get height() {
+        return size.height;
+      },
+      set height(value: number) {
+        size.height = value;
+      },
+      getContext: () => ({ drawImage() {} }),
+      toDataURL: () => jpeg(),
+    };
+    const createImageBitmap = vi.fn(async () => ({ width: 1000, height: 1000, close: vi.fn() }));
+    vi.stubGlobal("createImageBitmap", createImageBitmap);
+    vi.stubGlobal("document", {
+      createElement: (tag: string) => {
+        if (tag !== "canvas") throw new Error(`unexpected element ${tag}`);
+        return canvas;
+      },
+    });
+    return { createImageBitmap, size };
+  }
+
+  /** A codec that only yields a frame-larger-than-cap image, so the fitter cannot shrink it. */
+  const oversizedJpeg = () => `data:image/jpeg;base64,${"J".repeat(WEBSOCKET_FRAME_MAX_BYTES)}`;
+
   async function imageResult(text: string, images: string[], cap?: number, id = "c1") {
     const screen = { ...tool("look", async () => ""), execute: async () => ({ text, images }) };
     const h = harness({ tools: createClientToolRegistry([screen]), getMaxTurnBytes: () => cap });
@@ -229,7 +263,6 @@ describe("WebSocket image results", () => {
   }
   it("sends images above the text cap under the advertised turn cap", async () => {
     const images = [`data:image/jpeg;base64,${"a".repeat(WEBSOCKET_FRAME_MAX_BYTES)}`];
-    vi.mocked(fitTurnImages).mockImplementation(async (value) => value);
     expect(await imageResult("screen", images, WEBSOCKET_FRAME_MAX_BYTES * 2)).toEqual({
       type: "tool_result",
       id: "c1",
@@ -240,29 +273,24 @@ describe("WebSocket image results", () => {
   });
   it("uses the turn fitter and sends its fitted images within the serialized budget", async () => {
     const images = [`data:image/jpeg;base64,${"a".repeat(1000)}`];
-    const fitted = ["data:image/jpeg;base64,YQ=="];
-    vi.mocked(fitTurnImages).mockClear().mockResolvedValueOnce(fitted);
+    const fitted = "data:image/jpeg;base64,Q";
+    const codec = stubCodec(() => fitted);
+
     const frame = await imageResult("화면", images, 150, "識別子");
-    const emptyFrame = {
-      type: "tool_result",
-      id: "識別子",
-      turn_id: "t",
-      result: "화면",
-      images: [],
-    };
-    const budget = 150 - new TextEncoder().encode(JSON.stringify(emptyFrame)).length;
-    expect(fitTurnImages).toHaveBeenCalledWith(images, budget);
+
+    // The real fitter re-encoded the over-budget image down to the deterministic codec output.
+    expect(codec.createImageBitmap).toHaveBeenCalledTimes(1);
     expect(frame).toEqual({
       type: "tool_result",
       id: "識別子",
       turn_id: "t",
       result: "화면",
-      images: fitted,
+      images: [fitted],
     });
     expect(new TextEncoder().encode(JSON.stringify(frame)).length).toBeLessThanOrEqual(150);
   });
   it("removes images and returns a small error when the fitter cannot fit", async () => {
-    vi.mocked(fitTurnImages).mockImplementation(async (value) => value);
+    stubCodec(oversizedJpeg);
     expect(await imageResult("screen", ["a".repeat(1000)], 100)).toEqual({
       type: "tool_result",
       id: "c1",
@@ -271,7 +299,7 @@ describe("WebSocket image results", () => {
     });
   });
   it("uses the text cap when no turn cap is advertised", async () => {
-    vi.mocked(fitTurnImages).mockImplementation(async (value) => value);
+    stubCodec(oversizedJpeg);
     expect(await imageResult("screen", ["a".repeat(WEBSOCKET_FRAME_MAX_BYTES)])).toEqual({
       type: "tool_result",
       id: "c1",
@@ -280,7 +308,6 @@ describe("WebSocket image results", () => {
     });
   });
   it("counts UTF-8 ids and text against the final image frame size", async () => {
-    vi.mocked(fitTurnImages).mockImplementation(async (value) => value);
     expect(
       await imageResult("한".repeat(30), ["data:image/jpeg;base64,YQ=="], 150, "識別子"),
     ).toEqual({
