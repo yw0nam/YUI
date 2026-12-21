@@ -4,7 +4,8 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, VoiceSchema } from "../../../contract";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import { createTtsProvider } from "./tts-synth";
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
@@ -156,6 +157,46 @@ describe("createTtsProvider", () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.irodori).toEqual({ num_steps: 40, caption: "囁くような小さな声で。" });
     expect(body.input).toBe("hi");
+  });
+
+  it("threads the window's server-discovered voice schema into the request", async () => {
+    const schema: VoiceSchema = {
+      type: "object",
+      properties: {
+        style: {
+          type: "string",
+          enum: ["Neutral", "Happy"],
+          description: "Voice style supported by the active Style-Bert-VITS2 model",
+        },
+      },
+      required: ["style"],
+      additionalProperties: false,
+    };
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    const provider = createTtsProvider({
+      getEndpoints: () =>
+        endpoints({
+          tts_provider: "style-bert-vits2",
+          tts_base_url: "http://localhost:5000",
+          tts_model: "VoiceModel",
+        }),
+      getActiveSpeaker: () => ({ id: "Rei", ref_url: "" }),
+      getServerVoiceSchema: () => schema,
+      selectFetch: async () => fetchMock as unknown as typeof fetch,
+    });
+    const spec = TTS_ADAPTERS["style-bert-vits2"].voiceSpec({
+      model: "VoiceModel",
+      serverVoiceSchema: schema,
+    });
+
+    await provider.synth("hi", undefined, {
+      voice: { style: "Happy" },
+      voice_spec_id: spec?.id,
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://localhost:5000/voice?text=hi&model_name=VoiceModel&speaker_name=Rei&style=Happy&style_weight=1&length=1",
+    );
   });
 
   it("surfaces the server's error message out of synth", async () => {

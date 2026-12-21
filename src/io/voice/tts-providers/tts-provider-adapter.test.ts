@@ -87,6 +87,72 @@ describe("Style-Bert-VITS2", () => {
       "http://local/voice?text=Long&model_name=jvnv-F1-jp&style_weight=1&length=1",
     ]);
   });
+
+  const styleSchema = (...styles: string[]): VoiceSchema => ({
+    type: "object",
+    properties: {
+      style: {
+        type: "string",
+        enum: styles,
+        description: "Voice style supported by the active Style-Bert-VITS2 model",
+      },
+    },
+    required: ["style"],
+    additionalProperties: false,
+  });
+
+  it("sends the discovered style query parameter when the voice_spec_id matches", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => new Response(new Uint8Array([7])));
+    const serverVoiceSchema = styleSchema("Neutral", "Happy");
+    const spec = adapter.voiceSpec({ model: "My model", serverVoiceSchema });
+    await adapter.synthesize(
+      {
+        baseUrl: "http://localhost:5000/",
+        model: "My model",
+        voice: "A & B",
+        params: { style_weight: 1.5, length: 0.9 },
+        serverVoiceSchema,
+        fetch: fetchMock as typeof fetch,
+      },
+      "Hi? 你好",
+      undefined,
+      { voice: { style: "Happy" }, voice_spec_id: spec?.id },
+    );
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://localhost:5000/voice?text=Hi%3F+%E4%BD%A0%E5%A5%BD&model_name=My+model&speaker_name=A+%26+B&style=Happy&style_weight=1.5&length=0.9",
+    );
+    expect(spec?.schema).toEqual(serverVoiceSchema);
+  });
+
+  it("drops the whole voice when voice_spec_id is stale even if the style is still in the new enum", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => new Response(new Uint8Array([7])));
+    const oldSchema = styleSchema("Neutral", "Happy");
+    const newSchema = styleSchema("Neutral", "Happy", "Excited");
+    const oldSpec = adapter.voiceSpec({ model: "VoiceModel", serverVoiceSchema: oldSchema });
+    const newSpec = adapter.voiceSpec({ model: "VoiceModel", serverVoiceSchema: newSchema });
+    const target = {
+      baseUrl: "http://localhost:5000/",
+      model: "VoiceModel",
+      voice: "Rei",
+      serverVoiceSchema: newSchema,
+      fetch: fetchMock as typeof fetch,
+    };
+
+    await adapter.synthesize(target, "Hi", undefined, {
+      voice: { style: "Happy" },
+      voice_spec_id: oldSpec?.id,
+    });
+    await adapter.synthesize(target, "Hi", undefined, {
+      voice: { style: "Happy" },
+      voice_spec_id: newSpec?.id,
+    });
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "http://localhost:5000/voice?text=Hi&model_name=VoiceModel&speaker_name=Rei&style_weight=1&length=1",
+      "http://localhost:5000/voice?text=Hi&model_name=VoiceModel&speaker_name=Rei&style=Happy&style_weight=1&length=1",
+    ]);
+  });
 });
 
 describe("Qwen3-TTS Base", () => {

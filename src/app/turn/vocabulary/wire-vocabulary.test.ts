@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig, Posture } from "../../../contract";
+import type { EndpointsConfig, Posture, VoiceSchema } from "../../../contract";
+import { createVoiceSchemaStore } from "../../../io/voice/voices/voice-schema-store";
 import { wireVocabulary } from "./wire-vocabulary";
 
 const CFG = {
@@ -31,8 +32,32 @@ const IRODORI: EndpointsConfig = {
   tts_model: "irodori-tts",
 };
 
+const SBV2: EndpointsConfig = {
+  chat_base_url: "http://chat.test/v1",
+  stt_base_url: "http://stt.test/v1",
+  tts_base_url: "http://tts.test",
+  tts_provider: "style-bert-vits2",
+  tts_model: "VoiceModel",
+};
+
+const styleSchema = (...styles: string[]): VoiceSchema => ({
+  type: "object",
+  properties: {
+    style: {
+      type: "string",
+      enum: styles,
+      description: "Voice style supported by the active Style-Bert-VITS2 model",
+    },
+  },
+  required: ["style"],
+  additionalProperties: false,
+});
+
 /** The endpoints store and the motion catalog a window passes down, both observable. */
-function harness(initial: EndpointsConfig, options: { resolvable?: readonly string[] } = {}) {
+function harness(
+  initial: EndpointsConfig,
+  options: { resolvable?: readonly string[]; voiceSchemaStore?: ReturnType<typeof createVoiceSchemaStore> } = {},
+) {
   let endpoints = initial;
   let agentIds: readonly string[] = ["wave"];
   let posture: Posture = { state: "standing" };
@@ -67,6 +92,7 @@ function harness(initial: EndpointsConfig, options: { resolvable?: readonly stri
       vrmLoadedListeners.add(cb);
       return () => vrmLoadedListeners.delete(cb);
     },
+    voiceSchemaStore: options.voiceSchemaStore,
   });
   return {
     handle,
@@ -188,6 +214,42 @@ describe("wireVocabulary", () => {
 
     expect(heard).toHaveBeenCalledTimes(1);
     expect(handle.vocabulary().emotionIds).toEqual(["neutral", "happy"]);
+  });
+
+  it("carries a voice schema discovered from the server and announces each change", () => {
+    const store = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const { handle } = harness(SBV2, { voiceSchemaStore: store });
+    expect(handle.vocabulary().voice).toBeNull();
+
+    const heard = vi.fn();
+    handle.subscribe(heard);
+    store.set(scope, styleSchema("Happy"));
+
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(handle.vocabulary().voice?.schema).toEqual(styleSchema("Happy"));
+    const firstId = handle.vocabulary().voice?.id;
+
+    store.set(scope, styleSchema("Excited", "Happy"));
+
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(handle.vocabulary().voice?.schema).toEqual(styleSchema("Excited", "Happy"));
+    expect(handle.vocabulary().voice?.id).not.toBe(firstId);
+  });
+
+  it("stops listening to the voice schema store on dispose", () => {
+    const store = createVoiceSchemaStore();
+    const scope = "style-bert-vits2\nhttp://tts.test\nVoiceModel";
+    const { handle } = harness(SBV2, { voiceSchemaStore: store });
+    const heard = vi.fn();
+    handle.subscribe(heard);
+
+    store.set(scope, styleSchema("Happy"));
+    expect(heard).toHaveBeenCalledTimes(1);
+    handle.dispose();
+    store.set(scope, styleSchema("Sad"));
+
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it("dispose unsubscribes the endpoints store, the catalog, posture and VRM loads", () => {
