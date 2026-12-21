@@ -1,100 +1,121 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// wireTravelFrame only builds the real frame under Tauri, so capture the deps it hands
-// createTravelFrame and drive the fake travel directly.
-const { createTravelFrame, fakeTravel } = vi.hoisted(() => {
-  const fakeTravel = {
-    begin: vi.fn(
-      async (_end: { x: number; y: number }, _via?: Array<{ x: number; y: number }>) => ({
-        win: { sentinel: "virtual" },
-        end: vi.fn(async () => {}),
-      }),
-    ),
-    current: vi.fn(() => null as { sentinel: string } | null),
-    abort: vi.fn(async () => {}),
-  };
-  return {
-    fakeTravel,
-    createTravelFrame: vi.fn((_deps: Record<string, unknown>) => fakeTravel),
-  };
-});
-vi.mock("../../../io/window/geometry/travel-frame", () => ({ createTravelFrame }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }));
-const nativeWindow = {
-  label: "main",
-  outerPosition: vi.fn(async () => ({ x: 1, y: 2 })),
-  outerSize: vi.fn(async () => ({ width: 3, height: 4 })),
-  scaleFactor: vi.fn(async () => 1),
-  setPosition: vi.fn(async () => {}),
-  setSize: vi.fn(async () => {}),
-};
+// Tauri is the only boundary faked here: the pet window and the IPC command.
+const env = vi.hoisted(() => ({
+  native: {
+    label: "pet",
+    position: { x: 1, y: 2 },
+    size: { width: 3, height: 4 },
+    scale: 1,
+  },
+  invoke: vi.fn<typeof import("@tauri-apps/api/core").invoke>(),
+  getCurrentWindow: vi.fn<typeof import("@tauri-apps/api/window").getCurrentWindow>(),
+  availableMonitors: vi.fn<typeof import("@tauri-apps/api/window").availableMonitors>(),
+  cursorPosition: vi.fn<typeof import("@tauri-apps/api/window").cursorPosition>(),
+  primaryMonitor: vi.fn<typeof import("@tauri-apps/api/window").primaryMonitor>(),
+}));
+
+vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
+  invoke: env.invoke,
+}));
 vi.mock("@tauri-apps/api/window", () => ({
-  availableMonitors: vi.fn(async () => []),
-  getCurrentWindow: vi.fn(() => nativeWindow),
-}));
-vi.mock("@tauri-apps/api/dpi", () => ({
-  LogicalPosition: class {},
-  LogicalSize: class {},
-  PhysicalPosition: class {},
-  PhysicalSize: class {},
+  getCurrentWindow: env.getCurrentWindow,
+  availableMonitors: env.availableMonitors,
+  cursorPosition: env.cursorPosition,
+  primaryMonitor: env.primaryMonitor,
 }));
 
-import { invoke } from "@tauri-apps/api/core";
-import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
+import type { Window } from "@tauri-apps/api/window";
+import type { Renderer } from "../../../renderer";
 import { wireTravelFrame } from "./wire-travel-frame";
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
 
-async function wire() {
-  vi.stubGlobal("__TAURI_INTERNALS__", {});
-  vi.stubGlobal("navigator", { platform: "Linux" });
-  createTravelFrame.mockClear();
-  fakeTravel.begin.mockClear();
-  fakeTravel.current.mockClear();
-  fakeTravel.abort.mockClear();
+const fakeWindow = {
+  label: "pet",
+  outerPosition: async () => ({ ...env.native.position }),
+  outerSize: async () => ({ ...env.native.size }),
+  scaleFactor: async () => env.native.scale,
+  setPosition: async (pos: { x: number; y: number }) => {
+    env.native.position = { x: pos.x, y: pos.y };
+  },
+  setSize: async (size: { width: number; height: number }) => {
+    env.native.size = { width: size.width, height: size.height };
+  },
+};
+
+function wire() {
+  const viewWindows: Array<{ x: number; y: number; width: number; height: number } | null> = [];
+  const setViewWindow = vi.fn(
+    (view: { x: number; y: number; width: number; height: number } | null) => {
+      viewWindows.push(view);
+    },
+  );
   const setKeepOnScreenPaused = vi.fn();
   const handle = wireTravelFrame({
-    renderer: {} as never,
+    renderer: { setViewWindow } as unknown as Pick<Renderer, "setViewWindow">,
     setKeepOnScreenPaused,
     log: noopLog,
   });
-  await handle.ready;
-  return { handle, setKeepOnScreenPaused };
+  return { handle, viewWindows, setKeepOnScreenPaused };
 }
 
 describe("wireTravelFrame", () => {
+  beforeEach(() => {
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
+    vi.stubGlobal("navigator", { platform: "Linux" });
+    env.native.position = { x: 1, y: 2 };
+    env.native.size = { width: 3, height: 4 };
+    env.native.scale = 1;
+    env.invoke.mockImplementation((async (cmd: string, args?: unknown) => {
+      if (cmd === "set_frame_logical") {
+        const rect = args as { x: number; y: number; width: number; height: number };
+        env.native.position = { x: rect.x, y: rect.y };
+        env.native.size = { width: rect.width, height: rect.height };
+      }
+      return undefined;
+    }) as never);
+    env.getCurrentWindow.mockReturnValue(fakeWindow as unknown as Window);
+    env.availableMonitors.mockResolvedValue([]);
+    env.cursorPosition.mockResolvedValue({ x: 0, y: 0 } as never);
+    env.primaryMonitor.mockResolvedValue(null);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("builds the real frame's setFrame over the set_frame_logical command", async () => {
-    await wire();
-    const frame = createTravelFrame.mock.calls[0][0].frame as ScreenWindow;
+    const { handle } = wire();
+    await handle.ready;
 
-    await frame.setFrame({ x: 10, y: 20, width: 400, height: 600 });
+    await handle.frameWindow().setFrame({ x: 10, y: 20, width: 400, height: 600 });
 
-    expect(invoke).toHaveBeenCalledWith("set_frame_logical", {
+    expect(env.invoke).toHaveBeenCalledWith("set_frame_logical", {
       x: 10,
       y: 20,
       width: 400,
       height: 600,
     });
+    expect(env.native.position).toEqual({ x: 10, y: 20 });
+    expect(env.native.size).toEqual({ width: 400, height: 600 });
   });
 
-  it("passes setKeepOnScreenPaused straight through to createTravelFrame", async () => {
-    const { setKeepOnScreenPaused } = await wire();
-    const deps = createTravelFrame.mock.calls[0][0] as {
-      setKeepOnScreenPaused: (paused: boolean) => void;
-    };
+  it("pauses keep-on-screen while a travel is parked and resumes it when the travel ends", async () => {
+    const { handle, setKeepOnScreenPaused } = wire();
+    await handle.ready;
 
-    deps.setKeepOnScreenPaused(true);
-
+    const travel = await handle.travel.begin({ x: 5, y: 6 });
     expect(setKeepOnScreenPaused).toHaveBeenCalledWith(true);
+
+    await travel.end();
+    expect(setKeepOnScreenPaused.mock.calls).toEqual([[true], [false]]);
   });
 
   it("getWindow falls back to the real window while no travel is current", async () => {
-    const { handle } = await wire();
-    fakeTravel.current.mockReturnValue(null);
+    const { handle } = wire();
+    await handle.ready;
 
     const win = handle.getWindow();
 
@@ -102,56 +123,79 @@ describe("wireTravelFrame", () => {
   });
 
   it("getWindow returns the virtual window while a travel is current", async () => {
-    const { handle } = await wire();
-    fakeTravel.current.mockReturnValue({ sentinel: "virtual" });
+    const { handle, viewWindows } = wire();
+    await handle.ready;
+    const travel = await handle.travel.begin({ x: 5, y: 6 });
 
-    expect(handle.getWindow()).toEqual({ sentinel: "virtual" });
+    const virtual = handle.getWindow();
+    expect(virtual).not.toBe(handle.frameWindow());
+    await virtual.moveTo(10, 20);
+
+    await expect(virtual.frame()).resolves.toEqual({ x: 10, y: 20, width: 3, height: 4 });
+    expect(viewWindows.at(-1)).toEqual({ x: 9, y: 18, width: 3, height: 4 });
+    expect(env.native.size).toEqual({ width: 7, height: 8 });
+
+    await travel.end();
+    expect(handle.getWindow()).toBe(handle.frameWindow());
   });
 
-  it("delegates travel.begin to the underlying travel frame", async () => {
-    const { handle } = await wire();
+  it("parks the real window over travel.begin's path and reports the virtual view", async () => {
+    const { handle, viewWindows, setKeepOnScreenPaused } = wire();
+    await handle.ready;
 
     await handle.travel.begin({ x: 5, y: 6 });
 
-    expect(fakeTravel.begin).toHaveBeenCalledWith({ x: 5, y: 6 });
+    expect(env.invoke).toHaveBeenCalledWith("set_frame_logical", {
+      x: 1,
+      y: 2,
+      width: 7,
+      height: 8,
+    });
+    expect(viewWindows).toEqual([{ x: 0, y: 0, width: 3, height: 4 }]);
+    expect(setKeepOnScreenPaused).toHaveBeenCalledWith(true);
   });
 
-  it("delegates travel.begin's via points to the underlying travel frame", async () => {
-    const { handle } = await wire();
+  it("widens the parked frame to cover travel.begin's via points", async () => {
+    const { handle } = wire();
+    await handle.ready;
 
     await handle.travel.begin({ x: 5, y: 6 }, [{ x: 7, y: 8 }]);
 
-    expect(fakeTravel.begin).toHaveBeenCalledWith({ x: 5, y: 6 }, [{ x: 7, y: 8 }]);
+    expect(env.invoke).toHaveBeenCalledWith("set_frame_logical", {
+      x: 1,
+      y: 2,
+      width: 9,
+      height: 10,
+    });
   });
 
-  it("delegates abort() to the underlying travel frame", async () => {
-    const { handle } = await wire();
+  it("abort() parks the real window at the virtual window's current rect and clears the view", async () => {
+    const { handle, viewWindows, setKeepOnScreenPaused } = wire();
+    await handle.ready;
+    await handle.travel.begin({ x: 5, y: 6 });
+    await handle.getWindow().moveTo(5, 6);
 
     await handle.abort();
 
-    expect(fakeTravel.abort).toHaveBeenCalledTimes(1);
+    expect(env.invoke).toHaveBeenLastCalledWith("set_frame_logical", {
+      x: 5,
+      y: 6,
+      width: 3,
+      height: 4,
+    });
+    expect(viewWindows.at(-1)).toBeNull();
+    expect(setKeepOnScreenPaused).toHaveBeenLastCalledWith(false);
   });
 
   it("abort() resolves even before the real frame is wired", async () => {
-    vi.stubGlobal("__TAURI_INTERNALS__", {});
-    const handle = wireTravelFrame({
-      renderer: {} as never,
-      setKeepOnScreenPaused: vi.fn(),
-      log: noopLog,
-    });
+    const { handle } = wire();
 
     await expect(handle.abort()).resolves.toBeUndefined();
-    // Settle the wiring here so its createTravelFrame call does not land in the next test.
     await handle.ready;
   });
 
-  it("resolves ready even when disposed before the dynamic imports settle", async () => {
-    vi.stubGlobal("__TAURI_INTERNALS__", {});
-    const handle = wireTravelFrame({
-      renderer: {} as never,
-      setKeepOnScreenPaused: vi.fn(),
-      log: noopLog,
-    });
+  it("resolves ready after dispose", async () => {
+    const { handle } = wire();
     handle.dispose();
 
     await expect(handle.ready).resolves.toBeUndefined();
