@@ -532,3 +532,34 @@ def test_poll_once_omits_excerpt_for_redacted_blank_or_title_identical_body(serv
     assert signals[3]["title"].endswith("…")
     for signal in [signals[0], signals[1], signals[3]]:
         assert "excerpt" not in signal
+
+
+def test_poll_once_delivers_note_with_lone_surrogate_title(servers, tmp_path):
+    memory_srv, yui_srv = servers
+    now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    memory_srv.set_responder(
+        lambda rec: (
+            200,
+            {
+                "items": [
+                    {
+                        "id": "note-bad-title",
+                        "title": "\ud800bad",
+                        "due_at": "2026-12-18T12:20:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    }
+                ]
+            },
+        )
+    )
+    cfg = _make_config(
+        memory_srv.base_url,
+        f"{yui_srv.base_url}/presets/alice/signals",
+        tmp_path / "state.json",
+    )
+
+    result = poller.poll_once(cfg, now=now)
+    assert result.status == "sent"
+    assert yui_srv.requests[0]["body"]["signals"][0]["title"] == "\ufffdbad"
