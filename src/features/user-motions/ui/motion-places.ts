@@ -87,7 +87,7 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "tool_push", group: "working" },
   { id: "tool_puzzled", group: "working" },
   { id: "tool_solved", group: "working" },
-  // Other (9)
+  // Other (12)
   { id: "banzai", group: "other" },
   { id: "peace", group: "other" },
   { id: "flustered", group: "other" },
@@ -97,6 +97,9 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "sleep", group: "other" },
   { id: "quit_take", group: "other" },
   { id: "quit_return", group: "other" },
+  { id: "note_raise", group: "other" },
+  { id: "note_hold", group: "other" },
+  { id: "note_lower", group: "other" },
 ];
 
 const KNOWN_IDS = new Set(CATALOG_ORDER.map((item) => item.id));

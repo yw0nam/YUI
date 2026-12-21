@@ -39,6 +39,168 @@ it.each(["dawn", "hearth"] as const)("paints the speech bubble in %s", async (th
   surfaces.dispose();
 });
 
+it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", async (theme) => {
+  let allShown!: () => void;
+  const shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+    onAllShown: allShown,
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech(
+    "I kept the **kettle** warm.\nThe report is ready and the rain stops by evening.",
+  );
+  surfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = theme;
+  await expect
+    .element(page.elementLocator(document.querySelector("#app")!))
+    .toMatchScreenshot(`speech-bubble-paper-${theme}`);
+  surfaces.dispose();
+});
+
+const PAPER_BG_LITERAL = {
+  dawn: "oklch(0.985 0.013 84)",
+  hearth: "oklch(0.825 0.022 80)",
+} as const;
+
+it.each([
+  "dawn",
+  "hearth",
+] as const)("renders the paper look in %s without the cloud, filled with --yui-paper, at the cloud box width", async (theme) => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = theme;
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+
+  let allShown!: () => void;
+  let shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const cloudSurfaces = createSurfaces({
+    mount,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "cloud",
+    onAllShown: () => allShown(),
+  });
+  cloudSurfaces.beginSpeech();
+  cloudSurfaces.pushSpeech("Short paper look check.");
+  cloudSurfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+  const cloudWidth = document
+    .querySelector<HTMLElement>(".yui-bubble__box")!
+    .getBoundingClientRect().width;
+  cloudSurfaces.dispose();
+
+  shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const paperSurfaces = createSurfaces({
+    mount,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+    onAllShown: () => allShown(),
+  });
+  paperSurfaces.beginSpeech();
+  paperSurfaces.pushSpeech("Short paper look check.");
+  paperSurfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const cloud = box.querySelector<SVGSVGElement>(".yui-cloud")!;
+  const cloudGlow = box.querySelector<SVGSVGElement>(".yui-cloud-glow")!;
+
+  expect(bubble.dataset.look).toBe("paper");
+  expect(getComputedStyle(cloud).display).toBe("none");
+  expect(getComputedStyle(cloudGlow).display).toBe("none");
+  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_BG_LITERAL[theme]);
+  expect(box.getBoundingClientRect().width).toBe(cloudWidth);
+
+  paperSurfaces.dispose();
+});
+
+it("rules a settled one-paragraph paper reply, and leaves a typing or multi-block reply on plain paper", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+  });
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(
+    ".yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text",
+  )!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Line one.\nLine two.");
+  // While she types, the sheet is plain: a second block could still arrive and take the rules away.
+  expect(getComputedStyle(text).backgroundImage).toBe("none");
+  surfaces.endSpeech();
+  box.click();
+  expect(getComputedStyle(text).backgroundImage).not.toBe("none");
+
+  for (const multiBlock of [
+    "First paragraph.\n\nSecond paragraph.",
+    "> a quoted line",
+    "- item one\n- item two",
+  ]) {
+    surfaces.beginSpeech();
+    surfaces.pushSpeech(multiBlock);
+    surfaces.endSpeech();
+    box.click();
+    expect(getComputedStyle(text).backgroundImage).toBe("none");
+  }
+
+  surfaces.dispose();
+});
+
+it("darkens --yui-danger on Hearth paper and exposes empty alt text on the paper caret", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "hearth";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+  });
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(
+    ".yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text",
+  )!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Still typing this line.");
+
+  const dangerProbe = document.createElement("span");
+  dangerProbe.style.color = "var(--yui-danger)";
+  box.append(dangerProbe);
+  const dangerColor = getComputedStyle(dangerProbe).color;
+  dangerProbe.remove();
+
+  expect(dangerColor).not.toBe("oklch(0.77 0.11 35)");
+  expect(getComputedStyle(text, "::after").content).toBe('"|" / ""');
+
+  surfaces.dispose();
+});
+
 it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/18 padding and 24vh cap", async () => {
   await page.viewport(400, 600);
   let allShown!: () => void;

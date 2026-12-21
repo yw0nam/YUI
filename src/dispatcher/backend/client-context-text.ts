@@ -8,6 +8,7 @@
 import type {
   AwayKind,
   ClientContext,
+  Holding,
   Posture,
   StateBody,
   StateCore,
@@ -111,6 +112,11 @@ const POSTURE_WORDING = {
   falling: "falling",
 } satisfies Record<Posture["state"], string>;
 
+const HOLDING_WORDING = {
+  quit_pill: ", holding the Quit pill",
+  notepad: ", holding a notepad",
+} satisfies Record<NonNullable<Holding>, string>;
+
 const AWAY_WORDING = {
   stepped_aside: ", stepped aside",
   presenting: ", in a presentation",
@@ -145,7 +151,7 @@ function postureWording(body: StateBody): string {
 function renderBody(bodyState: ClientContext["body_state"]): string | undefined {
   if (!bodyState) return undefined;
   const mouth = bodyState.mouth === "taped" ? ", mouth taped" : "";
-  const holding = bodyState.holding === "quit_pill" ? ", holding the Quit pill" : "";
+  const holding = bodyState.holding ? HOLDING_WORDING[bodyState.holding] : "";
   const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"

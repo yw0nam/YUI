@@ -10,7 +10,7 @@ The rule reads her voice and the etiquette once when it starts and every 250 ms 
 
 The tape stays through a reply, the bubble's recede and its dismissal. It leaves when her voice can speak again or the Playful etiquette closes. A model whose VRM gives no mouth shows no tape, as does the moment before a VRM loads.
 
-A device-wide switch (`yui.mouth-tape`, default on) under Playful reactions turns the tape off.
+A device-wide switch (`yui.mouth-tape`, default on) under Playful reactions turns the tape off; the tape leaves within 250 ms and the Notepad within 250 ms more, and her next line begins in the cloud look.
 
 A reply in the unified chat window or the popped-out message window does not change the tape on her mouth.
 

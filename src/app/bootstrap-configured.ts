@@ -103,6 +103,7 @@ import { isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { formatAccel } from "../ui/input/format-accel";
+import type { BubbleLook } from "../ui/message/speech-bubble";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
 import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
@@ -224,6 +225,8 @@ export interface ConfiguredBootstrapHandles {
   availability: CharacterAvailability;
   /** Whether the launch Entrance still runs, so a caller leaves her attention alone. */
   isEntranceRunning: () => boolean;
+  /** The look her next line begins in, read by the pet window's speech bubble. */
+  bubbleLook: () => BubbleLook;
   dispose(): void;
 }
 
@@ -420,7 +423,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       openIds: readOpenPresetIds,
       selfId: presetIdForWindow,
       bubbleMode: () => settings.bubbleDisplaySettings.get().mode,
-      holding: () => playful.quitTake.holding(),
+      holding: () => playful.holding(),
       mouth: () => (renderer.isMouthTaped() ? "taped" : null),
       away: hold.awayKind,
       vrm: () => {
@@ -1019,6 +1022,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       hold,
       availability,
       isEntranceRunning: () => entrance?.isRunning() ?? false,
+      bubbleLook: playful.bubbleLook,
       threadTurn: {
         hold: (id) => signalsSource.hold(threadEventId(id)),
         fire: (ids, byUser) => signalsSource.fireHeld(ids.map(threadEventId), byUser),

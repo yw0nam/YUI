@@ -317,6 +317,30 @@ describe("renderClientContext — body line", () => {
       "body: standing, holding the Quit pill (for 4min), mouth taped",
     ],
     [
+      "holding a notepad with mouth taped",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: "taped" as const,
+        holding: "notepad" as const,
+      },
+      "body: standing, holding a notepad (for 4min), mouth taped",
+    ],
+    [
+      "holding a notepad with mouth untaped",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: null,
+        holding: "notepad" as const,
+      },
+      "body: standing, holding a notepad (for 4min)",
+    ],
+    [
       "stepped aside",
       {
         posture: { state: "standing" as const },

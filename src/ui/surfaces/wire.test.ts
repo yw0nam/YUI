@@ -11,6 +11,7 @@ import {
 } from "../../settings/panels/message-window-settings";
 import type { PersistedStorage } from "../../settings/persisted-store";
 import { setLocale } from "../i18n";
+import type { BubbleLook } from "../message/speech-bubble";
 import { wireMessageSurfaces } from "./wire";
 
 type TauriEvent = { event: string; id: number; payload: unknown };
@@ -46,6 +47,8 @@ const settle = async (): Promise<void> => {
 const listenerCount = (name: string): number => tauri.listeners.get(name)?.size ?? 0;
 const framesNamed = (name: string): Array<{ name: string; payload: unknown }> =>
   tauri.frames.filter((frame) => frame.name === name);
+
+type LineEvent = { look: BubbleLook } | null;
 
 function memoryStorage<T extends object>(): PersistedStorage<T> {
   let value: T | null = null;
@@ -97,7 +100,14 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: boolean } = {}) {
+async function setup(
+  opts: {
+    mode?: MessageWindowMode;
+    bound?: boolean;
+    shown?: boolean;
+    look?: () => BubbleLook;
+  } = {},
+) {
   const mount = document.createElement("div");
   document.body.appendChild(mount);
   cleanups.push(() => mount.remove());
@@ -150,6 +160,7 @@ async function setup(opts: { mode?: MessageWindowMode; bound?: boolean; shown?: 
     mount,
     tool: { showTool: vi.fn(), finishTool: vi.fn(), hideTool: vi.fn() },
     bubbleDisplaySettings,
+    look: opts.look,
     voiceAvailable: () => true,
     messageWindowSettings,
     shown,
@@ -231,6 +242,40 @@ describe("wireMessageSurfaces", () => {
     result.surfaces.hideSpeech();
 
     expect(mount.querySelector(".yui-bubble")?.classList.contains("is-dismissing")).toBe(true);
+  });
+
+  it("reports a chat line on the character window's own bubble and stops after unsubscribe", async () => {
+    const { result } = await setup({ mode: "docked" });
+    const seen: LineEvent[] = [];
+    const off = result.surfaces.onLineChange((line) => seen.push(line));
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([{ look: "cloud" }]);
+
+    off();
+    result.surfaces.hideSpeech();
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("keeps the listener silent for a line of hers begun in the popped message window", async () => {
+    const { result, messageWindowSettings } = await setup({ mode: "popped" });
+    const seen: LineEvent[] = [];
+    result.surfaces.onLineChange((line) => seen.push(line));
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+    expect(seen).toEqual([]);
+
+    messageWindowSettings.setMode("docked");
+    result.surfaces.beginSpeech({ turn_id: "t2", event_name: "user.text_submitted" });
+    expect(seen).toEqual([{ look: "cloud" }]);
+  });
+
+  it("wears the look option on the character window's bubble", async () => {
+    const { result, mount } = await setup({ mode: "docked", look: () => "paper" });
+
+    result.surfaces.beginSpeech({ turn_id: "t1", event_name: "user.text_submitted" });
+
+    expect(mount.querySelector<HTMLElement>(".yui-bubble")?.dataset.look).toBe("paper");
   });
 
   it("returns the local, remote, and routed surfaces it built", async () => {

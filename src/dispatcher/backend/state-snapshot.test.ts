@@ -143,6 +143,18 @@ describe("state-snapshot — Push and Pull parity", () => {
     );
   });
 
+  it("states a held notepad in both the snapshot body and the Push text", async () => {
+    const { reader } = fixture({ holding: () => "notepad" });
+
+    const snapshot = await reader.read();
+    const built = await buildContext(ENV, { reader });
+
+    expect(snapshot.body.holding).toBe("notepad");
+    expect(renderClientContext(built.clientContext, NOW)).toContain(
+      "body: sitting on the top edge of Notes, holding a notepad (for 5min), mouth taped; the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    );
+  });
+
   it("read() adds the async facts to the same core state for Pull and loopback", async () => {
     const { reader } = fixture();
 
