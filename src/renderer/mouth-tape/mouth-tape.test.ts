@@ -120,6 +120,7 @@ describe("createMouthTape", () => {
     const h = makeHarness();
     h.tape.onVrmLoaded(h.vrm);
     h.tape.set(true);
+    expect(h.tape.isOn()).toBe(true);
     h.step(0.07);
     h.step(0.07);
 
@@ -143,6 +144,7 @@ describe("createMouthTape", () => {
     const h = makeHarness({ withMouth: false });
     h.tape.onVrmLoaded(h.vrm);
     h.tape.set(true);
+    expect(h.tape.isOn()).toBe(false);
     h.step(0.14);
 
     expect(h.head.children).toHaveLength(0);
@@ -153,6 +155,7 @@ describe("createMouthTape", () => {
     h.tape.onVrmLoaded(h.vrm);
     expect(h.tape.isConverging()).toBe(false);
     h.tape.set(true);
+    expect(h.tape.isOn()).toBe(true);
     expect(h.tape.isConverging()).toBe(true);
     h.step(0.14);
     expect(h.tape.isConverging()).toBe(false);
@@ -162,6 +165,7 @@ describe("createMouthTape", () => {
     expect(material.opacity).toBe(1);
 
     h.tape.set(false);
+    expect(h.tape.isOn()).toBe(false);
     expect(h.tape.isConverging()).toBe(true);
     h.step(0.07);
     expect(material.opacity).toBeGreaterThan(0);
@@ -179,7 +183,9 @@ describe("createMouthTape", () => {
   it("set(true) before a VRM load fades the tape in once the VRM loads", () => {
     const h = makeHarness();
     h.tape.set(true);
+    expect(h.tape.isOn()).toBe(false);
     h.tape.onVrmLoaded(h.vrm);
+    expect(h.tape.isOn()).toBe(true);
     h.step(0.07);
     h.step(0.07);
 
@@ -194,9 +200,12 @@ describe("createMouthTape", () => {
     const tape = createMouthTape();
     tape.onVrmLoaded(first.vrm);
     tape.set(true);
+    expect(tape.isOn()).toBe(true);
     tape.step({ vrm: first.vrm, dt: 0.14, elapsed: 0 });
     tape.onVrmDisposed();
+    expect(tape.isOn()).toBe(false);
     tape.onVrmLoaded(second.vrm);
+    expect(tape.isOn()).toBe(true);
     tape.step({ vrm: second.vrm, dt: 0.07, elapsed: 0 });
     tape.step({ vrm: second.vrm, dt: 0.07, elapsed: 0 });
 
