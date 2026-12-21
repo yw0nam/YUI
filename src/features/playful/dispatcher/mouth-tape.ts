@@ -15,9 +15,19 @@ export interface MouthTapeReaction {
   dispose(): void;
 }
 
-export function createMouthTapeReaction(_deps: MouthTapeReactionDeps): MouthTapeReaction {
+export function createMouthTapeReaction(deps: MouthTapeReactionDeps): MouthTapeReaction {
+  let on = false;
+  const set = (next: boolean): void => {
+    if (next === on) return;
+    on = next;
+    deps.setMouthTape(next);
+  };
   return {
-    lineShown() {},
-    dispose() {},
+    lineShown(shown) {
+      set(shown && !deps.voiceOn() && deps.playfulGate.etiquetteAllows());
+    },
+    dispose() {
+      set(false);
+    },
   };
 }
