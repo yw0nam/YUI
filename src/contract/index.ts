@@ -74,6 +74,7 @@ export type {
   PreviousTurn,
   QuestionAnswer,
   Reacted,
+  ReactionMarkId,
   ResistibleAction,
   // Client-only geometry (window-sit perch)
   ScreenPoint,
@@ -133,6 +134,7 @@ export {
   isWebSocketApi,
   LID_EXPRESSION_KEYS,
   poseHolds,
+  REACTION_MARK_IDS,
   RESISTIBLE_ACTIONS,
   TOOL_KINDS,
 } from "./types";

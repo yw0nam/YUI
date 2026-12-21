@@ -2,11 +2,11 @@
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
-import { clamp01, surfaceEase } from "./easing";
-import type { ToolPanelPalette } from "./palette";
-import { PANEL_RENDER_ORDER } from "./panel-art";
-import { type Hand, type MarkSide, TOOL_PANELS_LAYER } from "./presentation";
-import type { ThemeSource } from "./theme";
+import { clamp01, surfaceEase } from "../tool-panels/easing";
+import type { ToolPanelPalette } from "../tool-panels/palette";
+import { PANEL_RENDER_ORDER } from "../tool-panels/panel-art";
+import { type Hand, type MarkSide, TOOL_PANELS_LAYER } from "../tool-panels/presentation";
+import type { ThemeSource } from "../tool-panels/theme";
 
 export type MarkKind = "question" | "bulb";
 

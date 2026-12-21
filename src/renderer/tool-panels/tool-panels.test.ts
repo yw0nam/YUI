@@ -8,7 +8,7 @@ import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease } from "../expression/face-leases";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
 import type { MotionChangeEvent, MotionClaim } from "../motion/playback/motion-playback";
-import type { MarkKind, ReactionMarks } from "./head-marks";
+import type { MarkKind, ReactionMarks } from "../reaction-marks/reaction-marks";
 import type { ToolPanelPalette } from "./palette";
 import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
 import {

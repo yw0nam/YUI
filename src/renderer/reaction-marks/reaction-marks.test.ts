@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-/** Tests for src/renderer/tool-panels/head-marks.ts — a reaction mark's layer, fade, and side of her head. */
+/** Tests for src/renderer/reaction-marks/reaction-marks.ts — a reaction mark's layer, fade, and side of her head. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createReactionMarks, type ReactionMarks } from "./head-marks";
-import type { ToolPanelPalette } from "./palette";
-import { TOOL_PANELS_LAYER } from "./presentation";
-import type { ThemeSource } from "./theme";
+import type { ToolPanelPalette } from "../tool-panels/palette";
+import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
+import type { ThemeSource } from "../tool-panels/theme";
+import { createReactionMarks, type ReactionMarks } from "./reaction-marks";
 
 const MOUNT_W = 400;
 const MOUNT_H = 600;

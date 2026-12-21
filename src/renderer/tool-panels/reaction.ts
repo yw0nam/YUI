@@ -2,7 +2,7 @@
 
 import type { FaceLease } from "../expression/face-leases";
 import { crossedFrame } from "./easing";
-import type { ReactionMarks } from "./head-marks";
+import type { ReactionMarks } from "../reaction-marks/reaction-marks";
 import {
   CLIP_FPS,
   PUZZLED_FACE_FRAME,

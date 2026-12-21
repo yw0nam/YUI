@@ -11,7 +11,7 @@ import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
 import { type ArmChain, buildHandArmChain } from "./arm-ik";
 import { createPanelFadeState, VISIBLE_ALPHA_THRESHOLD } from "./fade-state";
-import { createReactionMarks } from "./head-marks";
+import { createReactionMarks } from "../reaction-marks/reaction-marks";
 import type { ToolPanelPalette } from "./palette";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
