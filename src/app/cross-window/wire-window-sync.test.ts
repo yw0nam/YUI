@@ -1,45 +1,21 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-// i18n is a side-effecting singleton; stub it so the settings-sync tests stay isolated.
-const { unsubscribeLocale } = vi.hoisted(() => ({ unsubscribeLocale: vi.fn() }));
-
-vi.mock("../../ui/i18n", () => ({
-  subscribe: () => unsubscribeLocale,
-  reloadFromStorage: vi.fn(),
-}));
-
-// Fake bridge for wireWindowSync: the settings-changed channel these tests drive.
-const { fakeBridge, createSettingsBridge } = vi.hoisted(() => {
-  const fakeBridge = {
-    emitSettingsChanged: vi.fn(),
-    onSettingsChanged: vi.fn(() => vi.fn()),
-    dispose: vi.fn(),
-  };
-  return { fakeBridge, createSettingsBridge: vi.fn(() => fakeBridge) };
-});
-
-vi.mock("../../io/bridge/settings-bridge", () => ({ createSettingsBridge }));
-
-const { wireStorageSyncDispose, wireStorageSync } = vi.hoisted(() => {
-  const wireStorageSyncDispose = vi.fn();
-  // Typed so `.mock.calls[0][0]` is the ReadonlyArray<{ reloadFromStorage() }> wireWindowSync
-  // hands it, not an untyped `[]` — an untyped vi.fn() infers a zero-arity call signature.
-  const wireStorageSync = vi.fn(
-    (_stores: ReadonlyArray<{ reloadFromStorage(): void }>) => wireStorageSyncDispose,
-  );
-  return { wireStorageSyncDispose, wireStorageSync };
-});
-
-vi.mock("../../io/window/openers/settings-window", () => ({ wireStorageSync }));
-
 import type { GuardrailsConfig } from "../../config/validators/guardrails";
 import { createGuardrails } from "../../dispatcher/core/guardrails";
-import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
+import type { BridgeTransport, WindowKind } from "../../io/bridge/core/bridge-core";
+import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import {
   createGuardrailsSettings,
   mergeGuardrails,
 } from "../../settings/backend/guardrails-settings";
-import { reloadFromStorage as reloadLocaleFromStorage } from "../../ui/i18n";
+import { createFlagSettings } from "../../settings/persisted-store";
+import {
+  createSettingsStores,
+  reloadSyncStores,
+  type SettingsStores,
+  type SyncedStore,
+} from "../../settings/settings-stores";
+import { getLocale, setLocale, subscribe as subscribeLocale } from "../../ui/i18n";
 import {
   createSettingsBroadcast,
   wireGuardrailsOverrides,
@@ -49,18 +25,129 @@ import {
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
 
+const cleanups: Array<() => void> = [];
+
+beforeEach(() => {
+  localStorage.clear();
+  setLocale("en");
+});
+
+afterEach(() => {
+  for (const fn of cleanups.splice(0).reverse()) fn();
+  setLocale("en");
+  localStorage.clear();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+interface FakeTransport {
+  transport: BridgeTransport;
+  sent: Array<{ name: string; payload: unknown }>;
+}
+
+// In-memory pub/sub shared by real bridges, so envelopes cross windows for real.
+function createFakeTransport(): FakeTransport {
+  const listeners = new Map<string, Set<(p: unknown) => void>>();
+  const sent: Array<{ name: string; payload: unknown }> = [];
+  return {
+    sent,
+    transport: {
+      emit(name, payload) {
+        sent.push({ name, payload });
+        for (const cb of [...(listeners.get(name) ?? [])]) cb(payload);
+      },
+      listen(name, cb) {
+        let set = listeners.get(name);
+        if (!set) {
+          set = new Set();
+          listeners.set(name, set);
+        }
+        set.add(cb);
+        return () => set!.delete(cb);
+      },
+    },
+  };
+}
+
+function realBridge(
+  transport: BridgeTransport,
+  windowKind: WindowKind,
+): ReturnType<typeof createSettingsBridge> {
+  const bridge = createSettingsBridge(transport, { windowKind });
+  cleanups.push(() => bridge.dispose());
+  return bridge;
+}
+
+const kindsOf = (sent: FakeTransport["sent"], channel: string): string[] =>
+  sent
+    .filter((frame) => frame.name === channel)
+    .map((frame) => (frame.payload as { __kind: string }).__kind);
+
+const settingsChangedKinds = (sent: FakeTransport["sent"]): string[] =>
+  kindsOf(sent, "yui://settings-changed");
+
+// Real settings stores wrapped so each reload records its key in order.
+function makeRealBag(order: string[] = []): SettingsStores {
+  const bag = createSettingsStores();
+  for (const key of Object.keys(bag) as Array<keyof SettingsStores>) {
+    const store = bag[key];
+    cleanups.push(() => store.dispose());
+    const original = store.reloadFromStorage.bind(store);
+    vi.spyOn(store, "reloadFromStorage").mockImplementation(() => {
+      order.push(key);
+      original();
+    });
+  }
+  return bag;
+}
+
+const reloadOrderOf = (bag: SettingsStores): string[] => {
+  const labels = new Map<object, string>();
+  for (const key of Object.keys(bag) as Array<keyof SettingsStores>) {
+    labels.set(bag[key], key);
+  }
+  return reloadSyncStores(bag).map((store) => labels.get(store)!);
+};
+
+// A deps-port store whose reload notifies its subscribers, like a real store whose storage changed.
+function makeNotifyingStore(label: string, order: string[] = []) {
+  const subscribers = new Set<() => void>();
+  let notified = 0;
+  const store: SyncedStore = {
+    subscribe: vi.fn((cb: () => void) => {
+      subscribers.add(cb);
+      return () => {
+        subscribers.delete(cb);
+      };
+    }),
+    reloadFromStorage: vi.fn(() => {
+      order.push(label);
+      for (const cb of [...subscribers]) {
+        notified++;
+        cb();
+      }
+    }),
+  };
+  return { store, subscribers, notified: () => notified };
+}
+
 describe("createSettingsBroadcast", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
-  afterEach(() => vi.useRealTimers());
+
+  const setupBroadcast = (syncedStores: SyncedStore[] = []) => {
+    const emitSettingsChanged = vi.fn();
+    const broadcast = createSettingsBroadcast({
+      bridge: { emitSettingsChanged },
+      syncedStores,
+    });
+    cleanups.push(broadcast.dispose);
+    return { ...broadcast, emitSettingsChanged };
+  };
 
   it("debounces bursts into a single cross-window emit", () => {
-    const emitSettingsChanged = vi.fn();
-    const { broadcastSettings } = createSettingsBroadcast({
-      bridge: { emitSettingsChanged },
-      syncedStores: [],
-    });
+    const { broadcastSettings, emitSettingsChanged } = setupBroadcast();
     broadcastSettings();
     broadcastSettings();
     broadcastSettings();
@@ -70,60 +157,42 @@ describe("createSettingsBroadcast", () => {
   });
 
   it("loop-guards: broadcasts fired during a remote apply are suppressed", () => {
-    const emitSettingsChanged = vi.fn();
-    const { broadcastSettings, runApplyingRemote } = createSettingsBroadcast({
-      bridge: { emitSettingsChanged },
-      syncedStores: [],
-    });
+    const { broadcastSettings, runApplyingRemote, emitSettingsChanged } = setupBroadcast();
     runApplyingRemote(() => broadcastSettings());
     vi.advanceTimersByTime(200);
     expect(emitSettingsChanged).not.toHaveBeenCalled();
   });
 
   it("subscribes every synced store to the broadcast", () => {
-    const store = { subscribe: vi.fn(() => vi.fn()), reloadFromStorage: vi.fn() };
-    createSettingsBroadcast({
-      bridge: { emitSettingsChanged: vi.fn() },
-      syncedStores: [store],
-    });
-    expect(store.subscribe).toHaveBeenCalledTimes(1);
+    const first = createFlagSettings(false);
+    const second = createFlagSettings(false);
+    const { emitSettingsChanged } = setupBroadcast([first, second]);
+
+    first.setEnabled(true);
+    vi.advanceTimersByTime(200);
+    expect(emitSettingsChanged).toHaveBeenCalledTimes(1);
+    emitSettingsChanged.mockClear();
+
+    second.setEnabled(true);
+    vi.advanceTimersByTime(200);
+    expect(emitSettingsChanged).toHaveBeenCalledTimes(1);
   });
 
   it("dispose unsubscribes every store and locale subscription", () => {
-    const subscribers = new Set<() => void>();
-    const unsubscribeStore = vi.fn();
-    const store = {
-      subscribe: vi.fn((cb: () => void) => {
-        subscribers.add(cb);
-        return () => {
-          subscribers.delete(cb);
-          unsubscribeStore();
-        };
-      }),
-      reloadFromStorage: vi.fn(),
-    };
-    const emitSettingsChanged = vi.fn();
-    const { dispose } = createSettingsBroadcast({
-      bridge: { emitSettingsChanged },
-      syncedStores: [store],
-    });
+    const store = createFlagSettings(false);
+    const { dispose, emitSettingsChanged } = setupBroadcast([store]);
 
     dispose();
-    for (const subscriber of subscribers) subscriber();
+    store.setEnabled(true);
+    setLocale("ja");
     vi.advanceTimersByTime(200);
 
-    expect(unsubscribeStore).toHaveBeenCalledTimes(1);
-    expect(unsubscribeLocale).toHaveBeenCalledTimes(1);
     expect(emitSettingsChanged).not.toHaveBeenCalled();
   });
 
   // Teardown commits (dirty endpoint/key fields) land inside the debounce window.
   it("dispose flushes a pending broadcast instead of dropping it", () => {
-    const emitSettingsChanged = vi.fn();
-    const { broadcastSettings, dispose } = createSettingsBroadcast({
-      bridge: { emitSettingsChanged },
-      syncedStores: [],
-    });
+    const { broadcastSettings, dispose, emitSettingsChanged } = setupBroadcast();
 
     broadcastSettings();
     dispose();
@@ -136,11 +205,7 @@ describe("createSettingsBroadcast", () => {
   // Callers hold broadcastSettings past dispose (VRM/speaker selections), so a late notify
   // must not re-arm a timer that emits on an already-disposed bridge.
   it("ignores a broadcast requested after dispose", () => {
-    const emitSettingsChanged = vi.fn();
-    const { broadcastSettings, dispose } = createSettingsBroadcast({
-      bridge: { emitSettingsChanged },
-      syncedStores: [],
-    });
+    const { broadcastSettings, dispose, emitSettingsChanged } = setupBroadcast();
 
     dispose();
     broadcastSettings();
@@ -194,72 +259,6 @@ describe("wireWindowSync", () => {
     vi.useFakeTimers();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.mocked(reloadLocaleFromStorage).mockReset();
-  });
-
-  // In-memory pub/sub shared by real bridges, so envelopes cross windows for real.
-  const createFakeTransport = (): BridgeTransport => {
-    const listeners = new Map<string, Set<(p: unknown) => void>>();
-    return {
-      emit(name, payload) {
-        for (const cb of [...(listeners.get(name) ?? [])]) cb(payload);
-      },
-      listen(name, cb) {
-        let set = listeners.get(name);
-        if (!set) {
-          set = new Set();
-          listeners.set(name, set);
-        }
-        set.add(cb);
-        return () => set!.delete(cb);
-      },
-    };
-  };
-
-  // Minimal settings store bag with one broadcast and one local store, recording reload order by label.
-  const makeBag = (order: string[]) => {
-    const subscribers = new Map<string, () => void>();
-    const store = (label: string) => ({
-      subscribe: vi.fn((cb: () => void) => {
-        subscribers.set(label, cb);
-        return vi.fn();
-      }),
-      reloadFromStorage: vi.fn(() => {
-        order.push(label);
-        subscribers.get(label)?.();
-      }),
-    });
-    return {
-      bag: { ttsSettings: store("broadcast"), sttSettings: store("local") },
-      subscribers,
-    };
-  };
-
-  // Explicit conversation-store extras: the broadcast extra's reload notifies like chatHistoryStore does.
-  const makeExtras = (order: string[]) => {
-    const subscribers = new Map<string, () => void>();
-    const reloadStore = (label: string) => ({
-      reloadFromStorage: vi.fn(() => order.push(label)),
-    });
-    const broadcastStore = (label: string) => ({
-      subscribe: vi.fn((cb: () => void) => {
-        subscribers.set(label, cb);
-        return vi.fn();
-      }),
-      reloadFromStorage: vi.fn(() => {
-        order.push(label);
-        subscribers.get(label)?.();
-      }),
-    });
-    return {
-      subscribers,
-      reload: [reloadStore("extra-reload-1"), reloadStore("extra-reload-2")],
-      broadcast: [broadcastStore("extra-broadcast")],
-    };
-  };
-
   const makeLog = () => ({ info: vi.fn(), warn: () => {}, error: () => {}, debug: () => {} });
 
   const sourcesLogged = (log: ReturnType<typeof makeLog>): string[] =>
@@ -267,163 +266,224 @@ describe("wireWindowSync", () => {
       .filter(([event]) => event === "settings_change_received")
       .map(([, fields]) => (fields as { source: string }).source);
 
-  const receiver = (): ((from: string) => void) =>
-    (fakeBridge.onSettingsChanged.mock.calls as unknown as Array<[(from: string) => void]>)[0]![0];
-
-  it("logs each remote change against the window kind that sent it", async () => {
-    const bridgeModule = await vi.importActual<typeof import("../../io/bridge/settings-bridge")>(
-      "../../io/bridge/settings-bridge",
-    );
-    const transport = createFakeTransport();
-    createSettingsBridge.mockImplementationOnce(((_transport: unknown, opts: never) =>
-      bridgeModule.createSettingsBridge(transport, opts)) as never);
-    const order: string[] = [];
-    const { bag } = makeBag(order);
+  it("logs each remote change against the window kind that sent it", () => {
+    const { transport } = createFakeTransport();
+    const bag = makeRealBag();
     const log = makeLog();
-    const sync = wireWindowSync({ stores: bag as never, windowKind: "pet", log } as never);
+    const sync = wireWindowSync({
+      stores: bag,
+      windowKind: "pet",
+      bridge: realBridge(transport, "pet"),
+      log,
+    });
+    cleanups.push(sync.dispose);
 
-    bridgeModule.createSettingsBridge(transport, { windowKind: "settings" }).emitSettingsChanged();
-    bridgeModule.createSettingsBridge(transport, { windowKind: "devtools" }).emitSettingsChanged();
+    const settings = realBridge(transport, "settings");
+    const devtools = realBridge(transport, "devtools");
+    settings.emitSettingsChanged();
+    devtools.emitSettingsChanged();
 
     expect(sourcesLogged(log)).toEqual(["settings", "devtools"]);
-    sync.dispose();
   });
 
   it("reloads the registry set, then the extra reload stores, then the display language", () => {
     const order: string[] = [];
-    const { bag } = makeBag(order);
-    const extras = makeExtras(order);
-    vi.mocked(reloadLocaleFromStorage).mockImplementation(() => order.push("locale"));
+    const bag = makeRealBag(order);
+    const { transport } = createFakeTransport();
+    const extraReload = [
+      { reloadFromStorage: () => order.push("extra-reload-1") },
+      { reloadFromStorage: () => order.push("extra-reload-2") },
+    ];
+    const broadcastSubscribers = new Set<() => void>();
+    const extraBroadcast: SyncedStore[] = [
+      {
+        subscribe: (cb) => {
+          broadcastSubscribers.add(cb);
+          return () => {
+            broadcastSubscribers.delete(cb);
+          };
+        },
+        reloadFromStorage: () => order.push("extra-broadcast"),
+      },
+    ];
+    const localeChanges: string[] = [];
+    const offLocale = subscribeLocale(() => {
+      localeChanges.push("locale");
+      order.push("locale");
+    });
+    cleanups.push(offLocale);
+    localStorage.setItem("yui.locale", JSON.stringify("ja"));
     const sync = wireWindowSync({
-      stores: bag as never,
+      stores: bag,
       windowKind: "settings",
-      extraReload: extras.reload,
-      extraBroadcast: extras.broadcast,
+      bridge: realBridge(transport, "settings"),
+      extraReload,
+      extraBroadcast,
       log: noopLog,
     });
+    cleanups.push(sync.dispose);
 
     sync.reload();
 
-    expect(order).toEqual(["broadcast", "extra-reload-1", "extra-reload-2", "locale"]);
-    expect(extras.broadcast[0]!.subscribe).toHaveBeenCalledTimes(1);
-    expect(extras.broadcast[0]!.reloadFromStorage).not.toHaveBeenCalled();
-    sync.dispose();
+    expect(order).toEqual([...reloadOrderOf(bag), "extra-reload-1", "extra-reload-2", "locale"]);
+    expect(broadcastSubscribers.size).toBe(1);
+    expect(localeChanges).toEqual(["locale"]);
+    expect(order).not.toContain("extra-broadcast");
   });
 
-  it("suppresses an extra broadcast store's rebroadcast during a remote reload", () => {
-    const order: string[] = [];
-    const { bag } = makeBag(order);
-    const extras = makeExtras(order);
+  it("suppresses an extra broadcast store's rebroadcast during a remote reload", async () => {
+    const { transport, sent } = createFakeTransport();
+    const bag = makeRealBag();
+    const extra = makeNotifyingStore("extra-broadcast");
     const sync = wireWindowSync({
-      stores: bag as never,
+      stores: bag,
       windowKind: "devtools",
-      extraReload: [...extras.reload, ...extras.broadcast],
-      extraBroadcast: extras.broadcast,
+      bridge: realBridge(transport, "devtools"),
+      extraReload: [extra.store],
+      extraBroadcast: [extra.store],
       log: noopLog,
     });
+    cleanups.push(sync.dispose);
 
-    receiver()("settings");
+    const sender = realBridge(transport, "settings");
+    sender.emitSettingsChanged();
     vi.advanceTimersByTime(201);
 
-    expect(order).toEqual(["broadcast", "extra-reload-1", "extra-reload-2", "extra-broadcast"]);
-    expect(fakeBridge.emitSettingsChanged).not.toHaveBeenCalled();
-    sync.dispose();
+    expect(extra.subscribers.size).toBe(1);
+    expect(extra.notified()).toBe(1);
+    expect(settingsChangedKinds(sent)).toEqual(["settings"]);
   });
 
-  it("uses the bridge it is given instead of creating one", () => {
-    const { bag } = makeBag([]);
-    const given = {
-      emitSettingsChanged: vi.fn(),
-      onSettingsChanged: vi.fn(() => vi.fn()),
-      dispose: vi.fn(),
-    };
-    createSettingsBridge.mockClear();
-
+  it("uses the bridge it is given instead of creating one", async () => {
+    const { transport } = createFakeTransport();
+    const given = realBridge(transport, "settings");
+    const bag = makeRealBag();
     const sync = wireWindowSync({
-      stores: bag as never,
-      windowKind: "settings",
-      bridge: given as never,
+      stores: bag,
+      windowKind: "devtools",
+      bridge: given,
       log: noopLog,
     });
-    sync.dispose();
+    cleanups.push(sync.dispose);
 
     expect(sync.bridge).toBe(given);
-    expect(createSettingsBridge).not.toHaveBeenCalled();
-    expect(given.dispose).toHaveBeenCalledOnce();
+    const hook = vi.fn();
+    const probe = vi.fn();
+    sync.onRemoteChange(hook);
+    given.onSettingsChanged(probe);
+    const sender = realBridge(transport, "devtools");
+    sender.emitSettingsChanged();
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    sync.dispose();
+    sender.emitSettingsChanged();
+
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(probe).toHaveBeenCalledTimes(1);
   });
 
-  it("runs the reload and every remote hook under the loop guard", () => {
+  it("runs the reload and every remote hook under the loop guard", async () => {
     const order: string[] = [];
-    const { bag } = makeBag(order);
+    const bag = makeRealBag(order);
+    const { transport, sent } = createFakeTransport();
+    const extra = makeNotifyingStore("notify", order);
     const hook = vi.fn(() => order.push("hook"));
-    const sync = wireWindowSync({ stores: bag as never, windowKind: "devtools", log: noopLog });
+    const sync = wireWindowSync({
+      stores: bag,
+      windowKind: "devtools",
+      bridge: realBridge(transport, "devtools"),
+      extraReload: [extra.store],
+      extraBroadcast: [extra.store],
+      log: noopLog,
+    });
+    cleanups.push(sync.dispose);
     sync.onRemoteChange(hook);
 
-    receiver()("settings");
+    const sender = realBridge(transport, "settings");
+    sender.emitSettingsChanged();
     vi.advanceTimersByTime(201);
 
-    expect(order).toEqual(["broadcast", "hook"]);
-    expect(fakeBridge.emitSettingsChanged).not.toHaveBeenCalled();
-    sync.dispose();
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(extra.notified()).toBe(1);
+    expect(order).toEqual([...reloadOrderOf(bag), "notify", "hook"]);
+    expect(settingsChangedKinds(sent)).toEqual(["settings"]);
   });
 
   it("runs a storage-event-driven reload under the same loop guard as the bridge path", () => {
     const order: string[] = [];
-    const { bag } = makeBag(order);
-    const extras = makeExtras(order);
+    const bag = makeRealBag(order);
+    const { transport, sent } = createFakeTransport();
+    const extra = makeNotifyingStore("extra", order);
     const sync = wireWindowSync({
-      stores: bag as never,
+      stores: bag,
       windowKind: "devtools",
-      extraReload: extras.reload,
-      extraBroadcast: extras.broadcast,
+      bridge: realBridge(transport, "devtools"),
+      extraReload: [extra.store],
+      extraBroadcast: [extra.store],
       log: noopLog,
     });
+    cleanups.push(sync.dispose);
+    const hook = vi.fn();
+    sync.onRemoteChange(hook);
+    localStorage.setItem("yui.locale", JSON.stringify("ja"));
 
-    // wireStorageSync is mocked (module-level vi.mock above) — it never installs a real
-    // "storage" listener. Simulate the sibling window's storage event by invoking whatever
-    // wireWindowSync handed it, the same way the real "storage" listener would.
-    const storageReloadArg = wireStorageSync.mock.calls[0]![0]!;
-    for (const entry of storageReloadArg) entry.reloadFromStorage();
+    window.dispatchEvent(new Event("storage"));
     vi.advanceTimersByTime(201);
 
     // Scope is pinned to what the storage path reloads: the registry and extra reload
     // stores only — no display-language reload, no onRemoteChange hooks.
-    expect(order).toEqual(["broadcast", "extra-reload-1", "extra-reload-2"]);
-    expect(reloadLocaleFromStorage).not.toHaveBeenCalled();
-    expect(fakeBridge.emitSettingsChanged).not.toHaveBeenCalled();
-    sync.dispose();
+    expect(order).toEqual([...reloadOrderOf(bag), "extra"]);
+    expect(extra.notified()).toBe(1);
+    expect(getLocale()).toBe("en");
+    expect(hook).not.toHaveBeenCalled();
+    expect(settingsChangedKinds(sent)).toEqual([]);
   });
 
-  it("runs a hook registered after construction on the next remote change", () => {
-    const order: string[] = [];
-    const { bag } = makeBag(order);
-    const sync = wireWindowSync({ stores: bag as never, windowKind: "devtools", log: noopLog });
-    const receive = receiver();
+  it("runs a hook registered after construction on the next remote change", async () => {
+    const { transport } = createFakeTransport();
+    const bag = makeRealBag();
+    const sync = wireWindowSync({
+      stores: bag,
+      windowKind: "devtools",
+      bridge: realBridge(transport, "devtools"),
+      log: noopLog,
+    });
+    cleanups.push(sync.dispose);
+    const sender = realBridge(transport, "settings");
 
-    receive("settings");
+    sender.emitSettingsChanged();
     const late = vi.fn();
     sync.onRemoteChange(late);
-    receive("settings");
+    sender.emitSettingsChanged();
 
     expect(late).toHaveBeenCalledTimes(1);
-    sync.dispose();
   });
 
-  it("disposes once and flushes a pending broadcast before the bridge closes", () => {
-    const order: string[] = [];
-    const { bag, subscribers } = makeBag(order);
-    const sync = wireWindowSync({ stores: bag as never, windowKind: "devtools", log: noopLog });
-    const disposeSettingsChanged = fakeBridge.onSettingsChanged.mock.results[0]!
-      .value as ReturnType<typeof vi.fn>;
-    subscribers.get("broadcast")!();
+  it("disposes once and flushes a pending broadcast before the bridge closes", async () => {
+    const { transport, sent } = createFakeTransport();
+    const bag = makeRealBag();
+    const bridge = realBridge(transport, "devtools");
+    const sync = wireWindowSync({
+      stores: bag,
+      windowKind: "devtools",
+      bridge,
+      log: noopLog,
+    });
+    cleanups.push(sync.dispose);
+    const probe = vi.fn();
+    bridge.onSettingsChanged(probe);
 
+    bag.climbSettings.setEnabled(!bag.climbSettings.get().enabled);
     sync.dispose();
     sync.dispose();
 
-    expect(wireStorageSyncDispose).toHaveBeenCalledOnce();
-    expect(fakeBridge.emitSettingsChanged).toHaveBeenCalledOnce();
-    expect(disposeSettingsChanged).toHaveBeenCalledOnce();
-    expect(fakeBridge.dispose).toHaveBeenCalledOnce();
+    expect(settingsChangedKinds(sent)).toEqual(["devtools"]);
+    const sender = realBridge(transport, "settings");
+    const reloadSpy = vi.spyOn(bag.climbSettings, "reloadFromStorage");
+    sender.emitSettingsChanged();
+    expect(probe).not.toHaveBeenCalled();
+    expect(reloadSpy).not.toHaveBeenCalled();
   });
 });
 

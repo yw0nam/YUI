@@ -1,31 +1,64 @@
-import { describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDelegationsStore } from "../../../io/bridge/delegations/delegations-store";
+import type { WebSocketClientState } from "../../../io/chat/websocket/websocket-client";
 import { createDelegationChipSettings } from "../../../settings/panels/delegation-chip-settings";
 import {
   createMessageWindowSettings,
   type MessageWindowMode,
 } from "../../../settings/panels/message-window-settings";
-
-const { createDelegationChip } = vi.hoisted(() => ({ createDelegationChip: vi.fn() }));
-vi.mock("../../../ui/chips/delegation-chip", () => ({ createDelegationChip }));
-
+import type { WebSocketStatePort } from "../../../ui/chips/delegation-chip";
+import { setLocale } from "../../../ui/i18n";
 import { createDelegationChipMount, messageWindowSuppression } from "./delegation-chip-mount";
 
+const READY: WebSocketClientState = {
+  kind: "ready",
+  chat_id: "yui-3f9a2c1d",
+  base_url: "http://127.0.0.1:8646",
+};
+const RUNNING = {
+  id: "d-1",
+  title: "work",
+  started_at: 1_789_365_900_000,
+  state: "running" as const,
+};
+
+const active: Array<{ dispose(): void }> = [];
+
+function fakeWebSocketState(): WebSocketStatePort {
+  return { getState: () => READY, onState: () => () => {} };
+}
+
+function endFadeOut(el: HTMLElement): void {
+  const event = new Event("transitionend") as TransitionEvent & { propertyName: string };
+  Object.defineProperty(event, "propertyName", { value: "opacity", configurable: true });
+  el.dispatchEvent(event);
+}
+
 describe("createDelegationChipMount", () => {
+  beforeEach(() => {
+    setLocale("en");
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    for (const mount of active.splice(0)) mount.dispose();
+    localStorage.clear();
+    document.body.innerHTML = "";
+    setLocale("en");
+  });
+
   function setup(suppressed: boolean | undefined) {
     let hidden = suppressed;
     const subs = new Set<() => void>();
-    const chip = {
-      el: {},
-      setSuppressed: vi.fn(),
-      dispose: vi.fn(),
-    };
-    createDelegationChip.mockReturnValue(chip);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
     const delegations = createDelegationsStore();
+    delegations.replace([RUNNING]);
     const mount = createDelegationChipMount({
-      mount: {} as HTMLElement,
+      mount: host,
       store: delegations,
-      webSocketState: { getState: () => ({ kind: "disconnected" }), onState: () => () => {} },
+      webSocketState: fakeWebSocketState(),
       onOpenSettings: () => {},
       ...(suppressed === undefined
         ? {}
@@ -41,9 +74,10 @@ describe("createDelegationChipMount", () => {
             },
           }),
     });
+    active.push(mount);
     return {
+      host,
       mount,
-      chip,
       delegations,
       subs,
       setSuppressed(next: boolean) {
@@ -53,85 +87,77 @@ describe("createDelegationChipMount", () => {
     };
   }
 
+  const chipEl = (host: HTMLElement): HTMLElement | null =>
+    host.querySelector<HTMLElement>(".yui-deleg");
+
   it("begins suppressed while the port reads hidden", () => {
-    const { mount, chip, delegations } = setup(true);
+    const { host, mount } = setup(true);
 
     mount.create();
 
-    expect(createDelegationChip).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ store: delegations, suppressed: true }),
-    );
-    expect(chip.setSuppressed).not.toHaveBeenCalled();
+    expect(chipEl(host)?.hidden).toBe(true);
   });
 
   it("follows the suppression port once created", () => {
-    const { mount, chip, setSuppressed } = setup(false);
+    const { host, mount, setSuppressed } = setup(false);
     mount.create();
+    const el = chipEl(host)!;
+    expect(el.hidden).toBe(false);
 
     setSuppressed(true);
-    expect(chip.setSuppressed).toHaveBeenLastCalledWith(true);
+    endFadeOut(el);
+    expect(el.hidden).toBe(true);
 
     setSuppressed(false);
-    expect(chip.setSuppressed).toHaveBeenLastCalledWith(false);
+    expect(el.hidden).toBe(false);
   });
 
   it("never suppresses when the host passes no port", () => {
-    const { mount, chip } = setup(undefined);
+    const { host, mount } = setup(undefined);
     mount.create();
 
-    const created = (createDelegationChip.mock.lastCall as unknown[])[0] as {
-      suppressed?: boolean;
-    };
-    expect(created.suppressed).toBeUndefined();
-    expect(chip.setSuppressed).not.toHaveBeenCalled();
+    expect(chipEl(host)?.hidden).toBe(false);
   });
 
   it("removes the suppression subscription and the resources on dispose, idempotently", () => {
-    const { mount, chip, subs, setSuppressed } = setup(false);
+    const { host, mount, subs, setSuppressed } = setup(false);
     mount.create();
-
-    const chipCollapsed = (createDelegationChip.mock.lastCall as unknown[])[0] as {
-      collapsed: { dispose: () => void };
-    };
-    const settingsDispose = vi.spyOn(chipCollapsed.collapsed, "dispose");
-    const suppressedCount = chip.setSuppressed.mock.calls.length;
+    expect(chipEl(host)).not.toBeNull();
 
     mount.dispose();
-    expect(settingsDispose).toHaveBeenCalledOnce();
-    expect(chip.dispose).toHaveBeenCalledOnce();
+    expect(chipEl(host)).toBeNull();
     expect(subs.size).toBe(0);
 
     setSuppressed(true);
-    expect(chip.setSuppressed).toHaveBeenCalledTimes(suppressedCount);
+    expect(subs.size).toBe(0);
 
-    mount.dispose();
-    expect(settingsDispose).toHaveBeenCalledOnce();
-    expect(chip.dispose).toHaveBeenCalledOnce();
+    expect(() => mount.dispose()).not.toThrow();
   });
 
   it("an injected fold store survives the mount's dispose and feeds the next chip", () => {
-    const { mount } = setup(undefined);
+    const { mount: first } = setup(undefined);
     const shared = createDelegationChipSettings();
     const seen = vi.fn();
     shared.subscribe(seen);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
     const withStore = createDelegationChipMount({
-      mount: {} as HTMLElement,
+      mount: host,
       store: createDelegationsStore(),
-      webSocketState: { getState: () => ({ kind: "disconnected" }), onState: () => () => {} },
+      webSocketState: fakeWebSocketState(),
       onOpenSettings: () => {},
       collapsed: shared,
     });
+    active.push(withStore);
 
     withStore.create();
     withStore.dispose();
     withStore.create();
     shared.setCollapsed(true);
 
-    expect(createDelegationChip).toHaveBeenLastCalledWith(
-      expect.objectContaining({ collapsed: shared }),
-    );
+    expect(chipEl(host)?.classList.contains("is-mini")).toBe(true);
     expect(seen).toHaveBeenCalledOnce();
-    mount.dispose();
+    first.dispose();
   });
 
   it("builds the pet's suppression port from the pet's own mode reader", () => {
