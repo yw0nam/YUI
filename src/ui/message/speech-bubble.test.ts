@@ -18,7 +18,7 @@ import type { BubbleDisplay } from "../../settings/appearance/bubble-display-set
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
-import { createSpeechBubble } from "./speech-bubble";
+import { type BubbleLook, createSpeechBubble } from "./speech-bubble";
 
 const TOOLS_SELECTOR = `${BUBBLE} .yui-bubble__tools button`;
 const BOX_SELECTOR = `${BUBBLE} .yui-bubble__box`;
@@ -2083,5 +2083,85 @@ describe("speechPlayback and numbered sentences", () => {
     expect(bubbleEl.classList.contains("is-visible")).toBe(false);
 
     bubble.dispose();
+  });
+});
+
+describe("bubble look — the bubble wears the look it is given", () => {
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  const NEXT = { turn_id: "t2", event_name: "user.text_submitted" };
+  type BubbleOptions = NonNullable<Parameters<typeof createSpeechBubble>[1]>;
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+  let bubble: ReturnType<typeof createSpeechBubble>;
+
+  function mountBubble(options: BubbleOptions = {}): void {
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+    bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: 5000, ...options });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    bubble.dispose();
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("wears the cloud look when no look is given", () => {
+    mountBubble();
+
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+
+  it("keeps the look a line began with, and reads look() again for the next line", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    look = "cloud";
+    bubble.pushSpeech(" More.");
+    bubble.endSpeech();
+    expect(bubbleEl.dataset.look).toBe("paper");
+
+    bubble.beginSpeech(NEXT);
+    expect(bubbleEl.dataset.look).toBe("cloud");
+  });
+
+  it("reads look() when the user's quote opens an empty bubble", () => {
+    let look: BubbleLook = "cloud";
+    mountBubble({ look: () => look });
+
+    look = "paper";
+    bubble.holdForTurn(true);
+    bubble.reveal({ clearSpeech: true });
+    expect(bubbleEl.dataset.look).toBe("paper");
+  });
+
+  it("restores a parked line in the look it had", () => {
+    let look: BubbleLook = "paper";
+    mountBubble({ look: () => look });
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Interrupted line.");
+
+    look = "cloud";
+    bubble.beginSpeech(undefined, { aside: true, parks: "new" });
+    bubble.pushSpeech("One moment.");
+    expect(bubbleEl.dataset.look).toBe("cloud");
+
+    bubble.restoreSpeech();
+    expect(bubbleEl.dataset.look).toBe("paper");
   });
 });
