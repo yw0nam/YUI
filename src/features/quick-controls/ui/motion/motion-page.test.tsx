@@ -35,6 +35,7 @@ function build(windows = false) {
       stepAsidePresentationsSettings: createFlagSettings(true),
       lipsync: createLipsyncSettings({ storage: { load: () => null, save: () => {} } }),
       playfulReactionsSettings: createFlagSettings(true),
+      mouthTapeSettings: createFlagSettings(true),
       excludedAppsSettings: createExcludedAppsSettings(),
       listOpenApps: async () => [],
       onPreview: vi.fn(),
@@ -92,6 +93,7 @@ describe("Playful reactions and excluded apps", () => {
   ) {
     setLocale("en");
     const playfulReactionsSettings = createFlagSettings(opts.playful ?? true);
+    const mouthTapeSettings = createFlagSettings(true);
     const excludedAppsSettings = createExcludedAppsSettings();
     for (const app of opts.excluded ?? []) excludedAppsSettings.add(app);
     const listOpenApps = opts.listOpenApps ?? (async () => []);
@@ -102,6 +104,7 @@ describe("Playful reactions and excluded apps", () => {
         stepAsidePresentationsSettings: createFlagSettings(true),
         lipsync: createLipsyncSettings({ storage: { load: () => null, save: () => {} } }),
         playfulReactionsSettings,
+        mouthTapeSettings,
         excludedAppsSettings,
         listOpenApps,
         onPreview: vi.fn(),
@@ -110,7 +113,13 @@ describe("Playful reactions and excluded apps", () => {
       }),
     );
     pages.push(page);
-    return { el: page.el, playfulReactionsSettings, excludedAppsSettings, listOpenApps };
+    return {
+      el: page.el,
+      playfulReactionsSettings,
+      mouthTapeSettings,
+      excludedAppsSettings,
+      listOpenApps,
+    };
   }
 
   async function settle(): Promise<void> {
@@ -151,6 +160,28 @@ describe("Playful reactions and excluded apps", () => {
     expect(remove!.disabled).toBe(false);
     fireEvent.change(input!, { target: { value: "OBS Studio" } });
     expect(add!.disabled).toBe(false);
+  });
+
+  it("shows the Mouth tape switch ON by default, writes its store off on click, and dims its group without disabling it when Playful reactions is off", () => {
+    const { el, playfulReactionsSettings, mouthTapeSettings } = buildPlayful();
+
+    const sw = within(el).queryByRole("switch", { name: "Mouth tape" });
+    expect(sw).not.toBeNull();
+    expect(sw!.getAttribute("aria-checked")).toBe("true");
+    const group = el.querySelector<HTMLElement>(".yui-mouth-tape-group");
+    expect(group).not.toBeNull();
+    expect(group!.classList.contains("is-dim")).toBe(false);
+
+    fireEvent.click(sw!);
+    expect(mouthTapeSettings.get().enabled).toBe(false);
+    expect(sw!.getAttribute("aria-checked")).toBe("false");
+
+    const playfulSw = within(el).queryByRole("switch", { name: "Playful reactions" });
+    expect(playfulSw).not.toBeNull();
+    fireEvent.click(playfulSw!);
+    expect(playfulReactionsSettings.get().enabled).toBe(false);
+    expect(group!.classList.contains("is-dim")).toBe(true);
+    expect((sw as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("adds an excluded app from the manual input, keeps Add disabled while blank and clears the field after submitting", () => {

@@ -6,6 +6,8 @@ export interface MouthTapeReactionDeps {
   playfulGate: Pick<PlayfulGate, "etiquetteAllows">;
   /** Whether her voice can speak now. */
   voiceOn: () => boolean;
+  /** Whether the Mouth tape switch is on. */
+  enabled: () => boolean;
   setMouthTape: (on: boolean) => void;
 }
 

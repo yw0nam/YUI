@@ -142,6 +142,7 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
   const mouthTape = createMouthTapeReaction({
     playfulGate: gate,
     voiceOn: deps.voiceOn,
+    enabled: () => true,
     setMouthTape: deps.renderer.setMouthTape,
   });
 

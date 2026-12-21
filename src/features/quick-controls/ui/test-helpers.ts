@@ -187,6 +187,7 @@ export function defaultQcArgs(mount: HTMLElement) {
     idleThrottleSettings: createFlagSettings(true),
     stepAsidePresentationsSettings: createFlagSettings(true),
     playfulReactionsSettings: createFlagSettings(true),
+    mouthTapeSettings: createFlagSettings(true),
     excludedAppsSettings: createExcludedAppsSettings(),
     windows: false,
     relationsSwitch: createFlagSettings(true),

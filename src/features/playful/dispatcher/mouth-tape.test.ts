@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMouthTapeReaction } from "./mouth-tape";
 
-function setup(opts: { voiceOn: boolean; etiquetteAllows: boolean }) {
+function setup(opts: { voiceOn: boolean; etiquetteAllows: boolean; enabled?: boolean }) {
   const tape: boolean[] = [];
+  const state = { enabled: true, ...opts };
   const reaction = createMouthTapeReaction({
-    playfulGate: { etiquetteAllows: () => opts.etiquetteAllows },
-    voiceOn: () => opts.voiceOn,
+    playfulGate: { etiquetteAllows: () => state.etiquetteAllows },
+    voiceOn: () => state.voiceOn,
+    enabled: () => state.enabled,
     setMouthTape: (on) => tape.push(on),
   });
-  return { tape, reaction, opts };
+  return { tape, reaction, opts: state };
 }
 
 describe("createMouthTapeReaction", () => {
@@ -60,5 +62,26 @@ describe("createMouthTapeReaction", () => {
     vi.advanceTimersByTime(1000);
 
     expect(tape).toEqual([true, false]);
+  });
+
+  it("leaves the tape off while the switch is off", () => {
+    const { tape, reaction } = setup({
+      voiceOn: false,
+      etiquetteAllows: true,
+      enabled: false,
+    });
+
+    expect(tape).toEqual([]);
+    reaction.dispose();
+  });
+
+  it("takes the tape off when the switch turns off while the tape is on", () => {
+    const { tape, reaction, opts } = setup({ voiceOn: false, etiquetteAllows: true });
+
+    opts.enabled = false;
+    vi.advanceTimersByTime(250);
+
+    expect(tape).toEqual([true, false]);
+    reaction.dispose();
   });
 });

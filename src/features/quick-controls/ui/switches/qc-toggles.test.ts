@@ -198,6 +198,17 @@ describe("createQuickControls — toggles", () => {
       },
     },
     {
+      name: "mouth-tape",
+      selector: ".yui-mouth-tape-switch",
+      ariaLabel: "입 테이프",
+      initialEnabled: true,
+      gated: false,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ mouthTapeSettings: settings }) };
+      },
+    },
+    {
       name: "agentNotify",
       selector: ".yui-agentnotify-switch",
       ariaLabel: "외부 신호",

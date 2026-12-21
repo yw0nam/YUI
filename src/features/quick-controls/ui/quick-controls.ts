@@ -156,6 +156,8 @@ interface QuickControlsOptions {
   stepAsidePresentationsSettings: FlagSettingsStore;
   /** Device-wide Playful reactions switch (menu resistance and control reactions). */
   playfulReactionsSettings: FlagSettingsStore;
+  /** Device-wide Mouth tape switch. */
+  mouthTapeSettings: FlagSettingsStore;
   /** Device-wide excluded apps where playful reactions pause while frontmost. */
   excludedAppsSettings: ExcludedAppsSettings;
   /** Lists currently open app names for the excluded-apps quick picks; absent lists none. */
@@ -381,6 +383,7 @@ export function createQuickControls({
   idleThrottleSettings,
   stepAsidePresentationsSettings,
   playfulReactionsSettings,
+  mouthTapeSettings,
   excludedAppsSettings,
   listOpenApps,
   windows,
@@ -613,6 +616,7 @@ export function createQuickControls({
     idleThrottleSettings,
     stepAsidePresentationsSettings,
     playfulReactionsSettings,
+    mouthTapeSettings,
     excludedAppsSettings,
     listOpenApps,
     windows,
