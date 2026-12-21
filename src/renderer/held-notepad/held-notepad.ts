@@ -3,7 +3,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { Logger } from "../../logger";
-import { facingLocalToWorld, worldToFacingLocal } from "../geometry/facing-frame";
+import { captureFacingHands, type FacingHands, facingLocalToWorld } from "../geometry/facing-frame";
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
 import { surfaceEase } from "../tool-panels/easing";
@@ -59,9 +59,12 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
   let fadeElapsed = NOTEPAD_FADE_S;
   let fadeDelayS = 0;
 
-  const rootOrigin = new THREE.Vector3();
-  const wrL = new THREE.Vector3();
-  const wrR = new THREE.Vector3();
+  const facingHands: FacingHands = {
+    facingYaw: 0,
+    origin: new THREE.Vector3(),
+    leftWrist: new THREE.Vector3(),
+    rightWrist: new THREE.Vector3(),
+  };
   const handsMid = new THREE.Vector3();
   const holdPos = new THREE.Vector3();
   const placeLocal = new THREE.Vector3();
@@ -217,13 +220,8 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
       if (!currentVrm || !leftHandBone || !rightHandBone) return;
       if (phase === "idle" || opacity <= 0) return;
 
-      currentVrm.scene.updateMatrixWorld(true);
-      const facingYaw = currentVrm.scene.rotation.y - baseYaw;
-      rootOrigin.copy(currentVrm.scene.position);
-      leftHandBone.getWorldPosition(wrL);
-      rightHandBone.getWorldPosition(wrR);
-      worldToFacingLocal(wrL, rootOrigin, facingYaw, wrL);
-      worldToFacingLocal(wrR, rootOrigin, facingYaw, wrR);
+      captureFacingHands(facingHands, currentVrm.scene, baseYaw, leftHandBone, rightHandBone);
+      const { facingYaw, origin, leftWrist: wrL, rightWrist: wrR } = facingHands;
 
       handsMid.copy(wrL).add(wrR).multiplyScalar(0.5);
       holdPos.copy(handsMid);
@@ -231,7 +229,7 @@ export function createHeldNotepad(deps: HeldNotepadDeps): HeldNotepadParticipant
       holdPos.z += NOTEPAD_Z_OFFSET_M;
       const blend = phase === "holding" ? 1 : opacity;
       placeLocal.copy(wrR).lerp(holdPos, blend);
-      facingLocalToWorld(placeLocal, rootOrigin, facingYaw, art.mesh.position);
+      facingLocalToWorld(placeLocal, origin, facingYaw, art.mesh.position);
       if (facingYaw !== 0) {
         yawQuat.setFromAxisAngle(Y_AXIS, facingYaw);
         art.mesh.quaternion.copy(yawQuat);
