@@ -66,6 +66,11 @@ it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", asy
   surfaces.dispose();
 });
 
+const PAPER_BG_LITERAL = {
+  dawn: "oklch(0.985 0.013 84)",
+  hearth: "oklch(0.825 0.022 80)",
+} as const;
+
 it.each([
   "dawn",
   "hearth",
@@ -117,22 +122,80 @@ it.each([
   const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
   const cloud = box.querySelector<SVGSVGElement>(".yui-cloud")!;
   const cloudGlow = box.querySelector<SVGSVGElement>(".yui-cloud-glow")!;
-  const rootStyle = getComputedStyle(document.documentElement);
-  const paperRaw = rootStyle.getPropertyValue("--yui-paper").trim();
 
   expect(bubble.dataset.look).toBe("paper");
   expect(getComputedStyle(cloud).display).toBe("none");
   expect(getComputedStyle(cloudGlow).display).toBe("none");
-  expect(paperRaw).not.toBe("");
-  const probe = document.createElement("div");
-  probe.style.backgroundColor = paperRaw;
-  document.body.append(probe);
-  const expectedBg = getComputedStyle(probe).backgroundColor;
-  probe.remove();
-  expect(getComputedStyle(box).backgroundColor).toBe(expectedBg);
+  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_BG_LITERAL[theme]);
   expect(box.getBoundingClientRect().width).toBe(cloudWidth);
 
   paperSurfaces.dispose();
+});
+
+it("keeps ruled lines on a one-paragraph paper reply and drops them on multi-block replies", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+  });
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(
+    ".yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text",
+  )!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Line one.\nLine two.");
+  surfaces.endSpeech();
+  box.click();
+  expect(getComputedStyle(text).backgroundImage).not.toBe("none");
+
+  for (const multiBlock of [
+    "First paragraph.\n\nSecond paragraph.",
+    "> a quoted line",
+    "- item one\n- item two",
+  ]) {
+    surfaces.beginSpeech();
+    surfaces.pushSpeech(multiBlock);
+    surfaces.endSpeech();
+    box.click();
+    expect(getComputedStyle(text).backgroundImage).toBe("none");
+  }
+
+  surfaces.dispose();
+});
+
+it("darkens --yui-danger on Hearth paper and exposes empty alt text on the paper caret", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "hearth";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+  });
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(
+    ".yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text",
+  )!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Still typing this line.");
+
+  const dangerProbe = document.createElement("span");
+  dangerProbe.style.color = "var(--yui-danger)";
+  box.append(dangerProbe);
+  const dangerColor = getComputedStyle(dangerProbe).color;
+  dangerProbe.remove();
+
+  expect(dangerColor).not.toBe("oklch(0.77 0.11 35)");
+  expect(getComputedStyle(text, "::after").content).toBe('"|" / ""');
+
+  surfaces.dispose();
 });
 
 it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/18 padding and 24vh cap", async () => {
