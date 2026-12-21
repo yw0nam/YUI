@@ -165,8 +165,7 @@ export function createReactionMarks(deps: {
   const { scene, theme, mountWidth, mountHeight } = deps;
   let palette = theme.readPalette();
   let accentTop = lighterAccent(theme, palette.accent);
-  let isHearth =
-    typeof document !== "undefined" && document.documentElement?.dataset.theme === "hearth";
+  let isHearth = theme.isHearth?.() ?? false;
   let cueHand: Hand = "right";
   let reducedMotion = false;
   let enabled = true;
@@ -351,8 +350,7 @@ export function createReactionMarks(deps: {
   const stopThemeWatch = theme.watch(() => {
     palette = theme.readPalette();
     accentTop = lighterAccent(theme, palette.accent);
-    isHearth =
-      typeof document !== "undefined" && document.documentElement?.dataset.theme === "hearth";
+    isHearth = theme.isHearth?.() ?? false;
     repaint();
   });
 

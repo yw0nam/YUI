@@ -7,11 +7,7 @@ import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease } from "../expression/face-leases";
 import type { BoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
-import {
-  createReactionMarks,
-  type ReactionMarks,
-  type ToolPanelMarksPort,
-} from "../reaction-marks/reaction-marks";
+import type { ToolPanelMarksPort } from "../reaction-marks/reaction-marks";
 import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
 import { type ArmChain, buildHandArmChain } from "./arm-ik";
@@ -66,8 +62,7 @@ export interface ToolPanelsDeps {
   mountHeight(): number;
   createArtKit?: (initialWidth: number, initialPalette: ToolPanelPalette) => ToolPanelArtKit;
   /** Source-bound marks port owned by the renderer participant. */
-  marks?: ToolPanelMarksPort;
-  createMarks?: typeof createReactionMarks;
+  marks: ToolPanelMarksPort;
   random?: () => number;
   theme?: ThemeSource;
 }
@@ -81,21 +76,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   const fadeState = createPanelFadeState();
   const slotMotion = createSlotMotion();
   const armDriver = createArmDriver();
-  const ownedMarks: ReactionMarks | null = deps.marks
-    ? null
-    : (deps.createMarks ?? createReactionMarks)({
-        scene,
-        theme,
-        mountWidth: deps.mountWidth,
-        mountHeight: deps.mountHeight,
-      });
-  const marksPort: ToolPanelMarksPort = deps.marks ?? {
-    show: (kind, side, markHand) => {
-      ownedMarks!.setHand(markHand);
-      ownedMarks!.show(kind, side, "tool_panels", markHand);
-    },
-    hide: () => ownedMarks!.hide("tool_panels"),
-  };
+  const marksPort: ToolPanelMarksPort = deps.marks;
   const reaction = createToolReaction({
     marks: {
       show: (kind, side) => marksPort.show(kind, side, hand),
@@ -121,7 +102,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   /** Switches to `next`'s chain and placement, tearing down the other hand's ring. */
   function adoptHand(next: Hand): void {
     hand = next;
-    ownedMarks?.setHand(next);
     placement = buildPlacement();
     fadeState.reset();
     slotMotion.reset(hand);
@@ -241,7 +221,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       const previousHeld = presentation?.held ?? null;
       const wasNone = presentation === null || presentation.kinds.length === 0;
       presentation = next;
-      ownedMarks?.setReducedMotion(next?.reducedMotion ?? false);
       if (next === null || next.kinds.length === 0 || next.held !== previousHeld) reaction.cut();
       if (!currentVrm) return;
       if (wasNone && next !== null && next.kinds.length > 0 && next.hand !== hand) {
@@ -256,8 +235,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       currentVrm = vrm;
       vrm.scene.updateMatrixWorld(true);
       hand = presentation?.hand ?? "right";
-      ownedMarks?.setHand(hand);
-      ownedMarks?.onVrmLoaded(vrm);
       chains.right = buildHandArmChain(vrm, "right");
       chains.left = buildHandArmChain(vrm, "left");
       restHipsY =
@@ -277,7 +254,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
     onVrmDisposed() {
       teardownVrm(presentation !== null);
-      ownedMarks?.onVrmDisposed();
       reaction.cut();
     },
 
@@ -352,7 +328,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         puzzle: presentation?.puzzle ?? "none",
         holding,
       });
-      ownedMarks?.step(dt, camera);
 
       const heldKind = slotMotion.activeKind();
       const heldPanel = heldKind ? artKit.byKind(heldKind) : null;
@@ -398,7 +373,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       stopMotionWatch();
       reaction.cut();
       teardownVrm(false);
-      ownedMarks?.dispose();
       visuals.dispose();
     },
   };

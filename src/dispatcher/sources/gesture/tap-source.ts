@@ -90,21 +90,27 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
     return deps.config.region_marks?.[region];
   }
 
-  function takeTouchMark(ts: number, region: TapRegion): ReactionMarkId | undefined {
-    if (ts - lastTouchMarkTs < deps.config.touch_emotion_hold_ms) return undefined;
-    const mark = markForRegion(region);
+  function takeTouchMark(
+    ts: number,
+    region: TapRegion | null,
+    opts?: { force?: boolean; mark?: ReactionMarkId },
+  ): ReactionMarkId | undefined {
+    const force = opts?.force === true;
+    if (!force && ts - lastTouchMarkTs < deps.config.touch_emotion_hold_ms) return undefined;
+    const mark = opts?.mark ?? (region ? markForRegion(region) : undefined);
     if (mark === undefined) return undefined;
     lastTouchMarkTs = ts;
     return mark;
   }
 
   function pushTapSpam(ts: number, mark: ReactionMarkId): void {
-    lastTouchMarkTs = ts;
+    const spamMark = takeTouchMark(ts, null, { force: true, mark });
+    if (spamMark === undefined) return;
     deps.bus.push({
       source: "os_event_watcher",
       event_name: "user.tap_spam",
       ts,
-      payload: { mark },
+      payload: { mark: spamMark },
     });
   }
 
@@ -238,13 +244,10 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
         }
 
         const emotionId = emotionForRegion(region);
-        let mark: ReactionMarkId | undefined;
-        if (isSpam && spamMark !== undefined) {
-          lastTouchMarkTs = ts;
-          mark = spamMark;
-        } else {
-          mark = takeTouchMark(ts, region);
-        }
+        const mark =
+          isSpam && spamMark !== undefined
+            ? takeTouchMark(ts, region, { force: true, mark: spamMark })
+            : takeTouchMark(ts, region);
         deps.bus.push({
           source: "os_event_watcher",
           event_name: "user.tap_region",

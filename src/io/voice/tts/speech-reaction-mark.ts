@@ -15,9 +15,13 @@ export function pickSpeechReactionMark(
   prevEmotion: string | null,
 ): { mark: ReactionMarkId | null; nextEmotion: string | null } {
   const emotion = cue?.emotion_id ?? null;
-  if (emotion !== null && Object.hasOwn(EMOTION_TO_MARK, emotion)) {
+  const emotionMark =
+    emotion !== null && Object.hasOwn(EMOTION_TO_MARK, emotion)
+      ? EMOTION_TO_MARK[emotion]
+      : undefined;
+  if (emotionMark !== undefined) {
     return {
-      mark: emotion !== prevEmotion ? EMOTION_TO_MARK[emotion]! : null,
+      mark: emotion !== prevEmotion ? emotionMark : null,
       nextEmotion: emotion,
     };
   }

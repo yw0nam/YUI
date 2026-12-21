@@ -8,7 +8,7 @@ import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease } from "../expression/face-leases";
 import type { RenderMotionSignal, ResolvedMotion } from "../motion/playback/motion-controller";
 import type { MotionChangeEvent, MotionClaim } from "../motion/playback/motion-playback";
-import type { MarkKind, ReactionMarks } from "../reaction-marks/reaction-marks";
+import type { MarkKind, ToolPanelMarksPort } from "../reaction-marks/reaction-marks";
 import type { ToolPanelPalette } from "./palette";
 import { PANEL_ASPECT, type ToolPanelArtKit, type ToolPanelHandle } from "./panel-art";
 import {
@@ -281,29 +281,21 @@ function makeFakeExpression() {
   };
 }
 
-/** The reaction marks' port: records which mark shows on which side and the hand it was told. */
+/** The reaction marks' port: records which mark shows on which side and the latched hand it received. */
 function makeFakeMarks() {
   const shown: Array<{ kind: MarkKind; side: MarkSide }> = [];
   const hidden: number[] = [];
   const hands: Hand[] = [];
-  const marks: ReactionMarks = {
-    onVrmLoaded() {},
-    onVrmDisposed() {},
-    show(kind, side) {
+  const port: ToolPanelMarksPort = {
+    show(kind, side, hand) {
       shown.push({ kind, side });
+      hands.push(hand);
     },
     hide() {
       hidden.push(1);
     },
-    setHand(hand) {
-      hands.push(hand);
-    },
-    setReducedMotion() {},
-    step() {},
-    isAnimating: () => false,
-    dispose() {},
   };
-  return { shown, hidden, hands, factory: () => marks };
+  return { shown, hidden, hands, port };
 }
 
 function createHarness() {
@@ -336,7 +328,7 @@ function createHarness() {
       kit = makeFakeArtKit(width, (kind, outcome) => outcomes.push([kind, outcome]));
       return kit;
     },
-    createMarks: marks.factory,
+    marks: marks.port,
     theme: TEST_THEME,
   });
 
@@ -1069,16 +1061,22 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
-  it("tells the marks the left hand, also when the presentation is set before the model loads", () => {
+  it("passes the ring's left hand on Puzzled marks, also when the presentation is set before the model loads", () => {
     const beforeLoad = createHarness();
-    beforeLoad.participant.setPresentation(present({ hand: "left" }));
+    beforeLoad.participant.setPresentation(
+      present({ hand: "left", puzzle: "solved", reducedMotion: true }),
+    );
     beforeLoad.participant.onVrmLoaded(beforeLoad.rig.vrm);
+    beforeLoad.step(0.016);
     expect(beforeLoad.marks.hands.at(-1)).toBe("left");
     beforeLoad.participant.dispose();
 
     const afterLoad = createHarness();
     afterLoad.participant.onVrmLoaded(afterLoad.rig.vrm);
-    afterLoad.participant.setPresentation(present({ hand: "left" }));
+    afterLoad.participant.setPresentation(
+      present({ hand: "left", puzzle: "solved", reducedMotion: true }),
+    );
+    afterLoad.step(0.016);
     expect(afterLoad.marks.hands.at(-1)).toBe("left");
     afterLoad.participant.dispose();
   });
