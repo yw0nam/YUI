@@ -1,7 +1,7 @@
 /** Canvas 2D painter for the Mouth tape's crossed strips on a 256x256 canvas. */
 
 const CANVAS_SIZE = 256;
-/** Width of the X's box in the mock's drawing units. */
+/** Width of the X's box in mocks/character-window/mouth-tape.html (variant 3 at mouth size) drawing units. */
 const X_BOX_WIDTH = 22.8;
 /** Margin left clear on each side of the canvas. */
 const MARGIN_RATIO = 0.06;
@@ -47,7 +47,7 @@ function paintStrip(ctx: CanvasRenderingContext2D, angleRad: number): void {
 }
 
 /** Paints the two crossed tape strips centered on a transparent 256x256 canvas. */
-export function paintTapeArt(ctx: CanvasRenderingContext2D): void {
+function paintTapeArt(ctx: CanvasRenderingContext2D): void {
   ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   const scale = (CANVAS_SIZE * (1 - MARGIN_RATIO * 2)) / X_BOX_WIDTH;
   ctx.save();
@@ -59,7 +59,7 @@ export function paintTapeArt(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Creates the transparent 256x256 canvas with the Mouth tape's X drawn once. */
-export function createTapeCanvas(document: Pick<Document, "createElement">): HTMLCanvasElement {
+export function createTapeCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = CANVAS_SIZE;
   canvas.height = CANVAS_SIZE;

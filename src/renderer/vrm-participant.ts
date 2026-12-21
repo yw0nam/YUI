@@ -17,7 +17,6 @@ import type { FaceLeases } from "./expression/face-leases";
 import type { CursorGaze } from "./expression/gaze/cursor-gaze";
 import type { MouthLipsync } from "./expression/mouth-lipsync";
 import { isMouthConverging } from "./frame-gate";
-import type { MouthTape } from "./mouth-tape/mouth-tape";
 import type { PinController } from "./pin-controller";
 
 /** Per-frame context passed to every participant's step, before vrm.update(dt). */
@@ -76,7 +75,7 @@ interface VrmParticipantSubControllers {
   /** Places the held Quit pill mesh and emits its clip beats after tool panels run. */
   heldPill: VrmParticipant;
   /** Shows the Mouth tape mesh on her head bone and advances its fade. */
-  mouthTape: MouthTape;
+  mouthTape: VrmParticipant;
   /** Pins both middle fingers to the canvas bottom while the launch entrance grips. */
   bottomEdgeIk: VrmParticipant;
   gaze: CursorGaze;
@@ -135,20 +134,13 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     },
     isConverging: () => isMouthConverging(mouth.openValue()),
   };
-  const mouthTapeParticipant: VrmParticipant = {
-    onVrmLoaded: mouthTape.onVrmLoaded,
-    onVrmDisposed: mouthTape.onVrmDisposed,
-    step: (ctx) => mouthTape.step(ctx.dt),
-    isConverging: mouthTape.isConverging,
-  };
-
   return [
     pinsParticipant,
     grounding,
     toolPanels,
     reactionMarks,
     heldPill,
-    mouthTapeParticipant,
+    mouthTape,
     bottomEdgeIk,
     gazeParticipant,
     emotionParticipant,

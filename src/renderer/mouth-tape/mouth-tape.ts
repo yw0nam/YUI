@@ -3,28 +3,25 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { surfaceEase } from "../tool-panels/easing";
+import { PANEL_RENDER_ORDER } from "../tool-panels/panel-art";
 import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
+import type { VrmParticipant } from "../vrm-participant";
 import { findMouth } from "./find-mouth";
 import { TAPE_FADE_S, TAPE_GAP_M, TAPE_MAX_M, TAPE_MIN_M, TAPE_WIDTH_RATIO } from "./presentation";
 import { createTapeCanvas } from "./tape-art";
 
-export interface MouthTapeDeps {
-  document: Pick<Document, "createElement">;
-}
-
-export interface MouthTape {
+export interface MouthTape extends VrmParticipant {
   onVrmLoaded(vrm: VRM): void;
   onVrmDisposed(): void;
   /** Shows or hides the tape; the wanted state carries across VRM loads. */
   set(on: boolean): void;
-  step(dt: number): void;
   isConverging(): boolean;
   dispose(): void;
 }
 
 /** Creates the Mouth tape participant for one renderer. */
-export function createMouthTape(deps: MouthTapeDeps): MouthTape {
-  const canvas = createTapeCanvas(deps.document);
+export function createMouthTape(): MouthTape {
+  const canvas = createTapeCanvas();
   let mesh: THREE.Mesh | null = null;
   let material: THREE.MeshBasicMaterial | null = null;
   let texture: THREE.CanvasTexture | null = null;
@@ -69,16 +66,17 @@ export function createMouthTape(deps: MouthTapeDeps): MouthTape {
 
     texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
     material = new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
       opacity: 0,
-      depthTest: true,
       depthWrite: false,
-      toneMapped: false,
     });
     mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
     mesh.layers.set(TOOL_PANELS_LAYER);
+    // Draws above her face's transparent materials and under a Reaction mark.
+    mesh.renderOrder = PANEL_RENDER_ORDER;
     mesh.visible = false;
 
     const side = THREE.MathUtils.clamp(mouth.width * TAPE_WIDTH_RATIO, TAPE_MIN_M, TAPE_MAX_M);
@@ -107,10 +105,10 @@ export function createMouthTape(deps: MouthTapeDeps): MouthTape {
       if (mesh) startFade(on ? 1 : 0);
     },
 
-    step(dt) {
+    step(ctx) {
       if (!mesh || !material) return;
       if (fadeElapsed >= TAPE_FADE_S) return;
-      fadeElapsed = Math.min(TAPE_FADE_S, fadeElapsed + dt);
+      fadeElapsed = Math.min(TAPE_FADE_S, fadeElapsed + ctx.dt);
       opacity = fadeFrom + (fadeTarget - fadeFrom) * surfaceEase(fadeElapsed / TAPE_FADE_S);
       material.opacity = opacity;
       mesh.visible = opacity > 0;

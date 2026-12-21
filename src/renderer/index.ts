@@ -288,7 +288,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountHeight: () => mount.clientHeight || 1,
     log,
   });
-  const mouthTape = createMouthTape({ document });
+  const mouthTape = createMouthTape();
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
     addRotation: boneOffsets.add,

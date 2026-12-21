@@ -14,7 +14,6 @@ import type { EmotionCrossfade } from "./expression/emotion-crossfade";
 import type { FaceLeases } from "./expression/face-leases";
 import type { CursorGaze } from "./expression/gaze/cursor-gaze";
 import type { MouthLipsync } from "./expression/mouth-lipsync";
-import type { MouthTape } from "./mouth-tape/mouth-tape";
 import type { PinController } from "./pin-controller";
 import {
   anyConverging,
@@ -135,14 +134,7 @@ describe("buildVrmParticipants", () => {
     const toolPanels: VrmParticipant = { step: vi.fn() };
     const reactionMarks: VrmParticipant = { step: vi.fn() };
     const heldPill: VrmParticipant = { step: vi.fn() };
-    const mouthTape: MouthTape = {
-      onVrmLoaded: vi.fn(),
-      onVrmDisposed: vi.fn(),
-      set: vi.fn(),
-      step: vi.fn(),
-      isConverging: vi.fn(() => false),
-      dispose: vi.fn(),
-    };
+    const mouthTape: VrmParticipant = { step: vi.fn() };
     const bottomEdgeIk: VrmParticipant = { step: vi.fn() };
     const gaze: CursorGaze = {
       step: vi.fn(),

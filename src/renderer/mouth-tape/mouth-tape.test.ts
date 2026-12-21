@@ -75,9 +75,11 @@ function makeHarness(options?: { withMouth?: boolean; mouthWidth?: number }): {
   head: THREE.Object3D;
   vrm: VRM;
   tape: MouthTape;
+  step(dt: number): void;
 } {
   const rig = makeRig(options);
-  return { ...rig, tape: createMouthTape({ document }) };
+  const tape = createMouthTape();
+  return { ...rig, tape, step: (dt) => tape.step({ vrm: rig.vrm, dt, elapsed: 0 }) };
 }
 
 describe("createMouthTape", () => {
@@ -94,8 +96,8 @@ describe("createMouthTape", () => {
     const h = makeHarness();
     h.tape.onVrmLoaded(h.vrm);
     h.tape.set(true);
-    h.tape.step(0.07);
-    h.tape.step(0.07);
+    h.step(0.07);
+    h.step(0.07);
 
     expect(h.head.children).toHaveLength(1);
     const mesh = h.head.children[0] as THREE.Mesh;
@@ -117,7 +119,7 @@ describe("createMouthTape", () => {
     const h = makeHarness({ withMouth: false });
     h.tape.onVrmLoaded(h.vrm);
     h.tape.set(true);
-    h.tape.step(0.14);
+    h.step(0.14);
 
     expect(h.head.children).toHaveLength(0);
   });
@@ -128,7 +130,7 @@ describe("createMouthTape", () => {
     expect(h.tape.isConverging()).toBe(false);
     h.tape.set(true);
     expect(h.tape.isConverging()).toBe(true);
-    h.tape.step(0.14);
+    h.step(0.14);
     expect(h.tape.isConverging()).toBe(false);
     expect(h.head.children).toHaveLength(1);
     const mesh = h.head.children[0] as THREE.Mesh;
@@ -137,11 +139,11 @@ describe("createMouthTape", () => {
 
     h.tape.set(false);
     expect(h.tape.isConverging()).toBe(true);
-    h.tape.step(0.07);
+    h.step(0.07);
     expect(material.opacity).toBeGreaterThan(0);
     expect(material.opacity).toBeLessThan(1);
     expect(h.tape.isConverging()).toBe(true);
-    h.tape.step(0.07);
+    h.step(0.07);
     expect(material.opacity).toBe(0);
     expect(mesh.visible).toBe(false);
     expect(h.tape.isConverging()).toBe(false);
@@ -154,8 +156,8 @@ describe("createMouthTape", () => {
     const h = makeHarness();
     h.tape.set(true);
     h.tape.onVrmLoaded(h.vrm);
-    h.tape.step(0.07);
-    h.tape.step(0.07);
+    h.step(0.07);
+    h.step(0.07);
 
     expect(h.head.children).toHaveLength(1);
     const material = (h.head.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
@@ -165,14 +167,14 @@ describe("createMouthTape", () => {
   it("the wanted tape shows on the next VRM after a dispose and load", () => {
     const first = makeRig();
     const second = makeRig();
-    const tape = createMouthTape({ document });
+    const tape = createMouthTape();
     tape.onVrmLoaded(first.vrm);
     tape.set(true);
-    tape.step(0.14);
+    tape.step({ vrm: first.vrm, dt: 0.14, elapsed: 0 });
     tape.onVrmDisposed();
     tape.onVrmLoaded(second.vrm);
-    tape.step(0.07);
-    tape.step(0.07);
+    tape.step({ vrm: second.vrm, dt: 0.07, elapsed: 0 });
+    tape.step({ vrm: second.vrm, dt: 0.07, elapsed: 0 });
 
     expect(second.head.children).toHaveLength(1);
     const material = (second.head.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
@@ -184,14 +186,14 @@ describe("createMouthTape", () => {
     const h = makeHarness();
     h.tape.onVrmLoaded(h.vrm);
     h.tape.set(true);
-    h.tape.step(0.07);
+    h.step(0.07);
     const mesh = h.head.children[0] as THREE.Mesh;
     const material = mesh.material as THREE.MeshBasicMaterial;
     expect(material.opacity).toBeGreaterThan(0.9);
-    h.tape.step(0.07);
+    h.step(0.07);
     expect(material.opacity).toBe(1);
     h.tape.set(false);
-    h.tape.step(0.07);
+    h.step(0.07);
     expect(material.opacity).toBeLessThan(0.1);
   });
 

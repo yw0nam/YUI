@@ -27,18 +27,21 @@ export function findMouth(
   const expression = vrm.expressionManager?.getExpression(MOUTH_EXPRESSION_KEY);
   if (!expression) return null;
 
-  const targets: Array<{ mesh: THREE.Mesh; morph: MorphAttribute }> = [];
+  const targets: Array<{ mesh: THREE.Mesh; distances: number[] }> = [];
   let maxDisplacement = 0;
   for (const bind of expression.binds) {
     if (!isMorphTargetBind(bind)) continue;
     for (const mesh of bind.primitives) {
-      const morph = mesh.geometry?.morphAttributes.position?.[bind.index];
+      const morph: MorphAttribute | undefined =
+        mesh.geometry?.morphAttributes.position?.[bind.index];
       if (!morph) continue;
+      const distances = new Array<number>(morph.count);
       for (let i = 0; i < morph.count; i++) {
         const distance = Math.hypot(morph.getX(i), morph.getY(i), morph.getZ(i));
+        distances[i] = distance;
         if (distance > maxDisplacement) maxDisplacement = distance;
       }
-      targets.push({ mesh, morph });
+      targets.push({ mesh, distances });
     }
   }
   if (!(maxDisplacement > 0)) return null;
@@ -55,9 +58,8 @@ export function findMouth(
     Number.NEGATIVE_INFINITY,
   );
   const point = new THREE.Vector3();
-  for (const { mesh, morph } of targets) {
-    for (let i = 0; i < morph.count; i++) {
-      const distance = Math.hypot(morph.getX(i), morph.getY(i), morph.getZ(i));
+  for (const { mesh, distances } of targets) {
+    for (const [i, distance] of distances.entries()) {
       if (distance < threshold) continue;
       mesh.getVertexPosition(i, point);
       point.applyMatrix4(mesh.matrixWorld);
