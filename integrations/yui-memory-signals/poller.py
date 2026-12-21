@@ -120,13 +120,10 @@ def _fetch_prospective_items(
     )
     try:
         with opener(req, timeout=cfg.timeout_s) as resp:
-            status = getattr(resp, "status", 200)
             raw = resp.read(MAX_RESPONSE_BYTES + 1)
             if len(raw) > MAX_RESPONSE_BYTES:
                 return None, "memory response exceeded size limit"
             text = raw.decode("utf-8")
-            if not 200 <= status < 300:
-                return None, f"memory HTTP {status}"
     except urllib_error.HTTPError as err:
         return None, f"memory HTTP {err.code}"
     except Exception as err:
@@ -215,13 +212,8 @@ def _post_signals(
         method="POST",
     )
     try:
-        with opener(req, timeout=cfg.timeout_s) as resp:
-            status = getattr(resp, "status", 200)
-            if 200 <= status < 300:
-                return "sent", None, event_id
-            if status == 503:
-                return "deferred_503", "HTTP 503", event_id
-            return "http_error", f"HTTP {status}", event_id
+        with opener(req, timeout=cfg.timeout_s):
+            return "sent", None, event_id
     except urllib_error.HTTPError as err:
         if err.code == 503:
             return "deferred_503", "HTTP 503", event_id
