@@ -563,3 +563,38 @@ def test_poll_once_delivers_note_with_lone_surrogate_title(servers, tmp_path):
     result = poller.poll_once(cfg, now=now)
     assert result.status == "sent"
     assert yui_srv.requests[0]["body"]["signals"][0]["title"] == "\ufffdbad"
+
+
+def test_poll_once_backs_up_non_utf8_ledger_and_delivers(servers, tmp_path):
+    memory_srv, yui_srv = servers
+    now = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    memory_srv.set_responder(
+        lambda rec: (
+            200,
+            {
+                "items": [
+                    {
+                        "id": "note-1",
+                        "title": "Call Mom",
+                        "due_at": "2026-12-18T10:00:00Z",
+                        "status": "open",
+                        "recall_policy": "normal",
+                        "redacted": False,
+                    }
+                ]
+            },
+        )
+    )
+    state_path = tmp_path / "ledger.json"
+    state_path.write_bytes(b"\xff\xfe\x00not utf-8")
+    cfg = _make_config(
+        memory_srv.base_url,
+        f"{yui_srv.base_url}/presets/alice/signals",
+        state_path,
+    )
+
+    result = poller.poll_once(cfg, now=now)
+    assert result.status == "sent"
+    backups = list(tmp_path.glob("ledger.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_bytes() == b"\xff\xfe\x00not utf-8"
