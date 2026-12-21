@@ -6,8 +6,15 @@ import { surfaceEase } from "../tool-panels/easing";
 import { PANEL_RENDER_ORDER } from "../tool-panels/panel-art";
 import { TOOL_PANELS_LAYER } from "../tool-panels/presentation";
 import type { VrmParticipant } from "../vrm-participant";
-import { findMouth } from "./find-mouth";
-import { TAPE_FADE_S, TAPE_GAP_M, TAPE_MAX_M, TAPE_MIN_M, TAPE_WIDTH_RATIO } from "./presentation";
+import { findEyeSpan, findMouth } from "./find-mouth";
+import {
+  TAPE_EYE_SPAN_RATIO,
+  TAPE_FADE_S,
+  TAPE_GAP_M,
+  TAPE_MAX_M,
+  TAPE_MIN_M,
+  TAPE_WIDTH_RATIO,
+} from "./presentation";
 import { createTapeCanvas } from "./tape-art";
 
 export interface MouthTape extends VrmParticipant {
@@ -79,7 +86,10 @@ export function createMouthTape(): MouthTape {
     mesh.renderOrder = PANEL_RENDER_ORDER;
     mesh.visible = false;
 
-    const side = THREE.MathUtils.clamp(mouth.width * TAPE_WIDTH_RATIO, TAPE_MIN_M, TAPE_MAX_M);
+    const eyeSpan = findEyeSpan(vrm);
+    const longest =
+      eyeSpan === null ? TAPE_MAX_M : Math.min(TAPE_MAX_M, eyeSpan * TAPE_EYE_SPAN_RATIO);
+    const side = THREE.MathUtils.clamp(mouth.width * TAPE_WIDTH_RATIO, TAPE_MIN_M, longest);
     mesh.scale.set(side, side, 1);
 
     mesh.position.set(mouth.center.x, mouth.center.y, mouth.frontZ + TAPE_GAP_M);

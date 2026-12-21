@@ -39,7 +39,14 @@ function stubContext(): CanvasRenderingContext2D {
   }) as unknown as CanvasRenderingContext2D;
 }
 
-function makeRig(options?: { withMouth?: boolean; mouthWidth?: number }): {
+interface RigOptions {
+  withMouth?: boolean;
+  mouthWidth?: number;
+  /** Width in metres of the box her `blink` expression moves; no `blink` expression without it. */
+  eyeSpan?: number;
+}
+
+function makeRig(options?: RigOptions): {
   head: THREE.Object3D;
   vrm: VRM;
 } {
@@ -62,16 +69,33 @@ function makeRig(options?: { withMouth?: boolean; mouthWidth?: number }): {
     aa = { binds: [{ primitives: [mouthMesh], index: 0 }] };
   }
 
+  let blink: unknown = null;
+  if (options?.eyeSpan !== undefined) {
+    const half = options.eyeSpan / 2;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([0.2 - half, 1.46, 0.2, 0.2 + half, 1.46, 0.2], 3),
+    );
+    geometry.morphAttributes.position = [
+      new THREE.Float32BufferAttribute([0, -0.01, 0, 0, -0.01, 0], 3),
+    ];
+    const eyeMesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    scene.add(eyeMesh);
+    blink = { binds: [{ primitives: [eyeMesh], index: 0 }] };
+  }
+
+  const expressions: Record<string, unknown> = { aa, blink };
   const vrm = {
     scene,
     humanoid: { getRawBoneNode: (name: string) => (name === "head" ? head : null) },
-    expressionManager: { getExpression: (name: string) => (name === "aa" ? aa : null) },
+    expressionManager: { getExpression: (name: string) => expressions[name] ?? null },
   } as unknown as VRM;
 
   return { head, vrm };
 }
 
-function makeHarness(options?: { withMouth?: boolean; mouthWidth?: number }): {
+function makeHarness(options?: RigOptions): {
   head: THREE.Object3D;
   vrm: VRM;
   tape: MouthTape;
@@ -224,5 +248,17 @@ describe("createMouthTape", () => {
     narrow.tape.onVrmLoaded(narrow.vrm);
     const narrowMesh = narrow.head.children[0] as THREE.Mesh;
     expect(narrowMesh.scale.x).toBeCloseTo(0.03, 6);
+  });
+
+  it("keeps the tape within 38 % of the width her eyes span, and never under TAPE_MIN_M", () => {
+    const side = (eyeSpan: number): number => {
+      const h = makeHarness({ mouthWidth: 0.1, eyeSpan });
+      h.tape.onVrmLoaded(h.vrm);
+      return (h.head.children[0] as THREE.Mesh).scale.x;
+    };
+
+    expect(side(0.1)).toBeCloseTo(0.038, 6);
+    expect(side(0.2)).toBeCloseTo(0.055, 6);
+    expect(side(0.05)).toBeCloseTo(0.03, 6);
   });
 });

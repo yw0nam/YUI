@@ -1,11 +1,13 @@
-/** Her mouth in world space at rest, from the vertices the `aa` expression moves; null with none. */
+/** Her mouth and the width her eyes span in world space at rest, from the vertices the `aa` and `blink` expressions move. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { MOUTH_EXPRESSION_KEY } from "../expression/mouth-lipsync";
 
-/** Share of the largest displacement a vertex needs to count as moving with `aa`. */
-const MOUTH_VERTEX_RATIO = 0.3;
+/** Share of the largest displacement a vertex needs to count as moving with an expression. */
+const MOVED_VERTEX_RATIO = 0.3;
+/** The expression whose moved vertices mark her eyes. */
+const EYES_EXPRESSION_KEY = "blink";
 
 interface MorphTargetBind {
   primitives: THREE.Mesh[];
@@ -20,11 +22,9 @@ function isMorphTargetBind(bind: unknown): bind is MorphTargetBind {
   return Array.isArray(candidate.primitives) && typeof candidate.index === "number";
 }
 
-/** Finds her mouth box in world space at rest from the vertices the `aa` expression moves. */
-export function findMouth(
-  vrm: VRM,
-): { center: THREE.Vector3; frontZ: number; width: number } | null {
-  const expression = vrm.expressionManager?.getExpression(MOUTH_EXPRESSION_KEY);
+/** The world-space box of the vertices an expression moves at rest; null when it moves none. */
+function expressionBox(vrm: VRM, key: string): THREE.Box3 | null {
+  const expression = vrm.expressionManager?.getExpression(key);
   if (!expression) return null;
 
   const targets: Array<{ mesh: THREE.Mesh; distances: number[] }> = [];
@@ -46,32 +46,34 @@ export function findMouth(
   }
   if (!(maxDisplacement > 0)) return null;
 
-  const threshold = maxDisplacement * MOUTH_VERTEX_RATIO;
-  const min = new THREE.Vector3(
-    Number.POSITIVE_INFINITY,
-    Number.POSITIVE_INFINITY,
-    Number.POSITIVE_INFINITY,
-  );
-  const max = new THREE.Vector3(
-    Number.NEGATIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-  );
+  const threshold = maxDisplacement * MOVED_VERTEX_RATIO;
+  const box = new THREE.Box3();
   const point = new THREE.Vector3();
   for (const { mesh, distances } of targets) {
     for (const [i, distance] of distances.entries()) {
       if (distance < threshold) continue;
       mesh.getVertexPosition(i, point);
-      point.applyMatrix4(mesh.matrixWorld);
-      min.min(point);
-      max.max(point);
+      box.expandByPoint(point.applyMatrix4(mesh.matrixWorld));
     }
   }
-  if (min.x > max.x) return null;
+  return box.isEmpty() ? null : box;
+}
 
+/** Finds her mouth box in world space at rest from the vertices the `aa` expression moves. */
+export function findMouth(
+  vrm: VRM,
+): { center: THREE.Vector3; frontZ: number; width: number } | null {
+  const box = expressionBox(vrm, MOUTH_EXPRESSION_KEY);
+  if (!box) return null;
   return {
-    center: new THREE.Vector3((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2),
-    frontZ: max.z,
-    width: max.x - min.x,
+    center: box.getCenter(new THREE.Vector3()),
+    frontZ: box.max.z,
+    width: box.max.x - box.min.x,
   };
+}
+
+/** The width her eyes span, outer corner to outer corner, from the vertices `blink` moves; null with none. */
+export function findEyeSpan(vrm: VRM): number | null {
+  const box = expressionBox(vrm, EYES_EXPRESSION_KEY);
+  return box ? box.max.x - box.min.x : null;
 }
