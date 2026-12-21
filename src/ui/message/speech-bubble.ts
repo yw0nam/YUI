@@ -400,6 +400,7 @@ export function createSpeechBubble(
       bubbleEl.dataset.look = lineLook;
     } else {
       lineLook = null;
+      bubbleEl.dataset.look = readLook();
     }
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
@@ -513,6 +514,10 @@ export function createSpeechBubble(
         voiceAvailable: isVoiceAvailable(),
       })
     ) {
+      if (clearSpeech) {
+        lineLook = null;
+        heldLineCleared = false;
+      }
       enterVoiceHiddenSurface();
       return;
     }
@@ -528,6 +533,8 @@ export function createSpeechBubble(
     if (turnHeld) return;
     if (voiceOnly.isHidden()) {
       if (!hasContent && !paging.hasText() && !streaming && !deferred) {
+        lineLook = null;
+        heldLineCleared = false;
         voiceOnly.clearHidden();
         if (!recede?.isReceded()) hideSpeech();
       }
