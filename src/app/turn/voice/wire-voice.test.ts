@@ -22,6 +22,7 @@ vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
 vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
+
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
 import { wireTurnVoice, wireVoiceInput } from "./wire-voice";
