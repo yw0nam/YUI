@@ -314,7 +314,7 @@ During a Settings visit, `body_state.place` is `settings_stage` and the line rea
 
 While she holds the Quit pill, `body_state.holding` is `quit_pill` and the line adds `, holding the Quit pill`.
 
-While her voice is `off` or `unreachable` and the Playful etiquette allows, `body_state.mouth` is `taped` and the line adds `, mouth taped` after the posture and before `holding`. An X of tape is on her mouth where the user sees it.
+While her voice is `off` or `unreachable`, the Playful etiquette allows and the Mouth tape switch (`yui.mouth-tape`, default on) is on, `body_state.mouth` is `taped` and the line adds `, mouth taped` after the posture and before `holding`. An X of tape is on her mouth where the user sees it.
 
 `body_state.away` adds `, stepped aside`, `, in a presentation` or `, screen locked` while that hold keeps her away.
 
