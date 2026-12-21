@@ -126,7 +126,9 @@ export function createMouthTape(): MouthTape {
       mesh.visible = opacity > 0;
     },
 
-    isOn: () => false,
+    isOn() {
+      return wanted && mesh !== null;
+    },
 
     isConverging() {
       return mesh !== null && fadeElapsed < TAPE_FADE_S;

@@ -355,6 +355,8 @@ export interface Renderer {
   onHeldPill(listener: (event: HeldPillEvent) => void): () => void;
   /** Shows or hides the Mouth tape on her mouth; no-op while the loaded VRM gave no mouth. */
   setMouthTape(on: boolean): void;
+  /** Whether the Mouth tape is on her mouth: asked for, and the loaded VRM gave a mouth. */
+  isMouthTaped(): boolean;
   /** Stop rAF loop + release GPU resources. */
   dispose(): void;
 }
