@@ -76,6 +76,7 @@ import { createUnifiedShown } from "../settings/unified/unified-shown";
 import { createStatusLabel } from "../ui/chips/status-label";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
+import type { BubbleLook } from "../ui/message/speech-bubble";
 import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
 import { attachChipColumn } from "../ui/surfaces/chip-column";
@@ -215,6 +216,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
   });
   // Replies show until the voice pipeline is configured (intended).
   let readVoiceAvailable: () => boolean = () => false;
+  // Her next line begins in the cloud look until the configured bootstrap builds her look.
+  let readBubbleLook: () => BubbleLook = () => "cloud";
   // The launch Entrance's state, read by the summon key once the configured bootstrap builds it.
   let isEntranceRunning: () => boolean = () => false;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
@@ -225,6 +228,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     mount: root,
     tool: statusLabel,
     bubbleDisplaySettings: settingsStores.bubbleDisplaySettings,
+    look: () => readBubbleLook(),
     voiceAvailable: () => readVoiceAvailable(),
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
@@ -409,6 +413,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     });
     restoreSignals = configured.restoreSignals;
     readVoiceAvailable = configured.voice.voiceAvailable;
+    readBubbleLook = configured.bubbleLook;
     isEntranceRunning = configured.isEntranceRunning;
     register(configured.dispose);
     if (isDisposed()) return { dispose };

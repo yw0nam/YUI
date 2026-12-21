@@ -883,7 +883,7 @@ const en: Record<string, string> = {
   "playful.excluded_add": "Add",
   "playful.excluded_remove_aria": "Remove {app} from excluded apps",
   "mouthTape.label": "Mouth tape",
-  "mouthTape.sub": "While her voice is off, an X of tape shows on her mouth.",
+  "mouthTape.sub": "While her voice is off, tape shows on her mouth and she answers in writing.",
   "mouthTape.aria": "Mouth tape",
   "gaze.label": "Follow cursor",
   "gaze.sub": "The character turns its eyes and head to follow your mouse cursor.",

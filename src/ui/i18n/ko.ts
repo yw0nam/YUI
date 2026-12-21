@@ -883,7 +883,7 @@ const ko: Record<string, string> = {
   "playful.excluded_add": "추가",
   "playful.excluded_remove_aria": "제외할 앱에서 {app} 제거",
   "mouthTape.label": "입 테이프",
-  "mouthTape.sub": "목소리가 꺼져 있는 동안 입에 X자 테이프가 붙습니다.",
+  "mouthTape.sub": "목소리가 꺼져 있는 동안 입에 테이프가 붙고, 글로 답합니다.",
   "mouthTape.aria": "입 테이프",
   "gaze.label": "커서 따라보기",
   "gaze.sub": "캐릭터가 마우스 커서를 따라 눈과 고개를 움직입니다.",

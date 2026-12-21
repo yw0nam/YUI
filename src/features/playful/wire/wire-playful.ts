@@ -1,21 +1,23 @@
-/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers, the resisted pick's reaction and the Mouth tape. */
+/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers, the resisted pick's reaction, the Mouth tape and the Notepad. */
 
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
 import type { FillerConfig } from "../../../config/validators/filler";
-import type { FrontmostState, ResistibleAction } from "../../../contract";
+import type { FrontmostState, Holding, ResistibleAction } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import { effectiveFillerPool } from "../../../io/voice/filler/filler-pool";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
-import type { Renderer } from "../../../renderer";
+import { NOTEPAD_CLIP_IDS, type Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import { t } from "../../../ui/i18n";
+import type { BubbleLook } from "../../../ui/message/speech-bubble";
 import { createQuitTake, type QuitTake } from "../ambient/quit-take";
 import { type ControlReactionsDeps, createControlReactions } from "../dispatcher/control-reactions";
 import { createMouthTapeReaction } from "../dispatcher/mouth-tape";
+import { createNotepadReaction } from "../dispatcher/notepad";
 import { createPlayfulGate } from "../dispatcher/playful-gate";
 import { createResistedReaction } from "../dispatcher/resisted-reaction";
 
@@ -47,19 +49,29 @@ export interface WirePlayfulDeps {
   config: { get(): { avatar: { playful: PlayfulConfig }; filler: FillerConfig } };
   renderer: Pick<
     Renderer,
-    "setHeldPill" | "onHeldPill" | "showFace" | "preloadMotion" | "setMouthTape"
+    | "setHeldPill"
+    | "onHeldPill"
+    | "showFace"
+    | "preloadMotion"
+    | "setMouthTape"
+    | "setNotepad"
+    | "isNotepadHeld"
+    | "isMouthTaped"
   >;
   /** Her standing, conversation and body readiness, created after this wiring. */
   availability: () => Pick<
     CharacterAvailability,
-    "isStanding" | "isConversationFree" | "canClaimBody"
+    "isStanding" | "isConversationFree" | "canClaimBody" | "isInTurnBodyFree"
   >;
   /** Her speech playback, once the voice pipeline exists. */
   speech: Pick<SpeechPlayback, "speakAsideAndWait">;
   /** Whether her voice can speak now. */
   voiceOn: () => boolean;
   /** The pet window's composer, whose explicit Stop is one control reaction. */
-  surfaces: { onStop(cb: () => void): void };
+  surfaces: {
+    onStop(cb: () => void): void;
+    onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
+  };
   now?: () => number;
   reducedMotion?: () => boolean;
 }
@@ -71,6 +83,10 @@ export interface PlayfulWiring {
   handleResisted(sessionId: string, action: ResistibleAction): void;
   /** Her side of the Quit take. */
   quitTake: QuitTake;
+  /** The look her next line begins in. */
+  bubbleLook(): BubbleLook;
+  /** What she holds now: the Quit pill first, else the Notepad. */
+  holding(): Holding;
   /** Runs agent-driven writes with control reactions muted. */
   runSuppressed<T>(fn: () => Promise<T> | T): Promise<T>;
   dispose(): void;
@@ -146,13 +162,25 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     enabled: () => deps.settings.mouthTapeSettings.get().enabled,
     setMouthTape: deps.renderer.setMouthTape,
   });
+  const notepad = createNotepadReaction({
+    taped: deps.renderer.isMouthTaped,
+    onLineChange: deps.surfaces.onLineChange,
+    canPerform: () => deps.availability().isStanding() && deps.availability().isInTurnBodyFree(),
+    preload: async () => {
+      await Promise.all(NOTEPAD_CLIP_IDS.map((id) => deps.renderer.preloadMotion(id)));
+    },
+    setNotepad: deps.renderer.setNotepad,
+  });
 
   return {
     getResistibleActions: (sessionId) => gate.getResistibleActions(sessionId),
     handleResisted: resistedReaction.handleResisted,
     quitTake,
+    bubbleLook: notepad.bubbleLook,
+    holding: () => quitTake.holding() ?? (deps.renderer.isNotepadHeld() ? "notepad" : null),
     runSuppressed: reactions.runSuppressed,
     dispose() {
+      notepad.dispose();
       mouthTape.dispose();
       quitTake.dispose();
       reactions.dispose();

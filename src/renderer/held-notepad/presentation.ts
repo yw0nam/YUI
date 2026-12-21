@@ -6,6 +6,12 @@ export const NOTEPAD_RAISE_CLIP_ID = "note_raise";
 export const NOTEPAD_HOLD_CLIP_ID = "note_hold";
 /** Registered clip id played while her left arm drops and her right hand takes the Notepad out. */
 export const NOTEPAD_LOWER_CLIP_ID = "note_lower";
+/** Registered clip ids that a caller must preload through preloadMotion before asking for the Notepad. */
+export const NOTEPAD_CLIP_IDS = [
+  NOTEPAD_RAISE_CLIP_ID,
+  NOTEPAD_HOLD_CLIP_ID,
+  NOTEPAD_LOWER_CLIP_ID,
+] as const;
 
 /** Notepad width in world metres: note_hold leaves about 0.27 m between her wrists, measured on AvatarSample_A, and the pad sits between her palms. */
 export const NOTEPAD_WIDTH_M = 0.22;

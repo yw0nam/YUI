@@ -68,6 +68,7 @@ export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export type { AttentionPhase } from "./expression/gaze/attention";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
+export { NOTEPAD_CLIP_IDS } from "./held-notepad/presentation";
 export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
 export type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
