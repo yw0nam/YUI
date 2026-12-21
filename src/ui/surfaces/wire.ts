@@ -20,8 +20,8 @@ import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
 import type { ToolStatus } from "../chips/status-label";
 import { transcriptBacklog } from "../message/backlog";
-import type { BubbleLook } from "../message/speech-bubble";
 import type { MessagePlate } from "../message/message-plate";
+import type { BubbleLook } from "../message/speech-bubble";
 import { createSurfaces, type Surfaces } from "./surfaces";
 import { createSurfacesRouter, type RoutedSurfaces } from "./surfaces-router";
 

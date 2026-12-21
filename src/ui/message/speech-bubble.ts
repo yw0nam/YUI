@@ -58,6 +58,8 @@ export interface SpeechBubble {
   keepOpen(on: boolean): void;
   /** Calls back true when a line begins or other content shows, false on every hide; returns the unsubscribe. */
   onShown(listener: (shown: boolean) => void): () => void;
+  /** Calls back the line's look when one of her lines starts to occupy the bubble or its look changes, null when occupation ends; returns the unsubscribe. */
+  onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
   /** Lift the bubble above the input by totalOffsetPx (input bottom + input height + gap). */
   liftAboveInput(totalOffsetPx: number): void;
   /** Restore the bubble's default (input-closed) position. */
@@ -164,6 +166,15 @@ export function createSpeechBubble(
   let heldLineCleared = false;
   // Whether one of her lines occupies the bubble.
   const lineOccupies = (): boolean => lineLook !== null && !voiceOnly.isHidden();
+  const lineListeners = new Set<(line: { look: BubbleLook } | null) => void>();
+  let reportedLineLook: BubbleLook | null = null;
+  function syncLine(): void {
+    const next = lineOccupies() ? lineLook : null;
+    if (next === reportedLineLook) return;
+    reportedLineLook = next;
+    const value = next === null ? null : { look: next };
+    for (const listener of lineListeners) listener(value);
+  }
   const shownListeners = new Set<(shown: boolean) => void>();
   const notifyShown = (shown: boolean): void => {
     for (const listener of shownListeners) listener(shown);
@@ -285,11 +296,15 @@ export function createSpeechBubble(
     clearSpeechActions();
     lineLook = null;
     heldLineCleared = false;
-    if (recede?.enterPill()) return;
+    if (recede?.enterPill()) {
+      syncLine();
+      return;
+    }
     clearBubbleClasses(bubbleEl);
     bubbleEl.hidden = true;
     paging.clear();
     bubbleQuote.hidden = true;
+    syncLine();
   }
 
   const hasRenderedLink = (): boolean => bubbleText.querySelector("a[href]") !== null;
@@ -307,6 +322,7 @@ export function createSpeechBubble(
       clearBubbleClasses(bubbleEl);
       bubbleEl.hidden = true;
     }
+    syncLine();
   }
 
   function revealVoiceHidden(): void {
@@ -319,6 +335,7 @@ export function createSpeechBubble(
     bubbleEl.classList.toggle("is-typing", paging.isTyping());
     showNextFrame();
     notifyShown(true);
+    syncLine();
     scrollBubbleToEnd(true);
     settleIntoDwell();
   }
@@ -418,6 +435,7 @@ export function createSpeechBubble(
     bubbleEl.classList.add("is-streaming", "is-typing");
     showNextFrame();
     notifyShown(true);
+    syncLine();
   }
 
   function restoreSpeech(): void {
@@ -457,6 +475,7 @@ export function createSpeechBubble(
     paging.recut();
     showNextFrame();
     notifyShown(true);
+    syncLine();
     scrollBubbleToEnd(true);
     if (!deferred) settleIntoDwell();
   }
@@ -482,6 +501,7 @@ export function createSpeechBubble(
         lineLook = null;
         heldLineCleared = false;
       }
+      syncLine();
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
@@ -500,6 +520,7 @@ export function createSpeechBubble(
     bubbleEl.hidden = false;
     showNextFrame();
     notifyShown(true);
+    syncLine();
   }
 
   function release(hasContent: boolean): void {
@@ -564,6 +585,7 @@ export function createSpeechBubble(
     if (decision === "keep-hidden") {
       if (bubbleEl.classList.contains("is-visible")) {
         voiceOnly.clearHidden();
+        syncLine();
         settleIntoDwell();
         return;
       }
@@ -617,6 +639,7 @@ export function createSpeechBubble(
     heldLineCleared = false;
     recede?.reset();
     notifyShown(false);
+    syncLine();
     paging.stop();
     cancelShowFrame();
     clearBubbleClasses(bubbleEl);
@@ -643,6 +666,7 @@ export function createSpeechBubble(
     if (!on && heldLineCleared) {
       heldLineCleared = false;
       lineLook = null;
+      syncLine();
     }
   }
 
@@ -855,6 +879,10 @@ export function createSpeechBubble(
     onShown(listener) {
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
+    },
+    onLineChange(listener) {
+      lineListeners.add(listener);
+      return () => lineListeners.delete(listener);
     },
     liftAboveInput,
     resetPosition,

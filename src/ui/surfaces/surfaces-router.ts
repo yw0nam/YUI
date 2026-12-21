@@ -12,6 +12,7 @@ import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { SkillSubmitHandler } from "../commands/command-input";
+import type { BubbleLook } from "../message/speech-bubble";
 import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
 import type { DraftSurfaces, Surfaces } from "./surfaces";
 
@@ -21,6 +22,8 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   onSubmit(cb: GatedSubmitHandler): void;
   /** Set the send gate that activates the held files before a submit, or drop it. */
   setSubmitGate(gate: SubmitGate | null): void;
+  /** Subscribes to the line occupying the character window's own bubble; returns the unsubscribe. */
+  onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
 }
 
 interface SurfacesRouterOptions {
@@ -221,6 +224,7 @@ export function createSurfacesRouter({
     finishSpeech: (...args) => line().finishSpeech(...args),
     speechPlayback: (event: SentencePlayback) => line().speechPlayback(event),
     hideSpeech: () => line().hideSpeech(),
+    onLineChange: (listener) => local.onLineChange(listener),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
     showSpeechActions: (actions) => speech().showSpeechActions(actions),
