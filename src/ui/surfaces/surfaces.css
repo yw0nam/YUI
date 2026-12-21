@@ -1160,9 +1160,16 @@
   z-index: 3;
 }
 
-/* Ruled lines pitched at 1.75em on the visible text span only, leaving the measuring clone untouched. */
 .yui-bubble[data-look="paper"] .yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text {
   display: block;
+}
+
+/* Ruled lines pitched at 1.75em on the visible text span only, leaving the measuring clone untouched; they show once
+   the line has settled, since a block still to arrive would take them away mid-line. */
+.yui-bubble[data-look="paper"]:not(.is-typing, .is-streaming) .yui-bubble__scroll:not(
+    .yui-bubble__measure
+  )
+  > .yui-bubble__text {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
