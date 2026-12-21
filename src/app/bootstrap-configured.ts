@@ -114,7 +114,7 @@ import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
-import { wireGaze, wireHitTest } from "./stage/wire-stage";
+import { wireGaze, wireHitTest, wireReactionMarks } from "./stage/wire-stage";
 import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
@@ -271,6 +271,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       screenKnobSettings,
       presenceSettings,
       gazeSettings,
+      reactionMarksSettings,
+      dominantHandSettings,
       climbSettings,
       fallSettings,
       entranceSettings,
@@ -638,6 +640,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       }),
     );
     const gaze = wireGaze({ renderer, gazeSettings, cursor, register });
+    wireReactionMarks({ renderer, reactionMarksSettings, dominantHandSettings, register });
     const shiftStaging = wireShiftStaging({
       root,
       stage,

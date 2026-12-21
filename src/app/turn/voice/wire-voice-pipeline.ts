@@ -38,6 +38,7 @@ type VoiceRenderer = Pick<
   | "stopMouth"
   | "showFace"
   | "showFaceBeneath"
+  | "showReactionMark"
   | "playMotion"
   | "endStateMotion"
   | "setAttentionPhase"

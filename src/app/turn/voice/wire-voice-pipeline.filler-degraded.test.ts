@@ -84,6 +84,7 @@ function setup(customPool: FillerPool): VoicePipeline {
       playMotion: vi.fn(() => null),
       endStateMotion: vi.fn(),
       setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces,
     turnLog: createTurnLog(),

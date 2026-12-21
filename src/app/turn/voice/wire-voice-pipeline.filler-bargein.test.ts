@@ -71,6 +71,7 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
       playMotion: vi.fn(() => null),
       endStateMotion: vi.fn(),
       setAttentionPhase: vi.fn(),
+      showReactionMark: vi.fn(),
     },
     surfaces: {
       beginSpeech: vi.fn(),

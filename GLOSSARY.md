@@ -367,8 +367,12 @@ One of the stylized 3D panels in her scene that stand for a kind of tool call: a
 _Avoid_: tool window, tool card
 
 **Puzzled reaction**:
-Client staging at a tool panel when a call of the held kind fails or runs 10 s: she loops through puzzled poses until the next call of that kind succeeds, then leaves through a solved clip. Its loop and clips are described in `docs/agent-guide/design/tool-panels.md`.
+Client staging at a tool panel when a call of the held kind fails or runs 10 s: she loops through puzzled poses until the next call of that kind succeeds, then leaves through a solved clip with the question mark and light bulb Reaction marks. Its loop and clips are described in `docs/agent-guide/design/tool-panels.md`.
 _Avoid_: confused loop, error reaction, thinking loop
+
+**Reaction mark**:
+A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, or during the Puzzled reaction (the question mark and light bulb are members).
+_Avoid_: emote, emoji, sticker, effect
 
 **Bubble display**:
 The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.

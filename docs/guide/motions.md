@@ -86,6 +86,8 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `quit_take` | oneshot | no | She reaches for the Quit pill and hugs it to her chest, keeping its last frame until she puts it back or lets go. `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. Plays mirrored when Quit sits on her screen right. | Authored (YUI) | 3.0s |
 | `quit_return` | oneshot | no | She sets the held Quit pill back into the Character menu and settles upright. `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. Plays mirrored when Quit sits on her screen right. | Authored (YUI) | 2.8s |
 
+Touch reactions also read `tap.closeness_emotions`, `tap.region_marks`, `tap.closeness_marks`, and `tap.spam_mark` in `configs/avatar.json` (showing `angry` face and `anger` mark at `distant`, and `anger` on the fourth tap inside `spam_window_ms`).
+
 ### Walk
 
 `walk` is the ambient floor or foreign-window-top stroll, played by the client's walk schedulers while the OS window translates along the supporting edge.

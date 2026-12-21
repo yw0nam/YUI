@@ -440,6 +440,43 @@ describe("validateAvatar — tap touch reactions", () => {
     );
   });
 
+  it("keeps configured closeness_emotions, region_marks, closeness_marks, and spam_mark", () => {
+    const out = validateAvatar(
+      FILE,
+      avatarWith({
+        tap: {
+          closeness_emotions: { head: { distant: "angry" } },
+          region_marks: { head: "note", chest: "blush", hips: "blush" },
+          closeness_marks: { head: { closer: "heart", distant: "anger" } },
+          spam_mark: "anger",
+        },
+      }),
+    );
+    expect(out.tap.closeness_emotions).toEqual({ head: { distant: "angry" } });
+    expect(out.tap.region_marks).toEqual({ head: "note", chest: "blush", hips: "blush" });
+    expect(out.tap.closeness_marks).toEqual({ head: { closer: "heart", distant: "anger" } });
+    expect(out.tap.spam_mark).toBe("anger");
+  });
+
+  it("rejects malformed reaction mark config entries", () => {
+    expectIssue(
+      avatarWith({ tap: { region_marks: { head: "emoji" } } }),
+      "tap.region_marks.head must be a valid reaction mark id",
+    );
+    expectIssue(
+      avatarWith({ tap: { closeness_marks: { head: { neutral: "note" } } } }),
+      "tap.closeness_marks.head.neutral is an unknown key",
+    );
+    expectIssue(
+      avatarWith({ tap: { spam_mark: "wave" } }),
+      "tap.spam_mark must be a valid reaction mark id",
+    );
+    expectIssue(
+      avatarWith({ tap: { closeness_emotions: { feet: { distant: "angry" } } } }),
+      "tap.closeness_emotions.feet is an unknown key",
+    );
+  });
+
   it("rejects malformed region_cues", () => {
     expectIssue(avatarWith({ tap: { region_cues: "nope" } }), "tap.region_cues must be an object");
     expectIssue(
@@ -1671,6 +1708,22 @@ describe("validateAvatar — characterization", () => {
           chest: "embarrassed",
           hips: "embarrassed",
         },
+        closeness_emotions: {
+          head: { distant: "angry" },
+          chest: { distant: "angry" },
+          hips: { distant: "angry" },
+        },
+        region_marks: {
+          head: "note",
+          chest: "blush",
+          hips: "blush",
+        },
+        closeness_marks: {
+          head: { closer: "heart", distant: "anger" },
+          chest: { distant: "anger" },
+          hips: { distant: "anger" },
+        },
+        spam_mark: "anger",
         region_cues: {
           head: {
             label: "head patted",
