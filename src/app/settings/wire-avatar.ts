@@ -21,6 +21,7 @@ import {
   localStorageSpeakerEndpointStorage,
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
+  NO_VOICE_ID,
   nextRevision,
   type SpeakerOption,
   type UserSpeakerOption,
@@ -223,7 +224,7 @@ export function wireSpeakerSelection(deps: {
   // the panel is needed early. After config loads, refreshVoiceList injects the server-reported
   // voice list and default.
   const speakerSelection = createSpeakerSelection({
-    defaultValue: "",
+    defaultValue: NO_VOICE_ID,
     storage: localStorageSpeakerStorage(),
     userStorage: localStorageUserSpeakerStorage(),
     endpointStorage: localStorageSpeakerEndpointStorage(),

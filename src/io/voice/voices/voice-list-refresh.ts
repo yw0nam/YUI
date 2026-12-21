@@ -12,7 +12,7 @@ import type { Logger } from "../../../logger";
 import { selectFetch } from "../../http/select-fetch";
 import type { ServerCheck } from "../../http/server-check";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
-import type { SpeakerOption, SpeakerOwner } from "./speaker-selection";
+import { NO_VOICE_ID, type SpeakerOption, type SpeakerOwner } from "./speaker-selection";
 import { type VoiceSchemaStore, voiceSchemaScopeOf } from "./voice-schema-store";
 
 /** The endpoints fields this needs, or null when config is not loaded yet. */
@@ -75,7 +75,7 @@ export function createVoiceListRefresh(deps: {
       // Clear the previous scope's voices before the owner moves, so no subscriber sees them under it.
       const changed = listedScope !== undefined && manifestScope !== listedScope;
       if (changed) {
-        speakerSelection.setManifest({ available: [], defaultValue: "" });
+        speakerSelection.setManifest({ available: [], defaultValue: NO_VOICE_ID });
         voiceSchemaStore?.clear();
         listedScope = manifestScope;
       }
@@ -103,7 +103,7 @@ export function createVoiceListRefresh(deps: {
       const listedIds = voices.map((v) => v.id);
       // A configured default the server doesn't (yet) have must not be conjured into existence.
       const defaultId =
-        eps.tts_speaker && listedIds.includes(eps.tts_speaker) ? eps.tts_speaker : "";
+        eps.tts_speaker && listedIds.includes(eps.tts_speaker) ? eps.tts_speaker : NO_VOICE_ID;
       // A user-imported voice is uploaded to the server under its own id — once relisted it would
       // collide as a "bundled" entry and the store's bundled-wins rule would strip the user's
       // richer option (label + asset:// ref_url). Exclude user-owned ids from the bundled manifest
