@@ -357,6 +357,10 @@ export interface Renderer {
   setMouthTape(on: boolean): void;
   /** Whether the Mouth tape is on her mouth: asked for, and the loaded VRM gave a mouth. */
   isMouthTaped(): boolean;
+  /** Shows or hides the held Notepad she holds in both hands. */
+  setNotepad(on: boolean): void;
+  /** Whether the held Notepad is visible on screen. */
+  isNotepadHeld(): boolean;
   /** Stop rAF loop + release GPU resources. */
   dispose(): void;
 }

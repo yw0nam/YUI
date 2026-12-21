@@ -3,6 +3,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { Logger } from "../../logger";
+import { captureFacingHands, type FacingHands, facingLocalToWorld } from "../geometry/facing-frame";
 import { projectToScreen } from "../geometry/probe/perch-geometry";
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
@@ -86,9 +87,12 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
   let returnBlendS = 0;
   let switching = false;
 
-  const rootOrigin = new THREE.Vector3();
-  const wrL = new THREE.Vector3();
-  const wrR = new THREE.Vector3();
+  const facingHands: FacingHands = {
+    facingYaw: 0,
+    origin: new THREE.Vector3(),
+    leftWrist: new THREE.Vector3(),
+    rightWrist: new THREE.Vector3(),
+  };
   const handsMid = new THREE.Vector3();
   const hugPocketPos = new THREE.Vector3();
   const contactLocalPos = new THREE.Vector3();
@@ -136,11 +140,6 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
     }
   }
 
-  function worldToFacingLocal(world: THREE.Vector3, facingYaw: number, out: THREE.Vector3): void {
-    out.copy(world).sub(rootOrigin);
-    if (facingYaw !== 0) out.applyAxisAngle(Y_AXIS, -facingYaw);
-  }
-
   function applyFacingPose(
     localPos: THREE.Vector3,
     localQuat: THREE.Quaternion,
@@ -148,9 +147,7 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
   ): void {
     lastLocalPos.copy(localPos);
     lastLocalQuat.copy(localQuat);
-    art.mesh.position.copy(localPos);
-    if (facingYaw !== 0) art.mesh.position.applyAxisAngle(Y_AXIS, facingYaw);
-    art.mesh.position.add(rootOrigin);
+    facingLocalToWorld(localPos, facingHands.origin, facingYaw, art.mesh.position);
     if (facingYaw !== 0) {
       yawQuat.setFromAxisAngle(Y_AXIS, facingYaw);
       art.mesh.quaternion.copy(yawQuat).multiply(localQuat);
@@ -424,13 +421,8 @@ export function createHeldPill(deps: HeldPillDeps): HeldPillParticipant {
       const timeS = motion.currentTime();
       if (timeS === null) return;
 
-      currentVrm.scene.updateMatrixWorld(true);
-      const facingYaw = currentVrm.scene.rotation.y - baseYaw;
-      rootOrigin.copy(currentVrm.scene.position);
-      leftHandBone.getWorldPosition(wrL);
-      rightHandBone.getWorldPosition(wrR);
-      worldToFacingLocal(wrL, facingYaw, wrL);
-      worldToFacingLocal(wrR, facingYaw, wrR);
+      captureFacingHands(facingHands, currentVrm.scene, baseYaw, leftHandBone, rightHandBone);
+      const { facingYaw, leftWrist: wrL, rightWrist: wrR } = facingHands;
 
       handsMid.copy(wrL).add(wrR).multiplyScalar(0.5);
       const forearmsFrontZ = Math.min(wrL.z, wrR.z);

@@ -355,6 +355,13 @@ An X of two off-white strips with a dark outline on her mouth, drawn on the hit-
 - **Spec:** [`docs/agent-guide/design/mouth-tape.md`](docs/agent-guide/design/mouth-tape.md)
 - **Surface:** `src/renderer/mouth-tape`
 
+### Notepad
+
+An opaque paper sheet with a binding along the top and a few scribble strokes that read as handwriting and carry no letters, drawn on the hit-test-skipped layer as a flat plane she holds in both hands at her chest. It is 22 cm wide and 28 cm tall, sized to sit between her palms, shows while her voice cannot speak and one of her lines is on the speech bubble, and fades in over 0.14 s from halfway through the raise and out over 0.14 s when it lowers.
+
+- **Spec:** [`docs/agent-guide/design/notepad.md`](docs/agent-guide/design/notepad.md)
+- **Surface:** `src/renderer/held-notepad`
+
 ### Boot-failure notice
 
 A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger uppercase title names the failure, and a quiet dismiss button removes the notice.

@@ -37,6 +37,7 @@ import { type AlphaHitTest, createAlphaHitTest } from "./geometry/hit/alpha-hit-
 import { clientToStage } from "./geometry/hit/stage-coords";
 import { SEAT_DROP_DEFAULT } from "./geometry/probe/perch-geometry";
 import { createScreenProbes } from "./geometry/probe/screen-probes";
+import { createHeldNotepad } from "./held-notepad/held-notepad";
 import { createHeldPill } from "./held-pill/held-pill";
 import { createLanding } from "./landing";
 import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
@@ -288,6 +289,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     mountHeight: () => mount.clientHeight || 1,
     log,
   });
+  const heldNotepad = createHeldNotepad({ scene, motion, clips });
   const mouthTape = createMouthTape();
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
@@ -301,6 +303,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     toolPanels,
     reactionMarks: reactionMarks.participant(camera),
     heldPill,
+    heldNotepad,
     mouthTape,
     bottomEdgeIk,
     gaze,
@@ -553,6 +556,8 @@ export function createRenderer(options: RendererOptions): Renderer {
     onHeldPill: heldPill.on,
     setMouthTape: mouthTape.set,
     isMouthTaped: mouthTape.isOn,
+    setNotepad: heldNotepad.set,
+    isNotepadHeld: heldNotepad.isHeld,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
@@ -562,6 +567,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       toolPanels.dispose();
       reactionMarks.dispose();
       heldPill.dispose();
+      heldNotepad.dispose();
       mouthTape.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
