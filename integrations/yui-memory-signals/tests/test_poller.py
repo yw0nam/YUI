@@ -692,3 +692,17 @@ def test_cli_rejects_non_http_url_scheme(servers, tmp_path, monkeypatch, capsys,
     assert value not in captured.err
     assert memory_srv.requests == []
     assert yui_srv.requests == []
+
+
+def test_cli_rejects_api_key_flag(servers, tmp_path, monkeypatch):
+    memory_srv, yui_srv = servers
+    monkeypatch.setenv("YUI_MEMORY_URL", memory_srv.base_url)
+    monkeypatch.delenv("YUI_MEMORY_API_KEY", raising=False)
+    monkeypatch.setenv("YUI_SIGNALS_URL", f"{yui_srv.base_url}/presets/alice/signals")
+    monkeypatch.setenv("YUI_MEMORY_SIGNALS_STATE", str(tmp_path / "state.json"))
+
+    with pytest.raises(SystemExit) as excinfo:
+        poller.main(["--once", "--api-key", "mem-key"])
+
+    assert excinfo.value.code == 2
+    assert memory_srv.requests == []
