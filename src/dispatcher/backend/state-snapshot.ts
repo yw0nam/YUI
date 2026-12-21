@@ -8,6 +8,7 @@ import type {
   ClientContext,
   FrontmostState,
   Holding,
+  Mouth,
   OutputState,
   Place,
   StateCore,
@@ -30,6 +31,7 @@ export interface StateReaderPorts {
   body(): BodyState;
   place(): Place;
   holding(): Holding;
+  mouth(): Mouth;
   away(): AwayKind;
   output(): OutputState;
   frontmost(): FrontmostState | undefined;
@@ -148,6 +150,7 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
         for_min: minutesSince(ledger.since, at),
         place: ports.place(),
         holding: ports.holding(),
+        mouth: ports.mouth(),
         away: ports.away(),
       },
       output: ports.output(),

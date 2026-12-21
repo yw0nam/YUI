@@ -169,6 +169,7 @@ const STILL = {
   for_min: 0,
   place: "desktop" as const,
   holding: null,
+  mouth: null,
   away: null,
 };
 
@@ -291,6 +292,29 @@ describe("renderClientContext — body line", () => {
         holding: "quit_pill" as const,
       },
       "body: standing, holding the Quit pill (for 0min)",
+    ],
+    [
+      "mouth taped",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: "taped" as const,
+      },
+      "body: standing, mouth taped (for 4min)",
+    ],
+    [
+      "mouth taped while holding the Quit pill",
+      {
+        posture: { state: "standing" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 4,
+        mouth: "taped" as const,
+        holding: "quit_pill" as const,
+      },
+      "body: standing, mouth taped, holding the Quit pill (for 4min)",
     ],
     [
       "stepped aside",

@@ -29,6 +29,7 @@ function deps(over: Partial<WiringDeps> = {}): WiringDeps {
     selfId: () => "default",
     bubbleMode: () => "voice_only",
     holding: () => null,
+    mouth: () => null,
     away: () => null,
     vrm: () => null,
     threads: null,
@@ -58,6 +59,7 @@ describe("wireStateReader", () => {
       for_min: 5,
       place: "settings_stage",
       holding: null,
+      mouth: null,
       away: null,
     });
     expect(core.output).toEqual({ voice: "unreachable", bubble: "voice_only" });

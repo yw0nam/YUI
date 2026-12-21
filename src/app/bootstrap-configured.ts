@@ -419,6 +419,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       selfId: presetIdForWindow,
       bubbleMode: () => settings.bubbleDisplaySettings.get().mode,
       holding: () => playful.quitTake.holding(),
+      mouth: () => null,
       away: hold.awayKind,
       vrm: () => {
         const active = vrmSelection.getActive();

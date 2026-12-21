@@ -12,6 +12,7 @@ const STATE: StateSnapshot = {
     for_min: 0,
     place: "desktop",
     holding: null,
+    mouth: null,
     away: null,
     position: { x: 0, y: 0, monitor: 0 },
     moving: false,

@@ -61,6 +61,7 @@ export type {
   // Face blink
   LidExpressionKey,
   MoodFact,
+  Mouth,
   // Motion
   MotionKind,
   MotionRegistry,

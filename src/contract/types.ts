@@ -304,6 +304,8 @@ export interface AvatarPosition {
 export type Place = "desktop" | "settings_stage";
 /** What she holds, if anything: the Quit pill during a Quit take. */
 export type Holding = "quit_pill" | null;
+/** What is on her mouth, if anything: the Mouth tape while her voice cannot speak. */
+export type Mouth = "taped" | null;
 /** What keeps her away, if anything: manual Step aside, a presentation hold, or the OS screen lock. */
 export type AwayKind = "stepped_aside" | "presenting" | "screen_locked" | null;
 
@@ -321,6 +323,7 @@ export interface StateBody {
   for_min: number;
   place: Place;
   holding: Holding;
+  mouth: Mouth;
   away: AwayKind;
 }
 
