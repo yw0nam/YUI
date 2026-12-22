@@ -1923,6 +1923,21 @@ describe("Voice only mode (character window)", () => {
     }).toEqual({ hidden: false, visible: true });
   });
 
+  it("shows a written reply in Voice only to its end, and hides the spoken one after it", () => {
+    s.beginSpeech(REPLY, { written: true });
+    s.pushSpeech("Written ");
+    vi.advanceTimersByTime(20);
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+    // The display mode is chosen again mid-line; a line with no voice stays readable.
+    setMode("voice_only");
+    s.pushSpeech("reply.");
+    expect(bubble().classList.contains("is-visible")).toBe(true);
+
+    s.beginSpeech(REPLY);
+    s.pushSpeech("Spoken reply.");
+    expect(bubble().classList.contains("is-visible")).toBe(false);
+  });
+
   it("always shows asides, greetings and app notices in Voice only", () => {
     s.beginSpeech(REPLY);
     s.pushSpeech("Hidden reply.");

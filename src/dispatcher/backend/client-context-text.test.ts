@@ -58,7 +58,7 @@ describe("renderClientContext — do not disturb line", () => {
     [
       "a Focus with a goal and one waiting item",
       { kind: "focus", goal: "the\nreport", waiting: 1 },
-      'do not disturb: the character is in a focus session the user started; the user is working on "the report"; the character\'s replies are written, not spoken; 1 item waits in yui.waiting',
+      'do not disturb: the character is in a focus session the user started; the goal the user wrote is "the report"; the character\'s replies are written, not spoken; 1 item waits in yui.waiting',
     ],
     [
       "an off span",
@@ -1883,7 +1883,7 @@ describe("renderClientContext — exhaustiveness", () => {
         },
       },
       [
-        'trigger: focus ended (planned 25min, finished after 25min; goal "the report"; a 5min break started)',
+        'trigger: focus ended (planned 25min, finished after 25min; the goal the user wrote is "the report"; a 5min break started)',
       ],
     ],
     [
@@ -1897,7 +1897,7 @@ describe("renderClientContext — exhaustiveness", () => {
     [
       "focus-break-ended",
       { kind: "focus", focus_break_ended: { planned_min: 25, goal: "the report" } },
-      ['trigger: focus break ended (planned 25min; goal "the report")'],
+      ['trigger: focus break ended (planned 25min; the goal the user wrote is "the report")'],
     ],
     [
       "focus-break-ended without a goal",
@@ -2220,7 +2220,7 @@ describe("renderClientContext — wording overrides", () => {
         trigger: { kind: "user" },
       },
       { dnd_focus: "focusing[{{goal}}|{{waiting}}]" },
-      'do not disturb: focusing[; the user is working on "the report"|; 3 items wait in yui.waiting]',
+      'do not disturb: focusing[; the goal the user wrote is "the report"|; 3 items wait in yui.waiting]',
     ],
     [
       "dnd_off_span",
