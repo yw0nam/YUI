@@ -12,6 +12,7 @@ import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
+import { type WindowActiveHours, wireNextBlock } from "../features/active-hours";
 import { createAddressedProducer } from "../features/addressed";
 import { wireAskPerformance } from "../features/ask";
 import type { CharacterMenuHost } from "../features/character-menu";
@@ -114,6 +115,7 @@ export interface BootstrapCollaborators extends TurnCoreCollaborators {
 /** The pet window's own handles, on top of what the chat turn reads. */
 interface Phase1Handles extends TurnCorePhase1 {
   bound?: boolean;
+  activeHours: TurnCorePhase1["activeHours"] & Pick<WindowActiveHours, "subscribeBreakEnded">;
   /** The window's Threads client, feeding the two tools and the waiting line; null outside main. */
   threads: ThreadsClient | null;
   ambient: Tier1Engine;
@@ -756,6 +758,8 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
+    const isChatOnBubble = (): boolean =>
+      phase1.getMode() === "docked" && !phase1.unifiedShown.get();
     if (isTauri() && phase1.bound !== true) {
       register(
         wireLoginQuestion({
@@ -766,7 +770,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           asked: () => loginQuestionSettings.get().enabled,
           markAsked: () => loginQuestionSettings.setEnabled(true),
           isFree: () => availability.isConversationFree() && !hold.held(),
-          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+          isChatOnBubble,
           openSettings: phase1.openSettings,
         }).dispose,
       );
@@ -780,6 +784,19 @@ const realFactories: ConfiguredBootstrapFactories = {
       t,
       register,
     });
+    if (phase1.bound !== true) {
+      // After the voice notices, so her question's buttons win when one utterance's end brings both.
+      register(
+        wireNextBlock({
+          voice,
+          surfaces,
+          activeHours: phase1.activeHours,
+          restSettings: settings.restSettings,
+          isChatOnBubble,
+          log,
+        }),
+      );
+    }
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {

@@ -234,6 +234,8 @@ const en: Record<string, string> = {
   "character_menu.time_left": "{n} min left",
   "character_menu.focus_goal": "What are you working on?",
   "character_menu.focus_start": "Start, {n} min",
+  "focus.another": "Another {n} min",
+  "focus.not_now": "Not now",
   "character_menu.quiet_at": "Quiet · {time}",
   "character_menu.quiet": "Quiet",
   "character_menu.resting_until": "Resting until {time}",

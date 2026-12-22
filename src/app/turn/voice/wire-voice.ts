@@ -40,7 +40,7 @@ export interface VoiceHost {
 export interface TurnVoice extends VoicePipeline {
   onUtteranceStart(cb: () => void): () => void;
   onUtteranceEnd(
-    cb: (identity: UtteranceIdentity, ended?: "complete" | "interrupted") => void,
+    cb: (identity: UtteranceIdentity, ended: "complete" | "interrupted") => void,
   ): () => void;
 }
 
@@ -148,7 +148,7 @@ export function wireTurnVoice(deps: {
   let strollingRef: { isStrolling(): boolean } | null = null;
   const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
-  const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
+  const utteranceEndListeners = new Set<Parameters<TurnVoice["onUtteranceEnd"]>[0]>();
   const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;
   const voice = createPipeline({
     renderer,
@@ -182,7 +182,7 @@ export function wireTurnVoice(deps: {
     },
     onUtteranceEnd: (ended, split, identity) => {
       previousTurn.utteranceEnd(ended, split, identity);
-      for (const cb of utteranceEndListeners) cb(identity);
+      for (const cb of utteranceEndListeners) cb(identity, ended);
     },
     onBargeIn: () => webSocketTurns.cut(),
     onAudioOwed: deps.onAudioOwed,
