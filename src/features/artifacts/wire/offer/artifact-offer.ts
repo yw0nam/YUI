@@ -49,6 +49,7 @@ export function createArtifactOffer(deps: {
   log: Pick<Logger, "info" | "warn">;
 }): {
   show(input: ShowArtifactInput): Promise<ArtifactShowResult>;
+  openOffered(id: string): Promise<ArtifactShowResult>;
   offer(input: ShowArtifactInput, turnId: string | undefined): { id: string } | { error: string };
   refusal(turnId: string | undefined): string | null;
   noteShown(id: string): void;
@@ -226,5 +227,13 @@ export function createArtifactOffer(deps: {
     lastEnded = null;
   }
 
-  return { show, offer, refusal, noteShown, reset, dispose };
+  return {
+    show,
+    openOffered: async (_id) => ({ error: "stub" }),
+    offer,
+    refusal,
+    noteShown,
+    reset,
+    dispose,
+  };
 }

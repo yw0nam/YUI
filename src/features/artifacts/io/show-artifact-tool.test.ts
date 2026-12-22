@@ -8,6 +8,7 @@ type ToolDeps = Parameters<typeof createShowArtifactTool>[0];
 const toolWith = (overrides: Partial<ToolDeps> = {}) =>
   createShowArtifactTool({
     show: vi.fn(async () => ({ id: "a1", updated: false })),
+    openOffered: vi.fn(async () => ({ id: "o1", updated: false })),
     offer: vi.fn(() => ({ id: "o1" })),
     refusal: vi.fn(() => null),
     ...overrides,
@@ -22,7 +23,7 @@ describe("createShowArtifactTool", () => {
     expect(tool.oneWay).toBeUndefined();
     expect(tool.waitMs).toBe(15_000);
     expect(tool.definition.function.parameters.additionalProperties).toBe(false);
-    expect(tool.definition.function.parameters.required).toEqual(["title", "kind", "content"]);
+    expect(tool.definition.function.parameters.required).toEqual([]);
   });
 
   it("rejects missing, malformed, and unknown fields without calling show", async () => {
@@ -194,5 +195,53 @@ describe("createShowArtifactTool", () => {
     ).toBe('error: nothing to show after stripping <script>; see yui.guide.read("artifact-html")');
     expect(offer).toHaveBeenCalledTimes(1);
     expect(show).not.toHaveBeenCalled();
+  });
+
+  it("opens an offered sheet from its id alone without title, kind or content", async () => {
+    const openOffered = vi.fn(async () => ({ id: "o1", updated: false }));
+    const show = vi.fn(async () => ({ id: "a1", updated: false }));
+    const offer = vi.fn(() => ({ id: "o1" }));
+    const tool = toolWith({ openOffered, show, offer });
+
+    expect(await tool.execute({ artifact_id: "o1" }, undefined, { turnId: "t1" })).toBe(
+      "ok: shown o1",
+    );
+    expect(openOffered).toHaveBeenCalledExactlyOnceWith("o1");
+    expect(show).not.toHaveBeenCalled();
+    expect(offer).not.toHaveBeenCalled();
+  });
+
+  it("answers an id-only refusal before opening the offered sheet", async () => {
+    const openOffered = vi.fn(async () => ({ id: "o1", updated: false }));
+    const refusal = vi.fn(
+      () => "error: a Focus is running; keep the sheet and offer it when the Focus ends",
+    );
+    const tool = toolWith({ openOffered, refusal });
+
+    expect(await tool.execute({ artifact_id: "o1" }, undefined, { turnId: "t1" })).toBe(
+      "error: a Focus is running; keep the sheet and offer it when the Focus ends",
+    );
+    expect(openOffered).not.toHaveBeenCalled();
+  });
+
+  it("propagates the error for an id-only call with no offered sheet", async () => {
+    const openOffered = vi.fn(async () => ({
+      error: "no offered sheet has this id; send title, kind and content",
+    }));
+    const tool = toolWith({ openOffered });
+
+    expect(await tool.execute({ artifact_id: "other" })).toBe(
+      "error: no offered sheet has this id; send title, kind and content",
+    );
+  });
+
+  it("rejects a call with a missing title and another id", async () => {
+    const openOffered = vi.fn(async () => ({ id: "o1", updated: false }));
+    const tool = toolWith({ openOffered });
+
+    expect(await tool.execute({ kind: "text", content: "hi", artifact_id: "other" })).toBe(
+      "error: invalid field title",
+    );
+    expect(openOffered).not.toHaveBeenCalled();
   });
 });

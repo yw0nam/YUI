@@ -18,6 +18,7 @@ const INPUT: ShowArtifactInput = {
 
 const OFFER_ERROR = "open false works once per break, on the reply to a Focus that ended";
 const REFUSAL = "error: a Focus is running; keep the sheet and offer it when the Focus ends";
+const NO_OFFERED_SHEET = "no offered sheet has this id; send title, kind and content";
 
 function setup() {
   const ends = new Set<(identity: UtteranceIdentity, ended: "complete" | "interrupted") => void>();
@@ -183,12 +184,21 @@ it("the offer expires 60 s after the buttons show", () => {
   const beforeExpiry = [...s.info.mock.calls];
   vi.advanceTimersByTime(1);
 
-  expect({ beforeLine, beforeExpiry, afterExpiry: s.info.mock.calls }).toEqual({
+  expect({
+    beforeLine,
+    beforeExpiry,
+    afterExpiry: s.info.mock.calls,
+    trace: s.trace(),
+  }).toEqual({
     beforeLine: [["artifact_offered", { id, turn_id: "t1" }]],
     beforeExpiry: [["artifact_offered", { id, turn_id: "t1" }]],
     afterExpiry: [
       ["artifact_offered", { id, turn_id: "t1" }],
-      ["artifact_offer_dropped", { id, reason: "expired" }],
+      ["artifact_offer_expired", { id }],
+    ],
+    trace: [
+      { labels: BUTTONS, opts: OPTIONS },
+      { labels: [], opts: { for: LINE } },
     ],
   });
 });
@@ -263,11 +273,12 @@ it("the line ending complete again shows the buttons again for the time left", (
     trace: [
       { labels: BUTTONS, opts: OPTIONS },
       { labels: BUTTONS, opts: { for: LINE, expiresMs: 40_000 } },
+      { labels: [], opts: { for: LINE } },
     ],
     beforeExpiry: [["artifact_offered", { id, turn_id: "t1" }]],
     log: [
       ["artifact_offered", { id, turn_id: "t1" }],
-      ["artifact_offer_dropped", { id, reason: "expired" }],
+      ["artifact_offer_expired", { id }],
     ],
   });
 });
@@ -306,14 +317,14 @@ it("a second offer in the same break is refused and the next break's is accepted
   });
 });
 
-it("a retry focus.ended turn replaces an offer whose buttons never showed", () => {
+it("a retry focus.ended turn replaces an offer whose buttons never showed", async () => {
   const s = setup();
   const first = s.makeOffer("t1");
   s.setEvent("t2", "focus.ended");
   const retry = s.offer.offer(INPUT, "t2");
   const retryId = "id" in retry ? retry.id : "none";
   s.end({ turn_id: "t2", event_name: "focus.ended" });
-  s.offer.noteShown(first);
+  await s.offer.show({ ...INPUT, artifact_id: first });
 
   expect({ retry, trace: s.trace(), log: s.info.mock.calls }).toEqual({
     retry: { id: expect.stringMatching(/\S+/) },
@@ -361,20 +372,18 @@ it("refuses an unsolicited turn during a Focus, and neither a user's turn nor a 
 it.each([
   ["before the 60 s", 0],
   ["after the 60 s", 60_000],
-])("a spoken yes %s logs via turn and takes the buttons away", (_when, advanceMs) => {
+])("a spoken yes %s logs via turn and takes the buttons away", async (_when, advanceMs) => {
   const s = setup();
   const id = s.makeOffer("t1");
   s.end(LINE);
   vi.advanceTimersByTime(advanceMs);
-  s.offer.noteShown(id);
-  const expired: [string, unknown][] =
-    advanceMs > 0 ? [["artifact_offer_dropped", { id, reason: "expired" }]] : [];
+  await s.offer.show({ ...INPUT, artifact_id: id });
+  const expired: [string, unknown][] = advanceMs > 0 ? [["artifact_offer_expired", { id }]] : [];
+  const cleared: { labels: string[]; opts: SpeechActionOptions }[] =
+    advanceMs > 0 ? [{ labels: [], opts: { for: LINE } }] : [];
 
   expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
-    trace: [
-      { labels: BUTTONS, opts: OPTIONS },
-      { labels: [], opts: { for: LINE } },
-    ],
+    trace: [{ labels: BUTTONS, opts: OPTIONS }, ...cleared, { labels: [], opts: { for: LINE } }],
     log: [
       ["artifact_offered", { id, turn_id: "t1" }],
       ...expired,
@@ -409,7 +418,7 @@ it("a later spoken yes logs the open after Show it failed", async () => {
   s.end(LINE);
   s.press("Show it");
   await Promise.resolve();
-  s.offer.noteShown(id);
+  await s.offer.show({ ...INPUT, artifact_id: id });
 
   expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
     trace: [
@@ -423,10 +432,10 @@ it("a later spoken yes logs the open after Show it failed", async () => {
   });
 });
 
-it("a spoken yes before the buttons refuses a second offer in the same break", () => {
+it("a spoken yes before the buttons refuses a second offer in the same break", async () => {
   const s = setup();
   const id = s.makeOffer("t1");
-  s.offer.noteShown(id);
+  await s.offer.show({ ...INPUT, artifact_id: id });
   s.end(LINE);
   s.setEvent("t2", "focus.ended");
   const second = s.offer.offer(INPUT, "t2");
@@ -466,14 +475,117 @@ it("an offer after an interrupted line is accepted", () => {
   });
 });
 
-it("a spoken yes for an offer of an earlier break does nothing", () => {
+it("a spoken yes for an offer of an earlier break does nothing", async () => {
   const s = setup();
   const id = s.makeOffer("t1");
   s.setBreak({ focusStartedAt: 2000 });
-  s.offer.noteShown(id);
+  await s.offer.show({ ...INPUT, artifact_id: id });
 
   expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
     trace: [],
     log: [["artifact_offered", { id, turn_id: "t1" }]],
+  });
+});
+
+it.each([
+  ["before the 60 s", 0],
+  ["after the 60 s", 60_000],
+])("an id-only call %s opens the held sheet, logs via turn and takes the buttons away", async (_when, advanceMs) => {
+  const s = setup();
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  vi.advanceTimersByTime(advanceMs);
+  const result = await s.offer.openOffered(id);
+  const expired: { labels: string[]; opts: SpeechActionOptions }[] =
+    advanceMs > 0 ? [{ labels: [], opts: { for: LINE } }] : [];
+  const expiredLog: [string, unknown][] = advanceMs > 0 ? [["artifact_offer_expired", { id }]] : [];
+
+  expect({
+    result,
+    show: s.show.mock.calls,
+    trace: s.trace(),
+    log: s.info.mock.calls,
+  }).toEqual({
+    result: { id: "a1", updated: false },
+    show: [[{ ...INPUT, artifact_id: id }]],
+    trace: [{ labels: BUTTONS, opts: OPTIONS }, ...expired, { labels: [], opts: { for: LINE } }],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ...expiredLog,
+      ["artifact_offer_opened", { id, via: "turn" }],
+    ],
+  });
+});
+
+it("an id-only call after Not now answers no offered sheet", async () => {
+  const s = setup();
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  s.press("Not now");
+  const result = await s.offer.openOffered(id);
+
+  expect({
+    result,
+    show: s.show.mock.calls.length,
+    trace: s.trace(),
+    log: s.info.mock.calls,
+  }).toEqual({
+    result: { error: NO_OFFERED_SHEET },
+    show: 0,
+    trace: [{ labels: BUTTONS, opts: OPTIONS }],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_dropped", { id, reason: "not_now" }],
+    ],
+  });
+});
+
+it("an id-only call after the break answers no offered sheet", async () => {
+  const s = setup();
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  s.setBreak(null);
+  s.tickRest();
+  const result = await s.offer.openOffered(id);
+
+  expect({
+    result,
+    show: s.show.mock.calls.length,
+    trace: s.trace(),
+    log: s.info.mock.calls,
+  }).toEqual({
+    result: { error: NO_OFFERED_SHEET },
+    show: 0,
+    trace: [
+      { labels: BUTTONS, opts: OPTIONS },
+      { labels: [], opts: { for: LINE } },
+    ],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_dropped", { id, reason: "break_stopped" }],
+    ],
+  });
+});
+
+it("a second id-only call answers no offered sheet", async () => {
+  const s = setup();
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  const first = await s.offer.openOffered(id);
+  const second = await s.offer.openOffered(id);
+
+  expect({
+    first,
+    second,
+    show: s.show.mock.calls,
+    log: s.info.mock.calls,
+  }).toEqual({
+    first: { id: "a1", updated: false },
+    second: { error: NO_OFFERED_SHEET },
+    show: [[{ ...INPUT, artifact_id: id }]],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_opened", { id, via: "turn" }],
+    ],
   });
 });
