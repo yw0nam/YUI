@@ -900,6 +900,22 @@ describe("speech action — of one line, for a time", () => {
     expect([after, labels(), isVisible()]).toEqual([back, [], false]);
   });
 
+  it.each([
+    ["they are withdrawn", () => s.showSpeechActions([], { for: LINE })],
+    ["the user sends a message", () => s.quoteUser({ text: "hi", via: "text", images: 0 })],
+    ["her next line begins", () => say(OTHER)],
+    ["the bubble is closed", () => s.hideSpeech()],
+  ])("they do not come back when %s while an aside covers them", (_name, meanwhile) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    sayAside();
+    meanwhile();
+    s.settleQuote();
+    vi.advanceTimersByTime(DWELL + 100);
+
+    expect(labels()).toEqual([]);
+  });
+
   it("an empty list for a line drops only that line's, and leaves a dwell alone when none show", () => {
     say(OTHER);
     s.showSpeechActions(FIX);
