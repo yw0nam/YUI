@@ -29,11 +29,7 @@
  */
 
 import { isObject } from "../../config/validators/shared";
-import {
-  BACKEND_EVENT_NAME,
-  BACKEND_TIME_SENSITIVE_EVENT_NAME,
-  type ExpressArgs,
-} from "../../contract";
+import { BACKEND_TIME_SENSITIVE_EVENT_NAME, type ExpressArgs } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import { buildRenderRecord, type RenderRecord } from "../../io/chat/record/turn-record-log";
 import { isSilenceToken } from "../../io/chat/stream/silence-token";
@@ -56,7 +52,10 @@ const WAITING_LIMIT = 5;
 export interface RenderTurnDeps {
   turnOutput: TurnOutput;
   /** Which WebSocket turns the user stopped or held — a frame of one of them never plays. */
-  webSocketTurns: Pick<WebSocketTurns, "admit" | "rendered" | "cutCount" | "identity" | "ended">;
+  webSocketTurns: Pick<
+    WebSocketTurns,
+    "admit" | "rendered" | "cutCount" | "isOpened" | "identity" | "ended"
+  >;
   /** Conversation transcript — the reply half of a WebSocket turn lands here. */
   appendTranscript?: (entry: ChatHistoryEntry) => void;
   /** The preset a turn's reply was addressed to, when its turn called address_character. */
@@ -114,9 +113,6 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
 
   /** The turns that wait for her return, oldest first; `ended` once the backend closed the turn. */
   const waiting = new Map<string, { segments: RenderSegment[]; ended: boolean }>();
-
-  const isClientTurn = (turnId: string): boolean =>
-    deps.webSocketTurns.identity(turnId).event_name !== BACKEND_EVENT_NAME;
 
   function wait(turnId: string, segments: readonly RenderSegment[]): void {
     const kept = waiting.get(turnId) ?? { segments: [], ended: false };
@@ -271,7 +267,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   return {
     render(frame) {
       const { segments, timeSensitive } = takeTimeSensitive(frame.segments ?? []);
-      const isReply = !timeSensitive || !isClientTurn(frame.turn_id);
+      const isReply = !timeSensitive || !deps.webSocketTurns.isOpened(frame.turn_id);
       const admission = deps.webSocketTurns.admit(frame.turn_id, timeSensitive);
       if (admission === "cut") {
         log.info("render", {
@@ -312,7 +308,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
       if (!newest) return;
       waiting.clear();
       const [turnId, { ended }] = newest;
-      const isReply = !isClientTurn(turnId);
+      const isReply = !deps.webSocketTurns.isOpened(turnId);
       const segments = kept.flatMap(([, turn]) => turn.segments);
       // The rest of a turn still running joins this line; its render or its end closes it.
       if (isReply && !ended) {
@@ -332,7 +328,10 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
       const turnId = frame.turn_id;
       const { segments, timeSensitive } = takeTimeSensitive(frame.segments ?? []);
       // Sentences under a turn the client opened are that turn's reply, so its cut still drops them.
-      const admission = deps.webSocketTurns.admit(turnId, timeSensitive && !isClientTurn(turnId));
+      const admission = deps.webSocketTurns.admit(
+        turnId,
+        timeSensitive && !deps.webSocketTurns.isOpened(turnId),
+      );
       if (admission === "cut") {
         log.info("websocket.speech", {
           turn_id: turnId,

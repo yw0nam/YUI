@@ -52,6 +52,8 @@ export interface TurnEndHooks {
 export interface WebSocketTurns {
   /** The client sent this turn on the socket. */
   opened(turnId: string, eventName: string): void;
+  /** Whether the client opened this turn. */
+  isOpened(turnId: string): boolean;
   identity(turnId: string): UtteranceIdentity;
   /** A render of this turn was accepted for playback. */
   rendered(turnId: string): void;
@@ -132,6 +134,7 @@ export function createWebSocketTurns(
       addTurnId(eventNames, turnId, eventName);
       addTurnId(live, turnId);
     },
+    isOpened: (turnId) => eventNames.has(turnId),
     identity(turnId) {
       return { turn_id: turnId, event_name: eventNames.get(turnId) ?? BACKEND_EVENT_NAME };
     },
