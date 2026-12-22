@@ -11,6 +11,7 @@ pub enum LoginItemState {
     /// The user turned YUI off in the system's own settings.
     Blocked,
     /// This macOS has no login item service (`SMAppService`, macOS 13).
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Unsupported,
     /// A development build, or a system YUI registers no login item on.
     Unavailable,
