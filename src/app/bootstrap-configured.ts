@@ -34,15 +34,13 @@ import {
   type RefusedShortcutBridge,
   wireShortcutSetting,
 } from "../features/push-to-talk";
-import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
+import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import {
-  createClickThroughTray,
   createScreenLock,
   createStepAsideClient,
   createSuspension,
   type EffectiveHold,
-  wireClickThrough,
   wirePresentationHold,
 } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
@@ -67,7 +65,6 @@ import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
-import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
@@ -103,8 +100,8 @@ import { claimEntranceLaunch, planEntrance, wireEntrance } from "./stage/wire-en
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
+import { wirePetSenses } from "./stage/wire-pet-senses";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
-import { wireGaze, wireHitTest, wireReactionMarks } from "./stage/wire-stage";
 import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
@@ -255,9 +252,6 @@ const realFactories: ConfiguredBootstrapFactories = {
     };
     const {
       agentNotifySettings,
-      gazeSettings,
-      reactionMarksSettings,
-      dominantHandSettings,
       climbSettings,
       fallSettings,
       entranceSettings,
@@ -530,35 +524,17 @@ const realFactories: ConfiguredBootstrapFactories = {
       candidates: phase1.candidates,
       register,
     });
-    const cursor = createCursorSource({
-      getIntervalMs: () => config.get().avatar.hit_test.poll_interval_ms,
-    });
-    const hitTest = wireHitTest({
-      root,
-      renderer,
-      cursor,
-      getConfig: () => config.get().avatar.hit_test,
-      passthrough: phase1.clickThroughSettings.get().enabled,
-    });
-    register(hitTest.stop);
-    register(
-      wireClickThrough({
-        store: phase1.clickThroughSettings,
-        hitTest,
-        tray: createClickThroughTray(),
-      }),
-    );
-    const gaze = wireGaze({ renderer, gazeSettings, cursor, register });
-    wireReactionMarks({ renderer, reactionMarksSettings, dominantHandSettings, register });
-    const shiftStaging = wireShiftStaging({
+    const { hitTest, gaze } = wirePetSenses({
+      config,
       root,
       stage,
       overlay: surfaces.el,
       renderer,
-      relationsSwitch: settings.relationsSwitch,
+      clickThroughSettings: phase1.clickThroughSettings,
+      settings,
+      relationShift,
       register,
     });
-    relationShift.setStaging(shiftStaging);
 
     // The saved geometry applies before the faller places the window.
     const windowGeometry = await wireWindowGeometry({ register });
