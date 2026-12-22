@@ -146,8 +146,9 @@ trial and a decision. The numbered steps after it hold the rules it relies on.
    repositories), which scheduler you can use, and that the skill is registered (§ 1.
    Register the skill).
 2. **Stop when a tool is missing.** When nothing can be read, or not the source the user
-   means, or no scheduler is in reach, say in one sentence what to connect, such as "I can't
-   see your calendar yet. Connect one to your agent, then ask me again.", and stop. Build
+   means, or no scheduler is in reach, answer with one
+   plain sentence on what to connect, with no tool names, and stop: "I can't see your calendar
+   yet. Connect one to your agent, then ask me again." Build
    nothing and promise nothing.
 3. **Ask what it covers**, with the sources you found as the default. Settle the four
    answers listed in § 3 for each source yourself.

@@ -256,8 +256,9 @@ an hour ahead can be missed, or told at its old time. Say so when you set this u
 **Set it up from one sentence**, such as "Set up a reminder 5 minutes before each meeting."
 
 1. Look before you ask: can you read a calendar, and can your scheduler run a command with no
-   model call and deliver its output to this chat? When one is missing, say in one sentence
-   what to connect or turn on, and stop.
+   model call and deliver its output to this chat? When one is missing, answer with one
+   plain sentence on what to connect or turn on, with no tool names, and stop: "I can't see your
+   calendar yet. Connect one to your agent, then ask me again."
 2. Ask one question, which calendar to use, and only when you can read several.
 3. Run a trial: put the next meeting in the plan with a start five minutes from now, or a
    made-up title when no meeting is left, and make the reminder job. Say that a trial reminder
