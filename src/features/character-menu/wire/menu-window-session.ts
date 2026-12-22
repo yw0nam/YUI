@@ -79,6 +79,7 @@ export function createMenuWindowSession(deps: {
   const actions: MenuActions = {
     talk: (open) => send("talk", open),
     rest: (choice) => send("rest", choice),
+    focus: (start) => send("focus", start),
     stepAside: () => send("stepAside"),
     clickThrough: (on) => send("clickThrough", on),
     listen: (on) => flip("listen", on),

@@ -1,9 +1,10 @@
-/** One row of a Character menu column: a pill, a divider, a status row, or a pick's Sure?/Cancel row. */
+/** One row of a Character menu column: a pill, a divider, a status row, the goal field, or a pick's Sure?/Cancel row. */
 
 import { clsx } from "clsx";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { t } from "../../../ui/i18n";
 import { CHECK, CHEVRON, GLYPHS } from "./glyphs";
+import { GoalField } from "./goal-field";
 import type { MenuItem } from "./items";
 
 interface ConfirmRowProps {
@@ -65,9 +66,13 @@ export function MenuPill({
     return (
       // biome-ignore lint/a11y/useFocusableInteractive: a disabled status row the keyboard passes by
       <div className="yui-cmenu__status" role="menuitem" aria-disabled="true">
-        {item.label}
+        {item.goal !== undefined && <span className="yui-cmenu__goal">{item.goal}</span>}
+        <span className="yui-cmenu__status-text">
+          {item.goal === undefined ? item.label : ` · ${item.label}`}
+        </span>
       </div>
     );
+  if (item.role === "field") return <GoalField item={item} />;
   const measuring = variant === "measure";
   const checkable = item.role === "toggle" || item.role === "choice";
   // Talk's ON state is the open input itself; every other ON toggle names it in text.

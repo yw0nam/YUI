@@ -7,11 +7,24 @@ import type { ResistibleAction } from "../../../contract/types";
 import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
-import type { RestChoice } from "../../../settings/rest/rest-choices";
+import {
+  type FocusChoice,
+  isFocusChoice,
+  type RestChoice,
+} from "../../../settings/rest/rest-choices";
 import { t } from "../../../ui/i18n";
+import { isImeComposing } from "../../../ui/ime/is-ime-composing";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createMenuHold } from "./hold";
-import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
+import {
+  capped,
+  type GoalLine,
+  type ListId,
+  listItems,
+  type MenuItem,
+  restSamples,
+  topItems,
+} from "./items";
 import { isActivateKey, menuKey } from "./keys";
 import type { Fold, MenuWidths } from "./layout";
 import { createMenuDraw, drawMenu } from "./menu-draw";
@@ -34,6 +47,7 @@ type Done = void | Promise<void>;
 export interface MenuActions {
   talk(open: boolean): Done;
   rest(choice: RestChoice | "end"): Done;
+  focus(start: { choice: FocusChoice; goal?: string }): Done;
   stepAside(): Done;
   clickThrough(on: boolean): Done;
   listen(on: boolean): Done;
@@ -52,20 +66,24 @@ export interface MenuActions {
   resisted?(action: ResistibleAction): Done;
 }
 
-/** The pills that take the pointer, but for a column or a menu leaving. */
+/** The pills and the goal field, which take the pointer, but for a column or a menu leaving. */
 export const MENU_PILLS =
-  ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) .yui-cmenu__pill";
+  ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) :is(.yui-cmenu__pill, .yui-cmenu__field)";
 
 /** The transparent Quit? target over her scene while she holds the pill. */
 export const MENU_HELD = ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__held";
 
 const log = createLogger("character-menu");
 
-/** The lists that swap into the left column; Rest swaps into the right one. */
+/** The lists that swap into the left column, and Rest and its goal line, which swap into the right one. */
 const LEFT_LISTS: readonly ListId[] = ["body", "voice", "pace", "more"];
-const LISTS: readonly ListId[] = [...LEFT_LISTS, "rest"];
+const RIGHT_LISTS: readonly ListId[] = ["rest", "focus"];
+const LISTS: readonly ListId[] = [...LEFT_LISTS, ...RIGHT_LISTS];
+const onRight = (id: ListId | null): id is ListId => id !== null && RIGHT_LISTS.includes(id);
+/** The goal field. */
+const FIELD = ".yui-cmenu__field";
 /** The rows the keyboard moves between: a divider and a status row are passed by. */
-const KEY_ROWS = ":scope > button, :scope > .yui-cmenu__confirm";
+const KEY_ROWS = ":scope > button, :scope > .yui-cmenu__field, :scope > .yui-cmenu__confirm";
 /** A pick right after a resisted one waits out the 320 ms spring before it can run. */
 const RESIST_GUARD_MS = 320;
 
@@ -105,6 +123,8 @@ export function createCharacterMenu(deps: {
   let phase: "closed" | "opening" | "open" | "leaving" | "closing" = "closed";
   let pending: Promise<void> = Promise.resolve();
   let list: ListId | null = null;
+  /** The goal line as it opened: a break ending under it changes neither its Focus nor its text. */
+  let goalLine: GoalLine | undefined;
   let confirm: string | null = null;
   let placement: MenuPlacement | null = null;
   let widths: Record<ColumnKey, number> | null = null;
@@ -139,7 +159,9 @@ export function createCharacterMenu(deps: {
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
     const top = topItems(kind, state, now);
-    const lists = Object.fromEntries(LISTS.map((id) => [id, listItems(id, kind, state, now)]));
+    const lists = Object.fromEntries(
+      LISTS.map((id) => [id, listItems(id, kind, state, now, goalLine)]),
+    );
     return {
       right: top.right,
       left: top.left,
@@ -180,8 +202,8 @@ export function createCharacterMenu(deps: {
     const fold = placement?.fold ?? "none";
     if (fold !== "none") return [{ side: fold, key: list ?? "all" }];
     return [
-      { side: "right", key: list === "rest" ? "rest" : "right" },
-      { side: "left", key: list && list !== "rest" ? list : "left" },
+      { side: "right", key: onRight(list) ? list : "right" },
+      { side: "left", key: list && !onRight(list) ? list : "left" },
     ];
   }
 
@@ -225,13 +247,17 @@ export function createCharacterMenu(deps: {
     (target as HTMLElement | null | undefined)?.focus({ preventScroll: true });
   }
 
-  const focusId = (id: string): void => focusRow(mount.querySelector(`${LIVE} [data-id="${id}"]`));
+  const rowOf = (id: string): Element | null => mount.querySelector(`${LIVE} [data-id="${id}"]`);
+  const focusId = (id: string): void => focusRow(rowOf(id));
+  /** Focuses a list row; one that left with the state hands focus to End now, else Back. */
+  const focusKept = (id: string): void => focusRow(rowOf(id) ?? rowOf("rest:end") ?? rowOf("back"));
 
   /** Swaps the list column; a mouse swap crossfades the old column out and the new one in. */
   function show(next: ListId | null, focus: string, animate: boolean): void {
     const fold = placement?.fold ?? "none";
-    const side = fold !== "none" ? fold : (next ?? list) === "rest" ? "right" : "left";
-    motion.swap(side, animate ? { back: next === null } : null, () => {
+    const side = fold !== "none" ? fold : onRight(next ?? list) ? "right" : "left";
+    const back = next === null || list === "focus";
+    motion.swap(side, animate ? { back } : null, () => {
       list = next;
       confirm = null;
       render();
@@ -241,7 +267,10 @@ export function createCharacterMenu(deps: {
 
   function back(animate: boolean): void {
     const parent = list;
-    if (parent) show(null, parent, animate);
+    if (parent === "focus" && goalLine) {
+      show("rest", "back", animate);
+      focusKept(`rest:${goalLine.choice}`);
+    } else if (parent) show(null, parent, animate);
   }
 
   /** Closes, then runs `after` once the window is hidden, or failed to hide. */
@@ -318,12 +347,19 @@ export function createCharacterMenu(deps: {
         (i) => i.role !== "divider" && i.role !== "status",
       );
       show(id as ListId, (items.find((i) => i.on) ?? items[1] ?? items[0]!).id, animate);
+    } else if (chosen === "rest" && isFocusChoice(value as RestChoice)) {
+      goalLine = { choice: value as FocusChoice, goal: state.focusBreak?.goal };
+      show("focus", "focus-goal", animate);
     } else if (value !== undefined) {
       if (chosen === "body") actions.body(value);
       if (chosen === "voice") actions.voice(value);
       if (chosen === "pace") actions.pace(value as BasePace);
       if (chosen === "rest") actions.rest(value as RestChoice | "end");
-      show(null, chosen, animate);
+      if (chosen === "focus") {
+        const goal = mount.querySelector<HTMLInputElement>(`${LIVE} ${FIELD}`)?.value;
+        actions.focus({ choice: value as FocusChoice, goal });
+      }
+      show(null, chosen === "focus" ? "rest" : chosen, animate);
     } else {
       if (id === "talk") actions.talk(false);
       if (id === "listen" || id === "unified") actions[id](!state[id]);
@@ -368,9 +404,11 @@ export function createCharacterMenu(deps: {
   }
 
   function onKeydown(e: KeyboardEvent): void {
-    if (phase !== "open") return;
-    // Holding Enter or Space must not repeat a pick past the resist guard.
-    if (e.repeat && isActivateKey(e.key)) {
+    // A key of a text composition belongs to the input method.
+    if (phase !== "open" || isImeComposing(e)) return;
+    const inField = document.activeElement?.matches(FIELD) ?? false;
+    // Holding Enter or Space must not repeat a pick past the resist guard; the goal field types a held Space.
+    if (e.repeat && isActivateKey(e.key) && !(inField && e.key !== "Enter")) {
       e.preventDefault();
       return;
     }
@@ -399,6 +437,7 @@ export function createCharacterMenu(deps: {
       listColumn: listCol < 0 ? null : listCol,
       confirming: confirm !== null,
       inConfirm: rowEl?.classList.contains("yui-cmenu__confirm") ?? false,
+      inField,
     });
     if (!move) return;
     e.preventDefault();
@@ -427,11 +466,14 @@ export function createCharacterMenu(deps: {
         );
         return;
       case "tab": {
-        const all = [...mount.querySelectorAll<HTMLButtonElement>(`${LIVE} button`)];
-        const at = all.indexOf(active as HTMLButtonElement);
+        const all = [...mount.querySelectorAll<HTMLElement>(`${LIVE} :is(button, ${FIELD})`)];
+        const at = all.indexOf(active as HTMLElement);
         all[(at + move.by + all.length) % all.length]?.focus({ preventScroll: true });
         return;
       }
+      case "start":
+        if (goalLine) pick(`focus:${goalLine.choice}`, false, true);
+        return;
       case "back":
         back(false);
         return;
@@ -485,6 +527,7 @@ export function createCharacterMenu(deps: {
     if (phase !== "closed") return;
     phase = "opening";
     list = null;
+    goalLine = undefined;
     confirm = null;
     resistedOnce.clear();
     bypassConfirmOnce.clear();
@@ -502,7 +545,9 @@ export function createCharacterMenu(deps: {
     const samples = restSamples();
     const sets = [
       columnItems(atOpen),
-      ...samples.states.map((rest) => columnItems({ ...atOpen, rest }, samples.now)),
+      ...samples.states.map((sample) =>
+        columnItems({ ...atOpen, focusBreak: undefined, ...sample }, samples.now),
+      ),
     ];
     const measured = measure(sets);
     const most = (keys: readonly ColumnKey[]): number =>
@@ -511,10 +556,10 @@ export function createCharacterMenu(deps: {
       let placed: MenuPlacement;
       try {
         placed = await deps.place({
-          // Rest's list swaps into the right column, and into the one folded column.
-          right: Math.max(measured.right, measured.rest),
+          // Rest's list and its goal line swap into the right column, and into the one folded column.
+          right: Math.max(measured.right, ...RIGHT_LISTS.map((key) => measured[key])),
           left: measured.left,
-          all: Math.max(measured.all, measured.rest),
+          all: Math.max(measured.all, ...RIGHT_LISTS.map((key) => measured[key])),
           lists: LEFT_LISTS.map((key) => measured[key]),
           rows: { none: most(["right", "left", ...LISTS]), folded: most(["all", ...LISTS]) },
         });
@@ -579,9 +624,7 @@ export function createCharacterMenu(deps: {
       if (!focused) return;
       if (document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id === focused)
         return;
-      // A row that left with the state hands focus to End now, else Back.
-      const has = (id: string) => mount.querySelector(`${LIVE} [data-id="${id}"]`) !== null;
-      focusId(has(focused) ? focused : has("rest:end") ? "rest:end" : "back");
+      focusKept(focused);
     },
     dispose() {
       void close();

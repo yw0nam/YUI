@@ -4,6 +4,7 @@ import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { SettingsPage } from "../../settings/panels/settings-pages";
 import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
+import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { t } from "../i18n";
 import type { StatusSegmentKey } from "./status-disclosure";
 import type { StatusSegmentDraw, ToolMark } from "./status-label-view";
@@ -34,6 +35,8 @@ export interface StatusSegmentsInput {
   voice: VoiceInputStatusSnapshot;
   tool: { state: ToolMark; label: string } | null;
   restState: RestState | null;
+  /** The break after a Focus, drawn in place of a quiet span. */
+  focusBreak: Pick<FocusBreak, "endsAt"> | null;
   passthroughOn: boolean;
   activeFailure: ActiveFailure | null;
   /** The neutral notice; the caller passes null while a failure shows. */
@@ -176,6 +179,7 @@ export function buildStatusSegments({
   voice,
   tool,
   restState,
+  focusBreak,
   passthroughOn,
   activeFailure,
   activeInfo,
@@ -252,16 +256,19 @@ export function buildStatusSegments({
       toolState: tool.state,
     });
   }
-  if (restState !== null) {
-    const text = restTextOf(restState);
+  const restText = focusBreak
+    ? t("status.break_left", { n: minutesLeft(focusBreak.endsAt, Date.now()) })
+    : restState && restTextOf(restState);
+  if (restText !== null) {
     segments.push({
       key: "rest",
-      ariaLabel: text,
-      detail: text,
+      ariaLabel: restText,
+      detail: restText,
+      onBreak: focusBreak !== null,
       expanded: expanded === "rest",
       tabIndex: 0,
       action:
-        isRunning(restState) && onEndRest
+        (focusBreak !== null || isRunning(restState)) && onEndRest
           ? { label: t("character_menu.rest_end"), onClick: onEndRest }
           : undefined,
     });

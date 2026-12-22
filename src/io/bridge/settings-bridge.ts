@@ -19,7 +19,14 @@ import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
 import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
 import { isSettingsFocus, isSettingsPage } from "../../settings/panels/settings-pages";
-import { isRestChoice, type RestChoice, type RestState } from "../../settings/rest/rest-choices";
+import {
+  type FocusChoice,
+  isFocusChoice,
+  isRestChoice,
+  type RestChoice,
+  type RestState,
+} from "../../settings/rest/rest-choices";
+import type { FocusBreak } from "../../settings/rest/rest-settings";
 import type { WebSocketClientState } from "../chat/websocket/websocket-client";
 import type { DelegationItem } from "../chat/websocket/websocket-frames";
 import { isGuideKey } from "../guide/guide-docs";
@@ -166,6 +173,8 @@ export interface MenuState {
   talk: boolean;
   /** What holds her own turns now; null while nothing does. */
   rest: RestState | null;
+  /** The break after a Focus; absent while none runs. */
+  focusBreak?: Pick<FocusBreak, "endsAt" | "goal">;
   clickThrough: boolean;
   listen: boolean;
   unified: boolean;
@@ -188,6 +197,7 @@ export interface MenuState {
 export type CharacterMenuAction =
   | { action: "talk" | "clickThrough" | "listen" | "unified"; value: boolean }
   | { action: "rest"; value: RestChoice | "end" }
+  | { action: "focus"; value: { choice: FocusChoice; goal?: string } }
   | { action: "body" | "voice"; value: string }
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "body" | "voice" }
@@ -273,17 +283,32 @@ function menuHold(v: unknown): MenuHold | undefined {
 /** The Rest state rebuilt from its fields; null while nothing holds her, undefined when malformed. */
 function restState(v: unknown): RestState | null | undefined {
   if (v === null) return null;
-  const { kind, choice, startedAt, endsAt } = (v ?? {}) as Record<string, unknown>;
+  const { kind, choice, startedAt, endsAt, goal } = (v ?? {}) as Record<string, unknown>;
   if (kind !== "rest" && kind !== "focus" && kind !== "quiet") return undefined;
   if (!isOptional(choice, isRestChoice)) return undefined;
   if (!isOptional(startedAt, isFiniteNumber) || !isOptional(endsAt, isFiniteNumber))
     return undefined;
+  if (!isOptional(goal, isString)) return undefined;
   return {
     kind,
     ...(choice === undefined ? {} : { choice: choice as RestChoice }),
     ...(startedAt === undefined ? {} : { startedAt: startedAt as number }),
     ...(endsAt === undefined ? {} : { endsAt: endsAt as number }),
+    ...(goal === undefined ? {} : { goal: goal as string }),
   };
+}
+
+/** The break rebuilt from its fields; undefined when malformed. */
+function menuBreak(v: unknown): MenuState["focusBreak"] {
+  const { endsAt, goal } = (v ?? {}) as Record<string, unknown>;
+  if (!isFiniteNumber(endsAt) || !isOptional(goal, isString)) return undefined;
+  return { endsAt, ...(goal === undefined ? {} : { goal: goal as string }) };
+}
+
+/** Whether `v` starts a Focus, with or without a goal. */
+function isFocusStart(v: unknown): boolean {
+  const { choice, goal } = (v ?? {}) as Record<string, unknown>;
+  return isRestChoice(choice) && isFocusChoice(choice) && isOptional(goal, isString);
 }
 
 function menuState(v: unknown): MenuState | undefined {
@@ -292,7 +317,7 @@ function menuState(v: unknown): MenuState | undefined {
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
   const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
-  const { resistibleActions, hold } = s;
+  const { resistibleActions, hold, focusBreak } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
@@ -304,6 +329,8 @@ function menuState(v: unknown): MenuState | undefined {
     return undefined;
   const parsedHold = hold === undefined ? undefined : menuHold(hold);
   if (hold !== undefined && parsedHold === undefined) return undefined;
+  const parsedBreak = focusBreak === undefined ? undefined : menuBreak(focusBreak);
+  if (focusBreak !== undefined && parsedBreak === undefined) return undefined;
   return {
     talk,
     rest,
@@ -321,6 +348,7 @@ function menuState(v: unknown): MenuState | undefined {
       ? {}
       : { resistibleActions: resistibleActions as ResistibleAction[] }),
     ...(parsedHold === undefined ? {} : { hold: parsedHold }),
+    ...(parsedBreak === undefined ? {} : { focusBreak: parsedBreak }),
   } as MenuState;
 }
 
@@ -339,10 +367,11 @@ function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
     : undefined;
 }
 
-/** Each pick's value test: a boolean toggle, a Rest choice or end, an option id, a pace, a page, a tab, or none. */
+/** Each pick's value test: a boolean toggle, a Rest choice or end, a Focus start, an option id, a pace, a page, a tab, or none. */
 const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => boolean> = {
   talk: isBool,
   rest: (v) => v === "end" || isRestChoice(v),
+  focus: isFocusStart,
   stepAside: (v) => v === undefined,
   clickThrough: isBool,
   listen: isBool,

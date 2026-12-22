@@ -14,7 +14,7 @@ export function wirePetStatusLabel(deps: {
   mount: HTMLElement;
   settings: Pick<SettingsStores, "screenshotSettings" | "screenSettings" | "restSettings">;
   voice: VoiceInputStatus;
-  rest: Pick<WindowActiveHours, "rest" | "subscribeRest">;
+  rest: Pick<WindowActiveHours, "rest" | "focusBreak" | "subscribeRest">;
   allCommands: AllCommandsCue | undefined;
   clickThrough: ClickThroughSettings;
   onOpenSettings: (page?: SettingsPage) => void;
