@@ -250,6 +250,7 @@ describe("wireTurnVoice", () => {
       getServerVoiceSchema: () => undefined,
       refreshVoiceList: async () => ({ kind: "skipped" }),
       checkTtsServer: async () => null,
+      isWritten: () => false,
       getEndpoints: () => ({}) as never,
       getConfig: () =>
         ({

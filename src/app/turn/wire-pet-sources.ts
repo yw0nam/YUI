@@ -15,6 +15,7 @@ import type { SettingsStores } from "../../settings/settings-stores";
 import type { createPetWindowTools } from "./pet-window-tools";
 import type { TurnCore } from "./turn-core";
 import { wireDispatcherSources } from "./wire-sources";
+import type { StateReaderWiring } from "./wire-state-reader";
 import { waitingItemsOf } from "./wire-waiting";
 
 export function wirePetSources(deps: {
@@ -41,6 +42,7 @@ export function wirePetSources(deps: {
   onUserTurnRouted: SettingsBridge["onUserTurnRouted"];
   core: Pick<TurnCore, "submitUser" | "setSources" | "setProactiveSource">;
   petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
+  stateReader: Pick<StateReaderWiring, "bindWaiting">;
   threads: Parameters<typeof wireThreadTurns>[0]["threads"];
   candidates: CandidateRecorder;
   register: (dispose: () => void) => void;
@@ -87,9 +89,10 @@ export function wirePetSources(deps: {
     candidates: deps.candidates,
   });
   deps.core.setSources({ signals: signalsSource, schedule: scheduleSource });
-  deps.petTools.setWaiting(() =>
-    waitingItemsOf({ dispatcher: deps.dispatcher, signals: signalsSource }),
-  );
+  const waitingItems = () =>
+    waitingItemsOf({ dispatcher: deps.dispatcher, signals: signalsSource });
+  deps.petTools.setWaiting(waitingItems);
+  deps.stateReader.bindWaiting(() => waitingItems().length);
   deps.core.setProactiveSource(proactiveSource);
   register(proactiveSource.stop);
   register(scheduleSource.stop);

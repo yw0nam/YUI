@@ -55,7 +55,7 @@ interface PlaybackRenderer {
 interface PlaybackSurfaces {
   beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: "new" | "keep" },
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void;
   pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void;
   endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
@@ -97,6 +97,8 @@ export interface SpeechPlaybackOptions {
     split: SpokenSplit | undefined,
     identity: UtteranceIdentity,
   ) => void;
+  /** Whether a line is only written in the bubble, read once as it opens; a client-side phrase has no identity. */
+  isWritten?: (identity?: UtteranceIdentity) => boolean;
   /** Reports whether she is speaking (audio owed or a break-off live). Called after every state change that can flip it. */
   reportAudioOwed?: (owed: boolean) => void;
 }
@@ -164,6 +166,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     displayIdentity?: UtteranceIdentity;
     drained?: Array<() => void>;
     sentenceStartFired?: boolean;
+    /** Decided as it opened: its sentences are shown and not synthesised. */
+    written: boolean;
   };
   let open: Utterance | null = null;
   // One entry per end() whose playback boundary has not fired yet — mirrors the pipeline's boundary queue.
@@ -303,7 +307,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const spoken = aside.push(shown).text + aside.flush().text;
     surfaces.pushSpeech(shown);
     surfaces.endSpeech({ defer: true });
-    const pending = pipeline.interject(spoken);
+    const pending = pipeline.interject(spoken, options.isWritten?.());
     reportAudioOwed();
     const result = await pending;
     renderer.stopMouth();
@@ -456,7 +460,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   // Hands the bubble one sentence's raw slice and the voice its spoken text, with the index it gave it.
   function pushSentence(sentence: SpeechSentence): void {
     const display = open?.displayIdentity;
-    const index = muted ? -1 : pipeline.pushSentence(sentence.spoken, lineTracked);
+    const index = muted ? -1 : pipeline.pushSentence(sentence.spoken, lineTracked, open?.written);
     if (index !== -1 && open) sentenceUtterances.set(index, open);
     emit(() => surfaces.pushSpeech(sentence.slice, display, index === -1 ? undefined : index));
   }
@@ -493,11 +497,15 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
     if (open === null) {
       resetLine();
-      emit(() => surfaces.beginSpeech(identity, aside ? { aside } : undefined));
+      const written = options.isWritten?.(identity) ?? false;
+      const opts =
+        aside || written ? { ...(aside && { aside }), ...(written && { written }) } : undefined;
+      emit(() => surfaces.beginSpeech(identity, opts));
       // A muted remainder still shows in the bubble, and stays out of the record.
       open = {
         identity: !muted && identity ? { ...identity } : undefined,
         displayIdentity: identity ? { ...identity } : undefined,
+        written,
       };
       if (open.identity) {
         options.onUtteranceStart?.(open.identity);

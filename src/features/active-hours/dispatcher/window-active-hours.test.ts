@@ -333,9 +333,9 @@ describe("subscribeRest", () => {
 
 describe("subscribeFocusEnded & wireFocusEnded", () => {
   it.each([
-    ["focus_25", 25, 25 * 60_000, at(10, 30)],
-    ["focus_50", 50, 50 * 60_000, at(11, 0)],
-  ] as const)("emits %s natural expiry before dnd flips from true to false", (choice, plannedMinutes, durationMs, breakEndsAt) => {
+    ["focus_25", 25, 25 * 60_000, 5],
+    ["focus_50", 50, 50 * 60_000, 10],
+  ] as const)("emits %s natural expiry before dnd flips from true to false", (choice, plannedMinutes, durationMs, breakMinutes) => {
     vi.setSystemTime(at(10, 0, 0));
     const { hours } = build({ rest: choice, spans: [] });
     const log: string[] = [];
@@ -356,16 +356,16 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         elapsedMinutes: plannedMinutes,
         endedEarly: false,
         focusStartedAt: at(10, 0),
-        breakEndsAt,
+        breakMinutes,
       },
     ]);
     expect(log).toEqual(["focusEnded", "dnd:false"]);
   });
 
   it.each([
-    ["round down at 24:30", 24 * 60_000 + 30_000, 24, at(10, 29, 30)],
-    ["round at 18:20", 18 * 60_000 + 20_000, 18, at(10, 23, 20)],
-  ])("emits %s as endedEarly true on End now", (_label, elapsedMs, expectedMinutes, breakEndsAt) => {
+    ["round down at 24:30", 24 * 60_000 + 30_000, 24],
+    ["round at 18:20", 18 * 60_000 + 20_000, 18],
+  ])("emits %s as endedEarly true on End now", (_label, elapsedMs, expectedMinutes) => {
     vi.setSystemTime(at(10, 0, 0));
     const { hours, restSettings } = build({ spans: [] });
     restSettings.start("focus_25", { goal: "write the report" });
@@ -382,7 +382,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         endedEarly: true,
         goal: "write the report",
         focusStartedAt: at(10, 0),
-        breakEndsAt,
+        breakMinutes: 5,
       },
     ]);
   });
@@ -417,7 +417,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         elapsedMinutes: 25,
         endedEarly: false,
         focusStartedAt: at(10, 0),
-        breakEndsAt: at(10, 30),
+        breakMinutes: 5,
       },
     ]);
   });
@@ -448,7 +448,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         elapsedMinutes: 10,
         endedEarly: true,
         focusStartedAt: at(11, 5),
-        breakEndsAt: at(11, 20),
+        breakMinutes: 5,
       },
     ]);
   });
@@ -468,7 +468,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         elapsedMinutes: 25,
         endedEarly: false,
         focusStartedAt: at(10, 0),
-        breakEndsAt: at(10, 30),
+        breakMinutes: 5,
       },
     ]);
   });
@@ -493,27 +493,41 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         elapsedMinutes: 12,
         endedEarly: true,
         focusStartedAt: at(13, 0),
-        breakEndsAt: at(13, 17),
+        breakMinutes: 5,
       },
     ]);
     expect(dndEvents).toEqual([]);
     expect(hours.dnd.get()).toEqual({ enabled: true });
   });
 
-  it("wireFocusEnded pushes focus.ended onto the event bus when Focus ends", () => {
+  it("wireFocusEnded pushes focus.ended when a Focus ends and focus.break_ended when its break does", () => {
     vi.setSystemTime(at(10, 0, 0));
-    const { hours } = build({ rest: "focus_25", spans: [] });
+    const { hours, restSettings } = build({ spans: [] });
+    restSettings.start("focus_25", { goal: "the report" });
     const bus = createEventBus();
     const stop = wireFocusEnded({ bound: false, activeHours: hours, bus });
 
-    vi.advanceTimersByTime(25 * 60_000);
+    vi.advanceTimersByTime(30 * 60_000);
     stop();
 
     expect(bus.pop()).toMatchObject({
       source: "focus_source",
       event_name: "focus.ended",
       dnd_override: true,
-      payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
+      payload: {
+        planned_min: 25,
+        elapsed_min: 25,
+        ended_early: false,
+        goal: "the report",
+        break_min: 5,
+        focus_started_at: at(10, 0),
+      },
+    });
+    expect(bus.pop()).toMatchObject({
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      dnd_override: true,
+      payload: { planned_min: 25, goal: "the report", expires_at: at(10, 31) },
     });
     expect(bus.pop()).toBeNull();
   });
@@ -552,7 +566,15 @@ describe("the break after a Focus", () => {
     expect([notifiedAt, hours.focusBreak(), fired]).toEqual([
       [at(10, 26, 20), at(10, 27, 20), at(10, 28, 20), at(10, 29, 20), at(10, 30, 20)],
       null,
-      ["focus ended", { choice: "focus_25", goal: "write the report" }],
+      [
+        "focus ended",
+        {
+          choice: "focus_25",
+          plannedMinutes: 25,
+          goal: "write the report",
+          endsAt: at(10, 30, 20),
+        },
+      ],
     ]);
   });
 
@@ -608,7 +630,10 @@ describe("the break after a Focus", () => {
 
     vi.advanceTimersByTime(3 * 60_000);
 
-    expect([shown, fired]).toEqual([at(10, 30), [{ choice: "focus_25" }]]);
+    expect([shown, fired]).toEqual([
+      at(10, 30),
+      [{ choice: "focus_25", plannedMinutes: 25, endsAt: at(10, 30) }],
+    ]);
   });
 
   it.each([

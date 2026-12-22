@@ -33,6 +33,7 @@ export interface StateReaderWiring {
   bindVoice(get: () => OutputState["voice"]): void;
   bindPlace(get: () => Place): void;
   bindMoving(get: () => boolean): void;
+  bindWaiting(get: () => number): void;
 }
 
 export function wireStateReader(deps: {
@@ -58,6 +59,7 @@ export function wireStateReader(deps: {
   let voice: () => OutputState["voice"] = () => "off";
   let place: () => Place = () => "desktop";
   let moving: () => boolean = () => false;
+  let waiting: () => number = () => 0;
 
   const ports: StateReaderPorts = {
     body: () => body(),
@@ -68,6 +70,7 @@ export function wireStateReader(deps: {
     output: () => ({ voice: voice(), bubble: bubbleOutputOf(deps.bubbleMode()) }),
     frontmost: deps.frontmost,
     rest: deps.rest,
+    waiting: () => waiting(),
     mood: deps.mood,
     relations: deps.relations,
     together: deps.together,
@@ -102,6 +105,9 @@ export function wireStateReader(deps: {
     },
     bindMoving(get) {
       moving = get;
+    },
+    bindWaiting(get) {
+      waiting = get;
     },
   };
 }

@@ -47,6 +47,7 @@ import type { Renderer } from "../../renderer";
 import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
 import { readOpenPresetIds } from "../../settings/preset/pet-windows";
+import { isRunning } from "../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { applyToolStatus } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
@@ -118,7 +119,10 @@ export function wireDispatcher(deps: {
   /** The character's dominant hand the panel state follows. */
   dominantHandSettings: SettingsStores["dominantHandSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
-  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap">;
+  activeHours: Pick<
+    WindowActiveHours,
+    "gapMs" | "subscribeGap" | "rest" | "isFocusOn" | "focusBreak"
+  >;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
   hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
@@ -323,6 +327,9 @@ export function wireDispatcher(deps: {
     isDeferringProactive: deps.isDeferringProactive,
     pacer,
     isDndOn: () => hold.held(),
+    isFocusOn: activeHours.isFocusOn,
+    isFocusBreakOf: (startedAt) => activeHours.focusBreak()?.focusStartedAt === startedAt,
+    isRestOn: () => isRunning(activeHours.rest()),
     isSuspended: () => hold.suspended(),
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],

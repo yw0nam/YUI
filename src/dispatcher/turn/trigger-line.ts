@@ -40,6 +40,7 @@ const TRIGGER_LINE_BY_FAMILY = {
         })
       : translate("bubble.trigger_focus_finished", { planned: focus.planned_min });
   },
+  focus_break_ended: (_env, translate) => translate("bubble.trigger_focus_break_ended"),
   user_turn: none,
   touch: none,
   moved: none,

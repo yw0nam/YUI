@@ -25,7 +25,7 @@ The wire line catalog is in `docs/reference/client-context.md`. Tool schemas are
 |---|---|---|
 | 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions |
 | 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals |
-| 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals` |
+| 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals` |
 | 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
 
 ### Choosing a path
@@ -111,7 +111,7 @@ Physical and UI events are classed by origin. Ambient and system heads stay stab
 | Class | Heads |
 |---|---|
 | Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control` |
-| Stable ambient and system | `user message`, `milestone`, `focus ended`, `proactive cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed over`, `relation` |
+| Stable ambient and system | `user message`, `milestone`, `focus ended`, `focus break ended`, `proactive cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed over`, `relation` |
 
 One shared phrase builder renders both lines:
 
@@ -180,7 +180,7 @@ Prompts cover four situations. Each situation has four valid answers.
 |---|---|---|
 | Someone is talking to her | `user message`, `addressed`, `handed over` | An answer. They are waiting. |
 | The user is handling her | `touch cue`, `moved cue`, `menu`, `control` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
-| Something arrived | `signals`, `schedule cue`, `focus ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
+| Something arrived | `signals`, `schedule cue`, `focus ended`, `focus break ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
 | She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |
 
 ### Four answers
