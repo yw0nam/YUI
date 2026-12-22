@@ -106,4 +106,14 @@ describe("artifactInPlaceRect", () => {
       height: 576,
     });
   });
+
+  it("moves a dragged window up to fit the taller box inside the work area", () => {
+    const frame = { x: 300, y: 800, width: 436, height: 476 };
+    expect(artifactInPlaceRect({ frame, height: 560, workArea: work1920 })).toEqual({
+      x: 300,
+      y: 492,
+      width: 436,
+      height: 576,
+    });
+  });
 });
