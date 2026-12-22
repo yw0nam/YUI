@@ -12,6 +12,7 @@ import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
+import { type WindowActiveHours, wireNextBlock } from "../features/active-hours";
 import { createAddressedProducer } from "../features/addressed";
 import { wireAskPerformance } from "../features/ask";
 import type { CharacterMenuHost } from "../features/character-menu";
@@ -114,6 +115,7 @@ export interface BootstrapCollaborators extends TurnCoreCollaborators {
 /** The pet window's own handles, on top of what the chat turn reads. */
 interface Phase1Handles extends TurnCorePhase1 {
   bound?: boolean;
+  activeHours: TurnCorePhase1["activeHours"] & Pick<WindowActiveHours, "subscribeBreakEnded">;
   /** The window's Threads client, feeding the two tools and the waiting line; null outside main. */
   threads: ThreadsClient | null;
   ambient: Tier1Engine;
@@ -514,6 +516,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onUserTurnRouted: phase1.onUserTurnRouted,
       core,
       petTools,
+      stateReader,
       threads: phase1.threads,
       candidates: phase1.candidates,
       register,
@@ -780,6 +783,17 @@ const realFactories: ConfiguredBootstrapFactories = {
       t,
       register,
     });
+    // After the voice notices, so her question's buttons win when one utterance's end brings both.
+    register(
+      wireNextBlock({
+        bound: phase1.bound === true,
+        voice,
+        surfaces,
+        activeHours: phase1.activeHours,
+        restSettings: settings.restSettings,
+        log,
+      }),
+    );
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {

@@ -65,7 +65,14 @@ export interface TurnCorePhase1 {
   /** This pet window's active hours: the proactive gap, its pace factor and the do-not-disturb hold. */
   activeHours: Pick<
     WindowActiveHours,
-    "gapMs" | "subscribeGap" | "paceFactor" | "dnd" | "rest" | "subscribeRest"
+    | "gapMs"
+    | "subscribeGap"
+    | "paceFactor"
+    | "dnd"
+    | "rest"
+    | "isFocusOn"
+    | "subscribeRest"
+    | "focusBreak"
   >;
   conversation: ConversationStores;
   bus: EventBus;
@@ -270,6 +277,7 @@ export async function wireTurnCore(
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
+    isWritten: () => phase1.activeHours.isFocusOn(),
     isHeld: () => deps.hold.held(),
     getSecret: (name) => config.secrets.get(name),
     submitVoice: unifiedVoice.segment,

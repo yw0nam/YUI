@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
-import type { SpeechAction } from "../../io/bridge/message/message-remote";
+import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
@@ -25,7 +25,7 @@ export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
   beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: "new" | "keep" },
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
@@ -42,8 +42,8 @@ export interface SpeechBubble {
   finishSpeech(outcome?: PlaybackOutcome): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
-  /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
-  showSpeechActions(actions: readonly SpeechAction[]): void;
+  /** Offers in-place buttons under the current speech; an empty list drops the ones shown. `opts` ties them to one line and to a time. */
+  showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void;
   /** Show the bubble for content other than speech, holding off any pending fade; speech is left as it is unless `clearSpeech` drops it. */
   reveal(opts?: { clearSpeech?: boolean }): void;
   /**
@@ -168,11 +168,13 @@ export function createSpeechBubble(
   let showFrame: number | null = null;
   // Whether speech actions show; cleared with the slot.
   let actionsShown = false;
+  let actionsTimer: ReturnType<typeof setTimeout> | undefined;
   // The line a parking beginSpeech set aside for restoreSpeech.
   let parked: {
     deferred: boolean;
     finished: boolean;
     voiced: boolean;
+    identity: UtteranceIdentity | null;
     voiceHidden: boolean;
     look: BubbleLook | null;
     pager: BubblePagingSnapshot;
@@ -361,7 +363,7 @@ export function createSpeechBubble(
 
   function beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: "new" | "keep" },
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void {
     if (opts?.parks === "new") {
       parked = paging.hasText()
@@ -369,6 +371,7 @@ export function createSpeechBubble(
             deferred: line.isDeferred(),
             finished: !line.isStreaming(),
             voiced: line.isVoiced(),
+            identity: line.identity(),
             voiceHidden: voiceOnly.isHidden(),
             look: line.look(),
             pager: paging.snapshot(),
@@ -386,7 +389,10 @@ export function createSpeechBubble(
       bubbleEl.dataset.look = readLook();
     }
     const alwaysShow =
-      identity === undefined || opts?.aside === true || identity.event_name === "greeting";
+      identity === undefined ||
+      opts?.aside === true ||
+      opts?.written === true ||
+      identity.event_name === "greeting";
     const suppress = voiceOnly.beginLine({
       alwaysShow,
       mode: readDisplay(),
@@ -398,7 +404,7 @@ export function createSpeechBubble(
     cancelPendingFade();
     recede?.reset();
     if (wasRecededOpen) notifyShown(false);
-    line.begin();
+    line.begin(identity ?? null);
     bubbleEl.classList.remove("is-held");
     bubbleSr.textContent = "";
     clearSpeechActions();
@@ -426,6 +432,7 @@ export function createSpeechBubble(
       finished: snapshot.finished,
       deferred: snapshot.deferred,
       voiced: snapshot.voiced,
+      identity: snapshot.identity,
     });
     line.setLook(snapshot.look);
     if (snapshot.look !== null) bubbleEl.dataset.look = snapshot.look;
@@ -636,16 +643,25 @@ export function createSpeechBubble(
 
   function clearSpeechActions(): void {
     actionsShown = false;
+    clearTimeout(actionsTimer);
     draw.set({ actions: [] });
     measure();
   }
 
-  function showSpeechActions(actions: readonly SpeechAction[]): void {
+  function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
     const wasShown = actionsShown;
+    if (opts?.for !== undefined) {
+      if (line.identity()?.turn_id !== opts.for.turn_id) return;
+      // Nothing to drop, so the line keeps the dwell it is in.
+      if (actions.length === 0 && !wasShown) return;
+    }
+    clearTimeout(actionsTimer);
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
     disarmDwell();
     if (actions.length > 0) {
       actionsShown = true;
+      if (opts?.expiresMs !== undefined)
+        actionsTimer = setTimeout(() => showSpeechActions([]), opts.expiresMs);
       // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
       draw.set({ actions, actionsKey: draw.get().actionsKey + 1 });
       if (voiceOnly.revealIf(true)) revealVoiceHidden();

@@ -21,11 +21,12 @@ import type { Span } from "../../../settings/active-hours/spans";
 import { createAgentSettings } from "../../../settings/backend/agent-settings";
 import type { PersistedStorage } from "../../../settings/persisted-store";
 import type { RestChoice } from "../../../settings/rest/rest-choices";
-import { createRestSettings } from "../../../settings/rest/rest-settings";
+import { createRestSettings, type RestRecord } from "../../../settings/rest/rest-settings";
 import { createProactiveGapStore } from "../../../settings/settings-stores";
 import { setLocale } from "../../../ui/i18n";
 import { wireFocusEnded } from "../wire/wire-focus-ended";
 import {
+  type BreakEnded,
   createWindowActiveHours,
   type FocusEnded,
   type WindowActiveHours,
@@ -48,12 +49,20 @@ function memoryStorage<T>(): PersistedStorage<T> {
 
 const allHours: WindowActiveHours[] = [];
 
-function build(opts: { spans?: Span[]; rest?: RestChoice; gapMs?: number; base?: BasePace } = {}) {
+function build(
+  opts: {
+    spans?: Span[];
+    rest?: RestChoice;
+    restStorage?: PersistedStorage<RestRecord>;
+    gapMs?: number;
+    base?: BasePace;
+  } = {},
+) {
   const activeHoursSettings = createActiveHoursSettings({ storage: memoryStorage() });
   const basePaceSettings = createBasePaceSettings({ storage: memoryStorage() });
   const agentSettings = createAgentSettings({ storage: memoryStorage() });
   const proactiveGapSettings = createProactiveGapStore(memoryStorage());
-  const restSettings = createRestSettings({ storage: memoryStorage() });
+  const restSettings = createRestSettings({ storage: opts.restStorage ?? memoryStorage() });
   if (opts.rest) restSettings.start(opts.rest);
   if (opts.gapMs !== undefined) proactiveGapSettings.set(opts.gapMs);
   if (opts.spans) activeHoursSettings.setSpans(opts.spans);
@@ -324,9 +333,9 @@ describe("subscribeRest", () => {
 
 describe("subscribeFocusEnded & wireFocusEnded", () => {
   it.each([
-    ["focus_25", 25, 25 * 60_000],
-    ["focus_50", 50, 50 * 60_000],
-  ] as const)("emits %s natural expiry before dnd flips from true to false", (choice, plannedMinutes, durationMs) => {
+    ["focus_25", 25, 25 * 60_000, 5],
+    ["focus_50", 50, 50 * 60_000, 10],
+  ] as const)("emits %s natural expiry before dnd flips from true to false", (choice, plannedMinutes, durationMs, breakMinutes) => {
     vi.setSystemTime(at(10, 0, 0));
     const { hours } = build({ rest: choice, spans: [] });
     const log: string[] = [];
@@ -341,7 +350,15 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
 
     vi.advanceTimersByTime(durationMs);
 
-    expect(events).toEqual([{ plannedMinutes, elapsedMinutes: plannedMinutes, endedEarly: false }]);
+    expect(events).toEqual([
+      {
+        plannedMinutes,
+        elapsedMinutes: plannedMinutes,
+        endedEarly: false,
+        focusStartedAt: at(10, 0),
+        breakMinutes,
+      },
+    ]);
     expect(log).toEqual(["focusEnded", "dnd:false"]);
   });
 
@@ -350,7 +367,8 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     ["round at 18:20", 18 * 60_000 + 20_000, 18],
   ])("emits %s as endedEarly true on End now", (_label, elapsedMs, expectedMinutes) => {
     vi.setSystemTime(at(10, 0, 0));
-    const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
+    const { hours, restSettings } = build({ spans: [] });
+    restSettings.start("focus_25", { goal: "write the report" });
     const events: FocusEnded[] = [];
     hours.subscribeFocusEnded((event) => events.push(event));
 
@@ -358,7 +376,14 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     restSettings.end();
 
     expect(events).toEqual([
-      { plannedMinutes: 25, elapsedMinutes: expectedMinutes, endedEarly: true },
+      {
+        plannedMinutes: 25,
+        elapsedMinutes: expectedMinutes,
+        endedEarly: true,
+        goal: "write the report",
+        focusStartedAt: at(10, 0),
+        breakMinutes: 5,
+      },
     ]);
   });
 
@@ -386,7 +411,15 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     restSettings.start("focus_25");
     vi.advanceTimersByTime(25 * 60_000);
 
-    expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 25, endedEarly: false }]);
+    expect(events).toEqual([
+      {
+        plannedMinutes: 25,
+        elapsedMinutes: 25,
+        endedEarly: false,
+        focusStartedAt: at(10, 0),
+        breakMinutes: 5,
+      },
+    ]);
   });
 
   it.each([
@@ -409,7 +442,15 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     vi.advanceTimersByTime(10 * 60_000);
     restSettings.end();
 
-    expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 10, endedEarly: true }]);
+    expect(events).toEqual([
+      {
+        plannedMinutes: 25,
+        elapsedMinutes: 10,
+        endedEarly: true,
+        focusStartedAt: at(11, 5),
+        breakMinutes: 5,
+      },
+    ]);
   });
 
   it("emits FocusEnded when dnd.get() reads past endsAt before the wake timer fires", () => {
@@ -421,7 +462,15 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     vi.setSystemTime(at(10, 25, 0));
 
     expect(hours.dnd.get()).toEqual({ enabled: false });
-    expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 25, endedEarly: false }]);
+    expect(events).toEqual([
+      {
+        plannedMinutes: 25,
+        elapsedMinutes: 25,
+        endedEarly: false,
+        focusStartedAt: at(10, 0),
+        breakMinutes: 5,
+      },
+    ]);
   });
 
   it("emits FocusEnded during an Active hours off span while dnd stays true", () => {
@@ -438,26 +487,168 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     vi.advanceTimersByTime(12 * 60_000);
     restSettings.end();
 
-    expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 12, endedEarly: true }]);
+    expect(events).toEqual([
+      {
+        plannedMinutes: 25,
+        elapsedMinutes: 12,
+        endedEarly: true,
+        focusStartedAt: at(13, 0),
+        breakMinutes: 5,
+      },
+    ]);
     expect(dndEvents).toEqual([]);
     expect(hours.dnd.get()).toEqual({ enabled: true });
   });
 
-  it("wireFocusEnded pushes focus.ended onto the event bus when Focus ends", () => {
+  it("wireFocusEnded pushes focus.ended when a Focus ends and focus.break_ended when its break does", () => {
     vi.setSystemTime(at(10, 0, 0));
-    const { hours } = build({ rest: "focus_25", spans: [] });
+    const { hours, restSettings } = build({ spans: [] });
+    restSettings.start("focus_25", { goal: "the report" });
     const bus = createEventBus();
     const stop = wireFocusEnded({ bound: false, activeHours: hours, bus });
 
-    vi.advanceTimersByTime(25 * 60_000);
+    vi.advanceTimersByTime(30 * 60_000);
     stop();
 
     expect(bus.pop()).toMatchObject({
       source: "focus_source",
       event_name: "focus.ended",
       dnd_override: true,
-      payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
+      payload: {
+        planned_min: 25,
+        elapsed_min: 25,
+        ended_early: false,
+        goal: "the report",
+        break_min: 5,
+        focus_started_at: at(10, 0),
+      },
+    });
+    expect(bus.pop()).toMatchObject({
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      dnd_override: true,
+      payload: { planned_min: 25, goal: "the report", expires_at: at(10, 31) },
     });
     expect(bus.pop()).toBeNull();
+  });
+});
+
+describe("the break after a Focus", () => {
+  function record(hours: WindowActiveHours) {
+    const fired: (string | BreakEnded)[] = [];
+    hours.subscribeFocusEnded(() => fired.push("focus ended"));
+    hours.subscribeBreakEnded((event) => fired.push(event));
+    return fired;
+  }
+
+  it("notifies each minute, holds nothing, and reports its end once", () => {
+    vi.setSystemTime(at(10, 0, 20));
+    const { hours, restSettings } = build({ spans: [] });
+    restSettings.start("focus_25", { goal: "write the report" });
+    const fired = record(hours);
+    vi.advanceTimersByTime(25 * 60_000);
+    const running = [hours.focusBreak(), hours.rest(), hours.dnd.get()];
+    const notifiedAt: number[] = [];
+    hours.subscribeRest(() => notifiedAt.push(Date.now()));
+
+    vi.advanceTimersByTime(10 * 60_000);
+
+    expect(running).toEqual([
+      {
+        choice: "focus_25",
+        goal: "write the report",
+        focusStartedAt: at(10, 0, 20),
+        endsAt: at(10, 30, 20),
+      },
+      null,
+      { enabled: false },
+    ]);
+    expect([notifiedAt, hours.focusBreak(), fired]).toEqual([
+      [at(10, 26, 20), at(10, 27, 20), at(10, 28, 20), at(10, 29, 20), at(10, 30, 20)],
+      null,
+      [
+        "focus ended",
+        {
+          choice: "focus_25",
+          plannedMinutes: 25,
+          goal: "write the report",
+          endsAt: at(10, 30, 20),
+        },
+      ],
+    ]);
+  });
+
+  it.each([
+    ["subscribeFocusEnded", []],
+    ["subscribeBreakEnded", [false, true]],
+  ] as const)("a Focus started from a %s listener reports no false do-not-disturb off", (subscribe, expected) => {
+    vi.setSystemTime(at(10, 0));
+    const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
+    const reported: boolean[] = [];
+    hours.dnd.subscribe((s) => reported.push(s.enabled));
+    hours[subscribe](() => restSettings.start("focus_50"));
+
+    vi.advanceTimersByTime(30 * 60_000);
+
+    expect(reported).toEqual(expected);
+  });
+
+  it("a Focus ended at 30 s fires nothing and starts no break", () => {
+    vi.setSystemTime(at(10, 0));
+    const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
+    const fired = record(hours);
+
+    vi.advanceTimersByTime(30_000);
+    restSettings.end();
+    const onBreak = hours.focusBreak();
+    vi.advanceTimersByTime(10 * 60_000);
+
+    expect([onBreak, fired]).toEqual([null, []]);
+  });
+
+  it("End now in the break ends it with no report", () => {
+    vi.setSystemTime(at(10, 0));
+    const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
+    const fired = record(hours);
+
+    vi.advanceTimersByTime(27 * 60_000);
+    const before = hours.focusBreak()?.endsAt;
+    restSettings.end();
+    const after = hours.focusBreak();
+    vi.advanceTimersByTime(10 * 60_000);
+
+    expect([before, after, fired]).toEqual([at(10, 30), null, ["focus ended"]]);
+  });
+
+  it("a window opened in the break shows it and reports its end", () => {
+    const restStorage = memoryStorage<RestRecord>();
+    createRestSettings({ storage: restStorage }).start("focus_25", { now: at(10, 0) });
+    vi.setSystemTime(at(10, 27));
+    const { hours } = build({ restStorage, spans: [] });
+    const fired = record(hours);
+    const shown = hours.focusBreak()?.endsAt;
+
+    vi.advanceTimersByTime(3 * 60_000);
+
+    expect([shown, fired]).toEqual([
+      at(10, 30),
+      [{ choice: "focus_25", plannedMinutes: 25, endsAt: at(10, 30) }],
+    ]);
+  });
+
+  it.each([
+    ["the Focus", 10, undefined, []],
+    ["the break", 26, at(10, 30), ["focus ended"]],
+  ])("a sleep from %s past the break fires nothing on waking", (_from, asleepAt, breakEndsAt, before) => {
+    vi.setSystemTime(at(10, 0));
+    const { hours } = build({ rest: "focus_25", spans: [] });
+    const fired = record(hours);
+    vi.advanceTimersByTime(asleepAt * 60_000);
+    const asleepIn = hours.focusBreak()?.endsAt;
+
+    vi.setSystemTime(at(10, 32));
+    vi.advanceTimersByTime(60_000);
+
+    expect([asleepIn, fired]).toEqual([breakEndsAt, before]);
   });
 });

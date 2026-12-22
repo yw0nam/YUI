@@ -18,6 +18,7 @@ export type Tier2TriggerFamily =
   | "addressed"
   | "relation_shift"
   | "focus_ended"
+  | "focus_break_ended"
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed";
@@ -167,6 +168,13 @@ export const FAMILY_RULES = {
     waitClass: "room",
     expiry: "none",
   },
+  focus_break_ended: {
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "room",
+    expiry: "none",
+  },
   ui_resisted: {
     paced: false,
     dnd: "pass",
@@ -204,6 +212,7 @@ export function resolveTriggerFamily(
   if (n.startsWith("schedule.")) return "schedule_cue";
   if (n.startsWith("addressed.")) return "addressed";
   if (n.startsWith("relation.")) return "relation_shift";
+  if (n === "focus.break_ended") return "focus_break_ended";
   if (n.startsWith("focus.")) return "focus_ended";
   if (n.startsWith("signals.")) {
     if (env.source === "urgent_signal_source") return "signals_urgent";

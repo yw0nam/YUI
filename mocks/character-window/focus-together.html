@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Focus together</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- #2721 (the block) and #2723 (the chair scene). Real stylesheets; she and the chair are renders of AvatarSample_A and
+     Poly Haven Arm Chair 01 (CC0) at the app's own camera, in ./focus-together-assets/. Open straight from disk. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/chip/threads-chip.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<style>
+@font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+:root { --desk-a: oklch(0.88 0.012 240); --desk-b: oklch(0.36 0.03 245); --desk-line: oklch(0.55 0.02 240 / 0.35); }
+:root[data-theme="hearth"] { --desk-a: oklch(0.3 0.012 250); --desk-b: oklch(0.84 0.014 230); --desk-line: oklch(0.7 0.02 240 / 0.3); }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body { color: var(--yui-text); font-family: var(--yui-font); font-size: 13px; line-height: 1.5; padding: 0 20px; }
+.m-page { max-width: 1180px; margin: 0 auto; padding: 24px 0 56px; }
+.m-page h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.m-lede { margin: 0 0 18px; color: var(--yui-text-dim); max-width: 72ch; }
+.m-grid { display: grid; grid-template-columns: 680px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 1120px) { .m-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* The desk at real size: the 400 x 600 character window, and the menu window's reach on its right. */
+.m-desk { position: relative; width: 680px; height: 640px; overflow: hidden; border-radius: 8px; background: linear-gradient(100deg, var(--desk-a) 76%, var(--desk-b) 76%); }
+.m-win { position: absolute; left: 80px; top: 20px; width: 400px; height: 600px; outline: 1px dashed var(--desk-line); font-size: 16px; line-height: normal; }
+.m-win canvas { position: absolute; left: 4px; top: 30px; width: 376px; height: 520px; }
+.m-win .yui-ui { --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines)); }
+.m-menu { position: absolute; left: 288px; top: 84px; }
+.m-menu .yui-cmenu__col { position: static; width: max-content; }
+.yui-chip-column[hidden], .m-menu[hidden], .m-card[hidden], .m-hint[hidden] { display: none; }
+.m-menu .is-next { outline: 2px dashed var(--yui-accent); outline-offset: 3px; }
+
+/* Goal line, placement A: a field in the pill's own material, and the button that starts. */
+.m-goal { display: flex; align-items: center; width: max(236px, calc(var(--yui-fs-body) * 16)); height: 36px; box-sizing: border-box; padding: 0 12px; border-radius: var(--yui-radius-pill); border: 1px solid var(--yui-edge-strong); background: var(--yui-panel-bg); box-shadow: var(--yui-float); pointer-events: auto; }
+.m-goal:focus-within { border-color: var(--yui-accent); }
+.m-goal input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--yui-text); caret-color: var(--yui-accent-ink); font: 500 var(--yui-fs-body)/1 var(--yui-font); }
+.m-goal input::placeholder { color: var(--yui-text-mute); opacity: 1; }
+/* Goal line, placement B: her composer, with the way past it under the field. */
+.m-skip { align-self: flex-start; margin: 0 0 0.4rem 0.7rem; padding: 0; border: 0; background: none; color: var(--yui-accent-ink); min-height: 24px; font: 500 var(--yui-fs-sub)/1.4 var(--yui-font); text-decoration: underline; text-decoration-color: var(--yui-accent-soft); text-underline-offset: 3px; cursor: pointer; }
+
+/* The quiet card beside her while nothing runs: the goal, the time left, how many wait. */
+.m-card { position: absolute; left: 14px; top: 196px; width: 124px; box-sizing: border-box; padding: 9px 11px; border-radius: var(--yui-radius-row); border: 1px solid var(--yui-edge); background: var(--yui-scrim-strong); box-shadow: var(--yui-float); color: var(--yui-text-dim); font: 500 var(--yui-fs-caption)/1.45 var(--yui-font); font-variant-numeric: tabular-nums; transition: opacity var(--yui-dur) var(--yui-ease); }
+.m-card b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: 3px; color: var(--yui-text); font-weight: 600; font-size: var(--yui-fs-sub); }
+.yui-input:has(textarea:not(:placeholder-shown)) .m-skip { visibility: hidden; }
+.m-hint { position: absolute; left: 160px; top: 250px; padding: 4px 9px; border-radius: 6px; background: var(--yui-scrim-strong); color: var(--yui-accent-ink); font: 600 11px/1.3 var(--yui-font); }
+
+.m-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.m-btn, .m-seg button { font: 500 12px/1 var(--yui-font); padding: 8px 12px; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); background: transparent; color: var(--yui-text); cursor: pointer; }
+.m-btn:disabled { opacity: 0.45; cursor: default; }
+.m-btn:focus-visible, .m-seg button:focus-visible, .m-list button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.m-count { margin-left: auto; color: var(--yui-text-mute); font-variant-numeric: tabular-nums; }
+.m-cap { margin-top: 14px; min-height: 104px; }
+.m-cap h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.m-cap p { margin: 0 0 4px; max-width: 74ch; color: var(--yui-text-dim); }
+.m-cap .m-note { color: var(--yui-text-mute); }
+
+.m-side { display: grid; gap: 18px; }
+.m-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.m-list button { display: grid; grid-template-columns: 22px 1fr; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--yui-text-dim); font: 500 13px/1.35 var(--yui-font); text-align: left; cursor: pointer; }
+.m-list button span { color: var(--yui-text-mute); font-variant-numeric: tabular-nums; }
+.m-list button[aria-current="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.m-list .m-gap { margin-top: 8px; }
+.m-picks { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--yui-edge); }
+.m-pick > span { display: block; margin-bottom: 5px; font-weight: 600; }
+.m-pick > span i { font-style: normal; font-weight: 500; color: var(--yui-text-mute); }
+.m-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-seg button[aria-pressed="true"] { background: var(--yui-selected); border-color: var(--yui-text-mute); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .m-list button:hover, .m-seg button:hover, .m-btn:not(:disabled):hover { background: var(--yui-hover); } }
+.is-still *, .is-still *::before, .is-still *::after { animation: none !important; transition-property: opacity !important; }
+</style>
+</head>
+<body>
+<main class="m-page">
+  <h1>Focus together</h1>
+  <p class="m-lede">#2721 and #2723. She sits with the user for one block: works while real work runs, watches or dozes when nothing does, wakes for a question or a reminder the user asked for, and talks at the break. Her poses stand in for clips still to be authored; her place, the chair and the timing are the subject.</p>
+  <div class="m-grid">
+    <div>
+      <div class="m-desk" id="desk">
+        <div class="m-win" id="win">
+          <canvas id="her" width="564" height="780" role="img" aria-label="The character"></canvas>
+          <div class="m-card" id="card" hidden></div>
+          <div class="yui-ui">
+            <div class="yui-status" id="status" role="status"><span class="yui-status__seg" id="statusSeg"><button class="yui-status__btn yui-status__dnd" type="button" id="statusBtn"></button><span class="yui-status__detail" id="statusDetail"><span class="yui-status__label" id="statusText"></span><button class="yui-status__action" type="button" id="statusEnd">End now</button></span></span></div>
+            <div class="yui-chip-column" id="chips" data-side="right" hidden><button type="button" class="yui-threadchip" aria-label="Threads, 1 waiting"><span class="yui-threadchip__marks" aria-hidden="true"><span class="yui-threadchip__mark">P</span></span><span class="yui-threadchip__label">PR #48</span><span class="yui-threadchip__count">1</span></button></div>
+            <div class="yui-bubble" id="bubble" data-look="cloud">
+              <div class="yui-bubble__clearance"><div class="yui-bubble__float"><div class="yui-bubble__frame">
+                <div class="yui-plate" id="plate" data-state="responding"><span class="yui-plate__face" aria-hidden="true" style="width:20px;height:20px;border-radius:50%;background:oklch(0.8 0.09 20)">&#8203;</span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span></div>
+                <div class="yui-bubble__box" id="box"><div class="yui-bubble__scroll"><div class="yui-bubble__quote" id="quote" hidden><span class="yui-bubble__quote-who">You</span> <span class="yui-bubble__quote-text" id="quoteText"></span></div><span class="yui-bubble__text" id="text"></span></div><span class="yui-bubble__speech-action" id="actions" hidden></span></div>
+              </div></div></div>
+            </div>
+            <form class="yui-input" id="composer"><div class="yui-input__row"><textarea class="yui-input__field" rows="1" placeholder="What are you working on?" aria-label="What are you working on?"></textarea></div><button class="m-skip" type="button">Start without it</button></form>
+          </div>
+        </div>
+        <div class="m-menu" id="menu" hidden style="margin-left:80px;margin-top:20px"><div class="yui-cmenu__col yui-cmenu__col--right" id="menuCol" role="menu" aria-label="Rest"></div></div>
+      </div>
+      <div class="m-bar">
+        <button class="m-btn" id="prev" type="button">Previous</button><button class="m-btn" id="next" type="button">Next</button>
+        <button class="m-btn" id="again" type="button">Replay frame</button><button class="m-btn" id="all" type="button">Play all</button>
+        <span class="m-count" id="count"></span>
+      </div>
+      <div class="m-cap" aria-live="polite"><h2 id="capTitle"></h2><p id="capSees"></p><p id="capDoes"></p><p class="m-note" id="capNote"></p></div>
+    </div>
+    <div class="m-side">
+      <ol class="m-list" id="list"></ol>
+      <div class="m-picks" id="picks"></div>
+    </div>
+  </div>
+</main>
+<script>// src/ui/cloud/cloud-frame.ts, bundled so the page opens from disk.
+var YuiCloud=(()=>{var E=Object.defineProperty;var R=Object.getOwnPropertyDescriptor;var j=Object.getOwnPropertyNames;var D=Object.prototype.hasOwnProperty;var F=(t,e)=>{for(var r in e)E(t,r,{get:e[r],enumerable:!0})},U=(t,e,r,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let a of j(e))!D.call(t,a)&&a!==r&&E(t,a,{get:()=>e[a],enumerable:!(o=R(e,a))||o.enumerable});return t};var G=t=>U(E({},"__esModule",{value:!0}),t);var q={};F(q,{mountCloudFrame:()=>W});var $={spacing:34,lift:1.08,corner:46,jitter:.3,seed:7},H=.12,k=1540483477,P=t=>Math.round(t*10)/10;function N(t,e,r){let o=(t^Math.imul(e+1,2654435769))>>>0;return o=Math.imul(o,1664525)+1013904223>>>0,(o/4294967296*2-1)*r}function z(t,e,r,o,a){let n=Math.max(0,Math.min(a,r/2,o/2)),u=[],m=(l,p,b,c)=>{let i=Math.max(1,Math.ceil(Math.hypot(b-l,c-p)/2));for(let s=0;s<i;s++)u.push([l+(b-l)*s/i,p+(c-p)*s/i])},d=(l,p,b)=>{let c=Math.max(2,Math.ceil(n*Math.PI/4));for(let i=0;i<c;i++){let s=b+Math.PI/2*i/c;u.push([l+n*Math.cos(s),p+n*Math.sin(s)])}};return m(t+n,e,t+r-n,e),d(t+r-n,e+n,-Math.PI/2),m(t+r,e+n,t+r,e+o-n),d(t+r-n,e+o-n,0),m(t+r-n,e+o,t+n,e+o),d(t+n,e+o-n,Math.PI/2),m(t,e+o-n,t,e+n),d(t+n,e+n,Math.PI),u}function V(t){let e=[0];for(let a=1;a<=t.length;a++){let n=t[a%t.length],u=t[a-1];e.push(e[a-1]+Math.hypot(n[0]-u[0],n[1]-u[1]))}let r=e[e.length-1];return{length:r,at:a=>{let n=(a%r+r)%r,u=1;for(;e[u]<n;)u++;let m=(n-e[u-1])/(e[u]-e[u-1]||1),d=t[u-1],l=t[u%t.length];return[d[0]+(l[0]-d[0])*m,d[1]+(l[1]-d[1])*m]}}}function x(t,e,r={}){let{x:o=0,y:a=0,spacing:n=$.spacing,lift:u=$.lift,corner:m=$.corner,jitter:d=$.jitter,seed:l=$.seed}=r,p=n/2,b=p*u,c=Math.min(b-Math.sqrt(b*b-p*p),t/2-1,e/2-1);if(!(c>0))return"";let{length:i,at:s}=V(z(o+c,a+c,t-2*c,e-2*c,m)),h=[],v=0;for(;v<i-n*.5;){let A=n*(1+N(l,h.length,d));h.push(A),v+=A}if(h.length===0)return"";let _=0,g=h.map(A=>{let y=s(_);return _+=A,y}),f=`M${P(g[0][0])} ${P(g[0][1])}`;return g.forEach((A,y)=>{let O=g[(y+1)%g.length],L=Math.hypot(O[0]-A[0],O[1]-A[1]),S=Math.max(L/2+.01,L/2*u*(1+N(l^k,y,H)));f+=`A${P(S)} ${P(S)} 0 0 1 ${P(O[0])} ${P(O[1])}`}),`${f}Z`}var I="http://www.w3.org/2000/svg",T=[{dx:4,dy:-14,r:7},{dx:16,dy:-32,r:4.5}],w=.7;function C(t){let e=document.createElementNS(I,"path");return e.setAttribute("class",t),e}function W(t,{tail:e=!0,...r}={}){let o=document.createElementNS(I,"svg");o.classList.add("yui-cloud"),o.setAttribute("aria-hidden","true");let a=C("yui-cloud__shape"),n=document.createElementNS(I,"svg");n.classList.add("yui-cloud-glow"),n.setAttribute("aria-hidden","true");let u=C("yui-cloud__line");n.append(u);let m=document.createElementNS(I,"g");m.classList.add("yui-cloud__tail");let d=T.map(()=>C("yui-cloud__puff"));m.append(...d),o.append(a),e&&o.append(m),t.prepend(o,n);let l="right";T.forEach(({dx:c,dy:i,r:s},h)=>{d[h].setAttribute("d",x(s*2,s*2,{x:c-s,y:i-s,spacing:Math.max(5,s*.9),lift:1.05,corner:s,jitter:.2,seed:Math.round(s*13)}))});function p(){let c=t.offsetWidth,i=t.offsetHeight;if(!c||!i)return;let s=c+48,h=i+48;for(let f of[o,n])f.setAttribute("viewBox",`0 0 ${s} ${h}`),f.style.left=`${-24}px`,f.style.top=`${-24}px`,f.style.width=`${s}px`,f.style.height=`${h}px`;let v=x(c,i,{...r,x:24,y:24});a.setAttribute("d",v),u.setAttribute("d",v);let _=l==="left"?1-w:w,g=l==="left"?" scale(-1 1)":"";m.setAttribute("transform",`translate(${24+c*_} ${24})${g}`)}let b=typeof ResizeObserver=="function"?new ResizeObserver(p):null;return b?.observe(t),p(),{setTail(c){if(c!==l){l=c,p();for(let i of d)for(let s of i.getAnimations?.()??[])s.cancel(),s.play()}},dispose(){b?.disconnect(),o.remove(),n.remove()}}}return G(q);})();</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const svg = (p) => `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const G = {
+  moon: '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>',
+  cup: '<path d="M5 9.5h11v5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5z"/><path d="M16 11h1.5a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8.5 6.5c0-1 .8-1 .8-2M12 6.5c0-1 .8-1 .8-2"/>',
+  focus: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5M10 3.5h4"/>',
+  back: '<path d="m14.5 6-6 6 6 6"/>', play: '<path d="M8 5.5v13l10-6.5z"/>',
+  end: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',
+  rest: '<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/>',
+};
+const PICKS = [
+  ["goal", "Where the goal is typed", [["menu", "A  In the menu"], ["composer", "B  In her input box"]], "2"],
+  ["panels", "Panels while work runs", [["arc", "A  Beside her"], ["one", "B  One in hand"], ["ring", "C  Today's ring"]], "4"],
+  ["card", "While nothing runs", [["on", "A  Small card"], ["off", "B  Only her"]], "5 to 8"],
+  ["keep", "After a spoken reminder", [["stay", "A  Stays until Got it"], ["leave", "B  Leaves by itself"]], "8"],
+  ["label", "Time on the status label", [["fold", "A  Shows on a change, then an icon"], ["stay", "B  Always shown"]], "3 to 12"],
+];
+const VIEW = [
+  ["voice", "Her voice", [["on", "On"], ["off", "Off"]], "8"],
+  ["theme", "Theme", [["dawn", "Dawn"], ["hearth", "Hearth"]]],
+  ["size", "Text", [["1", "100%"], ["1.4", "140%"]]],
+  ["motion", "Motion", [["full", "Full"], ["reduced", "Reduced"]]],
+];
+const S = { goal: "menu", panels: "arc", card: "off", keep: "stay", label: "fold", voice: "on", theme: "dawn", size: "1", motion: matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full" };
+
+// Sheets: frames in a grid of 6, 780 high; 546 wide from x 4 for work, 480 wide from x 60 for the rest. once and rev play through; loop repeats; pp runs back and forth.
+const N = { stand: 14, sit: 18, watch: 20, dozein: 12, doze: 16, talk: 18, stretch: 30, standtalk: 16, work: 18 };
+const file = (s) => `focus-together-assets/${s === "work" ? `work-${S.panels}-${S.theme}` : s}.webp`;
+const images = {};
+const load = (s) => (images[file(s)] ??= Object.assign(new Image(), { src: file(s) }));
+const B = {
+  stand: { s: "stand", m: "pp", fps: 7 }, sit: { s: "sit", m: "once", fps: 12 }, rise: { s: "sit", m: "rev", fps: 14 },
+  watch: { s: "watch", m: "loop", fps: 6 }, dozein: { s: "dozein", m: "once", fps: 8 }, doze: { s: "doze", m: "loop", fps: 4 },
+  wake: { s: "dozein", m: "rev", fps: 12 }, talk: { s: "talk", m: "loop", fps: 10 }, work: { s: "work", m: "loop", fps: 6 },
+  stretch: { s: "stretch", m: "once", fps: 9 }, standtalk: { s: "standtalk", m: "pp", fps: 9 },
+};
+const GOAL = "Quarterly report", REMIND = "Your call with Mina starts in ten minutes.", kept = () => S.voice === "off" || S.keep === "stay";
+const pill = (icon, label, o = {}) => `<button type="button" role="menuitem" class="yui-cmenu__pill ${o.cls ?? ""} ${o.next ? "is-next" : ""}" ${o.go ? `data-go="${o.go}"` : ""}>${svg(G[icon]).replace(' class="yui-status__icon"', "")}<span class="yui-cmenu__label">${label}</span></button>`;
+const back = pill("back", "Back", { cls: "is-back" });
+const sep = '<div class="yui-cmenu__sep" role="separator"></div>';
+const rows = (t) => t.map(([l]) => pill("rest", l)).join("");
+const FULL = [["For 1 hour"], ["Until tonight"], ["Until tomorrow morning"], ["Until I turn it off"]];
+const goalMenu = () => `${back}<label class="m-goal"><input value="" maxlength="120" placeholder="What are you working on?" aria-label="What are you working on?"></label>${pill("play", "Start, 25 min", { next: true, go: "3" })}`;
+
+// A frame is a run of beats. A beat holds her sheet for ms (once and rev take their own length) and changes the surfaces.
+const FRAMES = [
+  { t: "Pick a Focus", sees: "The Rest list, as today, with its two Focus rows.", does: "Picks Focus 25 min.",
+    beats: () => [{ ...B.stand, ui: { menu: `${back}${rows(FULL)}${sep}${pill("focus", "Focus 25 min", { next: true, go: "2" })}${pill("focus", "Focus 50 min")}` } }] },
+  { t: "Say what it is for", sees: () => S.goal === "menu" ? "The list turns into one line and a start button, in the same place." : "The menu closes and her input box opens with the question in it.",
+    does: "Types one line, or starts with it empty.", note: "The line lives for this block only. An empty line starts the Focus without a goal.",
+    beats: () => [{ ...B.stand, ui: S.goal === "menu" ? { menu: goalMenu(), focus: true } : { composer: true, focus: true } }] },
+  { t: "She sits down", sees: "The chair fades in behind her and she sits. The label names the time left.", does: "Starts working.",
+    beats: () => [{ ...B.stand, ms: 500, ui: { status: ["moon", "Focus · 25 min left", true] } }, { ...B.sit }, { ...B.watch, ms: 2600 }, { ...B.watch, ui: { status: ["moon", "Focus · 25 min left"], card: [25, 0] } }] },
+  { t: "Real work runs", sees: "She works on panels while the backend works for the goal. Nothing is written or spoken.", does: "Keeps working.", note: "Panels show only while work really runs. Each stands for a kind of work, never its content. She keeps the pose through short gaps between calls and leaves it when none has run for 10 seconds. The chips keep their place on her other side.",
+    beats: () => [{ ...B.watch, ms: 900, ui: { status: ["moon", "Focus · 18 min left"], chip: true } }, { ...B.work }] },
+  { t: "Nothing runs: she watches", sees: () => S.card === "on" ? "She leans back and looks at the user. A small card holds the goal, the time left and how many items wait." : "She leans back and looks at the user.", does: "Keeps working.",
+    beats: () => [{ ...B.watch, ui: { status: ["moon", "Focus · 14 min left"], card: [14, 2], chip: true } }] },
+  { t: "She dozes off", sees: "After a while with nothing to do, her head drops and her eyes close.", does: "Keeps working.",
+    beats: () => [{ ...B.watch, ms: 1400, ui: { status: ["moon", "Focus · 12 min left"], card: [12, 3], chip: true } }, { ...B.dozein }, { ...B.doze }] },
+  { t: "The user asks something", sees: "She wakes and answers in writing, about the question only. Then she dozes again.", does: "Reads it. To hear what waits, asks for it.", note: "Every reply in a Focus is written, with her voice on or off, and her mouth is not taped. The three items that wait stay out of the answer.",
+    beats: () => [{ ...B.doze, ms: 150, ui: { status: ["moon", "Focus · 9 min left"], quote: "What time is it in Berlin?" } }, { ...B.wake }, { ...B.watch, ms: 5200, ui: { line: "It is 6:20 in the morning there." } }, { ...B.dozein, ui: { quote: null, line: null, card: [9, 3] } }, { ...B.doze }] },
+  { t: "A reminder the user asked for", sees: () => S.voice === "on" ? `She wakes and says it aloud, the only thing spoken in a Focus. ${S.keep === "stay" ? "The line stays until the user answers or its time passes." : "The line leaves by itself."}` : "She wakes and writes it. The line stays, and so does she, until the user answers or its time passes.",
+    does: () => kept() ? "Presses Got it. She dozes again." : "Hears it, and goes on or gets ready.",
+    beats: () => [{ ...B.doze, ms: 1000, ui: { status: ["moon", "Focus · 6 min left"], card: [6, 3] } }, { ...B.wake }, ...(S.voice === "on" ? [{ ...B.talk, ms: 3600, ui: { card: null, line: REMIND, speaking: true, actions: kept() ? [["Got it", "doze"]] : null } }] : []), { ...B.watch, ms: kept() ? undefined : 5000, ui: { card: null, line: REMIND, speaking: false, actions: kept() ? [["Got it", "doze"]] : null } }, { ...B.dozein, ui: { line: null, actions: null, card: [6, 3] } }, { ...B.doze }] },
+  { t: "The block ends", sees: "She stands up and stretches, the chair fades out, and she talks: the goal first, then the one item that matters most. How many are left is a press away.", does: "Talks with her, or presses Hear 2 more.", note: "At 140% text the line is longer than the bubble, which then turns a page, as today. This page shows the first one.",
+    beats: () => [{ ...B.watch, ms: 500 }, { ...B.rise, ui: { status: ["cup", "Break · 5 min left", true] } }, { ...B.stretch }, { ...B.standtalk, ms: 7000, ui: { line: "That was 25 minutes on the quarterly report. One thing: Mina moved tomorrow's call to 3 pm.", speaking: true, actions: [["Hear 2 more", "keep"]] } }, { ...B.stand, ui: { status: ["cup", "Break · 5 min left"], speaking: false } }] },
+  { t: "The menu during the break", sees: "The Rest list opens with the break's time and End now. A Focus row opens the goal line, filled in with the last one.", does: "Ends the break, starts again, or closes the menu.",
+    beats: () => [{ ...B.stand, ui: { status: ["cup", "Break · 3 min left"], menu: `${back}<div class="yui-cmenu__status">Break · 3 min left</div>${pill("end", "End now")}${sep}${pill("focus", "Focus 25 min", { go: "2" })}${pill("focus", "Focus 50 min")}` } }] },
+  { t: "The break ends", sees: "She asks once whether to go again. The question leaves by itself when it gets no answer, and she does not repeat it.", does: "Picks one, says it, or does nothing.", note: "Another 25 min keeps the goal line filled in, so the same work takes one press. With the backend out of reach at this moment she does not ask, and the break ends.",
+    beats: () => [{ ...B.standtalk, ms: 2600, ui: { line: "Shall we do another one?", speaking: true, actions: [["Another 25 min", "3"], ["Not now", "last"]] } }, { ...B.stand, ms: 7000, ui: { speaking: false } }, { ...B.stand, ui: { line: null, actions: null } }] },
+  { t: "The backend cannot be reached", gap: true, sees: "The block still ends on time: she stands up, stretches, and the label shows the break. She says nothing.", does: "Takes the break.", note: "Her closing line comes if the backend answers within the break. Otherwise it is left out.",
+    beats: () => [{ ...B.watch, ms: 500 }, { ...B.rise, ui: { status: ["cup", "Break · 5 min left", true] } }, { ...B.stretch }, { ...B.stand, ui: { status: ["cup", "Break · 5 min left"] } }] },
+  { t: "The user ends it early", sees: "The Rest list opens with the goal, the time left and End now.", does: "Picks End now.", note: "The block ends as in frame 9, with the time really spent. Ended within its first minute, she only stands up: no line, no break. The status label offers End now on hover too.",
+    beats: () => [{ ...B.watch, ui: { status: ["moon", "Focus · 13 min left"], menu: `${back}<div class="yui-cmenu__status">${GOAL} · 13 min left</div>${pill("end", "End now", { next: true, go: "9" })}${sep}${rows(FULL)}` } }] },
+];
+
+let at = 0, beat = 0, beats = [], t0 = 0, typed = 0, ui = {}, prev = null, playing = false, hover = false;
+const ctx = $("her").getContext("2d"), cloud = YuiCloud.mountCloudFrame($("box"));
+const value = (v) => (typeof v === "function" ? v() : v);
+const lengthOf = (b) => (b.m === "once" || b.m === "rev" ? (S.motion === "reduced" ? 250 : (N[b.s] / b.fps) * 1000) : (b.ms ?? Infinity));
+function cell(b, ms) {
+  const n = N[b.s], i = Math.floor((ms / 1000) * b.fps);
+  if (S.motion === "reduced") return b.m === "once" ? n - 1 : 0;
+  if (b.m === "once") return Math.min(n - 1, i);
+  if (b.m === "rev") return Math.max(0, n - 1 - i);
+  if (b.m === "pp") { const k = i % (2 * n - 2); return k < n ? k : 2 * n - 2 - k; }
+  return i % n;
+}
+function draw(b, i, a) { const im = load(b.s); if (!im.complete || !im.naturalWidth || a <= 0) return; ctx.globalAlpha = a; const [w, x] = b.s === "work" ? [546, 0] : [480, 84]; ctx.drawImage(im, (i % 6) * w, Math.floor(i / 6) * 780, w, 780, x, 0, w, 780); }
+
+function paint() {
+  const [icon, text, open] = ui.status ?? [], shown = open || S.label === "stay" || hover;
+  $("status").classList.toggle("is-visible", !!text);
+  $("statusSeg").classList.toggle("is-open", !!text && shown); $("statusDetail").hidden = !shown; $("statusEnd").hidden = !hover;
+  if (icon) { $("statusBtn").innerHTML = svg(G[icon]); $("statusText").textContent = text; $("statusBtn").setAttribute("aria-label", text); }
+  $("menu").hidden = !ui.menu; if (ui.menu && $("menuCol").innerHTML !== ui.menu && $("menu").dataset.of !== ui.menu) { $("menuCol").innerHTML = ui.menu; $("menu").dataset.of = ui.menu; }
+  $("composer").classList.toggle("is-visible", !!ui.composer); $("composer").classList.toggle("is-open", !!ui.composer); $("composer").style.cssText = ui.composer ? "opacity:1;pointer-events:auto;transform:translate(-50%,0)" : "";
+  $("chips").hidden = !ui.chip;
+  const card = S.card === "on" && ui.card; $("card").hidden = !card;
+  if (card) $("card").innerHTML = `<b>${GOAL}</b>${ui.card[0]} min left${ui.card[1] ? `<br>${ui.card[1]} waiting` : ""}`;
+  const talk = ui.line || ui.quote; $("bubble").classList.toggle("is-visible", !!talk); $("bubble").hidden = !talk && !$("bubble").classList.contains("is-visible");
+  $("quote").hidden = !ui.quote; $("quoteText").textContent = ui.quote ?? "";
+  $("plate").dataset.state = ui.line ? (typed < (ui.line ?? "").length || ui.speaking ? "responding" : "waiting") : "thinking";
+  $("actions").hidden = !ui.actions; const html = (ui.actions ?? []).map(([l, g]) => `<button type="button" ${g ? `data-go="${g}"` : 'data-next=""'}>${l}</button>`).join(""); if ($("actions").dataset.of !== html) { $("actions").innerHTML = html; $("actions").dataset.of = html; }
+}
+function enter(i, now) {
+  if (beats[beat] && i > 0) prev = { b: beats[beat], i: cell(beats[beat], Math.min(now - t0, lengthOf(beats[beat]) - 1)), at: now };
+  beat = i; t0 = now; const next = beats[i].ui ?? {}; if ("line" in next && next.line !== ui.line) typed = 0;
+  ui = { ...ui, ...next }; paint(); if (next.focus) setTimeout(() => (ui.composer ? $("composer").querySelector("textarea") : $("menu").querySelector("input"))?.focus({ preventScroll: true }), 220);
+}
+function show(i, keep) {
+  const last = beats[beat], now = performance.now(); prev = last ? { b: last, i: cell(last, now - t0), at: now } : null;
+  at = (i + FRAMES.length) % FRAMES.length; const f = FRAMES[at]; beats = f.beats(); ui = {}; typed = 0; beat = 0; hover = false; $("menu").dataset.of = ""; enter(0, now);
+  if (!keep) playing = false; $("all").textContent = playing ? "Stop" : "Play all";
+  $("capTitle").textContent = `${at + 1}. ${f.t}`; $("capSees").textContent = `Sees: ${value(f.sees)}`; $("capDoes").textContent = `Does: ${value(f.does)}`; $("capNote").textContent = value(f.note) ?? "";
+  $("count").textContent = `Frame ${at + 1} of ${FRAMES.length}`; for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-current", String(+b.dataset.i === at));
+  for (const b of beats) load(b.s); location.replace(`#${at + 1}`);
+}
+let textAt = 0;
+function tick(now) {
+  const b = beats[beat], ms = now - t0;
+  if (ms >= (playing ? Math.min(lengthOf(b), 9000) : lengthOf(b)) && beat < beats.length - 1) enter(beat + 1, now); // Play all does not wait for a press
+  else if (playing && beat === beats.length - 1 && ms > 3200) show(at + 1, at + 1 < FRAMES.length);
+  const c = beats[beat], k = prev ? Math.min(1, (now - prev.at) / (S.motion === "reduced" ? 200 : 180)) : 1;
+  ctx.clearRect(0, 0, 564, 780); if (k < 1) draw(prev.b, prev.i, 1 - k * k); draw(c, cell(c, now - t0), k < 1 ? Math.min(1, k * 1.6) : 1);
+  const line = ui.line ?? ""; if (line && (typed < line.length)) { if (S.motion === "reduced") typed = line.length; else if (now - textAt > 40) { typed++; textAt = now; } if (typed === line.length) paint(); }
+  if ($("text").textContent !== line.slice(0, typed)) $("text").textContent = line.slice(0, typed);
+  requestAnimationFrame(tick);
+}
+function settings() { document.documentElement.dataset.theme = S.theme; $("win").style.setProperty("--yui-text-scale", S.size); $("menu").style.setProperty("--yui-text-scale", S.size); for (const [n, v] of [["caption", 11], ["sub", 12], ["body", 13]]) for (const e of [$("win"), $("menu")]) e.style.setProperty(`--yui-fs-${n}`, `${v * S.size}px`); $("win").style.setProperty("--yui-fs-speech", `${15.2 * S.size}px`); $("desk").classList.toggle("is-still", S.motion === "reduced"); }
+function picker([key, name, options, where]) {
+  const el = document.createElement("div"); el.className = "m-pick"; el.innerHTML = `<span>${name}${where ? ` <i>frame ${where}</i>` : ""}</span><div class="m-seg" role="group" aria-label="${name}">${options.map(([v, l]) => `<button type="button" data-v="${v}" data-k="${key}" aria-pressed="${S[key] === v}">${l}</button>`).join("")}</div>`;
+  el.addEventListener("click", (e) => { const v = e.target.closest("button")?.dataset.v; if (!v) return; S[key] = v; for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v)); settings(); const first = { goal: 1, panels: 3, card: 4, voice: 7, keep: 7 }[key]; const used = { goal: [1], panels: [3], card: [2, 4, 5, 6, 7], voice: [7], keep: [7] }[key]; if (key === "keep" && S.voice === "off") { S.voice = "on"; for (const b of document.querySelectorAll('[data-k="voice"]')) b.setAttribute("aria-pressed", String(b.dataset.v === "on")); } show(first !== undefined && !used.includes(at) ? first : at); });
+  $("picks").append(el);
+}
+FRAMES.forEach((f, i) => { const li = document.createElement("li"); if (f.gap) li.className = "m-gap"; li.innerHTML = `<button type="button" data-i="${i}"><span>${i + 1}</span>${f.t}</button>`; $("list").append(li); });
+$("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+$("prev").onclick = () => show(at - 1); $("next").onclick = () => show(at + 1); $("again").onclick = () => show(at);
+$("all").onclick = () => { if (playing) { playing = false; $("all").textContent = "Play all"; } else { playing = true; show(0, true); } };
+$("desk").addEventListener("click", (e) => { const b = e.target.closest("[data-go],[data-next],.m-skip,#statusEnd,.is-back"); if (!b) return; if (b.id === "statusEnd") return show(8); if (b.classList.contains("m-skip")) return show(2); if (b.classList.contains("is-back")) return show(at === 1 ? 0 : at); const go = b.dataset.go; if (go === "doze" || go === "last") return enter(beats.length - (go === "doze" ? 2 : 1), performance.now()); if (go === "keep") return; if (go) show(+go - 1); else show(at); });
+$("composer").addEventListener("submit", (e) => e.preventDefault());
+$("desk").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input, textarea")) { e.preventDefault(); show(2); } });
+$("status").addEventListener("pointerover", () => { hover = true; paint(); }); $("status").addEventListener("pointerleave", () => { hover = false; paint(); });
+addEventListener("keydown", (e) => { if (e.target.matches("input, textarea")) return; if (e.key === "ArrowRight") show(at + 1); if (e.key === "ArrowLeft") show(at - 1); });
+PICKS.forEach(picker); VIEW.forEach(picker); settings(); show(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1)); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

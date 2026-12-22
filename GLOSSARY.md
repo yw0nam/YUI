@@ -75,15 +75,23 @@ _Avoid_: quiet mode, mute
 
 **Rest**:
 The hold on her own turns that a user starts from the Character menu's Rest list or the tray's Rest item. It runs one Rest choice until that choice ends or the user stops it.
-_Avoid_: snooze, pause, break
+_Avoid_: snooze, pause
 
 **Rest choice**:
 One of six choices a Rest starts: For 1 hour, Until tonight (00:00), Until tomorrow morning (08:00), Until I turn it off, or one of the two Focus choices. The end of a choice is set when it starts.
 _Avoid_: mode, option, setting
 
 **Focus**:
-A Rest choice of 25 or 50 minutes, which holds her own turns for that long. Focus is not keyboard focus, which is the window or control that takes typed input.
+A Rest choice of 25 or 50 minutes that the user works through: she keeps her own turns back and writes her replies in the bubble without speaking them, and a Break follows. Focus is not keyboard focus, which is the window or control that takes typed input.
 _Avoid_: focus mode, pomodoro, session
+
+**Focus goal**:
+The one line a user may type when starting a Focus, saying what they work on. YUI keeps it until the Break ends, and another Focus started from the button under her question keeps it too.
+_Avoid_: task, to-do, topic
+
+**Break**:
+The 5 or 10 minutes after a Focus in which she talks again; at its end she asks once about another Focus. It holds none of her turns, so it is not a Rest.
+_Avoid_: rest, pause, cooldown
 
 **Waiting list**:
 The dispatcher's one ranked list of self-started candidates that cannot speak now, because a hold, a running turn or the rate limit keeps them back. Signal groups wait in their own buffers, not in this list.
@@ -429,7 +437,7 @@ The app's one window `character-menu`, created hidden at main's boot. When the C
 _Avoid_: menu overlay, popup window
 
 **Status row**:
-The first row of the Rest list while a Rest or Focus runs, naming the running choice and its end; it is not a button. Distinct from the Status label, which sits at the top of the character window.
+The first row of the Rest list while a Rest, a Focus or a Break runs, naming it and its end, and the Focus goal when there is one; it is not a button. Distinct from the Status label, which sits at the top of the character window.
 _Avoid_: status label (for the list row), header
 
 **Settings stage**:

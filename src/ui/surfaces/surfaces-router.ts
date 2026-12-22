@@ -233,7 +233,7 @@ export function createSurfacesRouter({
     isOnScreen: () => local.isOnScreen(),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
-    showSpeechActions: (actions) => speech().showSpeechActions(actions),
+    showSpeechActions: (...args) => speech().showSpeechActions(...args),
     quoteUser: (q) => quote().quoteUser(q),
     quoteSignals: (lines) => quote().quoteSignals(lines),
     quoteTrigger: (text) => quote().quoteTrigger(text),

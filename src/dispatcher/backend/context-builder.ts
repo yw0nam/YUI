@@ -17,7 +17,7 @@ import { isAttitude, isControlReactionKind } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
 import { targetLabel } from "../../settings/relations/relation-targets";
-import { ADDRESSED_EVENT, focusPayloadOf, mentionOf } from "../core/classify";
+import { ADDRESSED_EVENT, focusBreakPayloadOf, focusPayloadOf, mentionOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 import { resolveTriggerFamily, type Tier2TriggerFamily } from "../core/trigger-family";
 import { localIso, resolveTimezone } from "./state-snapshot";
@@ -104,6 +104,7 @@ interface Projection {
     | "addressed"
     | "relation"
     | "focus"
+    | "focus_break_ended"
     | "ui_resisted"
     | "ui_quit_cancelled"
     | "ui_control_changed";
@@ -126,6 +127,7 @@ const TRIGGER_PROJECTION = {
   addressed: { kind: "addressed", signals: "waited_only", field: "addressed" },
   relation_shift: { kind: "relation", signals: "waited_only", field: "relation" },
   focus_ended: { kind: "focus", signals: "waited_only", field: "focus" },
+  focus_break_ended: { kind: "focus", signals: "waited_only", field: "focus_break_ended" },
   ui_resisted: { kind: "menu", signals: "waited_only", field: "ui_resisted" },
   ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
   ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
@@ -353,7 +355,8 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
-  const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
+  const focus = focusPayloadOf(env);
+  const focusBreakEnded = focusBreakPayloadOf(env);
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
@@ -376,6 +379,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(addressed ? { addressed } : {}),
     ...(relation ? { relation } : {}),
     ...(focus ? { focus } : {}),
+    ...(focusBreakEnded ? { focus_break_ended: focusBreakEnded } : {}),
     ...(uiResisted ? { ui_resisted: uiResisted } : {}),
     ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
     ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
@@ -416,7 +420,8 @@ export function buildClientContext(
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
-  const focus = fieldOf(env) === "focus" ? focusPayloadOf(env) : undefined;
+  const focus = focusPayloadOf(env);
+  const focusBreakEnded = focusBreakPayloadOf(env);
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
@@ -461,6 +466,7 @@ export function buildClientContext(
       ...(addressed ? { addressed } : {}),
       ...(relation ? { relation } : {}),
       ...(focus ? { focus } : {}),
+      ...(focusBreakEnded ? { focus_break_ended: focusBreakEnded } : {}),
       ...(uiResisted ? { ui_resisted: uiResisted } : {}),
       ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
       ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),

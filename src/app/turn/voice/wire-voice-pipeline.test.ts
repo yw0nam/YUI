@@ -163,6 +163,7 @@ async function drainTimers(cycles: number): Promise<void> {
 
 type SetupOptions = {
   isStrolling?: () => boolean;
+  isWritten?: (identity?: UtteranceIdentity) => boolean;
   getActive?: () => SpeakerOption;
   ttsParams?: () => Record<string, Record<string, number>>;
 };
@@ -257,6 +258,7 @@ function setup(over: SetupOptions = {}) {
     onBargeIn,
     onSpeechActive,
     isStrolling: over.isStrolling ?? (() => false),
+    isWritten: over.isWritten ?? (() => false),
   });
   wired.push(voice);
 
@@ -346,6 +348,26 @@ describe("wireVoicePipeline", () => {
 
     // None of the skip paths may have reached the network.
     expect(synthCalls()).toHaveLength(1);
+  });
+
+  it("writes the reply and the filler that open during a Focus, and speaks the next line after it", async () => {
+    let written = true;
+    const state = setup({ isWritten: () => written });
+
+    state.voice.speechPlayback.onSpeech("During.", IDENTITY);
+    state.voice.speechPlayback.speakAside("Hmm.");
+    await drainTimers(5);
+    expect(state.surfaces.beginSpeech.mock.calls).toEqual([
+      [IDENTITY, { written: true }],
+      [undefined, { aside: true, written: true }],
+    ]);
+    expect(state.surfaces.pushSpeech.mock.calls.map(([text]) => text)).toEqual(["During.", "Hmm."]);
+    expect(synthCalls()).toEqual([]);
+
+    written = false;
+    state.voice.speechPlayback.onSpeech("After.", IDENTITY);
+    await drainTimers(5);
+    expect(synthInputs()).toEqual(["After."]);
   });
 
   it("reports voiceAvailable from TTS enabled, URL presence, and server reach", async () => {

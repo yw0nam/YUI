@@ -126,6 +126,7 @@ function setup(customPool: FillerPool): VoicePipeline {
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   return voice;

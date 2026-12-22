@@ -250,6 +250,7 @@ describe("wireTurnVoice", () => {
       getServerVoiceSchema: () => undefined,
       refreshVoiceList: async () => ({ kind: "skipped" }),
       checkTtsServer: async () => null,
+      isWritten: () => false,
       getEndpoints: () => ({}) as never,
       getConfig: () =>
         ({
@@ -310,15 +311,19 @@ describe("wireTurnVoice", () => {
     const identity = { turn_id: "greeting:1", event_name: "greeting" };
     const seen: string[] = [];
     handle.previousTurn.subscribe(() => seen.push("slot"));
-    const off = handle.voice.onUtteranceEnd((ended) => seen.push(`listener:${ended.turn_id}`));
+    const off = handle.voice.onUtteranceEnd((identity, ended) =>
+      seen.push(`listener:${identity.turn_id}:${ended}`),
+    );
 
     handle.voice.turnOutput.delta("hi", identity);
     handle.voice.turnOutput.interrupt();
-    expect(seen).toEqual(["slot", "listener:greeting:1"]);
+    expect(seen).toEqual(["slot", "listener:greeting:1:interrupted"]);
 
     off();
     handle.voice.turnOutput.speak("hi", identity);
-    await vi.waitFor(() => expect(seen).toEqual(["slot", "listener:greeting:1", "slot"]));
+    await vi.waitFor(() =>
+      expect(seen).toEqual(["slot", "listener:greeting:1:interrupted", "slot"]),
+    );
   });
 
   it("an utterance start reaches the previous-turn slot and the quoted turn", async () => {

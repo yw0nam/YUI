@@ -4,15 +4,23 @@ import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { isNoVoice, NO_VOICE_ID } from "../../../io/voice/voices/speaker-selection";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import {
+  type FocusChoice,
   isFocusChoice,
   isRunning,
   type RestChoice,
   type RestState,
 } from "../../../settings/rest/rest-choices";
-import { clockOf, MIN_MS, minutesLeft, restChoicesAt } from "../../../settings/rest/rest-end";
+import {
+  clockOf,
+  FOCUS_BREAK_MIN,
+  FOCUS_MIN,
+  MIN_MS,
+  minutesLeft,
+  restChoicesAt,
+} from "../../../settings/rest/rest-end";
 import { t } from "../../../ui/i18n";
 
-export type ListId = "body" | "voice" | "pace" | "more" | "rest";
+export type ListId = "body" | "voice" | "pace" | "more" | "rest" | "focus";
 
 export interface MenuItem {
   id: string;
@@ -21,13 +29,24 @@ export interface MenuItem {
   aria?: string;
   glyph: string;
   /** A divider and a status row are not buttons, and the keyboard passes them by. */
-  role: "action" | "toggle" | "choice" | "list" | "back" | "danger" | "divider" | "status";
+  role:
+    | "action"
+    | "toggle"
+    | "choice"
+    | "list"
+    | "back"
+    | "danger"
+    | "divider"
+    | "status"
+    | "field";
   /** A toggle's state, a choice that is the current one, or Rest running. */
   on?: boolean;
   /** Rest with no end, whose label cannot say it is on, shows the On text. */
   onText?: boolean;
-  /** A choice's value in its store. */
+  /** A choice's value in its store, or the text the goal field opens with. */
   value?: string;
+  /** The running Focus's goal, drawn before the status row's label and cut to fit. */
+  goal?: string;
   badge?: number;
 }
 
@@ -96,8 +115,9 @@ const moreItems = (list: "body" | "voice"): MenuItem => ({
   role: "action",
 });
 
-/** The Rest pill's label: off, the end of a Rest, a Focus's minutes left, or a quiet span's end. */
-function restLabel(rest: RestState | null, now: number): string {
+/** The Rest pill's label: off, the end of a Rest, a Focus's or a break's minutes left, or a quiet span's end. */
+function restLabel({ rest, focusBreak }: MenuState, now: number): string {
+  if (focusBreak) return t("character_menu.break_left", { n: minutesLeft(focusBreak.endsAt, now) });
   if (!rest) return t("character_menu.rest");
   if (rest.kind === "focus" && rest.endsAt !== undefined)
     return t("character_menu.focus_left", { n: minutesLeft(rest.endsAt, now) });
@@ -107,18 +127,31 @@ function restLabel(rest: RestState | null, now: number): string {
   return time ? t("character_menu.rest_at", { time }) : t("character_menu.rest");
 }
 
-/** The Rest pill opens its list; a quiet span keeps the off look. */
-function restItem(rest: RestState | null, now: number): MenuItem {
+/** The Rest pill opens its list; a quiet span and a break keep the off look. */
+function restItem(state: MenuState, now: number): MenuItem {
+  const { rest } = state;
   const on = isRunning(rest);
-  const label = restLabel(rest, now);
+  const label = restLabel(state, now);
   return { id: "rest", label, glyph: "rest", role: "list", on, onText: on && !rest?.endsAt };
 }
 
-/** The running Rest or Focus as its status row reads it. */
-function restStatus(rest: RestState, now: number): string {
-  if (rest.endsAt === undefined) return t("status.resting");
-  if (rest.kind === "focus") return t("status.focus_left", { n: minutesLeft(rest.endsAt, now) });
-  return t("character_menu.resting_until", { time: clockOf(rest.endsAt) });
+const statusRow = (label: string, goal?: string): MenuItem => ({
+  id: "rest-status",
+  label,
+  glyph: "",
+  role: "status",
+  ...(goal === undefined ? {} : { goal }),
+});
+
+/** The running Rest or Focus as its status row; a goal stands in for the word Focus. */
+function restStatus(rest: RestState, now: number): MenuItem {
+  if (rest.endsAt === undefined) return statusRow(t("status.resting"));
+  if (rest.kind === "rest")
+    return statusRow(t("character_menu.resting_until", { time: clockOf(rest.endsAt) }));
+  const n = minutesLeft(rest.endsAt, now);
+  return rest.goal === undefined
+    ? statusRow(t("status.focus_left", { n }))
+    : statusRow(t("character_menu.time_left", { n }), rest.goal);
 }
 
 const restChoice = (choice: RestChoice): MenuItem => ({
@@ -128,39 +161,70 @@ const restChoice = (choice: RestChoice): MenuItem => ({
   role: "action",
 });
 
-/** Back, the status and End now while a Rest or Focus runs, then the choices but the running one, Focus after a divider. */
-function restItems(rest: RestState | null, now: number): MenuItem[] {
+const END = (): MenuItem => ({
+  id: "rest:end",
+  label: t("character_menu.rest_end"),
+  glyph: "end",
+  role: "action",
+});
+
+const DIVIDER: MenuItem = { id: "rest-divider", label: "", glyph: "", role: "divider" };
+
+/** Back, the status and End now while a Rest, a Focus or a break runs, then the choices but the running one, Focus after a divider; a break offers Focus alone. */
+function restItems({ rest, focusBreak }: MenuState, now: number): MenuItem[] {
+  if (focusBreak)
+    return [
+      BACK(),
+      statusRow(t("status.break_left", { n: minutesLeft(focusBreak.endsAt, now) })),
+      END(),
+      DIVIDER,
+      ...restChoicesAt(now).filter(isFocusChoice).map(restChoice),
+    ];
   const running = isRunning(rest) ? rest : null;
   const offered = restChoicesAt(now).filter((c) => c !== running?.choice);
   return [
     BACK(),
-    ...(running
-      ? [
-          {
-            id: "rest-status",
-            label: restStatus(running, now),
-            glyph: "",
-            role: "status",
-          } as const,
-          {
-            id: "rest:end",
-            label: t("character_menu.rest_end"),
-            glyph: "end",
-            role: "action",
-          } as const,
-        ]
-      : []),
+    ...(running ? [restStatus(running, now), END()] : []),
     ...offered.filter((c) => !isFocusChoice(c)).map(restChoice),
-    { id: "rest-divider", label: "", glyph: "", role: "divider" },
+    DIVIDER,
     ...offered.filter(isFocusChoice).map(restChoice),
+  ];
+}
+
+/** The Focus a goal line starts, and the goal it opens with. */
+export interface GoalLine {
+  choice: FocusChoice;
+  goal?: string;
+}
+
+/** Back to the Rest list, the goal field, and the start. */
+function focusItems({ choice, goal }: GoalLine): MenuItem[] {
+  return [
+    { ...BACK(), aria: undefined },
+    {
+      id: "focus-goal",
+      label: t("character_menu.focus_goal"),
+      glyph: "",
+      role: "field",
+      value: goal,
+    },
+    {
+      id: `focus:${choice}`,
+      label: t("character_menu.focus_start", { n: FOCUS_MIN[choice] }),
+      glyph: "start",
+      role: "action",
+    },
   ];
 }
 
 /**
  * Every Rest state the open measures, at an evening instant where every choice is offered:
- * ends at 08:00 and 00:00, whose digits are the widest, and a Focus at its longest.
+ * ends at 08:00 and 00:00, whose digits are the widest, and a Focus and a break at their longest.
  */
-export function restSamples(): { now: number; states: (RestState | null)[] } {
+export function restSamples(): {
+  now: number;
+  states: Pick<MenuState, "rest" | "focusBreak">[];
+} {
   const evening = new Date();
   evening.setHours(20, 0, 0, 0);
   const now = evening.getTime();
@@ -169,12 +233,13 @@ export function restSamples(): { now: number; states: (RestState | null)[] } {
   return {
     now,
     states: [
-      null,
-      { kind: "rest", choice: "morning", startedAt: now, endsAt: at(1, 8) },
-      { kind: "rest", choice: "tonight", startedAt: now, endsAt: at(1, 0) },
-      { kind: "rest", choice: "until_off", startedAt: now },
-      { kind: "focus", choice: "focus_50", startedAt: now, endsAt: now + 50 * MIN_MS },
-      { kind: "quiet", endsAt: at(1, 8) },
+      { rest: null },
+      { rest: { kind: "rest", choice: "morning", startedAt: now, endsAt: at(1, 8) } },
+      { rest: { kind: "rest", choice: "tonight", startedAt: now, endsAt: at(1, 0) } },
+      { rest: { kind: "rest", choice: "until_off", startedAt: now } },
+      { rest: { kind: "focus", choice: "focus_50", startedAt: now, endsAt: now + 50 * MIN_MS } },
+      { rest: { kind: "quiet", endsAt: at(1, 8) } },
+      { rest: null, focusBreak: { endsAt: now + FOCUS_BREAK_MIN.focus_50 * MIN_MS } },
     ],
   };
 }
@@ -186,7 +251,7 @@ export function topItems(
 ): { right: MenuItem[]; left: MenuItem[] } {
   const right: MenuItem[] = [
     toggle("talk", "character_menu.talk", state.talk),
-    restItem(state.rest, now),
+    restItem(state, now),
     {
       id: "step_aside",
       label: t("character_menu.step_aside"),
@@ -216,8 +281,10 @@ export function listItems(
   kind: MenuKind,
   state: MenuState,
   now = Date.now(),
+  goalLine: GoalLine = { choice: "focus_50" },
 ): MenuItem[] {
-  if (id === "rest") return restItems(state.rest, now);
+  if (id === "rest") return restItems(state, now);
+  if (id === "focus") return focusItems(goalLine);
   if (id === "body")
     return [
       BACK(),

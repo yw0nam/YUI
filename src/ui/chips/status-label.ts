@@ -13,6 +13,7 @@ import type { createScreenshotSettings } from "../../settings/capture/screenshot
 import type { SettingsPage } from "../../settings/panels/settings-pages";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
+import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
@@ -73,9 +74,13 @@ interface StatusLabelOptions {
   info?: Pick<TurnNoticeStore, "get" | "subscribe" | "clear">;
   /** Toggles voice input on mic click; without it clicking the mic reveals its detail. */
   onToggleVoice?: () => void;
-  /** What holds her own turns, behind the still moon segment; without it the segment is absent. */
-  rest?: { rest(): RestState | null; subscribeRest(cb: () => void): () => void };
-  /** Ends a running Rest or Focus early from Rest's revealed detail; without it no End now action shows. */
+  /** What holds her own turns, behind the still moon segment, and the break after a Focus, behind its cup; without it the segment is absent. */
+  rest?: {
+    rest(): RestState | null;
+    focusBreak(): Pick<FocusBreak, "endsAt"> | null;
+    subscribeRest(cb: () => void): () => void;
+  };
+  /** Ends a running Rest, Focus or break early from Rest's revealed detail; without it no End now action shows. */
   onEndRest?: () => void;
   /** Session-wide yui_exec Allow all commands mode; without it the standing cue is absent. */
   allCommands?: AllCommandsCue;
@@ -126,6 +131,12 @@ export function createStatusLabel({
   let prevFailureToken: string | TurnNotice | null = null;
   let prevInfoToken: string | TurnNotice | null = null;
   let prevPassthroughOn = false;
+  /** The running Focus or break by an instant only it has, so its start is told from a window opened in its middle. */
+  const blockNow = (): number | undefined => {
+    const state = rest?.rest();
+    return state?.kind === "focus" ? state.startedAt : rest?.focusBreak()?.endsAt;
+  };
+  let prevBlock = blockNow();
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
@@ -154,6 +165,10 @@ export function createStatusLabel({
     const captureOn = settings ? settings.get().enabled : false;
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
+    const focusBreak = rest?.focusBreak() ?? null;
+    const block = blockNow();
+    const blockStarted = block !== undefined && block !== prevBlock;
+    prevBlock = block;
     const passthroughOn = clickThrough ? clickThrough.get().enabled : false;
     const activeFailure = resolveFailure({
       offErrNotice: allCommandsCue.errorNotice(),
@@ -175,7 +190,7 @@ export function createStatusLabel({
       captureOn,
       voiceVisible: snapshot.visible,
       hasTool: !toolHidden && tool !== null,
-      dndOn: restState !== null,
+      dndOn: restState !== null || focusBreak !== null,
       passthroughOn,
       hasFailure: activeFailure !== null,
       hasInfo: activeInfo !== null,
@@ -200,6 +215,11 @@ export function createStatusLabel({
     }
 
     disclosure.prune(activeKeys);
+
+    // An open failure notice keeps the slot; the block's icon still shows beside it.
+    if (blockStarted && disclosure.expanded() !== "failure") {
+      disclosure.autoReveal("rest", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+    }
 
     // Click-through ignores OS cursor events, so its tray hint auto-reveals on onset for --yui-dwell.
     if (passthroughOn && !prevPassthroughOn) {
@@ -228,6 +248,7 @@ export function createStatusLabel({
       voice: snapshot,
       tool: toolHidden ? null : tool,
       restState,
+      focusBreak,
       passthroughOn,
       activeFailure,
       activeInfo,

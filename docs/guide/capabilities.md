@@ -45,7 +45,7 @@ While it is on, a script runs with your rights. It can read your files, run prog
 
 ## Everyday routines and local help
 
-Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus** with you, and she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and leaves it there.
+Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus** with you, and she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and a short break starts. After the break she asks once about another.
 
 A reminder can reach you as a spoken turn at its time, or wait quietly while you are in **Rest** or **Focus** and arrive when you are back. An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
 

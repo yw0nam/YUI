@@ -201,9 +201,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
       theme/                         # The window theme
       i18n/                          # Locale catalogs
     features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire, one index.ts and one <window>-window.ts per further window
-      active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
+      active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, what holds her turns: Rest and quiet spans, and the break after a Focus
         dispatcher/                  # The per-window active hours model the dispatcher reads
-        wire/                        # Pushes focus.ended onto the bus when a Focus ends
+        wire/                        # Pushes the end of a Focus and of its break onto the bus, and shows the next-block buttons under her question
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
       ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring

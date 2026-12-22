@@ -34,7 +34,7 @@ import type { ClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
-import { isInstantReplyTurn, sendIdOf } from "../core/classify";
+import { isFocusTurn, isInstantReplyTurn, sendIdOf } from "../core/classify";
 import type { Turn } from "../turn/turn";
 import { renderClientContext } from "./client-context-text";
 import { buildContext, type ContextProviders, userTextOf } from "./context-builder";
@@ -132,7 +132,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
     // The reply wait — waiting attention and the resting thinking face — runs from call entry
     // until the first response output (first speech_delta, express cue or render) or any turn exit.
     // The filler bridge (filler lines and thinking body motion) starts immediately only when a
-    // filler pool is active and the reply is not an instant reaction.
+    // filler pool is active and the turn is neither an instant reaction nor a Focus end.
     // call() may overlap turns, so keep state per-invocation local (never closure/module scope).
     let waitingStarted = false;
     let thinkingStarted = false;
@@ -173,9 +173,9 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       }
       // The reply wait starts synchronously at call entry for every real call. The filler bridge
       // runs only when a filler pool is active and the reply is not an instant reaction — a
-      // "thinking" bridge before an immediate reaction reads as dissonant.
+      // "thinking" bridge before an immediate reaction reads as dissonant — nor a Focus end.
       startWaiting();
-      if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env)) {
+      if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env) && !isFocusTurn(env)) {
         startThinking();
       }
       // B1

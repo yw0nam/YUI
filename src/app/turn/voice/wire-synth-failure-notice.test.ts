@@ -15,6 +15,7 @@ import { wireSynthFailureNotice } from "./wire-synth-failure-notice";
 
 const REPLY = { turn_id: "7", event_name: "user.text_submitted" };
 const GREETING = { turn_id: "1", event_name: "greeting" };
+const BREAK_QUESTION = { turn_id: "2", event_name: "focus.break_ended" };
 
 function setup() {
   const failureListeners = new Set<() => void>();
@@ -100,10 +101,13 @@ describe("wireSynthFailureNotice", () => {
     expect(s.surfaces.showSpeechActions).toHaveBeenCalledOnce();
   });
 
-  it("a greeting's failure shows nothing, stays with the greeting, and keeps the notice", () => {
+  it.each([
+    ["a greeting", GREETING],
+    ["the question at a break's end", BREAK_QUESTION],
+  ])("a failure of %s shows nothing, stays with that line, and keeps the notice", (_name, line) => {
     const s = setup();
     s.fail();
-    s.end(GREETING);
+    s.end(line);
     s.end(REPLY);
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
 

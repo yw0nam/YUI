@@ -271,14 +271,23 @@ describe("triggerLineOf", () => {
   });
 
   it.each([
-    ["finished", { planned_min: 25, elapsed_min: 25, ended_early: false }, "Focus · 25 min"],
-    ["ended early", { planned_min: 25, elapsed_min: 18, ended_early: true }, "Focus · 18 / 25 min"],
+    [
+      "finished",
+      { planned_min: 25, elapsed_min: 25, ended_early: false, break_min: 5 },
+      "Focus · 25 min",
+    ],
+    [
+      "ended early",
+      { planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 },
+      "Focus · 18 / 25 min",
+    ],
     [
       "bundled with signals",
       {
         planned_min: 50,
         elapsed_min: 50,
         ended_early: false,
+        break_min: 10,
         waited: [],
         signals: [
           { envelope: {}, items: [] },
@@ -298,5 +307,14 @@ describe("triggerLineOf", () => {
         t,
       ),
     ).toBe(expected);
+  });
+
+  it("names a turn at the end of a break", () => {
+    const env = envOf({
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      payload: { planned_min: 25 },
+    });
+    expect(triggerLineOf(env, t)).toBe("Break over");
   });
 });

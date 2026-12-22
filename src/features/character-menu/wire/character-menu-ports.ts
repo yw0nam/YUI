@@ -118,6 +118,7 @@ export function createCharacterMenuPorts(deps: {
   return {
     read: (sessionId) => {
       const hold = deps.quitTake?.hold();
+      const focusBreak = stores.restSettings.focusBreak();
       return {
         talk: surfaces.isInputOpen(),
         rest: deps.rest(),
@@ -135,6 +136,7 @@ export function createCharacterMenuPorts(deps: {
           ? { resistibleActions: deps.getResistibleActions(sessionId) }
           : {}),
         ...(hold === undefined ? {} : { hold }),
+        ...(focusBreak && { focusBreak: { endsAt: focusBreak.endsAt, goal: focusBreak.goal } }),
       };
     },
     actions: {
@@ -142,6 +144,10 @@ export function createCharacterMenuPorts(deps: {
       rest: (choice) => {
         if (choice === "end") stores.restSettings.end();
         else stores.restSettings.start(choice);
+        log.info("rest_set", { choice, via: "character_menu" });
+      },
+      focus: ({ choice, goal }) => {
+        stores.restSettings.start(choice, { goal });
         log.info("rest_set", { choice, via: "character_menu" });
       },
       stepAside: () => deps.stepAside(),

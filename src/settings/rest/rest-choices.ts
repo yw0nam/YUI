@@ -9,6 +9,7 @@ export const REST_CHOICES = [
   "focus_50",
 ] as const;
 export type RestChoice = (typeof REST_CHOICES)[number];
+export type FocusChoice = Extract<RestChoice, `focus_${string}`>;
 
 export const isRestChoice = (v: unknown): v is RestChoice =>
   (REST_CHOICES as readonly unknown[]).includes(v);
@@ -19,9 +20,12 @@ export interface RestState {
   choice?: RestChoice;
   startedAt?: number;
   endsAt?: number;
+  /** What the user works on in a Focus. */
+  goal?: string;
 }
 
-export const isFocusChoice = (choice: RestChoice): boolean => choice.startsWith("focus");
+export const isFocusChoice = (choice: RestChoice): choice is FocusChoice =>
+  choice.startsWith("focus");
 
 /** A Rest or Focus the user started is running; an off span holds her too but is not one. */
 export const isRunning = (state: RestState | null | undefined): state is RestState =>

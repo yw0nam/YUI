@@ -19,7 +19,7 @@ import type {
   SourceLine,
   UserQuote,
 } from "../../io/bridge/message/message-bridge";
-import type { SpeechAction } from "../../io/bridge/message/message-remote";
+import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { BackendCommand } from "../../io/chat/websocket/websocket-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
@@ -62,10 +62,11 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   /**
    * Reveal the bubble (empty) + caret ON. Called before streaming starts.
    * An aside is a client phrase spoken in the character's voice (filler, a failure apology), routed like the character's lines.
+   * A written line is not spoken, so it shows even in Voice only.
    */
   beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: "new" | "keep" },
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
@@ -85,7 +86,7 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */
   leanTail(side: "left" | "right"): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
-  showSpeechActions(actions: readonly SpeechAction[]): void;
+  showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void;
   /** A turn the user started was admitted: the bubble opens with the message quoted on its first line and holds through the turn. */
   quoteUser(quote: UserQuote): void;
   /** A turn ran with signal groups and its first utterance opened: the groups show as source lines on the bubble's first lines. */

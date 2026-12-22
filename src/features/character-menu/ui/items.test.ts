@@ -105,6 +105,17 @@ it.each([
   ]);
 });
 
+it("labels Rest with the break's time left, in the off look, over a quiet span", () => {
+  const over = {
+    rest: { kind: "quiet", endsAt: clock(16, 0) } as const,
+    focusBreak: { endsAt: clock(15, 0) },
+  };
+
+  const item = topItems("main", state(over), clock(14, 57)).right[1]!;
+
+  expect([item.label, item.on === true]).toEqual(["Break · 3 min", false]);
+});
+
 const OFF_ROWS = [
   ["back", "Back"],
   ["action", "For 1 hour"],
@@ -172,6 +183,21 @@ it.each([
   const items = listItems("rest", "main", state({ rest: rest as RestState | null }), now);
 
   expect(items.map((i) => [i.role, i.label])).toEqual(rows);
+});
+
+it("the Rest list in a break holds its time, End now and both Focus rows", () => {
+  const over = { focusBreak: { endsAt: clock(15, 0), goal: "Quarterly report" } };
+
+  const items = listItems("rest", "main", state(over), clock(14, 57));
+
+  expect(items.map((i) => [i.role, i.label])).toEqual([
+    ["back", "Back"],
+    ["status", "Break · 3 min left"],
+    ["action", "End now"],
+    ["divider", ""],
+    ["action", "Focus 25 min"],
+    ["action", "Focus 50 min"],
+  ]);
 });
 
 it.each([

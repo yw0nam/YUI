@@ -48,6 +48,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
   const actions = {
     talk: vi.fn(),
     rest: vi.fn(),
+    focus: vi.fn(() => void order.push("focus")),
     stepAside: vi.fn(() => void order.push("stepAside")),
     clickThrough: vi.fn(),
     listen: vi.fn(),
@@ -593,6 +594,146 @@ it("redraws an open Rest list at 08:00 without a click, offering Until tonight a
   menu.refresh();
 
   expect([before, labels("right").includes("Until tonight")]).toEqual([false, true]);
+});
+
+const field = () =>
+  mount.querySelector<HTMLInputElement>(".yui-cmenu__col:not(.is-leaving) .yui-cmenu__field");
+const REST_ROWS = [
+  "Back",
+  "For 1 hour",
+  "Until tonight",
+  "Until tomorrow morning",
+  "Until I turn it off",
+  "Focus 25 min",
+  "Focus 50 min",
+];
+/** Opens the goal line of Focus 25 at 21:10, and types `goal` into it. */
+async function openGoal(over: Partial<TestState> = {}, goal?: string) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(clock(21, 10, 26));
+  const built = build(over);
+  await built.menu.open();
+  click("rest");
+  click("rest:focus_25");
+  const input = field();
+  if (input && goal !== undefined) input.value = goal;
+  return built;
+}
+/** Sends a key to the focused element; true when the menu left it to that element. */
+const native = (key: string, init: KeyboardEventInit = {}) =>
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }),
+  );
+
+it.each([
+  ["Back", () => click("back")],
+  ["Esc", () => press("Escape")],
+])("turns the Rest list into a goal line on a Focus row, and %s returns to that row", async (_name, back) => {
+  await openGoal();
+  const opened = [labels("right"), field()?.placeholder, focused()];
+
+  back();
+
+  expect(opened).toEqual([["Back", "Start, 25 min"], "What are you working on?", "focus-goal"]);
+  expect([labels("right"), focused()]).toEqual([REST_ROWS, "rest:focus_25"]);
+});
+
+it.each([
+  ["Enter in the field", () => press("Enter")],
+  ["the Start pill", () => click("focus:focus_25")],
+])("closes the menu on %s, then starts the Focus with its goal", async (_name, start) => {
+  const { menu, actions, order } = await openGoal({}, "Quarterly report");
+
+  start();
+
+  await vi.waitFor(() => expect(order).toEqual(["restore", "focus"]));
+  expect(actions.focus.mock.calls).toEqual([[{ choice: "focus_25", goal: "Quarterly report" }]]);
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("fills the goal line with the break's goal", async () => {
+  await openGoal({ focusBreak: { endsAt: clock(21, 13, 26), goal: "Quarterly report" } });
+
+  expect(field()?.value).toBe("Quarterly report");
+});
+
+it("keeps the typed goal and its caret when the menu redraws, also when the break ends", async () => {
+  const { menu, state } = await openGoal(
+    { focusBreak: { endsAt: clock(21, 13, 26), goal: "Old" } },
+    "Quarterly report",
+  );
+  field()?.setSelectionRange(3, 3);
+
+  state.focusBreak = undefined;
+  menu.refresh();
+
+  expect([field()?.value, field()?.selectionStart, focused()]).toEqual([
+    "Quarterly report",
+    3,
+    "focus-goal",
+  ]);
+});
+
+it.each([
+  ["ArrowLeft", {}],
+  ["ArrowRight", {}],
+  ["Home", {}],
+  ["End", {}],
+  [" ", { repeat: true }],
+  ["Enter", { isComposing: true }],
+  ["Escape", { isComposing: true }],
+  ["ArrowDown", { isComposing: true }],
+])("leaves %j %j to the goal field", async (key, init) => {
+  const { actions } = await openGoal({}, "Report");
+
+  const left = native(key, init);
+
+  expect([left, focused(), actions.focus.mock.calls]).toEqual([true, "focus-goal", []]);
+});
+
+it("moves out of the goal field and back into it with Up, Down and Tab", async () => {
+  await openGoal();
+  const path = ["ArrowDown", "ArrowUp", "ArrowUp", "Tab", "Tab"].map((key) => {
+    press(key);
+    return focused();
+  });
+
+  expect(path).toEqual(["focus:focus_25", "focus-goal", "back", "focus-goal", "focus:focus_25"]);
+});
+
+it("starts nothing while the Enter that opened the goal line is still held", async () => {
+  const { actions } = await openGoal();
+
+  native("Enter", { repeat: true });
+
+  expect([focused(), actions.focus.mock.calls]).toEqual(["focus-goal", []]);
+});
+
+it("takes the pointer on the goal field", async () => {
+  await openGoal();
+
+  expect([...mount.querySelectorAll(MENU_PILLS)].map((el) => el === field())).toContain(true);
+});
+
+it("names a running Focus's goal and its time left in the status row", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(clock(21, 17, 26));
+  const { menu } = build({
+    rest: {
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: clock(21, 10, 26),
+      endsAt: clock(21, 35, 26),
+      goal: "Quarterly report",
+    },
+  });
+  await menu.open();
+
+  click("rest");
+
+  expect(mount.querySelector(".yui-cmenu__status")?.textContent).toBe(
+    "Quarterly report · 18 min left",
+  );
 });
 
 it("closes with refocus false and then calls stepAside when Step aside is picked", async () => {

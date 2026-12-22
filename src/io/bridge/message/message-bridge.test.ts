@@ -170,6 +170,23 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
+  it("sends an expiry, and drops actions meant for one line, which the message window cannot know", () => {
+    const { pet, message } = pair();
+    const remote = createRemoteSurfaces(pet);
+    const seen: MessageSurfaceOp[] = [];
+    message.onSurface((op) => seen.push(op));
+    const first = vi.fn();
+
+    remote.showSpeechActions([{ label: "Reconnect", onClick: first }], { expiresMs: 60_000 });
+    remote.showSpeechActions([], { for: { turn_id: "t1", event_name: "focus.break_ended" } });
+    message.emitControl({ op: "speech-action", index: 0 });
+
+    expect(seen).toEqual([
+      { op: "speech-actions", actions: [{ label: "Reconnect" }], expiresMs: 60_000 },
+    ]);
+    expect(first).toHaveBeenCalledTimes(1);
+  });
+
   it("mirrors the input-open state reported by the message window", () => {
     const { pet, message } = pair();
     const remote = createRemoteSurfaces(pet);

@@ -39,7 +39,9 @@ export interface VoiceHost {
 /** The voice pipeline as the bootstrap holds it, with the utterance starts and ends a caller can follow. */
 export interface TurnVoice extends VoicePipeline {
   onUtteranceStart(cb: () => void): () => void;
-  onUtteranceEnd(cb: (identity: UtteranceIdentity) => void): () => void;
+  onUtteranceEnd(
+    cb: (identity: UtteranceIdentity, ended: "complete" | "interrupted") => void,
+  ): () => void;
 }
 
 export function wireTurnVoice(deps: {
@@ -79,6 +81,8 @@ export function wireTurnVoice(deps: {
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
+  /** Whether the line opening now is only written in the bubble; a client-side phrase has no identity. */
+  isWritten: (identity?: UtteranceIdentity) => boolean;
   /** Whether an active hold drops unsolicited WebSocket playback. */
   isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
@@ -146,13 +150,14 @@ export function wireTurnVoice(deps: {
   let strollingRef: { isStrolling(): boolean } | null = null;
   const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
   const utteranceStartListeners = new Set<() => void>();
-  const utteranceEndListeners = new Set<(identity: UtteranceIdentity) => void>();
+  const utteranceEndListeners = new Set<Parameters<TurnVoice["onUtteranceEnd"]>[0]>();
   const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;
   const voice = createPipeline({
     renderer,
     surfaces,
     turnLog,
     isStrolling: () => strollingRef?.isStrolling() ?? false,
+    isWritten: deps.isWritten,
     getEndpoints,
     getFillerConfig: () => getConfig().filler,
     getTtsApiKey: () => getSecret(TTS_API_KEY_SECRET),
@@ -180,7 +185,7 @@ export function wireTurnVoice(deps: {
     },
     onUtteranceEnd: (ended, split, identity) => {
       previousTurn.utteranceEnd(ended, split, identity);
-      for (const cb of utteranceEndListeners) cb(identity);
+      for (const cb of utteranceEndListeners) cb(identity, ended);
     },
     onBargeIn: () => webSocketTurns.cut(),
     onAudioOwed: deps.onAudioOwed,

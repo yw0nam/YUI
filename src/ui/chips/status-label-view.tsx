@@ -27,6 +27,8 @@ export interface StatusSegmentDraw {
   voiceState?: VoiceInputState;
   voiceToggle?: boolean;
   toolState?: ToolMark;
+  /** Draws Rest's segment with the break's cup. */
+  onBreak?: boolean;
   /** Own click action on the icon button (the voice toggle); absent means click reveals detail. */
   onIconClick?: () => void;
   action?: StatusSegmentAction;
@@ -44,6 +46,8 @@ const VOICE_PATHS =
   '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>';
 const TOOL_PATHS = '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>';
 const DND_PATHS = '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>';
+const BREAK_PATHS =
+  '<path d="M5 9.5h11v5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5z"/><path d="M16 11h1.5a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8.5 6.5c0-1 .8-1 .8-2M12 6.5c0-1 .8-1 .8-2"/>';
 const PASSTHROUGH_PATHS =
   '<path d="m5.5 4.5 5 14 2.2-5 5-2.2-12.2-6.8Z"/><path d="M14.5 14.5 19 19" stroke-dasharray="2.2 2.2"/>';
 const ACTION_PATHS =
@@ -135,7 +139,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
       >
         <Glyph
           attrs={{ className: "yui-status__icon", ...ICON_ATTRS }}
-          paths={SEGMENT_PATHS[seg.key]}
+          paths={seg.onBreak ? BREAK_PATHS : SEGMENT_PATHS[seg.key]}
         />
         {seg.key === "capture" && <span className="yui-status__capture-dot" aria-hidden="true" />}
         {seg.key === "voice" && (
@@ -153,7 +157,10 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
               className={clsx("yui-status__action", seg.action.className)}
               type="button"
               tabIndex={seg.tabIndex}
-              onClick={seg.action.onClick}
+              // A double-click's second click may land on the next state's action, drawn in the same place.
+              onClick={(e) => {
+                if (e.detail <= 1) seg.action?.onClick();
+              }}
             >
               <span className="yui-status__action-label">{seg.action.label}</span>
               {seg.action.glyph && (
