@@ -287,7 +287,9 @@ it("a closing turn that lost the connection is sent again during its break, and 
   vi.setSystemTime(new Date(2026, 5, 15, 10, 0));
   const w = await petWindow("network_drop");
   w.rest.start("focus_25");
-  await vi.advanceTimersByTimeAsync(25 * 60_000 + 1_000);
+  await vi.advanceTimersByTimeAsync(60_000);
+  w.rest.end();
+  await vi.advanceTimersByTimeAsync(1_000);
   expect(w.told).toHaveLength(1);
 
   await vi.advanceTimersByTimeAsync(30_000);
