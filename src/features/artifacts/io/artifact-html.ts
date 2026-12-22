@@ -75,7 +75,10 @@ export function sanitizeArtifactHtml(
   content: string,
   links: readonly ArtifactLink[],
 ): { fragment: DocumentFragment; stripped: string[]; empty: boolean } {
-  const fragment = DOMPurify.sanitize(content, PURIFY_CONFIG) as unknown as DocumentFragment;
+  // A leading <frameset> leaves the parser no body, and DOMPurify answers null.
+  const fragment =
+    (DOMPurify.sanitize(content, PURIFY_CONFIG) as unknown as DocumentFragment | null) ??
+    document.createDocumentFragment();
   const stripped = new Set<string>();
   for (const removed of DOMPurify.removed) {
     if ("element" in removed) {
