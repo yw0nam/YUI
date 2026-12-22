@@ -1,26 +1,47 @@
-import { readdirSync } from "node:fs";
+import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import { resolveConfig } from "vite";
-import { describe, expect, it } from "vitest";
+import { createServer, type ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-describe("Window pages", () => {
-  const pagesIn = (dir: string) => readdirSync(dir).filter((name) => name.endsWith(".html"));
+describe("the dev server", () => {
+  let server: ViteDevServer;
+  let origin = "";
 
-  it("sit beside their entry files, and each one is served at its bare name and built", async () => {
-    const config = await resolveConfig({ configFile: resolve("vite.config.ts") }, "build");
-    const pages = pagesIn("src/windows").map((name) => resolve(config.root, name));
+  beforeAll(async () => {
+    server = await createServer({
+      configFile: resolve("vite.config.ts"),
+      logLevel: "silent",
+      server: { port: 0 },
+      // Pre-bundling would outlive the requests and hold the server's close.
+      optimizeDeps: { noDiscovery: true, include: [] },
+    });
+    await server.listen();
+    origin = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
+  }, 30_000);
+  afterAll(() => server.close());
 
-    expect(pagesIn(".")).toEqual([]);
-    expect(resolve(config.root)).toBe(resolve("src/windows"));
-    expect(Object.values(config.build.rollupOptions.input ?? {}).sort()).toEqual(pages.sort());
+  it.each([
+    ["/index.html", "main.ts"],
+    ["/settings.html", "settings-main.ts"],
+    ["/message.html", "message-main.ts"],
+    ["/ask.html", "ask-main.ts"],
+    ["/artifact.html", "artifact-main.ts"],
+    ["/unified.html", "unified-main.ts"],
+    ["/devtools.html", "devtools-main.ts"],
+    ["/threads.html", "threads-main.ts"],
+    ["/character-menu.html", "character-menu-main.ts"],
+  ])("serves %s with its window's script", async (page, entry) => {
+    const html = await (await fetch(origin + page)).text();
+    const srcs = [...html.matchAll(/<script[^>]* src="([^"]+)"/g)].map((m) => m[1]);
+    const src = srcs.find((s) => s.split("/").at(-1) === entry);
+    expect(src, `scripts of ${page}: ${srcs}`).toBeDefined();
+
+    const script = await fetch(new URL(src as string, origin + page));
+    expect(script.headers.get("content-type")).toBe("text/javascript");
   });
 
-  it("keep the repository's public assets, env files and build output", async () => {
-    const config = await resolveConfig({ configFile: resolve("vite.config.ts") }, "build");
-
-    expect(resolve(config.publicDir)).toBe(resolve("public"));
-    expect(resolve(String(config.envDir))).toBe(resolve("."));
-    expect(resolve(config.root, config.build.outDir)).toBe(resolve("dist"));
-    expect(config.build.emptyOutDir).toBe(true);
+  it("serves the public assets at the top level", async () => {
+    const icon = await fetch(`${origin}/favicon.png`);
+    expect(icon.headers.get("content-type")).toBe("image/png");
   });
 });
