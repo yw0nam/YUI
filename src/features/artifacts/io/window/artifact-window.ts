@@ -7,6 +7,7 @@
  * owner's own parsed https:// allowlist for the active generation and version.
  */
 
+import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../../contract";
 import { screenWindow } from "../../../../io/window/geometry/tauri-frame-window";
 import { createAppWindow } from "../../../../io/window/openers/create-app-window";
@@ -62,6 +63,7 @@ interface PendingAck {
 export function createArtifactWindowController(deps: {
   presetId: string | null;
   rect(kind: ArtifactKind): Promise<ScreenRect & { side: "left" | "right" }>;
+  rectInPlace(kind: ArtifactKind, frame: ScreenRect): Promise<ScreenRect>;
   bridge: Pick<ArtifactBridge, "emitShow" | "emitEnter" | "emitClose" | "onOp">;
   openUrl(url: string): Promise<void>;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
@@ -156,22 +158,31 @@ export function createArtifactWindowController(deps: {
     teardownWindow(true);
   }
 
+  async function noticeDrag(win: WebviewWindow): Promise<ScreenRect> {
+    const frame = await screenWindow(win).frame();
+    if (placed !== null && (Math.abs(frame.x - placed.x) > 1 || Math.abs(frame.y - placed.y) > 1)) {
+      userMoved = true;
+    }
+    return frame;
+  }
+
+  /** Places the window beside her and records where it landed. */
+  async function placeBesideHer(win: WebviewWindow): Promise<void> {
+    const at = await deps.rect(activeKind);
+    const sw = screenWindow(win);
+    await sw.setFrame(at);
+    const origin = await sw.frame();
+    placed = { x: origin.x, y: origin.y };
+    side = at.side;
+  }
+
   async function repositionIfFollowing(): Promise<void> {
     if (!ready || !visible || userMoved || awayHidden) return;
     const win = await windowOf(label);
     if (!win) return;
-    const sw = screenWindow(win);
-    const frame = await sw.frame();
-    if (placed !== null && (Math.abs(frame.x - placed.x) > 1 || Math.abs(frame.y - placed.y) > 1)) {
-      userMoved = true;
-      return;
-    }
-    const at = await deps.rect(activeKind);
-    await sw.resize(at.width, at.height);
-    await sw.moveTo(at.x, at.y);
-    const origin = await sw.frame();
-    placed = { x: origin.x, y: origin.y };
-    side = at.side;
+    await noticeDrag(win);
+    if (userMoved) return;
+    await placeBesideHer(win);
   }
 
   /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
@@ -179,11 +190,13 @@ export function createArtifactWindowController(deps: {
     if (!ready) return;
     const win = await windowOf(label);
     if (!win) return;
-    await repositionIfFollowing();
-    if (!userMoved && visible) return;
+    const frame = await noticeDrag(win);
+    if (userMoved) {
+      await screenWindow(win).setFrame(await deps.rectInPlace(activeKind, frame));
+      return;
+    }
     if (awayHidden) return;
-    const at = await deps.rect(activeKind);
-    await screenWindow(win).resize(at.width, at.height);
+    await placeBesideHer(win);
   }
 
   function ensurePetMoveListener(): void {

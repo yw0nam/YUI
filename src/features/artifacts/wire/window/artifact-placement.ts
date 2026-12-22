@@ -3,6 +3,7 @@
 import type { ScreenRect } from "../../../../contract";
 import {
   ARTIFACT_DEFAULT_HEIGHT,
+  artifactInPlaceRect,
   artifactWindowRect,
 } from "../../../../io/window/geometry/artifact-position";
 import {
@@ -48,4 +49,17 @@ export async function artifactRectBesidePet(
     height: panelHeight(kind),
     ...(avoided ? { avoidSide: avoided.side, avoidRect: avoided.rect } : {}),
   });
+}
+
+export async function artifactRectInPlace(
+  kind: ArtifactKind,
+  frame: ScreenRect,
+): Promise<ScreenRect> {
+  const [list, primary] = await Promise.all([listScreenMonitors(), primaryScreenMonitor()]);
+  const monitors = list.length ? list : primary ? [primary] : [];
+  const workArea = nearestWorkArea(
+    { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 },
+    monitors,
+  );
+  return artifactInPlaceRect({ frame, height: panelHeight(kind), workArea });
 }

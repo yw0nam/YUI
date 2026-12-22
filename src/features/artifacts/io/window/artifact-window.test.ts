@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScreenRect } from "../../../../contract";
-import type { ArtifactOp, ArtifactPayload } from "../bridge/artifact-bridge";
 import type { ArtifactKind } from "../artifact-types";
+import type { ArtifactOp, ArtifactPayload } from "../bridge/artifact-bridge";
 import { createArtifactWindowController } from "./artifact-window";
 
 const hoisted = vi.hoisted(() => {
