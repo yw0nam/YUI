@@ -89,6 +89,8 @@ jobs:
             python:
               - 'skills/yui-daily-briefing/**'
               - 'tests/yui-daily-briefing-producers.test.ts'
+              - 'skills/yui-routine/scripts/**'
+              - 'tests/yui-routine-meeting-reminder.test.ts'
               - 'tests/python-command*.ts'
               - 'tests/command-paths.ts'
               - '.github/workflows/ci.yml'
