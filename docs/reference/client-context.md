@@ -118,7 +118,7 @@ Templates use single-pass `{{var}}` interpolation. Exact variable names substitu
 
 Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
 
-On `dnd_focus`, `{{goal}}` expands to `; the user is working on "<goal>"` and `{{waiting}}` to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one) in the same way.
+On `dnd_focus`, `{{goal}}` expands to `; the goal the user wrote is "<goal>"` and `{{waiting}}` to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one) in the same way.
 
 The `{{app}}` variable names the app, or `the frontmost app` when the platform did not resolve it.
 
@@ -239,7 +239,7 @@ An unsolicited WebSocket turn arriving while one holds is dropped at local playb
 
 ```text
 do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local
-do not disturb: the character is in a focus session the user started (for 8min); it ends at 15:20 local; the user is working on "the quarterly report"; the character's replies are written, not spoken; 3 items wait in yui.waiting
+do not disturb: the character is in a focus session the user started (for 8min); it ends at 15:20 local; the goal the user wrote is "the quarterly report"; the character's replies are written, not spoken; 3 items wait in yui.waiting
 do not disturb: an active-hours off span holds the character's own turns; it ends at 12:00 local
 ```
 
@@ -256,7 +256,7 @@ The end clause gives the local wall-clock time the hold ends (`do_not_disturb.en
 A Focus alone carries three more facts.
 
 - The goal the user typed when starting it (`do_not_disturb.goal`). The clause is absent when the user typed none.
-- The character's replies show in the bubble and are not spoken. The `output:` line keeps describing the voice itself.
+- The character's replies show in the bubble and are not spoken. A reply that began before the Focus is still spoken to its end, and one that began in it is written to its end. The `output:` line keeps describing the voice itself.
 - The number of rows `yui.waiting.list()` returns (`do_not_disturb.waiting`). The clause is absent when nothing waits.
 
 ### `screenshot source`
@@ -929,7 +929,7 @@ The bubble's quote slot shows no trigger line for it. Her window's staging is wh
 ### Focus ended
 
 ```text
-trigger: focus ended (planned 25min, finished after 25min; goal "the quarterly report"; a 5min break started)
+trigger: focus ended (planned 25min, finished after 25min; the goal the user wrote is "the quarterly report"; a 5min break started)
 trigger: focus ended (planned 25min, ended early after 18min; a 5min break started)
 ```
 
@@ -949,15 +949,21 @@ The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_
 
 #### What rides on it
 
-When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered. A user turn that runs before the first attempt still takes waiting candidates and batched groups.
+When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered. The proactive gap keeps no candidate off this turn.
+
+A user turn that runs before the first attempt, or cuts it before the character speaks, takes the waiting candidates and batched groups instead.
 
 If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up.
 
 #### When the backend is unreachable
 
-A `focus.ended` turn that ends in a network failure, with no error answer from the backend and nothing spoken, goes out again 30 seconds later, until the break stops. The waiting candidates and signal groups it carried ride the next attempt.
+A `focus.ended` turn that loses the connection, with no error answer from the backend and nothing spoken, goes out again 30 seconds later, until the break stops. The waiting candidates and signal groups it carried ride the next attempt. A stalled reply is not repeated.
 
 Until then no other self-started turn leaves. A user turn does, and it carries no waiting candidate and no signal group.
+
+After repeated failures the client starts no turn of its own, except this one.
+
+When the retry ends without a reply, the urgent groups leave without waiting for the proactive gap, and the batched groups at the next catch-up.
 
 The turn is dropped once its break has stopped: it ran out, the user ended it, or a Focus or Rest replaced it. A user Stop drops a `focus.ended` the dispatcher has already queued behind the stopped turn.
 
@@ -968,14 +974,14 @@ The bubble's quote slot shows `"Focus · 25 min"` when finished or `"Focus · 18
 ### Focus break ended
 
 ```text
-trigger: focus break ended (planned 25min; goal "the quarterly report")
+trigger: focus break ended (planned 25min; the goal the user wrote is "the quarterly report")
 ```
 
 The break after a Focus ran out. The `main` pet window queues one `focus.break_ended` turn under the same rules as `focus.ended`. A break the user ended, or replaced with a Focus or a Rest, fires nothing.
 
 The `ClientContext` field is `trigger.focus_break_ended?: { planned_min, goal? }`, both from the Focus before the break.
 
-The turn is sent at most once, and only within 60 seconds of the break's end. After that it is dropped. A failed call is not repeated.
+The turn is sent at most once, and only within 60 seconds of the break's end. After that, or once the user starts a Focus or a Rest, it is dropped. A failed call is not repeated.
 
 The bubble's quote slot shows `"Break over"`, plus `+N` as above.
 

@@ -169,7 +169,7 @@ With no line waiting, they go out alone as one `signals.catchup` turn, with room
 
 Inside a free stretch, a batched group waits for a turn to ride or for its batch timer.
 
-A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb, Step aside and the screen lock included.
+A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb, Step aside and the screen lock included. During a Focus, and while the turn that closes one [waits to be sent again](client-context.md#when-the-backend-is-unreachable), a user message leaves the buffer as it is.
 
 Two client-fired candidates also drain the buffer when they arise: a `proactive.tap_bored` turn and the `time_milestone.first_activity` turn. Each takes every pending batched group that no Thread reaction holds; a candidate that has to wait puts them back.
 
