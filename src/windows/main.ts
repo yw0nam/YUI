@@ -18,7 +18,10 @@ import { isMacOS, isTauri } from "../tauri-env";
 import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
-import { createConfiguredBootstrap } from "../app/bootstrap-configured";
+import {
+  type ConfiguredBootstrapHandles,
+  createConfiguredBootstrap,
+} from "../app/bootstrap-configured";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
 import { wirePetChips } from "../app/controls/wire-pet-chips";
@@ -45,7 +48,7 @@ import {
 } from "../app/turn/websocket/websocket-stores";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
-import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
+import { createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
@@ -68,7 +71,6 @@ import { windowLabel } from "../settings/preset/pet-windows";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
-import type { BubbleLook } from "../ui/message/speech-bubble";
 import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
@@ -200,12 +202,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     boundId,
     agentSettings: settingsStores.agentSettings,
   });
-  // Replies show until the voice pipeline is configured (intended).
-  let readVoiceAvailable: () => boolean = () => false;
-  // Her next line begins in the cloud look until the configured bootstrap builds her look.
-  let readBubbleLook: () => BubbleLook = () => "cloud";
-  // The launch Entrance's state, read by the summon key once the configured bootstrap builds it.
-  let isEntranceRunning: () => boolean = () => false;
+  let configured: ConfiguredBootstrapHandles | null = null;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,
     settingsBridge: windowBridge,
@@ -214,8 +211,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
     mount: root,
     tool: statusLabel,
     bubbleDisplaySettings: settingsStores.bubbleDisplaySettings,
-    look: () => readBubbleLook(),
-    voiceAvailable: () => readVoiceAvailable(),
+    // Her next line begins in the cloud look until the configured bootstrap builds her look.
+    look: () => configured?.bubbleLook() ?? "cloud",
+    // Replies show until the voice pipeline is configured (intended).
+    voiceAvailable: () => configured?.voice.voiceAvailable() ?? false,
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
     register,
@@ -279,7 +278,6 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   // The bus and input source come first: the settings panel submits its help requests through them.
   // The bus is safe to create before config load: it only queues until the dispatcher starts popping.
-  let restoreSignals: ((env: BusEnvelope) => void) | null = null;
   const candidates = createCandidateRecorder({
     append: appendRecord,
     presetId: presetIdForWindow(),
@@ -290,7 +288,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       log.info("drop", { event_name: env.event_name, reason });
       // The other three reasons may carry an envelope that is not well-formed.
       if (reason === "capacity_overflow") candidates.end(env, "dropped", "bus_overflow");
-      restoreSignals?.(env);
+      configured?.restoreSignals(env);
     },
   });
   const userInput = createUserInputSource(bus);
@@ -312,9 +310,12 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // event_bus → dispatcher → backend_caller → streamChat → backend → ControlEnvelope →
   // renderer.applyDirective. user.text_submitted drives this loop.
 
+  // The launch Entrance's state, read by the summon key once the configured bootstrap builds it.
   register(
     attachSummonKey(surfaces, {
-      isBlocked: () => stage.classList.contains("is-entrance-hidden") || isEntranceRunning(),
+      isBlocked: () =>
+        stage.classList.contains("is-entrance-hidden") ||
+        (configured?.isEntranceRunning() ?? false),
     }),
   );
 
@@ -337,7 +338,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     activeHours.setPersona(cfg.persona);
     if (isDisposed()) return { dispose };
     surfaces.setAttachmentLimits(cfg.guardrails.attachments);
-    const configured = await createConfiguredBootstrap(cfg, {
+    configured = await createConfiguredBootstrap(cfg, {
       bound,
       threads,
       config,
@@ -397,10 +398,6 @@ async function bootstrap(): Promise<BootstrapHandle> {
       getPushToTalk: petConfig.getPushToTalk,
       isDisposed,
     });
-    restoreSignals = configured.restoreSignals;
-    readVoiceAvailable = configured.voice.voiceAvailable;
-    readBubbleLook = configured.bubbleLook;
-    isEntranceRunning = configured.isEntranceRunning;
     register(configured.dispose);
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);
@@ -448,8 +445,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
           voiceInputStatus,
           userInput,
           bus,
-          getDispatcher: () => configured.dispatcher,
-          sitDown: () => configured.sitter.sitDown(null),
+          getDispatcher: () => configured!.dispatcher,
+          sitDown: () => configured!.sitter.sitDown(null),
         });
       } catch (err) {
         configured.dispose();
