@@ -1,5 +1,5 @@
 /**
- * look-away.test.ts — her brief turn from a cursor that comes near while her Mood or Closeness
+ * look-away.test.ts — her brief look away from a cursor that comes near while her Mood or Closeness
  * rejects it, through `createLookAway` with a fake cursor poll, the real Playful gate, fake
  * timers and a recording renderer.
  */
@@ -97,8 +97,8 @@ function setup(opts: { mood?: MoodEmotion | null; closeness?: Closeness } = {}) 
     posture: () => state.posture,
     renderer: {
       getTapPoints: () => state.tapPoints,
-      setGazeAversion: (turn) => {
-        calls.gaze.push(turn);
+      setGazeAversion: (aversion) => {
+        calls.gaze.push(aversion);
       },
       showFaceIfResting: (signal) => {
         calls.faces.push(signal.id);
@@ -149,7 +149,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("createLookAway — starting a turn", () => {
+describe("createLookAway — starting", () => {
   it.each<
     [
       string,
@@ -398,7 +398,7 @@ describe("createLookAway — starting a turn", () => {
   });
 });
 
-describe("createLookAway — ending a turn", () => {
+describe("createLookAway — ending", () => {
   it.each<[string, (h: Harness) => void]>([
     ["a press", (h) => h.press()],
     [
@@ -438,7 +438,7 @@ describe("createLookAway — ending a turn", () => {
       },
     ],
     ["dispose", (h) => h.lookAway.dispose()],
-  ])("ends a running turn and gives the face back at once on %s", (_name, stop) => {
+  ])("ends a running look-away and gives the face back at once on %s", (_name, stop) => {
     const h = setup({ mood: "angry" });
 
     h.sample(NEAR_LEFT);

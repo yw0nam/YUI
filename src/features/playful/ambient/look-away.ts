@@ -58,7 +58,7 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
   let offPress: (() => void) | null = null;
   let approach: Approach = { state: "away" };
   let lastCursor: Vec2 | null = null;
-  let turn: { lease: FaceLease | null } | null = null;
+  let running: { lease: FaceLease | null } | null = null;
 
   const canPerform = (): boolean => {
     const motion = deps.renderer.getCurrentMotion();
@@ -77,12 +77,12 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
     return mood === "angry" || mood === "embarrassed" || deps.closeness() === "distant";
   };
 
-  function endTurn(): void {
-    const running = turn;
+  function endLookAway(): void {
     if (running !== null) {
-      turn = null;
+      const { lease } = running;
+      running = null;
       deps.renderer.setGazeAversion(null);
-      running.lease?.release();
+      lease?.release();
     }
     if (holdTimer !== null) {
       clearTimeout(holdTimer);
@@ -96,10 +96,10 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
     const embarrassed = deps.mood.read(at)?.emotion_id === "embarrassed";
     const lease = deps.renderer.showFaceIfResting({ id: embarrassed ? "embarrassed" : "angry" });
     if (lease !== null) deps.renderer.showReactionMark(embarrassed ? "blush" : "anger");
-    turn = { lease };
+    running = { lease };
     holdTimer = setTimeout(() => {
       holdTimer = null;
-      endTurn();
+      endLookAway();
     }, HOLD_MS);
     approach = { state: "spent" };
   }
@@ -116,12 +116,12 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
     const points = pos === null ? null : deps.renderer.getTapPoints();
     const anchor = points === null ? null : (points.head ?? points.chest);
     if (pos === null || points === null || anchor === null) {
-      endTurn();
+      endLookAway();
       approach = { state: "away" };
       return;
     }
     const ratio = distanceRatio(pos, points);
-    if (turn !== null && !canPerform()) endTurn();
+    if (running !== null && !canPerform()) endLookAway();
     const at = now();
     if (approach.state === "away") {
       if (ratio <= ENTER_RATIO) {
@@ -149,7 +149,7 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
   }
 
   function onPress(): void {
-    endTurn();
+    endLookAway();
     // A press beside her spends the approach it begins; the next sample away from her clears it.
     approach = { state: "spent" };
   }
@@ -168,7 +168,7 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
     }
     unsubscribe?.();
     unsubscribe = null;
-    endTurn();
+    endLookAway();
     // A spent approach stays spent: the cursor may still be on her when this is possible again.
     if (approach.state === "near") approach = { state: "away" };
     lastCursor = null;

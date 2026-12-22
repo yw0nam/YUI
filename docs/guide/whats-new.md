@@ -9,7 +9,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - **Custom motions.** Add your own `.vrma` clips from Settings › Body › Motions, preview them on her, and use them in place of her built-in clips, in her idle rotation, or as motions the agent picks in conversation ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
 - **Push to talk.** Hold a shortcut in any app, speak, and let go to send. Set it on Settings › Listening and bubble ([Push to talk](voice.md#push-to-talk), [#2684](https://github.com/yw0nam/YUI/issues/2684)).
 - **Start at login.** YUI can start when you log in to your computer. She asks once in her speech bubble, and the switch is on Settings › General ([Start at login](settings.md#start-at-login), [#2649](https://github.com/yw0nam/YUI/issues/2649)).
-- **She looks away.** While she is angry or embarrassed, or keeps her distance from you, a cursor that stays near her face makes her turn her head away for a moment. The Playful reactions switch on Settings › Motion and desktop turns it off ([#2665](https://github.com/yw0nam/YUI/issues/2665)).
+- **She looks away.** While she is angry or embarrassed, or keeps her distance from you, a cursor that stays near her face or upper body makes her turn her head away for a moment. The Playful reactions switch on Settings › Motion and desktop turns it off ([#2665](https://github.com/yw0nam/YUI/issues/2665)).
 
 ### Breaking changes
 

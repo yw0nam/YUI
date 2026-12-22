@@ -189,7 +189,7 @@ The gaze she holds on the user while a conversation phase lasts, in place of fol
 _Avoid_: gaze mode, focus
 
 **Look-away**:
-Her brief turn of eyes, head and neck away from a cursor near her face or upper body, once per approach, while her Mood is `angry` or `embarrassed` or her Closeness is `distant`. It is one of the Playful reactions, it fires no turn, and a tool panel or Attention keeps her gaze.
+The Playful reaction in which she turns her eyes, head and neck away for a moment from a cursor near her face or upper body, while her Mood is `angry` or `embarrassed` or her Closeness is `distant`.
 _Avoid_: dodge, flinch, look-around, swat
 
 **Filler**:
