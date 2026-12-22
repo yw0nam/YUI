@@ -26,7 +26,7 @@ export function renderGuideBlock(key: GuideKey): string {
 }
 
 const GUIDE_DECLARATION = `  guide: {
-    /** A guide as the user reads it: "controls" (gestures, keys), "capabilities" or "artifact-html" (its kit). */
+    /** "controls" (gestures, keys), "capabilities" (what she can do), "artifact-html" (kit for show_artifact). */
     read(name: "controls" | "capabilities" | "artifact-html"): Promise<string>;
   };`;
 

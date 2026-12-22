@@ -454,9 +454,9 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 
 `yui.guide.read(name)` returns one guide as the user reads it: `"controls"` (every gesture, key and button) or `"capabilities"` (what the character can do). The text leaves out the doc's Markdown image lines, which are pictures for the docs site (`readGuide` in `src/io/guide/guide-docs.ts`).
 
-Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls", "capabilities" or "artifact-html"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
-
 `"artifact-html"` returns the class kit an `html` artifact is written with (`src/io/guide/artifact-html.md`).
+
+Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls", "capabilities" or "artifact-html"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
 
 ### yui_look_screen
 
@@ -873,11 +873,11 @@ The four file tools run for 70 s on the client and 75 s on the backend adapter, 
 `show_artifact` renders one read-only sheet beside the owning pet window without taking OS focus. It runs with `panel: "none"`, `localStatus: true`, `waitMs: 15_000`, and `oneWay` unset so errors always return to the model.
 
 - Required fields: `title` (non-empty, max 120 chars), `kind` (`markdown`, `code`, `text`, or `html`), `content` (non-empty, max 16,384 UTF-8 bytes).
-- Optional fields: `language` (only for `kind: "code"`, matching `/^[a-zA-Z0-9_+#.-]{1,32}$/`) and `artifact_id` (non-empty, max 80 chars; updates in place preserving scroll when matching the open sheet).
+- Optional fields: `language` (only for `kind: "code"`, matching `/^[a-zA-Z0-9_+#.-]{1,32}$/`) and `artifact_id` (non-empty, max 80 chars; updates an open sheet in place, and the same kind keeps the scroll position).
 - Unknown fields return `error: unknown field <key>`. Invalid fields return `error: invalid field <name>`. Oversized content returns `error: artifact exceeds 16 KiB limit (<n> bytes)`.
-- `html` takes a body fragment written with the kit that `yui.guide.read("artifact-html")` returns: 12 classes, theme variables, `--v` bar values and plain SVG shapes.
+- `html` takes a body fragment written with the kit that `yui.guide.read("artifact-html")` returns: 12 classes, theme variables, `--v` bar values, plain SVG shapes and plain elements (headings, lists, tables, links).
 - Scripts, `<style>`, free CSS, images, form controls and other classes are stripped from an `html` fragment (`sanitizeArtifactHtml` in `src/features/artifacts/io/artifact-html.ts`). The result names up to eight of them: `ok: shown <id> (stripped: <img>, class "card"; see yui.guide.read("artifact-html"))`.
-- An `html` fragment with nothing left opens no window and returns `error: nothing to show after stripping <names>; see yui.guide.read("artifact-html")`.
+- An `html` fragment with nothing left opens no window and returns `error: nothing to show after stripping <names>; see yui.guide.read("artifact-html")`, or `error: nothing to show; see yui.guide.read("artifact-html")` when nothing was stripped.
 - Success waits for the page's `presented` acknowledgment for the active generation and version and returns `ok: shown <id>` or `ok: updated <id>`. Open or delivery failure cleans up the failed window and returns `error: couldn't open artifact window`.
 
 ## Backend capability

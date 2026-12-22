@@ -23,7 +23,7 @@ const DESCRIPTION =
   "Show a read-only Markdown, code, plain-text or HTML artifact in a companion window beside the character. " +
   "Use html for a visual report (timeline, chart, key figures), written with YUI's class kit; before the first one, " +
   'read the kit with yui_run: return await yui.guide.read("artifact-html"). ' +
-  "Pass the same artifact_id to update an open sheet in place while preserving scroll position. " +
+  "Pass the same artifact_id to update an open sheet in place; the same kind keeps the scroll position. " +
   "Content is capped at 16 KiB UTF-8.";
 
 function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string {
