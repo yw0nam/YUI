@@ -31,7 +31,7 @@ export function wireFaller(deps: {
   setHitTestMoving: (moving: boolean) => void;
   /** She came down on a foreign window top — the perch loop takes it from there. */
   onWindowLand: (target: WindowRect) => void;
-  /** Who holds her still: a hold cancels the boot placement, which is made up for when she is let go. */
+  /** Who holds her still, and when each lets go. */
   holds: Pick<ReturnType<typeof createHolds>, "held" | "onReleased">;
   /** The caller places her itself at boot (the entrance walk), so the loop must not. */
   skipInitialPlace?: boolean;
@@ -39,36 +39,40 @@ export function wireFaller(deps: {
   createFaller?: typeof createFaller;
 }): {
   drop(opts?: DropOptions): Promise<void>;
-  cancel(): void;
+  /** Ends a running drop; `by` a hold, a cut boot placement is made up for once she is let go. */
+  cancel(by?: "hold"): void;
   dispose(): void;
 } {
   const { bus, renderer, log } = deps;
   let faller: Faller | null = null;
   let disposed = false;
-  // A boot placement a hold cut short, owed until nothing holds her or another mover takes her.
+  // The boot placement is owed until she stands: a hold that cuts it short keeps the debt, any other mover clears it.
   let placementOwed = false;
-  const placeAtBoot = async (): Promise<void> => {
-    const placed = await faller?.drop({ place: true });
-    placementOwed = !placed && deps.holds.held();
-  };
+  let cutByHold = false;
   let offTick: (() => void) | null = null;
   const stopTicks = (): void => {
     offTick?.();
     offTick = null;
   };
-  const offReleased = deps.holds.onReleased(() => {
-    if (!placementOwed || offTick) return;
+  const placeAtBoot = async (): Promise<void> => {
+    placementOwed = true;
+    cutByHold = false;
+    const placed = await faller?.drop({ place: true });
+    if (placed || !cutByHold) placementOwed = false;
+    else placeOnceLetGo();
+  };
+  /** The renderer refits to a resized page after the first frame, so her feet are read on the second. */
+  function placeOnceLetGo(): void {
+    if (disposed || !placementOwed || deps.holds.held() || offTick) return;
     let ticks = 0;
-    // The renderer refits to a resized page after the first frame, so her feet are read on the second.
     offTick = renderer.onTick(() => {
       ticks += 1;
       if (ticks < 2) return;
       stopTicks();
-      if (!placementOwed || deps.holds.held()) return;
-      placementOwed = false;
-      void placeAtBoot();
+      if (placementOwed && !deps.holds.held()) void placeAtBoot();
     });
-  });
+  }
+  const offReleased = deps.holds.onReleased(placeOnceLetGo);
   const ready = isTauri()
     ? (async () => {
         const { invoke } = await import("@tauri-apps/api/core");
@@ -146,8 +150,9 @@ export function wireFaller(deps: {
       if (!faller) await ready;
       if (opts?.place || deps.isEnabled()) await faller?.drop(opts);
     },
-    cancel: () => {
-      placementOwed = false;
+    cancel: (by?: "hold") => {
+      if (by === "hold") cutByHold = true;
+      else placementOwed = false;
       faller?.cancel();
     },
     dispose: () => {

@@ -760,11 +760,15 @@ describe("wireLocomotion", () => {
     expect(s.moves).toEqual([{ x: 800, y: 580 }]);
   });
 
-  it("drops a boot placement a hold cut short when a mover takes her before the hold lets go", async () => {
+  it.each([
+    "before",
+    "after",
+  ])("drops the owed boot placement when a mover takes her %s the cut placement has read where she is", async (order) => {
     const s = await cutBootPlacement();
-    await s.finishRead();
-
+    if (order === "after") await s.finishRead();
     s.locomotion.cancel();
+    if (order === "before") await s.finishRead();
+
     s.locomotion.hold("step-aside", false);
     await s.drawTwoFrames();
 

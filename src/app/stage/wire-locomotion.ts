@@ -295,9 +295,9 @@ export function wireLocomotion(deps: {
   register(climbSettings.subscribe((state) => climber.setEnabled(state.enabled)));
   register(climber.dispose);
 
-  const cancel = (): void => {
+  const cancel = (by?: "hold"): void => {
     walker.cancel();
-    faller.cancel();
+    faller.cancel(by);
     climber.cancel();
     percher.cancel();
     sitter.cancel();
@@ -312,7 +312,7 @@ export function wireLocomotion(deps: {
       if (next) void holds.abort("drag");
     },
     drag,
-    cancel,
+    cancel: () => cancel(),
     async abortTravel() {
       await Promise.all([travelFrame.abort(), windowSources.resizeSettled()]);
       await holds.lettingGo();
@@ -322,7 +322,7 @@ export function wireLocomotion(deps: {
         holds.release(holder);
         return;
       }
-      cancel();
+      cancel("hold");
       holds.take(holder, opts);
     },
     held,
