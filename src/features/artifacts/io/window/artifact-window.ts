@@ -172,9 +172,7 @@ export function createArtifactWindowController(deps: {
     if (leaving !== undefined) return;
     const sw = screenWindow(win);
     await sw.setFrame(at);
-    if (leaving !== undefined) return;
     const origin = await sw.frame();
-    if (leaving !== undefined) return;
     placed = { x: origin.x, y: origin.y };
     side = at.side;
   }
