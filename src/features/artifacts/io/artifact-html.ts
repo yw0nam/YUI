@@ -135,7 +135,13 @@ export function artifactHtmlText(root: ParentNode): string {
     if (block) flush();
     if (tag.toLowerCase() === "svg") {
       flush();
-      current = el.getAttribute("aria-label") ?? "";
+      const label = el.getAttribute("aria-label")?.trim();
+      current = label
+        ? label
+        : Array.from(el.querySelectorAll("text"))
+            .map((text) => (text.textContent ?? "").trim())
+            .filter(Boolean)
+            .join(" ");
       flush();
       return;
     }
