@@ -2500,3 +2500,107 @@ describe("onLineChange — the line that occupies the bubble", () => {
     expect(seen).toEqual([{ look: "cloud" }]);
   });
 });
+
+describe("reset — a line that ends after it fades by itself", () => {
+  const DWELL = 5000;
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+  let bubble: ReturnType<typeof createSpeechBubble>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+    bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: DWELL });
+  });
+
+  afterEach(() => {
+    bubble.dispose();
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [
+      "a turn was held",
+      (target: ReturnType<typeof createSpeechBubble>) => target.holdForTurn(true),
+    ],
+    [
+      "the backlog was open",
+      (target: ReturnType<typeof createSpeechBubble>) => target.keepOpen(true),
+    ],
+  ])("fades when %s before the reset", (_label, hold) => {
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    // A restored line is already shown, so its end after the reset reaches the dwell.
+    bubble.beginSpeech(undefined, { aside: true, parks: "new" });
+    bubble.restoreSpeech();
+    hold(bubble);
+    bubble.hideSpeech();
+    bubble.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect(bubbleEl.classList.contains("is-visible")).toBe(false);
+  });
+
+  it("fades when a new line begins while a reveal is still held", () => {
+    bubble.reveal();
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    bubble.endSpeech();
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect(bubbleEl.classList.contains("is-visible")).toBe(false);
+  });
+});
+
+describe("dwell — hold marks the bubble before the in-progress check", () => {
+  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
+  let root: HTMLElement;
+  let bubbleEl: HTMLElement;
+  let bubbleSr: HTMLElement;
+  let bubble: ReturnType<typeof createSpeechBubble>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    root = document.createElement("div");
+    root.className = "yui-ui";
+    bubbleEl = document.createElement("div");
+    bubbleEl.className = "yui-bubble";
+    bubbleEl.hidden = true;
+    bubbleSr = document.createElement("span");
+    bubbleSr.className = "yui-bubble__sr";
+    root.append(bubbleEl, bubbleSr);
+    document.body.appendChild(root);
+    bubble = createSpeechBubble(
+      { root, bubbleEl, bubbleSr },
+      { dwellMs: 5000, display: () => "keep" },
+    );
+  });
+
+  afterEach(() => {
+    bubble.dispose();
+    root.remove();
+    vi.useRealTimers();
+  });
+
+  it("marks a held bubble's tools showing while its held turn's line ends", () => {
+    bubble.holdForTurn(true);
+    bubble.beginSpeech(REPLY);
+    bubble.pushSpeech("Her line.");
+    bubble.endSpeech();
+
+    expect(bubbleEl.classList.contains("is-held")).toBe(true);
+  });
+});
