@@ -509,6 +509,8 @@
 
 .yui-artifact__ext-link {
   display: inline;
+  max-width: 100%;
+  white-space: normal;
   padding: 0;
   border: 0;
   border-radius: var(--yui-radius-link);

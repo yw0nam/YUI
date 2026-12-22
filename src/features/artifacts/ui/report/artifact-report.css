@@ -298,10 +298,6 @@
     white-space: nowrap;
   }
 
-  .yui-artifact__ext-link {
-    white-space: normal;
-    max-width: 100%;
-  }
   .tag {
     display: inline-flex;
     align-items: center;
