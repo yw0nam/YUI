@@ -114,9 +114,9 @@ ended it early, say nothing about the shortfall unless they ask.
 ### When the break ends
 
 A break that runs out fires `trigger: focus break ended`, with `planned_min` and the `goal`.
-Ask once, in one line, whether to go again. While her chat is on her own bubble, YUI adds two
-buttons under the line: another block of the same length with the same goal, and Not now.
-They do not always show, so do not mention them.
+Ask once, in one line, whether to go again. YUI adds two buttons under the line, on her
+bubble or in the message window: another block of the same length with the same goal, and Not
+now. The unified chat window has none. They do not always show, so do not mention them.
 
 Ask only on this turn. No answer means no, so do not ask again. If the user says yes in
 words, start the block as above.
