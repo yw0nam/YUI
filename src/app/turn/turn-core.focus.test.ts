@@ -44,7 +44,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function petWindow(outcome: "ok" | "network_drop" = "ok") {
+type Outcome = "ok" | "network_drop";
+
+/** `silent` settles every call without a line; absent, each call speaks one and is ok. */
+async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
   const register = (teardown: () => void): void => void teardowns.push(teardown);
   const settings = createSettingsStores();
   settings.fillerSettings.setEnabled(false);
@@ -150,7 +153,7 @@ async function petWindow(outcome: "ok" | "network_drop" = "ok") {
         doNotDisturb: deps.contextProviders?.reader?.core().do_not_disturb,
         payload: turn.trigger.payload,
       });
-      if (outcome !== "ok") return outcome;
+      if (silent) return silent();
       deps.turnOutput?.speak(`Reply ${told.length}.`, {
         turn_id: String(turn.id),
         event_name: turn.trigger.event_name,
@@ -285,7 +288,7 @@ it("a user turn in a Focus tells how many items wait and gets a written reply; t
 it("a closing turn that lost the connection is sent again during its break, and not after End now", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 5, 15, 10, 0));
-  const w = await petWindow("network_drop");
+  const w = await petWindow(() => "network_drop");
   w.rest.start("focus_25");
   await vi.advanceTimersByTimeAsync(60_000);
   w.rest.end();
@@ -298,5 +301,34 @@ it("a closing turn that lost the connection is sent again during its break, and 
   w.rest.end();
   await vi.advanceTimersByTimeAsync(60_000);
   expect(w.told).toHaveLength(2);
+  expect(w.core.dispatcher.queue()).toEqual([]);
+});
+
+it("a break's end question waiting behind a running reply is not sent once the user starts a Rest", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 5, 15, 10, 0));
+  let reply: Outcome | Promise<Outcome> = "ok";
+  const w = await petWindow(() => reply);
+  w.rest.start("focus_25");
+  await vi.advanceTimersByTimeAsync(60_000);
+  w.rest.end();
+  await vi.advanceTimersByTimeAsync(5 * 60_000 - 1_000);
+
+  let settle!: (outcome: Outcome) => void;
+  reply = new Promise((resolve) => {
+    settle = resolve;
+  });
+  w.core.submitUser("hi", []);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(w.core.dispatcher.queue().map((env) => env.event_name)).toEqual(["focus.break_ended"]);
+
+  w.rest.start("hour");
+  settle("ok");
+  await vi.advanceTimersByTimeAsync(1_000);
+
+  expect(w.told.map((turn) => turn.payload)).toEqual([
+    expect.objectContaining({ break_min: 5 }),
+    { text: "hi" },
+  ]);
   expect(w.core.dispatcher.queue()).toEqual([]);
 });
