@@ -309,3 +309,22 @@ it("clears first/last block margins for any class and drops redundant h2 top rul
   expect(getComputedStyle(headings[4]!).borderTopWidth).toBe("1px");
   expect(getComputedStyle(headings[4]!).paddingTop).toBe("11px");
 });
+
+it("caps h1 at the 14px window title size and draws hr as a 1px solid hairline", async () => {
+  const report = await mountReport("<h1>Heading</h1><p>Before</p><hr><p>After</p>");
+  const title = document.querySelector<HTMLElement>(".yui-artifact__title")!;
+  const head = document.querySelector<HTMLElement>(".yui-artifact__head")!;
+  const h1 = report.querySelector<HTMLElement>("h1")!;
+  const hr = report.querySelector<HTMLElement>("hr")!;
+
+  expect(getComputedStyle(title).fontSize).toBe("14px");
+  expect(getComputedStyle(h1).fontSize).toBe("14px");
+
+  const hrStyle = getComputedStyle(hr);
+  expect(hrStyle.borderTopWidth).toBe("1px");
+  expect(hrStyle.borderTopStyle).toBe("solid");
+  expect(hrStyle.borderBottomWidth).toBe("0px");
+  expect(hrStyle.borderLeftWidth).toBe("0px");
+  expect(hrStyle.borderRightWidth).toBe("0px");
+  expect(hrStyle.borderTopColor).toBe(getComputedStyle(head).borderBottomColor);
+});
