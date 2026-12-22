@@ -25,6 +25,23 @@ import { createVoiceOnlyVisibility } from "./voice-only";
 
 export type { BubbleLook };
 
+interface ActionRow {
+  actions: readonly SpeechAction[];
+  tied: boolean;
+}
+
+/** A line taken off the bubble whole, to be drawn again as it stood. */
+interface ParkedLine {
+  deferred: boolean;
+  finished: boolean;
+  voiced: boolean;
+  identity: UtteranceIdentity | null;
+  voiceHidden: boolean;
+  look: BubbleLook | null;
+  pager: BubblePagingSnapshot;
+  row: ActionRow | null;
+}
+
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
   beginSpeech(
@@ -170,19 +187,13 @@ export function createSpeechBubble(
   };
   let cancelFade: (() => void) | null = null;
   let showFrame: number | null = null;
-  // Whether speech actions show; cleared with the slot.
-  let actionsShown = false;
+  // The speech actions that show; `tied` ones belong to one line and are parked with it.
+  let row: ActionRow | null = null;
   let actionsTimer: ReturnType<typeof setTimeout> | undefined;
   // The line a parking beginSpeech set aside for restoreSpeech.
-  let parked: {
-    deferred: boolean;
-    finished: boolean;
-    voiced: boolean;
-    identity: UtteranceIdentity | null;
-    voiceHidden: boolean;
-    look: BubbleLook | null;
-    pager: BubblePagingSnapshot;
-  } | null = null;
+  let parked: ParkedLine | null = null;
+  // The line with a tied row that an aside plays over; it comes back when the aside leaves.
+  let covered: ParkedLine | null = null;
 
   const recede = compact
     ? createBubbleRecede({ bubbleEl, fallbackMs: recedeFallbackMs, onSettle: finishRecede })
@@ -277,7 +288,8 @@ export function createSpeechBubble(
     if ((hovering || focusInside) && bubbleEl.classList.contains("is-scrollable")) return;
     dwellTimer = setTimeout(() => {
       dwellArmed = false;
-      if (recede) recede.start();
+      if (covered) restoreLine({ ...covered, finished: true, deferred: false });
+      else if (recede) recede.start();
       else hideSpeech();
     }, lineDwell());
   }
@@ -369,21 +381,10 @@ export function createSpeechBubble(
     identity?: UtteranceIdentity,
     opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void {
-    if (opts?.parks === "new") {
-      parked = paging.hasText()
-        ? {
-            deferred: line.isDeferred(),
-            finished: !line.isStreaming(),
-            voiced: line.isVoiced(),
-            identity: line.identity(),
-            voiceHidden: voiceOnly.isHidden(),
-            look: line.look(),
-            pager: paging.snapshot(),
-          }
-        : null;
-    } else if (opts?.parks !== "keep") {
-      parked = null;
-    }
+    if (opts?.parks === "new") parked = paging.hasText() ? parkLine() : null;
+    else if (opts?.parks !== "keep") parked = null;
+    if (opts?.aside !== true) covered = null;
+    else if (row?.tied) covered = parkLine();
     if (identity !== undefined || opts?.aside === true) {
       const next = readLook();
       line.setLook(next);
@@ -425,10 +426,26 @@ export function createSpeechBubble(
     syncLine();
   }
 
+  function parkLine(): ParkedLine {
+    return {
+      deferred: line.isDeferred(),
+      finished: !line.isStreaming(),
+      voiced: line.isVoiced(),
+      identity: line.identity(),
+      voiceHidden: voiceOnly.isHidden(),
+      look: line.look(),
+      pager: paging.snapshot(),
+      row: row?.tied ? row : null,
+    };
+  }
+
   function restoreSpeech(): void {
-    if (parked === null) return;
-    const snapshot = parked;
+    if (parked !== null) restoreLine(parked);
+  }
+
+  function restoreLine(snapshot: ParkedLine): void {
     parked = null;
+    if (snapshot.row) covered = null;
     disarmDwell();
     cancelPendingFade();
     recede?.reset();
@@ -462,6 +479,7 @@ export function createSpeechBubble(
     notifyShown(true);
     syncLine();
     scrollBubbleToEnd(true);
+    if (snapshot.row) showRow(snapshot.row);
     if (!line.isDeferred()) settleIntoDwell();
   }
 
@@ -573,7 +591,7 @@ export function createSpeechBubble(
   // Held speech never fades — mark it so the close button (its only exit) stays visible.
   // Shown speech actions hold the bubble the same way.
   function hold(): boolean {
-    const on = holdOpen() || actionsShown;
+    const on = holdOpen() || row !== null;
     bubbleEl.classList.toggle("is-held", on);
     return on;
   }
@@ -597,6 +615,7 @@ export function createSpeechBubble(
   function hideSpeech(): void {
     disarmDwell();
     parked = null;
+    covered = null;
     line.reset();
     line.endLook();
     voiceOnly.reset();
@@ -646,14 +665,23 @@ export function createSpeechBubble(
   }
 
   function clearSpeechActions(): void {
-    actionsShown = false;
+    row = null;
     clearTimeout(actionsTimer);
     draw.set({ actions: [] });
     measure();
   }
 
+  function showRow(next: ActionRow): void {
+    row = next;
+    // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
+    draw.set({ actions: next.actions, actionsKey: draw.get().actionsKey + 1 });
+    if (voiceOnly.revealIf(true)) revealVoiceHidden();
+    measure();
+    hold();
+  }
+
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
-    const wasShown = actionsShown;
+    const wasShown = row !== null;
     if (opts?.for !== undefined && !isSameUtterance(line.identity(), opts.for)) return;
     // A closed bubble takes no buttons; the character window cannot see a close in the message window.
     // A receded reply is no longer active, but it can come back from the pill.
@@ -666,14 +694,9 @@ export function createSpeechBubble(
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
     disarmDwell();
     if (actions.length > 0) {
-      actionsShown = true;
       if (opts?.expiresMs !== undefined)
         actionsTimer = setTimeout(() => showSpeechActions([]), opts.expiresMs);
-      // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
-      draw.set({ actions, actionsKey: draw.get().actionsKey + 1 });
-      if (voiceOnly.revealIf(true)) revealVoiceHidden();
-      measure();
-      hold();
+      showRow({ actions, tied: opts?.for !== undefined });
       return;
     }
     clearSpeechActions();
@@ -754,7 +777,7 @@ export function createSpeechBubble(
       mode,
       voiceAvailable: isVoiceAvailable(),
       progress: line.progress(),
-      hasActions: actionsShown,
+      hasActions: row !== null,
       hasLinkOrBlock: revealsVoiceOnly(),
       backlogOpen: line.isKeptOpen(),
     });
