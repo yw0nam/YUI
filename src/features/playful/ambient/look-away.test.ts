@@ -38,6 +38,7 @@ function setup(opts: { mood?: MoodEmotion | null; closeness?: Closeness } = {}) 
     motion: IDLE as CurrentMotion,
     attention: false,
     faceHeld: false,
+    playful: true,
     tapPoints: {
       head: { x: 0, y: 0 },
       chest: { x: 0, y: 120 },
@@ -52,7 +53,7 @@ function setup(opts: { mood?: MoodEmotion | null; closeness?: Closeness } = {}) 
     released: [] as EmotionId[],
   };
   const gate = createPlayfulGate({
-    playfulEnabled: () => true,
+    playfulEnabled: () => state.playful,
     reducedMotion: () => false,
     dnd: () => false,
     stepAside: () => false,
@@ -220,6 +221,79 @@ describe("createLookAway — starting a turn", () => {
     expect(h.calls.gaze).toEqual([TURN_RIGHT]);
   });
 
+  it("waits for the dwell however often the cursor is sampled", () => {
+    const h = setup({ mood: "angry" });
+
+    h.sample(NEAR_LEFT);
+    h.advance(100);
+    h.sample(NEAR_LEFT);
+    expect(h.calls.gaze).toEqual([]);
+    h.advance(150);
+    h.sample(NEAR_LEFT);
+    expect(h.calls.gaze).toEqual([TURN_LEFT]);
+  });
+
+  it("starts inside 0.22 of her height and starts again only from beyond 0.34", () => {
+    const h = setup({ mood: "angry" });
+    const visit = (x: number): void => {
+      h.sample({ x, y: 0 });
+      h.advance(250);
+      h.sample({ x, y: 0 });
+    };
+
+    visit(24);
+    expect(h.calls.gaze).toEqual([]);
+    visit(20);
+    expect(h.calls.gaze).toEqual([TURN_RIGHT]);
+    h.advance(COOLDOWN_MS);
+    h.sample({ x: 32, y: 0 });
+    visit(20);
+    expect(h.calls.gaze).toEqual([TURN_RIGHT, null]);
+    h.sample({ x: 36, y: 0 });
+    visit(20);
+    expect(h.calls.gaze).toEqual([TURN_RIGHT, null, TURN_RIGHT]);
+  });
+
+  it("takes the side from her chest when her head is not on screen", () => {
+    const h = setup({ mood: "angry" });
+    h.state.tapPoints = { head: null, chest: { x: 50, y: 0 }, hips: null, charHpx: 100 };
+
+    h.sample({ x: 40, y: 0 });
+    h.advance(250);
+    expect(h.calls.gaze).toEqual([TURN_LEFT]);
+  });
+
+  it.each<[string, (h: Harness) => void]>([
+    [
+      "she becomes busy",
+      (h) => {
+        h.state.free = false;
+      },
+    ],
+    [
+      "Click-through goes on",
+      (h) => {
+        h.state.clickThrough = true;
+      },
+    ],
+    [
+      "her Mood fades",
+      (h) => {
+        h.state.mood = null;
+      },
+    ],
+  ])("does not fire when %s during the dwell", (_name, change) => {
+    const h = setup({ mood: "angry" });
+
+    h.advance(200);
+    h.sample(NEAR_LEFT);
+    h.advance(249);
+    change(h);
+    h.advance(50);
+    h.sample(NEAR_LEFT);
+    expect(h.calls.gaze).toEqual([]);
+  });
+
   it("does nothing for a crossing shorter than the dwell, then fires on a resting approach", () => {
     const h = setup({ mood: "angry" });
 
@@ -296,6 +370,15 @@ describe("createLookAway — starting a turn", () => {
         };
       },
     ],
+    [
+      "a one-shot motion",
+      (h) => {
+        h.state.motion = { id: "quit_take", vrma_path: "/motions/quit_take.vrma", kind: "oneshot" };
+        return () => {
+          h.state.motion = IDLE;
+        };
+      },
+    ],
   ])("uses up the approach when blocked at entry by %s, and stays spent when the block lifts", (_name, block) => {
     const h = setup({ mood: "angry" });
     const lift = block(h);
@@ -347,6 +430,13 @@ describe("createLookAway — ending a turn", () => {
         h.advance(250);
       },
     ],
+    [
+      "Playful reactions goes off",
+      (h) => {
+        h.state.playful = false;
+        h.advance(250);
+      },
+    ],
     ["dispose", (h) => h.lookAway.dispose()],
   ])("ends a running turn and gives the face back at once on %s", (_name, stop) => {
     const h = setup({ mood: "angry" });
@@ -378,6 +468,33 @@ describe("createLookAway — ending a turn", () => {
     h.advance(250);
     h.sample(NEAR_LEFT);
     expect(h.calls.gaze).toEqual([TURN_LEFT]);
+  });
+
+  it("stays still for a press that lands before the first near sample, however long it is held", () => {
+    const h = setup({ mood: "angry" });
+
+    h.sample(FAR);
+    h.press();
+    h.sample(NEAR_LEFT);
+    h.advance(250);
+    h.sample(NEAR_LEFT);
+    h.advance(250);
+    expect(h.calls.gaze).toEqual([]);
+  });
+
+  it("does not fire again for a cursor that stayed while a hold came and went", () => {
+    const h = setup({ mood: "angry" });
+
+    h.sample(NEAR_LEFT);
+    h.advance(250);
+    h.state.playful = false;
+    h.advance(COOLDOWN_MS);
+    h.state.playful = true;
+    h.advance(250);
+    h.sample(NEAR_LEFT);
+    h.advance(250);
+    h.sample(NEAR_LEFT);
+    expect(h.calls.gaze).toEqual([TURN_LEFT, null]);
   });
 
   it("leaves a held face and its mark alone, and still turns", () => {
