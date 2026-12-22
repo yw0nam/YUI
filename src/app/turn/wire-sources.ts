@@ -32,7 +32,7 @@ import type { LastTogetherStore } from "../../settings/presence/last-together-se
 
 /**
  * Wires the tier-2 sources: proactiveSource (idle cues), scheduleSource (time-of-day cues),
- * signalsSource (batch, catchup, urgent), milestoneSource (the once-a-day first activity),
+ * signalsSource (batch, catchup, urgent, requested reminders), milestoneSource (the once-a-day first activity),
  * screenSource (screen transitions), addressedSource and routedUserSource (turns for her),
  * with drainSignals handing the signals buffers to the milestone turn. Admission gates presence
  * and the proactive gap centrally; `present_max_idle_ms` only tells a source when the user
@@ -50,8 +50,8 @@ export function wireDispatcherSources(deps: {
   pipelineBusy: PacedPipelineBusy;
   /** This pet window's proactive gap — a hold reads as busy to the batched signals timer. */
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
-  /** The effective hold — reads as busy to both signals inboxes, and empties the gestures' drain. */
-  hold: Pick<EffectiveHold, "held" | "subscribe">;
+  /** The effective hold — reads as busy to the batched and urgent inboxes, and empties the gestures' drain; only its suspension reaches a requested reminder. */
+  hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   /** This pet window's pace factor now — scales the proactive cues' idle_min, re-read on each call. */
   paceFactor: () => number;
   /** Subscribes to the character-addressed bridge events this preset is named in. */
@@ -103,6 +103,13 @@ export function wireDispatcherSources(deps: {
     hold: holdBusy,
   });
   const urgentPipelineBusy = composePacedPipelineBusy({ pipelineBusy, hold: holdBusy });
+  const timeSensitivePipelineBusy = composePacedPipelineBusy({
+    pipelineBusy,
+    hold: {
+      isHolding: hold.suspended,
+      subscribe: (cb) => hold.subscribe(() => cb(hold.suspended())),
+    },
+  });
   const proactiveSource = createProactiveSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -128,6 +135,8 @@ export function wireDispatcherSources(deps: {
     isPipelineBusy: pacedPipelineBusy.isBusy,
     isUrgentPipelineBusy: urgentPipelineBusy.isBusy,
     subscribeUrgentPipelineBusy: urgentPipelineBusy.subscribe,
+    isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
+    subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
   });
   void signalsSource.start();

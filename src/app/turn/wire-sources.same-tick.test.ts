@@ -185,7 +185,7 @@ function startPipeline(): {
     }),
     pipelineBusy: { isBusy: () => false, subscribe: () => () => {} },
     pacer,
-    hold: { held: () => false, subscribe: () => () => {} },
+    hold: { held: () => false, suspended: () => false, subscribe: () => () => {} },
     paceFactor: () => 1,
     onCharacterAddressed: () => () => {},
     onUserTurnRouted: () => () => {},

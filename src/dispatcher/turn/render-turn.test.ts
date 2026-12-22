@@ -417,11 +417,11 @@ describe("render_turn — a turn the user stopped", () => {
   it("tells its caller the frame was dropped", () => {
     cutSeven();
 
-    expect(turn().render(frame([{ speech: "Here it is." }]))).toBe(false);
+    expect(turn().render(frame([{ speech: "Here it is." }]))).toBe("dropped");
   });
 
   it("tells its caller a frame it played was accepted", () => {
-    expect(turn().render(frame([{ speech: "Here it is." }]))).toBe(true);
+    expect(turn().render(frame([{ speech: "Here it is." }]))).toBe("replied");
   });
 
   it("plays a reply the backend started on its own, cut or not", () => {
@@ -969,7 +969,7 @@ describe("render-turn — hold gate", () => {
       frame([{ cues: [{ emotion_id: "curious" }], speech: "Two." }], { turn_id: "hermes-1" }),
     );
 
-    expect(played).toBe(false);
+    expect(played).toBe("dropped");
     expect(pipeline.spoken).toEqual([]);
     expect(turnOutput.releaseMute).not.toHaveBeenCalled();
     expect(transcript).toEqual([]);
@@ -978,7 +978,7 @@ describe("render-turn — hold gate", () => {
     expect(admit).toHaveBeenCalledTimes(2);
 
     webSocketTurns.ended("hermes-1");
-    expect(r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" }))).toBe(true);
+    expect(r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" }))).toBe("replied");
     expect(pipeline.spoken).toEqual([{ text: "After.", cue: null }]);
     r.dispose();
   });
@@ -992,7 +992,7 @@ describe("render-turn — hold gate", () => {
     held = true;
     const played = r.render(frame([{ speech: "Two." }], { turn_id: "hermes-2" }));
 
-    expect(played).toBe(true);
+    expect(played).toBe("replied");
     expect(pipeline.spoken).toEqual([
       { text: "One.", cue: null },
       { text: "Two.", cue: null },

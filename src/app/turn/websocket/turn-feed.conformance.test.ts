@@ -104,6 +104,7 @@ function runWebSocket(): Run {
     },
     turnOutput: makeTurnOutput(),
     webSocketTurns: createWebSocketTurns(),
+    hold: { suspended: () => false, subscribe: () => () => {} },
     delegations: createDelegationsStore(),
     delegationHistory: { merge: () => {} },
     turnFeed: createTurnFeed({ onToolStatus: (s) => tool.push(s), reasoning: store }),

@@ -24,7 +24,7 @@ The wire line catalog is in `docs/reference/client-context.md`. Tool schemas are
 | Path | Use when | Examples |
 |---|---|---|
 | 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions |
-| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals |
+| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals; reminders the user asked for (`interruption_level: "time-sensitive"`) |
 | 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals` |
 | 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
 

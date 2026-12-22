@@ -192,7 +192,11 @@ let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
 
-function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
+function wire(
+  feed: TurnFeed = turnFeed,
+  tools: readonly ClientTool[] = [],
+  more: Partial<Parameters<typeof wireWebSocketTransport>[0]> = {},
+) {
   return wireWebSocketTransport({
     socket,
     tools: createClientToolRegistry(tools),
@@ -204,8 +208,10 @@ function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
     appendTurnRecord: (record) => records.push(record),
     appendTranscript: (entry) => transcript.push(entry),
     reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
+    hold: { suspended: () => false, subscribe: () => () => {} },
     onUsage,
     log,
+    ...more,
   });
 }
 
@@ -1498,6 +1504,85 @@ describe("wireWebSocketTransport — hold gate", () => {
       event_name: "user.text_submitted",
     });
     expect(records).toHaveLength(1);
+  });
+
+  it("plays a marked render under an open user turn as a line of its own, and the user's turn goes on", () => {
+    webSocketTurns = createWebSocketTurns({ isHeld: () => true });
+    const turn = turnLog.begin(userEnv());
+    const turn_id = String(turn.id);
+    webSocketTurns.opened(turn_id, turn.trigger.event_name);
+    const onFirstRender = vi.fn();
+    void webSocketTurns.awaitTurnEnd(turn_id, { onFirstRender });
+    const said: string[] = [];
+    wire(turnFeed, [], {
+      addressedTo: () => "natsume",
+      signalHistory: { setSaid: (_id, text) => said.push(text) },
+    });
+    const reminder = (text: string): void =>
+      socket.pushRender({ ...RENDER, turn_id, segments: [{ speech: `[TIME_SENSITIVE] ${text}` }] });
+    socket.pushReasoning({ type: "reasoning", turn_id, delta: "Thinking" });
+
+    reminder("It is 3.");
+    expect([onFirstRender.mock.calls, turnLog.didSpeakText(), reasoning.get().live]).toEqual([
+      [],
+      false,
+      true,
+    ]);
+
+    socket.pushSpeech({ type: "speech", turn_id, segments: [{ speech: "One moment." }] });
+    reminder("Tea is ready.");
+    socket.pushRender({ ...RENDER, turn_id });
+    webSocketTurns.cut();
+    reminder("It is 4.");
+    socket.pushRender({ ...RENDER, turn_id });
+
+    expect(turnOutput.delta.mock.calls.map(([text, id]) => [text, id.event_name])).toEqual([
+      ["It is 3.\n", "backend.time_sensitive"],
+      ["One moment.\n", "user.text_submitted"],
+      ["Tea is ready.\n", "backend.time_sensitive"],
+      ["All green.\n", "user.text_submitted"],
+      ["It is 4.\n", "backend.time_sensitive"],
+    ]);
+    expect(turnOutput.end).toHaveBeenCalledTimes(5);
+    // Only the turn's own reply is addressed to anyone and lands on its signal record.
+    expect(transcript.map((entry) => [entry.text, entry.to])).toEqual([
+      ["It is 3.", undefined],
+      ["One moment.", "natsume"],
+      ["Tea is ready.", undefined],
+      ["All green.", "natsume"],
+      ["It is 4.", undefined],
+    ]);
+    expect(said).toEqual(["One moment.", "All green."]);
+  });
+
+  it("a marked render under an open user turn waits while she is away, and that turn's reply does not", () => {
+    let away = true;
+    let onHold = (): void => {};
+    webSocketTurns = createWebSocketTurns({ isSuspended: () => away });
+    webSocketTurns.opened("7", "user.text_submitted");
+    wire(turnFeed, [], {
+      hold: {
+        suspended: () => away,
+        subscribe(cb) {
+          onHold = cb;
+          return () => {};
+        },
+      },
+    });
+
+    socket.pushRender({
+      ...RENDER,
+      turn_id: "7",
+      segments: [{ speech: "[TIME_SENSITIVE] It is 3." }],
+    });
+    socket.pushRender({ ...RENDER, turn_id: "7" });
+    away = false;
+    onHold();
+
+    expect(turnOutput.delta.mock.calls.map(([text, id]) => [text, id.event_name])).toEqual([
+      ["All green.\n", "user.text_submitted"],
+      ["It is 3.\n", "backend.time_sensitive"],
+    ]);
   });
 
   it("drops an unsolicited error frame sampled while held and keeps the turn held when the hold clears", () => {

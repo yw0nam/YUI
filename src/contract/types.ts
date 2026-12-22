@@ -450,6 +450,8 @@ export type SignalEnvelope = {
   event_type: string;
   /** urgent: handle now, skips the proactive pacer; batched: wait for the interval. */
   delivery: "urgent" | "batched";
+  /** A reminder the user asked for: it passes a Focus, a Rest and an off span, whatever its delivery. */
+  interruption_level?: "time-sensitive";
   event_id: string;
   occurred_at: number;
   /** producer's one-line origin, at most 120 code points; rendered by the UI, not sent in client_context. */
@@ -673,13 +675,13 @@ export interface TriggerMeta {
   landing?: { surface: "floor" | "window"; app?: string; window_title?: string };
   /** proactive.dropped — the user released the drag rather than a self-started fall. */
   by_user?: boolean;
-  /** signals.* — urgent delivery fired the turn. */
+  /** signals.* — an urgent delivery or a requested reminder fired the turn. */
   urgent?: boolean;
   /** signals.* — the groups waited in their buffer until this slot. */
   held_until_now?: boolean;
   /** What the local Tier 1 reaction or the Quit take realized for the gesture. */
   reacted?: Reacted;
-  /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
+  /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
   screen?: {
@@ -728,11 +730,29 @@ export type WaitedItem = Pick<
 export type TurnEnded = "complete" | "interrupted" | "failed";
 
 export const BACKEND_EVENT_NAME = "backend";
+/** The event names of a reminder the user asked for: a marked WebSocket frame, and a marked signal group. */
+export const BACKEND_TIME_SENSITIVE_EVENT_NAME = "backend.time_sensitive";
+export const SIGNALS_TIME_SENSITIVE_EVENT_NAME = "signals.time_sensitive";
+
+/** Whether a line is a reminder the user asked for. */
+export const isTimeSensitive = (identity: { event_name: string } | undefined): boolean =>
+  identity?.event_name === BACKEND_TIME_SENSITIVE_EVENT_NAME ||
+  identity?.event_name === SIGNALS_TIME_SENSITIVE_EVENT_NAME;
+
+/** Whether a line is of a turn the backend started on its own, a reminder on the WebSocket included. */
+export const isBackendLine = (eventName: string): boolean =>
+  eventName === BACKEND_EVENT_NAME || eventName === BACKEND_TIME_SENSITIVE_EVENT_NAME;
 
 export interface UtteranceIdentity {
   turn_id: string;
   event_name: string;
 }
+
+/** Whether two identities name one line; a reminder can share its turn id with that turn's own reply. */
+export const isSameUtterance = (
+  a: UtteranceIdentity | null | undefined,
+  b: UtteranceIdentity,
+): boolean => a?.turn_id === b.turn_id && a.event_name === b.event_name;
 
 /** Whether a finished line played audio on the sink and whether any clip failed to synth or play. */
 export interface PlaybackOutcome {

@@ -47,7 +47,11 @@ While it is on, a script runs with your rights. It can read your files, run prog
 
 Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus** with you, and she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and a short break starts. After the break she asks once about another.
 
-A reminder can reach you as a spoken turn at its time, or wait quietly while you are in **Rest** or **Focus** and arrive when you are back. An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
+A reminder you asked for reaches you at its time, in a **Focus** or a **Rest** too, and stays in her speech bubble until you press **Got it** or she says something else.
+
+When you have sent her away or locked the screen, she tells you on your return. Other scheduled messages do not interrupt a Rest or a Focus.
+
+An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
 
 Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not gate each page action. When a job needs a local app, she proposes a plugin for it and you decide.
 

@@ -114,9 +114,9 @@ ended it early, say nothing about the shortfall unless they ask.
 ### When the break ends
 
 A break that runs out fires `trigger: focus break ended`, with `planned_min` and the `goal`.
-Ask once, in one line, whether to go again. While her chat is on her own bubble, YUI adds two
-buttons under the line: another block of the same length with the same goal, and Not now.
-They do not always show, so do not mention them.
+Ask once, in one line, whether to go again. YUI adds two buttons under the line, on her
+bubble or in the message window: another block of the same length with the same goal, and Not
+now. The unified chat window has none. They do not always show, so do not mention them.
 
 Ask only on this turn. No answer means no, so do not ask again. If the user says yes in
 words, start the block as above.
@@ -132,15 +132,27 @@ Never run both for the same reminder, or the user hears it twice.
 ### Route A: the backend agent's scheduler over the WebSocket transport
 
 A job of the backend agent's native scheduler runs at its due time and sends the turn over
-WebSocket, so the backend model runs then and not when the user next returns. The turn never
-waits in YUI's hold buffer for later delivery.
+WebSocket, so the backend model runs then and not when the user next returns.
+
+During a Rest, a Focus or Quiet, and while she is stepped aside or the screen is locked, YUI
+drops a turn it did not ask for. It does not come back later. Only a reminder the user asked
+for gets through, and only with its mark:
+
+- Start the job's final text with `[TIME_SENSITIVE]`, exactly so, and then the reminder:
+  `[TIME_SENSITIVE] It is three. Time to call the bank.` YUI removes the token before she
+  speaks.
+- Nothing may stand before the token, so turn off any header the scheduler adds to a job's
+  output. The adapter's README under `integrations/` names the setting.
+- She says it aloud in a Focus too, and the line stays on her bubble until the user presses
+  Got it, writes to her, or she says something else.
+- When she is stepped aside or the screen is locked, it waits for the user's return.
 
 Whether a report that arrives while YUI is disconnected is dropped or held for reconnect
 depends on the backend integration; do not promise either.
 
-Use it for ephemeral check-ins, a water or stretch nudge, a "leave for the appointment" cue,
-and anything whose value passes with the moment. A reminder that must wait through Rest,
-Focus, or Quiet and be spoken after the hold clears belongs on Route B.
+Use it for a reminder the user asked for at a set time, and for ephemeral check-ins, a water or
+stretch nudge and anything whose value passes with the moment. An item that must wait through
+Rest, Focus, or Quiet and be spoken after the hold clears belongs on Route B.
 
 The job addresses the YUI chat in the way that agent's own configuration names a chat. That
 wiring is the integration's, not this skill's: each adapter under
@@ -178,17 +190,25 @@ when the user is present and the character is idle; otherwise, or while a Rest, 
 Quiet hold is active, it waits in the buffer for the next present or idle edge after the
 hold clears. `batched` waits for the five-minute batch interval.
 
+For a reminder the user asked for at a set time, add `"interruption_level": "time-sensitive"`
+beside `delivery`. YUI then sends it at once, in a Rest, a Focus or Quiet too, whether or not
+the user has touched the mouse, and she says it as on Route A.
+
 `yui.waiting.list()` shows what a window still holds, buffered groups included, and
 `yui.waiting.read(id)` opens one. `yui.waiting.ended(hours?)` counts how her self-started
 candidates ended in that window and lists the newest 40 with the holds that kept each waiting.
 
 ### Both routes keep
 
+- **The mark is for what the user asked for.** Use `[TIME_SENSITIVE]` or `interruption_level`
+  only when the user asked to be told this at this time. A check-in you thought of, a briefing,
+  news and a nudge never carry it: they would interrupt a Focus the user started to be left
+  alone. Never put the token in a reply to the user.
 - **One nudge, one reminder.** A nudge the user did not answer is not repeated on a timer.
   Send it once, and again only when the user asks or the fact changed.
 - **Respect Quiet.** An Active hours `off` span holds the same triggers as a Rest, in that
-  one pet window. A WebSocket turn does not wait in YUI's hold buffer, so a reminder that must
-  stay silent until the hold clears goes by Route B.
+  one pet window. An unmarked WebSocket turn is lost then, so an item that must reach the user
+  after the hold clears goes by Route B.
 - **Name the reason.** The scheduled item or the signal's label is the reason she speaks;
   the words that follow it are the agent's.
 

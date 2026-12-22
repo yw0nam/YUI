@@ -339,6 +339,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ambient/                     # The resting-face watcher: the Mood read, one floor-crossing timer, and the ease
       settings-visit/                # Her Settings visit onto the settings stage
         ambient/                     # Her travel onto the stage spot and back, the entry pick, and the stage pin
+      reminders/                     # Got it under a reminder the user asked for
+        index.ts                     # The pet window's entry: the Got it wiring
+        wire/                        # Shows the button while the reminder's line is on the bubble
       signals/                       # The signal chips and the inbox-push firing source
         index.ts                     # The pet window's and app's entry: the signals firing source and the signal-chip wiring
         dispatcher/                  # The inbox-push firing sources

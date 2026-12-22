@@ -87,7 +87,7 @@ function wireWithPaceFactor(paceFactor: () => number) {
     }),
     pipelineBusy: { isBusy: () => false, subscribe: () => () => {} },
     pacer: { isHolding: () => false, subscribe: () => () => {} },
-    hold: { held: () => false, subscribe: () => () => {} },
+    hold: { held: () => false, suspended: () => false, subscribe: () => () => {} },
     paceFactor,
     onCharacterAddressed: () => () => {},
     onUserTurnRouted: (cb) => {

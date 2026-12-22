@@ -3,6 +3,7 @@
 import type { UtteranceIdentity } from "../../../contract";
 import type { TurnNotice, TurnNoticeStore } from "../../../ui/chips/turn-notice";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
+import { keepsOwnButtons } from "./keeps-own-buttons";
 import type { TtsReach } from "./tts-reach";
 
 export function wireTtsUnreachableNotice(deps: {
@@ -31,10 +32,11 @@ export function wireTtsUnreachableNotice(deps: {
     postedNotice = null;
   };
 
-  const offer = (): void =>
-    deps.surfaces.showSpeechActions([
-      { label: deps.t("voice.unreachable_action"), onClick: () => void reconnectClick("bubble") },
-    ]);
+  const offer = (reply: UtteranceIdentity): void =>
+    deps.surfaces.showSpeechActions(
+      [{ label: deps.t("voice.unreachable_action"), onClick: () => void reconnectClick(reply) }],
+      { for: reply },
+    );
 
   const postStatusNotice = (): void => {
     if (!deps.turnNotice) return;
@@ -45,7 +47,7 @@ export function wireTtsUnreachableNotice(deps: {
       message: deps.t("voice.unreachable_message"),
       action: {
         label: deps.t("voice.unreachable_reconnect"),
-        onClick: () => void reconnectClick("status"),
+        onClick: () => void reconnectClick(),
       },
       wrap: true,
     };
@@ -53,21 +55,23 @@ export function wireTtsUnreachableNotice(deps: {
     deps.turnNotice.show(notice);
   };
 
-  async function reconnectClick(from: "bubble" | "status"): Promise<void> {
+  /** `reply` is the line whose button was pressed; absent, the status label's. */
+  async function reconnectClick(reply?: UtteranceIdentity): Promise<void> {
     started = false;
-    if (from === "bubble") {
-      deps.surfaces.showSpeechActions([
-        { label: deps.t("svc.chat_status_connecting"), busy: true, onClick: () => {} },
-      ]);
+    if (reply) {
+      deps.surfaces.showSpeechActions(
+        [{ label: deps.t("svc.chat_status_connecting"), busy: true, onClick: () => {} }],
+        { for: reply },
+      );
     }
     const reached = await deps.reconnect();
     if (disposed) return;
     if (reached) {
       clearOwnNotice();
-      if (!started && from === "bubble") deps.surfaces.showSpeechActions([]);
+      if (!started && reply) deps.surfaces.showSpeechActions([], { for: reply });
       return;
     }
-    if (!started && from === "bubble") offer();
+    if (!started && reply) offer(reply);
     postStatusNotice();
   }
 
@@ -84,12 +88,11 @@ export function wireTtsUnreachableNotice(deps: {
     started = true;
   });
   const unsubscribeEnd = deps.onUtteranceEnd((identity) => {
-    const show =
-      voiceless && !offered && identity.event_name !== "greeting" && !deps.isUnifiedShown();
+    const show = voiceless && !offered && !keepsOwnButtons(identity) && !deps.isUnifiedShown();
     voiceless = false;
     if (!show) return;
     offered = true;
-    offer();
+    offer(identity);
     postStatusNotice();
   });
   return {
