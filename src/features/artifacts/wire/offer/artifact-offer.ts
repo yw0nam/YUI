@@ -10,6 +10,7 @@ import type { ArtifactShowResult } from "../../io/window/artifact-window";
 const OFFER_MS = 60_000;
 const OFFER_ONCE = "open false works once per break, on the reply to a Focus that ended";
 const FOCUS_REFUSAL = "error: a Focus is running; keep the sheet and offer it when the Focus ends";
+const NO_OFFERED_SHEET = "no offered sheet has this id; send title, kind and content";
 
 type Phase = "waiting" | "offered" | "opened";
 
@@ -52,7 +53,6 @@ export function createArtifactOffer(deps: {
   openOffered(id: string): Promise<ArtifactShowResult>;
   offer(input: ShowArtifactInput, turnId: string | undefined): { id: string } | { error: string };
   refusal(turnId: string | undefined): string | null;
-  noteShown(id: string): void;
   reset(): void;
   dispose(): void;
 } {
@@ -130,8 +130,8 @@ export function createArtifactOffer(deps: {
   }
 
   function expire(current: HeldOffer): void {
-    release(current);
-    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "expired" });
+    deps.surfaces.showSpeechActions([], { for: current.identity });
+    deps.log.info("artifact_offer_expired", { id: current.id });
   }
 
   function interrupt(current: HeldOffer, identity: UtteranceIdentity): void {
@@ -144,6 +144,21 @@ export function createArtifactOffer(deps: {
   async function show(input: ShowArtifactInput): Promise<ArtifactShowResult> {
     const result = await deps.show(input);
     if (!("error" in result) && input.artifact_id !== undefined) noteShown(input.artifact_id);
+    return result;
+  }
+
+  async function openOffered(id: string): Promise<ArtifactShowResult> {
+    dropStale();
+    const current = held;
+    if (!current || current.id !== id || current.phase === "opened" || current.input === null) {
+      return { error: NO_OFFERED_SHEET };
+    }
+    const result = await deps.show({ ...current.input, artifact_id: id });
+    if ("error" in result) {
+      deps.log.warn("artifact_offer_open_failed", { id, error: result.error });
+      return result;
+    }
+    markOpened(current);
     return result;
   }
 
@@ -191,14 +206,18 @@ export function createArtifactOffer(deps: {
     return FOCUS_REFUSAL;
   }
 
+  function markOpened(current: HeldOffer): void {
+    current.phase = "opened";
+    release(current);
+    deps.surfaces.showSpeechActions([], { for: current.identity });
+    deps.log.info("artifact_offer_opened", { id: current.id, via: "turn" });
+  }
+
   function noteShown(id: string): void {
     dropStale();
     const current = held;
     if (!current || current.id !== id || current.phase === "opened") return;
-    current.phase = "opened";
-    release(current);
-    deps.surfaces.showSpeechActions([], { for: current.identity });
-    deps.log.info("artifact_offer_opened", { id, via: "turn" });
+    markOpened(current);
   }
 
   function reset(): void {
@@ -227,13 +246,5 @@ export function createArtifactOffer(deps: {
     lastEnded = null;
   }
 
-  return {
-    show,
-    openOffered: async (_id) => ({ error: "stub" }),
-    offer,
-    refusal,
-    noteShown,
-    reset,
-    dispose,
-  };
+  return { show, openOffered, offer, refusal, reset, dispose };
 }

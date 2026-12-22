@@ -49,6 +49,8 @@ export function wireArtifactWindow(deps: {
   const tool = createShowArtifactTool({
     show: (input) =>
       offer?.show(input) ?? Promise.resolve({ error: "the artifact offer is not ready" }),
+    openOffered: (id) =>
+      offer?.openOffered(id) ?? Promise.resolve({ error: "the artifact offer is not ready" }),
     offer: (input, turnId) =>
       offer?.offer(input, turnId) ?? { error: "the artifact offer is not ready" },
     refusal: (turnId) => offer?.refusal(turnId) ?? null,

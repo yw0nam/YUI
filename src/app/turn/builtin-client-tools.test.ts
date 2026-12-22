@@ -66,6 +66,7 @@ function windowTools(bound = false, relationsEnabled = false) {
     },
     artifactTool: createShowArtifactTool({
       show: vi.fn(async () => ({ id: "a1", updated: false })),
+      openOffered: vi.fn(async () => ({ id: "a1", updated: false })),
       offer: vi.fn(() => ({ id: "o1" })),
       refusal: vi.fn(() => null),
     }),

@@ -366,8 +366,9 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 |---|---|---|---|
 | `wire-artifact-window` | `artifact_offered` | `id`, `turn_id` | `show_artifact` with `open: false` was accepted and the sheet is held for the break. |
 | `wire-artifact-window` | `artifact_offer_opened` | `id`, `via` | The offered sheet opened: `via` is `button` for Show it or `turn` for a later `show_artifact` call that names the id. |
-| `wire-artifact-window` | `artifact_offer_dropped` | `id`, `reason` | The held sheet went without opening: `not_now`, `expired`, `interrupted`, `break_stopped` or `reset`. |
-| `wire-artifact-window` | `artifact_offer_open_failed` | `id`, `error` | Show it failed to open the sheet (`warn` level). |
+| `wire-artifact-window` | `artifact_offer_expired` | `id` | The 60 s of the two actions ran out; the buttons left and the sheet stays held. |
+| `wire-artifact-window` | `artifact_offer_dropped` | `id`, `reason` | The held sheet went without opening: `not_now`, `interrupted`, `break_stopped` or `reset`. |
+| `wire-artifact-window` | `artifact_offer_open_failed` | `id`, `error` | Opening the offered sheet failed (`warn` level). |
 
 ## TypeScript usage
 

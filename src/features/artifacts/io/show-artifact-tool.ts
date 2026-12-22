@@ -8,6 +8,7 @@ import {
   type ArtifactKind,
   type ShowArtifactInput,
 } from "./artifact-types";
+import type { ArtifactShowResult } from "./window/artifact-window";
 
 const ALLOWED_KEYS = new Set(["title", "kind", "content", "language", "artifact_id", "open"]);
 const KINDS = new Set<ArtifactKind>(ARTIFACT_KINDS);
@@ -26,9 +27,23 @@ const DESCRIPTION =
   "Pass the same artifact_id to update an open sheet in place; the same kind keeps the scroll position. " +
   "Content is capped at 16 KiB UTF-8.";
 
-function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string {
+type CheckedArgs = { idOnly: string } | { input: ShowArtifactInput };
+
+function parseArtifactId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.length > ID_MAX_CHARS) return null;
+  return trimmed;
+}
+
+function validateArgs(args: Record<string, unknown>): CheckedArgs | string {
   for (const key of Object.keys(args)) {
     if (!ALLOWED_KEYS.has(key)) return `error: unknown field ${key}`;
+  }
+  if (Object.keys(args).length === 1 && args.artifact_id !== undefined) {
+    const id = parseArtifactId(args.artifact_id);
+    if (id === null) return "error: invalid field artifact_id";
+    return { idOnly: id };
   }
   if (typeof args.title !== "string") return "error: invalid field title";
   const title = args.title.trim();
@@ -59,12 +74,9 @@ function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string
 
   let artifact_id: string | undefined;
   if (args.artifact_id !== undefined) {
-    if (typeof args.artifact_id !== "string") return "error: invalid field artifact_id";
-    const trimmed = args.artifact_id.trim();
-    if (trimmed === "" || trimmed.length > ID_MAX_CHARS) {
-      return "error: invalid field artifact_id";
-    }
-    artifact_id = trimmed;
+    const parsed = parseArtifactId(args.artifact_id);
+    if (parsed === null) return "error: invalid field artifact_id";
+    artifact_id = parsed;
   }
 
   let open: boolean | undefined;
@@ -74,17 +86,20 @@ function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string
   }
 
   return {
-    title,
-    kind,
-    content: args.content,
-    ...(language !== undefined ? { language } : {}),
-    ...(artifact_id !== undefined ? { artifact_id } : {}),
-    ...(open !== undefined ? { open } : {}),
+    input: {
+      title,
+      kind,
+      content: args.content,
+      ...(language !== undefined ? { language } : {}),
+      ...(artifact_id !== undefined ? { artifact_id } : {}),
+      ...(open !== undefined ? { open } : {}),
+    },
   };
 }
 
 export function createShowArtifactTool(deps: {
-  show(input: ShowArtifactInput): Promise<{ id: string; updated: boolean } | { error: string }>;
+  show(input: ShowArtifactInput): Promise<ArtifactShowResult>;
+  openOffered(id: string): Promise<ArtifactShowResult>;
   offer(input: ShowArtifactInput, turnId: string | undefined): { id: string } | { error: string };
   refusal(turnId: string | undefined): string | null;
 }): ClientTool {
@@ -100,16 +115,19 @@ export function createShowArtifactTool(deps: {
           properties: {
             title: {
               type: "string",
-              description: "Short heading for the artifact sheet (max 120 characters).",
+              description:
+                "Short heading for the artifact sheet (max 120 characters). Required unless artifact_id alone opens an offered sheet.",
             },
             kind: {
               type: "string",
               enum: [...ARTIFACT_KINDS],
-              description: "How to render the content.",
+              description:
+                "How to render the content. Required unless artifact_id alone opens an offered sheet.",
             },
             content: {
               type: "string",
-              description: "Artifact body (max 16 KiB UTF-8).",
+              description:
+                "Artifact body (max 16 KiB UTF-8). Required unless artifact_id alone opens an offered sheet.",
             },
             language: {
               type: "string",
@@ -118,15 +136,15 @@ export function createShowArtifactTool(deps: {
             artifact_id: {
               type: "string",
               description:
-                "Optional id to update an open sheet in place, or to open an offered sheet.",
+                "Optional id to update an open sheet in place. The id of an offered sheet, alone, opens that sheet.",
             },
             open: {
               type: "boolean",
               description:
-                "Default true. Pass false on a focus ended reply (once per break) to hold the sheet closed and offer it instead of opening it now; if the user accepts in words, call show_artifact again with the returned id as artifact_id.",
+                "Default true. Pass false on a focus ended reply (once per break) to hold the sheet closed and offer it instead of opening it now; if the user accepts in words, call show_artifact with only the returned id as artifact_id.",
             },
           },
-          required: ["title", "kind", "content"],
+          required: [],
           additionalProperties: false,
         },
       },
@@ -140,18 +158,24 @@ export function createShowArtifactTool(deps: {
       if (typeof checked === "string") return checked;
       const refused = deps.refusal(call?.turnId);
       if (refused !== null) return refused;
-      const report = checked.kind === "html" ? sanitizeArtifactHtml(checked.content, []) : null;
+      if ("idOnly" in checked) {
+        const result = await deps.openOffered(checked.idOnly);
+        if ("error" in result) return `error: ${result.error}`;
+        return `ok: shown ${result.id}`;
+      }
+      const input = checked.input;
+      const report = input.kind === "html" ? sanitizeArtifactHtml(input.content, []) : null;
       const names = report ? report.stripped.slice(0, STRIPPED_NAMES_MAX).join(", ") : "";
       if (report?.empty) {
         return `error: nothing to show${names && ` after stripping ${names}`}; ${GUIDE_HINT}`;
       }
       const note = names && ` (stripped: ${names}; ${GUIDE_HINT})`;
-      if (checked.open === false) {
-        const offered = deps.offer(checked, call?.turnId);
+      if (input.open === false) {
+        const offered = deps.offer(input, call?.turnId);
         if ("error" in offered) return `error: ${offered.error}`;
         return `ok: offered ${offered.id}${note}`;
       }
-      const result = await deps.show(checked);
+      const result = await deps.show(input);
       if ("error" in result) return `error: ${result.error}`;
       return `ok: ${result.updated ? "updated" : "shown"} ${result.id}${note}`;
     },
