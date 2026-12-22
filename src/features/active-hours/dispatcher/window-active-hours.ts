@@ -7,7 +7,7 @@ import { spansInUse } from "../../../settings/active-hours/card-active-hours";
 import { PACE_FACTOR, type Pace, paceAt, type Span } from "../../../settings/active-hours/spans";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
 import { isFocusChoice, type RestState } from "../../../settings/rest/rest-choices";
-import { FOCUS_BREAK_MIN, MIN_MS } from "../../../settings/rest/rest-end";
+import { FOCUS_BREAK_MIN, FOCUS_MIN, MIN_MS } from "../../../settings/rest/rest-end";
 import type {
   FocusBreak,
   RestSettingsStore,
@@ -56,7 +56,7 @@ const minuteOf = (d: Date): number => d.getHours() * 60 + d.getMinutes();
 
 /** How the Focus before `focusBreak` ended; an early end counts fewer minutes than planned. */
 function focusEndedOf({ choice, goal, focusStartedAt, endsAt }: FocusBreak): FocusEnded {
-  const plannedMinutes = choice === "focus_25" ? 25 : 50;
+  const plannedMinutes = FOCUS_MIN[choice];
   const elapsedMs = endsAt - FOCUS_BREAK_MIN[choice] * MIN_MS - focusStartedAt;
   const endedEarly = elapsedMs < plannedMinutes * MIN_MS;
   return {
