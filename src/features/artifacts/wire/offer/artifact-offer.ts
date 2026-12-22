@@ -21,6 +21,8 @@ interface HeldOffer {
   input: ShowArtifactInput | null;
   phase: Phase;
   deadlineAt: number;
+  /** The open that runs now; a second way to open the sheet shares it. */
+  opening: Promise<ArtifactShowResult> | null;
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
@@ -64,24 +66,23 @@ export function createArtifactOffer(deps: {
     clearTimeout(current.timer);
   }
 
-  function dropHeld(current: HeldOffer, reason: "break_stopped" | "reset" | null): void {
-    const hadInput = current.input !== null;
+  function dropHeld(current: HeldOffer, reason: "break_stopped" | "reset"): void {
+    const waits = current.input !== null && !current.opening;
     release(current);
-    if (hadInput && current.phase === "offered") {
+    if (!waits) return;
+    if (current.phase === "offered") {
       deps.surfaces.showSpeechActions([], { for: current.identity });
     }
-    if (hadInput && reason !== null) {
-      deps.log.info("artifact_offer_dropped", { id: current.id, reason });
-    }
+    deps.log.info("artifact_offer_dropped", { id: current.id, reason });
   }
 
-  function dropStale(reason: "break_stopped" | null = null): void {
+  function dropStale(): void {
     const current = held;
     if (!current) return;
     const brk = deps.activeHours.focusBreak();
     if (brk !== null && brk.focusStartedAt === current.breakAt) return;
     held = null;
-    dropHeld(current, reason);
+    dropHeld(current, "break_stopped");
   }
 
   function showRow(current: HeldOffer, expiresMs: number): void {
@@ -95,7 +96,7 @@ export function createArtifactOffer(deps: {
   }
 
   function present(current: HeldOffer): void {
-    if (current.input === null) return;
+    if (current.input === null || current.opening) return;
     if (current.phase === "offered") {
       const remaining = current.deadlineAt - Date.now();
       if (remaining > 0) showRow(current, remaining);
@@ -107,23 +108,33 @@ export function createArtifactOffer(deps: {
     current.timer = setTimeout(() => expire(current), OFFER_MS);
   }
 
-  function accept(current: HeldOffer): void {
-    if (current.input === null) return;
-    const input = { ...current.input, artifact_id: current.id };
-    release(current);
-    deps.surfaces.hideSpeech();
-    void deps.show(input).then((result) => {
+  function open(
+    current: HeldOffer,
+    input: ShowArtifactInput,
+    via: "button" | "turn",
+  ): Promise<ArtifactShowResult> {
+    if (current.opening) return current.opening;
+    clearTimeout(current.timer);
+    current.opening = deps.show({ ...input, artifact_id: current.id }).then((result) => {
+      current.opening = null;
       if ("error" in result) {
         deps.log.warn("artifact_offer_open_failed", { id: current.id, error: result.error });
       } else {
-        current.phase = "opened";
-        deps.log.info("artifact_offer_opened", { id: current.id, via: "button" });
+        markOpened(current, via);
       }
+      return result;
     });
+    return current.opening;
+  }
+
+  function accept(current: HeldOffer): void {
+    if (current.input === null || current.opening) return;
+    deps.surfaces.hideSpeech();
+    void open(current, current.input, "button");
   }
 
   function notNow(current: HeldOffer): void {
-    if (current.input === null) return;
+    if (current.input === null || current.opening) return;
     release(current);
     deps.surfaces.hideSpeech();
     deps.log.info("artifact_offer_dropped", { id: current.id, reason: "not_now" });
@@ -135,7 +146,7 @@ export function createArtifactOffer(deps: {
   }
 
   function interrupt(current: HeldOffer, identity: UtteranceIdentity): void {
-    if (current.input === null) return;
+    if (current.input === null || current.opening) return;
     release(current);
     if (current.phase === "offered") deps.surfaces.showSpeechActions([], { for: identity });
     deps.log.info("artifact_offer_dropped", { id: current.id, reason: "interrupted" });
@@ -150,16 +161,11 @@ export function createArtifactOffer(deps: {
   async function openOffered(id: string): Promise<ArtifactShowResult> {
     dropStale();
     const current = held;
-    if (!current || current.id !== id || current.phase === "opened" || current.input === null) {
+    if (!current || current.id !== id || current.input === null) {
       return { error: NO_OFFERED_SHEET };
     }
-    const result = await deps.show({ ...current.input, artifact_id: id });
-    if ("error" in result) {
-      deps.log.warn("artifact_offer_open_failed", { id, error: result.error });
-      return result;
-    }
-    markOpened(current);
-    return result;
+    deps.surfaces.showSpeechActions([], { for: current.identity });
+    return open(current, current.input, "turn");
   }
 
   function offer(
@@ -170,7 +176,7 @@ export function createArtifactOffer(deps: {
     if (turnId === undefined || brk === null) return { error: OFFER_ONCE };
     const identity = deps.turns.identity(turnId);
     if (identity.event_name !== "focus.ended") return { error: OFFER_ONCE };
-    dropStale("break_stopped");
+    dropStale();
     if (held) {
       if (held.phase !== "waiting" || held.identity.turn_id === turnId) {
         return { error: OFFER_ONCE };
@@ -185,6 +191,7 @@ export function createArtifactOffer(deps: {
       input,
       phase: "waiting",
       deadlineAt: 0,
+      opening: null,
       timer: undefined,
     };
     held = current;
@@ -206,18 +213,18 @@ export function createArtifactOffer(deps: {
     return FOCUS_REFUSAL;
   }
 
-  function markOpened(current: HeldOffer): void {
+  function markOpened(current: HeldOffer, via: "button" | "turn"): void {
     current.phase = "opened";
     release(current);
-    deps.surfaces.showSpeechActions([], { for: current.identity });
-    deps.log.info("artifact_offer_opened", { id: current.id, via: "turn" });
+    deps.log.info("artifact_offer_opened", { id: current.id, via });
   }
 
   function noteShown(id: string): void {
     dropStale();
     const current = held;
     if (!current || current.id !== id || current.phase === "opened") return;
-    markOpened(current);
+    markOpened(current, "turn");
+    deps.surfaces.showSpeechActions([], { for: current.identity });
   }
 
   function reset(): void {
@@ -236,7 +243,7 @@ export function createArtifactOffer(deps: {
     if (ended === "complete") present(current);
     else interrupt(current, identity);
   });
-  const offRest = deps.activeHours.subscribeRest(() => dropStale("break_stopped"));
+  const offRest = deps.activeHours.subscribeRest(dropStale);
 
   function dispose(): void {
     offVoice();
