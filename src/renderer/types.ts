@@ -102,6 +102,8 @@ export interface Renderer {
    * Operates only when registry is injected and VRM is loaded; the newest face shows.
    */
   showFace(emotion: RenderEmotionSignal): FaceLease;
+  /** Show a face only while no other face but one beneath is held; null when one is. */
+  showFaceIfResting(emotion: RenderEmotionSignal): FaceLease | null;
   /**
    * Show a face beneath every held face: at once when none is held, else when they are
    * given back. Any other face shown meanwhile covers it.
@@ -316,6 +318,12 @@ export interface Renderer {
   resume(): void;
   /** Replace the cursor-gaze tracking thresholds; applies from the next frame. */
   setGaze(gaze: GazeKnobs): void;
+  /**
+   * Turn her eyes, head and neck this far from the front (yaw positive to screen right, pitch
+   * positive up), whether or not she follows the cursor; null eases them back. A tool panel and a
+   * conversation phase keep her gaze.
+   */
+  setGazeAversion(turn: { yawDeg: number; pitchDeg: number } | null): void;
   /** Hold or release a conversation phase; the gaze arbitrator resolves their priority. */
   setAttentionPhase(phase: AttentionPhase, held: boolean): void;
   /** Replace the conversation attention tunables; applies from the next frame. */

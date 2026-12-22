@@ -8,7 +8,7 @@
  *
  * Owns the damped gaze state, the held attention phases and their reducer state, cached
  * head/neck bones, the claimed lookAt, and the per-frame scratch vectors. step() picks the
- * gaze source (panel target, then attention, then cursor), adds its head/neck turn on top
+ * gaze source (panel target, then attention, then aversion, then cursor), adds its head/neck turn on top
  * of what the motion wrote through the renderer's bone offsets, and sets the eye yaw/pitch
  * each frame; nothing else reads gaze state except the frame gate, which reads isConverging().
  */
@@ -158,6 +158,8 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   // Optional world-space gaze target (tool panel centre); wins over the cursor and Follow cursor off.
   let hasWorldTarget = false;
   const worldTarget = new THREE.Vector3();
+  // The turn away from the front she was asked for; loses to a panel target and to attention.
+  let aversion: { yawDeg: number; pitchDeg: number } | null = null;
   // Conversation attention: held phases, tunables, reduced motion and the reducer state.
   let attentionConfig: AttentionKnobs | null = deps.attention;
   const onAttentionNod = deps.onAttentionNod;
@@ -243,9 +245,15 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     let eccentricityDeg = 0;
     const usePanel = hasWorldTarget && gazeHeadBone !== null;
     const useAttention = !usePanel && pose.active && gazeHeadBone !== null;
+    const turn = !usePanel && !useAttention && gazeHeadBone !== null ? aversion : null;
     const useCursor =
-      !usePanel && !useAttention && gazeEnabled && gazeHeadBone !== null && gazeCursor !== null;
-    const trackable = usePanel || useAttention || useCursor;
+      !usePanel &&
+      !useAttention &&
+      turn === null &&
+      gazeEnabled &&
+      gazeHeadBone !== null &&
+      gazeCursor !== null;
+    const trackable = usePanel || useAttention || turn !== null || useCursor;
     let activeConfig = gazeConfig;
     if (usePanel || useAttention) {
       try {
@@ -260,6 +268,10 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       } catch (err) {
         log.error("step_gaze_read", { error: String(err) });
       }
+    } else if (turn !== null) {
+      residualYawDeg = turn.yawDeg;
+      residualPitchDeg = turn.pitchDeg;
+      eccentricityDeg = Math.min(Math.hypot(turn.yawDeg, turn.pitchDeg), MAX_RESIDUAL_DEG);
     } else if (useCursor) {
       try {
         const head = gazeHeadBone as THREE.Object3D;
@@ -375,6 +387,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     bonePitchSign = -1;
     gazeLookAtReady = false;
     hasWorldTarget = false;
+    aversion = null;
     gazeState = { ...NEUTRAL_GAZE };
     saccadeState = { ...REST_SACCADE };
     gazeConverging = false;
@@ -411,7 +424,9 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       worldTarget.copy(point);
       hasWorldTarget = true;
     },
-    setAversion() {},
+    setAversion(turn) {
+      aversion = turn;
+    },
     setAttentionPhase(phase, held) {
       if (held) attentionHeld.add(phase);
       else attentionHeld.delete(phase);
