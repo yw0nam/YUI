@@ -197,12 +197,19 @@ function relationPhrase(
   );
 }
 
+const goalClause = (goal: string | undefined): string => (goal ? `; goal "${oneLine(goal)}"` : "");
+
 function focusPhrase(item: TriggerItem): string {
   const focus = item.focus;
   if (!focus) return "focus";
-  return focus.ended_early
-    ? `focus ended (planned ${focus.planned_min}min, ended early after ${focus.elapsed_min}min)`
-    : `focus ended (planned ${focus.planned_min}min, finished after ${focus.elapsed_min}min)`;
+  const how = focus.ended_early ? "ended early" : "finished";
+  return `focus ended (planned ${focus.planned_min}min, ${how} after ${focus.elapsed_min}min${goalClause(focus.goal)}; a ${focus.break_min}min break started)`;
+}
+
+function focusBreakPhrase(item: TriggerItem): string {
+  const ended = item.focus_break_ended;
+  if (!ended) return "focus";
+  return `focus break ended (planned ${ended.planned_min}min${goalClause(ended.goal)})`;
 }
 
 const isUrgent = (item: TriggerItem): boolean => item.urgent === true;
@@ -298,7 +305,7 @@ function familyOf(item: TriggerItem): Tier2TriggerFamily {
     case "relation":
       return "relation_shift";
     case "focus":
-      return "focus_ended";
+      return item.focus_break_ended ? "focus_break_ended" : "focus_ended";
   }
 }
 
@@ -325,6 +332,7 @@ const PHRASES = {
   addressed: addressedPhrase,
   relation_shift: relationPhrase,
   focus_ended: focusPhrase,
+  focus_break_ended: focusBreakPhrase,
   ui_resisted: uiResistedPhrase,
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,

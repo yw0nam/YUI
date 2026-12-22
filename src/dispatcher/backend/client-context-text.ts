@@ -67,9 +67,17 @@ function renderDoNotDisturb(
     return renderWordingLine("dnd_off_span", { ends: ends("it"), ends_local: endsLocal }, wording);
   }
   if (dnd.kind === "focus") {
+    const goal = dnd.goal ? `; the user is working on "${oneLine(dnd.goal)}"` : "";
+    const items = dnd.waiting === 1 ? "1 item waits" : `${dnd.waiting} items wait`;
     return renderWordingLine(
       "dnd_focus",
-      { age, ends: ends("it"), ends_local: endsLocal },
+      {
+        age,
+        ends: ends("it"),
+        ends_local: endsLocal,
+        goal,
+        waiting: dnd.waiting ? `; ${items} in yui.waiting` : "",
+      },
       wording,
     );
   }

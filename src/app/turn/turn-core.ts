@@ -65,7 +65,7 @@ export interface TurnCorePhase1 {
   /** This pet window's active hours: the proactive gap, its pace factor and the do-not-disturb hold. */
   activeHours: Pick<
     WindowActiveHours,
-    "gapMs" | "subscribeGap" | "paceFactor" | "dnd" | "rest" | "subscribeRest"
+    "gapMs" | "subscribeGap" | "paceFactor" | "dnd" | "rest" | "subscribeRest" | "focusBreak"
   >;
   conversation: ConversationStores;
   bus: EventBus;

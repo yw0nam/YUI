@@ -6,7 +6,8 @@
  *  2. guardrails.arrive — user_input passes with dnd_override=true; a debounce hit drops.
  *  3. conflict resolution: user.text_submitted arrives → abort in-flight backend; the aborted
  *     turn's members and the swept bus candidates return to the waiting list, and every waiting
- *     entry that does not expire on user activity rides the user's turn with the buffered signals.
+ *     entry that does not expire on user activity rides the user's turn with the buffered signals,
+ *     except in a Focus or while a Focus end waits for its retry.
  *  4. Routing:
  *     · tier1 (drag/window/tap/pat reactions, avatar.* gait cues, user.fall_land) → local
  *       handling (no backend).
@@ -53,6 +54,7 @@ import {
   userTurnSourceOf,
 } from "./core/classify";
 import type { BusEnvelope, EventBus } from "./core/event-bus";
+import { createFocusQueue, isClosingTurn } from "./core/focus-queue";
 import type { Guardrails } from "./core/guardrails";
 import type { ProactivePacer } from "./core/proactive-pacer";
 import type { WaitClass } from "./core/trigger-family";
@@ -96,6 +98,10 @@ export interface DispatcherDeps {
   pacer?: Pick<ProactivePacer, "isHolding" | "noteTurnStart">;
   /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait, and drops a fall she started herself. */
   isDndOn?: () => boolean;
+  /** Whether a Focus the user started runs: a user turn then leaves the waiting entries and signal groups in place. */
+  isFocusOn?: () => boolean;
+  /** Whether the break of the Focus started at this time is running; once it is not, its closing turn is dropped. */
+  isFocusBreakOf?: (focusStartedAt: number) => boolean;
   /** Whether she is suspended (away or locked): a queued Focus end waits for her return. */
   isSuspended?: () => boolean;
   /** Whether the user is present; absent counts as present. Gesture reactions and addressed lines do not wait for it. */
@@ -243,10 +249,13 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     started_at: number;
     abort: AbortController;
   } | null = null;
-  const focusQueue: BusEnvelope[] = [];
+  const focusQueue = createFocusQueue({ isBreakOf: deps.isFocusBreakOf });
   const list = createWaitingList();
   // Whether a lone signals.catchup could go out at the last release; groups alone leave only on its rising edge.
   let catchupFree = false;
+  // Whether the last release saw a pending Focus retry, and whether urgent groups it held back are still owed.
+  let retryHeld = false;
+  let urgentOwed = false;
   const drops: DropRecord[] = [];
   /** The turn whose summary line has not been emitted yet. */
   let openTurn: {
@@ -395,7 +404,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     if (inFlight) {
       log.info("abort", { event_name: inFlight.trigger.event_name, reason: "superseded_by_user" });
       inFlight.abort.abort();
-      if (inFlight.focus && !deps.turnLog.didSpeakText()) focusQueue.unshift(inFlight.focus);
+      if (inFlight.focus) {
+        if (deps.turnLog.didSpeakText()) focusQueue.end(inFlight.focus);
+        else focusQueue.putBack(inFlight.focus);
+      }
       list.putBack(inFlight.members);
       restoreGroups(groupsOf(inFlight.trigger));
       setInFlight(null);
@@ -419,7 +431,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   /** Start a tier2 backend call (occupies in-flight). On completion, release the waiting list into the slot. */
   function startBackendCall(env: BusEnvelope, members: WaitingEntry[], focus?: BusEnvelope): void {
     log.info("fire", { seq_id: env.seq_id, event_name: env.event_name, tier: 2 });
-    deps.pacer?.noteTurnStart();
+    // A retry leaves the gap where the first attempt anchored it.
+    if (!focus || !focusQueue.isRetryPending()) deps.pacer?.noteTurnStart();
     const abort = new AbortController();
     const started_at = Date.now();
     setInFlight({ trigger: env, members, focus, started_at, abort });
@@ -437,6 +450,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     deps.onTurnAdmitted?.(turn);
     // Ending the members empties the in-flight list, so a later cancel or takeover finds none.
     const endMembers = (outcome: CandidateOutcome, reason?: CandidateReason): void => {
+      if (focus) focusQueue.end(focus);
       for (const m of members) deps.candidates?.end(m.env, outcome, reason, m.id);
       members.length = 0;
     };
@@ -449,8 +463,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         // An abort while the gate waited means the turn was superseded before it began.
         if (abort.signal.aborted) return "superseded_by_user";
         gateHeld = true;
-        // Do-not-disturb turned on while the turn waited for the lock.
+        // Do-not-disturb turned on, or the Focus end went past, while the turn waited for the lock.
         if (
+          (focus && focusQueue.isPast(focus, Date.now())) ||
           admission.heldByDndAny(env, members) ||
           (Boolean(focus) &&
             deps.isDndOn?.() === true &&
@@ -484,9 +499,25 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           return;
         }
         if (outcome === "dnd") {
-          if (focus) focusQueue.unshift(focus);
+          if (focus) focusQueue.putBack(focus);
           list.putBack(members);
           restoreGroups(groupsOf(env));
+          return;
+        }
+        // The backend was never reached: the closing turn goes out again with what it carried.
+        if (
+          focus &&
+          isClosingTurn(focus) &&
+          outcome === "network_drop" &&
+          !errorDetail &&
+          !abort.signal.aborted &&
+          !deps.turnLog.didSpeakText() &&
+          !deps.turnLog.didOweAudio()
+        ) {
+          focusQueue.retry(focus, Date.now());
+          list.putBack(members);
+          restoreGroups(groupsOf(env));
+          deps.onTurnFailed?.(turn, outcome);
           return;
         }
         // signalsOf reads groups from only some tops, so the turn returns its own.
@@ -520,10 +551,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       });
   }
 
-  /** No call in flight (or the finishing one handing its slot over), running, no speech owed, and not deferring proactive turns. */
-  const slotFree = (replacing = false): boolean =>
+  /** No call in flight (or the finishing one handing its slot over), running (or degraded for a closing turn), no speech owed, and not deferring proactive turns. */
+  const slotFree = (replacing = false, closing = false): boolean =>
     (!inFlight || replacing) &&
-    state === "running" &&
+    (state === "running" || (closing && state === "degraded")) &&
     !deps.hasOutstandingSpeech() &&
     deps.isDeferringProactive?.() !== true;
 
@@ -538,21 +569,26 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       deps.candidates?.end(e.env, "expired", "time", e.id);
       recordDrop(e.env, "waiting_expired");
     }
+    for (const env of focusQueue.expire(now)) recordDrop(env, "waiting_expired");
     const dndOn = deps.isDndOn?.() === true;
     if (
-      focusQueue.length === 0 &&
+      focusQueue.snapshot().length === 0 &&
       bus.snapshot().some((e) => e.source === "focus_source") &&
       !bus.snapshot().some(userTurnSourceOf)
     ) {
       let env: BusEnvelope | null;
       while ((env = bus.pop()) !== null) handle(env);
     }
-    const free = slotFree(replacing);
+    const retryPending = focusQueue.isRetryPending();
+    if (retryHeld && !retryPending) urgentOwed = true;
+    retryHeld = retryPending;
     const wasFree = catchupFree;
-    catchupFree = free && admission.admissible(catchupOf([], now));
-    if (!free) return false;
+    catchupFree = slotFree(replacing) && !retryPending && admission.admissible(catchupOf([], now));
     // Do-not-disturb never gates a Focus end; only away or a locked screen holds it.
-    const nextFocus = deps.isSuspended?.() === true ? undefined : focusQueue[0];
+    const nextFocus = deps.isSuspended?.() === true ? undefined : focusQueue.next(now);
+    if (!slotFree(replacing, isClosingTurn(nextFocus))) return false;
+    // What waits rides the retry, so nothing else goes out before it.
+    if (retryPending && !nextFocus) return false;
     const plan = planRelease({
       list,
       focus: nextFocus,
@@ -561,7 +597,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       exchangeMax: deps.addressedChain.max,
       groupsJoin: !dndOn,
       catchupEdge: catchupFree && !wasFree,
-      drain: () => deps.drainSignals?.() ?? [],
+      drain: () => {
+        const urgent = urgentOwed ? (deps.drainUrgentSignals?.() ?? []) : [];
+        urgentOwed = false;
+        return [...urgent, ...(deps.drainSignals?.() ?? [])];
+      },
       drainUrgent: deps.drainUrgentSignals,
       now,
     });
@@ -618,14 +658,19 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         return;
       }
       if (userTurnSourceOf(env) !== undefined) {
-        // A user turn carries every waiting entry and the buffered batched groups.
-        const riders = list.take(() => true);
-        startBackendCall(withWaited(env, riders, deps.drainSignals?.() ?? []), riders);
+        // A user turn carries every waiting entry and the buffered batched groups, but none that a
+        // Focus or its closing turn's retry keeps.
+        const kept = deps.isFocusOn?.() === true || focusQueue.isRetryPending();
+        const riders = kept ? [] : list.take(() => true);
+        startBackendCall(
+          withWaited(env, riders, kept ? [] : (deps.drainSignals?.() ?? [])),
+          riders,
+        );
       } else if (env.source === "focus_source") {
         focusQueue.push(env);
       } else if (!isSignalsEvent(env)) enterList(env);
       else if (
-        (focusQueue.length === 0 || env.dnd_override === true) &&
+        (focusQueue.snapshot().length === 0 || env.dnd_override === true) &&
         slotFree() &&
         admission.admissible(env)
       ) {
@@ -688,7 +733,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       setState("stopped");
     },
     queue() {
-      return [...focusQueue, ...list.snapshot().map((e) => e.env), ...bus.snapshot()];
+      return [...focusQueue.snapshot(), ...list.snapshot().map((e) => e.env), ...bus.snapshot()];
     },
     waiting() {
       return list.snapshot().map(({ id, env, cls }) => ({ id, env, cls }));
@@ -730,8 +775,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         // A turn that already spoke ends here; only unspoken work waits for her return.
         if (opts.keepWaiting === true && !spoke) {
           list.putBack(inFlight.members);
-          if (inFlight.focus) focusQueue.unshift(inFlight.focus);
+          if (inFlight.focus) focusQueue.putBack(inFlight.focus);
         } else {
+          if (inFlight.focus) focusQueue.end(inFlight.focus);
           for (const m of inFlight.members) {
             deps.candidates?.end(
               m.env,
@@ -744,10 +790,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         setInFlight(null);
       }
       if (opts.keepWaiting === true) return;
-      for (const env of focusQueue) {
+      for (const env of focusQueue.clear()) {
         log.info("abort", { event_name: env.event_name, reason: "superseded_by_user" });
       }
-      focusQueue.length = 0;
       expireOnActivity();
     },
     releaseWaiting() {

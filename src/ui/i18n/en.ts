@@ -103,6 +103,7 @@ const en: Record<string, string> = {
   "bubble.trigger_addressed": "{name} spoke to her",
   "bubble.trigger_focus_finished": "Focus · {planned} min",
   "bubble.trigger_focus_early": "Focus · {elapsed} / {planned} min",
+  "bubble.trigger_focus_break_ended": "Break over",
   "signals.delivery_urgent": "Urgent signal",
   "signals.delivery_batched": "Batched signal",
   "aria.dock_message": "Move speech back to the character",

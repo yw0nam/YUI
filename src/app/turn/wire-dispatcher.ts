@@ -118,7 +118,7 @@ export function wireDispatcher(deps: {
   /** The character's dominant hand the panel state follows. */
   dominantHandSettings: SettingsStores["dominantHandSettings"];
   /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
-  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap">;
+  activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "rest" | "focusBreak">;
   /** The effective hold admission reads: Rest, Step aside, presentation and the lock. */
   hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
@@ -323,6 +323,8 @@ export function wireDispatcher(deps: {
     isDeferringProactive: deps.isDeferringProactive,
     pacer,
     isDndOn: () => hold.held(),
+    isFocusOn: () => activeHours.rest()?.kind === "focus",
+    isFocusBreakOf: (startedAt) => activeHours.focusBreak()?.focusStartedAt === startedAt,
     isSuspended: () => hold.suspended(),
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],

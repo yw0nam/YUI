@@ -102,6 +102,7 @@ const ko: Record<string, string> = {
   "bubble.trigger_addressed": "{name}에게서 온 말",
   "bubble.trigger_focus_finished": "집중 · {planned}분",
   "bubble.trigger_focus_early": "집중 · {elapsed} / {planned}분",
+  "bubble.trigger_focus_break_ended": "휴식 끝",
   "signals.delivery_urgent": "긴급 신호",
   "signals.delivery_batched": "모아서 전달한 신호",
   "aria.dock_message": "말풍선을 캐릭터 창으로 되돌리기",

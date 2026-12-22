@@ -26,7 +26,7 @@ export interface FocusEnded {
   breakEndsAt: number;
 }
 
-export type BreakEnded = Pick<FocusBreak, "choice" | "goal">;
+export type BreakEnded = Pick<FocusBreak, "choice" | "goal" | "endsAt">;
 
 export interface WindowActiveHours {
   /** The proactive gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
@@ -124,11 +124,11 @@ export function createWindowActiveHours(deps: {
     }
     // A break the user ended or replaced is gone before its end, or gives way to what runs now.
     if (prevBreak && !focusBreak && !raw) {
-      const late = now - prevBreak.endsAt;
-      const { choice, goal } = prevBreak;
+      const { choice, goal, endsAt } = prevBreak;
+      const late = now - endsAt;
       if (late >= 0 && late <= MIN_MS)
         for (const cb of breakEndedListeners)
-          cb({ choice, ...(goal === undefined ? {} : { goal }) });
+          cb({ choice, ...(goal === undefined ? {} : { goal }), endsAt });
     }
     const state = restAt(raw, spansNow(), now);
     const nextEnabled = state !== null;
