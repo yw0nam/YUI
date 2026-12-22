@@ -1,4 +1,4 @@
-// The Rest column's widths measured in WebKit: the goal line and a break fit the room the open asked for, and a goal never widens it.
+// The Rest column's widths measured in WebKit: the goal line and a break fit the room the open asked for, and a goal never widens that room.
 import { afterEach, expect, it, vi } from "vitest";
 import "../../../styles.css";
 import type { MenuState } from "../../../io/bridge/settings-bridge";
@@ -56,7 +56,8 @@ async function openMenu(over: Partial<MenuState>) {
   await menu.open();
   const click = (id: string) => mount.querySelector<HTMLElement>(`[data-id="${id}"]`)?.click();
   const column = () => mount.querySelector<HTMLElement>(".yui-cmenu__col--right")!;
-  return { mount, click, column, room: place.mock.calls[0]![0].right };
+  const asked = place.mock.calls[0]![0];
+  return { mount, click, column, asked, room: asked.right };
 }
 
 const focus = (goal?: string): Partial<MenuState> => ({
@@ -96,22 +97,25 @@ it.each([
 });
 
 it.each([
-  "1",
-  "1.4",
-])("cuts a long goal and keeps its time left, at the width of a Focus with none (%s)", async (scale) => {
-  setLocale("en");
+  ["en", "1", 240],
+  ["ko", "1", 240],
+  ["en", "1.4", 296],
+  ["ko", "1.4", 296],
+] as const)("widens the Rest list for a long goal up to the goal line's width, its time whole and the menu's room unchanged (%s, %s)", async (locale, scale, width) => {
+  setLocale(locale);
   document.documentElement.style.setProperty("--yui-text-scale", scale);
   const plain = await openMenu(focus());
   plain.click("rest");
-  const width = plain.column().offsetWidth;
+  const short = await openMenu(focus("Q"));
+  short.click("rest");
 
-  const { mount, click, column, room } = await openMenu(focus("Quarterly report ".repeat(7)));
-  click("rest");
+  const long = await openMenu(focus("Quarterly report ".repeat(7)));
+  long.click("rest");
 
-  const row = mount.querySelector<HTMLElement>(".yui-cmenu__status")!;
+  const row = long.mount.querySelector<HTMLElement>(".yui-cmenu__status")!;
   const time = row.querySelector(".yui-cmenu__status-text")?.getBoundingClientRect();
-  expect([column().offsetWidth, room]).toEqual([width, plain.room]);
-  expect(row.offsetWidth).toBe(width);
-  expect(time?.width ?? 0).toBeGreaterThan(40);
-  expect(time?.right ?? Number.NaN).toBeLessThanOrEqual(row.getBoundingClientRect().right);
+  expect([long.column().offsetWidth, row.offsetWidth]).toEqual([width, width]);
+  expect(short.column().offsetWidth).toBe(plain.column().offsetWidth);
+  expect(long.asked).toEqual(plain.asked);
+  expect(time?.right ?? Number.NaN).toBeLessThanOrEqual(row.getBoundingClientRect().right - 12);
 });

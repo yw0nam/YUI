@@ -48,7 +48,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
   const actions = {
     talk: vi.fn(),
     rest: vi.fn(),
-    focus: vi.fn(),
+    focus: vi.fn(() => void order.push("focus")),
     stepAside: vi.fn(() => void order.push("stepAside")),
     clickThrough: vi.fn(),
     listen: vi.fn(),
@@ -641,13 +641,14 @@ it.each([
 it.each([
   ["Enter in the field", () => press("Enter")],
   ["the Start pill", () => click("focus:focus_25")],
-])("starts the Focus with its goal on %s and returns to the top level on Rest", async (_name, start) => {
-  const { actions } = await openGoal({}, "Quarterly report");
+])("closes the menu on %s, then starts the Focus with its goal", async (_name, start) => {
+  const { menu, actions, order } = await openGoal({}, "Quarterly report");
 
   start();
 
+  await vi.waitFor(() => expect(order).toEqual(["restore", "focus"]));
   expect(actions.focus.mock.calls).toEqual([[{ choice: "focus_25", goal: "Quarterly report" }]]);
-  expect([labels("right")[0], focused()]).toEqual(["Talk", "rest"]);
+  expect(menu.isOpen()).toBe(false);
 });
 
 it("fills the goal line with the break's goal", async () => {
