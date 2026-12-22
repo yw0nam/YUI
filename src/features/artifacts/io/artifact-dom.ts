@@ -16,7 +16,7 @@ export function replaceAnchors(fragment: DocumentFragment, links: readonly Artif
     if (url && id !== undefined) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "yui-artifact__ext-link";
+      button.className = ["yui-artifact__ext-link", ...anchor.classList].join(" ");
       button.dataset.artifactLinkId = id;
       // The label is the author's; the tooltip shows where the link really goes.
       button.title = url;
