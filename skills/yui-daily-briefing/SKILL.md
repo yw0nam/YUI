@@ -145,11 +145,9 @@ trial and a decision. The numbered steps after it hold the rules it relies on.
 1. **Look first.** Before any question, check what your tools can read (calendar, mail,
    repositories), which scheduler you can use, and that the skill is registered (§ 1.
    Register the skill).
-2. **Stop when a tool is missing.** When nothing can be read, or not the source the user
-   means, or no scheduler is in reach, answer with one
-   plain sentence on what to connect, with no tool names, and stop: "I can't see your calendar
-   yet. Connect one to your agent, then ask me again." Build
-   nothing and promise nothing.
+2. **Without a scheduler, or the source the user means, stop here.** Build nothing, and answer
+   with one plain sentence on what to connect or turn on, with no tool names: "I can't see your
+   calendar yet. Connect one to your agent, then ask me again."
 3. **Ask what it covers**, with the sources you found as the default. Settle the four
    answers listed in § 3 for each source yourself.
 4. **Ask when**, with 07:00 in the user's time zone as the default. The rest is
