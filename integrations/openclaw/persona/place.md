@@ -64,6 +64,15 @@ cp -R <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine
 
 Check: `openclaw skills list --agent <id>` prints `yui-speaking`, `yui-control` and `<id>-tastes`, each `✓ ready`, beside the skills the gateway already holds.
 
+After step 4's second copy, check the routine and briefing skills with:
+
+```bash
+sed -n 2p "<workspace>/skills/yui-routine/SKILL.md"
+python3 "<workspace>/skills/yui-daily-briefing/scripts/briefing.py" --help
+```
+
+The first prints `name: yui-routine`. The second prints the briefing script's usage and exits 0. It needs Python 3 (CI runs 3.13), and `--help` needs no spool.
+
 ## 5. Connect YUI to the gateway
 
 Follow [`yui-openclaw-setup`](../skills/yui-openclaw-setup/SKILL.md) for this gateway. It installs the `openclaw-yui` plugin, provisions the socket key, and shows where the key goes in YUI. Skip this step when YUI already talks to this gateway.

@@ -37,7 +37,14 @@ Add the other shared skills when the user wants them:
 cp -r <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine <YUI checkout>/skills/thread-producer "<profile dir>/skills/"
 ```
 
-Check: `ls "<profile dir>/skills"` prints `yui-speaking`, `yui-control` and `<id>-tastes`, beside any skills the Hermes profile already holds.
+Check: `ls "<profile dir>/skills"` prints `yui-speaking`, `yui-control` and `<id>-tastes`, beside any skills the Hermes profile already holds. After step 3's second copy, it also prints `yui-routine` and `yui-daily-briefing`.
+
+```bash
+sed -n 2p "<profile dir>/skills/yui-routine/SKILL.md"
+python3 "<profile dir>/skills/yui-daily-briefing/scripts/briefing.py" --help
+```
+
+The first prints `name: yui-routine`. The second prints the briefing script's usage and exits 0. It needs Python 3 (CI runs 3.13), and `--help` needs no spool.
 
 ## 4. Install the yui platform
 
