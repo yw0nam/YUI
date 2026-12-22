@@ -3,7 +3,7 @@ import {
   type CharacterAvailability,
   createCharacterAvailability,
 } from "../ambient/availability/character-availability";
-import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/tier1";
+import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import { resolveUserFileSrcSync } from "../config/asset-url";
 import type { AppConfig } from "../config/load";
@@ -101,7 +101,7 @@ import { wireSideWindows } from "./pet-windows/wire-side-windows";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
 import { createPetHold } from "./stage/pet-hold";
-import { claimEntranceLaunch, shouldAttemptEntrance, wireEntrance } from "./stage/wire-entrance";
+import { claimEntranceLaunch, planEntrance, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
@@ -425,16 +425,13 @@ const realFactories: ConfiguredBootstrapFactories = {
     const entranceClaimed =
       isTauri() && phase1.bound !== true ? await claimEntranceLaunch() : false;
     ensureActive();
-    const willAttemptEntrance = shouldAttemptEntrance({
+    const willAttemptEntrance = planEntrance({
       claimed: entranceClaimed,
-      enabled: entranceSettings?.get().enabled ?? true,
-      reducedMotion: prefersReducedMotion(),
-      suspended: hold.suspended(),
+      entranceSettings,
+      hold,
+      stage,
+      register,
     });
-    if (willAttemptEntrance) {
-      stage?.classList.add("is-entrance-hidden");
-      register(() => stage?.classList.remove("is-entrance-hidden"));
-    }
     const closenessStores = {
       relations: phase1.conversation.relationsStore,
       relationsSwitch: settings.relationsSwitch,
