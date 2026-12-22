@@ -51,6 +51,8 @@ A reminder you asked for reaches you at its time, in a **Focus** or a **Rest** t
 
 When you have sent her away or locked the screen, she tells you on your return. Other scheduled messages do not interrupt a Rest or a Focus.
 
+Ask her for a morning briefing or a meeting reminder in one sentence. She checks what your agent can read, asks at most two questions, runs a trial, and asks whether to keep it. If a source is missing, she says what to connect.
+
 An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
 
 Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not gate each page action. When a job needs a local app, she proposes a plugin for it and you decide.

@@ -51,20 +51,20 @@ Check: `head -1 "<workspace>/SOUL.md"` prints `# <name>`, the name from the card
 The agent loads skills from `<workspace>/skills/`, one folder per skill, ahead of every other skill source.
 
 ```bash
-mkdir -p "<workspace>/skills" && cp -R <id>/skills/<id>-tastes <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control "<workspace>/skills/"
+mkdir -p "<workspace>/skills" && cp -R <id>/skills/<id>-tastes <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine "<workspace>/skills/"
 ```
 
 OpenClaw reads each skill's `name` and `description`; the shared skills' `license` line is ignored. The folder is read at the next turn, with the gateway running.
 
-Add the other shared skills when the user wants them:
+Add `thread-producer` when the user wants it:
 
 ```bash
-cp -R <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine <YUI checkout>/skills/thread-producer "<workspace>/skills/"
+cp -R <YUI checkout>/skills/thread-producer "<workspace>/skills/"
 ```
 
-Check: `openclaw skills list --agent <id>` prints `yui-speaking`, `yui-control` and `<id>-tastes`, each `✓ ready`, beside the skills the gateway already holds.
+Check: `openclaw skills list --agent <id>` prints `yui-speaking`, `yui-control`, `<id>-tastes`, `yui-daily-briefing` and `yui-routine`, each `✓ ready`, beside the skills the gateway already holds.
 
-After step 4's second copy, check the routine and briefing skills with:
+After the copy above, check the routine and briefing skills with:
 
 ```bash
 sed -n 2p "<workspace>/skills/yui-routine/SKILL.md"
