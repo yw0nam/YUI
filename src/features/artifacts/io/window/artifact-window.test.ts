@@ -521,7 +521,10 @@ describe("createArtifactWindowController", () => {
     ctrl.dispose();
   });
 
-  it("keeps a dragged window's top-left when the new kind is taller", async () => {
+  it.each([
+    ["she has moved since", true],
+    ["nothing has noticed the drag yet", false],
+  ])("keeps a dragged window's top-left when the new kind is taller and %s", async (_name, petMoves) => {
     const b = makeBridge();
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
@@ -539,7 +542,7 @@ describe("createArtifactWindowController", () => {
     await first;
     artifactWin().frame.x = 300;
     artifactWin().frame.y = 150;
-    for (const cb of [...hoisted.state.moveListeners]) cb();
+    if (petMoves) for (const cb of [...hoisted.state.moveListeners]) cb();
     await vi.advanceTimersByTimeAsync(0);
     expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 476 });
 
