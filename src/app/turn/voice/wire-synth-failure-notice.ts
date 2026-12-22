@@ -1,15 +1,9 @@
-/**
- * wireSynthFailureNotice — once per pet-window run, a reply whose speech failed to synthesize
- * offers an "open voice settings" action under its bubble when that reply ends, opening the
- * Voice settings page. Shown actions hold the bubble open, so the action stays until the user
- * acts or the next speech begins. A failure of the greeting, of the question at a break's end or a
- * reminder the user asked for (their own buttons take the place), or of a reply while the unified chat window is shown (its
- * bubble is hidden), leaves the notice armed for a later reply's failure.
- */
+/** Once per pet-window run, a reply whose speech failed to synthesize offers the Voice settings page when it ends. */
 
-import { isTimeSensitive, type UtteranceIdentity } from "../../../contract";
+import type { UtteranceIdentity } from "../../../contract";
 import type { SettingsPage } from "../../../settings/panels/settings-pages";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
+import { keepsOwnButtons } from "./keeps-own-buttons";
 
 export function wireSynthFailureNotice(deps: {
   /** A backend utterance's sentence failed to synthesize. */
@@ -28,11 +22,8 @@ export function wireSynthFailureNotice(deps: {
     failed = true;
   });
   const unsubscribeEnd = deps.onUtteranceEnd((identity) => {
-    const keepsNotice =
-      identity.event_name === "greeting" ||
-      identity.event_name === "focus.break_ended" ||
-      isTimeSensitive(identity);
-    const show = failed && !offered && !keepsNotice && !deps.isUnifiedShown();
+    // Not shown, the notice stays armed for a later reply.
+    const show = failed && !offered && !keepsOwnButtons(identity) && !deps.isUnifiedShown();
     failed = false;
     if (!show) return;
     offered = true;

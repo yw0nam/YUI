@@ -1,8 +1,9 @@
 /** A reply the voice server did not answer offers Reconnect under its bubble and on the status label, once per outage. */
 
-import { isTimeSensitive, type UtteranceIdentity } from "../../../contract";
+import type { UtteranceIdentity } from "../../../contract";
 import type { TurnNotice, TurnNoticeStore } from "../../../ui/chips/turn-notice";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
+import { keepsOwnButtons } from "./keeps-own-buttons";
 import type { TtsReach } from "./tts-reach";
 
 export function wireTtsUnreachableNotice(deps: {
@@ -84,12 +85,7 @@ export function wireTtsUnreachableNotice(deps: {
     started = true;
   });
   const unsubscribeEnd = deps.onUtteranceEnd((identity) => {
-    const show =
-      voiceless &&
-      !offered &&
-      identity.event_name !== "greeting" &&
-      !isTimeSensitive(identity) &&
-      !deps.isUnifiedShown();
+    const show = voiceless && !offered && !keepsOwnButtons(identity) && !deps.isUnifiedShown();
     voiceless = false;
     if (!show) return;
     offered = true;
