@@ -1,6 +1,6 @@
 ---
 name: yui-daily-briefing
-description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to install, change, or debug the YUI daily briefing, or asks to set one up in a sentence such as Set up a morning briefing for me, 朝のブリーフィングを設定して, or 아침 브리핑을 설정해 줘, even when the word briefing never comes up."
+description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to set up ('Set up a morning briefing for me'), install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -130,24 +130,38 @@ one.
 
 ## Install a producer
 
-### Set it up from a request with no details
-
-Use this when the user asks for a morning briefing and names no source or time, such as "Set up a morning briefing for me." It asks at most two questions, one at a time, and ends in a trial and a decision. The numbered steps below hold the rules it relies on.
-
-1. **Look first.** Before any question, check what your tools can read (calendar, mail, repositories) and which scheduler this machine has (`crontab -l` on cron, or your own). Use what you find instead of asking for it.
-2. **Stop when a tool is missing.** When the source the user means cannot be read, say in one sentence what to connect, for example "I can't see your calendar yet. Connect one to your agent, then ask me again.", and stop. Build nothing and promise nothing.
-3. **Ask what it covers.** One question, with the sources from step 1 as the default. A source the user names beyond those goes through "3. Ask what to report" below.
-4. **Ask when.** One question, with 07:00 in the machine's time zone as the default. Its answer settles "4. Ask when" below.
-5. **Run a trial now.** The short path builds spoken delivery, answer 1 of "6. Ask how the briefing arrives", and builds the producer as "7. Build the producer" says. Run it once by hand with the command the schedule will run, then `pending`, then speak it as `references/delivery/spoken.md` says and mark it spoken as "4. Mark it spoken" in Speak does. Tell the user it is a trial, and do not schedule it yet.
-6. **Ask whether to keep it.** One line: keep the briefing, so it runs every morning, or drop it. Keep: run "8. Schedule it" and say when the next run comes. Drop: delete the producer script and the trial's `.md` file in the spool, and say so.
-
-Done when: the user has answered keep or drop; a keep has its schedule entries and a named next run; a drop has removed the trial's files and said so.
-
 This is an interview. Ask one question, wait for the answer, then move on: the user is
 choosing what their mornings look like, and a list of eight questions at once gets eight
 shallow answers. Facts you can look up yourself (a path, a time zone, whether a URL
 answers) you look up; decisions stay with the user. A user whose producers are already
 scheduled takes **Check an existing schedule** at the end of this section.
+
+### Set it up from a request with no details
+
+Use this when the user asks for a morning briefing and names no source or time, such as "Set
+up a morning briefing for me." It asks at most two questions, one at a time, and ends in a
+trial and a decision. The numbered steps after it hold the rules it relies on.
+
+1. **Look first.** Before any question, check what your tools can read (calendar, mail,
+   repositories), which scheduler this machine has, and that step 1 holds.
+2. **Stop when a tool is missing.** When nothing can be read, or not the source the user
+   means, say in one sentence what to connect, such as "I can't see your calendar yet.
+   Connect one to your agent, then ask me again.", and stop. Build nothing and promise
+   nothing.
+3. **Ask what it covers**, with the sources you found as the default. Settle the four
+   answers of step 3 yourself.
+4. **Ask when**, with 07:00 in the user's time zone as the default. Step 4 has the rest.
+5. **Take the defaults without asking**: the stale rule of step 5, spoken delivery from step
+   6, and the spool directory step 7 suggests.
+6. **Run a trial now.** Build the producer as step 7 says and run it once by hand. Say that
+   it is a trial, then speak it as § Speak a briefing does, with the full list in a sheet
+   where `references/delivery/spoken.md` calls for one. Schedule nothing yet.
+7. **Ask in one line whether to keep it.** Keep: do steps 2 and 8, then § Install of
+   `references/delivery/spoken.md`, and say when the first briefing comes. Drop: remove the
+   producer script and the trial's briefing file, and say so.
+
+Done when: the user has answered keep or drop, and you have done and said what that answer
+asks for.
 
 ### 1. Register the skill
 

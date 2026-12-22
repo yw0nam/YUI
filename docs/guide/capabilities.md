@@ -49,9 +49,9 @@ Her backend agent runs the routine; she is the face of it. Ask her to start a 25
 
 A reminder you asked for reaches you at its time, in a **Focus** or a **Rest** too, and stays in her speech bubble until you press **Got it** or she says something else.
 
-Ask her for a morning briefing or a meeting reminder in one sentence. She checks what your agent can read, asks at most two questions, runs a trial, and asks whether to keep it. If a source is missing, she says what to connect.
-
 When you have sent her away or locked the screen, she tells you on your return. Other scheduled messages do not interrupt a Rest or a Focus.
+
+Ask her for a morning briefing or a meeting reminder in one sentence. She checks what your agent can read, asks at most two questions, runs a trial, and asks whether to keep it. If a source is missing, she says what to connect.
 
 An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
 

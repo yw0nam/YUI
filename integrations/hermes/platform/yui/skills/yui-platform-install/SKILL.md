@@ -89,13 +89,16 @@ too: it is safe to repeat.
 
 ## 1a. Copy the briefing and routine skills from the release
 
-The character's profile reads the two shared skills for the morning briefing and the routines from
-the Hermes home. Both come from the release tag in the skill's URL (`<tag>`, such as `v0.8.1`). Download that tag's archive into a new folder,
-so no checkout is needed, and copy the two skills into `<hermes home>/skills/`:
+Things the user asks the character to set up, a morning briefing or a reminder before each meeting,
+need two skills in the profile. They come from the archive of the same release; `<version>` is `<tag>`
+without the `v`. The download is about 80 MB, and only the two folders are written:
 
 ```bash
-D=$(mktemp -d) && curl -fsSL -o "$D/yui.tar.gz" "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" && mkdir "$D/src" && tar -xzf "$D/yui.tar.gz" -C "$D/src" --strip-components=1 && mkdir -p "<hermes home>/skills" && cp -R "$D/src/skills/yui-daily-briefing" "$D/src/skills/yui-routine" "<hermes home>/skills/"
+mkdir -p "<hermes home>/skills"
+curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" | tar -xzf - -C "<hermes home>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine"
 ```
+
+On Windows, run these two lines in Git Bash, which comes with git.
 
 Check: `ls "<hermes home>/skills"` lists `yui-daily-briefing` and `yui-routine`, and
 `python3 "<hermes home>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and

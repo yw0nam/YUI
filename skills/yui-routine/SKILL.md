@@ -216,19 +216,18 @@ Done when: each reminder has one route, one owner, and no repeat loop.
 
 ### A reminder before each meeting
 
-Each meeting reminder takes Route A, because the user asked for it at that time. The agent's own
-scheduler runs one planning job and one one-shot job per meeting. The `yui-daily-briefing`
-skill's calendar wiring (`references/calendar.md`) reads the day's events.
+Each meeting reminder takes Route A, because the user asked to be told at that time. The
+agent's own scheduler runs one planning job, and one one-shot job per meeting.
 
-1. **The planning job** runs once in the morning and again every hour. It reads today's calendar
-   and makes one one-shot job per meeting, at five minutes before the meeting starts. An all-day
-   event and a meeting the user declined get no job. A meeting that moved or was cancelled loses
-   its old job, and a moved meeting gets a new one at its new time.
-2. **Each one-shot job** starts its text with `[TIME_SENSITIVE]`, as Route A says, then one sentence
-   that names the meeting and its start time, such as `[TIME_SENSITIVE] Design review starts at 16:15.`
+1. **The planning job** runs in the morning and then once an hour while the user's day lasts.
+   It reads today's calendar and compares it with the one-shot jobs already there: a meeting
+   without a job gets one, five minutes before its start. A meeting that moved or was
+   cancelled loses its old job first. An all-day event, a declined meeting and a meeting less
+   than five minutes away get none. It has nothing to say, so its final text is `[SILENT]`.
+2. **Each one-shot job** has one sentence that names the meeting and its start time, after the
+   token: `[TIME_SENSITIVE] Design review starts at 16:15.`
 
-A job that polls the calendar every minute would run the model every minute. One planning job
-runs the model once an hour, and each one-shot job runs it once, at its reminder's time.
+A job that looks at the calendar every minute would run the model every minute.
 
 **Trial.** Before the real jobs, make one one-shot job one or two minutes ahead that carries the
 reminder for the next meeting. It proves the scheduler and the route together. With no meeting

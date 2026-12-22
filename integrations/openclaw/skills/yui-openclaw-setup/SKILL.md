@@ -125,13 +125,11 @@ openclaw config get tools.alsoAllow
 
 ## 3a. Copy the briefing and routine skills into the agent's workspace
 
-The agent reads the two shared skills for the morning briefing and the routines from its workspace.
-Both come from the release tag in the skill's URL (`<tag>`, such as `v0.8.1`). Read `<workspace>` from the row of the agent in use in
-`openclaw agents list` (`main` unless the user names another), then download the tag's archive into a
-new folder, so no checkout is needed, and copy the two skills into `<workspace>/skills/`:
+Things the user asks the character to set up, a morning briefing or a reminder before each meeting, need two skills in the agent's workspace. `<workspace>` is the workspace of the agent in use, in its row of `openclaw agents list` (`main` unless the user names another). The skills come from the archive of the same release, `v<version>`. The download is about 80 MB, and only the two folders are written:
 
 ```bash
-D=$(mktemp -d) && curl -fsSL -o "$D/yui.tar.gz" "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" && mkdir "$D/src" && tar -xzf "$D/yui.tar.gz" -C "$D/src" --strip-components=1 && mkdir -p "<workspace>/skills" && cp -R "$D/src/skills/yui-daily-briefing" "$D/src/skills/yui-routine" "<workspace>/skills/"
+mkdir -p "<workspace>/skills"
+curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/v<version>.tar.gz" | tar -xzf - -C "<workspace>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine"
 ```
 
 **Check:** `sed -n 2p "<workspace>/skills/yui-routine/SKILL.md"` prints `name: yui-routine`, and
