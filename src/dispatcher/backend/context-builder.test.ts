@@ -773,7 +773,7 @@ describe("buildClientContext — waited members", () => {
       source: "focus_source",
       event_name: "focus.ended",
       ts: 10,
-      payload: { planned_min: 25, elapsed_min: 18, ended_early: true },
+      payload: { planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 },
     };
 
     const client = buildClientContext(CTX, bundleEnv([focus]));
@@ -782,7 +782,7 @@ describe("buildClientContext — waited members", () => {
       {
         kind: "focus",
         at: 10,
-        focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+        focus: { planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 },
       },
     ]);
   });
@@ -1044,20 +1044,41 @@ describe("buildClientContext — focus forwarding", () => {
   }
 
   it.each([
-    [{ planned_min: 25, elapsed_min: 18, ended_early: true }],
-    [{ planned_min: 50, elapsed_min: 50, ended_early: false }],
+    [{ planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 }],
+    [{ planned_min: 50, elapsed_min: 50, ended_early: false, goal: "the report", break_min: 10 }],
   ])("maps focus.ended to kind 'focus' and forwards %o", (payload) => {
-    const client = buildClientContext(CTX, focusEnv(payload));
+    const client = buildClientContext(
+      CTX,
+      focusEnv({ ...payload, focus_started_at: 1_716_999_000_000, expires_at: 1_717_000_300_000 }),
+    );
 
-    expect(client.trigger.kind).toBe("focus");
-    expect(client.trigger.focus).toEqual(payload);
+    expect(client.trigger).toEqual({ kind: "focus", focus: payload });
+  });
+
+  it("maps focus.break_ended to kind 'focus' and forwards its Focus without the expiry", () => {
+    const client = buildClientContext(CTX, {
+      ...focusEnv({ planned_min: 25, goal: "the report", expires_at: 1_717_000_060_000 }),
+      event_name: "focus.break_ended",
+    });
+
+    expect(client.trigger).toEqual({
+      kind: "focus",
+      focus_break_ended: { planned_min: 25, goal: "the report" },
+    });
   });
 
   it.each<[string, Record<string, unknown>]>([
-    ["missing ended_early", { planned_min: 25, elapsed_min: 25 }],
-    ["non-numeric planned_min", { planned_min: "25", elapsed_min: 25, ended_early: false }],
-    ["unsupported planned_min", { planned_min: 12, elapsed_min: 12, ended_early: false }],
-    ["negative elapsed_min", { planned_min: 25, elapsed_min: -1, ended_early: true }],
+    ["missing ended_early", { planned_min: 25, elapsed_min: 25, break_min: 5 }],
+    [
+      "non-numeric planned_min",
+      { planned_min: "25", elapsed_min: 25, ended_early: false, break_min: 5 },
+    ],
+    [
+      "unsupported planned_min",
+      { planned_min: 12, elapsed_min: 12, ended_early: false, break_min: 5 },
+    ],
+    ["negative elapsed_min", { planned_min: 25, elapsed_min: -1, ended_early: true, break_min: 5 }],
+    ["missing break_min", { planned_min: 25, elapsed_min: 25, ended_early: false }],
   ])("keeps kind 'focus' without focus field on %s", (_label, payload) => {
     const client = buildClientContext(CTX, focusEnv(payload));
 

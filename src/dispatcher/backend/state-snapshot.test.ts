@@ -143,6 +143,30 @@ describe("state-snapshot — Push and Pull parity", () => {
     );
   });
 
+  it("states a Focus's goal and how many items wait, and a Rest's neither", async () => {
+    const focus = fixture({
+      rest: () => ({
+        kind: "focus",
+        choice: "focus_25",
+        startedAt: NOW - 8 * 60_000,
+        endsAt: NOW + 17 * 60_000,
+        goal: "the report",
+      }),
+      waiting: () => 3,
+    });
+
+    const built = await buildContext(ENV, { reader: focus.reader });
+
+    expect(renderClientContext(built.clientContext, NOW)).toContain(
+      'do not disturb: the character is in a focus session the user started (for 8min); it ends at 12:17 local; the user is working on "the report"; the character\'s replies are written, not spoken; 3 items wait in yui.waiting\n',
+    );
+    expect(fixture({ waiting: () => 3 }).reader.core(NOW).do_not_disturb).toEqual({
+      kind: "rest",
+      since: REST_START,
+      ends_local: "12:50",
+    });
+  });
+
   it("states a held notepad in both the snapshot body and the Push text", async () => {
     const { reader } = fixture({ holding: () => "notepad" });
 

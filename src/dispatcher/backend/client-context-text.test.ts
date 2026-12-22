@@ -53,7 +53,12 @@ describe("renderClientContext — do not disturb line", () => {
     [
       "a Focus",
       { kind: "focus", since: SINCE, ends_local: "10:25" },
-      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local",
+      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
+    ],
+    [
+      "a Focus with a goal and one waiting item",
+      { kind: "focus", goal: "the\nreport", waiting: 1 },
+      'do not disturb: the character is in a focus session the user started; the user is working on "the report"; the character\'s replies are written, not spoken; 1 item waits in yui.waiting',
     ],
     [
       "an off span",
@@ -1296,12 +1301,12 @@ describe("renderClientContext — a turn that waited", () => {
         {
           kind: "focus",
           at: SCREEN_AT,
-          focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+          focus: { planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 },
         },
       ],
     });
     expect(renderClientContext(cc, NOW_WAITED)).toContain(
-      "waited: focus ended (planned 25min, ended early after 18min) (15min ago, at 12:25 local)",
+      "waited: focus ended (planned 25min, ended early after 18min; a 5min break started) (15min ago, at 12:25 local)",
     );
   });
 
@@ -1869,17 +1874,35 @@ describe("renderClientContext — exhaustiveness", () => {
       "focus-finished",
       {
         kind: "focus",
-        focus: { planned_min: 25, elapsed_min: 25, ended_early: false },
+        focus: {
+          planned_min: 25,
+          elapsed_min: 25,
+          ended_early: false,
+          goal: "the\nreport",
+          break_min: 5,
+        },
       },
-      ["trigger: focus ended (planned 25min, finished after 25min)"],
+      [
+        'trigger: focus ended (planned 25min, finished after 25min; goal "the report"; a 5min break started)',
+      ],
     ],
     [
       "focus-early",
       {
         kind: "focus",
-        focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+        focus: { planned_min: 50, elapsed_min: 18, ended_early: true, break_min: 10 },
       },
-      ["trigger: focus ended (planned 25min, ended early after 18min)"],
+      ["trigger: focus ended (planned 50min, ended early after 18min; a 10min break started)"],
+    ],
+    [
+      "focus-break-ended",
+      { kind: "focus", focus_break_ended: { planned_min: 25, goal: "the report" } },
+      ['trigger: focus break ended (planned 25min; goal "the report")'],
+    ],
+    [
+      "focus-break-ended without a goal",
+      { kind: "focus", focus_break_ended: { planned_min: 50 } },
+      ["trigger: focus break ended (planned 50min)"],
     ],
   ];
 
@@ -2062,7 +2085,7 @@ describe("renderClientContext — wording overrides", () => {
       [
         "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
         "frontmost: Cursor (for 10min)",
-        "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local",
+        "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
         "screenshot source: monitor 0 (not attached: the macOS Screen Recording permission is off)",
         "body: standing (for 10min)",
         'trigger: schedule cue "Lunch" (10min ago)',
@@ -2189,6 +2212,15 @@ describe("renderClientContext — wording overrides", () => {
       },
       { dnd_focus: "focusing[{{age}}|{{ends}}|{{ends_local}}]" },
       "do not disturb: focusing[||]",
+    ],
+    [
+      "dnd_focus with goal and waiting",
+      {
+        do_not_disturb: { kind: "focus", goal: "the report", waiting: 3 },
+        trigger: { kind: "user" },
+      },
+      { dnd_focus: "focusing[{{goal}}|{{waiting}}]" },
+      'do not disturb: focusing[; the user is working on "the report"|; 3 items wait in yui.waiting]',
     ],
     [
       "dnd_off_span",
@@ -2501,7 +2533,13 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       source: "focus_source",
       event_name: "focus.ended",
       ts: FIXTURE_AT,
-      payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
+      payload: { planned_min: 25, elapsed_min: 25, ended_early: false, break_min: 5 },
+    },
+    focus_break_ended: {
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      ts: FIXTURE_AT,
+      payload: { planned_min: 25 },
     },
     ui_resisted: {
       source: "os_event_watcher",

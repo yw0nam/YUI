@@ -90,6 +90,13 @@ function fakeSocketState() {
   };
 }
 
+const focusEnv = (event_name: string): BusEnvelope => ({
+  source: "focus_source",
+  event_name,
+  ts: 0,
+  payload: { planned_min: 25 },
+});
+
 const STATE_CORE: StateCore = {
   time: "2026-07-31T09:30:00+09:00",
   timezone: "Asia/Seoul",
@@ -256,7 +263,7 @@ describe("backend_caller — WebSocket transport", () => {
     await caller.call(turnOf(userEnv("hi"), 7));
 
     expect(sent[0]!.client_context.split("\n")).toContain(
-      "do not disturb: the character is in a focus session the user started (for 7min)",
+      "do not disturb: the character is in a focus session the user started (for 7min); the character's replies are written, not spoken",
     );
   });
 
@@ -270,6 +277,7 @@ describe("backend_caller — WebSocket transport", () => {
         planned_min: 50,
         elapsed_min: 50,
         ended_early: false,
+        break_min: 10,
         waited: [],
         signals: [
           {
@@ -290,7 +298,7 @@ describe("backend_caller — WebSocket transport", () => {
 
     expect(sent[0]!.text).toBe("");
     expect(sent[0]!.client_context).toContain(
-      "trigger: focus ended (planned 50min, finished after 50min)",
+      "trigger: focus ended (planned 50min, finished after 50min; a 10min break started)",
     );
     expect(sent[0]!.client_context).toContain('"ok":true');
   });
@@ -899,9 +907,13 @@ describe("backend_caller — WebSocket transport, the thinking bridge", () => {
     expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
   });
 
-  it("shows no thinking bridge on an instant reply", async () => {
+  it.each([
+    ["an instant reply", touchEnv()],
+    ["a Focus end", focusEnv("focus.ended")],
+    ["a break end", focusEnv("focus.break_ended")],
+  ])("shows no thinking bridge on %s", async (_name, env) => {
     const caller = callerWith(true);
-    running(caller.call(turnOf(touchEnv(), 7)));
+    running(caller.call(turnOf(env, 7)));
     await vi.advanceTimersByTimeAsync(0);
 
     expect(turnOutput.thinkingStart).not.toHaveBeenCalled();

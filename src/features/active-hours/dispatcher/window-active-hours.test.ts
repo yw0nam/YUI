@@ -500,20 +500,35 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     expect(hours.dnd.get()).toEqual({ enabled: true });
   });
 
-  it("wireFocusEnded pushes focus.ended onto the event bus when Focus ends", () => {
+  it("wireFocusEnded pushes focus.ended when a Focus ends and focus.break_ended when its break does", () => {
     vi.setSystemTime(at(10, 0, 0));
-    const { hours } = build({ rest: "focus_25", spans: [] });
+    const { hours, restSettings } = build({ spans: [] });
+    restSettings.start("focus_25", { goal: "the report" });
     const bus = createEventBus();
     const stop = wireFocusEnded({ bound: false, activeHours: hours, bus });
 
-    vi.advanceTimersByTime(25 * 60_000);
+    vi.advanceTimersByTime(30 * 60_000);
     stop();
 
     expect(bus.pop()).toMatchObject({
       source: "focus_source",
       event_name: "focus.ended",
       dnd_override: true,
-      payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
+      payload: {
+        planned_min: 25,
+        elapsed_min: 25,
+        ended_early: false,
+        goal: "the report",
+        break_min: 5,
+        focus_started_at: at(10, 0),
+        expires_at: at(10, 30),
+      },
+    });
+    expect(bus.pop()).toMatchObject({
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      dnd_override: true,
+      payload: { planned_min: 25, goal: "the report", expires_at: at(10, 31) },
     });
     expect(bus.pop()).toBeNull();
   });
@@ -552,7 +567,7 @@ describe("the break after a Focus", () => {
     expect([cb.mock.calls.length, hours.focusBreak(), fired]).toEqual([
       5,
       null,
-      ["focus ended", { choice: "focus_25", goal: "write the report" }],
+      ["focus ended", { choice: "focus_25", goal: "write the report", endsAt: at(10, 30, 20) }],
     ]);
   });
 
@@ -593,7 +608,7 @@ describe("the break after a Focus", () => {
 
     vi.advanceTimersByTime(3 * 60_000);
 
-    expect([shown, fired]).toEqual([at(10, 30), [{ choice: "focus_25" }]]);
+    expect([shown, fired]).toEqual([at(10, 30), [{ choice: "focus_25", endsAt: at(10, 30) }]]);
   });
 
   it.each([

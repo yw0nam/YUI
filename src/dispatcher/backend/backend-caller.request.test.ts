@@ -485,6 +485,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
         planned_min: 25,
         elapsed_min: 25,
         ended_early: false,
+        break_min: 5,
         waited: [],
         signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ kind: "reminder" }] }],
       },
@@ -494,7 +495,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
     const msgs = messagesOf(request);
     expect(clientContextOf(msgs).split("\n")).toEqual(
       expect.arrayContaining([
-        "trigger: focus ended (planned 25min, finished after 25min)",
+        "trigger: focus ended (planned 25min, finished after 25min; a 5min break started)",
         `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"kind":"reminder"}`,
       ]),
     );

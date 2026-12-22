@@ -108,7 +108,8 @@ function make(
     // The buffer takes restored groups back.
     restoreSignals: (env) => {
       for (const g of (env.payload?.signals as SignalGroup[]) ?? []) {
-        (g.envelope.delivery === "urgent" ? urgentBuffered : buffered).push(g);
+        const buffer = g.envelope.delivery === "urgent" ? urgentBuffered : buffered;
+        if (!buffer.includes(g)) buffer.push(g);
       }
     },
     onTurnSpoken,
@@ -187,6 +188,25 @@ describe("dispatcher — waiting list", () => {
     expect(trigger.event_name).toBe("user.text_submitted");
     expect(waitedOf(trigger)).toEqual(["schedule.lunch"]);
     expect(trigger.payload?.signals).toEqual([group]);
+    expect(d.recentDrops()).toEqual([
+      expect.objectContaining({ event_name: "proactive.stretch", reason: "waiting_expired" }),
+    ]);
+  });
+
+  it("lets a user turn in a Focus leave the schedule cue and the signal groups waiting, and drops the idle cue", async () => {
+    dndOn = true;
+    const d = make(permissiveGuardrailsConfig(), { isFocusOn: () => true });
+    buffered = [group];
+    bus.push(scheduleCue());
+    bus.push(idleCue());
+    await vi.advanceTimersByTimeAsync(20);
+
+    bus.push({ ...userEnv("hi"), ts: NOW + 3 });
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(triggerOf(0).payload).toEqual({ text: "hi" });
+    expect(d.waiting().map((w) => w.env.event_name)).toEqual(["schedule.lunch"]);
+    expect(buffered).toEqual([group]);
     expect(d.recentDrops()).toEqual([
       expect.objectContaining({ event_name: "proactive.stretch", reason: "waiting_expired" }),
     ]);
@@ -442,19 +462,19 @@ describe("dispatcher — relation shift", () => {
   });
 });
 
-describe("dispatcher — focus.ended", () => {
-  const focusEnded = (ts = NOW, over: Record<string, unknown> = {}): BusEnvelope => ({
-    source: "focus_source",
-    event_name: "focus.ended",
-    ts,
-    dnd_override: true,
-    payload: { planned_min: 25, elapsed_min: 25, ended_early: false, ...over },
-  });
-  const urgentGroup: SignalGroup = {
-    envelope: { ...SIGNAL_ENVELOPE, delivery: "urgent", event_id: "urgent-1" },
-    items: [{ urgent: true }],
-  };
+const focusEnded = (ts = NOW, over: Record<string, unknown> = {}): BusEnvelope => ({
+  source: "focus_source",
+  event_name: "focus.ended",
+  ts,
+  dnd_override: true,
+  payload: { planned_min: 25, elapsed_min: 25, ended_early: false, ...over },
+});
+const urgentGroup: SignalGroup = {
+  envelope: { ...SIGNAL_ENVELOPE, delivery: "urgent", event_id: "urgent-1" },
+  items: [{ urgent: true }],
+};
 
+describe("dispatcher — focus.ended", () => {
   it("fires focus.ended as headline behind an older now-class candidate, carrying riders and urgent + batched signals in one turn", async () => {
     dndOn = true;
     make();
@@ -737,5 +757,234 @@ describe("dispatcher — focus.ended", () => {
       "focus.ended",
       "proactive.stretch",
     ]);
+  });
+});
+
+describe("dispatcher — a closing turn that did not reach the backend", () => {
+  const BREAK_MS = 5 * 60_000;
+  let breakOn: boolean;
+
+  const closing = (): BusEnvelope =>
+    focusEnded(NOW, { focus_started_at: NOW - 25 * 60_000, expires_at: NOW + BREAK_MS });
+  const makeInBreak = (extra: Partial<DispatcherDeps> = {}): Dispatcher =>
+    make(permissiveGuardrailsConfig(), { isFocusBreakOf: () => breakOn, ...extra });
+  const events = (): string[] =>
+    vi.mocked(backendCaller.call).mock.calls.map(([turn]) => turn.trigger.event_name);
+  const settle = async (
+    call: number,
+    outcome: Parameters<DeferredCall["resolve"]>[0],
+  ): Promise<void> => {
+    callDeferred[call]!.resolve(outcome);
+    await vi.advanceTimersByTimeAsync(20);
+  };
+
+  beforeEach(() => {
+    breakOn = true;
+  });
+
+  it("goes out again 30 s later with the same members and groups, and nothing self-started leaves before it", async () => {
+    const d = makeInBreak();
+    buffered = [group];
+    urgentBuffered = [urgentGroup];
+    bus.push(scheduleCue());
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+    await settle(0, "network_drop");
+    const late: SignalGroup = {
+      envelope: { ...urgentGroup.envelope, event_id: "urgent-2" },
+      items: [],
+    };
+    bus.push(firstMeeting());
+    bus.push({
+      source: "urgent_signal_source",
+      event_name: "signals.urgent",
+      ts: NOW + 30,
+      payload: { signals: [late] },
+    });
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(events()).toEqual(["focus.ended"]);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(events()).toEqual(["focus.ended", "focus.ended"]);
+    expect(waitedOf(triggerOf(1))).toEqual(["time_milestone.first_activity", "schedule.lunch"]);
+    expect(triggerOf(1).payload?.signals).toEqual([urgentGroup, late, group]);
+    expect(d.recentDrops()).toEqual([]);
+
+    await settle(1, "ok");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(events()).toHaveLength(2);
+    expect(d.queue()).toEqual([]);
+  });
+
+  it("keeps running through three failures, with the proactive gap measured from the first attempt", async () => {
+    const pacer = createProactivePacer({ getIntervalMs: () => 60_000 });
+    const d = makeInBreak({ pacer });
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+    for (const call of [0, 1, 2]) {
+      expect(events()).toHaveLength(call + 1);
+      await settle(call, "network_drop");
+      await vi.advanceTimersByTimeAsync(30_000);
+    }
+
+    expect([events().length, d.state(), pacer.isHolding()]).toEqual([4, "running", false]);
+    pacer.stop();
+  });
+
+  it("does not go out again once it spoke, owed audio or got an error answer", async () => {
+    const endings: ((turnId: number, onErrorDetail: (d: { message: string }) => void) => void)[] = [
+      (id) => turnLog.setSpokeText(id, true),
+      () => {
+        turnLog.setAudioOwed(true);
+        turnLog.setAudioOwed(false);
+      },
+      (_id, onErrorDetail) => onErrorDetail({ message: "overloaded" }),
+      () => {},
+    ];
+    const attempts: number[] = [];
+    for (const end of endings) {
+      vi.setSystemTime(NOW);
+      vi.mocked(backendCaller.call).mockClear();
+      callDeferred.length = 0;
+      makeInBreak();
+      bus.push(closing());
+      await vi.advanceTimersByTimeAsync(20);
+      end(turnLog.current()!.id, vi.mocked(backendCaller.call).mock.calls[0]![2]!);
+      await settle(0, "network_drop");
+      await vi.advanceTimersByTimeAsync(31_000);
+      attempts.push(events().length);
+      dispatcher.stop();
+    }
+
+    // The last one never reached the backend.
+    expect(attempts).toEqual([1, 1, 1, 2]);
+  });
+
+  it.each([
+    ["the break's end between attempts", false, "end"],
+    ["the break's end during an attempt", true, "end"],
+    ["End now between attempts", false, "stop"],
+    ["End now during an attempt", true, "stop"],
+  ])("is dropped at %s", async (_when, inAttempt, how) => {
+    const d = makeInBreak();
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+    await settle(0, "network_drop");
+    if (inAttempt) await vi.advanceTimersByTimeAsync(30_000);
+    const sent = inAttempt ? 2 : 1;
+    expect(events()).toHaveLength(sent);
+
+    if (how === "stop") breakOn = false;
+    else vi.setSystemTime(NOW + BREAK_MS);
+    if (inAttempt) await settle(1, "network_drop");
+    await vi.advanceTimersByTimeAsync(31_000);
+
+    expect(events()).toHaveLength(sent);
+    expect(d.queue()).toEqual([]);
+    expect(d.recentDrops()).toEqual([
+      expect.objectContaining({ event_name: "focus.ended", reason: "waiting_expired" }),
+    ]);
+  });
+
+  it("is dropped when its break stops while it waits for the turn lock", async () => {
+    let grant!: () => void;
+    const d = makeInBreak({
+      turnGate: {
+        acquire: () =>
+          new Promise<void>((resolve) => {
+            grant = resolve;
+          }),
+        release: vi.fn(),
+      },
+    });
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+
+    breakOn = false;
+    grant();
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(events()).toEqual([]);
+    expect(d.recentDrops()).toEqual([
+      expect.objectContaining({ event_name: "focus.ended", reason: "waiting_expired" }),
+    ]);
+  });
+
+  it("lets user turns out without its members, and an attempt a user turn cut is queued once", async () => {
+    const d = makeInBreak();
+    buffered = [group];
+    bus.push(scheduleCue());
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+    await settle(0, "network_drop");
+    bus.push({ ...userEnv("hi"), ts: Date.now() });
+    await vi.advanceTimersByTimeAsync(20);
+    await settle(1, "ok");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(events()).toEqual(["focus.ended", "user.text_submitted", "focus.ended"]);
+
+    bus.push({ ...userEnv("and"), ts: Date.now() });
+    await vi.advanceTimersByTimeAsync(20);
+    await settle(2, "network_drop");
+    await settle(3, "ok");
+    await settle(4, "ok");
+    await vi.advanceTimersByTimeAsync(31_000);
+
+    expect(events().slice(3)).toEqual(["user.text_submitted", "focus.ended"]);
+    expect([1, 3].map((call) => triggerOf(call).payload)).toEqual([
+      { text: "hi" },
+      { text: "and" },
+    ]);
+    expect(waitedOf(triggerOf(4))).toEqual(["schedule.lunch"]);
+    expect(triggerOf(4).payload?.signals).toEqual([group]);
+    expect(d.queue()).toEqual([]);
+  });
+
+  it.each([
+    ["the break stopped", () => void (breakOn = false)],
+    ["Stop", () => dispatcher.cancel()],
+  ])("leaves its urgent and batched groups to the next catch-up after %s", async (_how, stop) => {
+    makeInBreak();
+    buffered = [group];
+    urgentBuffered = [urgentGroup];
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+    await settle(0, "network_drop");
+
+    stop();
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(events()).toEqual(["focus.ended", "signals.catchup"]);
+    expect(triggerOf(1).payload?.signals).toEqual([urgentGroup, group]);
+  });
+
+  it("starts while degraded, and the question at the break's end does not and expires", async () => {
+    const d = makeInBreak();
+    for (const call of [0, 1, 2]) {
+      bus.push({ ...gestureCue(), ts: NOW + call });
+      await vi.advanceTimersByTimeAsync(20);
+      await settle(call, "network_stall");
+    }
+    expect(d.state()).toBe("degraded");
+    const breakEnded: BusEnvelope = {
+      source: "focus_source",
+      event_name: "focus.break_ended",
+      ts: Date.now(),
+      dnd_override: true,
+      payload: { planned_min: 25, expires_at: Date.now() + 60_000 },
+    };
+
+    bus.push(breakEnded);
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(d.queue()).toEqual([breakEnded]);
+    await vi.advanceTimersByTimeAsync(1_020);
+    expect(d.queue()).toEqual([]);
+    expect(d.recentDrops(1)).toEqual([
+      expect.objectContaining({ event_name: "focus.break_ended", reason: "waiting_expired" }),
+    ]);
+
+    bus.push({ ...closing(), ts: Date.now() });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(events().slice(3)).toEqual(["focus.ended"]);
   });
 });
