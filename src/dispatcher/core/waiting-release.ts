@@ -8,15 +8,28 @@
 import type { SignalGroup } from "../../contract";
 import { isAddressedEvent, userTurnSourceOf } from "./classify";
 import type { BusEnvelope } from "./event-bus";
+import { isRequestedReminder } from "./requested-reminder";
 import type { WaitingEntry, WaitingList } from "./waiting-list";
 
 /** The signal groups an envelope carries in `payload.signals`. */
 export const groupsOf = (env: BusEnvelope): SignalGroup[] =>
   Array.isArray(env.payload?.signals) ? (env.payload.signals as SignalGroup[]) : [];
 
-/** The groups a cut turn puts back: all of them, but no requested reminder once it spoke. */
+/** Whether an envelope is the turn of the reminders the user asked for. */
+export const isReminderTurn = (env: BusEnvelope): boolean =>
+  groupsOf(env).some(isRequestedReminder);
+
+/** The groups a cut or failed turn puts back: all of them, but no requested reminder once it spoke. */
 export const groupsToPutBack = (env: BusEnvelope, spoke: boolean): SignalGroup[] =>
-  groupsOf(env).filter(({ envelope }) => !(spoke && envelope.interruption_level));
+  groupsOf(env).filter((group) => !(spoke && isRequestedReminder(group)));
+
+/** The envelope with only the groups it puts back; `env` itself when that is all of them. */
+export function withoutSaid(env: BusEnvelope, spoke: boolean): BusEnvelope {
+  const signals = groupsToPutBack(env, spoke);
+  return signals.length === groupsOf(env).length
+    ? env
+    : { ...env, payload: { ...env.payload, signals } };
+}
 
 /** The envelope drained batched groups travel on alone, and the shape every restore hands back. */
 export const catchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({

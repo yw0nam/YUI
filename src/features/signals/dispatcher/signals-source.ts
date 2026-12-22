@@ -17,6 +17,7 @@
 import type { SignalEnvelope, SignalGroup } from "../../../contract";
 import { signalsOf } from "../../../dispatcher/backend/context-builder";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { isRequestedReminder } from "../../../dispatcher/core/requested-reminder";
 import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
 import { onSignalsInbox } from "../../../io/bridge/inbox/signals-inbox";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
@@ -72,7 +73,7 @@ export interface SignalsSource {
 type Lane = SignalEnvelope["delivery"] | "time-sensitive";
 
 const laneOf = (group: SignalGroup): Lane =>
-  group.envelope.interruption_level ?? group.envelope.delivery;
+  isRequestedReminder(group) ? "time-sensitive" : group.envelope.delivery;
 
 type BufferedGroup = { sequence: number; group: SignalGroup };
 

@@ -7,7 +7,8 @@
 import type { TurnOutcome } from "../backend/turn-outcome";
 import type { BusEnvelope } from "./event-bus";
 
-const RETRY_MS = 30_000;
+/** The wait before a failed call goes out again. */
+export const RETRY_MS = 30_000;
 
 /** The turn that closes a Focus, as opposed to the question at its break's end. */
 export const isClosingTurn = (env: BusEnvelope | undefined): boolean =>

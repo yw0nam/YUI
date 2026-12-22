@@ -57,6 +57,7 @@ import type { BusEnvelope, EventBus } from "./core/event-bus";
 import { createFocusQueue, isClosingTurn } from "./core/focus-queue";
 import type { Guardrails } from "./core/guardrails";
 import type { ProactivePacer } from "./core/proactive-pacer";
+import { createReminderRetry, isRequestedReminder } from "./core/requested-reminder";
 import type { WaitClass } from "./core/trigger-family";
 import type { TurnGate } from "./core/turn-gate";
 import { createWaitingList, type WaitingEntry } from "./core/waiting-list";
@@ -65,8 +66,10 @@ import {
   catchupOf,
   groupsOf,
   groupsToPutBack,
+  isReminderTurn,
   planRelease,
   urgentCatchupOf,
+  withoutSaid,
   withoutSignals,
   withWaited,
 } from "./core/waiting-release";
@@ -106,7 +109,7 @@ export interface DispatcherDeps {
   isFocusBreakOf?: (focusStartedAt: number) => boolean;
   /** Whether a Rest or Focus the user started runs: the question at a break's end is then dropped. */
   isRestOn?: () => boolean;
-  /** Whether she is suspended (away or locked): a queued Focus end waits for her return. */
+  /** Whether she is suspended (away or locked): a queued Focus end and a requested reminder wait for her return. */
   isSuspended?: () => boolean;
   /** Whether the user is present; absent counts as present. Gesture reactions and addressed lines do not wait for it. */
   isPresent?: () => boolean;
@@ -257,6 +260,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     isBreakOf: deps.isFocusBreakOf,
     isRestOn: deps.isRestOn,
   });
+  const reminderRetry = createReminderRetry();
   const list = createWaitingList();
   // Whether a lone signals.catchup could go out at the last release; groups alone leave only on its rising edge.
   let catchupFree = false;
@@ -387,6 +391,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   /** Backend call success: reset the consecutive-failure counter + return immediately if degraded. */
   function noteCallSuccess(): void {
     consecutiveFailures = 0;
+    reminderRetry.succeeded();
     if (state === "degraded") setState("running");
   }
 
@@ -459,6 +464,15 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       for (const m of members) deps.candidates?.end(m.env, outcome, reason, m.id);
       members.length = 0;
     };
+    const dropFailed = (outcome: TurnFailure): void => {
+      // An aborted turn's cut already put back what goes back, and the ledger may name another turn by now.
+      const cut = abort.signal.aborted;
+      if (isReminderTurn(env) && !cut) reminderRetry.failed(Date.now());
+      const left = withoutSaid(env, cut || deps.turnLog.didSpeakText());
+      // signalsOf reads groups from only some tops, so the turn returns its own.
+      restoreGroups(groupsOf(left));
+      recordDrop(left, outcome);
+    };
     // Server-side HTTP error detail, kept per call so a superseded turn's late detail
     // can never bleed into the next one.
     let errorDetail: TurnErrorDetail | undefined;
@@ -500,6 +514,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           if (!abort.signal.aborted) {
             const spoke = deps.turnLog.didSpeakText();
             endMembers(spoke ? "spoken" : "dropped", spoke ? undefined : "stopped");
+            // A reminder the user did not hear is still owed to them.
+            if (!spoke) restoreGroups(groupsOf(env).filter(isRequestedReminder));
           }
           return;
         }
@@ -523,9 +539,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           deps.onTurnFailed?.(turn, outcome);
           return;
         }
-        // signalsOf reads groups from only some tops, so the turn returns its own.
-        restoreGroups(groupsOf(env));
-        recordDrop(env, outcome);
+        dropFailed(outcome);
         deps.onTurnFailed?.(turn, outcome);
         // A skill turn too large to send never reached the backend.
         if (outcome !== "skill_too_large") noteCallFailure();
@@ -536,8 +550,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       .catch((err) => {
         if (openTurn?.id === turn.id) openTurn.outcome = "network_drop";
         log.error("backend_call.unexpected_error", { error: String(err) });
-        restoreGroups(groupsOf(env));
-        recordDrop(env, "network_drop");
+        dropFailed("network_drop");
         deps.onTurnFailed?.(turn, "network_drop");
         noteCallFailure();
         const source = userTurnSourceOf(env);
@@ -554,10 +567,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       });
   }
 
-  /** No call in flight (or the finishing one handing its slot over), running (or degraded for a closing turn), no speech owed, and not deferring proactive turns. */
-  const slotFree = (replacing = false, closing = false): boolean =>
+  /** No call in flight (or the finishing one handing its slot over), running (or degraded for a turn that may go out then), no speech owed, and not deferring proactive turns. */
+  const slotFree = (replacing = false, evenDegraded = false): boolean =>
     (!inFlight || replacing) &&
-    (state === "running" || (closing && state === "degraded")) &&
+    (state === "running" || (evenDegraded && state === "degraded")) &&
     !deps.hasOutstandingSpeech() &&
     deps.isDeferringProactive?.() !== true;
 
@@ -682,8 +695,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       } else if (!isSignalsEvent(env)) enterList(env);
       else if (
         (focusQueue.snapshot().length === 0 || env.dnd_override === true) &&
-        slotFree() &&
-        admission.admissible(env)
+        slotFree(false, isReminderTurn(env)) &&
+        admission.admissible(env) &&
+        !(isReminderTurn(env) && (deps.isSuspended?.() || !reminderRetry.isDue(Date.now())))
       ) {
         startBackendCall(env, []);
       } else deps.restoreSignals?.(env);

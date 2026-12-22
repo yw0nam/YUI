@@ -54,7 +54,7 @@ interface BufferedInboxSourceConfig<TRaw, TItem = TRaw> {
   parse: (raw: TRaw) => TItem | undefined;
   /** Bus source stamped on every firing. Defaults to timer_scheduler. */
   busSource?: BusEnvelope["source"];
-  /** Fires whatever the user's presence, past do-not-disturb and the hourly cap. */
+  /** Fires whatever the user's presence, past do-not-disturb and the hourly cap, and flushes its buffer on each arrival and each OS idle tick too. */
   timeSensitive?: true;
   /** Build the firing for a present-and-idle arrival. Absent when every arrival waits in the buffer. */
   buildLive?: (item: TItem) => InboxFiring;
