@@ -395,4 +395,33 @@ describe("createArtifactWindowController", () => {
     expect(b.sent[1].links).toEqual([{ id: "l0", url: "https://example.com/ok" }]);
     ctrl.dispose();
   });
+
+  it("sizes the window for the new kind when a report arrives while the last one is closing", async () => {
+    const b = makeBridge();
+    const rect = vi.fn(async () => ({
+      x: 532,
+      y: 100,
+      width: 436,
+      height: 476,
+      side: "right" as const,
+    }));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ title: "Notes", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+
+    ctrl.close();
+    void ctrl.show({ title: "Day", kind: "html", content: "<p>Hi</p>" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rect).toHaveBeenLastCalledWith("html");
+    ctrl.dispose();
+  });
 });

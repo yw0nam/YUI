@@ -50,6 +50,23 @@ describe("sanitizeArtifactHtml", () => {
     expect(root.textContent).toContain("bad");
   });
 
+  it("keeps a label that holds a colon", () => {
+    const { root, stripped } = render('<svg aria-label="Sales: Q1 up"><path d="M0 0"/></svg>');
+    expect(root.querySelector("svg")?.getAttribute("aria-label")).toBe("Sales: Q1 up");
+    expect(stripped).toEqual([]);
+  });
+
+  it("names a link it cannot open, and keeps the text of a link inside a drawing", () => {
+    expect(render('<a href="http://example.com">x</a>').stripped).toEqual(["non-https link"]);
+    expect(render('<a href="https://example.com">x</a>').stripped).toEqual([]);
+    const { root, stripped } = render(
+      '<svg><a href="https://example.com"><text>Q1</text></a></svg>',
+      [{ id: "l0", url: "https://example.com/" }],
+    );
+    expect(root.querySelector("svg > text")?.textContent).toBe("Q1");
+    expect(stripped).toEqual(["<a> in <svg>"]);
+  });
+
   it("calls a fragment with nothing to show empty", () => {
     expect(render("<script>alert(1)</script><style>p{}</style>").empty).toBe(true);
   });
