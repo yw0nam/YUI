@@ -39,7 +39,6 @@ import {
   FLOOR_LINE_TOLERANCE_PX,
   floorPx,
   floorSegments,
-  monitorUnderFeet,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -59,7 +58,6 @@ import {
   walkSpeedPxPerSec,
 } from "../walk/walker";
 import {
-  type Box,
   type ClimbTarget,
   climbGeometrySample,
   climbTargetLost,
@@ -72,6 +70,7 @@ import {
   sameDescentEdge,
   wallStandX,
 } from "./climb-geometry";
+import { readClimbSurvey } from "./climb-survey";
 
 const log = createLogger("climber");
 
@@ -287,62 +286,6 @@ export function createClimber(deps: ClimberDeps): Climber {
     if (onWall && !alreadyFalling) void deps.faller.drop();
   };
 
-  /** Everything both sequences read at plan time, or null when the world is not ready. */
-  async function survey(startedAt: number): Promise<{
-    win: Pick<ScreenWindow, "frame" | "moveTo">;
-    floor: number;
-    workTop: number;
-    feetX: number;
-    feetY: number;
-    /** Feet offset inside the pet window (points) — inverts a wall edge into a window origin. */
-    anchorX: number;
-    anchorY: number;
-    charHpx: number;
-    /** How wide she stands on screen — the room a monitor-wall landing has to offer. */
-    charWpx: number;
-    pxPerMetre: number;
-    /** The monitor the pet window sits on — what the pickers measure walls against. */
-    bounds: Box;
-    /** The same monitor, raw — what a monitor-wall pick measures against its neighbours. */
-    monitor: ScreenMonitor;
-    /** Every monitor — what a monitor-wall pick searches for the one above. */
-    monitors: ScreenMonitor[];
-    windows: WindowRect[];
-  } | null> {
-    const pxPerMetre = renderer.getPxPerMetre();
-    const win = deps.getWindow();
-    const walkCfg = deps.getWalkConfig();
-    const [frame, monitors, windows, footprint] = await Promise.all([
-      win.frame(),
-      deps.listMonitors(),
-      deps.listWindows(),
-      deps.footprint(),
-    ]);
-    if (!alive(startedAt)) return null;
-    if (!footprint || pxPerMetre === null || !(pxPerMetre > 0)) return null;
-    const feetX = footprint.feet.x;
-    const feetY = footprint.feet.y;
-    // The monitor under her feet, because a window straddling a screen edge is off every monitor.
-    const monitor = monitorUnderFeet(monitors, footprint.feet, walkCfg.floor_tolerance_px);
-    if (!monitor) return null;
-    return {
-      win,
-      floor: floorPx(monitor),
-      workTop: monitor.workArea.y,
-      feetX,
-      feetY,
-      anchorX: feetX - frame.x,
-      anchorY: feetY - frame.y,
-      charHpx: footprint.box.height,
-      charWpx: footprint.box.width,
-      pxPerMetre,
-      bounds: monitor.bounds,
-      monitor,
-      monitors,
-      windows,
-    };
-  }
-
   function yawToWall(side: "left" | "right"): number {
     return side === "left" ? CLIMB_YAW_RAD : -CLIMB_YAW_RAD;
   }
@@ -401,7 +344,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     if (reducedMotion()) return;
     const cfg = deps.getConfig();
     const walkCfg = deps.getWalkConfig();
-    const w = await survey(startedAt);
+    const w = await readClimbSurvey(deps, () => alive(startedAt));
     if (!w) return;
     const gate = {
       onFloor: onFloor(w.feetY, w.floor, walkCfg.floor_tolerance_px),
@@ -681,7 +624,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     const walkCfg = deps.getWalkConfig();
     const sit = deps.dropSource.armedSit();
     if (sit?.origin !== "adopt") return;
-    const w = await survey(startedAt);
+    const w = await readClimbSurvey(deps, () => alive(startedAt));
     if (!w) return;
     // The seat pose shrinks the live height; the descent is scaled by the height she stood at.
     const standingHpx = sit.charHpx;
@@ -757,7 +700,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     if (reducedMotion()) return;
     const cfg = deps.getConfig();
     const walkCfg = deps.getWalkConfig();
-    const w = await survey(startedAt);
+    const w = await readClimbSurvey(deps, () => alive(startedAt));
     if (!w) return;
     const gate = {
       onFloor: onFloor(w.feetY, edge.topY, walkCfg.floor_tolerance_px),
