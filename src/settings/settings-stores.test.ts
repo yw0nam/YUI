@@ -66,6 +66,7 @@ describe("createSettingsStores", () => {
       "fallSettings",
       "entranceSettings",
       "hintSettings",
+      "loginQuestionSettings",
       "guardrailsSettings",
       "userMotions",
       "motionSettings",
@@ -99,6 +100,7 @@ describe("createSettingsStores", () => {
     ["fallSettings", "yui.fall", true, false],
     ["entranceSettings", "yui.entrance", true, false],
     ["hintSettings", "yui.hint", false, true],
+    ["loginQuestionSettings", "yui.login-question", false, true],
     ["idleThrottleSettings", "yui.idle-throttle", true, false],
     ["presenceSettings", "yui.presence", 180000, 200000],
     ["proactiveGapSettings", "yui.proactive-pacer-gap", 600000, 0],
@@ -354,15 +356,17 @@ describe("createSettingsStores", () => {
     localStorage.clear();
   });
 
-  it("keeps STT intent and the first-run hint window-local", () => {
+  it("keeps STT intent, the first-run hint and the login question window-local", () => {
     const stores = createSettingsStores();
     const reloadStores = reloadSyncStores(stores);
     const broadcastStores = broadcastSyncStores(stores);
 
     expect(reloadStores).not.toContain(stores.sttSettings);
     expect(reloadStores).not.toContain(stores.hintSettings);
+    expect(reloadStores).not.toContain(stores.loginQuestionSettings);
     expect(broadcastStores).not.toContain(stores.sttSettings);
     expect(broadcastStores).not.toContain(stores.hintSettings);
+    expect(broadcastStores).not.toContain(stores.loginQuestionSettings);
   });
 
   it("returns stores with the required sync interfaces", () => {
