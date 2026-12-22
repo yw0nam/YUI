@@ -8,10 +8,10 @@ Skills belong to the brain, not to the app. Install one in the agent you connect
 | --- | --- |
 | [yui-speaking](yui-speaking/SKILL.md) | Answer as a character: read the `<observation>` block, choose speak, show, look first or stay quiet, and use the Mood, relation and addressing tools. |
 | [yui-profile-build](yui-profile-build/SKILL.md) | Build an agent profile from a character card: `SOUL.md` and a tastes skill, placed on the backend agent. |
-| [yui-daily-briefing](yui-daily-briefing/SKILL.md) | Speak a daily briefing on the first activity of the day or on request, and build the scheduled producers that write it. |
+| [yui-daily-briefing](yui-daily-briefing/SKILL.md) | Speak a daily briefing on the first activity of the day or on request, and build the scheduled producers that write it. Sets up a morning briefing from one sentence, with a trial and a keep-or-drop decision. |
 | [thread-producer](thread-producer/SKILL.md) | Post outside conversations — pull requests, mail, chat threads — to YUI's Threads, and act on them when the user asks. |
 | [yui-control](yui-control/SKILL.md) | Use YUI through the `yui_run` tool: settings, state, info, look, Threads, terminals, plugins, guides, and the file and command consent rules. |
-| [yui-routine](yui-routine/SKILL.md) | Run a co-working Focus and standing check-ins, keep daily goals and dated reflections in the agent's own memory, and carry them between the desk and the user's phone. |
+| [yui-routine](yui-routine/SKILL.md) | Run a co-working Focus and standing check-ins, set a reminder before each meeting, keep daily goals and dated reflections in the agent's own memory, and carry them between the desk and the user's phone. |
 
 Skills for a coding agent that extends YUI, such as building a plugin, ship in the `yui-dev` plugin ([Coding agents](../coding-agents/README.md)). For the plugin guide, see [Write a plugin](../docs/guide/write-a-plugin.md).
 
