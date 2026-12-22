@@ -98,7 +98,7 @@ export interface SettingsVisitDeps {
   dock: { attach(): Promise<boolean>; detach(): Promise<void> };
   /** Windows: frames her in the settings window's physical px; resolves false when she is already there. */
   placeAtScale?: (frame: Frame, scale: number) => Promise<boolean>;
-  /** Settles once her page is `width` × `height` and the renderer has refit to it. */
+  /** Settles once her page is `width` × `height` and the renderer has refit to it, or after a second. */
   refitTo(width: number, height: number): Promise<void>;
   reducedMotion(): boolean;
   /** The travel and entry tuning, read at use. */

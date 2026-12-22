@@ -7,6 +7,7 @@ import { listScreenMonitors } from "../../../io/window/geometry/tauri-frame-wind
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
+import type { createHolds } from "../hold/holds";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
 import { createFaller, type DropOptions, type Faller, type LandingSurface } from "./faller";
 
@@ -30,24 +31,39 @@ export function wireFaller(deps: {
   setHitTestMoving: (moving: boolean) => void;
   /** She came down on a foreign window top — the perch loop takes it from there. */
   onWindowLand: (target: WindowRect) => void;
+  /** Who holds her still, and when each lets go. */
+  holds: Pick<ReturnType<typeof createHolds>, "held" | "onReleased">;
   /** The caller places her itself at boot (the entrance walk), so the loop must not. */
   skipInitialPlace?: boolean;
   log: Logger;
   createFaller?: typeof createFaller;
 }): {
   drop(opts?: DropOptions): Promise<void>;
-  cancel(): void;
+  /** Ends a running drop; `by` a hold, a cut boot placement is made up for once she is let go. */
+  cancel(by?: "hold"): void;
   dispose(): void;
 } {
   const { bus, renderer, log } = deps;
   let faller: Faller | null = null;
   let disposed = false;
+  // The boot placement is owed until she stands: a hold that cuts it short keeps the debt, any other mover clears it.
+  let placementOwed = false;
+  let cutByHold = false;
+  const placeAtBoot = async (): Promise<void> => {
+    placementOwed = true;
+    cutByHold = false;
+    const placed = await faller?.drop({ place: true });
+    if (placed || !cutByHold) placementOwed = false;
+  };
+  const offReleased = deps.holds.onReleased(() => {
+    if (placementOwed && !deps.holds.held()) void placeAtBoot();
+  });
   const ready = isTauri()
     ? (async () => {
         const { invoke } = await import("@tauri-apps/api/core");
         await deps.travelFrame.ready;
         if (disposed) return;
-        const createdFaller = (deps.createFaller ?? createFaller)({
+        faller = (deps.createFaller ?? createFaller)({
           renderer,
           getWindow: deps.travelFrame.getWindow,
           footprint: deps.footprint,
@@ -109,9 +125,8 @@ export function wireFaller(deps: {
             });
           },
         });
-        faller = createdFaller;
         // Placement is not a user-controlled fall; boot applied the saved position before this.
-        if (!deps.skipInitialPlace) await createdFaller.drop({ place: true });
+        if (!deps.skipInitialPlace) await placeAtBoot();
       })().catch((err) => log.warn("faller_start_failed", { degrade: true, error: String(err) }))
     : Promise.resolve();
   const handle = {
@@ -120,9 +135,14 @@ export function wireFaller(deps: {
       if (!faller) await ready;
       if (opts?.place || deps.isEnabled()) await faller?.drop(opts);
     },
-    cancel: () => faller?.cancel(),
+    cancel: (by?: "hold") => {
+      if (by === "hold") cutByHold = true;
+      else placementOwed = false;
+      faller?.cancel();
+    },
     dispose: () => {
       disposed = true;
+      offReleased();
       faller?.stop();
     },
   };
