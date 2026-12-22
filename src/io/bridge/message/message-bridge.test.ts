@@ -12,6 +12,7 @@ import type { BridgeTransport } from "../core/bridge-core";
 import { createMessageBridge, type MessageControlOp } from "./message-bridge";
 import { createRemoteSurfaces } from "./message-remote";
 import type { MessageSurfaceOp } from "./surface-ops";
+import type { ThingsPick } from "./things";
 
 function createFakeTransport(): BridgeTransport {
   const listeners = new Map<string, Set<(p: unknown) => void>>();
@@ -275,6 +276,38 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     message.emitControl({ op: "open-settings" });
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
+});
+
+it.each([
+  { kind: "request", text: "Set up a morning briefing for me." },
+  { kind: "focus", choice: "focus_25" },
+  { kind: "focus", choice: "focus_50", goal: "Review notes" },
+  { kind: "connect" },
+] as ThingsPick[])("round-trips a Things to do pick: %j", (pick) => {
+  const { pet, message } = pair();
+  const cb = vi.fn();
+  pet.onControl(cb);
+
+  message.emitControl({ op: "things", pick });
+
+  expect(cb).toHaveBeenCalledExactlyOnceWith({ op: "things", pick });
+});
+
+it.each([
+  { kind: "request" },
+  { kind: "focus", choice: "hour" },
+  { kind: "focus", choice: "focus_25", goal: 7 },
+  { kind: "nope" },
+  null,
+  undefined,
+])("drops a malformed Things to do pick: %j", (pick) => {
+  const { pet, message } = pair();
+  const cb = vi.fn();
+  pet.onControl(cb);
+
+  message.emitControl({ op: "things", pick } as never);
+
+  expect(cb).not.toHaveBeenCalled();
 });
 
 it("delivers a composing control op with a boolean and drops one whose composing is not a boolean", () => {

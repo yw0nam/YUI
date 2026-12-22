@@ -183,6 +183,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     },
     setBusy: record("setBusy"),
     setName: record("setName"),
+    setThingsAvailability: record("setThingsAvailability"),
     showInputError: record("showInputError"),
     showSpeechActions: record("showSpeechActions"),
     setAttachmentLimits: record("setAttachmentLimits"),

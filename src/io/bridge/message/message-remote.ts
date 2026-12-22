@@ -28,6 +28,7 @@ import type {
   UserQuote,
 } from "./message-bridge";
 import { createSurfaceSender } from "./surface-ops";
+import type { ThingsAvailability } from "./things";
 
 /** In-place fix offered next to an inline error (e.g. "Open Advanced" on an unconfigured backend). */
 export interface InputErrorAction {
@@ -107,6 +108,8 @@ export interface RemoteSurfaces {
   /** The last open state the message window reported. */
   isInputOpen(): boolean;
   setBusy(busy: boolean): void;
+  /** The character window's Things to do availability, for the message window's list. */
+  setThingsAvailability(value: ThingsAvailability): void;
   /** The character's name the message window's plate and backlog show. */
   setName(name: string): void;
   showInputError(message: string, action?: InputErrorOffer): void;
@@ -194,6 +197,9 @@ export function createRemoteSurfaces(
         break;
       case "speech-action":
         speechActionClicks[op.index]?.();
+        break;
+      case "things":
+        // Picks are handled where the character window wires Things to do.
         break;
       case "open-settings":
         for (const cb of openSettingsHandlers) cb();

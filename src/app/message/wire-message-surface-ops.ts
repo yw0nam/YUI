@@ -42,6 +42,8 @@ export function wireMessageSurfaceOps({
       log.info("busy_recv", { busy });
       surfaces.setBusy(busy);
     },
+    // The message window's list draws the availability once the integration task wires it.
+    setThingsAvailability: () => {},
   };
   bridge.onSurface((op) => {
     if (!receiveSurfaceOp(op, port, (c) => bridge.emitControl(c))) {
