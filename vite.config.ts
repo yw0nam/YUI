@@ -70,10 +70,6 @@ export default defineConfig(() => ({
     port: resolveVitePort(),
     strictPort: true,
     host: "127.0.0.1",
-    watch: {
-      // Rust rebuilds replace locked DLLs under target/ on Windows; Tauri writes schemas under gen/; worktrees live in .worktrees/.
-      ignored: ["**/target/**", "**/src-tauri/gen/**", "**/.worktrees/**"],
-    },
   },
   plugins: [
     react(),
