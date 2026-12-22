@@ -50,6 +50,9 @@ function serveDir(prefix: string, dir: string): Plugin {
 // clearScreen: false → keeps tauri CLI logs from being hidden by vite logs.
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
+// Each window's page sits beside its entry file and is served at its bare name (`/settings.html`).
+const WINDOWS = resolve(__dirname, "src/windows");
+
 // The app's version, which names the setup skills' tag.
 const APP_VERSION_DEFINE = {
   __APP_VERSION__: JSON.stringify(
@@ -58,6 +61,9 @@ const APP_VERSION_DEFINE = {
 };
 
 export default defineConfig(() => ({
+  root: WINDOWS,
+  publicDir: resolve(__dirname, "public"),
+  envDir: __dirname,
   clearScreen: false,
   define: APP_VERSION_DEFINE,
   server: {
@@ -76,17 +82,19 @@ export default defineConfig(() => ({
     serveDir("/vad", "public/vad"),
   ],
   build: {
+    outDir: resolve(__dirname, "dist"),
+    emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        settings: resolve(__dirname, "settings.html"),
-        message: resolve(__dirname, "message.html"),
-        ask: resolve(__dirname, "ask.html"),
-        artifact: resolve(__dirname, "artifact.html"),
-        unified: resolve(__dirname, "unified.html"),
-        devtools: resolve(__dirname, "devtools.html"),
-        threads: resolve(__dirname, "threads.html"),
-        "character-menu": resolve(__dirname, "character-menu.html"),
+        main: resolve(WINDOWS, "index.html"),
+        settings: resolve(WINDOWS, "settings.html"),
+        message: resolve(WINDOWS, "message.html"),
+        ask: resolve(WINDOWS, "ask.html"),
+        artifact: resolve(WINDOWS, "artifact.html"),
+        unified: resolve(WINDOWS, "unified.html"),
+        devtools: resolve(WINDOWS, "devtools.html"),
+        threads: resolve(WINDOWS, "threads.html"),
+        "character-menu": resolve(WINDOWS, "character-menu.html"),
       },
     },
   },

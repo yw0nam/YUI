@@ -61,7 +61,7 @@ describe("style-attributes check on window pages", () => {
     expect(res.status).toBe(0);
   });
 
-  it("passes the repo's own root pages", () => {
+  it("passes the repo's own window pages", () => {
     const res = spawnSync("node", [script], { encoding: "utf8" });
     expect(res.stderr).toBe("");
     expect(res.status).toBe(0);
