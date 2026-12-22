@@ -1,6 +1,6 @@
 # Start at login row
 
-The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), last in the group above Developer Tools. It renders from `createStartAtLoginRow` (`src/features/start-at-login/settings-window.ts`), which every settings window injects in the desktop app; the browser build leaves it out.
+The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), above Developer Tools: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change. It is the last row of the group and renders from `createStartAtLoginRow` (`src/features/start-at-login/settings-window.ts`), which every settings window injects in the desktop app; the browser build leaves it out.
 
 The row uses `Row` and `Switch` from `src/ui/controls`: the label over a one-sentence description on the left, the switch on the right. Label, description and the names of the system's settings follow the system: "log in" and Login Items on macOS, "sign in" and Startup settings on Windows. YUI stores no on or off value. The row reads the system on mount and on every focus of the settings window.
 
