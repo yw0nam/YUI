@@ -94,6 +94,47 @@ describe("sanitizeArtifactHtml", () => {
     expect(stripped).toEqual(["<a> in <svg>"]);
   });
 
+  it.each([
+    [
+      "an unknown-only class",
+      '<p class="card">x</p>',
+      "<p>x</p>",
+      ['class "card"'],
+    ],
+    [
+      "a css-escaped url() fill",
+      '<svg><rect width="1" height="1" fill="u\\72l(https://evil.example/#a)"/></svg>',
+      '<svg><rect width="1" height="1"></rect></svg>',
+      ["fill"],
+    ],
+    [
+      "author data and aria-hidden attributes",
+      '<span data-artifact-link-id="l0" aria-hidden="true">x</span>',
+      "<span>x</span>",
+      ["aria-hidden", "data-artifact-link-id"],
+    ],
+  ])("drops %s and names it", (_name, html, expectedHtml, expectedStripped) => {
+    const { root, stripped } = render(html);
+    expect(root.innerHTML).toBe(expectedHtml);
+    expect(stripped).toEqual(expectedStripped);
+  });
+
+  it("caps a bar value above 100 at 100", () => {
+    const { root, stripped } = render('<i style="--v:250"></i>');
+    expect(root.querySelector("i")?.style.getPropertyValue("--v")).toBe("100");
+    expect(stripped).toEqual([]);
+  });
+
+  it("treats a drawing with no text as content and whitespace alone as empty", () => {
+    expect(render('<svg><path d="M0 0"/></svg>').empty).toBe(false);
+    expect(render("<p>   </p>").empty).toBe(true);
+  });
+
+  it("wraps a table in a horizontal scroll container", () => {
+    const { root } = render("<table><tr><td>x</td></tr></table>");
+    expect(root.querySelector(".yui-artifact__table-wrap > table")).not.toBeNull();
+  });
+
   it("calls a fragment with nothing to show empty", () => {
     expect(render("<script>alert(1)</script><style>p{}</style>").empty).toBe(true);
   });
