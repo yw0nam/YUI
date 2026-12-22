@@ -381,10 +381,11 @@ export function createSpeechBubble(
     identity?: UtteranceIdentity,
     opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void {
-    if (opts?.parks === "new") parked = paging.hasText() ? parkLine() : null;
+    const shown = paging.hasText() ? parkLine() : null;
+    if (opts?.parks === "new") parked = shown;
     else if (opts?.parks !== "keep") parked = null;
     if (opts?.aside !== true) covered = null;
-    else if (row?.tied) covered = parkLine();
+    else if (shown?.row) covered = shown;
     if (identity !== undefined || opts?.aside === true) {
       const next = readLook();
       line.setLook(next);
@@ -666,7 +667,6 @@ export function createSpeechBubble(
 
   function clearSpeechActions(): void {
     row = null;
-    clearTimeout(actionsTimer);
     draw.set({ actions: [] });
     measure();
   }
@@ -678,6 +678,17 @@ export function createSpeechBubble(
     if (voiceOnly.revealIf(true)) revealVoiceHidden();
     measure();
     hold();
+  }
+
+  function expireRow(expired: ActionRow): void {
+    if (row === expired) showSpeechActions([]);
+    else if (covered?.row === expired) dropCoveredRow();
+  }
+
+  /** A parked line without its row does not come back by itself. */
+  function dropCoveredRow(): void {
+    if (covered) covered.row = null;
+    covered = null;
   }
 
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
@@ -694,9 +705,10 @@ export function createSpeechBubble(
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
     disarmDwell();
     if (actions.length > 0) {
+      const next = { actions, tied: opts?.for !== undefined };
       if (opts?.expiresMs !== undefined)
-        actionsTimer = setTimeout(() => showSpeechActions([]), opts.expiresMs);
-      showRow({ actions, tied: opts?.for !== undefined });
+        actionsTimer = setTimeout(() => expireRow(next), opts.expiresMs);
+      showRow(next);
       return;
     }
     clearSpeechActions();
@@ -840,6 +852,7 @@ export function createSpeechBubble(
     cancelShowFrame();
     cancelPendingFade();
     recede?.dispose();
+    clearTimeout(actionsTimer);
     clearSpeechActions();
     unsubscribeDisplay();
     unsubscribeLocale();
