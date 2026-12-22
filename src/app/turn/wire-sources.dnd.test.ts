@@ -301,7 +301,7 @@ it("a user turn in a Focus leaves the urgent and batched signals for one focus.e
   await vi.advanceTimersByTimeAsync(0);
 
   vi.setSystemTime(new Date(2026, 5, 15, 10, 0, 0));
-  restSettings.start("focus_25");
+  restSettings.start("focus_25", { now: Date.now() - 24 * 60_000 });
   channel.emit("os_event", idleTick(500));
   const env = (event_id: string, delivery: "urgent" | "batched") => ({
     source: "n8n",
@@ -317,7 +317,7 @@ it("a user turn in a Focus leaves the urgent and batched signals for one focus.e
   await vi.advanceTimersByTimeAsync(30);
   expect(mainWin.calls.map((c) => c.trigger.payload)).toEqual([{ text: "hi" }]);
 
-  vi.advanceTimersByTime(25 * 60_000);
+  vi.advanceTimersByTime(60_000);
   await vi.advanceTimersByTimeAsync(30);
 
   expect(mainWin.calls.map((c) => c.trigger.event_name)).toEqual([

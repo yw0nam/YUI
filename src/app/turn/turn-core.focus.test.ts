@@ -289,8 +289,7 @@ it("a closing turn that lost the connection is sent again during its break, and 
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 5, 15, 10, 0));
   const w = await petWindow(() => "network_drop");
-  w.rest.start("focus_25");
-  await vi.advanceTimersByTimeAsync(60_000);
+  w.rest.start("focus_25", { now: Date.now() - 60_000 });
   w.rest.end();
   await vi.advanceTimersByTimeAsync(1_000);
   expect(w.told).toHaveLength(1);
@@ -309,10 +308,9 @@ it("a break's end question waiting behind a running reply is not sent once the u
   vi.setSystemTime(new Date(2026, 5, 15, 10, 0));
   let reply: Outcome | Promise<Outcome> = "ok";
   const w = await petWindow(() => reply);
-  w.rest.start("focus_25");
-  await vi.advanceTimersByTimeAsync(60_000);
-  w.rest.end();
-  await vi.advanceTimersByTimeAsync(5 * 60_000 - 1_000);
+  // Its 5 min break has 90 s left.
+  w.rest.start("focus_25", { now: Date.now() - 30 * 60_000 + 90_000 });
+  await vi.advanceTimersByTimeAsync(89_000);
 
   let settle!: (outcome: Outcome) => void;
   reply = new Promise((resolve) => {
@@ -326,9 +324,6 @@ it("a break's end question waiting behind a running reply is not sent once the u
   settle("ok");
   await vi.advanceTimersByTimeAsync(1_000);
 
-  expect(w.told.map((turn) => turn.payload)).toEqual([
-    expect.objectContaining({ break_min: 5 }),
-    { text: "hi" },
-  ]);
+  expect(w.told.map((turn) => turn.payload)).toEqual([{ text: "hi" }]);
   expect(w.core.dispatcher.queue()).toEqual([]);
 });
