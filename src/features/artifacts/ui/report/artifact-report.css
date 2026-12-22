@@ -108,6 +108,9 @@
     height: auto;
     overflow: hidden;
   }
+  svg:not([fill]) {
+    fill: currentColor;
+  }
 
   table,
   .stats,
