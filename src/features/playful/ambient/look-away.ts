@@ -138,7 +138,7 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
         return;
       }
       if (at - approach.since < DWELL_MS) return;
-      if (deps.playfulGate.canLookAway(at) && canPerform()) {
+      if (readPossible() && deps.playfulGate.canLookAway(at) && canPerform()) {
         fire(pos.x >= anchor.x ? -1 : 1, at);
       } else {
         approach = { state: "spent" };
@@ -150,7 +150,8 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
 
   function onPress(): void {
     endTurn();
-    if (approach.state === "near") approach = { state: "spent" };
+    // A press beside her spends the approach it begins; the next sample away from her clears it.
+    approach = { state: "spent" };
   }
 
   function setPossible(next: boolean): void {
@@ -168,13 +169,15 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
     unsubscribe?.();
     unsubscribe = null;
     endTurn();
-    approach = { state: "away" };
+    // A spent approach stays spent: the cursor may still be on her when this is possible again.
+    if (approach.state === "near") approach = { state: "away" };
     lastCursor = null;
   }
 
   function recheck(): void {
     setPossible(readPossible());
-    if (possible) evaluate(lastCursor);
+    // Until the first sample arrives, where the cursor is stays unknown.
+    if (lastCursor !== null) evaluate(lastCursor);
   }
 
   return {
