@@ -66,7 +66,7 @@ mod system {
 
 #[cfg(target_os = "windows")]
 mod system {
-    use windows_registry::{Result, CURRENT_USER};
+    use windows_registry::{Result, Type, CURRENT_USER};
 
     use super::{from_startup_values, LoginItemState};
 
@@ -74,6 +74,8 @@ mod system {
     const APPROVED_KEY: &str =
         r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     const VALUE: &str = "YUI";
+    /// The `StartupApproved` bytes of a startup app that is switched on.
+    const APPROVED: [u8; 12] = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     /// `HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)`.
     const NOT_FOUND: i32 = 0x8007_0002_u32 as i32;
 
@@ -100,16 +102,29 @@ mod system {
     fn register(exe: &str) -> Result<()> {
         CURRENT_USER
             .create(RUN_KEY)?
-            .set_string(VALUE, format!("\"{exe}\""))
+            .set_string(VALUE, format!("\"{exe}\""))?;
+        missing_is_done(clear_switch_off())
+    }
+
+    /// Marks YUI switched on again where Windows holds a value for it; fails as not found where it holds none.
+    fn clear_switch_off() -> Result<()> {
+        let key = CURRENT_USER.options().read().write().open(APPROVED_KEY)?;
+        key.get_type(VALUE)?;
+        key.set_bytes(VALUE, Type::Bytes, &APPROVED)
     }
 
     fn unregister() -> Result<()> {
-        let removed = CURRENT_USER
-            .options()
-            .write()
-            .open(RUN_KEY)
-            .and_then(|key| key.remove_value(VALUE));
-        match removed {
+        missing_is_done(
+            CURRENT_USER
+                .options()
+                .write()
+                .open(RUN_KEY)
+                .and_then(|key| key.remove_value(VALUE)),
+        )
+    }
+
+    fn missing_is_done(result: Result<()>) -> Result<()> {
+        match result {
             Err(error) if error.code().0 == NOT_FOUND => Ok(()),
             result => result,
         }
