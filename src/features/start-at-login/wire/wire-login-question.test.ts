@@ -210,6 +210,44 @@ describe("wireLoginQuestion", () => {
     expect(yui.bubble).toEqual(QUESTION);
   });
 
+  it("skips the confirmation while a line she finished is still on the bubble", async () => {
+    const yui = device();
+    yui.system.set = async () => {
+      yui.bubbleShows();
+      return "on";
+    };
+
+    await yui.settle();
+    await yui.press("Yes");
+    await yui.settle();
+    expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it("keeps a refusal that arrives while she speaks until 1000 ms after her line left", async () => {
+    const yui = device();
+    yui.system.set = async () => {
+      yui.bubbleShows();
+      yui.state.free = false;
+      return "blocked";
+    };
+
+    await yui.settle();
+    await yui.press("Yes");
+    yui.state.free = true;
+    await yui.wait(10_000);
+    expect(yui.bubble).toEqual(QUESTION);
+
+    yui.bubbleLeaves();
+    await yui.wait(999);
+    expect(yui.bubble).toEqual(QUESTION);
+    await yui.wait(1);
+    const shown = [...QUESTION, "YUI could not be added to the login items.", "[Open Settings]"];
+    expect(yui.bubble).toEqual(shown);
+
+    await yui.settle();
+    expect(yui.bubble).toEqual(shown);
+  });
+
   it.each<[string, (yui: ReturnType<typeof device>) => () => void]>([
     [
       "the hint was not seen",
