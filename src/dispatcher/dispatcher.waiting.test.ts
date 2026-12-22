@@ -665,8 +665,7 @@ describe("dispatcher — focus.ended", () => {
     expect(backendCaller.call).not.toHaveBeenCalled();
 
     suspended = false;
-    dispatcher.releaseWaiting();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(backendCaller.call).toHaveBeenCalledOnce();
     expect(triggerOf(0).event_name).toBe("focus.ended");
@@ -682,8 +681,7 @@ describe("dispatcher — focus.ended", () => {
     suspended = true;
     dispatcher.cancel({ keepWaiting: true });
     suspended = false;
-    dispatcher.releaseWaiting();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(backendCaller.call).toHaveBeenCalledTimes(2);
     expect(triggerOf(1).event_name).toBe("focus.ended");
@@ -699,8 +697,7 @@ describe("dispatcher — focus.ended", () => {
     suspended = true;
     dispatcher.cancel({ keepWaiting: true });
     suspended = false;
-    dispatcher.releaseWaiting();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(backendCaller.call).toHaveBeenCalledOnce();
   });
@@ -719,8 +716,7 @@ describe("dispatcher — focus.ended", () => {
     expect(dispatcher.waiting().map((w) => w.env.event_name)).toEqual(["proactive.stretch"]);
 
     suspended = false;
-    dispatcher.releaseWaiting();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).toHaveBeenCalledTimes(2);
     turnLog.setSpokeText(turnLog.current()!.id, true);
 

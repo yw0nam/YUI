@@ -214,8 +214,6 @@ export interface Dispatcher {
   withdrawWaiting(matches: (env: BusEnvelope) => boolean): void;
   /** Most recent n drops (reason included). */
   recentDrops(n?: number): DropRecord[];
-  /** Runs a release now: the end of a suspension is a release edge. */
-  releaseWaiting(): void;
   /** In-progress backend call (null if none). */
   inFlight(): InFlightInfo | null;
   /** Current physical posture. `standing` is the free state. */
@@ -820,9 +818,6 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         log.info("abort", { event_name: env.event_name, reason: "superseded_by_user" });
       }
       expireOnActivity();
-    },
-    releaseWaiting() {
-      release();
     },
     subscribeBusy(cb) {
       busySubscribers.add(cb);

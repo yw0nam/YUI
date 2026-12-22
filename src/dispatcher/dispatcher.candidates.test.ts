@@ -742,7 +742,6 @@ describe("dispatcher — a fall she started herself under do-not-disturb", () =>
     bus.push(fall(false));
     await advance();
     dndOn = false;
-    d.releaseWaiting();
     await advance();
 
     expect(callDeferred).toHaveLength(0);
