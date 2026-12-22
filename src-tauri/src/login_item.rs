@@ -44,10 +44,18 @@ fn outcome(
     call: Result<(), String>,
     state: LoginItemState,
 ) -> (Result<LoginItemState, String>, bool) {
+    let wanted = if on {
+        LoginItemState::On
+    } else {
+        LoginItemState::Off
+    };
+    // The system answers a set that changes nothing with an error.
+    if state == wanted {
+        return (Ok(state), false);
+    }
     match call {
         Err(error) if !(on && state == LoginItemState::Blocked) => (Err(error), true),
-        Err(_) => (Ok(state), true),
-        Ok(()) => (Ok(state), false),
+        _ => (Ok(state), on),
     }
 }
 
